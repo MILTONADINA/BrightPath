@@ -437,19 +437,33 @@ describe('Analytics API', () => {
 
   describe('fetchUserOrganizations', () => {
     it('should fetch user organizations', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'org1' }] } as never);
+      mockGet.mockResolvedValue({ data: [{ id: 'org1', name: 'Org One' }] } as never);
       const result = await fetchUserOrganizations('u1');
-      expect(mockGet).toHaveBeenCalledWith('/analytics/user/organizations');
-      expect(result).toEqual([{ id: 'org1' }]);
+      expect(mockGet).toHaveBeenCalledWith('/owner/organizations');
+      expect(result).toEqual([
+        {
+          id: 'org1',
+          role: 'owner',
+          organization_id: 'org1',
+          organizations: { id: 'org1', name: 'Org One' },
+        },
+      ]);
     });
   });
 
   describe('fetchOrganizationTenants', () => {
     it('should fetch organization tenants', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 't1' }] } as never);
+      mockGet.mockResolvedValue({ data: [{ id: 't1', name: 'School One', level: 'primary' }] } as never);
       const result = await fetchOrganizationTenants('org1');
-      expect(mockGet).toHaveBeenCalledWith('/analytics/organizations/org1/tenants');
-      expect(result).toEqual([{ id: 't1' }]);
+      expect(mockGet).toHaveBeenCalledWith('/owner/organizations/org1/schools');
+      expect(result).toEqual([
+        {
+          id: 't1',
+          name: 'School One',
+          institution_level: 'primary',
+          plan_instances: [{ status: 'active' }],
+        },
+      ]);
     });
   });
 
@@ -682,12 +696,16 @@ describe('Analytics API', () => {
   // =========================================================================
 
   describe('fetchDashboardOverview', () => {
-    it('should fetch dashboard overview', async () => {
-      const overview = { total_students: 100, total_staff: 20, total_classes: 10, attendance_rate: 92, collection_rate: 80, pending_enrollments: 5, recent_activity: [] };
-      mockGet.mockResolvedValue({ data: overview } as never);
+    it('maps dashboard stats into the overview shape', async () => {
+      mockGet.mockResolvedValue({
+        data: { totalStudents: 100, totalStaff: 20, totalClasses: 10, attendanceRate: 92, collectionRate: 80, pendingInvites: 5 },
+      } as never);
       const result = await fetchDashboardOverview();
-      expect(mockGet).toHaveBeenCalledWith('/analytics/dashboard/overview');
-      expect(result).toEqual(overview);
+      expect(mockGet).toHaveBeenCalledWith('/analytics/dashboard/stats');
+      expect(result.total_students).toBe(100);
+      expect(result.collection_rate).toBe(80);
+      expect(result.pending_enrollments).toBe(5);
+      expect(result.recent_activity).toEqual([]);
     });
   });
 
@@ -726,12 +744,16 @@ describe('Analytics API', () => {
   // =========================================================================
 
   describe('fetchAnalyticsOverview', () => {
-    it('should fetch analytics overview', async () => {
-      const overview = { totalStudents: 100, attendanceRate: 92, averageGPA: 3.5, collectionRate: 85, changeStudents: '+5%', changeAttendance: '+2%', changeGPA: '+0.1', changeCollection: '-3%' };
-      mockGet.mockResolvedValue({ data: overview } as never);
+    it('derives the overview KPIs from dashboard stats', async () => {
+      mockGet.mockResolvedValue({
+        data: { totalStudents: 100, attendanceRate: 92, collectionRate: 85 },
+      } as never);
       const result = await fetchAnalyticsOverview();
-      expect(mockGet).toHaveBeenCalledWith('/analytics/overview');
-      expect(result).toEqual(overview);
+      expect(mockGet).toHaveBeenCalledWith('/analytics/dashboard/stats');
+      expect(result.totalStudents).toBe(100);
+      expect(result.attendanceRate).toBe(92);
+      expect(result.collectionRate).toBe(85);
+      expect(result.changeStudents).toBe('+0%');
     });
   });
 

@@ -163,7 +163,7 @@ export function TimetableGeneratorDialog({
           </Button>
           {!generationResult ? (
             <Button onClick={handleGenerate} disabled={isGenerating || !config.termId}>
-              {isGenerating && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isGenerating && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Generate Timetable
             </Button>
           ) : (

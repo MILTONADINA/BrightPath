@@ -99,13 +99,23 @@ export function useFeeCollectionAnalytics(academicYearId?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
-      // Use backend API for fee collection analytics
+      // Backend has no /analytics/fees; derive collection analytics from the
+      // finance collection-rate endpoint and map into the card's shape.
       try {
-        const params = new URLSearchParams();
-        if (academicYearId) params.append('academic_year_id', academicYearId);
-        
-        const response = await backendApi.get(`/analytics/fees?${params.toString()}`);
-        return response.data;
+        const response = await backendApi.get('/finance/analytics/collection-rate');
+        const d = (response.data ?? {}) as Record<string, unknown>;
+        const totalInvoiced = Number(d.total_invoiced) || 0;
+        const totalCollected = Number(d.total_collected) || 0;
+        const outstanding = Math.max(totalInvoiced - totalCollected, 0);
+        return {
+          totalInvoiced,
+          collectionRate: Number(d.collection_rate) || 0,
+          statusBreakdown: {
+            paid: totalCollected,
+            pending: outstanding,
+            overdue: 0,
+          },
+        };
       } catch (error) {
         prodConsole.error('Failed to fetch fee collection analytics:', error);
         return null;

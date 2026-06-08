@@ -33,10 +33,10 @@ export default function LiaisonDashboard() {
 
 
   const statCards = [
-    { label: "Total Partners", value: stats?.totalPartners || 0, icon: BusinessIcon, color: "text-blue-600" },
-    { label: "Active Partners", value: stats?.activePartners || 0, icon: HandshakeIcon, color: "text-green-600" },
-    { label: "Active Placements", value: stats?.activePlacements || 0, icon: WorkIcon, color: "text-purple-600" },
-    { label: "Pending Placements", value: stats?.pendingPlacements || 0, icon: PeopleIcon, color: "text-orange-600" },
+    { label: "Total Partners", value: stats?.totalPartners || 0, icon: BusinessIcon, color: "info.main" },
+    { label: "Active Partners", value: stats?.activePartners || 0, icon: HandshakeIcon, color: "success.main" },
+    { label: "Active Placements", value: stats?.activePlacements || 0, icon: WorkIcon, color: "secondary.main" },
+    { label: "Pending Placements", value: stats?.pendingPlacements || 0, icon: PeopleIcon, color: "warning.main" },
   ];
 
   return (
@@ -44,7 +44,7 @@ export default function LiaisonDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Industrial Liaison Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em' }}>Industrial Liaison Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage industry partnerships and trainee placements
           </Box>
@@ -67,7 +67,7 @@ export default function LiaisonDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -95,7 +95,7 @@ export default function LiaisonDashboard() {
           ) : partners && partners.length > 0 ? (
             <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {partners.map((partner: Partner) => (
-                <Card key={partner.id} className="hover:shadow-md transition-shadow">
+                <Card key={partner.id} sx={{ transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}>
                   <CardHeader>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div>
@@ -154,9 +154,7 @@ export default function LiaisonDashboard() {
                         {[1, 2, 3, 4, 5].map((starId, i) => (
                           <StarIcon
                             key={starId}
-                            className={`h-4 w-4 ${
-                              i < partner.rating ? "text-yellow-500 fill-yellow-500" : "text-gray-300"
-                            }`}
+                            sx={{ fontSize: 16, color: i < partner.rating ? 'warning.main' : 'action.disabled' }}
                           />
                         ))}
                         <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary', ml: 0.5 }}>
@@ -171,7 +169,7 @@ export default function LiaisonDashboard() {
                         View Details
                       </Button>
                       {partner.website && (
-                        <Button variant="outline" size="sm">
+                        <Button variant="outline" size="sm" aria-label="Open website">
                           <OpenInNewIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       )}
@@ -221,7 +219,7 @@ export default function LiaisonDashboard() {
                     </thead>
                     <tbody>
                       {placements.map((placement: Placement) => (
-                        <tr key={placement.id} className="hover:bg-muted/50" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <tr key={placement.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
                           <td sx={{ py: 1, px: 2 }}>
                             {placement.students?.first_name} {placement.students?.last_name}
                           </td>

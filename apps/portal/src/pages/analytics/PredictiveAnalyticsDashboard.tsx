@@ -28,7 +28,7 @@ export default function PredictiveAnalyticsDashboard() {
   const isLoading = scoresLoading || alertsLoading;
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -48,8 +48,8 @@ export default function PredictiveAnalyticsDashboard() {
   const high = typedScores.filter(s => s.risk_level === "high");
   const activeAlerts = typedAlerts.filter(a => a.status === "active");
 
-  const riskColors: Record<string, string> = { critical: "bg-red-100 text-red-800", high: "bg-orange-100 text-orange-800", moderate: "bg-yellow-100 text-yellow-800", low: "bg-green-100 text-green-800" };
-  const alertColors: Record<string, string> = { critical: "bg-red-100 text-red-800", high: "bg-orange-100 text-orange-800", medium: "bg-yellow-100 text-yellow-800", low: "bg-blue-100 text-blue-800" };
+  const riskColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { critical: "destructive", high: "warning", moderate: "warning", low: "success" };
+  const alertColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { critical: "destructive", high: "warning", medium: "warning", low: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -104,7 +104,7 @@ export default function PredictiveAnalyticsDashboard() {
                         <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{s.overall_risk?.toFixed(0)}%</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{s.attendance_risk?.toFixed(0) || 0}%</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{s.grade_risk?.toFixed(0) || 0}%</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={riskColors[s.risk_level || ""] || ""}>{s.risk_level || "low"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={riskColors[s.risk_level || ""] ?? "outline"}>{s.risk_level || "low"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -127,8 +127,8 @@ export default function PredictiveAnalyticsDashboard() {
                         <TableCell sx={{ fontWeight: 500 }}>{a.title}</TableCell>
                         <TableCell>{a.student ? `${a.student.first_name} ${a.student.last_name}` : "-"}</TableCell>
                         <TableCell>{a.alert_type || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={alertColors[a.severity || ""] || ""}>{a.severity || "low"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={a.status === "active" ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-800"}>{a.status || "active"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={alertColors[a.severity || ""] ?? "outline"}>{a.severity || "low"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={a.status === "active" ? "destructive" : "outline"}>{a.status || "active"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

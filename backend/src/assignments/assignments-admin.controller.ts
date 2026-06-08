@@ -21,7 +21,7 @@ import { UpdateAssignmentDto } from './dto/update-assignment.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -39,7 +39,7 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   create(
     @Body() createAssignmentDto: CreateAssignmentDto,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     const userId = req.user?.sub ?? ''; // Or resolve user_id via service if needed
@@ -61,10 +61,16 @@ export class AssignmentsAdminController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateAssignmentDto: UpdateAssignmentDto,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.assignmentsService.update(id, tenantId, updateAssignmentDto);
+    return this.assignmentsService.update(
+      id,
+      tenantId,
+      updateAssignmentDto,
+      req.user?.sub,
+      req.userRoles ?? [],
+    );
   }
 
   @Patch(':id/publish')
@@ -77,9 +83,17 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
-  publish(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  publish(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.assignmentsService.publish(id, tenantId);
+    return this.assignmentsService.publish(
+      id,
+      tenantId,
+      req.user?.sub,
+      req.userRoles ?? [],
+    );
   }
 
   @Patch(':id/close')
@@ -89,9 +103,17 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
-  close(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  close(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.assignmentsService.close(id, tenantId);
+    return this.assignmentsService.close(
+      id,
+      tenantId,
+      req.user?.sub,
+      req.userRoles ?? [],
+    );
   }
 
   @Delete(':id')
@@ -101,8 +123,16 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assignment not found' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.assignmentsService.remove(id, tenantId);
+    return this.assignmentsService.remove(
+      id,
+      tenantId,
+      req.user?.sub,
+      req.userRoles ?? [],
+    );
   }
 }

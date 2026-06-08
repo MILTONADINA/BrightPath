@@ -151,6 +151,7 @@ export function SubmissionsTable({
                       <Button
                         size="sm"
                         variant="ghost"
+                        aria-label="View submission"
                         onClick={() =>
                           onNavigate(`/teacher/assignments/${assignmentId}/submissions/${submission.id}`)
                         }
@@ -163,7 +164,7 @@ export function SubmissionsTable({
                             <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Grade
                           </Button>
-                          <Button size="sm" variant="ghost" onClick={() => onReturn(submission)}>
+                          <Button size="sm" variant="ghost" aria-label="Return submission" onClick={() => onReturn(submission)}>
                             <ReplayIcon sx={{ height: 16, width: 16 }} />
                           </Button>
                         </>

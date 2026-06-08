@@ -47,14 +47,18 @@ export function useAttendance(filters?: { classId?: string; date?: string }) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const query = useQuery({
         queryKey: ['attendance', filters],
         queryFn: async () => {
             const params = new URLSearchParams();
-            if (filters?.classId) params.append('class_id', filters.classId);
+            // class_id is @IsUUID() on the backend — only send a valid UUID to avoid a 400.
+            if (filters?.classId && UUID_RE.test(filters.classId)) params.append('class_id', filters.classId);
             if (filters?.date) params.append('date', filters.date);
-            const response = await backendApi.get<AttendanceRecord[]>(`/attendance/records?${params.toString()}`);
-            return response.data;
+            const response = await backendApi.get<AttendanceRecord[] | { data: AttendanceRecord[] }>(`/attendance/records?${params.toString()}`);
+            // Endpoint is paginated → backendApi unwraps {success,data}; the inner data is {data,meta}.
+            const body = response.data as AttendanceRecord[] | { data?: AttendanceRecord[] };
+            return Array.isArray(body) ? body : (body?.data ?? []);
         },
     });
 

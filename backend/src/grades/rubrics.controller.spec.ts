@@ -1,0 +1,59 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { RubricsController } from './rubrics.controller';
+import { RubricsService } from './rubrics.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+
+describe('RubricsController', () => {
+  let controller: RubricsController;
+
+  const mockRubricsService = {
+    listRubrics: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [RubricsController],
+      providers: [{ provide: RubricsService, useValue: mockRubricsService }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<RubricsController>(RubricsController);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  it('delegates to the service with the JWT tenant and activeOnly', async () => {
+    mockRubricsService.listRubrics.mockResolvedValue([]);
+    const req = {
+      user: { sub: 'u1', tenant_id: 't1' },
+    } as unknown as AuthenticatedRequest;
+
+    const result = await controller.listRubrics({ activeOnly: true }, req);
+
+    expect(mockRubricsService.listRubrics).toHaveBeenCalledWith('t1', true);
+    expect(result).toEqual([]);
+  });
+
+  it('falls back to an empty tenant string when absent on the JWT', async () => {
+    mockRubricsService.listRubrics.mockResolvedValue([]);
+    const req = {
+      user: { sub: 'u1' },
+    } as unknown as AuthenticatedRequest;
+
+    await controller.listRubrics({}, req);
+
+    expect(mockRubricsService.listRubrics).toHaveBeenCalledWith('', undefined);
+  });
+});

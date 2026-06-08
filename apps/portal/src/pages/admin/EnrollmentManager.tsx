@@ -34,19 +34,19 @@ export default function EnrollmentManager() {
   const typedEnrollments = (enrollments || []) as Enrollment[];
   const typedStats = (stats || { totalStudents: 0, activeEnrollments: 0, withdrawnEnrollments: 0, averageAttendance: 0 }) as Stats;
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", withdrawn: "bg-red-100 text-red-800", pending: "bg-yellow-100 text-yellow-800", completed: "bg-blue-100 text-blue-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", withdrawn: "destructive", pending: "warning", completed: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Enrollment Manager" description="View and manage class enrollments" />
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
-        <Label>Class ID</Label>
-        <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID to view enrollments..." />
+        <Label htmlFor="class-id">Class ID</Label>
+        <Input id="class-id" value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID to view enrollments..." />
       </Box>
 
       {classId && isLoading && (
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>
       )}
 
       {classId && !isLoading && (
@@ -95,7 +95,7 @@ export default function EnrollmentManager() {
                         <TableCell>{enroll.students?.admission_number || "-"}</TableCell>
                         <TableCell>{enroll.class_sections?.name || "-"}</TableCell>
                         <TableCell>{enroll.enrolled_at ? format(new Date(enroll.enrolled_at), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[enroll.status] || ""}>{enroll.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[enroll.status] || "outline"}>{enroll.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

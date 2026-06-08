@@ -28,7 +28,7 @@ export default function EnrollmentsManager() {
   const deleteEnrollment = useDeleteEnrollment();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -46,7 +46,7 @@ export default function EnrollmentsManager() {
   const active = typedEnrollments.filter(e => e.status === "active" || !e.status);
   const withdrawn = typedEnrollments.filter(e => e.status === "withdrawn");
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800", withdrawn: "bg-red-100 text-red-800", pending: "bg-yellow-100 text-yellow-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", withdrawn: "destructive", pending: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -95,7 +95,7 @@ export default function EnrollmentsManager() {
                     <TableCell sx={{ fontWeight: 500 }}>{e.students?.profiles?.full_name || "-"}</TableCell>
                     <TableCell>{e.students?.admission_number || "-"}</TableCell>
                     <TableCell>{e.class_sections?.name || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[e.status || "active"] || ""}>{e.status || "active"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[e.status || "active"]}>{e.status || "active"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <IconButton
                         size="small"

@@ -68,14 +68,14 @@ export default function TenantNotesCRM() {
     saveMutation.mutate(updated);
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (status) {
-      case "lead": return "bg-gray-100 text-gray-800";
-      case "prospect": return "bg-blue-100 text-blue-800";
-      case "customer": return "bg-green-100 text-green-800";
-      case "enterprise": return "bg-purple-100 text-purple-800";
-      case "churned": return "bg-red-100 text-red-800";
-      default: return "";
+      case "lead": return "outline";
+      case "prospect": return "secondary";
+      case "customer": return "success";
+      case "enterprise": return "secondary";
+      case "churned": return "destructive";
+      default: return "outline";
     }
   };
 
@@ -89,7 +89,7 @@ export default function TenantNotesCRM() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={32} />
         </Box>
       </DashboardLayout>
     );
@@ -161,7 +161,7 @@ export default function TenantNotesCRM() {
                   >
                     <Box sx={{ fontWeight: 500 }}>{tenant.tenant_name}</Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-                      <Badge className={getStatusColor(tenant.status)} variant="outline">
+                      <Badge variant={getStatusColor(tenant.status)}>
                         {tenant.status}
                       </Badge>
                       {tenant.tags.slice(0, 2).map(tag => (
@@ -239,7 +239,7 @@ export default function TenantNotesCRM() {
                         sx={{ flex: 1 }}
                       />
                       <Tooltip title="Add Note">
-                        <IconButton onClick={addNote} color="primary" size="small">
+                        <IconButton onClick={addNote} color="primary" size="small" aria-label="Add note">
                           <AddIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>

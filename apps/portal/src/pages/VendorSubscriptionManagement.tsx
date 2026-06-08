@@ -86,7 +86,7 @@ const VendorSubscriptionManagement = () => {
                       const limits = (plan.limits as Record<string, number>) || {};
                       return (
                         <Card key={plan.id} sx={{ overflow: 'hidden' }}>
-                          <CardHeader className="bg-muted/50">
+                          <CardHeader sx={{ bgcolor: 'action.hover' }}>
                             <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                               <div>
                                 <CardTitle sx={{ fontSize: '1.125rem' }}>{plan.name}</CardTitle>
@@ -95,10 +95,10 @@ const VendorSubscriptionManagement = () => {
                                 </Badge>
                               </div>
                               <Box sx={{ display: 'flex', gap: 1 }}>
-                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(plan as unknown as SubscriptionPlanData)}>
+                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(plan as unknown as SubscriptionPlanData)} aria-label={`Edit ${plan.name}`}>
                                   <EditIcon sx={{ height: 16, width: 16 }} />
                                 </Button>
-                                <Button variant="ghost" size="icon" onClick={() => { setPlanToDelete(plan.id); setDeleteConfirmOpen(true); }}>
+                                <Button variant="ghost" size="icon" onClick={() => { setPlanToDelete(plan.id); setDeleteConfirmOpen(true); }} aria-label={`Delete ${plan.name}`}>
                                   <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                 </Button>
                               </Box>

@@ -56,10 +56,8 @@ export class StudentsCoreService {
             where: { status: 'active' },
             include: { class_sections: { include: { classes: true } } },
           },
-          // Medical PII is intentionally NOT eager-loaded here: it is encrypted
-          // at rest and must only be served (decrypted) via the access-controlled
-          // /medical-records endpoints, never bulk-returned undecrypted from GET
-          // /students.
+          // Medical PII is intentionally NOT eager-loaded: it is encrypted at
+          // rest and only served (decrypted) via /medical-records endpoints.
           student_guardians: { include: { guardians: true } },
         },
         skip: (page - 1) * limit,
@@ -178,5 +176,25 @@ export class StudentsCoreService {
       newThisMonth,
       inactive: total - active - suspended,
     };
+  }
+
+  async countStudents(userId: string, enrollmentStatus?: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id)
+      throw new DomainException(
+        ErrorCode.TENANT_NOT_FOUND,
+        'User tenant not found',
+      );
+    const count = await this.prisma.students.count({
+      where: {
+        tenant_id: user.tenant_id,
+        deleted_at: null,
+        ...(enrollmentStatus ? { current_status: enrollmentStatus } : {}),
+      },
+    });
+    return { count };
   }
 }

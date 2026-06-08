@@ -162,10 +162,13 @@ export async function fetchScheduleCreatorSubjects(): Promise<ScheduleSubject[]>
 }
 
 export async function fetchScheduleTeachers(): Promise<ScheduleTeacher[]> {
-  const { data } = await backendApi.get<ScheduleTeacher[]>('/staff', {
-    params: { role: 'teacher' },
-  });
-  return data;
+  // The staff endpoint filters teaching staff via `isTeachingStaff`; the legacy
+  // `role` query param is not whitelisted (400). It is paginated, so unwrap the
+  // `{ data, meta }` envelope.
+  const { data } = await backendApi.get<
+    ScheduleTeacher[] | { data?: ScheduleTeacher[] }
+  >('/staff', { params: { isTeachingStaff: true } });
+  return Array.isArray(data) ? data : (data?.data ?? []);
 }
 
 export async function fetchScheduleCreatorTeachers(): Promise<ScheduleTeacher[]> {

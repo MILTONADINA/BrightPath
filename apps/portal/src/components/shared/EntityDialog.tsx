@@ -74,7 +74,7 @@ export function EntityDialog<TFormValues extends FieldValues = FieldValues>({
                 {cancelLabel}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                {isSubmitting && <CircularProgress size={16} sx={{ mr: 1 }} />}
                 {submitLabel}
               </Button>
             </DialogFooter>
@@ -132,7 +132,7 @@ export function ConfirmationDialog({
             onClick={onConfirm}
             disabled={isLoading}
           >
-            {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+            {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
             {confirmLabel}
           </Button>
         </DialogFooter>

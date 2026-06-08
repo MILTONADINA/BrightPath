@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MilestoneRecordDialog } from './MilestoneRecordDialog';
 import { domainConfig, statusConfig, getSampleMilestones } from './milestonesConfig';
+import { domainTextColor, domainBgColor, statusBgColor, statusBadgeVariant } from './milestones-colors';
 import { toast } from 'sonner';
 import { useState } from 'react';
 
@@ -36,12 +37,6 @@ interface Milestone {
   age_range_months_max?: number;
   is_active?: boolean;
 }
-
-interface _ProgressData {
-  status: string;
-  notes: string;
-}
-
 
 const DevelopmentMilestones: React.FC = () => {
   useAuth();
@@ -58,7 +53,6 @@ const DevelopmentMilestones: React.FC = () => {
   const { data: childProgress } = useChildMilestoneProgress(selectedChild || undefined);
   const recordProgressMutation = useRecordMilestoneProgress();
 
-  // Handle recording progress
   const _handleRecordSubmit = () => {
     if (!selectedChild || !selectedMilestone) return;
     recordProgressMutation.mutate({
@@ -74,7 +68,6 @@ const DevelopmentMilestones: React.FC = () => {
     });
   };
 
-  // Filter milestones
   const filteredMilestones = (milestones || getSampleMilestones())?.filter(m => {
     const matchesSearch = m.milestone_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           m.description?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -82,15 +75,12 @@ const DevelopmentMilestones: React.FC = () => {
     return matchesSearch && matchesDomain;
   });
 
-
-  // Group by domain
   const groupedMilestones = filteredMilestones?.reduce((acc, m) => {
     if (!acc[m.domain]) acc[m.domain] = [];
     acc[m.domain].push(m);
     return acc;
   }, {} as Record<string, typeof milestones>);
 
-  // Get progress status for a milestone
   const getProgressStatus = (milestoneId: string) => {
     const progress = childProgress?.find(p => p.milestone_id === milestoneId);
     return progress?.status || 'not_started';
@@ -109,10 +99,9 @@ const DevelopmentMilestones: React.FC = () => {
   return (
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {/* Header */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
-            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
               <StarIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
               Developmental Milestones
             </Box>
@@ -122,7 +111,6 @@ const DevelopmentMilestones: React.FC = () => {
           </div>
         </Box>
 
-        {/* Child Selection */}
         <Card>
           <CardHeader>
             <CardTitle>Select Child</CardTitle>
@@ -148,10 +136,9 @@ const DevelopmentMilestones: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* Filters */}
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
           <Box sx={{ flex: 1, position: 'relative' }}>
-            <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search milestones..."
               value={searchTerm}
@@ -173,7 +160,6 @@ const DevelopmentMilestones: React.FC = () => {
           </Select>
         </Box>
 
-        {/* Progress Overview (if child selected) */}
         {selectedChild && (
           <Card>
             <CardHeader>
@@ -192,14 +178,13 @@ const DevelopmentMilestones: React.FC = () => {
                   ).length || 0;
                   const total = domainMilestones.length;
                   const percent = total ? Math.round((achieved / total) * 100) : 0;
-                  
                   return (
-                    <div key={domain} className={`p-4 rounded-lg ${config.bgColor}`}>
-                      <config.icon className={`h-6 w-6 ${config.color} mb-2`} />
+                    <Box key={domain} sx={{ p: 2, borderRadius: '8px', bgcolor: domainBgColor[config.bgColor] }}>
+                      <config.icon sx={{ height: 24, width: 24, mb: 1, color: domainTextColor[config.color] }} />
                       <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{config.label}</Box>
                       <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{percent}%</Box>
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{achieved}/{total} achieved</Box>
-                    </div>
+                    </Box>
                   );
                 })}
               </Box>
@@ -207,7 +192,6 @@ const DevelopmentMilestones: React.FC = () => {
           </Card>
         )}
 
-        {/* Milestones by Domain */}
         {isLoading ? (
           <Box sx={{ textAlign: 'center', py: 4 }}>Loading milestones...</Box>
         ) : (
@@ -218,7 +202,7 @@ const DevelopmentMilestones: React.FC = () => {
                 <Card key={domain}>
                   <CardHeader>
                     <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      {config && <config.icon className={`h-5 w-5 ${config.color}`} />}
+                      {config && <config.icon sx={{ height: 20, width: 20, color: domainTextColor[config.color] }} />}
                       {config?.label || domain}
                     </CardTitle>
                   </CardHeader>
@@ -227,10 +211,9 @@ const DevelopmentMilestones: React.FC = () => {
                       {domainMilestones?.map((milestone: Milestone) => {
                         const status = getProgressStatus(milestone.id);
                         const statusInfo = statusConfig[status as keyof typeof statusConfig];
-                        
                         return (
-                          <Box 
-                            key={milestone.id} className="hover:shadow-md transition-shadow" sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer' }}
+                          <Box
+                            key={milestone.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}
                             onClick={() => handleRecordProgress(milestone)}
                           >
                             <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
@@ -247,14 +230,16 @@ const DevelopmentMilestones: React.FC = () => {
                                 {status === 'achieved' || status === 'exceeded' ? (
                                   <CheckCircleIcon sx={{ height: 24, width: 24, color: 'success.main' }} />
                                 ) : (
-                                  <CircleIcon className={`h-6 w-6 ${statusInfo?.color.replace('bg-', 'text-')}`} />
+                                  <CircleIcon sx={{ height: 24, width: 24, color: statusInfo ? statusBgColor[statusInfo.color] : undefined }} />
                                 )}
                               </Box>
                             </Box>
                             {selectedChild && (
-                              <Badge className={`mt-2 ${statusInfo?.color}`}>
-                                {statusInfo?.label}
-                              </Badge>
+                              <Box sx={{ mt: 1 }}>
+                                <Badge variant={statusBadgeVariant[status] || 'secondary'}>
+                                  {statusInfo?.label}
+                                </Badge>
+                              </Box>
                             )}
                           </Box>
                         );
@@ -267,7 +252,6 @@ const DevelopmentMilestones: React.FC = () => {
           </Box>
         )}
 
-        {/* Record Progress Dialog */}
         <MilestoneRecordDialog
           open={isRecordDialogOpen}
           onOpenChange={setIsRecordDialogOpen}

@@ -180,6 +180,8 @@ export async function createSchoolCounselingSession(
     date: string;
     type: SchoolCounselingSession['type'];
     notes?: string;
+    /** null until a counselor is assigned. */
+    counselor_id?: string | null;
   },
   _schoolId?: string,
   _counselorId?: string
@@ -208,7 +210,7 @@ export interface WelfareRecord {
   category: 'mental_health' | 'family' | 'financial' | 'social' | 'health' | 'other';
   severity: 'low' | 'medium' | 'high' | 'critical';
   description: string;
-  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  status: 'open' | 'monitoring' | 'resolved' | 'referred';
   reported_by?: string;
   reported_at: string;
   resolved_at?: string;

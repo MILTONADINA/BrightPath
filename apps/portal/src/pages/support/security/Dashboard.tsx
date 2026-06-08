@@ -70,10 +70,10 @@ export default function SecurityDashboard() {
   );
 
   const statCards = [
-    { label: "Today's Check-ins", value: stats?.todayCheckIns || 0, icon: LoginIcon, color: "text-blue-600" },
-    { label: "Currently On-site", value: stats?.onSite || 0, icon: PeopleIcon, color: "text-green-600" },
-    { label: "Pending Passes", value: stats?.pendingPasses || 0, icon: AssignmentIcon, color: "text-yellow-600" },
-    { label: "Incidents Today", value: stats?.incidents || 0, icon: WarningIcon, color: "text-red-600" },
+    { label: "Today's Check-ins", value: stats?.todayCheckIns || 0, icon: LoginIcon, color: "info.main" },
+    { label: "Currently On-site", value: stats?.onSite || 0, icon: PeopleIcon, color: "success.main" },
+    { label: "Pending Passes", value: stats?.pendingPasses || 0, icon: AssignmentIcon, color: "warning.main" },
+    { label: "Incidents Today", value: stats?.incidents || 0, icon: WarningIcon, color: "error.main" },
   ];
 
   return (
@@ -81,7 +81,7 @@ export default function SecurityDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Security Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em' }}>Security Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Visitor management, gate passes, and incident tracking</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -102,7 +102,7 @@ export default function SecurityDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statsLoading ? "..." : stat.value}</Box>
@@ -132,7 +132,7 @@ export default function SecurityDashboard() {
                   <CardDescription>Currently on-site</CardDescription>
                 </div>
                 <Box sx={{ position: 'relative' }}>
-                  <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
+                  <SearchIcon sx={{ position: 'absolute', top: 10, left: 8, fontSize: 16, color: 'text.secondary' }} />
                   <Input
                     placeholder="Search visitors..."
                     value={searchTerm}
@@ -234,7 +234,7 @@ export default function SecurityDashboard() {
               {incidents && incidents.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {incidents.map((incident) => (
-                    <div key={incident.id} className={`flex items-center justify-between p-4 border rounded-lg ${incident.severity === 'critical' ? 'border-red-200 bg-red-50' : ''}`}>
+                    <Box key={incident.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderRadius: '8px', borderColor: incident.severity === 'critical' ? 'error.light' : 'divider', bgcolor: incident.severity === 'critical' ? 'error.light' : 'transparent' }}>
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>{incident.title}</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{incident.incident_type} • {incident.location}</Box>
@@ -244,7 +244,7 @@ export default function SecurityDashboard() {
                         <Badge variant={incident.severity === 'critical' ? 'destructive' : 'outline'}>{incident.severity}</Badge>
                         <Badge variant="secondary">{incident.status}</Badge>
                       </Box>
-                    </div>
+                    </Box>
                   ))}
                 </Box>
               ) : (

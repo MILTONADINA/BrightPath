@@ -109,7 +109,7 @@ export default function BackupRestoreConsole() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={32} />
         </Box>
       </DashboardLayout>
     );
@@ -255,6 +255,7 @@ export default function BackupRestoreConsole() {
                         <Tooltip title="Download Backup">
                           <span>
                             <IconButton
+                              aria-label="Download"
                               size="small"
                               disabled={backup.status !== "completed"}
                             >
@@ -265,6 +266,7 @@ export default function BackupRestoreConsole() {
                         <Tooltip title="Restore Backup">
                           <span>
                             <IconButton
+                              aria-label="Restore"
                               size="small"
                               onClick={() => {
                                 setSelectedBackup(backup);

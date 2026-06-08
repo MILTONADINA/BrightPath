@@ -55,22 +55,21 @@ describe('api/behavior', () => {
     expect(result.name).toBe('Phoenix');
   });
 
-  it('fetchHouses calls GET /activities/houses', async () => {
+  it('fetchHouses calls GET /activities/houses/list', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'h1' }, { id: 'h2' }] });
     const result = await fetchHouses();
-    expect(mockGet).toHaveBeenCalledWith('/activities/houses', { params: undefined });
+    expect(mockGet).toHaveBeenCalledWith('/activities/houses/list');
     expect(result).toHaveLength(2);
   });
 
-  it('fetchHouses passes organizationId param', async () => {
+  it('fetchHouses ignores organizationId (tenant scoped by JWT)', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchHouses('org1');
-    expect(mockGet).toHaveBeenCalledWith('/activities/houses', {
-      params: { organizationId: 'org1' },
-    });
+    // Backend scopes houses by tenant from the JWT; org param is not sent.
+    expect(mockGet).toHaveBeenCalledWith('/activities/houses/list');
   });
 
-  it('awardHousePoints calls POST /activities/house-points', async () => {
+  it('awardHousePoints calls POST /activities/houses/:houseId/points', async () => {
     mockPost.mockResolvedValue({
       data: { id: 'hp1', house_id: 'h1', points: 10, reason: 'Won match' },
     });
@@ -81,17 +80,24 @@ describe('api/behavior', () => {
       category: 'sports',
       awarded_by: 'teacher1',
     });
+    // house_id goes in the path; body carries camelCased studentId + points/reason/category.
     expect(mockPost).toHaveBeenCalledWith(
-      '/activities/house-points',
-      expect.objectContaining({ house_id: 'h1', points: 10 })
+      '/activities/houses/h1/points',
+      expect.objectContaining({
+        points: 10,
+        reason: 'Won match',
+        category: 'sports',
+      })
     );
     expect(result.points).toBe(10);
   });
 
-  it('getHousePointsLeaderboard calls GET /activities/house-points/leaderboard', async () => {
+  it('getHousePointsLeaderboard calls GET /activities/houses/leaderboard', async () => {
     mockGet.mockResolvedValue({ data: { h1: 120, h2: 85 } });
     const result = await getHousePointsLeaderboard();
-    expect(mockGet).toHaveBeenCalledWith('/activities/house-points/leaderboard');
+    expect(mockGet).toHaveBeenCalledWith('/activities/houses/leaderboard', {
+      params: undefined,
+    });
     expect(result['h1']).toBe(120);
   });
 

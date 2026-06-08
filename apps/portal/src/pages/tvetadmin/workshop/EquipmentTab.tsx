@@ -11,25 +11,26 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import type { Equipment } from "@/hooks/useTvet";
 import Box from "@mui/material/Box";
+import { visuallyHidden } from "@mui/utils";
 
-const getStatusColor = (status: string) => {
+const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
   switch (status) {
-    case "available": return "bg-green-100 text-green-800";
-    case "in_use": return "bg-blue-100 text-blue-800";
-    case "maintenance": return "bg-yellow-100 text-yellow-800";
-    case "repair": return "bg-red-100 text-red-800";
-    default: return "bg-gray-100 text-gray-800";
+    case "available": return "success";
+    case "in_use": return "secondary";
+    case "maintenance": return "warning";
+    case "repair": return "destructive";
+    default: return "outline";
   }
 };
 
 const getConditionColor = (condition: string) => {
   switch (condition) {
-    case "excellent": return "text-green-600";
-    case "good": return "text-blue-600";
-    case "fair": return "text-yellow-600";
-    case "poor": return "text-orange-600";
-    case "non_functional": return "text-red-600";
-    default: return "text-gray-600";
+    case "excellent": return "success.main";
+    case "good": return "info.main";
+    case "fair": return "warning.main";
+    case "poor": return "warning.dark";
+    case "non_functional": return "error.main";
+    default: return "text.secondary";
   }
 };
 
@@ -52,7 +53,7 @@ export function EquipmentTab({ equipment, equipmentLoading, searchTerm, onSearch
           </div>
           <Box sx={{ display: 'flex', gap: 1 }}>
             <Box sx={{ position: 'relative' }}>
-              <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
+              <SearchIcon sx={{ position: 'absolute', left: 8, top: 10, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search equipment..."
                 value={searchTerm}
@@ -82,7 +83,7 @@ export function EquipmentTab({ equipment, equipmentLoading, searchTerm, onSearch
               </thead>
               <tbody>
                 {equipment.map((item: Equipment) => (
-                  <tr key={item.id} className="hover:bg-muted/50" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  <tr key={item.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
                     {/* eslint-disable-next-line jsx-a11y/control-has-associated-label -- td element, not a control */}
                     <td sx={{ py: 1.5, px: 2 }}>
                       <div>
@@ -95,14 +96,14 @@ export function EquipmentTab({ equipment, equipmentLoading, searchTerm, onSearch
                     <td sx={{ py: 1.5, px: 2 }}>{item.equipment_code}</td>
                     <td sx={{ py: 1.5, px: 2 }}>{item.category}</td>
                     <td sx={{ py: 1.5, px: 2 }}>
-                      <Badge className={getStatusColor(item.status)}>
+                      <Badge variant={getStatusColor(item.status)}>
                         {item.status?.replace("_", " ")}
                       </Badge>
                     </td>
                     <td sx={{ py: 1.5, px: 2 }}>
-                      <span className={`font-medium ${getConditionColor(item.condition)}`}>
+                      <Box component="span" sx={{ fontWeight: 500, color: getConditionColor(item.condition) }}>
                         {item.condition}
-                      </span>
+                      </Box>
                     </td>
                     <td sx={{ py: 1.5, px: 2 }}>{item.location}</td>
                     <td sx={{ py: 1.5, px: 2 }}>
@@ -114,7 +115,7 @@ export function EquipmentTab({ equipment, equipmentLoading, searchTerm, onSearch
                           onClick={() => onLogMaintenance(item)}
                         >
                           <BuildIcon sx={{ height: 16, width: 16 }} />
-                          <span className="sr-only">Log maintenance</span>
+                          <Box component="span" sx={visuallyHidden}>Log maintenance</Box>
                         </Button>
                       </Box>
                     </td>

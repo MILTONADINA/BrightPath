@@ -73,7 +73,7 @@ export function MarkAttendanceTab() {
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 aria-label="Attendance date"
-                sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: '1px solid', borderColor: 'var(--border)', bgcolor: 'var(--background)', pl: 1.5, pr: 1.5, pt: 1, pb: 1, fontSize: '0.875rem' }}
+                sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: '1px solid', borderColor: 'divider', bgcolor: 'background.default', pl: 1.5, pr: 1.5, pt: 1, pb: 1, fontSize: '0.875rem' }}
               />
             </Box>
           </Box>

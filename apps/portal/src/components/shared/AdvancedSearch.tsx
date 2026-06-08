@@ -182,6 +182,7 @@ export function AdvancedSearch({
                       {key}: {String(value)}
                       <Box
                         component="button"
+                        aria-label={`Remove ${key} filter`}
                         sx={{ ml: 1, '&:hover': { color: 'error.main' } }}
                         onClick={() =>
                           setFilters({

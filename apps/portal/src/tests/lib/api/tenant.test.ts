@@ -435,10 +435,27 @@ describe('tenant API', () => {
   // ============================
 
   describe('fetchCurrentTransferRequest', () => {
-    it('should GET /organization/transfer-request/current', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'tr1', status: 'pending' } });
+    it('should GET /platform/transfer-requests and return the open request', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          { id: 'tr0', status: 'cancelled' },
+          { id: 'tr1', status: 'pending' },
+        ],
+      });
       const result = await fetchCurrentTransferRequest();
+      expect(mockGet).toHaveBeenCalledWith('/platform/transfer-requests');
       expect(result?.status).toBe('pending');
+    });
+
+    it('should scope to the given tenantId', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          { id: 'tr1', status: 'pending', tenant_id: 'other' },
+          { id: 'tr2', status: 'approved', tenant_id: 'ten1' },
+        ],
+      });
+      const result = await fetchCurrentTransferRequest('ten1');
+      expect(result?.id).toBe('tr2');
     });
 
     it('should return null on error', async () => {

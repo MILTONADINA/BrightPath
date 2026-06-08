@@ -32,7 +32,7 @@ export default function PaymentAnalytics() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -140,17 +140,21 @@ export default function PaymentAnalytics() {
                       {gateway.transaction_count}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <span
-                        className={
-                          gateway.success_rate >= 90
-                            ? "text-green-600"
-                            : gateway.success_rate >= 70
-                            ? "text-yellow-600"
-                            : "text-red-600"
-                        }
+                      <Box
+                        component="span"
+                        aria-label={`Success rate ${gateway.success_rate.toFixed(1)} percent, ${gateway.success_rate >= 90 ? 'healthy' : gateway.success_rate >= 70 ? 'warning' : 'critical'}`}
+                        sx={{
+                          fontWeight: 600,
+                          color:
+                            gateway.success_rate >= 90
+                              ? 'success.main'
+                              : gateway.success_rate >= 70
+                              ? 'warning.main'
+                              : 'error.main',
+                        }}
                       >
                         {gateway.success_rate.toFixed(1)}%
-                      </span>
+                      </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       {formatCurrency(gateway.avg_transaction_value)}

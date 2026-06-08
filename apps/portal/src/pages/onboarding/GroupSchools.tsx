@@ -162,6 +162,7 @@ export default function GroupSchools() {
                     <CardTitle sx={{ fontSize: '1rem' }}>School {index + 1}</CardTitle>
                     {schools.length > 1 && (
                       <Button
+                        aria-label={`Delete School ${index + 1}`}
                         type="button"
                         variant="ghost"
                         size="sm"
@@ -273,7 +274,7 @@ export default function GroupSchools() {
                 Skip for Now
               </Button>
               <Button type="submit" sx={{ flex: 1 }} disabled={isLoading}>
-                {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
                 Send Invitations & Complete
               </Button>
             </Box>

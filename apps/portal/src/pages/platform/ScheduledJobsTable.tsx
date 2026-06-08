@@ -26,7 +26,7 @@ interface ScheduledJobsTableProps {
   runningJob: string | null;
   onRunNow: (job: ScheduledJob) => void;
   onToggle: (jobId: string) => void;
-  getCategoryColor: (category: string) => string;
+  getCategoryColor: (category: string) => "default" | "secondary" | "destructive" | "outline" | "success" | "warning";
 }
 
 export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCategoryColor }: ScheduledJobsTableProps) {
@@ -59,7 +59,7 @@ export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCa
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge className={getCategoryColor(job.category)}>
+                  <Badge variant={getCategoryColor(job.category)}>
                     {job.category}
                   </Badge>
                 </TableCell>
@@ -96,6 +96,7 @@ export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCa
                           size="small"
                           onClick={() => onRunNow(job)}
                           disabled={runningJob !== null || !job.is_enabled}
+                          aria-label={`Run ${job.name} now`}
                         >
                           <PlayArrowIcon fontSize="small" />
                         </IconButton>
@@ -106,6 +107,7 @@ export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCa
                         size="small"
                         onClick={() => onToggle(job.id)}
                         color={job.is_enabled ? "default" : "primary"}
+                        aria-label={job.is_enabled ? `Disable ${job.name}` : `Enable ${job.name}`}
                       >
                         {job.is_enabled ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
                       </IconButton>

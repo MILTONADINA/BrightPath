@@ -3,6 +3,7 @@
  * Allows users to switch between supported languages
  */
 
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import CheckIcon from "@mui/icons-material/Check";
 import PublicIcon from "@mui/icons-material/Public";
@@ -37,8 +38,23 @@ export function LanguageSelector() {
           aria-label={`Change language. Current language: ${currentLocaleName}`}
            sx={{ minHeight: '44px', minWidth: '44px' }}
         >
-          <PublicIcon sx={{ height: 16, width: 16, mr: 1 }} aria-hidden="true" />
-          <span className="sr-only md:not-sr-only">{currentLocaleName}</span>
+          <PublicIcon sx={{ fontSize: 16, mr: 1 }} aria-hidden="true" />
+          <Box
+            component="span"
+            sx={{
+              position: { xs: 'absolute', md: 'static' },
+              width: { xs: '1px', md: 'auto' },
+              height: { xs: '1px', md: 'auto' },
+              p: { xs: 0, md: undefined },
+              m: { xs: '-1px', md: 0 },
+              overflow: { xs: 'hidden', md: 'visible' },
+              clip: { xs: 'rect(0,0,0,0)', md: 'auto' },
+              whiteSpace: { xs: 'nowrap', md: 'normal' },
+              border: 0,
+            }}
+          >
+            {currentLocaleName}
+          </Box>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" aria-label="Language selection">
@@ -51,7 +67,7 @@ export function LanguageSelector() {
           >
             <span>{locale.locale_name}</span>
             {locale.locale_code === currentLocale && (
-              <CheckIcon sx={{ height: 16, width: 16, ml: 1 }} aria-hidden="true" />
+              <CheckIcon sx={{ fontSize: 16, ml: 1 }} aria-hidden="true" />
             )}
           </DropdownMenuItem>
         ))}

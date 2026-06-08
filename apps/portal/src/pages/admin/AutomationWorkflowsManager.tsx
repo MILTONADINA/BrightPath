@@ -27,7 +27,7 @@ export default function AutomationWorkflowsManager() {
   const { workflows, isLoading, toggleWorkflow, deleteWorkflow, error } = useAutomationWorkflows();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   // Error state
@@ -44,7 +44,7 @@ export default function AutomationWorkflowsManager() {
   const active = typedWorkflows.filter(w => w.is_active);
   const totalExecutions = typedWorkflows.reduce((s, w) => s + (w.execution_count || 0), 0);
 
-  const triggerColors: Record<string, string> = { schedule: "bg-blue-100 text-blue-800", event: "bg-purple-100 text-purple-800", manual: "bg-gray-100 text-gray-800", webhook: "bg-orange-100 text-orange-800" };
+  const triggerColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { schedule: "secondary", event: "secondary", manual: "outline", webhook: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -94,7 +94,7 @@ export default function AutomationWorkflowsManager() {
                       <Box sx={{ fontWeight: 500 }}>{w.name}</Box>
                       {w.description && <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{w.description.slice(0, 50)}</Box>}
                     </TableCell>
-                    <TableCell><Badge className={triggerColors[w.trigger_type] || ""}>{w.trigger_type}</Badge></TableCell>
+                    <TableCell><Badge variant={triggerColors[w.trigger_type] || "outline"}>{w.trigger_type}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{w.execution_count || 0}</TableCell>
                     <TableCell>{w.last_executed_at ? format(new Date(w.last_executed_at), "MMM d, yyyy") : "Never"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>

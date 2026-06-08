@@ -46,6 +46,7 @@ export function useCreateSession() {
       date: string;
       type: 'academic' | 'behavioral' | 'career' | 'personal' | 'other';
       notes?: string;
+      counselor_id?: string | null;
     }) => {
       if (!profile?.id || !profile?.school_id || !profile?.tenant_id) throw new Error("Not authenticated");
 

@@ -29,7 +29,7 @@ export default function TertiaryExamsDashboard() {
   const isLoading = periodsLoading || venuesLoading;
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -49,7 +49,7 @@ export default function TertiaryExamsDashboard() {
   const activeVenues = typedVenues.filter(v => v.is_active);
   const totalCapacity = typedVenues.reduce((s, v) => s + (v.capacity || 0), 0);
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", scheduled: "bg-blue-100 text-blue-800", completed: "bg-gray-100 text-gray-800", draft: "bg-yellow-100 text-yellow-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", scheduled: "secondary", completed: "outline", draft: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -102,7 +102,7 @@ export default function TertiaryExamsDashboard() {
                         <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
                         <TableCell>{p.start_date ? format(new Date(p.start_date), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{p.end_date ? format(new Date(p.end_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[p.status || "draft"] || ""}>{p.status || "draft"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[p.status || "draft"] || "outline"}>{p.status || "draft"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -125,7 +125,7 @@ export default function TertiaryExamsDashboard() {
                         <TableCell sx={{ fontWeight: 500 }}>{v.name}</TableCell>
                         <TableCell>{v.code || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{v.capacity || 0}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={v.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{v.is_active ? "Yes" : "No"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={v.is_active ? "success" : "outline"}>{v.is_active ? "Yes" : "No"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

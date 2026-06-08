@@ -74,7 +74,7 @@ export function VendorTransferRequests() {
       <Card>
         <CardContent sx={{ pt: 3 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+            <CircularProgress size={32} sx={{ color: 'text.secondary' }} />
           </Box>
         </CardContent>
       </Card>
@@ -250,7 +250,7 @@ export function VendorTransferRequests() {
             >
               {decideMutation.isPending ? (
                 <>
-                  <CircularProgress sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={16} sx={{ mr: 1 }} />
                   Processing...
                 </>
               ) : (

@@ -63,10 +63,8 @@ describe('useStudents Hooks', () => {
       const { result } = renderHook(() => useStudents(), { wrapper });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(result.current.data).toEqual({
-        data: [{ id: 's1', name: 'John' }],
-        meta: { total: 1 },
-      });
+      // useStudents now returns the students array directly (was { data, meta }).
+      expect(result.current.data).toEqual([{ id: 's1', name: 'John' }]);
     });
 
     it('should pass params to fetchStudents', async () => {

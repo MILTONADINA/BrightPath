@@ -105,7 +105,7 @@ export function VerificationCodeInput({
         disabled={code.some((d) => !d) || isVerifying}
         sx={{ width: '100%' }}
       >
-        {isVerifying && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+        {isVerifying && <CircularProgress size={16} sx={{ mr: 1 }} />}
         {isVerifying ? "Verifying..." : "Verify Email"}
       </Button>
     </>
@@ -132,7 +132,7 @@ export function ResendSection({ isResending, resendCooldown, onResend }: ResendS
       >
         {isResending ? (
           <>
-            <CircularProgress sx={{ mr: 1, height: 12, width: 12, animation: 'spin 1s linear infinite' }} />
+            <CircularProgress size={12} sx={{ mr: 1 }} />
             Resending...
           </>
         ) : resendCooldown > 0 ? (

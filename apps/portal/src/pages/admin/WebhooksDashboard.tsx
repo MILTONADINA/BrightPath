@@ -30,7 +30,7 @@ export default function WebhooksDashboard() {
   const { deliveries, isLoading: deliveriesLoading } = useWebhookDeliveries(selectedId || "");
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -40,7 +40,7 @@ export default function WebhooksDashboard() {
   const successDeliveries = typedDeliveries.filter(d => d.status === "success");
   const failedDeliveries = typedDeliveries.filter(d => d.status === "failed");
 
-  const statusColors: Record<string, string> = { pending: "bg-yellow-100 text-yellow-800", success: "bg-green-100 text-green-800", failed: "bg-red-100 text-red-800", retrying: "bg-orange-100 text-orange-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", success: "success", failed: "destructive", retrying: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -115,7 +115,7 @@ export default function WebhooksDashboard() {
                     <TableRow key={d.id}>
                       <TableCell>{format(new Date(d.created_at), "MMM d, h:mm a")}</TableCell>
                       <TableCell>{d.event_type}</TableCell>
-                      <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[d.status] || ""}>{d.status}</Badge></TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[d.status]}>{d.status}</Badge></TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>{d.response_code || "-"}</TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>{d.attempts}</TableCell>
                     </TableRow>

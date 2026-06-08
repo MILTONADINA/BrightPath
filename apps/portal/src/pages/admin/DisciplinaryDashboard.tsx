@@ -32,7 +32,7 @@ export default function DisciplinaryDashboard() {
   const isLoading = incidentsLoading || hearingsLoading || sanctionsLoading;
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -50,8 +50,8 @@ export default function DisciplinaryDashboard() {
   const typedHearings = (hearings || []) as Hearing[];
   const typedSanctions = (sanctions || []) as Sanction[];
 
-  const severityColors: Record<string, string> = { minor: "bg-yellow-100 text-yellow-800", moderate: "bg-orange-100 text-orange-800", major: "bg-red-100 text-red-800", severe: "bg-red-200 text-red-900" };
-  const statusColors: Record<string, string> = { open: "bg-blue-100 text-blue-800", under_review: "bg-yellow-100 text-yellow-800", resolved: "bg-green-100 text-green-800", dismissed: "bg-gray-100 text-gray-800", active: "bg-red-100 text-red-800", completed: "bg-green-100 text-green-800" };
+  const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { minor: "warning", moderate: "warning", major: "destructive", severe: "destructive" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { open: "secondary", under_review: "warning", resolved: "success", dismissed: "outline", active: "destructive", completed: "success" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -104,8 +104,8 @@ export default function DisciplinaryDashboard() {
                         <TableCell>{format(new Date(i.incident_date), "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{i.students ? `${i.students.first_name} ${i.students.last_name}` : "-"}</TableCell>
                         <TableCell>{i.category || "-"}</TableCell>
-                        <TableCell><Badge className={severityColors[i.severity || ""] || ""}>{i.severity || "minor"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[i.status || ""] || ""}>{i.status || "open"}</Badge></TableCell>
+                        <TableCell><Badge variant={severityColors[i.severity || ""] || "outline"}>{i.severity || "minor"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[i.status || ""] || "outline"}>{i.status || "open"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -126,7 +126,7 @@ export default function DisciplinaryDashboard() {
                     {typedHearings.slice(0, 15).map((h) => (
                       <TableRow key={h.id}>
                         <TableCell>{format(new Date(h.hearing_date), "MMM d, yyyy h:mm a")}</TableCell>
-                        <TableCell><Badge className={statusColors[h.status || ""] || ""}>{h.status || "scheduled"}</Badge></TableCell>
+                        <TableCell><Badge variant={statusColors[h.status || ""] || "outline"}>{h.status || "scheduled"}</Badge></TableCell>
                         <TableCell>{h.outcome || "-"}</TableCell>
                       </TableRow>
                     ))}
@@ -150,7 +150,7 @@ export default function DisciplinaryDashboard() {
                         <TableCell sx={{ fontWeight: 500 }}>{s.sanction_type || "-"}</TableCell>
                         <TableCell>{s.start_date ? format(new Date(s.start_date), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{s.end_date ? format(new Date(s.end_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[s.status || ""] || ""}>{s.status || "active"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[s.status || ""] || "outline"}>{s.status || "active"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

@@ -64,7 +64,7 @@ export function ComparisonTab({ isLoading, schoolComparison, onExport }: Compari
         <CardContent>
           {isLoading ? (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-              <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+              <CircularProgress size={32} />
             </Box>
           ) : (
             <Box sx={{ overflowX: 'auto' }}>
@@ -126,7 +126,7 @@ export function AggregatedTab({ isLoading, aggregatedReport, dateRange, onExport
     <TabsContent value="aggregated" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {isLoading ? (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={32} />
         </Box>
       ) : (
         <>
@@ -256,7 +256,7 @@ export function ResourcesTab({ resourcesLoading, sharedResources, schools }: Res
         <CardContent>
           {resourcesLoading ? (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-              <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+              <CircularProgress size={32} />
             </Box>
           ) : sharedResources && sharedResources.length > 0 ? (
             <Table>

@@ -13,6 +13,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ReconcilePaymentDto } from './dto/reconcile-payment.dto';
+import { MatchPaymentDto } from './dto/match-payment.dto';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -58,5 +59,19 @@ export class FinanceReconciliationController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   autoMatchPayments(@Request() req: AuthenticatedRequest) {
     return this.reconciliationService.autoMatchAll(req.user.tenant_id ?? '');
+  }
+
+  @Post('reconciliation/match')
+  @ApiOperation({ summary: 'Match a payment to an invoice (full amount)' })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  matchPayment(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: MatchPaymentDto,
+  ) {
+    return this.reconciliationService.matchPaymentToInvoice(
+      req.user.sub,
+      dto.paymentId,
+      dto.invoiceId,
+    );
   }
 }

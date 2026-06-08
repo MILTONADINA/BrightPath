@@ -25,10 +25,10 @@ export default function AirtelPaymentsPage() {
   const { data: payment, isLoading, } = useAirtelPaymentStatus(paymentId);
 
   if (isLoading && paymentId) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-  const statusColors: Record<string, string> = { completed: "bg-green-100 text-green-800", paid: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", failed: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { completed: "success", paid: "success", pending: "warning", failed: "destructive" };
 
   if (!paymentId) {
     return (
@@ -65,7 +65,7 @@ export default function AirtelPaymentsPage() {
               <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             )}
           </CardHeader>
-          <CardContent><Badge className={statusColors[payment?.status || ""] || ""}>{payment?.status || "-"}</Badge></CardContent>
+          <CardContent><Badge variant={statusColors[payment?.status || ""] || "outline"}>{payment?.status || "-"}</Badge></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

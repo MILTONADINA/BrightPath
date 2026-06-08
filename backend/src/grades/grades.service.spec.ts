@@ -7,6 +7,7 @@ import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.
 import { GradesAssessmentsService } from './grades-assessments.service';
 import { GradesReportsService } from './grades-reports.service';
 import { GradesGradingService } from './grades-grading.service';
+import { GradesOwnershipService } from './grades-ownership.service';
 import { GradesUpsertService } from './grades-upsert.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -47,6 +48,10 @@ describe('GradesService', () => {
       update: jest.fn(),
       deleteMany: jest.fn(),
     },
+    class_subjects: {
+      // default: the importing teacher IS assigned to the class+subject
+      findFirst: jest.fn().mockResolvedValue({ id: 'cs-assigned' }),
+    },
     grading_systems: {
       findFirst: jest.fn(),
     },
@@ -69,12 +74,18 @@ describe('GradesService', () => {
         GradesReportsService,
         GradesGradingService,
         GradesUpsertService,
+        GradesOwnershipService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: AuditService, useValue: { log: jest.fn() } },
       ],
     }).compile();
 
     service = module.get<GradesService>(GradesService);
+    // importGrades verifies the teacher is assigned to the class+subject —
+    // default to "assigned" so existing import tests exercise the happy path.
+    mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+      id: 'cs-assigned',
+    });
   });
 
   afterEach(() => {
@@ -315,6 +326,18 @@ describe('GradesService', () => {
         service.update('nonexistent', 'tenant-1', { marks_obtained: 90 }),
       ).rejects.toThrow('Grade with ID nonexistent not found');
     });
+
+    it('refuses to modify a VERIFIED grade (locked)', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        tenant_id: 'tenant-1',
+        verified_at: new Date(),
+      });
+      await expect(
+        service.update('g1', 'tenant-1', { marks_obtained: 90 }),
+      ).rejects.toThrow('is verified and cannot be modified');
+      expect(mockPrismaService.grades.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('publish', () => {
@@ -355,6 +378,25 @@ describe('GradesService', () => {
     });
   });
 
+  describe('publishByAssessments', () => {
+    it('verifies every grade for the given assessments (tenant-scoped)', async () => {
+      (mockPrismaService.grades as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 12 });
+      const result = await service.publishByAssessments(
+        ['a1', 'a2'],
+        'tenant-1',
+        'user-1',
+      );
+      expect(result).toEqual({ count: 12 });
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { assessment_id: { in: ['a1', 'a2'] }, tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+  });
+
   describe('remove', () => {
     it('should delete a grade', async () => {
       mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1' });
@@ -372,6 +414,16 @@ describe('GradesService', () => {
 
       await expect(service.remove('nonexistent', 'tenant-1')).rejects.toThrow(
         'Grade with ID nonexistent not found',
+      );
+    });
+
+    it('refuses to delete a VERIFIED grade (locked)', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        verified_at: new Date(),
+      });
+      await expect(service.remove('g1', 'tenant-1')).rejects.toThrow(
+        'is verified and cannot be deleted',
       );
     });
   });
@@ -478,6 +530,8 @@ describe('GradesService', () => {
       expect(result.count).toBe(3);
       expect(result.average).toBe(60);
       expect(result.passRate).toBe(67); // 2 out of 3 >= 50%
+      expect(result.highest).toBe(80);
+      expect(result.lowest).toBe(40);
     });
 
     it('should return zeros when no grades exist', async () => {
@@ -490,7 +544,13 @@ describe('GradesService', () => {
         'a1',
       );
 
-      expect(result).toEqual({ count: 0, average: 0, passRate: 0 });
+      expect(result).toEqual({
+        count: 0,
+        average: 0,
+        passRate: 0,
+        highest: 0,
+        lowest: 0,
+      });
     });
   });
 
@@ -514,6 +574,29 @@ describe('GradesService', () => {
       expect(result.average).toBe(70);
       expect(result.totalWeight).toBe(2);
       expect(result.letterGrade).toBe('C');
+    });
+
+    it('applies per-assessment weights (exam weighted heavier than quiz)', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 90, max_marks: 100, assessment_id: 'exam' }, // 90% * 3
+        { marks_obtained: 50, max_marks: 100, assessment_id: 'quiz' }, // 50% * 1
+      ]);
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'exam', weight: 3 },
+        { id: 'quiz', weight: 1 },
+      ]);
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      const result = await service.calculateStudentAverage(
+        's1',
+        'sub1',
+        'term1',
+        'tenant-1',
+      );
+      // (90*3 + 50*1) / (3+1) = 320/4 = 80 — NOT the unweighted 70
+      expect(result.average).toBe(80);
+      expect(result.totalWeight).toBe(4);
     });
 
     it('should return zeros when no grades exist', async () => {
@@ -808,26 +891,6 @@ describe('GradesService', () => {
     });
   });
 
-  describe('getAssessmentDetailWithStats', () => {
-    it('should return assessment with stats', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({
-        id: 'a1',
-        name: 'Midterm',
-      });
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 70 },
-      ]);
-
-      const result = await service.getAssessmentDetailWithStats(
-        'a1',
-        'tenant-1',
-      );
-
-      expect(result.id).toBe('a1');
-      expect(result.grade_count).toBe(1);
-    });
-  });
-
   describe('verifyAssessmentAsHOD', () => {
     it('should set status to verified when approved', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
@@ -944,6 +1007,42 @@ describe('GradesService', () => {
   });
 
   describe('importGrades', () => {
+    it('forbids a teacher importing for a class/subject they do not teach', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.importGrades(
+          'a1',
+          [{ student_id: 's', score: 10 }],
+          't1',
+          'u',
+          ['teacher'],
+        ),
+      ).rejects.toThrow('you are assigned to');
+    });
+
+    it('privileged role skips the assignment check', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      // empty grade list → no upsert path; just exercise the bypass branch.
+      const res = await service.importGrades('a1', [], 't1', 'admin-user', [
+        'admin',
+      ]);
+      expect(res.imported_count).toBe(0);
+      expect(mockPrismaService.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+
     it('should import grades and return counts', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
@@ -1537,29 +1636,6 @@ describe('GradesService', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].students.first_name).toBe('John');
-    });
-  });
-
-  describe('getAssessmentDetailWithStats', () => {
-    it('should return assessment with grade count and average', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({
-        id: 'a1',
-        name: 'Midterm',
-        max_marks: 100,
-      });
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 80, max_marks: 100 },
-        { marks_obtained: 60, max_marks: 100 },
-      ]);
-
-      const result = await service.getAssessmentDetailWithStats(
-        'a1',
-        'tenant-1',
-      );
-
-      expect(result.name).toBe('Midterm');
-      expect(result.grade_count).toBe(2);
-      expect(result.average_score).toBe(70);
     });
   });
 

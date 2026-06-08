@@ -64,7 +64,7 @@ export function FeatureGuard({
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
-        <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+        <CircularProgress size={24} sx={{ color: 'text.secondary' }} />
       </Box>
     );
   }

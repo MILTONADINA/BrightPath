@@ -1,0 +1,68 @@
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { PlatformInsightsService } from './platform-insights.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
+
+@ApiTags('Platform Admin')
+@ApiBearerAuth('supabase-jwt')
+@Controller('platform')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class PlatformInsightsController {
+  constructor(private readonly insights: PlatformInsightsService) {}
+
+  @Get('dashboard/metrics')
+  @ApiOperation({ summary: 'Get platform dashboard metrics' })
+  @ApiResponse({ status: 200, description: 'Platform dashboard metric totals' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  getDashboardMetrics() {
+    return this.insights.getDashboardMetrics();
+  }
+
+  @Get('audit-logs/search')
+  @ApiOperation({ summary: 'Search platform audit logs with filters' })
+  @ApiResponse({ status: 200, description: 'Filtered audit log entries' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  searchAuditLogs(@Query() filters: SearchAuditLogsDto) {
+    return this.insights.searchAuditLogs(filters);
+  }
+
+  @Get('changelog')
+  @ApiOperation({ summary: 'Get platform changelog entries' })
+  @ApiResponse({ status: 200, description: 'Changelog entries' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  getChangelog() {
+    return this.insights.getChangelog();
+  }
+
+  @Get('onboarding-status')
+  @ApiOperation({ summary: 'Get per-tenant onboarding status' })
+  @ApiResponse({ status: 200, description: 'Tenant onboarding status list' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  getOnboardingStatus() {
+    return this.insights.getOnboardingStatus();
+  }
+
+  @Get('custom-reports')
+  @ApiOperation({ summary: 'List custom report definitions' })
+  @ApiResponse({ status: 200, description: 'Custom report definitions' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  getCustomReports() {
+    return this.insights.getCustomReports();
+  }
+
+  @Get('revenue/mrr')
+  @ApiOperation({ summary: 'Get platform monthly recurring revenue' })
+  @ApiResponse({ status: 200, description: 'MRR, growth and projected ARR' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  getMrr() {
+    return this.insights.getMrr();
+  }
+}

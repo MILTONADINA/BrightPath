@@ -73,7 +73,7 @@ export function MessageThreadsList({ threads, profileId, onSelectThread }: Messa
             {threads.map((thread) => (
               <Card
                 key={thread.id}
-                className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}
+                sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }}
                 onClick={() => onSelectThread(thread)}
               >
                 <CardContent sx={{ p: 2 }}>
@@ -85,7 +85,7 @@ export function MessageThreadsList({ threads, profileId, onSelectThread }: Messa
                           {thread.priority}
                         </Badge>
                       </Box>
-                      <Box component="p" className="line-clamp-2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                         {thread.body}
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1, fontSize: '0.75rem', color: 'text.secondary' }}>

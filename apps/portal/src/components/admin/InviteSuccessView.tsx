@@ -49,6 +49,7 @@ export function InviteSuccessView({ inviteLink, tempPassword, onClose }: InviteS
               size="icon"
               variant="outline"
               onClick={() => handleCopy(inviteLink)}
+              aria-label="Copy invitation link"
             >
               {copied ? <CheckIcon sx={{ height: 16, width: 16 }} /> : <ContentCopyIcon sx={{ height: 16, width: 16 }} />}
             </Button>
@@ -63,6 +64,7 @@ export function InviteSuccessView({ inviteLink, tempPassword, onClose }: InviteS
               size="icon"
               variant="outline"
               onClick={() => handleCopy(tempPassword)}
+              aria-label="Copy temporary password"
             >
               <ContentCopyIcon sx={{ height: 16, width: 16 }} />
             </Button>

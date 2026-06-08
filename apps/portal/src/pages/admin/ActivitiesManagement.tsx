@@ -46,7 +46,7 @@ export default function ActivitiesManagementPage() {
     const unenrollMutation = useUnenrollFromActivity();
 
     const stats = useMemo(() => {
-        if (!activities) return { total: 0, sports: 0, clubs: 0, totalParticipants: 0 };
+        if (!Array.isArray(activities)) return { total: 0, sports: 0, clubs: 0, totalParticipants: 0 };
         const totalParticipants = activities.reduce((sum, a) => sum + (a.participants?.[0]?.count || 0), 0);
         return {
             total: activities.length,

@@ -250,7 +250,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
               )}
 
               <Button type="submit" disabled={isSaving} sx={{ width: '100%' }}>
-                {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
                 Set Password & Continue
               </Button>
             </Box>
@@ -272,7 +272,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
             >
               {isSettingUpPasskey ? (
                 <>
-                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={16} sx={{ mr: 1 }} />
                   Setting Up...
                 </>
               ) : (

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReconciliationService } from './reconciliation.service';
 import { ReconciliationEngineService } from './reconciliation-engine.service';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
@@ -10,6 +11,7 @@ describe('ReconciliationService', () => {
   let engine: ReconciliationEngineService;
 
   const mockPrismaService = {
+    profiles: { findUnique: jest.fn() },
     payments: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -51,6 +53,37 @@ describe('ReconciliationService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  describe('matchPaymentToInvoice', () => {
+    it('resolves tenant, reads the payment amount, and applies it', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.payments.findFirst.mockResolvedValue({ amount: 5000 });
+      const spy = jest
+        .spyOn(service, 'applyPaymentToInvoice')
+        .mockResolvedValue(undefined);
+      await service.matchPaymentToInvoice('user-1', 'pay-1', 'inv-1');
+      expect(spy).toHaveBeenCalledWith('pay-1', 'inv-1', 5000, 'tenant-1');
+    });
+
+    it('throws Forbidden without a tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      await expect(
+        service.matchPaymentToInvoice('user-1', 'pay-1', 'inv-1'),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('throws NotFound when the payment is missing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.payments.findFirst.mockResolvedValue(null);
+      await expect(
+        service.matchPaymentToInvoice('user-1', 'pay-x', 'inv-1'),
+      ).rejects.toThrow(NotFoundException);
+    });
   });
 
   describe('reconcilePayment', () => {

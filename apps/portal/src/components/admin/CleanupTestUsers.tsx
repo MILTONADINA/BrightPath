@@ -78,7 +78,7 @@ export function CleanupTestUsers() {
             disabled={isLoading}
             sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
           >
-            {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+            {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
             Yes, Delete All Users
           </AlertDialogAction>
         </AlertDialogFooter>

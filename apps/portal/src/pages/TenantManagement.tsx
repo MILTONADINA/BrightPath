@@ -105,10 +105,10 @@ export default function TenantManagement() {
                       <TableCell>{new Date(tenant.created_at).toLocaleDateString()}</TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { xs: 1.5, sm: 1 } }}>
-                          <Button variant="ghost" size="sm" onClick={() => openEditDialog(tenant)} sx={{ minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}>
+                          <Button variant="ghost" size="sm" onClick={() => openEditDialog(tenant)} aria-label={`Edit ${tenant.name}`} sx={{ minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}>
                             <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(tenant)} sx={{ minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}>
+                          <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(tenant)} aria-label={`Delete ${tenant.name}`} sx={{ minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}>
                             <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'error.main' }} />
                           </Button>
                         </Box>

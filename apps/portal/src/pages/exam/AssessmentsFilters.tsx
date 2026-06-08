@@ -51,7 +51,7 @@ export function AssessmentsFilters({
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
             <Box sx={{ flex: 1, minWidth: 200 }}>
               <Box sx={{ position: 'relative' }}>
-                <SearchIcon className="top-1/2 -translate-y-1/2 text-muted-foreground" sx={{ position: 'absolute', left: 12, height: 16, width: 16 }} />
+                <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'text.secondary', height: 16, width: 16 }} />
                 <Input
                   placeholder="Search assessments..."
                   value={searchTerm}
@@ -61,7 +61,7 @@ export function AssessmentsFilters({
               </Box>
             </Box>
             <Select value={filterTermId} onValueChange={onFilterTermIdChange}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger>
                 <SelectValue placeholder="Filter by term" />
               </SelectTrigger>
               <SelectContent>
@@ -74,7 +74,7 @@ export function AssessmentsFilters({
               </SelectContent>
             </Select>
             <Select value={filterType} onValueChange={onFilterTypeChange}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger>
                 <SelectValue placeholder="Filter by type" />
               </SelectTrigger>
               <SelectContent>

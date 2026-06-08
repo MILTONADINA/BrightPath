@@ -141,7 +141,7 @@ export function ClassComparisonCard() {
             {selectedItems.length > 0 && (
               <Badge variant="secondary" sx={{ fontSize: { sm: '0.75rem' } }}>
                 {selectedItems.length} selected
-                <Button variant="ghost" size="icon" sx={{ height: { sm: 16 }, width: { sm: 16 }, ml: { sm: 0.5 }, p: 0 }} onClick={clearSelection}>
+                <Button variant="ghost" size="icon" sx={{ height: { sm: 16 }, width: { sm: 16 }, ml: { sm: 0.5 }, p: 0 }} onClick={clearSelection} aria-label="Clear selection">
                   <CloseIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} />
                 </Button>
               </Badge>

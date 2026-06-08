@@ -27,11 +27,11 @@ export default function PrincipalTransferPage() {
   const cancelRequest = useCancelTransferRequest();
 
   if (isLoading && pendingLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   const typedPending = (pendingRequests || []) as TransferRequest[];
-  const statusColors: Record<string, string> = { PENDING: "bg-yellow-100 text-yellow-800", APPROVED: "bg-green-100 text-green-800", REJECTED: "bg-red-100 text-red-800", CANCELLED: "bg-gray-100 text-gray-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { PENDING: "warning", APPROVED: "success", REJECTED: "destructive", CANCELLED: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -57,7 +57,7 @@ export default function PrincipalTransferPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
             {currentRequest?.status === "APPROVED" ? <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> : <CancelIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />}
           </CardHeader>
-          <CardContent><Badge className={statusColors[currentRequest?.status || ""] || "bg-gray-100"}>{currentRequest?.status || "Ready"}</Badge></CardContent>
+          <CardContent><Badge variant={statusColors[currentRequest?.status || ""] || "outline"}>{currentRequest?.status || "Ready"}</Badge></CardContent>
         </Card>
       </Box>
 
@@ -67,7 +67,7 @@ export default function PrincipalTransferPage() {
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>New Email</Box><Box component="span" sx={{ fontWeight: 500 }}>{currentRequest.new_email}</Box></Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Reason</Box><span>{currentRequest.reason || "-"}</span></Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Status</Box><Badge className={statusColors[currentRequest.status] || ""}>{currentRequest.status}</Badge></Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Status</Box><Badge variant={statusColors[currentRequest.status] || "outline"}>{currentRequest.status}</Badge></Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}><Box component="span" sx={{ color: 'text.secondary' }}>Submitted</Box><span>{currentRequest.created_at ? format(new Date(currentRequest.created_at), "MMM d, yyyy") : "-"}</span></Box>
             {currentRequest.status === "PENDING" && (
               <Button variant="destructive" onClick={() => cancelRequest.mutate(currentRequest.id)} sx={{ width: '100%', mt: 2 }}>Cancel Request</Button>
@@ -89,7 +89,7 @@ export default function PrincipalTransferPage() {
                     <TableCell sx={{ fontWeight: 500 }}>{r.tenant?.name || "-"}</TableCell>
                     <TableCell>{r.requester?.full_name || "-"}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace' }}>{r.new_email || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[r.status] || ""}>{r.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[r.status] || "outline"}>{r.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -17,6 +17,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
+import { GradesOwnershipService } from './grades-ownership.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
@@ -29,7 +30,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesController {
-  constructor(private readonly gradesService: GradesService) {}
+  constructor(
+    private readonly gradesService: GradesService,
+    private readonly ownership: GradesOwnershipService,
+  ) {}
 
   // ============ GRADE CRUD ============
 
@@ -93,12 +97,18 @@ export class GradesController {
   )
   @ApiOperation({ summary: 'Update a grade entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateGradeDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
+    await this.ownership.assertCanMutate(
+      id,
+      tenantId,
+      req.user.sub,
+      req.userRoles,
+    );
     return this.gradesService.update(id, tenantId, updateDto);
   }
 
@@ -112,11 +122,17 @@ export class GradesController {
   )
   @ApiOperation({ summary: 'Delete a grade entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  remove(
+  async remove(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
+    await this.ownership.assertCanMutate(
+      id,
+      tenantId,
+      req.user.sub,
+      req.userRoles,
+    );
     return this.gradesService.remove(id, tenantId);
   }
 }

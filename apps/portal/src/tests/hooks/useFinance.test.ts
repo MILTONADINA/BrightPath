@@ -143,9 +143,11 @@ describe('useFinance hooks', () => {
       );
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      // Backend payments-list endpoint reads @Query('method'); the hook maps
+      // the `method` option to the `method` param name.
       expect(mockFetchPayments).toHaveBeenCalledWith({
         status: 'pending',
-        paymentMethod: 'mpesa',
+        method: 'mpesa',
       });
     });
 

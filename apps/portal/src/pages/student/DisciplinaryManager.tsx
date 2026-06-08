@@ -33,7 +33,7 @@ export default function DisciplinaryManager() {
   const isLoading = incidentsLoading || hearingsLoading || sanctionsLoading;
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   // Error state
@@ -51,8 +51,8 @@ export default function DisciplinaryManager() {
   const typedSanctions = (sanctions || []) as Sanction[];
   const typedStats = stats || { totalIncidents: 0, activeSanctions: 0, pendingHearings: 0 };
 
-  const severityColors: Record<string, string> = { low: "bg-green-100 text-green-800", medium: "bg-yellow-100 text-yellow-800", high: "bg-orange-100 text-orange-800", critical: "bg-red-100 text-red-800" };
-  const statusColors: Record<string, string> = { open: "bg-blue-100 text-blue-800", resolved: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", closed: "bg-gray-100 text-gray-800", active: "bg-red-100 text-red-800", completed: "bg-green-100 text-green-800" };
+  const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { low: "success", medium: "warning", high: "warning", critical: "destructive" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { open: "secondary", resolved: "success", pending: "warning", closed: "outline", active: "destructive", completed: "success" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -105,8 +105,8 @@ export default function DisciplinaryManager() {
                         <TableCell>{format(new Date(inc.incident_date), "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{inc.students ? `${inc.students.first_name} ${inc.students.last_name}` : "-"}</TableCell>
                         <TableCell>{inc.category || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={severityColors[inc.severity || ""] || ""}>{inc.severity || "N/A"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[inc.status || ""] || ""}>{inc.status || "open"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={severityColors[inc.severity || ""] || "outline"}>{inc.severity || "N/A"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[inc.status || ""] || "outline"}>{inc.status || "open"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -133,7 +133,7 @@ export default function DisciplinaryManager() {
                     {typedHearings.slice(0, 20).map((hearing) => (
                       <TableRow key={hearing.id}>
                         <TableCell>{format(new Date(hearing.hearing_date), "MMM d, yyyy HH:mm")}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[hearing.status || ""] || ""}>{hearing.status || "pending"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[hearing.status || ""] || "outline"}>{hearing.status || "pending"}</Badge></TableCell>
                         <TableCell>{hearing.outcome || "-"}</TableCell>
                       </TableRow>
                     ))}
@@ -163,7 +163,7 @@ export default function DisciplinaryManager() {
                         <TableCell sx={{ fontWeight: 500 }}>{sanc.sanction_type || "-"}</TableCell>
                         <TableCell>{sanc.start_date ? format(new Date(sanc.start_date), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{sanc.end_date ? format(new Date(sanc.end_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[sanc.status || ""] || ""}>{sanc.status || "active"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[sanc.status || ""] || "outline"}>{sanc.status || "active"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

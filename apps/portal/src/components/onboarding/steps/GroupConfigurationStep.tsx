@@ -222,7 +222,7 @@ export function GroupConfigurationStep({
           <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
             <Button type="button" variant="outline" onClick={() => setStep("count")}>Back</Button>
             <Button type="submit" disabled={isSaving} sx={{ flex: 1 }}>
-              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Continue to Plan Selection
             </Button>
           </Box>

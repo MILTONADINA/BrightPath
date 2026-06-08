@@ -31,7 +31,7 @@ export function MessageComposerSidebar({
           <CardTitle>Quick Templates</CardTitle>
           <CardDescription>Pre-written message templates</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-2">
+        <CardContent sx={{ '& > * + *': { mt: 1 } }}>
           {MESSAGE_TEMPLATES.filter(
             (t) => t.channel === channel || channel === "email"
           ).map((template) => (
@@ -57,7 +57,7 @@ export function MessageComposerSidebar({
             <CardHeader>
               <CardTitle>Quota Status</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent sx={{ '& > * + *': { mt: 1 } }}>
               {quotaStatus.unlimited ? (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Unlimited</Box>
               ) : (

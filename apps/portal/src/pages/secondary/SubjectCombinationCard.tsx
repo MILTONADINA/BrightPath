@@ -22,14 +22,14 @@ interface SubjectCombinationCardProps {
 export function SubjectCombinationCard({ combo, getStreamColor }: SubjectCombinationCardProps) {
   return (
     <Card key={combo.id || combo.code} sx={{ overflow: 'hidden' }}>
-      <div className={`${getStreamColor(combo.stream as string)} p-3 text-white`}>
+      <Box sx={{ bgcolor: getStreamColor(combo.stream as string), p: 1.5, color: 'common.white' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box component="h3" sx={{ fontWeight: 700 }}>{combo.name}</Box>
-          <Badge variant="secondary" className="bg-white/20" sx={{ color: 'common.white' }}>
+          <Badge variant="secondary">
             {combo.code}
           </Badge>
         </Box>
-      </div>
+      </Box>
       <CardContent sx={{ pt: 2 }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {combo.compulsory_subjects && (

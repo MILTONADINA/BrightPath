@@ -3,8 +3,14 @@ import { PlatformController } from './platform.controller';
 import { PlatformTenantsController } from './platform-tenants.controller';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformSystemController } from './platform-system.controller';
+import { PlatformInsightsController } from './platform-insights.controller';
+import { PlatformRevenueController } from './platform-revenue.controller';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
+import { PlatformInsightsService } from './platform-insights.service';
+import { PlatformRevenueService } from './platform-revenue.service';
+import { PlatformRevenueSeriesService } from './platform-revenue-series.service';
+import { PlatformRevenueBillingService } from './platform-revenue-billing.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformBillingService } from './platform-billing.service';
 import { PlatformSystemService } from './platform-system.service';
@@ -21,10 +27,16 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformTenantsController,
     PlatformAdminController,
     PlatformSystemController,
+    PlatformInsightsController,
+    PlatformRevenueController,
   ],
   providers: [
     PlatformService,
     PlatformStatsService,
+    PlatformInsightsService,
+    PlatformRevenueService,
+    PlatformRevenueSeriesService,
+    PlatformRevenueBillingService,
     PlatformTenantsService,
     PlatformBillingService,
     PlatformSystemService,

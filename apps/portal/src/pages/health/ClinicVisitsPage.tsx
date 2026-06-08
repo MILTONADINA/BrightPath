@@ -23,7 +23,7 @@ export default function ClinicVisitsPage() {
   const { data: visits, isLoading, error, } = useClinicVisits();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -41,7 +41,7 @@ export default function ClinicVisitsPage() {
   const observation = typedVisits.filter(v => v.status === "observation");
   const discharged = typedVisits.filter(v => v.status === "discharged");
 
-  const statusColors: Record<string, string> = { observation: "bg-yellow-100 text-yellow-800", discharged: "bg-green-100 text-green-800", admitted: "bg-red-100 text-red-800", referred: "bg-purple-100 text-purple-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { observation: "warning", discharged: "success", admitted: "destructive", referred: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -92,7 +92,7 @@ export default function ClinicVisitsPage() {
                     <TableCell sx={{ fontWeight: 500 }}>{visit.student ? `${visit.student.first_name} ${visit.student.last_name}` : visit.student_id.slice(0, 8)}</TableCell>
                     <TableCell>{visit.reason}</TableCell>
                     <TableCell>{visit.treatment || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[visit.status] || ""}>{visit.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[visit.status] || "outline"}>{visit.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

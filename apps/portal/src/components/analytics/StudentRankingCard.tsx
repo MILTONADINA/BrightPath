@@ -20,7 +20,7 @@ export function StudentRankingCard({
   const getRankIcon = (rank: number) => {
     if (rank === 1) return <EmojiEventsIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />;
     if (rank === 2) return <MilitaryTechIcon sx={{ height: 20, width: 20, color: 'text.disabled' }} />;
-    if (rank === 3) return <EmojiEventsIcon sx={{ height: 20, width: 20, color: '#b45309' }} />;
+    if (rank === 3) return <EmojiEventsIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />;
     return <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'text.secondary' }}>{rank}</Box>;
   };
 

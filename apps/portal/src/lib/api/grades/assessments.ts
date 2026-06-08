@@ -129,7 +129,7 @@ export async function fetchAssessmentWithRelations(
   assessmentId: string
 ): Promise<Record<string, unknown> | null> {
   const { data } = await backendApi.get<Record<string, unknown> | null>(
-    `/grades/assessments/${assessmentId}/full`
+    `/grades/assessments/${assessmentId}/detail`
   );
   return data;
 }

@@ -23,8 +23,8 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-const typeColors: Record<string, string> = { info: "bg-blue-100 text-blue-800", warning: "bg-yellow-100 text-yellow-800", error: "bg-red-100 text-red-800", success: "bg-green-100 text-green-800" };
-const priorityColors: Record<string, string> = { low: "bg-gray-100", medium: "bg-yellow-100", high: "bg-red-100" };
+const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { info: "secondary", warning: "warning", error: "destructive", success: "success" };
+const priorityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { low: "outline", medium: "warning", high: "destructive" };
 
 export default function AnnouncementsManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -39,7 +39,7 @@ export default function AnnouncementsManagement() {
   };
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -106,8 +106,8 @@ export default function AnnouncementsManagement() {
                 {announcements.map((a: Announcement) => (
                   <TableRow key={a.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{a.title}</TableCell>
-                    <TableCell><Badge className={typeColors[a.type || "info"] || ""}>{a.type || "info"}</Badge></TableCell>
-                    <TableCell><Badge className={priorityColors[a.priority || "medium"] || ""} variant="outline">{a.priority || "medium"}</Badge></TableCell>
+                    <TableCell><Badge variant={typeColors[a.type || "info"]}>{a.type || "info"}</Badge></TableCell>
+                    <TableCell><Badge variant={priorityColors[a.priority || "medium"]}>{a.priority || "medium"}</Badge></TableCell>
                     <TableCell>{format(new Date(a.created_at), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={a.is_published ? "default" : "secondary"}>{a.is_published ? "Published" : "Draft"}</Badge></TableCell>
                   </TableRow>

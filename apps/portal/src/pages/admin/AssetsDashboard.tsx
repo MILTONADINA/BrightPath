@@ -26,7 +26,7 @@ export default function AssetsDashboard() {
   const { data: categories, } = useAssetCategories();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -46,8 +46,8 @@ export default function AssetsDashboard() {
   const assigned = assets.filter(a => a.status === "assigned");
   const maintenance = assets.filter(a => a.status === "maintenance");
 
-  const statusColors: Record<string, string> = { available: "bg-green-100 text-green-800", assigned: "bg-blue-100 text-blue-800", maintenance: "bg-yellow-100 text-yellow-800", retired: "bg-gray-100 text-gray-800" };
-  const conditionColors: Record<string, string> = { excellent: "bg-green-100 text-green-800", good: "bg-blue-100 text-blue-800", fair: "bg-yellow-100 text-yellow-800", poor: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { available: "success", assigned: "secondary", maintenance: "warning", retired: "outline" };
+  const conditionColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { excellent: "success", good: "secondary", fair: "warning", poor: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -101,8 +101,8 @@ export default function AssetsDashboard() {
                         <TableCell>{a.serial_number || "-"}</TableCell>
                         <TableCell>{a.asset_categories?.category_name || "-"}</TableCell>
                         <TableCell>{a.location || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[a.status || ""] || ""}>{a.status || "-"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={conditionColors[a.condition || ""] || ""}>{a.condition || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[a.status || ""]}>{a.status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={conditionColors[a.condition || ""]}>{a.condition || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

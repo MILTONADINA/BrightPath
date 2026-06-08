@@ -8,14 +8,16 @@ import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
+// Matches the backend GET /finance/payments/recent (paymentsService.findRecent)
+// shape: flat student fields, `payment_method`, and the linked invoice number.
 export interface PaymentRecord {
   id: string;
   amount?: number;
-  method?: string;
+  payment_method?: string | null;
   payment_date?: string;
   created_at?: string;
-  students?: { profiles?: { full_name?: string } };
-  invoices?: { invoice_number?: string };
+  students?: { first_name?: string; last_name?: string } | null;
+  invoices?: { invoice_number?: string } | null;
 }
 
 interface RecentPaymentsCardProps {
@@ -50,9 +52,11 @@ export function RecentPaymentsCard({ payments, error, onViewAll }: RecentPayment
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {payments.slice(0, 5).map((payment: PaymentRecord) => {
               const paymentAmount = Number(payment.amount) || 0;
-              const studentName = payment.students?.profiles?.full_name || "Unknown Student";
+              const studentName = payment.students
+                ? `${payment.students.first_name ?? ""} ${payment.students.last_name ?? ""}`.trim() || "Unknown Student"
+                : "Unknown Student";
               const invoiceNumber = payment.invoices?.invoice_number || "N/A";
-              const paymentMethod = payment.method || "unknown";
+              const paymentMethod = payment.payment_method || "unknown";
               const createdAt = payment.payment_date || payment.created_at || new Date().toISOString();
 
               return (

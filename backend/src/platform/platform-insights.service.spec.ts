@@ -1,0 +1,216 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { PlatformInsightsService } from './platform-insights.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { PlatformStatsService } from './platform-stats.service';
+
+describe('PlatformInsightsService', () => {
+  let service: PlatformInsightsService;
+  let prisma: {
+    tenants: { count: jest.Mock };
+    payments: { aggregate: jest.Mock };
+    audit_logs: { findMany: jest.Mock };
+    tenant_subscription: { findMany: jest.Mock };
+  };
+  let stats: { getPlatformMetrics: jest.Mock };
+
+  beforeEach(async () => {
+    prisma = {
+      tenants: { count: jest.fn() },
+      payments: { aggregate: jest.fn() },
+      audit_logs: { findMany: jest.fn() },
+      tenant_subscription: { findMany: jest.fn() },
+    };
+    stats = { getPlatformMetrics: jest.fn() };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        PlatformInsightsService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: PlatformStatsService, useValue: stats },
+      ],
+    }).compile();
+
+    service = module.get(PlatformInsightsService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('getDashboardMetrics', () => {
+    it('aggregates tenant/student/staff counts and MTD revenue', async () => {
+      prisma.tenants.count.mockResolvedValue(12);
+      prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 5000 } });
+      stats.getPlatformMetrics.mockResolvedValue({
+        total_staff: 40,
+        total_students: 300,
+      });
+
+      const result = await service.getDashboardMetrics();
+
+      expect(result).toEqual({
+        totalTenants: 12,
+        totalActiveUsers: 40,
+        totalStudentsManaged: 300,
+        revenueThisMonth: 5000,
+      });
+    });
+
+    it('defaults counts to 0 when stats fields and sum are missing', async () => {
+      prisma.tenants.count.mockResolvedValue(0);
+      prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: null } });
+      stats.getPlatformMetrics.mockResolvedValue({});
+
+      const result = await service.getDashboardMetrics();
+
+      expect(result).toEqual({
+        totalTenants: 0,
+        totalActiveUsers: 0,
+        totalStudentsManaged: 0,
+        revenueThisMonth: 0,
+      });
+    });
+  });
+
+  describe('searchAuditLogs', () => {
+    const baseRow = {
+      id: 'a1',
+      tenant_id: 't1',
+      user_id: 'u1',
+      action: 'UPDATE',
+      resource_type: 'Tenant',
+      resource_id: 'r1',
+      changes: { old: { name: 'A' }, new: { name: 'B' } },
+      ip_address: '1.2.3.4',
+      user_agent: 'jest',
+      created_at: new Date('2026-01-01T00:00:00.000Z'),
+    };
+
+    it('applies all filters and maps rows to the portal shape', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([baseRow]);
+
+      const result = await service.searchAuditLogs({
+        action: 'UPDATE',
+        entity_type: 'Tenant',
+        tenant_id: 't1',
+        user_id: 'u1',
+        dateFrom: '2026-01-01',
+        dateTo: '2026-02-01',
+        search: 'ten',
+      });
+
+      const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
+      expect(where.action).toBe('UPDATE');
+      expect(where.resource_type).toBe('Tenant');
+      expect(where.tenant_id).toBe('t1');
+      expect(where.user_id).toBe('u1');
+      expect(where.created_at.gte).toBeInstanceOf(Date);
+      expect(where.created_at.lte).toBeInstanceOf(Date);
+      expect(where.OR).toHaveLength(2);
+      expect(result[0]).toEqual({
+        id: 'a1',
+        tenant_id: 't1',
+        user_id: 'u1',
+        action: 'UPDATE',
+        entity_type: 'Tenant',
+        entity_id: 'r1',
+        old_values: { name: 'A' },
+        new_values: { name: 'B' },
+        metadata: { old: { name: 'A' }, new: { name: 'B' } },
+        ip_address: '1.2.3.4',
+        user_agent: 'jest',
+        created_at: '2026-01-01T00:00:00.000Z',
+      });
+    });
+
+    it('returns empty where clause and null-safe mapping with no filters', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([
+        {
+          ...baseRow,
+          tenant_id: null,
+          changes: null,
+          ip_address: null,
+          user_agent: null,
+        },
+      ]);
+
+      const result = await service.searchAuditLogs({});
+
+      const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({});
+      expect(result[0].tenant_id).toBe('');
+      expect(result[0].old_values).toBeNull();
+      expect(result[0].new_values).toBeNull();
+      expect(result[0].metadata).toBeNull();
+    });
+
+    it('handles only-dateFrom and string created_at', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([
+        {
+          ...baseRow,
+          created_at: '2026-03-03T00:00:00.000Z' as unknown as Date,
+        },
+      ]);
+
+      const result = await service.searchAuditLogs({ dateFrom: '2026-03-01' });
+
+      const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
+      expect(where.created_at.gte).toBeInstanceOf(Date);
+      expect(where.created_at.lte).toBeUndefined();
+      expect(result[0].created_at).toBe('2026-03-03T00:00:00.000Z');
+    });
+
+    it('handles only-dateTo and null resource_type', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([
+        { ...baseRow, resource_type: null as unknown as string },
+      ]);
+
+      const result = await service.searchAuditLogs({ dateTo: '2026-04-01' });
+
+      const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
+      expect(where.created_at.gte).toBeUndefined();
+      expect(where.created_at.lte).toBeInstanceOf(Date);
+      expect(result[0].entity_type).toBeNull();
+    });
+  });
+
+  describe('getMrr', () => {
+    it('computes MRR from active subscriptions and growth vs previous month', async () => {
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { plan_catalog: { monthly_price_cents: 10000 } },
+        { plan_catalog: { monthly_price_cents: 5000 } },
+        { plan_catalog: null },
+      ]);
+      prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 100 } });
+
+      const result = await service.getMrr();
+
+      expect(result.current_mrr).toBe(150);
+      expect(result.previous_mrr).toBe(100);
+      expect(result.growth_rate).toBe(50);
+      expect(result.projected_arr).toBe(1800);
+    });
+
+    it('returns 0 growth when previous month revenue is 0', async () => {
+      prisma.tenant_subscription.findMany.mockResolvedValue([]);
+      prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: null } });
+
+      const result = await service.getMrr();
+
+      expect(result.current_mrr).toBe(0);
+      expect(result.previous_mrr).toBe(0);
+      expect(result.growth_rate).toBe(0);
+      expect(result.projected_arr).toBe(0);
+    });
+  });
+
+  describe('empty-list endpoints', () => {
+    it('getChangelog returns []', () => {
+      expect(service.getChangelog()).toEqual([]);
+    });
+    it('getOnboardingStatus returns []', () => {
+      expect(service.getOnboardingStatus()).toEqual([]);
+    });
+    it('getCustomReports returns []', () => {
+      expect(service.getCustomReports()).toEqual([]);
+    });
+  });
+});

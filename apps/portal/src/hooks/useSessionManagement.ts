@@ -92,15 +92,20 @@ export function useActiveSessions() {
     queryFn: async () => {
       if (!user?.id) throw new Error("Not authenticated");
 
-      // Get Supabase auth sessions
-      const authData = await sessionsApi.getAuthSession();
-      const currentSession = authData?.session;
+      // Get the current auth session (flat shape from the backend API).
+      const currentSession = await sessionsApi.getAuthSession();
 
-      // Fetch from our custom sessions table if it exists
-      const sessions = await sessionsApi.fetchUserSessionsWithDetails(
-        user.id,
-        currentSession?.access_token
-      );
+      // Fetch from our custom sessions table if the endpoint exists. This is
+      // best-effort: when the backend has no session-detail endpoint we fall
+      // back to surfacing just the current session instead of erroring out.
+      let sessions: Awaited<
+        ReturnType<typeof sessionsApi.fetchUserSessionsWithDetails>
+      > = [];
+      try {
+        sessions = await sessionsApi.fetchUserSessionsWithDetails(user.id);
+      } catch {
+        sessions = [];
+      }
 
       // If we have custom sessions, use those
       if (sessions?.length) {
@@ -115,16 +120,14 @@ export function useActiveSessions() {
         });
       }
 
-      // Otherwise, return just the current session
+      // Otherwise, return just the current session (if we have one)
       if (currentSession) {
         const parsed = parseUserAgent(navigator.userAgent);
         return [
           {
-            id: currentSession.access_token,
+            id: currentSession.id || currentSession.access_token,
             user_id: user.id,
-            created_at: new Date(
-              currentSession.expires_at! * 1000 - 3600000
-            ).toISOString(),
+            created_at: currentSession.created_at || new Date().toISOString(),
             updated_at: new Date().toISOString(),
             last_activity_at: new Date().toISOString(),
             user_agent: navigator.userAgent,
@@ -151,8 +154,14 @@ export function useSessionSettings() {
     queryFn: async () => {
       if (!profile?.tenant_id) return DEFAULT_SETTINGS;
 
-      const sessionSettings = await sessionsApi.fetchTenantSessionSettings(profile.tenant_id);
-      return (sessionSettings as SessionSettings) || DEFAULT_SETTINGS;
+      // Best-effort: fall back to defaults when the tenant has no stored
+      // session settings (or the endpoint is unavailable) instead of erroring.
+      try {
+        const sessionSettings = await sessionsApi.fetchTenantSessionSettings();
+        return (sessionSettings as unknown as SessionSettings) || DEFAULT_SETTINGS;
+      } catch {
+        return DEFAULT_SETTINGS;
+      }
     },
     enabled: !!profile?.tenant_id,
   });
@@ -231,12 +240,10 @@ export function useLogoutAllDevices() {
     mutationFn: async (keepCurrent = false) => {
       if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // If we have a sessions table, clear all sessions
-      await sessionsApi.deleteUserSessions(user.id);
-
-      // Sign out from Supabase Auth (this invalidates all refresh tokens)
+      // Sign out from Supabase Auth (this invalidates all refresh tokens).
+      // signOutGlobally clears all of the user's sessions server-side.
       if (!keepCurrent) {
-        await sessionsApi.signOutGlobally();
+        await sessionsApi.signOutGlobally(user.id);
       }
 
       // Audit log - security action
@@ -268,10 +275,10 @@ export function useRecordActivity() {
       if (!user?.id) return;
 
       const authData = await sessionsApi.getAuthSession();
-      if (!authData?.session) return;
+      if (!authData) return;
 
       // Update last activity in sessions table
-      await sessionsApi.updateSessionActivity(authData.session.access_token);
+      await sessionsApi.updateSessionActivity(authData.access_token);
     },
   });
 }

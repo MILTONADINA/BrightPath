@@ -127,7 +127,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
               <Button type="button" variant="outline" onClick={() => onSkip("Using system defaults")}>Skip for Now</Button>
             )}
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Save & Continue
             </Button>
           </Box>

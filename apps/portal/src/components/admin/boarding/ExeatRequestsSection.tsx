@@ -126,7 +126,7 @@ export function ExeatRequestsSection({
                           disabled={approvePending}
                         >
                           {approvePending ? (
-                            <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                            <CircularProgress size={16} />
                           ) : (
                             <>
                               <CheckIcon sx={{ height: 16, width: 16, mr: 0.5 }} />

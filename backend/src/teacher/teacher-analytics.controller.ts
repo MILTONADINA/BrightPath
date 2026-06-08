@@ -45,7 +45,6 @@ export class TeacherAnalyticsController {
     const tenantId = req.tenantId ?? '';
     return this.teacherService.getAnalyticsPerformance(req.user.sub, tenantId);
   }
-
   @Get('analytics/assignment-stats')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Get assignment completion statistics' })
@@ -77,7 +76,11 @@ export class TeacherAnalyticsController {
     @Body() dto: GetParentsByIdsDto,
   ) {
     const tenantId = req.tenantId ?? '';
-    return this.teacherService.getParentsByIds(dto.ids, tenantId);
+    return this.teacherService.getParentsByIds(
+      dto.ids,
+      req.user?.sub ?? '',
+      tenantId,
+    );
   }
 
   @Get('students')

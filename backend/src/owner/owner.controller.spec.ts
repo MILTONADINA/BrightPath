@@ -317,14 +317,21 @@ describe('OwnerController', () => {
         .fn()
         .mockResolvedValue({ success: true });
 
-      await schoolsController.invitePrincipal('s1', {
+      const req = { user: { sub: 'owner-1', tenant_id: 'tenant-1' } } as any;
+      await schoolsController.invitePrincipal(req, 's1', {
         email: 'p@test.com',
         name: 'Principal',
       } as any);
 
       expect(
         (schoolsController['ownerService'] as any).invitePrincipal,
-      ).toHaveBeenCalledWith('s1', 'p@test.com', 'Principal');
+      ).toHaveBeenCalledWith(
+        's1',
+        'p@test.com',
+        'Principal',
+        'owner-1',
+        'tenant-1',
+      );
     });
   });
 

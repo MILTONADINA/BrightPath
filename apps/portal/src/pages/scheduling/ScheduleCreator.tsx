@@ -153,7 +153,7 @@ const ScheduleCreator = () => {
 
       {/* Summary Card */}
       <Card>
-        <CardHeader className="space-y-0" sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
           <Box>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
@@ -161,7 +161,7 @@ const ScheduleCreator = () => {
             </CardTitle>
             <CardDescription>{activeTimetable.name}</CardDescription>
           </Box>
-          <Badge variant="secondary" className="text-lg">
+          <Badge variant="secondary">
             {entries?.length || 0} entries
           </Badge>
         </CardHeader>
@@ -210,7 +210,7 @@ const ScheduleCreator = () => {
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           {entry.room && (
-                            <Badge variant="outline" className="text-xs">
+                            <Badge variant="outline">
                               {entry.room}
                             </Badge>
                           )}

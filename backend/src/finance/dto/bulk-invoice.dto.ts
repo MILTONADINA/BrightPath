@@ -1,0 +1,39 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsArray,
+  IsNotEmpty,
+  IsOptional,
+  IsUUID,
+  IsDateString,
+  ArrayMaxSize,
+} from 'class-validator';
+
+/** Bulk-generate invoices for many students from a set of fee structures. */
+export class BulkInvoiceDto {
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(1000)
+  @IsUUID('4', { each: true })
+  studentIds!: string[];
+
+  @ApiProperty()
+  @IsNotEmpty()
+  @IsUUID()
+  academicYearId!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  termId?: string;
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID('4', { each: true })
+  feeStructureIds!: string[];
+
+  @ApiProperty({ example: '2026-07-31' })
+  @IsNotEmpty()
+  @IsDateString()
+  dueDate!: string;
+}

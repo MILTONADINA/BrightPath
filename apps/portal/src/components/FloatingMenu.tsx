@@ -123,8 +123,8 @@ export function FloatingMenu() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" sx={{ width: { lg: '320px' }, maxWidth: { lg: '320px' }, p: 0 }}>
           <SheetHeader sx={{ borderBottom: 1, borderColor: 'divider', p: { lg: 2 } }}>
-            <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', alignItems: 'center', gap: 3 }}>
-              <Box sx={{ height: { lg: 40 }, width: { lg: 40 } , bgcolor: 'text.primary', display: 'flex', height: '64px', width: '64px', alignItems: 'center', justifyContent: 'center', borderRadius: '6px', flexShrink: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 3, lg: 1.5 } }}>
+              <Box sx={{ bgcolor: 'text.primary', display: 'flex', height: { xs: '64px', lg: 40 }, width: { xs: '64px', lg: 40 }, alignItems: 'center', justifyContent: 'center', borderRadius: '6px', flexShrink: 0 }}>
                 <SchoolIcon sx={{ height: { lg: 24 }, width: { lg: 24 }, color: 'background.paper' }} />
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -137,7 +137,7 @@ export function FloatingMenu() {
           </SheetHeader>
 
           <ScrollArea sx={{ height: { lg: 'calc(100vh-96px)' } }}>
-            <Box sx={{ gap: { lg: 0.5 }, p: { lg: 1.5 } ,  display: 'flex', flexDirection: 'column', gap: 1.25, p: 3 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.25, lg: 0.5 }, p: { xs: 3, lg: 1.5 } }}>
               {filteredItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.url;

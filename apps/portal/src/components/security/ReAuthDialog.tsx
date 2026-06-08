@@ -149,7 +149,7 @@ export function ReAuthDialog({ open, onOpenChange, onSuccess, actionDescription 
               disabled={totpCode.length !== 6 || isVerifying || !!isCooldown}
               sx={{ flex: 1 }}
             >
-              {isVerifying && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isVerifying && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Verify & Continue
             </Button>
             <Button

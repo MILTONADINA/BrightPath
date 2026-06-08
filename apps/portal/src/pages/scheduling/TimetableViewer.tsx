@@ -88,7 +88,7 @@ export default function TimetableViewer() {
               <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID..." />
             </Box>
 
-            {classId && classLoading && <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100px' }}><CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>}
+            {classId && classLoading && <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100px' }}><CircularProgress size={24} sx={{ color: 'primary.main' }} /></Box>}
 
             {classId && !classLoading && (
               <Card>
@@ -124,7 +124,7 @@ export default function TimetableViewer() {
               <Input value={teacherId} onChange={(e) => setTeacherId(e.target.value)} placeholder="Enter teacher/staff ID..." />
             </Box>
 
-            {teacherId && teacherLoading && <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100px' }}><CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>}
+            {teacherId && teacherLoading && <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100px' }}><CircularProgress size={24} sx={{ color: 'primary.main' }} /></Box>}
 
             {teacherId && !teacherLoading && (
               <Card>

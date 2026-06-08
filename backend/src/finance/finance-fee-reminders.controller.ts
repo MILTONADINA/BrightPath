@@ -1,0 +1,114 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  Req,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiParam,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
+import {
+  CreateFeeReminderRuleDto,
+  UpdateFeeReminderRuleDto,
+} from './dto/fee-reminder-rule.dto';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
+
+@ApiTags('Finance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('finance/fee-reminders')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class FinanceFeeRemindersController {
+  constructor(private readonly reminders: FinanceFeeRemindersService) {}
+
+  private sub(req: Request): string {
+    return req.user?.sub ?? '';
+  }
+
+  @Get('rules')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'List fee reminder rules' })
+  listRules(@Req() req: Request) {
+    return this.reminders.listRules(this.sub(req));
+  }
+
+  @Post('rules')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Create a fee reminder rule' })
+  createRule(@Req() req: Request, @Body() dto: CreateFeeReminderRuleDto) {
+    return this.reminders.createRule(this.sub(req), dto);
+  }
+
+  @Patch('rules/:id')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Update a fee reminder rule' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  updateRule(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateFeeReminderRuleDto,
+  ) {
+    return this.reminders.updateRule(this.sub(req), id, dto);
+  }
+
+  @Post('rules/:id/toggle')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Enable/disable a fee reminder rule' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  toggleRule(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('enabled') enabled?: boolean,
+  ) {
+    return this.reminders.toggleRule(this.sub(req), id, enabled ?? false);
+  }
+
+  @Delete('rules/:id')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Delete a fee reminder rule' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  removeRule(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+    return this.reminders.removeRule(this.sub(req), id);
+  }
+
+  @Get('logs')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Fee reminder send logs' })
+  @ApiQuery({ name: 'ruleId', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  listLogs(
+    @Req() req: Request,
+    @Query('ruleId') ruleId?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const n = limit ? parseInt(limit, 10) : 100;
+    return this.reminders.listLogs(
+      this.sub(req),
+      ruleId,
+      Number.isNaN(n) ? 100 : n,
+    );
+  }
+
+  @Get('stats')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Fee reminder delivery stats' })
+  stats(@Req() req: Request) {
+    return this.reminders.stats(this.sub(req));
+  }
+}

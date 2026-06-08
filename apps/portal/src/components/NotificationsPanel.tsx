@@ -79,16 +79,16 @@ export function NotificationsPanel() {
 
   if (isLoading) {
     return (
-      <Box sx={{ py: { lg: 3 } ,  display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
-        <Box sx={{ animation: 'spin 1s linear infinite', height: { lg: 24 }, width: { lg: 24 } ,  borderRadius: '9999px', height: '48px', width: '48px', borderBottom: '2px solid', borderColor: 'primary.main' }}/>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: { xs: 6, lg: 3 } }}>
+        <Box sx={{ animation: 'spin 1s linear infinite', borderRadius: '9999px', height: { xs: '48px', lg: 24 }, width: { xs: '48px', lg: 24 }, borderBottom: '2px solid', borderColor: 'primary.main' }}/>
       </Box>
     );
   }
 
   if (!notifications || notifications.length === 0) {
     return (
-      <Box sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 2.5 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <Box sx={{ py: { lg: 5 } ,  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 10, textAlign: 'center' }}>
+      <Box sx={{ display: { xs: 'flex', lg: 'flex' }, flexDirection: { xs: 'column', lg: 'column' }, gap: { xs: 4, lg: 2.5 } }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 10, lg: 5 }, textAlign: 'center' }}>
           <NotificationsIcon sx={{ height: { lg: 64 }, width: { lg: 64 }, color: 'text.secondary', mb: { lg: 2 } }} />
           <Box component="p" sx={{ fontSize: { lg: '1rem' }, color: 'text.secondary', mb: { lg: 1 } }}>
             No notifications yet
@@ -112,9 +112,9 @@ export function NotificationsPanel() {
 
   return (
     <>
-      <Box sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 2.5 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
-          <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', alignItems: 'center', gap: 3 }}>
+      <Box sx={{ display: { xs: 'flex', lg: 'flex' }, flexDirection: { xs: 'column', lg: 'column' }, gap: { xs: 4, lg: 2.5 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { xs: 3, lg: 1.5 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 3, lg: 1.5 } }}>
             <Badge
               variant="secondary"
               sx={{ fontSize: { lg: '0.875rem' }, px: { lg: 1.25 }, py: { lg: 0.5 } }}
@@ -133,25 +133,25 @@ export function NotificationsPanel() {
         </Box>
 
         <ScrollArea sx={{ height: { lg: '420px' }, pr: { md: 2 } }}>
-          <Box sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 1.5 } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: { xs: 'flex', lg: 'flex' }, flexDirection: { xs: 'column', lg: 'column' }, gap: { xs: 3, lg: 1.5 } }}>
             {notifications.map((notification, index) => (
               <div key={notification.id}>
-                <Box sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 1.5 }, p: { lg: 2.5 }, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } ,  display: 'flex', flexDirection: 'column', gap: 3, p: 4, borderRadius: '8px' }}>
-                  <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 3 }}>
-                    <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', alignItems: 'flex-start', gap: 3, flex: 1, minWidth: 0 }}>
+                <Box sx={{ display: { xs: 'flex', lg: 'flex' }, flexDirection: { xs: 'column', lg: 'column' }, gap: { xs: 3, lg: 1.5 }, p: { xs: 4, lg: 2.5 }, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' }, borderRadius: '8px' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 3, lg: 1.5 } }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 3, lg: 1.5 }, flex: 1, minWidth: 0 }}>
                       <Box
                         sx={{ mt: '4px', color: notification.is_read ? 'text.secondary' : 'primary.main' }}
                       >
                         {getIcon(notification.type)}
                       </Box>
-                      <Box sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 1 } ,  flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <Box sx={{ flex: 1, minWidth: 0, display: { xs: 'flex', lg: 'flex' }, flexDirection: { xs: 'column', lg: 'column' }, gap: { xs: 2, lg: 1 } }}>
                         <Box component="p" sx={{ fontSize: { lg: '1rem' }, fontWeight: 500, lineHeight: 1.25 }}>
                           {notification.title || "Message"}
                         </Box>
                         <Box component="p" sx={{ fontSize: { lg: '0.875rem' }, color: 'text.secondary', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                           {notification.message}
                         </Box>
-                        <Box sx={{ gap: { lg: 1 } ,  display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, lg: 1 }, flexWrap: 'wrap' }}>
                           <Badge
                             variant="outline"
                             sx={{ fontSize: { lg: '0.75rem' }, px: { lg: 1 }, py: { lg: 0.25 } }}
@@ -201,7 +201,7 @@ export function NotificationsPanel() {
 
         <Separator />
 
-        <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', gap: 3 }}>
+        <Box sx={{ display: 'flex', gap: { xs: 3, lg: 1.5 } }}>
           <Button
             variant="outline"
             sx={{ flex: 1, fontSize: { lg: '1rem' }, minHeight: { md: '52px' } }}

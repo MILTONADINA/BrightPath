@@ -53,12 +53,15 @@ describe('PlatformAdminController', () => {
         id: '1',
         status: 'closed',
       });
-      const result = controller.updateSupportTicket('uuid-1', {
+      const req = { user: { sub: 'admin-1' } } as any;
+      const result = controller.updateSupportTicket(req, 'uuid-1', {
         status: 'closed',
       } as any);
-      expect(platform.updateSupportTicket).toHaveBeenCalledWith('uuid-1', {
-        status: 'closed',
-      });
+      expect(platform.updateSupportTicket).toHaveBeenCalledWith(
+        'uuid-1',
+        { status: 'closed' },
+        'admin-1',
+      );
       expect(result).toEqual({ id: '1', status: 'closed' });
     });
   });
@@ -93,10 +96,13 @@ describe('PlatformAdminController', () => {
     });
 
     it('updateScheduledJob forwards id and body', () => {
-      controller.updateScheduledJob('uuid-1', { enabled: true } as any);
-      expect(platform.updateScheduledJob).toHaveBeenCalledWith('uuid-1', {
-        enabled: true,
-      });
+      const req = { user: { sub: 'admin-1' } } as any;
+      controller.updateScheduledJob(req, 'uuid-1', { enabled: true } as any);
+      expect(platform.updateScheduledJob).toHaveBeenCalledWith(
+        'uuid-1',
+        { enabled: true },
+        'admin-1',
+      );
     });
   });
 

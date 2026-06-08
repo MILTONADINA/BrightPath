@@ -44,7 +44,7 @@ export default function MessagingCenter() {
           <CardHeader>
             <CardTitle>Search Messages</CardTitle>
             <Box sx={{ position: 'relative' }}>
-              <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+              <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search by subject, sender, or recipient..."
                 value={searchQuery}

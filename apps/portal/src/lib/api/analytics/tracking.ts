@@ -77,9 +77,45 @@ export async function getOnboardingStateViaEdgeFunction(_userId: string, _person
 // System Health Metrics
 // ============================================
 
-export async function fetchSystemHealthMetrics(tenantId?: string) {
+export async function fetchSystemHealthMetrics(
+    tenantId?: string,
+): Promise<SystemHealthMetric[]> {
     const { data } = await backendApi.get('/analytics/system/health', { params: { tenantId } });
-    return data;
+    // Backend returns a snapshot object ({database, tableCount, timestamp}), not
+    // an array of metric rows. If it ever returns an array, pass it through;
+    // otherwise adapt the snapshot into the SystemHealthMetric[] shape the UI expects.
+    if (Array.isArray(data)) return data as SystemHealthMetric[];
+    const inner = (data as { data?: unknown })?.data;
+    if (Array.isArray(inner)) return inner as SystemHealthMetric[];
+
+    const snapshot = (data ?? {}) as {
+        database?: string;
+        tableCount?: number;
+        timestamp?: string;
+    };
+    const recordedAt = snapshot.timestamp ?? new Date().toISOString();
+    const base = {
+        tenant_id: tenantId ?? '',
+        metadata: {},
+        recorded_at: recordedAt,
+        created_at: recordedAt,
+    };
+    return [
+        {
+            ...base,
+            id: 'database',
+            metric_type: 'database',
+            value: snapshot.database === 'connected' ? 1 : 0,
+            unit: snapshot.database ?? 'unknown',
+        },
+        {
+            ...base,
+            id: 'table_count',
+            metric_type: 'table_count',
+            value: Number(snapshot.tableCount) || 0,
+            unit: 'tables',
+        },
+    ];
 }
 
 export async function recordSystemHealthMetric(
@@ -122,14 +158,47 @@ export async function fetchNetworkAnalytics(
   return data;
 }
 
+interface OrgRow {
+  id: string;
+  name?: string;
+}
+
 export async function fetchUserOrganizations(_userId?: string) {
-  const { data } = await backendApi.get('/analytics/user/organizations');
-  return data;
+  // Backend lists organizations for the owner's tenant via `/owner/organizations`.
+  // Adapt each org row into the membership shape the dashboard expects
+  // ({ organization_id, role, organizations: { id, name } }).
+  const { data } = await backendApi.get('/owner/organizations');
+  const rows: OrgRow[] = Array.isArray(data)
+    ? data
+    : ((data as { data?: OrgRow[] })?.data ?? []);
+  return rows.map((o) => ({
+    id: o.id,
+    role: 'owner',
+    organization_id: o.id,
+    organizations: { id: o.id, name: o.name ?? '' },
+  }));
+}
+
+interface SchoolRow {
+  id: string;
+  name?: string;
+  level?: string | null;
+  is_active?: boolean | null;
 }
 
 export async function fetchOrganizationTenants(organizationId: string) {
-  const { data } = await backendApi.get(`/analytics/organizations/${organizationId}/tenants`);
-  return data;
+  // No dedicated analytics endpoint; the owner controller lists schools under an
+  // organization. Adapt school rows into the tenant shape the dashboard renders.
+  const { data } = await backendApi.get(`/owner/organizations/${organizationId}/schools`);
+  const rows: SchoolRow[] = Array.isArray(data)
+    ? data
+    : ((data as { data?: SchoolRow[] })?.data ?? []);
+  return rows.map((s) => ({
+    id: s.id,
+    name: s.name ?? '',
+    institution_level: s.level ?? undefined,
+    plan_instances: [{ status: s.is_active === false ? 'inactive' : 'active' }],
+  }));
 }
 
 export async function fetchUserRoles(_userId?: string): Promise<string[]> {

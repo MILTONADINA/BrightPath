@@ -47,10 +47,10 @@ const categoryOptions = [
   { value: "technology", label: "Technology" },
 ];
 
-const statusColors: Record<string, string> = {
-  active: "bg-green-100 text-green-800",
-  inactive: "bg-gray-100 text-gray-800",
-  suspended: "bg-red-100 text-red-800",
+const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  active: "success",
+  inactive: "outline",
+  suspended: "destructive",
 };
 
 export default function ExtraCurricularActivities() {
@@ -91,7 +91,7 @@ export default function ExtraCurricularActivities() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -220,7 +220,7 @@ export default function ExtraCurricularActivities() {
                       )}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge className={statusColors[activity.status] || ""}>
+                      <Badge variant={statusColors[activity.status] || "outline"}>
                         {activity.status}
                       </Badge>
                     </TableCell>

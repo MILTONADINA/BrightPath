@@ -29,7 +29,7 @@ export default function BoardingDashboard() {
   const isLoading = dormLoading || exeatLoading;
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -49,8 +49,8 @@ export default function BoardingDashboard() {
   const pendingExeats = typedExeats.filter(e => e.status === "pending");
   const totalCapacity = typedDorms.reduce((s, d) => s + (d.capacity || 0), 0);
 
-  const statusColors: Record<string, string> = { pending: "bg-yellow-100 text-yellow-800", approved: "bg-green-100 text-green-800", rejected: "bg-red-100 text-red-800" };
-  const typeColors: Record<string, string> = { male: "bg-blue-100 text-blue-800", female: "bg-pink-100 text-pink-800", mixed: "bg-purple-100 text-purple-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", rejected: "destructive" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { male: "secondary", female: "secondary", mixed: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -102,8 +102,8 @@ export default function BoardingDashboard() {
                       <TableRow key={d.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{d.name}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{d.capacity || 0}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={typeColors[d.dormitory_type] || ""}>{d.dormitory_type || "N/A"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={d.status === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{d.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={typeColors[d.dormitory_type] ?? "outline"}>{d.dormitory_type || "N/A"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={d.status === "active" ? "success" : "outline"}>{d.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -126,7 +126,7 @@ export default function BoardingDashboard() {
                         <TableCell>{format(new Date(e.departure_date), "MMM d, yyyy")}</TableCell>
                         <TableCell>{format(new Date(e.departure_date), "MMM d")}</TableCell>
                         <TableCell>{e.expected_return_date ? format(new Date(e.expected_return_date), "MMM d") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[e.status] || ""}>{e.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[e.status]}>{e.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

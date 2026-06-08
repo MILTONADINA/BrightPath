@@ -35,7 +35,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                 Select recipients and compose your message
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* Channel Selection */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Message Channel</Label>
@@ -43,7 +43,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                   value={channel}
                   onValueChange={(v) => setChannel(v as MessageChannel)}
                 >
-                  <SelectTrigger className="min-h-[44px]">
+                  <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -76,7 +76,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                   value={recipientType}
                   onValueChange={(v) => setRecipientType(v as RecipientType)}
                 >
-                  <SelectTrigger className="min-h-[44px]">
+                  <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -110,7 +110,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                     value={selectedClassId}
                     onValueChange={setSelectedClassId}
                   >
-                    <SelectTrigger className="min-h-[44px]">
+                    <SelectTrigger>
                       <SelectValue placeholder="Select a class" />
                     </SelectTrigger>
                     <SelectContent>
@@ -184,7 +184,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                   value={selectedTemplate}
                   onValueChange={handleTemplateSelect}
                 >
-                  <SelectTrigger className="min-h-[44px]">
+                  <SelectTrigger>
                     <SelectValue placeholder="Select a template" />
                   </SelectTrigger>
                   <SelectContent>
@@ -209,7 +209,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Enter message subject"
-                  className="min-h-[44px]"
+                  sx={{ minHeight: '44px' }}
                 />
               </Box>
 
@@ -223,7 +223,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                     size="sm"
                     onClick={handleAISuggest}
                     disabled={aiLoading || !subject.trim()}
-                    className="text-xs"
+                    sx={{ fontSize: '0.75rem' }}
                   >
                     <AutoAwesomeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                     {aiLoading ? "Generating..." : "AI Suggest"}
@@ -234,7 +234,6 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                   onChange={(e) => setBody(e.target.value)}
                   placeholder="Type your message here..."
                   rows={8}
-                  className="min-h-[200px]"
                 />
                 {channel === "sms" && (
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
@@ -259,7 +258,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                   !body.trim() ||
                   recipientCount === 0
                 }
-                className="min-h-[44px]" sx={{ width: '100%' }}
+                sx={{ width: '100%', minHeight: '44px' }}
                 size="lg"
               >
                 {isSendingMessage ? (

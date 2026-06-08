@@ -28,7 +28,7 @@ export default function NotificationsCenter() {
   const deleteNotification = useDeleteNotification();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   // Error state
@@ -46,8 +46,8 @@ export default function NotificationsCenter() {
   const pending = typedNotifications.filter(n => n.status === "pending");
   const channels = [...new Set(typedNotifications.map(n => n.channel))];
 
-  const statusColors: Record<string, string> = { sent: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", failed: "bg-red-100 text-red-800" };
-  const channelColors: Record<string, string> = { email: "bg-blue-100 text-blue-800", sms: "bg-purple-100 text-purple-800", push: "bg-orange-100 text-orange-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { sent: "success", pending: "warning", failed: "destructive" };
+  const channelColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { email: "secondary", sms: "secondary", push: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -102,13 +102,13 @@ export default function NotificationsCenter() {
                   <Box sx={{ flex: 1 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                       <Box component="span" sx={{ fontWeight: 500 }}>{n.subject || "No subject"}</Box>
-                      <Badge className={channelColors[n.channel] || ""}>{n.channel}</Badge>
-                      <Badge className={statusColors[n.status] || ""}>{n.status}</Badge>
+                      <Badge variant={channelColors[n.channel] || "outline"}>{n.channel}</Badge>
+                      <Badge variant={statusColors[n.status] || "outline"}>{n.status}</Badge>
                     </Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{n.body.slice(0, 100)}{n.body.length > 100 ? "..." : ""}</Box>
                     <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{format(new Date(n.created_at), "MMM d, yyyy h:mm a")}</Box>
                   </Box>
-                  <Button size="sm" variant="ghost" onClick={() => deleteNotification.mutate(n.id)}>
+                  <Button aria-label="Delete" size="sm" variant="ghost" onClick={() => deleteNotification.mutate(n.id)}>
                     <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                   </Button>
                 </Box>

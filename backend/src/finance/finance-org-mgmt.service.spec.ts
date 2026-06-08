@@ -1,0 +1,121 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const U = 'user-1';
+const T = 'tenant-1';
+
+describe('FinanceOrgMgmtService', () => {
+  let service: FinanceOrgMgmtService;
+  let prisma: any;
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      organizations: {
+        findFirst: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      organization_institutions: {
+        findMany: jest.fn().mockResolvedValue([]),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      tenants: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        FinanceOrgMgmtService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(FinanceOrgMgmtService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('getBillingContact maps principal_name/email/phone, tenant-scoped', async () => {
+    prisma.organizations.findFirst.mockResolvedValueOnce({
+      name: 'Org',
+      email: 'b@x.com',
+      phone: '0700',
+      principal_name: 'Jane',
+    });
+    expect(await service.getBillingContact(U, 'o-1')).toEqual({
+      name: 'Jane',
+      email: 'b@x.com',
+      phone: '0700',
+    });
+    expect(prisma.organizations.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'o-1',
+      tenant_id: T,
+    });
+  });
+
+  it('getBillingContact falls back to org name + returns null when absent', async () => {
+    prisma.organizations.findFirst.mockResolvedValueOnce({
+      name: 'Org',
+      email: null,
+      phone: null,
+      principal_name: null,
+    });
+    expect(await service.getBillingContact(U, 'o-1')).toEqual({
+      name: 'Org',
+      email: '',
+      phone: undefined,
+    });
+    prisma.organizations.findFirst.mockResolvedValueOnce(null);
+    expect(await service.getBillingContact(U, 'o-x')).toBeNull();
+  });
+
+  it('setBillingContact persists + 404s when not in tenant', async () => {
+    await service.setBillingContact(U, 'o-1', {
+      name: 'Jane',
+      email: 'b@x.com',
+      phone: '0700',
+    });
+    expect(prisma.organizations.updateMany.mock.calls[0][0]).toMatchObject({
+      where: { id: 'o-1', tenant_id: T },
+      data: { principal_name: 'Jane', email: 'b@x.com', phone: '0700' },
+    });
+    prisma.organizations.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      service.setBillingContact(U, 'o-x', { name: 'a', email: 'a@x.com' }),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('availableTenants excludes already-linked tenants', async () => {
+    prisma.organization_institutions.findMany.mockResolvedValueOnce([
+      { tenant_id: 'linked-1' },
+    ]);
+    await service.availableTenants('o-1');
+    expect(prisma.tenants.findMany.mock.calls[0][0].where).toEqual({
+      id: { notIn: ['linked-1'] },
+    });
+  });
+
+  it('availableTenants uses no filter when nothing is linked', async () => {
+    await service.availableTenants('o-1');
+    expect(prisma.tenants.findMany.mock.calls[0][0].where).toEqual({});
+  });
+
+  it('removeInstitution deletes the link + 404s when absent', async () => {
+    expect(await service.removeInstitution('o-1', 't-1')).toEqual({
+      success: true,
+    });
+    prisma.organization_institutions.deleteMany.mockResolvedValueOnce({
+      count: 0,
+    });
+    await expect(service.removeInstitution('o-1', 't-x')).rejects.toThrow(
+      NotFoundException,
+    );
+  });
+
+  it('billing-contact guards without a tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    expect(await service.getBillingContact(U, 'o-1')).toBeNull();
+    await expect(
+      service.setBillingContact(U, 'o-1', { name: 'a', email: 'a@x.com' }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+});

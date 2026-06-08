@@ -110,7 +110,7 @@ export function HouseManagementPage() {
             <Box sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, gap: 2 }}>
                 {houses?.map((house) => (
                     <Card key={house.id}>
-                        <CardHeader sx={{ bgcolor: house.color, color: 'white' }}>
+                        <CardHeader sx={{ bgcolor: house.color, color: 'common.white' }}>
                             <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 {house.name}
                                 <EmojiEventsIcon sx={{ height: 20, width: 20 }} />

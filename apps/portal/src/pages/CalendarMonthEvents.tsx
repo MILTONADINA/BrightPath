@@ -41,11 +41,11 @@ export function CalendarMonthEvents({
             {events.map((event) => (
               <Box
                 key={event.id}
-                className="hover:bg-accent" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: { sm: 1.5 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'color 150ms, background-color 150ms', cursor: 'pointer' }}
+                sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: { sm: 1.5 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'color 150ms, background-color 150ms', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                 onClick={() => onSelectDate(new Date(event.start_date))}
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1.5 } }}>
-                  <div className={`w-4 h-4 sm:w-3 sm:h-3 rounded-full ${getEventTypeColor(event.event_type)}`} />
+                  <Box sx={{ width: { xs: 16, sm: 12 }, height: { xs: 16, sm: 12 }, borderRadius: '50%', bgcolor: getEventTypeColor(event.event_type) }} />
                   <div>
                     <Box sx={{ fontWeight: 500, fontSize: { sm: '1rem' } }}>{event.title}</Box>
                     <Box sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>

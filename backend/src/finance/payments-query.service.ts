@@ -47,6 +47,36 @@ export class PaymentsQueryService {
     });
   }
 
+  /** Payments recorded against one invoice. */
+  async findByInvoice(userId: string, invoiceId: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return [];
+    return this.prisma.payments.findMany({
+      where: { tenant_id: user.tenant_id, invoice_id: invoiceId },
+      take: 100,
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
+  /** Payments across a set of invoice ids (reconciliation / fee summaries). */
+  async findByInvoiceIds(userId: string, invoiceIds: string[]) {
+    const ids = [...new Set(invoiceIds.filter(Boolean))];
+    if (ids.length === 0) return [];
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return [];
+    return this.prisma.payments.findMany({
+      where: { tenant_id: user.tenant_id, invoice_id: { in: ids } },
+      take: 500,
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
   async findOne(userId: string, id: string) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -103,6 +133,7 @@ export class PaymentsQueryService {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },
         },
+        invoices: { select: { invoice_number: true } },
       },
     });
   }

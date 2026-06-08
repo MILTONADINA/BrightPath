@@ -41,8 +41,17 @@ export interface NewInventoryItem {
 // ============================================================================
 
 export async function fetchInventoryItems(_tenantId?: string): Promise<InventoryItem[]> {
-  const { data } = await backendApi.get<InventoryItem[]>('/assets/inventory');
-  return data || [];
+  // NOTE: the backend has no /assets/inventory route yet, so this currently
+  // 404/400s. Degrade gracefully to an empty list so the page renders an
+  // empty state instead of crashing or surfacing a raw error.
+  try {
+    const { data } = await backendApi.get<InventoryItem[] | { data: InventoryItem[] }>(
+      '/assets/inventory',
+    );
+    return Array.isArray(data) ? data : (data?.data ?? []);
+  } catch {
+    return [];
+  }
 }
 
 export async function createInventoryItem(

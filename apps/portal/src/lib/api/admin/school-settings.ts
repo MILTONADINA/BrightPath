@@ -2,7 +2,16 @@
  * Admin API - School Settings Page, Research Projects & Programs Management
  */
 
+import axios from 'axios';
 import { backendApi } from '../backendApi';
+
+/** Return a fallback when the backend responds 404 (endpoint not implemented). */
+function nullOn404<T>(error: unknown, fallback: T): T {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return fallback;
+    }
+    throw error;
+}
 
 // ============================================================================
 // SCHOOL SETTINGS PAGE
@@ -35,8 +44,9 @@ export interface TenantConfigData {
  * Fetch school profile data
  */
 export async function fetchSchoolProfile(schoolId: string): Promise<SchoolProfileData | null> {
-    const { data } = await backendApi.get(`/organization/schools/${schoolId}`);
-    return data;
+    // Canonical read: organizations row scoped to the caller's tenant.
+    const { data } = await backendApi.get(`/organization/schools/${schoolId}/basic`);
+    return data ?? null;
 }
 
 /**
@@ -70,28 +80,43 @@ export async function fetchTermsForAcademicYear(academicYearId: string) {
  * Fetch communication settings for tenant
  */
 export async function fetchCommunicationSettings(tenantId: string): Promise<CommunicationSettings | null> {
-    const { data } = await backendApi.get('/communication/settings', {
-        params: { tenantId }
-    });
-    return data;
+    // A 402 (subscription gate) means the communications add-on is not on this
+    // tenant's plan — degrade to null so the tab shows defaults, not an error.
+    try {
+        const { data } = await backendApi.get('/communication/settings', {
+            params: { tenantId }
+        });
+        return data ?? null;
+    } catch (error) {
+        if (axios.isAxiosError(error) && (error.response?.status === 402 || error.response?.status === 404)) {
+            return null;
+        }
+        throw error;
+    }
 }
 
 /**
  * Save communication settings
  */
-export async function saveCommunicationSettings(tenantId: string, settings: CommunicationSettings) {
-    await backendApi.post('/communication/settings', {
-        tenant_id: tenantId,
-        ...settings
-    });
+export async function saveCommunicationSettings(_tenantId: string, settings: CommunicationSettings) {
+    // Tenant is derived server-side from the JWT. Sending tenant_id in the body
+    // trips the global subscription guard (402), so only the channel flags are
+    // posted; the backend scopes the write to the caller's tenant.
+    await backendApi.post('/communication/settings', { ...settings });
 }
 
 /**
  * Fetch tenant config
  */
 export async function fetchTenantConfig(tenantId: string): Promise<TenantConfigData | null> {
-    const { data } = await backendApi.get(`/organization/${tenantId}/config`);
-    return data;
+    // No backend tenant-config read endpoint exists yet; degrade to null so the
+    // privacy/localization tabs render with sensible defaults instead of erroring.
+    try {
+        const { data } = await backendApi.get(`/organization/${tenantId}/config`);
+        return data ?? null;
+    } catch (error) {
+        return nullOn404(error, null);
+    }
 }
 
 /**

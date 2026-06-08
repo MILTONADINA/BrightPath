@@ -7,6 +7,7 @@ import { PaymentsService } from './payments.service';
 import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
 import { PaymentsWriteService } from './payments-write.service';
+import { FinanceStudentsService } from './finance-students.service';
 import { FinanceController } from '../finance.controller';
 import { BillingController } from './billing.controller';
 import { BillingRateLimitController } from './billing-rate-limit.controller';
@@ -15,6 +16,28 @@ import { FinanceFeeStructuresController } from './finance-fee-structures.control
 import { FinanceInvoicesController } from './finance-invoices.controller';
 import { FinancePaymentsController } from './finance-payments.controller';
 import { FinanceStudentFinanceController } from './finance-student-finance.controller';
+import { FinanceStudentsController } from './finance-students.controller';
+import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
+import { FinancePaymentsExtraService } from './finance-payments-extra.service';
+import { FinanceAnalyticsController } from './finance-analytics.controller';
+import { FinanceAnalyticsService } from './finance-analytics.service';
+import { FinanceHouseholdsController } from './finance-households.controller';
+import { FinanceHouseholdsService } from './finance-households.service';
+import { FinanceBankAccountsController } from './finance-bank-accounts.controller';
+import { FinanceBankAccountsService } from './finance-bank-accounts.service';
+import { FinanceMessageTemplatesController } from './finance-message-templates.controller';
+import { FinanceMessageTemplatesService } from './finance-message-templates.service';
+import { FinanceFeeRemindersController } from './finance-fee-reminders.controller';
+import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
+import { FinanceSubscriptionsController } from './finance-subscriptions.controller';
+import { FinanceSubscriptionsService } from './finance-subscriptions.service';
+import { FinanceSubscriptionCatalogService } from './finance-subscription-catalog.service';
+import { FinanceDashboardController } from './finance-dashboard.controller';
+import { FinanceDashboardService } from './finance-dashboard.service';
+import { FinanceInvoiceOpsController } from './finance-invoice-ops.controller';
+import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
+import { FinancePlatformWritesController } from './finance-platform-writes.controller';
+import { FinancePlatformWritesService } from './finance-platform-writes.service';
 import { FinanceRefundsController } from './finance-refunds.controller';
 import { FinanceRefundsWorkflowController } from './finance-refunds-workflow.controller';
 import { FinanceReportsController } from './finance-reports.controller';
@@ -34,10 +57,28 @@ import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PaymentCleanupCronController } from './payment-cleanup-cron.controller';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaModule } from '../prisma/prisma.module';
+import { CommonModule } from '../common/common.module';
+import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
+import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { FinanceGatewayPaymentsController } from './finance-gateway-payments.controller';
+import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
+import { FinanceMomoService } from './finance-momo.service';
+import { FinanceDocumentsController } from './finance-documents.controller';
+import { FinancePdfService } from './finance-pdf.service';
+import { FinanceEmailService } from './finance-email.service';
+import { FinanceProcurementController } from './finance-procurement.controller';
+import { FinanceProcurementService } from './finance-procurement.service';
+import { FinanceOrgMgmtController } from './finance-org-mgmt.controller';
+import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, CommonModule],
   controllers: [
+    // MUST precede FinanceInvoices/FinancePayments controllers so its static
+    // routes (payments/unreconciled, invoices/unreconciled, …) register ahead
+    // of the :id param routes.
+    FinancePaymentsExtraController,
+    FinanceInvoiceOpsController,
     FinanceController,
     BillingController,
     BillingRateLimitController,
@@ -45,6 +86,20 @@ import { PrismaModule } from '../prisma/prisma.module';
     FinanceInvoicesController,
     FinancePaymentsController,
     FinanceStudentFinanceController,
+    FinanceStudentsController,
+    FinanceAnalyticsController,
+    FinanceHouseholdsController,
+    FinanceBankAccountsController,
+    FinanceMessageTemplatesController,
+    FinanceFeeRemindersController,
+    FinanceSubscriptionsController,
+    FinanceDashboardController,
+    FinancePlatformWritesController,
+    FinanceGatewaySettingsController,
+    FinanceGatewayPaymentsController,
+    FinanceDocumentsController,
+    FinanceProcurementController,
+    FinanceOrgMgmtController,
     FinanceRefundsController,
     FinanceRefundsWorkflowController,
     FinanceReportsController,
@@ -60,6 +115,25 @@ import { PrismaModule } from '../prisma/prisma.module';
     PaymentsQueryService,
     PaymentsPlansService,
     PaymentsWriteService,
+    FinanceStudentsService,
+    FinancePaymentsExtraService,
+    FinanceAnalyticsService,
+    FinanceHouseholdsService,
+    FinanceBankAccountsService,
+    FinanceMessageTemplatesService,
+    FinanceFeeRemindersService,
+    FinanceSubscriptionsService,
+    FinanceSubscriptionCatalogService,
+    FinanceDashboardService,
+    FinanceInvoiceOpsService,
+    FinancePlatformWritesService,
+    FinanceGatewaySettingsService,
+    FinanceGatewayPaymentsService,
+    FinanceMomoService,
+    FinancePdfService,
+    FinanceEmailService,
+    FinanceProcurementService,
+    FinanceOrgMgmtService,
     ReconciliationService,
     ReconciliationEngineService,
     ReconciliationMatchingService,

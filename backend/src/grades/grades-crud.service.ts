@@ -115,7 +115,7 @@ export class GradesCrudService {
     return grade;
   }
 
-  async update(id: string, tenantId: string, updateDto: UpdateGradeDto) {
+  private async findGradeOrThrow(id: string, tenantId: string) {
     const grade = await this.prisma.grades.findFirst({
       where: { id, tenant_id: tenantId },
     });
@@ -123,6 +123,19 @@ export class GradesCrudService {
       throw new DomainException(
         ErrorCode.RESOURCE_NOT_FOUND,
         `Grade with ID ${id} not found`,
+        { gradeId: id },
+      );
+    return grade;
+  }
+
+  async update(id: string, tenantId: string, updateDto: UpdateGradeDto) {
+    const grade = await this.findGradeOrThrow(id, tenantId);
+    // A verified (published) grade is locked — un-verify before changing, so
+    // results can't be silently altered after release.
+    if (grade.verified_at)
+      throw new DomainException(
+        ErrorCode.GRADE_LOCKED,
+        `Grade ${id} is verified and cannot be modified`,
         { gradeId: id },
       );
     return this.prisma.grades.update({
@@ -139,15 +152,7 @@ export class GradesCrudService {
   }
 
   async publish(id: string, tenantId: string, userId: string) {
-    const grade = await this.prisma.grades.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!grade)
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        `Grade with ID ${id} not found`,
-        { gradeId: id },
-      );
+    await this.findGradeOrThrow(id, tenantId);
     return this.prisma.grades.update({
       where: { id },
       data: {
@@ -170,13 +175,11 @@ export class GradesCrudService {
   }
 
   async remove(id: string, tenantId: string) {
-    const grade = await this.prisma.grades.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!grade)
+    const grade = await this.findGradeOrThrow(id, tenantId);
+    if (grade.verified_at)
       throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        `Grade with ID ${id} not found`,
+        ErrorCode.GRADE_LOCKED,
+        `Grade ${id} is verified and cannot be deleted`,
         { gradeId: id },
       );
     return this.prisma.grades.deleteMany({

@@ -25,6 +25,7 @@ import {
 } from "@/hooks/useCatering";
 
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 export default function CateringDashboard() {
 
@@ -65,10 +66,10 @@ export default function CateringDashboard() {
   };
 
   const statCards = [
-    { label: "Daily Meals", value: stats?.dailyMeals || 0, icon: PeopleIcon, color: "text-blue-600" },
-    { label: "Scheduled This Week", value: stats?.scheduledMeals || 0, icon: CalendarTodayIcon, color: "text-green-600" },
-    { label: "Low Stock Items", value: stats?.lowStock || 0, icon: WarningIcon, color: "text-orange-600" },
-    { label: "Pending Orders", value: stats?.pendingOrders || 0, icon: ShoppingBasketIcon, color: "text-purple-600" },
+    { label: "Daily Meals", value: stats?.dailyMeals || 0, icon: PeopleIcon, color: "info.main" },
+    { label: "Scheduled This Week", value: stats?.scheduledMeals || 0, icon: CalendarTodayIcon, color: "success.main" },
+    { label: "Low Stock Items", value: stats?.lowStock || 0, icon: WarningIcon, color: "warning.main" },
+    { label: "Pending Orders", value: stats?.pendingOrders || 0, icon: ShoppingBasketIcon, color: "secondary.main" },
   ];
 
   return (
@@ -76,7 +77,7 @@ export default function CateringDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Catering Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Catering Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Menu planning, kitchen operations, and meal service</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -93,7 +94,7 @@ export default function CateringDashboard() {
 
       {/* Low Stock Alert */}
       {stats?.lowStock && stats.lowStock > 0 && (
-        <Card className="border-orange-200" sx={{ bgcolor: 'warning.light' }}>
+        <Card sx={{ bgcolor: 'warning.light', border: 1, borderColor: 'warning.light' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
               <WarningIcon sx={{ height: 20, width: 20 }} />
@@ -114,7 +115,7 @@ export default function CateringDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statsLoading ? "..." : stat.value}</Box>
@@ -193,21 +194,21 @@ export default function CateringDashboard() {
                   {inventory.map((item: KitchenInventory) => {
                     const isLow = item.quantity < 10;
                     return (
-                      <div
+                      <Box
                         key={item.id}
-                        className={`flex items-center justify-between p-3 border rounded-lg ${isLow ? "border-orange-200 bg-orange-50" : ""}`}
+                        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderRadius: '8px', borderColor: isLow ? 'warning.light' : 'divider', bgcolor: isLow ? (t) => alpha(t.palette.warning.main, 0.08) : 'transparent' }}
                       >
                         <div>
                           <Box component="p" sx={{ fontWeight: 500 }}>{item.name}</Box>
                           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.category}</Box>
                         </div>
                         <Box sx={{ textAlign: 'right' }}>
-                          <p className={`font-bold ${isLow ? "text-orange-600" : ""}`}>
+                          <Box component="p" sx={{ fontWeight: 700, color: isLow ? 'warning.main' : 'text.primary' }}>
                             {item.quantity} {item.unit}
-                          </p>
+                          </Box>
                           {isLow && <Badge variant="destructive" sx={{ fontSize: '0.75rem' }}>Low</Badge>}
                         </Box>
-                      </div>
+                      </Box>
                     );
                   })}
                 </Box>

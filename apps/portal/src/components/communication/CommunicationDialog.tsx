@@ -151,7 +151,7 @@ export function CreateCommunicationDialog({
                     disabled={hook.createMutation.isPending || hook.addRecipientsMutation.isPending || hook.getTotalRecipients() === 0}
                   >
                     {(hook.createMutation.isPending || hook.addRecipientsMutation.isPending) && (
-                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                      <CircularProgress size={16} sx={{ mr: 1 }} />
                     )}
                     <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Send Communication

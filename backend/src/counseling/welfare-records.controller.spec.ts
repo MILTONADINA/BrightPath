@@ -1,0 +1,115 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
+import { Request } from 'express';
+import { WelfareRecordsController } from './welfare-records.controller';
+import { WelfareRecordsService } from './welfare-records.service';
+import { AuditService } from '../audit/audit.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import {
+  WelfareCategory,
+  WelfareSeverity,
+  WelfareStatus,
+} from './dto/create-welfare-record.dto';
+
+const req = (over: Record<string, unknown> = {}) =>
+  ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
+
+describe('WelfareRecordsController', () => {
+  let controller: WelfareRecordsController;
+  let service: jest.Mocked<WelfareRecordsService>;
+  let audit: { log: jest.Mock };
+
+  beforeEach(async () => {
+    service = {
+      findAll: jest.fn().mockResolvedValue([]),
+      create: jest.fn().mockResolvedValue({ id: 'w-1' }),
+      updateStatus: jest.fn().mockResolvedValue({ id: 'w-1' }),
+    } as unknown as jest.Mocked<WelfareRecordsService>;
+    audit = { log: jest.fn() };
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [WelfareRecordsController],
+      providers: [
+        { provide: WelfareRecordsService, useValue: service },
+        { provide: AuditService, useValue: audit },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(WelfareRecordsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('findAll delegates with optional studentId + audits', async () => {
+    await controller.findAll(req(), 'stu-1');
+    expect(service.findAll).toHaveBeenCalledWith('t-1', 'stu-1');
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceType: 'WelfareRecord',
+        changes: { scope: 'list' },
+      }),
+    );
+  });
+
+  it('create delegates + audits', async () => {
+    const dto = {
+      student_id: 'stu-1',
+      category: WelfareCategory.MENTAL_HEALTH,
+      severity: WelfareSeverity.LOW,
+    };
+    await controller.create(dto, req());
+    expect(service.create).toHaveBeenCalledWith('t-1', dto);
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'CREATE',
+        changes: { scope: 'create' },
+      }),
+    );
+  });
+
+  it('updateStatus delegates + audits with the id', async () => {
+    await controller.updateStatus(
+      'w-1',
+      { status: WelfareStatus.RESOLVED },
+      req(),
+    );
+    expect(service.updateStatus).toHaveBeenCalledWith('t-1', 'w-1', {
+      status: WelfareStatus.RESOLVED,
+    });
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'UPDATE',
+        resourceId: 'w-1',
+        changes: { scope: 'status' },
+      }),
+    );
+  });
+
+  it('throws Forbidden without tenant context', () => {
+    expect(() => controller.findAll(req({ user: {} }))).toThrow(
+      ForbiddenException,
+    );
+    expect(() =>
+      controller.create(
+        {
+          student_id: 'stu-1',
+          category: WelfareCategory.OTHER,
+          severity: WelfareSeverity.LOW,
+        },
+        req({ user: {} }),
+      ),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      controller.updateStatus(
+        'w-1',
+        { status: WelfareStatus.OPEN },
+        req({ user: {} }),
+      ),
+    ).toThrow(ForbiddenException);
+  });
+});

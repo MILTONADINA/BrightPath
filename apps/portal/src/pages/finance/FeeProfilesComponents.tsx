@@ -78,7 +78,7 @@ export function FeeStructureTable({
             <CardDescription>Manage tuition, boarding, and other fees</CardDescription>
           </div>
           <Box sx={{ position: 'relative', width: '256px' }}>
-            <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', top: 10, left: 8, fontSize: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search fees..."
               sx={{ pl: 4 }}
@@ -90,7 +90,7 @@ export function FeeStructureTable({
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress sx={{ animation: 'spin 1s linear infinite', height: 32, width: 32 }} /></Box>
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={32} /></Box>
         ) : (
           <Table>
             <TableHeader>
@@ -126,10 +126,10 @@ export function FeeStructureTable({
                       </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      <Button variant="ghost" size="icon" onClick={() => onEdit(structure)}>
+                      <Button variant="ghost" size="icon" aria-label={`Edit ${structure.name}`} onClick={() => onEdit(structure)}>
                         <EditIcon sx={{ height: 16, width: 16 }} />
                       </Button>
-                      <Button variant="ghost" size="icon" sx={{ color: 'error.main' }} onClick={() => onDelete(structure.id)}>
+                      <Button variant="ghost" size="icon" aria-label={`Delete ${structure.name}`} sx={{ color: 'error.main' }} onClick={() => onDelete(structure.id)}>
                         <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </TableCell>
@@ -276,7 +276,7 @@ export function FeeStructureDialog({
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
             <Button type="submit" disabled={isBusy}>
-              {isBusy && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isBusy && <CircularProgress size={16} sx={{ mr: 1 }} />}
               {editingId ? "Update" : "Create"}
             </Button>
           </DialogFooter>

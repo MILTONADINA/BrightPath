@@ -141,7 +141,7 @@ export function BankTransferVerification() {
 
           {isLoading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-              <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+              <CircularProgress size={24} />
             </Box>
           ) : (
             <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
@@ -261,12 +261,12 @@ export function BankTransferVerification() {
                 onClick={() => handleVerify(selectedRequest.id, 'reject')}
                 disabled={isVerifying}
               >
-                {isVerifying ? <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite', mr: 1 }} /> : <CancelIcon sx={{ height: 16, width: 16, mr: 1 }} />}
+                {isVerifying ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <CancelIcon sx={{ height: 16, width: 16, mr: 1 }} />}
                 Reject
               </Button>
               <Button onClick={() => handleVerify(selectedRequest.id, 'verify')} disabled={isVerifying}>
                 {isVerifying ? (
-                  <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite', mr: 1 }} />
+                  <CircularProgress size={16} sx={{ mr: 1 }} />
                 ) : (
                   <CheckCircleIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 )}

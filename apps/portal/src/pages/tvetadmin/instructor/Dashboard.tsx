@@ -30,10 +30,10 @@ export default function InstructorDashboard() {
   const { data: traineeCount, } = useInstructorTraineeCount(tenantId, user?.id);
 
   const statCards = [
-    { label: "My Units", value: myUnits?.length || 0, icon: MenuBookIcon, color: "text-blue-600" },
-    { label: "My Trainees", value: traineeCount || 0, icon: PeopleIcon, color: "text-green-600" },
-    { label: "Pending Assessments", value: pendingAssessments || 0, icon: AssignmentTurnedInIcon, color: "text-orange-600" },
-    { label: "Logbooks to Review", value: pendingLogbooks || 0, icon: DescriptionIcon, color: "text-purple-600" },
+    { label: "My Units", value: myUnits?.length || 0, icon: MenuBookIcon, color: "info.main" },
+    { label: "My Trainees", value: traineeCount || 0, icon: PeopleIcon, color: "success.main" },
+    { label: "Pending Assessments", value: pendingAssessments || 0, icon: AssignmentTurnedInIcon, color: "warning.main" },
+    { label: "Logbooks to Review", value: pendingLogbooks || 0, icon: DescriptionIcon, color: "secondary.main" },
   ];
 
   return (
@@ -41,7 +41,7 @@ export default function InstructorDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Instructor Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em' }}>Instructor Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage your competency units and trainee assessments
           </Box>
@@ -64,7 +64,7 @@ export default function InstructorDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
@@ -90,7 +90,7 @@ export default function InstructorDashboard() {
           ) : myUnits && myUnits.length > 0 ? (
             <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {myUnits.map((assignment) => (
-                <Card key={assignment.id} className="hover:shadow-md transition-shadow">
+                <Card key={assignment.id} sx={{ transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}>
                   <CardHeader>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div>

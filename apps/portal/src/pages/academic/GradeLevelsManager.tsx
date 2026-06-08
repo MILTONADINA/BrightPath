@@ -23,7 +23,7 @@ export default function GradeLevelsManager() {
   const { gradeLevels, isLoading, error } = useGradeLevels();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -45,7 +45,7 @@ export default function GradeLevelsManager() {
   }, {} as Record<string, number>);
   const educationLevels = Object.keys(byEducation);
 
-  const levelColors: Record<string, string> = { primary: "bg-blue-100 text-blue-800", secondary: "bg-green-100 text-green-800", tertiary: "bg-purple-100 text-purple-800" };
+  const levelColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { primary: "secondary", secondary: "success", tertiary: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -94,7 +94,7 @@ export default function GradeLevelsManager() {
                     <TableCell sx={{ fontWeight: 500 }}>{lvl.name}</TableCell>
                     <TableCell><Badge variant="outline">{lvl.code}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{lvl.level}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={levelColors[lvl.education_level?.toLowerCase() || ""] || ""}>{lvl.education_level || "Other"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={levelColors[lvl.education_level?.toLowerCase() || ""]}>{lvl.education_level || "Other"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

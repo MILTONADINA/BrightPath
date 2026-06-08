@@ -1,0 +1,177 @@
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  CreateRequisitionDto,
+  UpdateRequisitionDto,
+} from './dto/requisition.dto';
+
+const n = (v: unknown) => Number(v ?? 0);
+
+type ReqRow = {
+  id: string;
+  tenant_id: string;
+  title: string;
+  category: string | null;
+  description: string | null;
+  estimated_cost: unknown;
+  priority: string | null;
+  status: string | null;
+  created_at: Date | null;
+};
+
+/** Procurement: requisitions (CRUD-lite), purchase orders, suppliers, stats. */
+@Injectable()
+export class FinanceProcurementService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async tenant(userId: string): Promise<string | null> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return u?.tenant_id ?? null;
+  }
+
+  private reqDto(r: ReqRow) {
+    return {
+      id: r.id,
+      tenant_id: r.tenant_id,
+      title: r.title,
+      category: r.category ?? null,
+      description: r.description ?? null,
+      estimated_cost: n(r.estimated_cost),
+      priority: r.priority ?? 'normal',
+      status: r.status ?? 'pending',
+      created_at: r.created_at,
+    };
+  }
+
+  async stats(userId: string) {
+    const t = await this.tenant(userId);
+    const empty = {
+      pendingRequisitions: 0,
+      approvedRequisitions: 0,
+      activePOs: 0,
+      suppliers: 0,
+    };
+    if (!t) return empty;
+    const [pending, approved, activePOs, suppliers] = await Promise.all([
+      this.prisma.purchase_requisitions.count({
+        where: { tenant_id: t, status: 'pending' },
+      }),
+      this.prisma.purchase_requisitions.count({
+        where: { tenant_id: t, status: 'approved' },
+      }),
+      this.prisma.purchase_orders.count({
+        where: { tenant_id: t, status: { in: ['pending', 'processing'] } },
+      }),
+      this.prisma.suppliers.count({ where: { tenant_id: t, is_active: true } }),
+    ]);
+    return {
+      pendingRequisitions: pending,
+      approvedRequisitions: approved,
+      activePOs,
+      suppliers,
+    };
+  }
+
+  async listRequisitions(userId: string, limit = 20) {
+    const t = await this.tenant(userId);
+    if (!t) return [];
+    const rows = await this.prisma.purchase_requisitions.findMany({
+      where: { tenant_id: t },
+      take: Math.min(Math.max(limit, 1), 200),
+      orderBy: { created_at: 'desc' },
+    });
+    return rows.map((r) => this.reqDto(r));
+  }
+
+  async createRequisition(userId: string, dto: CreateRequisitionDto) {
+    const t = await this.tenant(userId);
+    if (!t) throw new ForbiddenException('No tenant context');
+    const row = await this.prisma.purchase_requisitions.create({
+      data: {
+        tenant_id: t,
+        title: dto.title,
+        category: dto.category,
+        description: dto.description ?? null,
+        estimated_cost: dto.estimated_cost,
+        priority: dto.priority,
+        status: 'pending',
+        requested_by: userId,
+      },
+    });
+    return this.reqDto(row);
+  }
+
+  async updateRequisitionStatus(
+    userId: string,
+    id: string,
+    dto: UpdateRequisitionDto,
+  ) {
+    const t = await this.tenant(userId);
+    if (!t) throw new ForbiddenException('No tenant context');
+    const data: Record<string, unknown> = {
+      status: dto.status,
+      updated_at: new Date(),
+    };
+    if (dto.status === 'approved') {
+      data.approved_by = userId;
+      data.approved_at = new Date();
+    }
+    const { count } = await this.prisma.purchase_requisitions.updateMany({
+      where: { id, tenant_id: t },
+      data,
+    });
+    if (count === 0) throw new NotFoundException('Requisition not found');
+    const row = await this.prisma.purchase_requisitions.findFirst({
+      where: { id, tenant_id: t },
+    });
+    if (!row) throw new NotFoundException('Requisition not found');
+    return this.reqDto(row);
+  }
+
+  async listOrders(userId: string) {
+    const t = await this.tenant(userId);
+    if (!t) return [];
+    const rows = await this.prisma.purchase_orders.findMany({
+      where: { tenant_id: t },
+      take: 200,
+      orderBy: { created_at: 'desc' },
+    });
+    return rows.map((o) => ({
+      id: o.id,
+      tenant_id: o.tenant_id,
+      po_number: o.po_number,
+      supplier_id: o.supplier_id ?? null,
+      total_amount: n(o.total_amount),
+      status: o.status ?? 'pending',
+      order_date: o.order_date,
+      expected_delivery: o.expected_delivery ?? null,
+    }));
+  }
+
+  async listSuppliers(userId: string) {
+    const t = await this.tenant(userId);
+    if (!t) return [];
+    const rows = await this.prisma.suppliers.findMany({
+      where: { tenant_id: t },
+      take: 500,
+      orderBy: { name: 'asc' },
+    });
+    return rows.map((s) => ({
+      id: s.id,
+      tenant_id: s.tenant_id,
+      name: s.name,
+      category: s.category ?? null,
+      contact_email: s.contact_email ?? null,
+      contact_phone: s.contact_phone ?? null,
+      rating: s.rating != null ? n(s.rating) : null,
+      is_active: s.is_active ?? true,
+    }));
+  }
+}

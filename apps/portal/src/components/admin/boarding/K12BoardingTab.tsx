@@ -60,7 +60,7 @@ export function K12BoardingTab() {
     // Data hooks
     const { data: dormitories, isLoading: dormitoriesLoading } = useDormitories();
     const { data: allocations } = useBedAllocations();
-    const { data: exeatRequests, isLoading: exeatsLoading } = useExeatRequests('pending');
+    const { data: exeatRequests, isLoading: exeatsLoading } = useExeatRequests({ status: 'pending' });
     
     // Mutations
     const approveMutation = useApproveExeat();
@@ -88,10 +88,7 @@ export function K12BoardingTab() {
 
     const handleApproveExeat = async (exeat: ExeatRequest) => {
         if (!user?.id) return;
-        await approveMutation.mutateAsync({
-            id: exeat.id,
-            approved_by: user.id,
-        });
+        await approveMutation.mutateAsync(exeat.id);
     };
 
     const handleOpenRejectDialog = (exeat: ExeatRequest) => {
@@ -104,7 +101,7 @@ export function K12BoardingTab() {
         if (!selectedExeat || !rejectionReason.trim()) return;
         await rejectMutation.mutateAsync({
             id: selectedExeat.id,
-            rejection_reason: rejectionReason.trim(),
+            reason: rejectionReason.trim(),
         });
         setRejectDialogOpen(false);
         setSelectedExeat(null);

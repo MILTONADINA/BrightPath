@@ -82,7 +82,7 @@ export function CookieConsent() {
     return (
         <>
             {/* Cookie Banner */}
-            <Box sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, bgcolor: 'white', borderTop: 2, borderColor: 'grey.200', boxShadow: 3, p: { xs: 2, md: 3 } }}>
+            <Box sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, bgcolor: 'background.paper', borderTop: 2, borderColor: 'divider', boxShadow: 3, p: { xs: 2, md: 3 } }}>
                 <Box sx={{ maxWidth: '80rem', mx: 'auto' }}>
                     <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { xs: 'flex-start', md: 'center' }, justifyContent: 'space-between', gap: 2 }}>
                         <Box sx={{ flex: 1 }}>
@@ -95,8 +95,7 @@ export function CookieConsent() {
                                 <Box
                                     component="a"
                                     href="/legal/privacy-policy"
-                                    sx={{ '&:hover': { textDecoration: 'underline' } }}
-                                    sx={{ color: 'blue.600' }}
+                                    sx={{ color: 'info.main', '&:hover': { textDecoration: 'underline' } }}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
@@ -108,24 +107,21 @@ export function CookieConsent() {
                             <Box
                                 component="button"
                                 onClick={handleRejectOptional}
-                                sx={{ '&:hover': { bgcolor: 'grey.200' } }}
-                                sx={{ px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'grey.700', bgcolor: 'grey.100', borderRadius: '8px', transition: 'color 150ms, background-color 150ms' }}
+                                sx={{ px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'grey.700', bgcolor: 'grey.100', borderRadius: 1, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'grey.200' } }}
                             >
                                 Reject Optional
                             </Box>
                             <Box
                                 component="button"
                                 onClick={() => setShowPreferences(true)}
-                                sx={{ '&:hover': { bgcolor: 'grey.200' } }}
-                                sx={{ px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'grey.700', bgcolor: 'grey.100', borderRadius: '8px', transition: 'color 150ms, background-color 150ms' }}
+                                sx={{ px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'grey.700', bgcolor: 'grey.100', borderRadius: 1, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'grey.200' } }}
                             >
                                 Customize
                             </Box>
                             <Box
                                 component="button"
                                 onClick={handleAcceptAll}
-                                sx={{ '&:hover': { bgcolor: 'primary.dark' } }}
-                                sx={{ px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'white', bgcolor: 'blue.600', borderRadius: '8px', transition: 'color 150ms, background-color 150ms' }}
+                                sx={{ px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'common.white', bgcolor: 'info.main', borderRadius: 1, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'info.dark' } }}
                             >
                                 Accept All
                             </Box>
@@ -137,7 +133,7 @@ export function CookieConsent() {
             {/* Preferences Modal */}
             {showPreferences && (
                 <Box sx={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(0,0,0,0.5)', p: 2 }}>
-                    <Box sx={{ bgcolor: 'white', borderRadius: '8px', boxShadow: 4, maxWidth: '42rem', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+                    <Box sx={{ bgcolor: 'background.paper', borderRadius: 1, boxShadow: 4, maxWidth: '42rem', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
                         <Box sx={{ p: 3 }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
                                 <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'grey.900' }}>
@@ -146,10 +142,9 @@ export function CookieConsent() {
                                 <Box
                                     component="button"
                                     onClick={() => setShowPreferences(false)}
-                                    sx={{ '&:hover': { color: 'grey.600' } }}
-                                    sx={{ color: 'grey.400' }}
+                                    sx={{ color: 'grey.400', '&:hover': { color: 'grey.600' } }}
                                 >
-                                    <CloseIcon sx={{ width: '24px', height: '24px' }} />
+                                    <CloseIcon sx={{ width: 3, height: 3 }} />
                                 </Box>
                             </Box>
 
@@ -160,7 +155,7 @@ export function CookieConsent() {
                                         <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, color: 'grey.900' }}>
                                             Essential Cookies
                                         </Box>
-                                        <Box component="span" sx={{ px: 1.5, py: 0.5, fontSize: '0.75rem', fontWeight: 500, color: 'grey.600', bgcolor: 'grey.100', borderRadius: '9999px' }}>
+                                        <Box component="span" sx={{ px: 1.5, py: 0.5, fontSize: '0.75rem', fontWeight: 500, color: 'grey.600', bgcolor: 'grey.100', borderRadius: 999 }}>
                                             Always Active
                                         </Box>
                                     </Box>
@@ -215,16 +210,14 @@ export function CookieConsent() {
                                 <Box
                                     component="button"
                                     onClick={() => setShowPreferences(false)}
-                                    sx={{ '&:hover': { bgcolor: 'grey.200' } }}
-                                    sx={{ flex: 1, px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'grey.700', bgcolor: 'grey.100', borderRadius: '8px', transition: 'color 150ms, background-color 150ms' }}
+                                    sx={{ flex: 1, px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'grey.700', bgcolor: 'grey.100', borderRadius: 1, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'grey.200' } }}
                                 >
                                     Cancel
                                 </Box>
                                 <Box
                                     component="button"
                                     onClick={handleCustomSave}
-                                    sx={{ '&:hover': { bgcolor: 'primary.dark' } }}
-                                    sx={{ flex: 1, px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'white', bgcolor: 'blue.600', borderRadius: '8px', transition: 'color 150ms, background-color 150ms' }}
+                                    sx={{ flex: 1, px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'common.white', bgcolor: 'info.main', borderRadius: 1, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'info.dark' } }}
                                 >
                                     Save Preferences
                                 </Box>

@@ -189,7 +189,7 @@ export function SignupForm({
           disabled={isLoading}
         >
           {isLoading && (
-            <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+            <CircularProgress size={16} sx={{ mr: 1 }} />
           )}
           Create Account & Continue
         </Button>

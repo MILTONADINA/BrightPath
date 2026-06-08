@@ -5,10 +5,24 @@ import { MessagesService } from './messages.service';
 import { MessagesThreadService } from './messages-thread.service';
 import { MessagesController } from './messages.controller';
 import { CommunicationService } from './communication.service';
+import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
 import { CommunicationController } from './communication.controller';
 import { CommunicationMessagesReadController } from './communication-messages-read.controller';
 import { CommunicationBroadcastsController } from './communication-broadcasts.controller';
 import { CommunicationAnnouncementsController } from './communication-announcements.controller';
+import { CommunicationSettingsController } from './communication-settings.controller';
+import { CommunicationSettingsService } from './communication-settings.service';
+import { CommunicationRolePermissionsService } from './communication-role-permissions.service';
+import { CommunicationApprovalsController } from './communication-approvals.controller';
+import { CommunicationApprovalsService } from './communication-approvals.service';
+import { CommunicationConfigController } from './communication-config.controller';
+import { CommunicationTemplatesService } from './communication-templates.service';
+import { CommunicationDeliveryService } from './communication-delivery.service';
+import { CommunicationsController } from './communications.controller';
+import { CommunicationsInboxController } from './communications-inbox.controller';
+import { CommunicationsComposeService } from './communications-compose.service';
+import { CommunicationsRecipientsService } from './communications-recipients.service';
+import { CommunicationsInboxService } from './communications-inbox.service';
 // NotificationService import removed - provided via NotificationModule
 import { NotificationModule } from '../notifications/notification.module';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -21,6 +35,15 @@ import { EmailModule } from './email/email.module';
     MessagesService,
     MessagesThreadService,
     CommunicationService,
+    CommunicationBroadcastDispatchService,
+    CommunicationSettingsService,
+    CommunicationRolePermissionsService,
+    CommunicationApprovalsService,
+    CommunicationTemplatesService,
+    CommunicationDeliveryService,
+    CommunicationsComposeService,
+    CommunicationsRecipientsService,
+    CommunicationsInboxService,
   ],
   controllers: [
     AnnouncementsController,
@@ -29,6 +52,11 @@ import { EmailModule } from './email/email.module';
     CommunicationMessagesReadController,
     CommunicationBroadcastsController,
     CommunicationAnnouncementsController,
+    CommunicationSettingsController,
+    CommunicationApprovalsController,
+    CommunicationConfigController,
+    CommunicationsInboxController,
+    CommunicationsController,
   ],
   exports: [CommunicationService, EmailModule],
 })

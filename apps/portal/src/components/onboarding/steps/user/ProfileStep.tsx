@@ -170,7 +170,7 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
             </Select>
           </Box>
           <Button type="submit" disabled={isSaving} sx={{ width: '100%' }}>
-            {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+            {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
             Continue
           </Button>
         </Box>

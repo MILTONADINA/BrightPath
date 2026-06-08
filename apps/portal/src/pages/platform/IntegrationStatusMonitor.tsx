@@ -108,23 +108,23 @@ export default function IntegrationStatusMonitor() {
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (status) {
-      case "operational": return "bg-green-100 text-green-800";
-      case "degraded": return "bg-yellow-100 text-yellow-800";
-      case "down": return "bg-red-100 text-red-800";
-      default: return "";
+      case "operational": return "success";
+      case "degraded": return "warning";
+      case "down": return "destructive";
+      default: return "outline";
     }
   };
 
-  const getCategoryColor = (category: string) => {
+  const getCategoryColor = (category: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (category) {
-      case "payment": return "bg-green-100 text-green-800";
-      case "sms": return "bg-purple-100 text-purple-800";
-      case "email": return "bg-blue-100 text-blue-800";
-      case "storage": return "bg-orange-100 text-orange-800";
-      case "auth": return "bg-gray-100 text-gray-800";
-      default: return "";
+      case "payment": return "success";
+      case "sms": return "secondary";
+      case "email": return "secondary";
+      case "storage": return "warning";
+      case "auth": return "outline";
+      default: return "outline";
     }
   };
 
@@ -139,7 +139,7 @@ export default function IntegrationStatusMonitor() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={32} />
         </Box>
       </DashboardLayout>
     );
@@ -156,7 +156,7 @@ export default function IntegrationStatusMonitor() {
             </Box>
           </div>
           <Button onClick={checkAllIntegrations} disabled={checking !== null}>
-            {checking === "all" ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />}
+            {checking === "all" ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Check All
           </Button>
         </Box>
@@ -236,12 +236,12 @@ export default function IntegrationStatusMonitor() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge className={getCategoryColor(integration.category)}>
+                      <Badge variant={getCategoryColor(integration.category)}>
                         {integration.category}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge className={getStatusColor(integration.status)}>
+                      <Badge variant={getStatusColor(integration.status)}>
                         {integration.status}
                       </Badge>
                     </TableCell>
@@ -270,6 +270,7 @@ export default function IntegrationStatusMonitor() {
                             size="small"
                             onClick={() => checkIntegration(integration.id)}
                             disabled={checking !== null}
+                            aria-label={`Check status of ${integration.name}`}
                           >
                             {checking === integration.id ? (
                               <CircularProgress size={16} />

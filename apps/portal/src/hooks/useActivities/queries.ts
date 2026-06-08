@@ -22,8 +22,14 @@ export const useActivities = (type?: string) => {
                 const params = new URLSearchParams();
                 if (type) params.append('category', type);
 
-                const response = await backendApi.get<Activity[]>(`/activities?${params.toString()}`);
-                return response.data || [];
+                // /activities is paginated ({ data, meta }); backendApi only
+                // unwraps the outer {success,data} envelope, so tolerate both a
+                // flat array and the inner pagination object.
+                const response = await backendApi.get<
+                  Activity[] | { data: Activity[] }
+                >(`/activities?${params.toString()}`);
+                const body = response.data as Activity[] | { data?: Activity[] };
+                return Array.isArray(body) ? body : (body?.data ?? []);
             } catch (error) {
                 prodConsole.error('Failed to fetch activities:', error);
                 throw error;

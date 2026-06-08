@@ -187,7 +187,7 @@ export function IncidentTable({
                   <TableCell sx={{ textAlign: 'right' }}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
+                        <Button variant="ghost" size="icon" aria-label="More actions">
                           <MoreVertIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       </DropdownMenuTrigger>

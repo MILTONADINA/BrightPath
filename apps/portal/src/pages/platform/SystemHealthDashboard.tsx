@@ -58,20 +58,25 @@ const getHealthStatus = (metricType: string, value: number) => {
 export default function SystemHealthDashboard() {
   const { metrics, isLoading, error } = useSystemHealth();
 
+  // Defensive: the backend may return a non-array shape; never crash on .reduce/.map.
+  const metricsList = Array.isArray(metrics)
+    ? metrics
+    : ((metrics as { data?: typeof metrics })?.data ?? []);
+
   // Group latest metrics by type
-  const latestMetrics = metrics?.reduce((acc, metric) => {
+  const latestMetrics = metricsList.reduce((acc, metric) => {
     if (!acc[metric.metric_type] || new Date(metric.recorded_at) > new Date(acc[metric.metric_type].recorded_at)) {
       acc[metric.metric_type] = metric;
     }
     return acc;
-  }, {} as Record<string, typeof metrics[0]>);
+  }, {} as Record<string, typeof metricsList[0]>);
 
   const metricTypes = latestMetrics ? Object.keys(latestMetrics) : [];
 
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -174,7 +179,7 @@ export default function SystemHealthDashboard() {
           <CardDescription>Latest recorded health metrics</CardDescription>
         </CardHeader>
         <CardContent>
-          {metrics && metrics.length > 0 ? (
+          {metricsList.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -186,7 +191,7 @@ export default function SystemHealthDashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {metrics.slice(0, 20).map((metric) => {
+                {metricsList.slice(0, 20).map((metric) => {
                   const health = getHealthStatus(metric.metric_type, metric.value);
                   const Icon = metricIcons[metric.metric_type] || MonitorHeartIcon;
 

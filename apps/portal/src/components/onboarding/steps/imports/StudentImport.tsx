@@ -108,7 +108,7 @@ export function StudentImport({ onComplete, correlationId }: StudentImportProps)
             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
               <Button onClick={handleImport} disabled={isImporting}>
                 {isImporting && (
-                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
+                  <CircularProgress size={16} sx={{ mr: 1 }} />
                 )}
                 Import {parsedData.length} Students
               </Button>

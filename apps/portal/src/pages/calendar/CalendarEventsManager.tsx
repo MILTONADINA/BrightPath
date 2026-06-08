@@ -27,7 +27,7 @@ export default function CalendarEventsManager() {
   const { data: events, isLoading, error, } = useCalendarEvents(startDate, endDate);
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -46,7 +46,7 @@ export default function CalendarEventsManager() {
   const past = typedEvents.filter(e => isBefore(new Date(e.start_date), now));
   const allDay = typedEvents.filter(e => e.is_all_day);
 
-  const typeColors: Record<string, string> = { academic: "bg-blue-100 text-blue-800", holiday: "bg-green-100 text-green-800", exam: "bg-red-100 text-red-800", event: "bg-purple-100 text-purple-800", meeting: "bg-orange-100 text-orange-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { academic: "secondary", holiday: "success", exam: "destructive", event: "secondary", meeting: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -94,7 +94,7 @@ export default function CalendarEventsManager() {
                   <TableRow key={e.id}>
                     <TableCell>{format(new Date(e.start_date), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{e.title}</TableCell>
-                    <TableCell><Badge className={typeColors[e.event_type || ""] || ""}>{e.event_type || "event"}</Badge></TableCell>
+                    <TableCell><Badge variant={typeColors[e.event_type || ""] || "outline"}>{e.event_type || "event"}</Badge></TableCell>
                     <TableCell>{e.location || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{e.is_all_day ? "✓" : "-"}</TableCell>
                   </TableRow>

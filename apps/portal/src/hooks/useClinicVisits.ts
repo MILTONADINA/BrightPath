@@ -12,8 +12,8 @@ export interface CreateClinicVisitInput {
     student_id: string;
     visit_date?: string;
     visit_time?: string;
-    reason: string;
-    complaint?: string;
+    /** Presenting complaint / reason for the visit (canonical: `complaint`). */
+    complaint: string;
     treatment?: string;
     status: 'observation' | 'discharged' | 'admitted' | 'referred';
     notes?: string;

@@ -125,7 +125,7 @@ export function ActivitiesTable({
                                 <TableCell sx={{ textAlign: 'right' }}>
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="icon">
+                                            <Button variant="ghost" size="icon" aria-label="More actions">
                                                 <MoreVertIcon sx={{ height: 16, width: 16 }} />
                                             </Button>
                                         </DropdownMenuTrigger>
@@ -190,7 +190,7 @@ export function ParticipantsPanel({
                     <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
                         Participants: {selectedActivityName}
                     </Box>
-                    <Button variant="ghost" size="icon" onClick={onClose}>
+                    <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
                         <CloseIcon sx={{ height: 16, width: 16 }} />
                     </Button>
                 </Box>
@@ -252,6 +252,7 @@ export function ParticipantsPanel({
                                             variant="ghost"
                                             size="icon"
                                             onClick={() => onRemoveParticipant(p.id, studentName)}
+                                            aria-label={`Remove ${studentName}`}
                                         >
                                             <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                         </Button>

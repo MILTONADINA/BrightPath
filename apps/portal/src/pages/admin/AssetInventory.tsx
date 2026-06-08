@@ -25,7 +25,7 @@ export default function AssetInventory() {
   const { data: categories, } = useAssetCategories();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -47,8 +47,8 @@ export default function AssetInventory() {
   const maintenance = assets.filter(a => a.status === "maintenance");
   const totalValue = assets.reduce((sum, a) => sum + (a.purchase_price || 0), 0);
 
-  const statusColors: Record<string, string> = { available: "bg-green-100 text-green-800", assigned: "bg-blue-100 text-blue-800", maintenance: "bg-yellow-100 text-yellow-800", retired: "bg-gray-100 text-gray-800" };
-  const conditionColors: Record<string, string> = { excellent: "bg-green-100 text-green-800", good: "bg-blue-100 text-blue-800", fair: "bg-yellow-100 text-yellow-800", poor: "bg-red-100 text-red-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { available: "success", assigned: "secondary", maintenance: "warning", retired: "outline" };
+  const conditionColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { excellent: "success", good: "secondary", fair: "warning", poor: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -109,8 +109,8 @@ export default function AssetInventory() {
                     <TableCell sx={{ fontWeight: 500 }}>{asset.asset_name}</TableCell>
                     <TableCell>{asset.serial_number || "-"}</TableCell>
                     <TableCell>{asset.asset_categories?.category_name || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[asset.status] || ""}>{asset.status}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={conditionColors[asset.condition] || ""}>{asset.condition}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[asset.status]}>{asset.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={conditionColors[asset.condition]}>{asset.condition}</Badge></TableCell>
                     <TableCell>{asset.location || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>{asset.purchase_price ? `$${asset.purchase_price.toLocaleString()}` : "-"}</TableCell>
                   </TableRow>

@@ -33,29 +33,29 @@ export default function DVCDashboard() {
   const { data: researchProjects, } = useResearchProjects(tenantId);
   const { data: thesisSubmissions, } = useThesisSubmissions(tenantId);
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (status) {
       case "approved":
       case "completed":
-        return "bg-green-100 text-green-800";
+        return "success";
       case "in_progress":
       case "under_review":
-        return "bg-blue-100 text-blue-800";
+        return "secondary";
       case "pending":
       case "submitted":
-        return "bg-yellow-100 text-yellow-800";
+        return "warning";
       case "rejected":
-        return "bg-red-100 text-red-800";
+        return "destructive";
       default:
-        return "bg-gray-100 text-gray-800";
+        return "outline";
     }
   };
 
   const statCards = [
-    { label: "Faculties", value: stats?.faculties || 0, icon: BusinessIcon, color: "text-blue-600" },
-    { label: "Departments", value: stats?.departments || 0, icon: MenuBookIcon, color: "text-green-600" },
-    { label: "Programs", value: stats?.programs || 0, icon: SchoolIcon, color: "text-purple-600" },
-    { label: "Students", value: stats?.students || 0, icon: PeopleIcon, color: "text-orange-600" },
+    { label: "Faculties", value: stats?.faculties || 0, icon: BusinessIcon, color: "#2563eb" },
+    { label: "Departments", value: stats?.departments || 0, icon: MenuBookIcon, color: "#16a34a" },
+    { label: "Programs", value: stats?.programs || 0, icon: SchoolIcon, color: "#9333ea" },
+    { label: "Students", value: stats?.students || 0, icon: PeopleIcon, color: "#ea580c" },
   ];
 
   return (
@@ -63,7 +63,7 @@ export default function DVCDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>DVC Academic Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>DVC Academic Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Academic oversight, research coordination, and quality assurance
           </Box>
@@ -82,7 +82,7 @@ export default function DVCDashboard() {
 
       {/* Pending Approvals Alert */}
       {stats?.pendingApprovals && stats.pendingApprovals > 0 && (
-        <Card className="border-orange-200" sx={{ bgcolor: 'warning.light' }}>
+        <Card sx={{ bgcolor: 'warning.light', borderColor: 'warning.light' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
               <AssignmentTurnedInIcon sx={{ height: 20, width: 20 }} />
@@ -103,7 +103,7 @@ export default function DVCDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
@@ -197,7 +197,7 @@ export default function DVCDashboard() {
                             ${project.funding_amount.toLocaleString()}
                           </Box>
                         )}
-                        <Badge className={getStatusColor(project.status)}>
+                        <Badge variant={getStatusColor(project.status)}>
                           {project.status?.replace("_", " ")}
                         </Badge>
                       </Box>
@@ -235,7 +235,7 @@ export default function DVCDashboard() {
                           {thesis.students?.first_name} {thesis.students?.last_name} • Submitted: {thesis.submission_date && format(new Date(thesis.submission_date), "PP")}
                         </Box>
                       </div>
-                      <Badge className={getStatusColor(thesis.status)}>
+                      <Badge variant={getStatusColor(thesis.status)}>
                         {thesis.status?.replace("_", " ")}
                       </Badge>
                     </Box>

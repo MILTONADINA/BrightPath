@@ -41,7 +41,7 @@ export function GradeEntryStatusCard({
     if (gradeCount === 0) {
       return <Badge variant="secondary"><AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Not Started</Badge>;
     } else if (gradeCount >= total && total > 0) {
-      return <Badge variant="default" className="bg-green-500"><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Complete</Badge>;
+      return <Badge variant="default" sx={{ bgcolor: 'success.main' }}><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Complete</Badge>;
     } else {
       return <Badge variant="default"><EditIcon sx={{ height: 12, width: 12, mr: 0.5 }} />{gradeCount}/{total} Entered</Badge>;
     }
@@ -69,7 +69,7 @@ export function GradeEntryStatusCard({
               <Box>
                 <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
-                  <Badge variant="outline" className="text-xs">{assessment.type}</Badge>
+                  <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>{assessment.type}</Badge>
                   <span>Max: {assessment.max_marks}</span>
                   {assessment.due_date && (
                     <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>

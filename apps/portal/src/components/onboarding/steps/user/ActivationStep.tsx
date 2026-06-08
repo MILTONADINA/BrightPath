@@ -202,7 +202,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
               disabled={isSendingOTP || !identifier}
               sx={{ width: '100%' }}
             >
-              {isSendingOTP && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+              {isSendingOTP && <CircularProgress size={16} sx={{ mr: 1 }} />}
               Send Verification Code
             </Button>
           )}
@@ -241,7 +241,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Button type="submit" disabled={isVerifying || otp.length !== 6} sx={{ width: '100%' }}>
-                  {isVerifying && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
+                  {isVerifying && <CircularProgress size={16} sx={{ mr: 1 }} />}
                   Verify & Continue
                 </Button>
                 <Button

@@ -24,7 +24,7 @@ export default function SharedResourcesDashboard() {
   const { resources, isLoading, error } = useSharedResources();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -43,7 +43,7 @@ export default function SharedResourcesDashboard() {
   const totalDownloads = typedResources.reduce((s, r) => s + (r.download_count || 0), 0);
   const avgRating = typedResources.length > 0 ? typedResources.reduce((s, r) => s + (r.rating_avg || 0), 0) / typedResources.length : 0;
 
-  const typeColors: Record<string, string> = { course_material: "bg-blue-100 text-blue-800", assessment: "bg-green-100 text-green-800", lesson_plan: "bg-purple-100 text-purple-800", policy: "bg-orange-100 text-orange-800", template: "bg-gray-100 text-gray-800" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { course_material: "secondary", assessment: "success", lesson_plan: "secondary", policy: "warning", template: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -90,7 +90,7 @@ export default function SharedResourcesDashboard() {
                 {typedResources.slice(0, 15).map((r) => (
                   <TableRow key={r.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{r.title}</TableCell>
-                    <TableCell><Badge className={typeColors[r.resource_type || ""] || "bg-gray-100 text-gray-800"}>{r.resource_type || "other"}</Badge></TableCell>
+                    <TableCell><Badge variant={typeColors[r.resource_type || ""] || "outline"}>{r.resource_type || "other"}</Badge></TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{r.download_count || 0}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{r.rating_avg?.toFixed(1) || "-"} ★</TableCell>

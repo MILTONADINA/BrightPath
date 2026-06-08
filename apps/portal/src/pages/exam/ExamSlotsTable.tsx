@@ -77,11 +77,11 @@ export function ExamSlotsTable({ examSlots, isLoading, onEdit, onDelete }: ExamS
                 </Box>
               </TableCell>
               <TableCell>{format(new Date(exam.exam_date), "EEE, MMM d, yyyy")}</TableCell>
-              <TableCell className="font-mono text-sm">
+              <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                 {exam.start_time} - {exam.end_time}
               </TableCell>
               <TableCell>
-                <Badge variant="outline" className="w-fit" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <Badge variant="outline" sx={{ width: 'fit-content', display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                   {duration}
                 </Badge>
@@ -92,6 +92,7 @@ export function ExamSlotsTable({ examSlots, isLoading, onEdit, onDelete }: ExamS
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label="Edit"
                     onClick={() => onEdit(exam)}
                   >
                     <EditIcon sx={{ height: 16, width: 16 }} />
@@ -99,13 +100,14 @@ export function ExamSlotsTable({ examSlots, isLoading, onEdit, onDelete }: ExamS
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label="Delete"
                     onClick={() => {
                       if (confirm("Are you sure you want to delete this exam?")) {
                         onDelete(exam.id);
                       }
                     }}
                   >
-                    <DeleteIcon className="text-destructive" sx={{ height: 16, width: 16 }} />
+                    <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                   </Button>
                 </Box>
               </TableCell>

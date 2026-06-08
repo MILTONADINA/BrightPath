@@ -63,17 +63,17 @@ export default function LibrarianDashboard() {
   };
 
   const statCards = [
-    { label: "Total Books", value: stats?.totalBooks || 0, icon: MenuBookIcon, color: "text-blue-600" },
-    { label: "Active Loans", value: stats?.activeLoans || stats?.totalBorrowed || 0, icon: BookmarkIcon, color: "text-green-600" },
-    { label: "Overdue Items", value: stats?.overdueItems || stats?.overdueBorrowings || 0, icon: ErrorIcon, color: "text-red-600" },
-    { label: "Active Borrowers", value: stats?.activeBorrowers || 0, icon: PeopleIcon, color: "text-purple-600" },
+    { label: "Total Books", value: stats?.totalBooks || 0, icon: MenuBookIcon, color: "info.main" },
+    { label: "Active Loans", value: stats?.activeLoans || stats?.totalBorrowed || 0, icon: BookmarkIcon, color: "success.main" },
+    { label: "Overdue Items", value: stats?.overdueItems || stats?.overdueBorrowings || 0, icon: ErrorIcon, color: "error.main" },
+    { label: "Active Borrowers", value: stats?.activeBorrowers || 0, icon: PeopleIcon, color: "secondary.main" },
   ];
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Librarian Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em' }}>Librarian Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Catalog management, book circulation, and lending operations</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -83,7 +83,7 @@ export default function LibrarianDashboard() {
       </Box>
 
       {(stats?.overdueItems || stats?.overdueBorrowings) && (stats?.overdueItems || stats?.overdueBorrowings || 0) > 0 && (
-        <Card className="border-red-200" sx={{ bgcolor: 'error.light' }}>
+        <Card sx={{ bgcolor: 'error.light', borderColor: 'error.light' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
               <ErrorIcon sx={{ height: 20, width: 20 }} />
@@ -101,7 +101,7 @@ export default function LibrarianDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>

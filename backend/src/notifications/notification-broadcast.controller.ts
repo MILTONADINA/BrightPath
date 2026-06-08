@@ -1,4 +1,11 @@
-import { Controller, Post, Body, Delete, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Delete,
+  UseGuards,
+  ForbiddenException,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -45,7 +52,14 @@ export class NotificationBroadcastController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateBulkNotificationsDto,
   ) {
-    await this.notificationService.createBulkNotifications(dto.notifications);
+    // Never trust the body's tenant_id: stamp the caller's JWT tenant on every
+    // item and let the service drop any recipient that isn't in this tenant.
+    const tenantId = user.tenant_id;
+    if (!tenantId) throw new ForbiddenException('No tenant context');
+    await this.notificationService.createBulkNotifications(
+      dto.notifications,
+      tenantId,
+    );
     return { success: true };
   }
 

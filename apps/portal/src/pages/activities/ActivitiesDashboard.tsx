@@ -23,7 +23,7 @@ export default function ActivitiesDashboard() {
   const { data: activities, isLoading, error, } = useActivities();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -43,8 +43,8 @@ export default function ActivitiesDashboard() {
   const _clubs = typedActivities.filter(a => a.activity_type === "club");
   const totalParticipants = typedActivities.reduce((s, a) => s + (a._count?.activity_participation || 0), 0);
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800", completed: "bg-blue-100 text-blue-800" };
-  const typeColors: Record<string, string> = { sport: "bg-blue-100 text-blue-800", club: "bg-purple-100 text-purple-800", art: "bg-pink-100 text-pink-800", music: "bg-orange-100 text-orange-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", completed: "secondary" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { sport: "secondary", club: "secondary", art: "secondary", music: "warning" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -91,10 +91,10 @@ export default function ActivitiesDashboard() {
                 {typedActivities.slice(0, 25).map((act) => (
                   <TableRow key={act.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{act.activity_name}</TableCell>
-                    <TableCell><Badge className={typeColors[act.activity_type || ""] || ""}>{act.activity_type || "Other"}</Badge></TableCell>
+                    <TableCell><Badge variant={typeColors[act.activity_type || ""]}>{act.activity_type || "Other"}</Badge></TableCell>
                     <TableCell>{act.location || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{act.max_participants || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[act.status || ""] || ""}>{act.status || "active"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[act.status || ""]}>{act.status || "active"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

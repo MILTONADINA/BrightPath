@@ -22,7 +22,7 @@ export function NavBar({ children, className, scrolled = false }: NavBarProps) {
         zIndex: 50,
         borderBottom: 1,
         borderColor: 'divider',
-        bgcolor: 'rgba(var(--background), 0.8)',
+        bgcolor: 'background.default',
         backdropFilter: 'blur(4px)',
         transition: 'box-shadow 300ms',
         ...(scrolled && { boxShadow: 2 }),

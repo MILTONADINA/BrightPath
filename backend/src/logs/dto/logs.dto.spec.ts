@@ -2,6 +2,42 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { LogErrorDto } from './logs.dto';
 
+describe('LogErrorDto — real client payloads (forbidNonWhitelisted)', () => {
+  const opts = { whitelist: true, forbidNonWhitelisted: true };
+
+  it('accepts the portal error-reporter payload', async () => {
+    const dto = plainToInstance(LogErrorDto, {
+      tenant_id: null,
+      user_id: null,
+      error_type: 'TypeError',
+      message: 'x: y',
+      stack_trace: 'at f',
+      metadata: { severity: 'medium', url: '/x', tags: ['a'] },
+    });
+    expect(await validate(dto, opts)).toHaveLength(0);
+  });
+
+  it('still accepts the legacy { stack, context, severity } payload', async () => {
+    const dto = plainToInstance(LogErrorDto, {
+      message: 'm',
+      stack: 'at g',
+      severity: 'error',
+      context: { page: '/x' },
+    });
+    expect(await validate(dto, opts)).toHaveLength(0);
+  });
+
+  it('requires message and rejects unknown fields', async () => {
+    const missing = await validate(plainToInstance(LogErrorDto, {}), opts);
+    expect(missing.some((e) => e.property === 'message')).toBe(true);
+    const unknown = await validate(
+      plainToInstance(LogErrorDto, { message: 'm', bogus: 1 }),
+      opts,
+    );
+    expect(unknown.length).toBeGreaterThan(0);
+  });
+});
+
 describe('LogErrorDto', () => {
   it('validates with context provided (L31 arm=0)', async () => {
     const dto = plainToInstance(LogErrorDto, {

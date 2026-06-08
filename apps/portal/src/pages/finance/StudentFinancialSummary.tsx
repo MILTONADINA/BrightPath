@@ -39,7 +39,7 @@ export default function StudentFinancialSummary() {
   const typedInvoices = (invoices || []) as unknown as Invoice[];
   const typedPayments = (payments || []) as unknown as Payment[];
 
-  const statusColors: Record<string, string> = { paid: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", overdue: "bg-red-100 text-red-800", cancelled: "bg-gray-100 text-gray-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", pending: "warning", overdue: "destructive", cancelled: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -51,7 +51,7 @@ export default function StudentFinancialSummary() {
       </Box>
 
       {studentId && isLoading && (
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>
       )}
 
       {studentId && !isLoading && (
@@ -100,7 +100,7 @@ export default function StudentFinancialSummary() {
                           <TableCell sx={{ fontWeight: 500 }}>{inv.invoice_number}</TableCell>
                           <TableCell>${inv.amount?.toLocaleString()}</TableCell>
                           <TableCell>{format(new Date(inv.due_date), "MMM d, yyyy")}</TableCell>
-                          <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[inv.status] || ""}>{inv.status}</Badge></TableCell>
+                          <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[inv.status] || "outline"}>{inv.status}</Badge></TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

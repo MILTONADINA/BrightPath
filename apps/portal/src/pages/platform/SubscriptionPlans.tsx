@@ -83,7 +83,7 @@ export default function SubscriptionPlans() {
           const enabledFeatures = features.filter((f: PlanFeatureItem) => f.is_enabled);
 
           return (
-            <Card key={plan.id} className={!plan.is_active ? "opacity-60" : ""}>
+            <Card key={plan.id} sx={!plan.is_active ? { opacity: 0.6 } : undefined}>
               <CardHeader>
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                   <Box>
@@ -93,7 +93,7 @@ export default function SubscriptionPlans() {
                   {!plan.is_active && <Badge variant="secondary">Inactive</Badge>}
                 </Box>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent sx={{ '& > * + *': { mt: 2 } }}>
                 {plan.description && (
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{plan.description}</Box>
                 )}
@@ -135,7 +135,7 @@ export default function SubscriptionPlans() {
                       <Box key={feature.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                         <Box component="span" sx={{ color: 'text.secondary' }}>{feature.feature_key}</Box>
                         {feature.limit_value && (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline">
                             {feature.limit_value}
                           </Badge>
                         )}

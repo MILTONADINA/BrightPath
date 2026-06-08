@@ -983,21 +983,75 @@ describe('TeacherService', () => {
   });
 
   describe('getParentsByIds', () => {
+    // Make getAllParents resolve { g-1 } as the teacher's reachable guardians.
+    const mockTeacherReachesG1 = () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        {
+          class_section_id: 'cs-1',
+          subject_id: 'subj-1',
+          class_sections: {
+            id: 'cs-1',
+            name: 'Form 1A',
+            grade_levels: { name: 'Form 1' },
+            _count: { student_enrollments: 1 },
+          },
+          subjects: { id: 'subj-1', name: 'Math' },
+        },
+      ]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's-1' },
+      ]);
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's-1',
+          guardians: {
+            id: 'g-1',
+            user_id: 'u-g1',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            email: 'jane@test.com',
+            phone_primary: '+254700000',
+          },
+        },
+      ]);
+    };
+
     it('should return empty array for empty ids', async () => {
-      const result = await service.getParentsByIds([], 'tenant-1');
+      const result = await service.getParentsByIds([], 'user-1', 'tenant-1');
 
       expect(result).toEqual([]);
       expect(mockPrismaService.guardians.findMany).not.toHaveBeenCalled();
     });
 
-    it('should return guardians by ids', async () => {
+    it('returns a guardian reachable through the teacher own classes', async () => {
+      mockTeacherReachesG1();
       mockPrismaService.guardians.findMany.mockResolvedValue([
         { id: 'g-1', first_name: 'Jane', last_name: 'Doe' },
       ]);
 
-      const result = await service.getParentsByIds(['g-1'], 'tenant-1');
+      const result = await service.getParentsByIds(
+        ['g-1'],
+        'user-1',
+        'tenant-1',
+      );
 
       expect(result).toHaveLength(1);
+      // Only the in-scope id is queried.
+      expect(
+        mockPrismaService.guardians.findMany.mock.calls[0][0].where,
+      ).toEqual({ id: { in: ['g-1'] }, tenant_id: 'tenant-1' });
+    });
+
+    it('filters out a guardian NOT in the teacher classes (no leak)', async () => {
+      mockTeacherReachesG1();
+      const result = await service.getParentsByIds(
+        ['g-foreign'],
+        'user-1',
+        'tenant-1',
+      );
+      expect(result).toEqual([]);
+      expect(mockPrismaService.guardians.findMany).not.toHaveBeenCalled();
     });
   });
 

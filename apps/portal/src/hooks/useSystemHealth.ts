@@ -12,7 +12,7 @@ export const useSystemHealth = (tenantId?: string) => {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: metrics, isLoading } = useQuery({
+  const { data: metrics, isLoading, error } = useQuery({
     queryKey: ["system-health", tenantId],
     queryFn: async () => analyticsApi.fetchSystemHealthMetrics(tenantId),
   });
@@ -29,5 +29,5 @@ export const useSystemHealth = (tenantId?: string) => {
     onError: (error: Error) => { toast({ title: "Error", description: `Failed to record metric: ${error.message}`, variant: "destructive" }); },
   });
 
-  return { metrics, isLoading, recordMetric: recordMetric.mutate };
+  return { metrics, isLoading, error, recordMetric: recordMetric.mutate };
 };

@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backend-api-client';
 import type { RateLimitConfig } from './types';
+import { mapPlanCatalog, mapPlanFeatures, unwrapList, type BackendPlan } from './revenue-mappers';
 
 // ============================================================================
 // PLATFORM REVENUE
@@ -245,17 +246,18 @@ export interface PlanFeatureItem {
 }
 
 export async function fetchPlanCatalog(): Promise<PlanCatalogItem[]> {
-  const { data } = await backendApi.get<PlanCatalogItem[]>('/platform/plan-catalog');
-  return data;
+  const { data } = await backendApi.get('/platform/plans');
+  return mapPlanCatalog(unwrapList<BackendPlan>(data));
 }
 
 export async function fetchPlanFeatures(): Promise<PlanFeatureItem[]> {
-  const { data } = await backendApi.get<PlanFeatureItem[]>('/platform/plan-features');
-  return data;
+  const { data } = await backendApi.get('/platform/plans');
+  return mapPlanFeatures(unwrapList<BackendPlan>(data));
 }
 
 export async function deletePlanCatalogItem(planId: string): Promise<void> {
-  await backendApi.delete(`/platform/plan-catalog/${planId}`);
+  // Plan deletion lives under the finance platform-writes controller.
+  await backendApi.delete(`/finance/subscription-plans/${planId}`);
 }
 
 // ============================================================================

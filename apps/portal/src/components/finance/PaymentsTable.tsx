@@ -122,7 +122,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               {payments?.map((payment) => (
                 <TableRow key={payment.id}>
                   <TableCell>
-                    {payment.created_at ? format(new Date(payment.created_at), "PP") : "-"}
+                    {payment.payment_date ? format(new Date(payment.payment_date), "PP") : "-"}
                   </TableCell>
                   <TableCell>
                     {payment.students?.first_name} {payment.students?.last_name}

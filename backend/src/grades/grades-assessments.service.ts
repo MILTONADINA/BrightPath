@@ -6,12 +6,14 @@ import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { GradesCrudService } from './grades-crud.service';
+import { GradesOwnershipService } from './grades-ownership.service';
 
 @Injectable()
 export class GradesAssessmentsService {
   constructor(
     private prisma: PrismaService,
     private gradesCrud: GradesCrudService,
+    private ownership: GradesOwnershipService,
   ) {}
 
   async createAssessment(data: CreateAssessmentDto, _userId: string) {
@@ -132,23 +134,21 @@ export class GradesAssessmentsService {
     });
   }
 
-  async getAssessmentDetailWithStats(id: string, tenantId: string) {
-    const assessment = await this.findAssessmentById(id, tenantId);
-    const stats = await this.getAssessmentStatistics(id, tenantId);
-    return {
-      ...assessment,
-      grade_count: stats.count,
-      average_score: stats.average,
-    };
-  }
-
   async importGrades(
     id: string,
     grades: { student_id: string; score: number }[],
     tenantId: string,
     userId: string,
+    roles?: string[],
   ) {
     const assessment = await this.findAssessmentById(id, tenantId);
+    await this.ownership.assertCanImport(
+      assessment.class_section_id ?? '',
+      assessment.subject_id ?? '',
+      tenantId,
+      userId,
+      roles,
+    );
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
     let imported = 0;
     let errors = 0;

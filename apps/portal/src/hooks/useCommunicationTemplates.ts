@@ -22,8 +22,15 @@ export function useCommunicationTemplates() {
     queryKey: ["communication-templates", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [] as CommunicationTemplate[];
-      const response = await backendApi.get<CommunicationTemplate[]>('/communication/templates');
-      return response.data || [];
+      // NOTE: there is no GET /communication/templates on the backend yet.
+      // Degrade gracefully to an empty list instead of crashing the page.
+      try {
+        const response = await backendApi.get<CommunicationTemplate[] | { data?: CommunicationTemplate[] }>('/communication/templates');
+        const body = response.data;
+        return (Array.isArray(body) ? body : (body?.data ?? [])) as CommunicationTemplate[];
+      } catch {
+        return [] as CommunicationTemplate[];
+      }
     },
     enabled: !!profile?.tenant_id,
   });
@@ -32,8 +39,10 @@ export function useCommunicationTemplates() {
     queryKey: ["pending-approvals", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [] as MessageApproval[];
-      const response = await backendApi.get<MessageApproval[]>('/communication/approvals/pending');
-      return response.data || [];
+      // Backend route is GET /communication/approvals (returns the approval queue).
+      const response = await backendApi.get<MessageApproval[] | { data?: MessageApproval[] }>('/communication/approvals');
+      const body = response.data;
+      return (Array.isArray(body) ? body : (body?.data ?? [])) as MessageApproval[];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -96,7 +105,7 @@ export function useCommunicationTemplates() {
 
       await requirePermission(profile.id, "update", "message_approvals", id);
 
-      await backendApi.patch(`/communication/approvals/${id}`, { status, rejectionReason });
+      await backendApi.post(`/communication/approvals/${id}/review`, { status, rejectionReason });
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,

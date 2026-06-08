@@ -1,0 +1,93 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Req,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiParam,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import {
+  MpesaSettingsDto,
+  StripeSettingsDto,
+} from './dto/gateway-settings.dto';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
+
+@ApiTags('Finance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('finance')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class FinanceGatewaySettingsController {
+  constructor(private readonly gateways: FinanceGatewaySettingsService) {}
+
+  private sub(req: Request): string {
+    return req.user?.sub ?? '';
+  }
+
+  @Get('settings/mpesa')
+  @Roles(...ADMIN_FIN)
+  @ApiOperation({ summary: 'Get M-Pesa gateway settings' })
+  getMpesa(@Req() req: Request) {
+    return this.gateways.get(this.sub(req), 'mpesa');
+  }
+
+  @Post('settings/mpesa')
+  @Roles(...ADMIN_FIN)
+  @ApiOperation({ summary: 'Upsert M-Pesa gateway settings' })
+  setMpesa(@Req() req: Request, @Body() dto: MpesaSettingsDto) {
+    return this.gateways.upsert(this.sub(req), 'mpesa', { ...dto });
+  }
+
+  @Post('settings/mpesa/test')
+  @Roles(...ADMIN_FIN)
+  @ApiOperation({ summary: 'Test the M-Pesa connection' })
+  testMpesa(@Req() req: Request) {
+    return this.gateways.test(this.sub(req), 'mpesa');
+  }
+
+  @Get('settings/stripe')
+  @Roles(...ADMIN_FIN)
+  @ApiOperation({ summary: 'Get Stripe gateway settings' })
+  getStripe(@Req() req: Request) {
+    return this.gateways.get(this.sub(req), 'stripe');
+  }
+
+  @Post('settings/stripe')
+  @Roles(...ADMIN_FIN)
+  @ApiOperation({ summary: 'Upsert Stripe gateway settings' })
+  setStripe(@Req() req: Request, @Body() dto: StripeSettingsDto) {
+    return this.gateways.upsert(this.sub(req), 'stripe', { ...dto });
+  }
+
+  @Post('settings/stripe/test')
+  @Roles(...ADMIN_FIN)
+  @ApiOperation({ summary: 'Test the Stripe connection' })
+  testStripe(@Req() req: Request) {
+    return this.gateways.test(this.sub(req), 'stripe');
+  }
+
+  @Post('payment-gateways/:gatewayId/configure')
+  @Roles(...ADMIN_FIN)
+  @ApiOperation({ summary: 'Store an encrypted config on a payment gateway' })
+  @ApiParam({ name: 'gatewayId', format: 'uuid' })
+  configure(
+    @Req() req: Request,
+    @Param('gatewayId', ParseUUIDPipe) gatewayId: string,
+    @Body() config: Record<string, unknown>,
+  ) {
+    return this.gateways.configureGateway(this.sub(req), gatewayId, config);
+  }
+}

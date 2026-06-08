@@ -163,7 +163,7 @@ export default function FeeRemindersPage() {
                             <Switch checked={rule.is_active} onCheckedChange={() => handleToggleRule(rule.id, rule.is_active)} />
                           </TableCell>
                           <TableCell>
-                            <Button variant="ghost" size="icon" onClick={() => handleDeleteRule(rule.id)} disabled={deleteRule.isPending}>
+                            <Button variant="ghost" size="icon" aria-label={`Delete ${rule.name}`} onClick={() => handleDeleteRule(rule.id)} disabled={deleteRule.isPending}>
                               <DeleteIcon sx={{ height: 16, width: 16 }} />
                             </Button>
                           </TableCell>
@@ -255,7 +255,7 @@ export default function FeeRemindersPage() {
                         </Box>
                       </CardHeader>
                       <CardContent>
-                        <Box component="p" className="line-clamp-3" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                           {template.body}
                         </Box>
                       </CardContent>

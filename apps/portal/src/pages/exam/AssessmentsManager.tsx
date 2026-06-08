@@ -161,7 +161,7 @@ const AssessmentsManager = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px]"></TableHead>
+                <TableHead sx={{ width: 50 }}></TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Term</TableHead>
@@ -204,16 +204,17 @@ const AssessmentsManager = () => {
                   </TableCell>
                   <TableCell sx={{ textAlign: 'right' }}>
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                      <Button size="icon" variant="ghost" onClick={() => openEditDialog(assessment)}>
+                      <Button size="icon" variant="ghost" aria-label={`Edit ${assessment.name}`} onClick={() => openEditDialog(assessment)}>
                         <EditIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                       <Button
                         size="icon"
                         variant="ghost"
+                        aria-label={`Delete ${assessment.name}`}
                         onClick={() => deleteMutation.mutate(assessment.id)}
                         disabled={deleteMutation.isPending}
                       >
-                        <DeleteIcon className="text-destructive" sx={{ height: 16, width: 16 }} />
+                        <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                       </Button>
                     </Box>
                   </TableCell>
@@ -221,7 +222,7 @@ const AssessmentsManager = () => {
               ))}
               {filteredAssessments.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-muted-foreground" sx={{ textAlign: 'center', py: 4 }}>
+                  <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                     No assessments found
                   </TableCell>
                 </TableRow>

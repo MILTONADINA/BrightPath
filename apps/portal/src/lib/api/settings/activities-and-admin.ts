@@ -57,8 +57,12 @@ export interface OrgSchoolWithCounts {
 }
 
 export async function fetchOrgSchoolsWithCounts(): Promise<OrgSchoolWithCounts[]> {
-  const { data } = await backendApi.get<OrgSchoolWithCounts[]>('/organization/schools-with-counts');
-  return data || [];
+  // Backend exposes schools-with-counts via the owner dashboard endpoint, which
+  // returns { id, name, status, student_count, staff_count } per school.
+  const { data } = await backendApi.get('/owner/dashboard/schools');
+  if (Array.isArray(data)) return data as OrgSchoolWithCounts[];
+  const inner = (data as { data?: OrgSchoolWithCounts[] })?.data;
+  return Array.isArray(inner) ? inner : [];
 }
 
 // ============================================================================

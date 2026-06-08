@@ -91,10 +91,17 @@ export class OwnerSchoolsController {
   @ApiOperation({ summary: 'Invite a principal to a school' })
   @Roles(UserRole.OWNER)
   invitePrincipal(
+    @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: InvitePrincipalDto,
   ) {
-    return this.ownerService.invitePrincipal(id, dto.email, dto.name);
+    return this.ownerService.invitePrincipal(
+      id,
+      dto.email,
+      dto.name,
+      req.user?.sub ?? '',
+      req.user?.tenant_id ?? '',
+    );
   }
 
   // ========== INSTITUTIONS ==========

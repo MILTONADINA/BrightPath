@@ -103,6 +103,7 @@ export function StudentAssignmentInfo({
                   <Button
                     size="sm"
                     variant="ghost"
+                    aria-label={`Download ${file.file_name}`}
                     onClick={() =>
                       window.open(file.file_url || "", "_blank")
                     }

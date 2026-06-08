@@ -3,6 +3,7 @@ import { MessagesService } from './messages.service';
 import { AnnouncementsService } from './announcements.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
@@ -12,6 +13,7 @@ export class CommunicationService {
     private readonly announcementsService: AnnouncementsService,
     private readonly notificationService: NotificationService,
     private readonly prisma: PrismaService,
+    private readonly broadcastDispatch: CommunicationBroadcastDispatchService,
   ) {}
 
   // Messages
@@ -169,20 +171,16 @@ export class CommunicationService {
   }
 
   // Broadcasts (stub - no async needed)
-  sendBroadcast(_data: {
+  sendBroadcast(data: {
     tenant_id: string;
     sender_id: string;
     message: string;
     recipient_type: string;
     filter_ids?: string[];
   }) {
-    // Broadcast functionality would integrate with SMS/Email services
-    // For now, return a placeholder
-    return {
-      id: 'broadcast-' + Date.now(),
-      status: 'queued',
-      message: 'Broadcast queued for processing',
-    };
+    // Real, tenant-safe delivery (in-app notifications + a broadcast_logs row),
+    // implemented in the dedicated dispatch service.
+    return this.broadcastDispatch.dispatch(data);
   }
 
   async getBroadcasts(tenantId: string) {

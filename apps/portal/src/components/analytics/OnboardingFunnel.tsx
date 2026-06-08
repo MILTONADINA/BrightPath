@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import { useTheme } from "@mui/material/styles";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PeopleIcon from "@mui/icons-material/People";
@@ -14,6 +15,7 @@ interface OnboardingFunnelProps {
 }
 
 export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) {
+    const theme = useTheme();
     const { data: funnelData, isLoading } = useOnboardingFunnelData(startDate, endDate);
 
     if (isLoading) {
@@ -144,8 +146,8 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
                                 }}
                             />
                             <Legend />
-                            <Bar dataKey="completed" fill="#10b981" name="Completed" />
-                            <Bar dataKey="abandoned" fill="#ef4444" name="Abandoned" />
+                            <Bar dataKey="completed" fill={theme.palette.success.main} name="Completed" />
+                            <Bar dataKey="abandoned" fill={theme.palette.error.main} name="Abandoned" />
                         </BarChart>
                     </ResponsiveContainer>
                 </CardContent>
@@ -166,11 +168,11 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
                                 <Box key={item.step} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                     <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{item.step}</Box>
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                        <Box sx={{ width: 192, bgcolor: 'grey.200', borderRadius: '9999px', height: 8 }}>
+                                        <Box sx={{ width: 192, bgcolor: 'grey.200', borderRadius: 999, height: 8 }}>
                                             <Box
                                                 sx={{
                                                     height: 8,
-                                                    borderRadius: '9999px',
+                                                    borderRadius: 999,
                                                     bgcolor: severity === 'high' ? 'error.main' : severity === 'medium' ? 'warning.main' : 'success.main',
                                                     width: `${Math.min(item.dropOff, 100)}%`,
                                                 }}

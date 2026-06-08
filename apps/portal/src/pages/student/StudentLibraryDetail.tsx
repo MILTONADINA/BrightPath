@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 import type { BookWithDetails } from "./hooks/useStudentLibrary";
 
 // ─── Book Detail Dialog ──────────────────────────────────────────────────────
@@ -63,7 +64,7 @@ export function BookDetailDialog({
                   </Box>
                 ) : (
                   <Box sx={{ width: '100%', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <MenuBookIcon className="text-primary/40" sx={{ height: 64, width: 64 }} />
+                    <MenuBookIcon sx={{ fontSize: 64, color: (t) => alpha(t.palette.primary.main, 0.4) }} />
                   </Box>
                 )}
               </div>
@@ -98,7 +99,7 @@ export function BookDetailDialog({
                 <Box sx={{ display: 'grid', gap: 1, fontSize: '0.875rem' }}>
                   {book.publisher && (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <PersonIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
                       <Box component="span" sx={{ color: 'text.secondary' }}>
                         Publisher:
                       </Box>
@@ -107,21 +108,21 @@ export function BookDetailDialog({
                   )}
                   {book.publication_year && (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <CalendarTodayIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
                       <Box component="span" sx={{ color: 'text.secondary' }}>Year:</Box>
                       <span>{book.publication_year}</span>
                     </Box>
                   )}
                   {book.isbn && (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <DescriptionIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
                       <Box component="span" sx={{ color: 'text.secondary' }}>ISBN:</Box>
                       <span>{book.isbn}</span>
                     </Box>
                   )}
                   {book.location && (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <PlaceIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <PlaceIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
                       <Box component="span" sx={{ color: 'text.secondary' }}>Location:</Box>
                       <span>{book.location}</span>
                     </Box>
@@ -136,7 +137,7 @@ export function BookDetailDialog({
 
                 <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    <CheckCircleIcon sx={{ height: 16, width: 16, display: 'inline', mr: 0.5 }} />
+                    <CheckCircleIcon sx={{ fontSize: 16, display: 'inline', mr: 0.5 }} />
                     Visit the library to borrow this book
                   </Box>
                 </Box>
@@ -185,7 +186,7 @@ export function ResourceViewerDialog({
                 ) : (
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', bgcolor: 'action.hover', borderRadius: '8px' }}>
                     <Box sx={{ textAlign: 'center' }}>
-                      <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                      <DescriptionIcon sx={{ fontSize: 48, mx: 'auto', mb: 2, opacity: 0.5, display: 'block' }} />
                       <Box component="p" sx={{ color: 'text.secondary' }}>
                         PDF viewer placeholder
                       </Box>
@@ -206,7 +207,7 @@ export function ResourceViewerDialog({
                 ) : (
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', bgcolor: 'action.hover', borderRadius: '8px' }}>
                     <Box sx={{ textAlign: 'center' }}>
-                      <VideocamIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                      <VideocamIcon sx={{ fontSize: 48, mx: 'auto', mb: 2, opacity: 0.5, display: 'block' }} />
                       <Box component="p" sx={{ color: 'text.secondary' }}>
                         Video player placeholder
                       </Box>
@@ -219,7 +220,7 @@ export function ResourceViewerDialog({
               ) : (
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', bgcolor: 'action.hover', borderRadius: '8px' }}>
                   <Box sx={{ textAlign: 'center' }}>
-                    <InsertDriveFileIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                    <InsertDriveFileIcon sx={{ fontSize: 48, mx: 'auto', mb: 2, opacity: 0.5, display: 'block' }} />
                     <Box component="p" sx={{ color: 'text.secondary' }}>
                       Unknown resource type
                     </Box>
@@ -230,7 +231,7 @@ export function ResourceViewerDialog({
                           window.open(resource.resource_url!, "_blank")
                         }
                       >
-                        <OpenInNewIcon sx={{ height: 16, width: 16, mr: 1 }} />
+                        <OpenInNewIcon sx={{ fontSize: 16, mr: 1 }} />
                         Open in New Tab
                       </Button>
                     )}

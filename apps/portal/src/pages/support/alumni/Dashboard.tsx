@@ -41,26 +41,26 @@ export default function AlumniDashboard() {
   const formatCurrency = (amount: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
 
   const statCards = [
-    { label: "Registered Alumni", value: stats?.totalAlumni || 0, icon: SchoolIcon, color: "text-blue-600" },
-    { label: "Graduation Classes", value: stats?.graduationClasses || 0, icon: CalendarTodayIcon, color: "text-green-600" },
-    { label: "Upcoming Events", value: stats?.upcomingEvents || 0, icon: PeopleIcon, color: "text-purple-600" },
-    { label: "Total Donations", value: formatCurrency(stats?.totalDonations || 0), icon: FavoriteIcon, color: "text-red-600" },
+    { label: "Registered Alumni", value: stats?.totalAlumni || 0, icon: SchoolIcon, color: "info.main" },
+    { label: "Graduation Classes", value: stats?.graduationClasses || 0, icon: CalendarTodayIcon, color: "success.main" },
+    { label: "Upcoming Events", value: stats?.upcomingEvents || 0, icon: PeopleIcon, color: "secondary.main" },
+    { label: "Total Donations", value: formatCurrency(stats?.totalDonations || 0), icon: FavoriteIcon, color: "error.main" },
   ];
 
   return (
-    <Box className="container" sx={{ mx: 'auto', p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div><Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Alumni Dashboard</Box><Box component="p" sx={{ color: 'text.secondary' }}>Alumni relations and engagement</Box></div>
         <Box sx={{ display: 'flex', gap: 1 }}><Button variant="outline"><MailIcon sx={{ mr: 1, height: 16, width: 16 }} />Newsletter</Button><Button onClick={() => setIsEventDialogOpen(true)}><AddIcon sx={{ mr: 1, height: 16, width: 16 }} />Create Event</Button></Box>
       </Box>
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>{statCards.map((stat) => (<Card key={stat.label}><CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle><stat.icon className={`h-4 w-4 ${stat.color}`} /></CardHeader><CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isLoading ? "..." : typeof stat.value === "number" ? stat.value : stat.value}</Box></CardContent></Card>))}</Box>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>{statCards.map((stat) => (<Card key={stat.label}><CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle><stat.icon sx={{ fontSize: 16, color: stat.color }} /></CardHeader><CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isLoading ? "..." : typeof stat.value === "number" ? stat.value : stat.value}</Box></CardContent></Card>))}</Box>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList><TabsTrigger value="directory">Directory</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="donations">Donations</TabsTrigger><TabsTrigger value="outreach">Outreach</TabsTrigger></TabsList>
 
         <TabsContent value="directory">
-          <Card><CardHeader><Box sx={{ display: 'flex', justifyContent: 'space-between' }}><div><CardTitle><SchoolIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />Alumni Directory</CardTitle></div><Box sx={{ position: 'relative' }}><SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} /><Input placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} sx={{ pl: 4, width: 288 }} /></Box></Box></CardHeader>
+          <Card><CardHeader><Box sx={{ display: 'flex', justifyContent: 'space-between' }}><div><CardTitle><SchoolIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />Alumni Directory</CardTitle></div><Box sx={{ position: 'relative' }}><SearchIcon sx={{ position: 'absolute', left: 8, top: 10, fontSize: 16, color: 'text.secondary' }} /><Input placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} sx={{ pl: 4, width: 288 }} /></Box></Box></CardHeader>
             <CardContent>{alumniLoading ? <p>Loading...</p> : alumni?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{alumni.map((alum: Alumni) => (<Box key={alum.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="h4" sx={{ fontWeight: 500 }}>Alumni #{alum.id.slice(0,8)}</Box><Badge variant="outline">Class of {alum.graduation_year}</Badge>{alum.current_occupation && <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}><WorkIcon sx={{ display: 'inline', height: 12, width: 12, mr: 0.5 }} />{alum.current_occupation} at {alum.current_company}</Box>}</div><Button size="sm" variant="outline">View</Button></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No alumni found</p></Box>}</CardContent>
           </Card>
         </TabsContent>

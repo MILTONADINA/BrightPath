@@ -27,7 +27,7 @@ export default function LeaveManagement() {
   const { data: approved, } = useLeaveRequests("approved");
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -46,8 +46,8 @@ export default function LeaveManagement() {
   const typedApproved = (approved || []) as LeaveRequest[];
   const rejected = typedAll.filter(r => r.status === "rejected");
 
-  const statusColors: Record<string, string> = { pending: "bg-yellow-100 text-yellow-800", approved: "bg-green-100 text-green-800", rejected: "bg-red-100 text-red-800", cancelled: "bg-gray-100 text-gray-800" };
-  const typeColors: Record<string, string> = { annual: "bg-blue-100 text-blue-800", sick: "bg-orange-100 text-orange-800", maternity: "bg-pink-100 text-pink-800", paternity: "bg-purple-100 text-purple-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", rejected: "destructive", cancelled: "outline" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { annual: "secondary", sick: "warning", maternity: "secondary", paternity: "secondary" };
 
   const renderTable = (requests: LeaveRequest[]) => (
     requests.length > 0 ? (
@@ -56,11 +56,11 @@ export default function LeaveManagement() {
         <TableBody>
           {requests.slice(0, 20).map((req) => (
             <TableRow key={req.id}>
-              <TableCell><Badge className={typeColors[req.leave_type] || ""}>{req.leave_type}</Badge></TableCell>
+              <TableCell><Badge variant={typeColors[req.leave_type] || "outline"}>{req.leave_type}</Badge></TableCell>
               <TableCell>{format(new Date(req.start_date), "MMM d, yyyy")}</TableCell>
               <TableCell>{format(new Date(req.end_date), "MMM d, yyyy")}</TableCell>
               <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{req.days_requested}</TableCell>
-              <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[req.status] || ""}>{req.status}</Badge></TableCell>
+              <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[req.status] || "outline"}>{req.status}</Badge></TableCell>
             </TableRow>
           ))}
         </TableBody>

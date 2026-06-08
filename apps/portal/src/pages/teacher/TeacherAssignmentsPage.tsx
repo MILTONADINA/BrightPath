@@ -128,7 +128,7 @@ export default function TeacherAssignments() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Published</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.published}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{stats.published}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -207,7 +207,7 @@ export default function TeacherAssignments() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="text-destructive-foreground" sx={{ bgcolor: 'error.main' }}
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText' }}
             >
               Delete
             </AlertDialogAction>

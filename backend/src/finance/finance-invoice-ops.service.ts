@@ -1,0 +1,128 @@
+import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { InvoicesService } from './invoices.service';
+import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
+
+const n = (v: unknown) => Number(v ?? 0);
+
+/**
+ * Invoice operations: PDF data assembly, CSV export rows, and bulk generation
+ * from fee structures. Tenant resolved from the caller.
+ */
+@Injectable()
+export class FinanceInvoiceOpsService {
+  private readonly logger = new Logger(FinanceInvoiceOpsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly invoices: InvoicesService,
+  ) {}
+
+  private async tenant(userId: string): Promise<string | null> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return u?.tenant_id ?? null;
+  }
+
+  /** Full invoice payload (items + student + profile) for PDF rendering. */
+  async getPdfData(userId: string, invoiceId: string) {
+    const t = await this.tenant(userId);
+    if (!t) return null;
+    return this.prisma.invoices.findFirst({
+      where: { id: invoiceId, tenant_id: t, deleted_at: null },
+      include: {
+        invoiceItems: true,
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+            profiles: { select: { full_name: true, email: true } },
+          },
+        },
+      },
+    });
+  }
+
+  /** Flat invoice rows for CSV export within an optional issue-date range. */
+  async exportInvoices(userId: string, fromDate?: string, toDate?: string) {
+    const t = await this.tenant(userId);
+    if (!t) return [];
+    const issue: { gte?: Date; lte?: Date } = {};
+    if (fromDate) issue.gte = new Date(fromDate);
+    if (toDate) issue.lte = new Date(toDate);
+    const rows = await this.prisma.invoices.findMany({
+      where: {
+        tenant_id: t,
+        deleted_at: null,
+        ...(fromDate || toDate ? { issue_date: issue } : {}),
+      },
+      take: 5000,
+      orderBy: { issue_date: 'desc' },
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+    });
+    return rows.map((i) => ({
+      invoice_number: i.invoice_number,
+      student_name: i.students
+        ? `${i.students.first_name} ${i.students.last_name}`
+        : '',
+      admission_number: i.students?.admission_number ?? '',
+      total_amount: n(i.total_amount),
+      amount_paid: n(i.amount_paid),
+      balance: n(i.total_amount) - n(i.amount_paid),
+      status: i.status,
+      issue_date: i.issue_date,
+      due_date: i.due_date,
+    }));
+  }
+
+  /** Generate one invoice per student from the given fee structures. */
+  async bulkGenerate(userId: string, dto: BulkInvoiceDto, stamp: number) {
+    const t = await this.tenant(userId);
+    if (!t) throw new ForbiddenException('No tenant context');
+    const structures = await this.prisma.fee_structures.findMany({
+      where: { id: { in: dto.feeStructureIds }, tenant_id: t },
+      select: { id: true, name: true, amount: true },
+      take: 100,
+    });
+    const items = structures.map((f) => ({
+      description: f.name,
+      amount: n(f.amount),
+      fee_profile_id: f.id,
+    }));
+    const total = items.reduce((s, it) => s + it.amount, 0);
+    const issueDate = new Date(stamp).toISOString().slice(0, 10);
+    let created = 0;
+    const errors: { studentId: string; error: string }[] = [];
+    for (let i = 0; i < dto.studentIds.length; i += 1) {
+      const studentId = dto.studentIds[i];
+      try {
+        await this.invoices.create(userId, {
+          invoice_number: `BULK-${stamp}-${i}`,
+          student_id: studentId,
+          academic_year_id: dto.academicYearId,
+          term_id: dto.termId,
+          issue_date: issueDate,
+          due_date: dto.dueDate,
+          total_amount: total,
+          items,
+        });
+        created += 1;
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        this.logger.warn(
+          `Bulk invoice generation failed for student ${studentId}: ${message}`,
+        );
+        errors.push({ studentId, error: message });
+      }
+    }
+    return { created, failed: errors.length, errors };
+  }
+}

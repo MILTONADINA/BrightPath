@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState } from "react";
 import React from "react";
+import Typography from "@mui/material/Typography";
 import { ZodSchema } from "zod";
 import { validateWithErrors } from "@/lib/validations";
 import { useToast } from "@/hooks/useToast";
@@ -106,15 +107,16 @@ export function FieldError({ error, id }: { error?: string; id?: string }) {
   if (!error) return null;
 
   return (
-    <p
+    <Typography
+      component="p"
       id={id}
-      className="text-sm text-destructive font-medium mt-1"
+      sx={{ fontSize: '0.875rem', color: 'error.main', fontWeight: 500, mt: 0.5 }}
       role="alert"
       aria-live="polite"
       aria-atomic="true"
     >
       {error}
-    </p>
+    </Typography>
   );
 }
 

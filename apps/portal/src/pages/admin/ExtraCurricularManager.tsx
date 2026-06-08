@@ -29,7 +29,7 @@ export default function ExtraCurricularManager() {
   const { data: stats, } = useActivitiesStats();
 
   if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
 
@@ -47,7 +47,7 @@ export default function ExtraCurricularManager() {
   const typedSessions = (sessions || []) as unknown as Session[];
   const typedStats = (stats || { totalActivities: 0, activeActivities: 0, totalParticipation: 0, totalSessions: 0, upcomingSessions: 0 }) as Stats;
 
-  const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800", cancelled: "bg-red-100 text-red-800", scheduled: "bg-blue-100 text-blue-800", completed: "bg-gray-100 text-gray-800" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", cancelled: "destructive", scheduled: "secondary", completed: "outline" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -109,7 +109,7 @@ export default function ExtraCurricularManager() {
                         <TableCell>{activity.schedule || "-"}</TableCell>
                         <TableCell>{activity.location || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{activity._count?.activity_participation || 0}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[activity.status] || ""}>{activity.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[activity.status] || "outline"}>{activity.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -133,7 +133,7 @@ export default function ExtraCurricularManager() {
                         <TableCell>{format(new Date(session.session_date), "MMM d, yyyy")}</TableCell>
                         <TableCell>{session.start_time ? `${session.start_time} - ${session.end_time || ""}` : "-"}</TableCell>
                         <TableCell>{session.location || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[session.status] || ""}>{session.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[session.status] || "outline"}>{session.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

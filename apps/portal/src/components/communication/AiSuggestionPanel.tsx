@@ -32,7 +32,7 @@ export function AiSuggestionButton({
     >
       {isGeneratingAI ? (
         <>
-          <CircularProgress sx={{ mr: 0.5, height: 12, width: 12, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={12} sx={{ mr: 0.5 }} />
           Generating...
         </>
       ) : (
@@ -66,6 +66,7 @@ export function AiSuggestionCard({
             variant="ghost"
             size="sm"
             onClick={onDismiss}
+            aria-label="Dismiss suggestion"
             sx={{ height: 24, width: 24, p: 0 }}
           >
             <CancelIcon sx={{ height: 16, width: 16 }} />

@@ -46,10 +46,10 @@ export default function DataTools() {
     return "secondary";
   };
 
-  const getHealthStatusColor = (status: string) => {
-    if (status === "clean") return "bg-success/10 text-success";
-    if (status === "warning") return "bg-warning/10 text-warning";
-    return "bg-destructive/10 text-destructive";
+  const getHealthStatusColor = (status: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
+    if (status === "clean") return "success";
+    if (status === "warning") return "warning";
+    return "destructive";
   };
 
   return (
@@ -160,7 +160,7 @@ export default function DataTools() {
                       {check.count === -1 ? "Check failed" : `${check.count} records found`}
                     </Box>
                   </Box>
-                  <Badge variant="outline" className={getHealthStatusColor(check.status)}>
+                  <Badge variant={getHealthStatusColor(check.status)}>
                     {check.status === "clean" ? "✓ Clean" : check.status === "warning" ? "⚠ Warning" : "✕ Critical"}
                   </Badge>
                 </Box>

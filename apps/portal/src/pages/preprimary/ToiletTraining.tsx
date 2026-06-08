@@ -91,7 +91,7 @@ const ToiletTraining: React.FC = () => {
       {/* Header */}
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <ChildCareIcon sx={{ height: 32, width: 32, color: 'success.main' }} />
             Toilet Training Tracker
           </Box>
@@ -142,36 +142,36 @@ const ToiletTraining: React.FC = () => {
             </CardHeader>
             <CardContent>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
-                <Button 
-                  variant="outline" 
-                  className="hover:bg-blue-100 border-blue-200" sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'primary.light' }}
+                <Button
+                  variant="outline"
+                  sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'primary.light', borderColor: 'primary.light', '&:hover': { bgcolor: 'primary.main' } }}
                   onClick={() => handleQuickLog('potty_attempt', 'caregiver')}
                 >
                   <AccessTimeIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
                   <Box component="span" sx={{ fontSize: '0.875rem' }}>Potty Attempt</Box>
                   <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Caregiver prompted</Box>
                 </Button>
-                <Button 
-                  variant="outline" 
-                  className="hover:bg-green-100 border-green-200" sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'success.light' }}
+                <Button
+                  variant="outline"
+                  sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'success.light', borderColor: 'success.light', '&:hover': { bgcolor: 'success.main' } }}
                   onClick={() => handleQuickLog('success', 'child')}
                 >
                   <CheckCircleIcon sx={{ height: 24, width: 24, color: 'success.main' }} />
                   <Box component="span" sx={{ fontSize: '0.875rem' }}>Success!</Box>
                   <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Child initiated</Box>
                 </Button>
-                <Button 
-                  variant="outline" 
-                  className="hover:bg-green-100 border-green-200" sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'success.light' }}
+                <Button
+                  variant="outline"
+                  sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'success.light', borderColor: 'success.light', '&:hover': { bgcolor: 'success.main' } }}
                   onClick={() => handleQuickLog('success', 'caregiver')}
                 >
                   <CheckCircleIcon sx={{ height: 24, width: 24, color: 'success.main' }} />
                   <Box component="span" sx={{ fontSize: '0.875rem' }}>Success!</Box>
                   <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Caregiver prompted</Box>
                 </Button>
-                <Button 
-                  variant="outline" 
-                  className="hover:bg-orange-100 border-orange-200" sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'warning.light' }}
+                <Button
+                  variant="outline"
+                  sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'warning.light', borderColor: 'warning.light', '&:hover': { bgcolor: 'warning.main' } }}
                   onClick={() => handleQuickLog('accident', 'child')}
                 >
                   <ErrorIcon sx={{ height: 24, width: 24, color: 'warning.main' }} />
@@ -238,12 +238,18 @@ const ToiletTraining: React.FC = () => {
               ) : logs?.length ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {logs.map((log) => (
-                    <div 
-                      key={log.id} 
-                      className={`flex items-center justify-between p-3 rounded-lg ${
-                        log.event_type === 'success' ? 'bg-green-50' :
-                        log.event_type === 'accident' ? 'bg-orange-50' : 'bg-blue-50'
-                      }`}
+                    <Box
+                      key={log.id}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        p: 1.5,
+                        borderRadius: '8px',
+                        bgcolor:
+                          log.event_type === 'success' ? 'success.light' :
+                          log.event_type === 'accident' ? 'warning.light' : 'info.light',
+                      }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                         <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{log.log_time}</Box>
@@ -257,7 +263,7 @@ const ToiletTraining: React.FC = () => {
                       <Badge variant="outline">
                         {log.initiated_by === 'child' ? '👶 Child initiated' : '🧑‍🏫 Caregiver prompted'}
                       </Badge>
-                    </div>
+                    </Box>
                   ))}
                 </Box>
               ) : (

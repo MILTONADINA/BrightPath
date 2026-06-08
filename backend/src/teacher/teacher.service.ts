@@ -164,7 +164,7 @@ export class TeacherService {
   getAllParents(userId: string, tenantId: string) {
     return this.parents.getAllParents(userId, tenantId);
   }
-  getParentsByIds(ids: string[], tenantId: string) {
-    return this.parents.getParentsByIds(ids, tenantId);
+  getParentsByIds(ids: string[], userId: string, tenantId: string) {
+    return this.parents.getParentsByIds(ids, userId, tenantId);
   }
 }

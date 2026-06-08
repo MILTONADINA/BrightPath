@@ -3,6 +3,7 @@ import { PlatformStatsService } from './platform-stats.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformBillingService } from './platform-billing.service';
 import { PlatformSystemService } from './platform-system.service';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class PlatformService {
@@ -11,6 +12,7 @@ export class PlatformService {
     private tenants: PlatformTenantsService,
     private billing: PlatformBillingService,
     private system: PlatformSystemService,
+    private audit: AuditService,
   ) {}
 
   // Stats
@@ -37,8 +39,21 @@ export class PlatformService {
   getTenantById(id: string) {
     return this.tenants.getTenantById(id);
   }
-  updateTenant(id: string, data: Record<string, unknown>) {
-    return this.tenants.updateTenant(id, data);
+  async updateTenant(
+    id: string,
+    data: Record<string, unknown>,
+    userId?: string,
+  ) {
+    const result = await this.tenants.updateTenant(id, data);
+    this.audit.log({
+      tenantId: id,
+      userId: userId ?? '',
+      action: 'UPDATE',
+      resourceType: 'Tenant',
+      resourceId: id,
+      changes: data,
+    });
+    return result;
   }
   getTenantAnalytics(tenantId: string) {
     return this.tenants.getTenantAnalytics(tenantId);
@@ -63,8 +78,21 @@ export class PlatformService {
   getSupportTickets(status?: string) {
     return this.billing.getSupportTickets(status);
   }
-  updateSupportTicket(id: string, data: Record<string, unknown>) {
-    return this.billing.updateSupportTicket(id, data);
+  async updateSupportTicket(
+    id: string,
+    data: Record<string, unknown>,
+    userId?: string,
+  ) {
+    const result = await this.billing.updateSupportTicket(id, data);
+    this.audit.log({
+      tenantId: '',
+      userId: userId ?? '',
+      action: 'UPDATE',
+      resourceType: 'SupportTicket',
+      resourceId: id,
+      changes: data,
+    });
+    return result;
   }
 
   // System
@@ -77,8 +105,21 @@ export class PlatformService {
   getScheduledJobs() {
     return this.system.getScheduledJobs();
   }
-  updateScheduledJob(id: string, data: Record<string, unknown>) {
-    return this.system.updateScheduledJob(id, data);
+  async updateScheduledJob(
+    id: string,
+    data: Record<string, unknown>,
+    userId?: string,
+  ) {
+    const result = await this.system.updateScheduledJob(id, data);
+    this.audit.log({
+      tenantId: '',
+      userId: userId ?? '',
+      action: 'UPDATE',
+      resourceType: 'ScheduledJob',
+      resourceId: id,
+      changes: data,
+    });
+    return result;
   }
   getSystemHealth() {
     return this.system.getSystemHealth();

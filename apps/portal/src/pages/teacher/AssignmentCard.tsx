@@ -67,7 +67,7 @@ export function AssignmentCard({ assignment, onPublish, onClose, onDelete }: Ass
 
   return (
     <Card
-      className="hover:bg-accent/30" sx={{ transition: 'color 150ms, background-color 150ms' }}
+      sx={{ transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }}
     >
       <CardContent sx={{ p: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
@@ -124,7 +124,7 @@ export function AssignmentCard({ assignment, onPublish, onClose, onDelete }: Ass
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="ghost">
+                <Button size="sm" variant="ghost" aria-label="More actions">
                   <MoreVertIcon sx={{ height: 16, width: 16 }} />
                 </Button>
               </DropdownMenuTrigger>

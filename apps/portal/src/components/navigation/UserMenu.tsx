@@ -42,7 +42,7 @@ export function UserMenu() {
       
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" sx={{ position: 'relative', height: 40, width: 40, borderRadius: '50%' }}>
+          <Button variant="ghost" sx={{ position: 'relative', height: 40, width: 40, borderRadius: '50%' }} aria-label="Open account menu">
             <Avatar>
               <AvatarFallback>{getInitials(profile?.full_name)}</AvatarFallback>
             </Avatar>

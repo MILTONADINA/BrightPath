@@ -49,17 +49,17 @@ export default function WorkshopSupervisorDashboard() {
   };
 
   const statCards = [
-    { label: "Total Equipment", value: stats?.total || 0, icon: InventoryIcon, color: "text-blue-600" },
-    { label: "Available", value: stats?.available || 0, icon: CheckCircleIcon, color: "text-green-600" },
-    { label: "In Use", value: stats?.inUse || 0, icon: BuildIcon, color: "text-purple-600" },
-    { label: "Needs Attention", value: (stats?.maintenance || 0) + (stats?.needsRepair || 0), icon: WarningIcon, color: "text-orange-600" },
+    { label: "Total Equipment", value: stats?.total || 0, icon: InventoryIcon, color: "info.main" },
+    { label: "Available", value: stats?.available || 0, icon: CheckCircleIcon, color: "success.main" },
+    { label: "In Use", value: stats?.inUse || 0, icon: BuildIcon, color: "secondary.main" },
+    { label: "Needs Attention", value: (stats?.maintenance || 0) + (stats?.needsRepair || 0), icon: WarningIcon, color: "warning.main" },
   ];
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Workshop Supervisor Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em' }}>Workshop Supervisor Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Equipment inventory, maintenance, and workshop safety</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -73,7 +73,7 @@ export default function WorkshopSupervisorDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isLoading ? "..." : stat.value}</Box>
@@ -83,7 +83,7 @@ export default function WorkshopSupervisorDashboard() {
       </Box>
 
       {maintenanceDue && maintenanceDue.length > 0 && (
-        <Card className="border-orange-200" sx={{ bgcolor: 'warning.light' }}>
+        <Card sx={{ bgcolor: 'warning.light', border: 1, borderColor: 'warning.light' }}>
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
               <WarningIcon sx={{ height: 20, width: 20 }} />

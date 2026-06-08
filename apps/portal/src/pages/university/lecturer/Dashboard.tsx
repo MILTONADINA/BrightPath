@@ -40,10 +40,10 @@ export default function LecturerDashboard() {
   ) || 0;
 
   const statCards = [
-    { label: "My Courses", value: myCourses?.length || 0, icon: MenuBookIcon, color: "text-blue-600" },
-    { label: "Total Students", value: totalStudents, icon: PeopleIcon, color: "text-green-600" },
-    { label: "Pending Grades", value: pendingGrades || 0, icon: AssignmentTurnedInIcon, color: "text-orange-600" },
-    { label: "Today's Classes", value: upcomingClasses?.length || 0, icon: CalendarTodayIcon, color: "text-purple-600" },
+    { label: "My Courses", value: myCourses?.length || 0, icon: MenuBookIcon, color: "#2563eb" },
+    { label: "Total Students", value: totalStudents, icon: PeopleIcon, color: "#16a34a" },
+    { label: "Pending Grades", value: pendingGrades || 0, icon: AssignmentTurnedInIcon, color: "#ea580c" },
+    { label: "Today's Classes", value: upcomingClasses?.length || 0, icon: CalendarTodayIcon, color: "#9333ea" },
   ];
 
   return (
@@ -51,7 +51,7 @@ export default function LecturerDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Lecturer Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Lecturer Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Welcome, {user?.email?.split("@")[0]}. Manage your courses and students.
           </Box>
@@ -74,7 +74,7 @@ export default function LecturerDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
@@ -100,7 +100,7 @@ export default function LecturerDashboard() {
           ) : myCourses && myCourses.length > 0 ? (
             <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {myCourses.map((section: CourseSection) => (
-                <Card key={section.id} className="hover:shadow-md transition-shadow">
+                <Card key={section.id} sx={{ transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}>
                   <CardHeader>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div>

@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import InvoicesTable from "@/components/finance/InvoicesTable";
 import { Input } from "@/components/ui/input";
 import Box from "@mui/material/Box";
+import { visuallyHidden } from "@mui/utils";
 
 const FinanceInvoices = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -51,7 +52,7 @@ const FinanceInvoices = () => {
                   </CardDescription>
                 </div>
                 <Box sx={{ position: 'relative', width: '256px' }}>
-                  <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
+                  <SearchIcon sx={{ position: 'absolute', top: 10, left: 8, fontSize: 16, color: 'text.secondary' }} />
                   <Input
                     placeholder="Search invoices..."
                     sx={{ pl: 4 }}
@@ -69,7 +70,7 @@ const FinanceInvoices = () => {
 
         <TabsContent value="actions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <section aria-labelledby="invoice-options-heading">
-            <h2 id="invoice-options-heading" className="sr-only">Invoice Creation Options</h2>
+            <Box component="h2" id="invoice-options-heading" sx={visuallyHidden}>Invoice Creation Options</Box>
             <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
               <Card>
                 <CardHeader>

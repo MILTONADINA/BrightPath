@@ -44,11 +44,11 @@ const severityIcons: Record<string, React.ElementType> = {
   critical: BugReportIcon,
 };
 
-const severityColors: Record<string, string> = {
-  low: "bg-blue-100 text-blue-800",
-  medium: "bg-yellow-100 text-yellow-800",
-  high: "bg-orange-100 text-orange-800",
-  critical: "bg-red-100 text-red-800",
+const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
+  low: "secondary",
+  medium: "warning",
+  high: "warning",
+  critical: "destructive",
 };
 
 export default function ErrorLogs() {
@@ -78,7 +78,7 @@ export default function ErrorLogs() {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -180,7 +180,7 @@ export default function ErrorLogs() {
                               <SeverityIcon
                                 sx={{ height: 16, width: 16, color: error.severity === "critical" ? 'error.main' : error.severity === "high" ? 'warning.main' : error.severity === "medium" ? 'warning.light' : 'info.main' }}
                               />
-                              <Badge className={severityColors[error.severity]}>
+                              <Badge variant={severityColors[error.severity]}>
                                 {error.severity}
                               </Badge>
                             </Box>
@@ -252,7 +252,7 @@ export default function ErrorLogs() {
           {selectedError && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box sx={{ display: 'flex', gap: 2 }}>
-                <Badge className={severityColors[selectedError.severity]}>
+                <Badge variant={severityColors[selectedError.severity]}>
                   {selectedError.severity}
                 </Badge>
                 {selectedError.resolved ? (

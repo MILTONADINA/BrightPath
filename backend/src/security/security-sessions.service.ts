@@ -10,7 +10,15 @@ import { Prisma } from '@prisma/client';
 export class SecuritySessionsService {
   constructor(private prisma: PrismaService) {}
 
-  async executeFetchUserSessions(userId: string) {
+  async executeFetchUserSessions(userId: string, callerTenantId: string) {
+    // user_sessions has no tenant_id, so verify the target user belongs to the
+    // caller's tenant before returning their sessions (no cross-tenant read).
+    if (!callerTenantId) return [];
+    const target = await this.prisma.profiles.findFirst({
+      where: { id: userId, tenant_id: callerTenantId },
+      select: { id: true },
+    });
+    if (!target) return [];
     return this.prisma.user_sessions.findMany({
       where: { user_id: userId, is_active: true },
       orderBy: { last_active_at: 'desc' },
@@ -70,8 +78,9 @@ export class SecuritySessionsService {
     return result;
   }
 
-  async fetchAuditLogs(limit = 5) {
+  async fetchAuditLogs(tenantId: string, limit = 5) {
     return this.prisma.security_audit_events.findMany({
+      where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       take: limit,
       select: {

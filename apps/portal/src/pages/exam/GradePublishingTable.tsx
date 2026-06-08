@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { format, parseISO } from "date-fns";
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 
 interface AssessmentItem {
   id: string;
@@ -177,7 +178,7 @@ export function RecentlyPublished({ published }: RecentlyPublishedProps) {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           {published.slice(0, 5).map((assessment) => (
             <Box
-              key={assessment.id} className="bg-green-50/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+              key={assessment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', bgcolor: (t) => alpha(t.palette.success.light, 0.15) }}>
               <div>
                 <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>

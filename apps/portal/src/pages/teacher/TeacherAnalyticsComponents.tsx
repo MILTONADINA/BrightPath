@@ -46,8 +46,8 @@ export function OverallStatsCards({ stats }: { stats: OverallStats }) {
   return (
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' } }}>
       <Card>
-        <CardHeader className="space-y-0" sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-          <CardTitle className="text-sm" sx={{ fontWeight: 500 }}>Total Students</CardTitle>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
           <PeopleIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
         </CardHeader>
         <CardContent>
@@ -57,8 +57,8 @@ export function OverallStatsCards({ stats }: { stats: OverallStats }) {
       </Card>
 
       <Card>
-        <CardHeader className="space-y-0" sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-          <CardTitle className="text-sm" sx={{ fontWeight: 500 }}>Average Score</CardTitle>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Average Score</CardTitle>
           <TrendingUpIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
         </CardHeader>
         <CardContent>
@@ -68,8 +68,8 @@ export function OverallStatsCards({ stats }: { stats: OverallStats }) {
       </Card>
 
       <Card>
-        <CardHeader className="space-y-0" sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-          <CardTitle className="text-sm" sx={{ fontWeight: 500 }}>Pass Rate</CardTitle>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pass Rate</CardTitle>
           <SchoolIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
         </CardHeader>
         <CardContent>
@@ -79,8 +79,8 @@ export function OverallStatsCards({ stats }: { stats: OverallStats }) {
       </Card>
 
       <Card>
-        <CardHeader className="space-y-0" sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-          <CardTitle className="text-sm" sx={{ fontWeight: 500 }}>Assessments</CardTitle>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Assessments</CardTitle>
           <DescriptionIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
         </CardHeader>
         <CardContent>
@@ -108,17 +108,17 @@ export function AssignmentCompletionCard({ stats }: { stats: AssignmentStatsData
             <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Assignments</Box>
           </Box>
-          <Box sx={{ textAlign: 'center', p: 2, bgcolor: '#dcfce7', borderRadius: 2 }}>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: '#15803d' }}>{stats.graded}</Box>
-            <Box component="p" sx={{ fontSize: '0.875rem', color: '#16a34a' }}>Graded</Box>
+          <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'success.light', borderRadius: 2 }}>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{stats.graded}</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'success.main' }}>Graded</Box>
           </Box>
-          <Box sx={{ textAlign: 'center', p: 2, bgcolor: '#fef9c3', borderRadius: 2 }}>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: '#a16207' }}>{stats.submitted}</Box>
-            <Box component="p" sx={{ fontSize: '0.875rem', color: '#ca8a04' }}>Awaiting Grading</Box>
+          <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'warning.light', borderRadius: 2 }}>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{stats.submitted}</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'warning.main' }}>Awaiting Grading</Box>
           </Box>
-          <Box sx={{ textAlign: 'center', p: 2, bgcolor: '#fee2e2', borderRadius: 2 }}>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: '#b91c1c' }}>{stats.overdue}</Box>
-            <Box component="p" sx={{ fontSize: '0.875rem', color: '#dc2626' }}>Overdue</Box>
+          <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'error.light', borderRadius: 2 }}>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{stats.overdue}</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>Overdue</Box>
           </Box>
         </Box>
       </CardContent>
@@ -167,9 +167,9 @@ export function ClassPerformanceCard({ filteredPerformance }: { filteredPerforma
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{perf.averageScore}%</Box>
                       {perf.averageScore >= 70 ? (
-                        <TrendingUpIcon sx={{ height: 16, width: 16, color: "#388e3c" }} />
+                        <TrendingUpIcon sx={{ height: 16, width: 16, color: "success.main" }} />
                       ) : perf.averageScore >= 50 ? (
-                        <TrendingUpIcon sx={{ height: 16, width: 16, color: "#f57c00" }} />
+                        <TrendingUpIcon sx={{ height: 16, width: 16, color: "warning.main" }} />
                       ) : (
                         <TrendingDownIcon sx={{ height: 16, width: 16, color: "error.main" }} />
                       )}
@@ -182,9 +182,9 @@ export function ClassPerformanceCard({ filteredPerformance }: { filteredPerforma
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{perf.passRate}%</Box>
                       {perf.passRate >= 80 ? (
-                        <CheckCircleIcon sx={{ height: 16, width: 16, color: "#388e3c" }} />
+                        <CheckCircleIcon sx={{ height: 16, width: 16, color: "success.main" }} />
                       ) : (
-                        <ErrorIcon sx={{ height: 16, width: 16, color: "#f57c00" }} />
+                        <ErrorIcon sx={{ height: 16, width: 16, color: "warning.main" }} />
                       )}
                     </Box>
                     <Progress value={perf.passRate} sx={{ height: 4, mt: 0.5 }} />

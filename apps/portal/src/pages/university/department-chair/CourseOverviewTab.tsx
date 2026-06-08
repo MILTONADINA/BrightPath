@@ -61,7 +61,7 @@ export function CourseOverviewTab({ courses, coursesLoading, onCreateSection }: 
                   <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, display: 'grid', gap: 1 }}>
                     {course.course_sections.map((section: Section) => (
                       <Box
-                        key={section.id} className="bg-muted/50" sx={{ p: 1.5, borderRadius: '6px' }}>
+                        key={section.id} sx={{ p: 1.5, borderRadius: '6px', bgcolor: 'action.hover' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                           <Box component="span" sx={{ fontWeight: 500 }}>
                             Section {section.section_number}

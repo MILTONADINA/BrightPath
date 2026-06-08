@@ -157,7 +157,7 @@ export function SubjectsTab() {
                                         <TableCell sx={{ fontWeight: 500 }}>{subject.subject_code}</TableCell>
                                         <TableCell>{subject.name}</TableCell>
                                         <TableCell>
-                                            <Box component="span" sx={{ px: 1, py: 0.5, borderRadius: '999px', fontSize: '0.75rem', ...getCategoryBadgeSx(subject.category) }}>
+                                            <Box component="span" sx={{ px: 1, py: 0.5, borderRadius: 999, fontSize: '0.75rem', ...getCategoryBadgeSx(subject.category) }}>
                                                 {getCategoryLabel(subject.category)}
                                             </Box>
                                         </TableCell>
@@ -168,6 +168,7 @@ export function SubjectsTab() {
                                                     size="icon"
                                                     onClick={() => handleEdit(subject)}
                                                     sx={{ height: { md: 36 }, width: { md: 36 } }}
+                                                    aria-label={`Edit ${subject.name}`}
                                                 >
                                                     <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                                                 </Button>
@@ -176,6 +177,7 @@ export function SubjectsTab() {
                                                     size="icon"
                                                     onClick={() => handleDelete(subject.id)}
                                                     sx={{ height: { md: 36 }, width: { md: 36 } }}
+                                                    aria-label={`Delete ${subject.name}`}
                                                 >
                                                     <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                                                 </Button>

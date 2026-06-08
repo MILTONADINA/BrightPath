@@ -10,7 +10,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import WarningIcon from "@mui/icons-material/Warning";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { PageHeader } from "@/components/shared/PageHeader";
 import {
   Card,
   CardContent,
@@ -216,6 +216,7 @@ export default function RiskDashboard() {
                           <Button
                             size="sm"
                             variant="ghost"
+                            aria-label="Dismiss"
                             onClick={() => risk.dismissAlert.mutate(alert.id)}
                             disabled={risk.dismissAlert.isPending}
                           >

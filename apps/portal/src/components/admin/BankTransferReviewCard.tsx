@@ -67,7 +67,7 @@ export function BankTransferReviewCard({
         </Box>
 
         <div>
-          <label sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1, display: 'block' }}>Verification Notes</label>
+          <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1, display: 'block' }}>Verification Notes</Box>
           <Textarea
             placeholder="Add notes about this verification..."
             value={verificationNotes}
@@ -91,12 +91,12 @@ export function BankTransferReviewCard({
             onClick={() => onVerify(request.id, 'reject')}
             disabled={isVerifying}
           >
-            {isVerifying ? <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite', mr: 1 }} /> : <CancelIcon sx={{ height: 16, width: 16, mr: 1 }} />}
+            {isVerifying ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <CancelIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Reject
           </Button>
           <Button onClick={() => onVerify(request.id, 'verify')} disabled={isVerifying}>
             {isVerifying ? (
-              <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite', mr: 1 }} />
+              <CircularProgress size={16} sx={{ mr: 1 }} />
             ) : (
               <CheckCircleIcon sx={{ height: 16, width: 16, mr: 1 }} />
             )}

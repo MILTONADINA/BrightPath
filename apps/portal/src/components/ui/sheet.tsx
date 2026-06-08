@@ -128,7 +128,7 @@ export function SheetContent({
           ...width,
           ...height,
           p: 3,
-          backgroundColor: 'var(--background, #fff)',
+          backgroundColor: 'background.default',
         }
       }}
     >

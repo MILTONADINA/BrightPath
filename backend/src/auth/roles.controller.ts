@@ -63,11 +63,16 @@ export class RolesController {
   @Get(':userId/effective')
   @ApiOperation({ summary: 'Get effective roles for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getEffectiveRoles(@Param('userId', ParseUUIDPipe) userId: string) {
+  async getEffectiveRoles(
+    @Request() req: AuthenticatedRequest,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    // Tenant-scope the cross-user lookup to the caller's JWT tenant. A null
+    // tenant must NOT match all rows — fail closed.
+    const tenantId = req.user.tenant_id;
+    if (!tenantId) return [];
     const roles = await this.prisma.user_roles.findMany({
-      where: {
-        user_id: userId,
-      },
+      where: { user_id: userId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       take: 100,
     });
@@ -80,9 +85,14 @@ export class RolesController {
   @Get(':userId/contexts')
   @ApiOperation({ summary: 'Get all role contexts for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getUserRoleContexts(@Param('userId', ParseUUIDPipe) userId: string) {
+  async getUserRoleContexts(
+    @Request() req: AuthenticatedRequest,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    const tenantId = req.user.tenant_id;
+    if (!tenantId) return [];
     return this.prisma.user_roles.findMany({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       take: 100,
     });

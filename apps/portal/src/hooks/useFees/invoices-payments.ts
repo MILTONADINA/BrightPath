@@ -124,7 +124,10 @@ export function usePayments(filters?: { invoice_id?: string; payment_method?: st
         queryKey: ['payments', profile?.tenant_id, filters],
         queryFn: async () => {
             if (!profile?.tenant_id) return [];
-            return financialApi.fetchPayments(profile.tenant_id, filters) || [];
+            const b = await financialApi.fetchPayments(
+              filters?.payment_method ? { method: filters.payment_method } : undefined
+            );
+            return Array.isArray(b) ? b : ((b as { data?: unknown[] })?.data ?? []);
         },
         enabled: !!profile?.tenant_id,
     });

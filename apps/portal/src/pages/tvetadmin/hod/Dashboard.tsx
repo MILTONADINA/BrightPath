@@ -45,10 +45,10 @@ export default function HODTVETDashboard() {
   const _assignInstructorMutation = useTVETAssignInstructor();
 
   const statCards = [
-    { label: "Competency Units", value: stats?.units || 0, icon: MenuBookIcon, color: "text-blue-600" },
-    { label: "Instructors", value: stats?.instructors || 0, icon: PeopleIcon, color: "text-green-600" },
-    { label: "Active Trainees", value: stats?.trainees || 0, icon: BuildIcon, color: "text-purple-600" },
-    { label: "Assessments Done", value: stats?.completedAssessments || 0, icon: EmojiEventsIcon, color: "text-orange-600" },
+    { label: "Competency Units", value: stats?.units || 0, icon: MenuBookIcon, color: "info.main" },
+    { label: "Instructors", value: stats?.instructors || 0, icon: PeopleIcon, color: "success.main" },
+    { label: "Active Trainees", value: stats?.trainees || 0, icon: BuildIcon, color: "secondary.main" },
+    { label: "Assessments Done", value: stats?.completedAssessments || 0, icon: EmojiEventsIcon, color: "warning.main" },
   ];
 
   return (
@@ -56,7 +56,7 @@ export default function HODTVETDashboard() {
       {/* Header */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>HOD TVET Dashboard</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em' }}>HOD TVET Dashboard</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage competency units, instructors, and trade programs
           </Box>
@@ -79,7 +79,7 @@ export default function HODTVETDashboard() {
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              <stat.icon sx={{ fontSize: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>

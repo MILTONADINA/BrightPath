@@ -70,7 +70,7 @@ export default function ApiKeysManagement() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+          <CircularProgress size={32} />
         </Box>
       </DashboardLayout>
     );
@@ -193,6 +193,7 @@ export default function ApiKeysManagement() {
                           </Button>
                             <Tooltip title="Delete Key">
                               <IconButton
+                                aria-label="Delete"
                                 size="small"
                                 onClick={() => deleteKeyMutation.mutate(key.id)}
                               >
@@ -242,7 +243,7 @@ export default function ApiKeysManagement() {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Input value={generatedKey} readOnly sx={{ fontFamily: 'monospace' }} />
                   <Tooltip title="Copy Key">
-                    <IconButton onClick={() => handleCopyKey(generatedKey)}>
+                    <IconButton aria-label="Copy" onClick={() => handleCopyKey(generatedKey)}>
                       <ContentCopyIcon />
                     </IconButton>
                   </Tooltip>

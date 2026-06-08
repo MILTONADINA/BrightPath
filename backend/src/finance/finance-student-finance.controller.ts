@@ -57,6 +57,26 @@ export class FinanceStudentFinanceController {
     };
   }
 
+  @Get('students/:studentId/invoices')
+  @ApiOperation({ summary: 'Invoices for a student' })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  getStudentInvoices(
+    @Request() req: AuthenticatedRequest,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+  ) {
+    return this.invoiceService.findAll(req.user.sub, studentId);
+  }
+
+  @Get('students/:studentId/invoices/unpaid')
+  @ApiOperation({ summary: 'Outstanding invoices for a student' })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  getStudentUnpaidInvoices(
+    @Request() req: AuthenticatedRequest,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+  ) {
+    return this.invoiceService.findUnpaidByStudent(req.user.sub, studentId);
+  }
+
   @Post('payments/verify-receipt')
   @ApiOperation({ summary: 'Verify receipt number uniqueness' })
   @Roles(UserRole.ADMIN, UserRole.BURSAR)

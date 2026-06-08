@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { backendApi } from '@/lib/api/backendApi';
 import { useToast } from '@/hooks/useToast';
+import { spin } from '@/theme/motion';
 
 interface Team {
     id: string;
@@ -114,8 +115,8 @@ export function TeamsIntegration() {
                         <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                             Connect Microsoft Teams to create class groups and sync members
                         </Box>
-                        <Button onClick={connectTeams} className="gap-2">
-                            <OpenInNewIcon className="h-4 w-4" />
+                        <Button onClick={connectTeams} sx={{ gap: 1 }}>
+                            <OpenInNewIcon sx={{ fontSize: 16 }} />
                             Connect Microsoft Teams
                         </Button>
                     </Box>
@@ -133,13 +134,13 @@ export function TeamsIntegration() {
                             <CardTitle>Microsoft Teams</CardTitle>
                             <CardDescription>Connected and active</CardDescription>
                         </Box>
-                        <Badge variant="default" className="gap-1">
-                            <CheckCircleIcon className="h-3 w-3" />
+                        <Badge variant="default">
+                            <CheckCircleIcon sx={{ fontSize: 12 }} />
                             Connected
                         </Badge>
                     </Box>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent sx={{ '& > * + *': { mt: 2 } }}>
                     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
                             <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Active Teams</Box>
@@ -155,10 +156,10 @@ export function TeamsIntegration() {
                         <Button
                             variant="outline"
                             onClick={() => { }} // Placeholder for full sync
-                            className="gap-2"
+                            sx={{ gap: 1 }}
                             disabled={syncing}
                         >
-                            <RefreshIcon className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+                            <RefreshIcon sx={{ fontSize: 16, animation: syncing ? `${spin} 1s linear infinite` : 'none' }} />
                             Sync Teams & Members
                         </Button>
                     </Box>

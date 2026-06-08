@@ -5,6 +5,7 @@
  */
 
 import Box from "@mui/material/Box";
+import { alpha } from "@mui/material/styles";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BusinessIcon from "@mui/icons-material/Business";
@@ -92,10 +93,10 @@ export default function PlatformDashboard() {
       id: "actions", header: "Actions",
       cell: ({ row }: { row: { original: TenantRow } }) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}`)}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}`)} aria-label={`View ${row.original.name}`}>
             <VisibilityIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=impersonate`)}>
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=impersonate`)} aria-label={`Manage ${row.original.name}`}>
             <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
           </Button>
           {row.original.status === "Active" ? (
@@ -128,7 +129,7 @@ export default function PlatformDashboard() {
         {metricCards.map((m) => (
           <Card key={m.title}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-              <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>{m.title}</CardTitle>
+              <CardTitle sx={{ fontWeight: 500, fontSize: '0.875rem', color: 'text.secondary' }}>{m.title}</CardTitle>
               <m.icon sx={{ height: 20, width: 20, color: m.color }} />
             </CardHeader>
             <CardContent>
@@ -139,12 +140,12 @@ export default function PlatformDashboard() {
         ))}
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>System Health</CardTitle>
+            <CardTitle sx={{ fontWeight: 500, fontSize: '0.875rem', color: 'text.secondary' }}>System Health</CardTitle>
             <TimelineIcon sx={{ height: 20, width: 20, color: "success.main" }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>100%</Box>
-            <Badge variant="outline" className="bg-green-500/10 text-green-500" sx={{ mt: 0.5 }}>Operational</Badge>
+            <Badge variant="outline" sx={{ mt: 0.5, bgcolor: (t) => alpha(t.palette.success.main, 0.1), color: 'success.main' }}>Operational</Badge>
           </CardContent>
         </Card>
       </Box>
@@ -266,7 +267,7 @@ export default function PlatformDashboard() {
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>Error Rate</span>
-                  <Badge variant="outline" className="bg-green-500/10 text-green-500">0.01%</Badge>
+                  <Badge variant="outline" sx={{ bgcolor: (t) => alpha(t.palette.success.main, 0.1), color: 'success.main' }}>0.01%</Badge>
                 </Box>
               </Box>
             </Box>

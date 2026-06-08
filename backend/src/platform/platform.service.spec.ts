@@ -4,6 +4,7 @@ import { PlatformStatsService } from './platform-stats.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformBillingService } from './platform-billing.service';
 import { PlatformSystemService } from './platform-system.service';
+import { AuditService } from '../audit/audit.service';
 import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
@@ -27,6 +28,7 @@ describe('PlatformService', () => {
         PlatformPoliciesService,
         PlatformSettingsService,
         PlatformTransfersService,
+        { provide: AuditService, useValue: { log: jest.fn() } },
         {
           provide: PrismaService,
           useValue: {
@@ -752,6 +754,8 @@ describe('PlatformService', () => {
       prisma.user_roles = {
         deleteMany: jest.fn(),
         create: jest.fn(),
+        // source user holds a principal role by default; reject test overrides
+        findFirst: jest.fn().mockResolvedValue({ id: 'role-1' }),
       };
       prisma.$transaction = jest.fn((cb: any) => cb(prisma));
       prisma.$executeRaw = jest.fn().mockResolvedValue(1);
@@ -774,6 +778,21 @@ describe('PlatformService', () => {
       await expect(
         service.reviewTransferRequest('tr1', 'approve', 'user-1'),
       ).rejects.toThrow('already been reviewed');
+    });
+
+    it('rejects approval when the source user is not actually a principal', async () => {
+      prisma.principal_transfer_requests.findUnique.mockResolvedValue({
+        id: 'tr1',
+        status: 'pending',
+        from_principal_id: 'p1',
+        to_principal_id: 'p2',
+        tenant_id: 't1',
+      });
+      prisma.user_roles.findFirst.mockResolvedValue(null);
+      await expect(
+        service.reviewTransferRequest('tr1', 'approve', 'reviewer-1'),
+      ).rejects.toThrow('Source user is not currently a principal');
+      expect(prisma.user_roles.create).not.toHaveBeenCalled();
     });
 
     it('should approve transfer and swap roles', async () => {
@@ -1109,6 +1128,7 @@ describe('PlatformService', () => {
       prisma.user_roles = {
         deleteMany: jest.fn().mockResolvedValue({}),
         create: jest.fn().mockResolvedValue({}),
+        findFirst: jest.fn().mockResolvedValue({ id: 'role-1' }),
       };
       prisma.$transaction = jest.fn((cb: any) =>
         cb({

@@ -37,8 +37,12 @@ export async function signInWithOAuth(provider: 'google' | 'azure' | 'facebook' 
 
 export async function getProfileForOAuthCallback(userId: string) { return fetchUserProfile(userId); }
 
-export async function getUserRolesForOAuthCallback(userId: string, _tenantId: string) {
-    const { data } = await backendApi.get(`/users/${userId}/roles`); return data;
+export async function getUserRolesForOAuthCallback(_userId: string, _tenantId: string) {
+    // The OAuth session is already established, so the user's own roles come from
+    // GET /auth/roles ({ roles: string[] }). The legacy /users/:id/roles route
+    // never existed. Normalize to the [{ role }] shape the callback consumer reads.
+    const { data } = await backendApi.get<{ roles: string[] }>(`/auth/roles`);
+    return (data?.roles ?? []).map((role) => ({ role }));
 }
 
 // ============================================================================

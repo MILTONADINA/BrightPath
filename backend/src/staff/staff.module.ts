@@ -4,9 +4,11 @@ import { StaffCoreService } from './staff-core.service';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
 import { StaffHodService } from './staff-hod.service';
+import { StaffByUserService } from './staff-by-user.service';
 import { StaffController } from './staff.controller';
 import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffHodController } from './staff-hod.controller';
+import { StaffByUserController } from './staff-by-user.controller';
 
 @Module({
   providers: [
@@ -15,12 +17,15 @@ import { StaffHodController } from './staff-hod.controller';
     StaffCoreCrudService,
     StaffAssignmentsService,
     StaffHodService,
+    StaffByUserService,
   ],
   controllers: [
-    // StaffHodController is registered first so its static routes
-    // (e.g. /staff/hod-assignments) resolve before StaffController's
-    // catch-all `@Get(':id')`, which would otherwise shadow them (400).
+    // StaffHodController and StaffByUserController are registered first so
+    // their static routes (e.g. /staff/hod-assignments, /staff/by-user/:id)
+    // resolve before StaffController's catch-all `@Get(':id')`, which would
+    // otherwise shadow them (400).
     StaffHodController,
+    StaffByUserController,
     StaffController,
     StaffAssignmentsController,
   ],

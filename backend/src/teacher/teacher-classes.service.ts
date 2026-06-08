@@ -6,13 +6,26 @@ export class TeacherClassesService {
   constructor(private prisma: PrismaService) {}
 
   async getStaffId(userId: string, tenantId: string): Promise<string> {
+    const staffId = await this.getStaffIdOrNull(userId, tenantId);
+    if (!staffId)
+      throw new NotFoundException('Teacher record not found for user');
+    return staffId;
+  }
+
+  /**
+   * Resolve the caller's staff id, or `null` when they have no staff/teacher
+   * row. Lets graceful endpoints (e.g. GET /teacher/subjects) return an empty
+   * result instead of 404 for a user who simply teaches nothing.
+   */
+  async getStaffIdOrNull(
+    userId: string,
+    tenantId: string,
+  ): Promise<string | null> {
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
     });
-    if (!staff)
-      throw new NotFoundException('Teacher record not found for user');
-    return staff.id;
+    return staff?.id ?? null;
   }
 
   async getStaffRecord(userId: string, tenantId: string) {
@@ -115,17 +128,31 @@ export class TeacherClassesService {
   }
 
   async getTeacherSubjects(userId: string, tenantId: string) {
-    const staffId = await this.getStaffId(userId, tenantId);
+    // A user with no teacher/staff record simply has no subjects: return [] so
+    // the portal Subject[]/TeacherCourse[] contract is satisfied gracefully
+    // (rather than a 404 "Teacher record not found").
+    const staffId = await this.getStaffIdOrNull(userId, tenantId);
+    if (!staffId) return [];
     const entries = await this.prisma.timetable_entries.findMany({
       where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         subject_id: true,
-        subjects: { select: { id: true, name: true } },
+        subjects: {
+          select: { id: true, name: true, code: true, category: true },
+        },
       },
       distinct: ['subject_id'],
       take: 100,
     });
-    return entries.map((e) => ({ id: e.subject_id, name: e.subjects?.name }));
+    // Shape satisfies both portal consumers: Subject ({id,name,code,category})
+    // and TeacherCourse ({id,name,subject_id}).
+    return entries.map((e) => ({
+      id: e.subject_id,
+      name: e.subjects?.name ?? '',
+      code: e.subjects?.code ?? '',
+      category: e.subjects?.category ?? null,
+      subject_id: e.subject_id,
+    }));
   }
 
   async getClassEnrollments(classId: string, tenantId: string) {

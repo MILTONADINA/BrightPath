@@ -9,6 +9,7 @@ describe('AuthCalendarBillingService', () => {
     tenants: { findUnique: jest.Mock };
     plan_instances: { findFirst: jest.Mock };
     plan_definitions: { findUnique: jest.Mock };
+    plan_catalog: { findUnique: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -17,6 +18,7 @@ describe('AuthCalendarBillingService', () => {
       tenants: { findUnique: jest.fn() },
       plan_instances: { findFirst: jest.fn() },
       plan_definitions: { findUnique: jest.fn() },
+      plan_catalog: { findUnique: jest.fn() },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -47,6 +49,26 @@ describe('AuthCalendarBillingService', () => {
     it('returns null when the profile has no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
       expect(await service.getTenantId('u-1')).toBeNull();
+    });
+  });
+
+  describe('getPlanTier', () => {
+    it('returns the tier name from the plan', async () => {
+      prisma.plan_catalog.findUnique.mockResolvedValue({
+        name: 'professional',
+      });
+      expect(await service.getPlanTier('p-1')).toEqual({
+        tier_name: 'professional',
+      });
+      expect(prisma.plan_catalog.findUnique).toHaveBeenCalledWith({
+        where: { id: 'p-1' },
+        select: { name: true },
+      });
+    });
+
+    it('returns null for an unknown plan', async () => {
+      prisma.plan_catalog.findUnique.mockResolvedValue(null);
+      expect(await service.getPlanTier('nope')).toBeNull();
     });
   });
 

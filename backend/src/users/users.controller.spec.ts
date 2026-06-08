@@ -3,6 +3,7 @@ import { UsersController } from './users.controller';
 import { UsersPreferencesController } from './users-preferences.controller';
 import { UsersAdminController } from './users-admin.controller';
 import { UsersService } from './users.service';
+import { UsersRolesService } from './users-roles.service';
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -23,6 +24,11 @@ describe('UsersController', () => {
     updateProfile: jest.fn(),
   };
 
+  const mockUsersRolesService = {
+    getUserRoles: jest.fn(),
+    getMaxRoleLevel: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
@@ -34,6 +40,10 @@ describe('UsersController', () => {
         {
           provide: UsersService,
           useValue: mockUsersService,
+        },
+        {
+          provide: UsersRolesService,
+          useValue: mockUsersRolesService,
         },
         {
           provide: SecurityService,
@@ -186,6 +196,39 @@ describe('UsersController', () => {
       await expect(
         controller.getProfilesWithRoles(mockUserNoTenant as any),
       ).rejects.toThrow('Tenant ID not found');
+    });
+  });
+
+  describe('getUserRoles', () => {
+    it('delegates with the path id + the caller sub/tenant (tenant-scoping)', async () => {
+      const roles = [{ role: 'teacher', tenant_id: 'tenant-1', is_hod: false }];
+      mockUsersRolesService.getUserRoles.mockResolvedValue(roles);
+      const result = await controller.getUserRoles('user-1', {
+        sub: 'caller-1',
+        tenant_id: 'tenant-1',
+      } as any);
+      expect(mockUsersRolesService.getUserRoles).toHaveBeenCalledWith(
+        'user-1',
+        'caller-1',
+        'tenant-1',
+      );
+      expect(result).toEqual(roles);
+    });
+  });
+
+  describe('getMaxRoleLevel', () => {
+    it('delegates with the path id + the caller sub/tenant (tenant-scoping)', async () => {
+      mockUsersRolesService.getMaxRoleLevel.mockResolvedValue({ maxLevel: 95 });
+      const result = await controller.getMaxRoleLevel('user-1', {
+        sub: 'caller-1',
+        tenant_id: 'tenant-1',
+      } as any);
+      expect(mockUsersRolesService.getMaxRoleLevel).toHaveBeenCalledWith(
+        'user-1',
+        'caller-1',
+        'tenant-1',
+      );
+      expect(result).toEqual({ maxLevel: 95 });
     });
   });
 

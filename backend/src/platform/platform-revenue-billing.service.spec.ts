@@ -8,6 +8,7 @@ describe('PlatformRevenueBillingService', () => {
     tenants: { findMany: jest.Mock };
     payments: { groupBy: jest.Mock };
     invoices: { findMany: jest.Mock };
+    country_presets: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -15,6 +16,7 @@ describe('PlatformRevenueBillingService', () => {
       tenants: { findMany: jest.fn() },
       payments: { groupBy: jest.fn() },
       invoices: { findMany: jest.fn() },
+      country_presets: { findMany: jest.fn() },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -39,21 +41,34 @@ describe('PlatformRevenueBillingService', () => {
         {
           id: 't1',
           name: 'Acme',
+          type: 'primary',
+          country_code: 'KE',
           created_at: new Date('2026-01-01T00:00:00Z'),
           tenant_subscription: { plan_catalog: { display_name: 'Pro' } },
         },
         {
           id: 't2',
           name: 'Beta',
+          type: 'university',
+          country_code: '',
           created_at: new Date('2026-02-01T00:00:00Z'),
           tenant_subscription: null,
         },
       ]);
+      prisma.country_presets.findMany.mockResolvedValue([
+        { id: 'KE', name: 'Kenya' },
+      ]);
 
       const result = await service.getTopTenants();
 
+      // Page-expected fields (id/name/country/level/monthlyRevenue) + legacy.
       expect(result).toEqual([
         {
+          id: 't1',
+          name: 'Acme',
+          country: 'Kenya',
+          level: 'primary',
+          monthlyRevenue: 500,
           tenant_id: 't1',
           tenant_name: 'Acme',
           revenue: 500,
@@ -61,6 +76,11 @@ describe('PlatformRevenueBillingService', () => {
           joined_date: '2026-01-01T00:00:00.000Z',
         },
         {
+          id: 't2',
+          name: 'Beta',
+          country: '',
+          level: 'university',
+          monthlyRevenue: 200,
           tenant_id: 't2',
           tenant_name: 'Beta',
           revenue: 200,
@@ -81,9 +101,15 @@ describe('PlatformRevenueBillingService', () => {
         { tenant_id: 't9', _sum: { amount: null } },
       ]);
       prisma.tenants.findMany.mockResolvedValue([]);
+      prisma.country_presets.findMany.mockResolvedValue([]);
       const result = await service.getTopTenants();
       expect(result).toEqual([
         {
+          id: 't9',
+          name: '',
+          country: '',
+          level: '',
+          monthlyRevenue: 0,
           tenant_id: 't9',
           tenant_name: '',
           revenue: 0,

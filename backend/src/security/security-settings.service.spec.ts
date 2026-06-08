@@ -13,9 +13,9 @@ describe('SecuritySettingsService', () => {
         {
           provide: PrismaService,
           useValue: {
-            profiles: { findUnique: jest.fn() },
+            profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
             tenant_security_settings: { findUnique: jest.fn() },
-            user_sessions: { findFirst: jest.fn() },
+            user_sessions: { findFirst: jest.fn(), findMany: jest.fn() },
           },
         },
       ],
@@ -116,7 +116,7 @@ describe('SecuritySettingsService', () => {
         tenant_id: 't-1',
         session_token: 'tok',
         expires_at: new Date('2026-12-31T00:00:00Z'),
-        created_at: new Date('2026-01-01T00:00:00Z'),
+        started_at: new Date('2026-01-01T00:00:00Z'),
       });
       const result = await service.getCurrentSession('u-1');
       expect(result).toEqual({
@@ -136,11 +136,152 @@ describe('SecuritySettingsService', () => {
         tenant_id: null,
         session_token: 'tok',
         expires_at: new Date('2026-12-31T00:00:00Z'),
-        created_at: null,
+        started_at: null,
       });
       const result = await service.getCurrentSession('u-1');
       expect(result?.tenant_id).toBe('');
       expect(typeof result?.created_at).toBe('string');
+    });
+  });
+
+  describe('getSessionSettings', () => {
+    it('returns defaults for empty userId without DB lookup', async () => {
+      const result = await service.getSessionSettings('');
+      expect(result).toEqual({
+        max_concurrent_sessions: 5,
+        session_timeout_minutes: 60,
+        require_mfa: false,
+        idle_timeout_minutes: 30,
+      });
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('returns defaults when caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      const result = await service.getSessionSettings('u-1');
+      expect(result.max_concurrent_sessions).toBe(5);
+    });
+
+    it('returns defaults when no settings row exists', async () => {
+      withTenant();
+      prisma.tenant_security_settings.findUnique.mockResolvedValue(null);
+      const result = await service.getSessionSettings('u-1');
+      expect(result.idle_timeout_minutes).toBe(30);
+    });
+
+    it('maps a row and caps idle timeout at the absolute timeout', async () => {
+      withTenant();
+      prisma.tenant_security_settings.findUnique.mockResolvedValue({
+        require_mfa: true,
+        session_timeout_minutes: 15,
+      });
+      const result = await service.getSessionSettings('u-1');
+      expect(result).toEqual({
+        max_concurrent_sessions: 5,
+        session_timeout_minutes: 15,
+        require_mfa: true,
+        idle_timeout_minutes: 15,
+      });
+    });
+
+    it('falls back to defaults for null columns', async () => {
+      withTenant();
+      prisma.tenant_security_settings.findUnique.mockResolvedValue({
+        require_mfa: null,
+        session_timeout_minutes: null,
+      });
+      const result = await service.getSessionSettings('u-1');
+      expect(result.session_timeout_minutes).toBe(60);
+      expect(result.require_mfa).toBe(false);
+      expect(result.idle_timeout_minutes).toBe(30);
+    });
+  });
+
+  describe('getSessionDetails', () => {
+    it('returns [] when caller has no tenant', async () => {
+      const result = await service.getSessionDetails('u-1', '');
+      expect(result).toEqual([]);
+      expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('returns [] when target is outside the caller tenant', async () => {
+      prisma.profiles.findFirst.mockResolvedValue(null);
+      const result = await service.getSessionDetails('u-1', 't-1');
+      expect(result).toEqual([]);
+      expect(prisma.user_sessions.findMany).not.toHaveBeenCalled();
+    });
+
+    it('maps sessions with details and marks the first as current', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({
+        full_name: 'Jane Doe',
+        email: 'jane@x.io',
+        tenants: { name: 'Acme' },
+      });
+      prisma.user_sessions.findMany.mockResolvedValue([
+        {
+          id: 's-1',
+          user_id: 'u-1',
+          ip_address: '1.2.3.4',
+          user_agent: 'Mozilla/5.0 (iPhone)',
+          started_at: new Date('2026-01-01T00:00:00Z'),
+          last_active_at: new Date('2026-01-02T00:00:00Z'),
+          expires_at: new Date('2026-12-31T00:00:00Z'),
+        },
+        {
+          id: 's-2',
+          user_id: 'u-1',
+          ip_address: null,
+          user_agent: null,
+          started_at: null,
+          last_active_at: null,
+          expires_at: new Date('2026-12-31T00:00:00Z'),
+        },
+      ]);
+      const result = await service.getSessionDetails('u-1', 't-1');
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({
+        id: 's-1',
+        ip_address: '1.2.3.4',
+        device_type: 'mobile',
+        is_current: true,
+        user_name: 'Jane Doe',
+        user_email: 'jane@x.io',
+        tenant_name: 'Acme',
+        created_at: '2026-01-01T00:00:00.000Z',
+        last_active_at: '2026-01-02T00:00:00.000Z',
+      });
+      expect(result[1]).toMatchObject({
+        id: 's-2',
+        ip_address: '',
+        user_agent: '',
+        device_type: 'desktop',
+        is_current: false,
+      });
+      expect(typeof result[1].created_at).toBe('string');
+    });
+
+    it('classifies tablet and desktop user agents and null tenant fields', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({
+        full_name: null,
+        email: null,
+        tenants: null,
+      });
+      prisma.user_sessions.findMany.mockResolvedValue([
+        {
+          id: 's-3',
+          user_id: 'u-1',
+          ip_address: '5.6.7.8',
+          user_agent: 'Mozilla/5.0 (iPad)',
+          started_at: new Date('2026-01-01T00:00:00Z'),
+          last_active_at: new Date('2026-01-01T00:00:00Z'),
+          expires_at: new Date('2026-12-31T00:00:00Z'),
+        },
+      ]);
+      const result = await service.getSessionDetails('u-1', 't-1');
+      expect(result[0].device_type).toBe('tablet');
+      expect(result[0].user_name).toBeUndefined();
+      expect(result[0].user_email).toBeUndefined();
+      expect(result[0].tenant_name).toBeUndefined();
     });
   });
 });

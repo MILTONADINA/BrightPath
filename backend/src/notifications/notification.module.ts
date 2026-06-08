@@ -9,6 +9,8 @@ import { NotificationDeviceTokensService } from './notification-device-tokens.se
 import { NotificationController } from './notification.controller';
 import { NotificationBroadcastController } from './notification-broadcast.controller';
 import { NotificationPreferencesController } from './notification-preferences.controller';
+import { NotificationsSentController } from './notifications-sent.controller';
+import { NotificationsSentService } from './notifications-sent.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -21,11 +23,13 @@ import { PrismaModule } from '../prisma/prisma.module';
     NotificationRecordsService,
     NotificationTriggersService,
     NotificationDeviceTokensService,
+    NotificationsSentService,
   ],
   controllers: [
     NotificationController,
     NotificationBroadcastController,
     NotificationPreferencesController,
+    NotificationsSentController,
   ],
   exports: [NotificationService],
 })

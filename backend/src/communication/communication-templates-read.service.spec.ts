@@ -1,0 +1,127 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
+import { CommunicationTemplatesReadService } from './communication-templates-read.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const CREATED = new Date('2026-01-01T00:00:00.000Z');
+
+describe('CommunicationTemplatesReadService', () => {
+  let service: CommunicationTemplatesReadService;
+  let prisma: {
+    profiles: { findUnique: jest.Mock };
+    communication_templates: { findMany: jest.Mock };
+  };
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't-1' }),
+      },
+      communication_templates: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        CommunicationTemplatesReadService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(CommunicationTemplatesReadService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('returns an empty list when the tenant has no templates', async () => {
+    const res = await service.list('u-1');
+    expect(res).toEqual([]);
+    expect(prisma.communication_templates.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: 't-1' },
+      orderBy: { created_at: 'desc' },
+      take: 200,
+    });
+  });
+
+  it('maps a fully-populated row to the portal shape', async () => {
+    prisma.communication_templates.findMany.mockResolvedValueOnce([
+      {
+        id: 'tpl-1',
+        tenant_id: 't-1',
+        organization_id: 'org-1',
+        template_name: 'Welcome',
+        template_type: 'announcement',
+        subject_template: 'Hi',
+        body_template: 'Hello {{name}}',
+        variables: { name: 'string' },
+        default_channels: ['email', 'sms'],
+        requires_approval: true,
+        is_active: false,
+        created_by: 'creator-1',
+        created_at: CREATED,
+        updated_at: CREATED,
+      },
+    ]);
+    const [row] = await service.list('u-1');
+    expect(row).toEqual({
+      id: 'tpl-1',
+      tenant_id: 't-1',
+      organization_id: 'org-1',
+      template_name: 'Welcome',
+      template_type: 'announcement',
+      subject_template: 'Hi',
+      body_template: 'Hello {{name}}',
+      variables: { name: 'string' },
+      default_channels: ['email', 'sms'],
+      requires_approval: true,
+      is_active: false,
+      created_by: 'creator-1',
+      created_at: CREATED.toISOString(),
+      updated_at: CREATED.toISOString(),
+    });
+  });
+
+  it('applies defaults for null/non-array fields', async () => {
+    prisma.communication_templates.findMany.mockResolvedValueOnce([
+      {
+        id: 'tpl-2',
+        tenant_id: 't-1',
+        organization_id: null,
+        template_name: 'Bare',
+        template_type: 'alert',
+        subject_template: null,
+        body_template: 'Body',
+        variables: null,
+        default_channels: null,
+        requires_approval: null,
+        is_active: null,
+        created_by: null,
+        created_at: '2026-02-02T00:00:00.000Z',
+        updated_at: null,
+      },
+    ]);
+    const [row] = await service.list('u-1');
+    expect(row.organization_id).toBeNull();
+    expect(row.subject_template).toBeNull();
+    expect(row.variables).toBeNull();
+    expect(row.default_channels).toEqual([]);
+    expect(row.requires_approval).toBe(false);
+    expect(row.is_active).toBe(true);
+    expect(row.created_by).toBeNull();
+    expect(row.created_at).toBe('2026-02-02T00:00:00.000Z');
+    expect(row.updated_at).toBe(new Date(0).toISOString());
+  });
+
+  it('throws when the caller has no tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce(null);
+    await expect(service.list('u-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('throws when the profile tenant is null', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
+    await expect(service.list('u-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+});

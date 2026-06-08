@@ -577,14 +577,65 @@ describe('TeacherService', () => {
     it('should return distinct subjects for teacher', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { subject_id: 'subj-1', subjects: { id: 'subj-1', name: 'Math' } },
-        { subject_id: 'subj-2', subjects: { id: 'subj-2', name: 'English' } },
+        {
+          subject_id: 'subj-1',
+          subjects: {
+            id: 'subj-1',
+            name: 'Math',
+            code: 'MATH',
+            category: 'core',
+          },
+        },
+        {
+          subject_id: 'subj-2',
+          subjects: {
+            id: 'subj-2',
+            name: 'English',
+            code: 'ENG',
+            category: null,
+          },
+        },
       ]);
 
       const result = await service.getTeacherSubjects('user-1', 'tenant-1');
 
       expect(result).toHaveLength(2);
-      expect(result[0]).toEqual({ id: 'subj-1', name: 'Math' });
+      expect(result[0]).toEqual({
+        id: 'subj-1',
+        name: 'Math',
+        code: 'MATH',
+        category: 'core',
+        subject_id: 'subj-1',
+      });
+    });
+
+    it('falls back to empty/null fields when subject relation is absent', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { subject_id: 'subj-9', subjects: null },
+      ]);
+
+      const result = await service.getTeacherSubjects('user-1', 'tenant-1');
+
+      expect(result[0]).toEqual({
+        id: 'subj-9',
+        name: '',
+        code: '',
+        category: null,
+        subject_id: 'subj-9',
+      });
+    });
+
+    it('returns [] (not 404) when the user has no staff/teacher record', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      const result = await service.getTeacherSubjects('user-1', 'tenant-1');
+
+      expect(result).toEqual([]);
+      // Must not even attempt to load timetable entries without a staff id.
+      expect(
+        mockPrismaService.timetable_entries.findMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

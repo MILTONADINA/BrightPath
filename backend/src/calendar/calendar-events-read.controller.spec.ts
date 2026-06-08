@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
+import { NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { CalendarEventsReadController } from './calendar-events-read.controller';
 import { CalendarService } from './calendar.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,6 +12,7 @@ describe('CalendarEventsReadController', () => {
   const mockCalendarService = {
     getEvents: jest.fn(),
     getUpcomingEvents: jest.fn(),
+    getEventById: jest.fn(),
   };
 
   const mockPrismaService = {
@@ -111,6 +112,28 @@ describe('CalendarEventsReadController', () => {
         'user-1',
         5,
       );
+    });
+  });
+
+  // ========== getEventById ==========
+
+  describe('getEventById', () => {
+    it('should return the event when found', async () => {
+      const event = { id: 'evt-1', title: 'Sports Day', tenantId: 'tenant-1' };
+      mockCalendarService.getEventById.mockResolvedValue(event);
+      const result = await controller.getEventById(mockUser, 'evt-1');
+      expect(mockCalendarService.getEventById).toHaveBeenCalledWith(
+        'evt-1',
+        'tenant-1',
+      );
+      expect(result).toBe(event);
+    });
+
+    it('should throw NotFoundException when the event does not exist', async () => {
+      mockCalendarService.getEventById.mockResolvedValue(null);
+      await expect(
+        controller.getEventById(mockUser, 'missing'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

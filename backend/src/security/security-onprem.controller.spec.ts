@@ -24,6 +24,8 @@ describe('SecurityOnpremController', () => {
   const settings = {
     getSettings: jest.fn(),
     getCurrentSession: jest.fn(),
+    getSessionSettings: jest.fn(),
+    getSessionDetails: jest.fn(),
   };
 
   const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as any;
@@ -132,6 +134,33 @@ describe('SecurityOnpremController', () => {
     settings.getCurrentSession.mockResolvedValue(null);
     await controller.getCurrentSession(req);
     expect(settings.getCurrentSession).toHaveBeenCalledWith('u-1');
+  });
+
+  it('getSessionSettings delegates with caller sub', async () => {
+    settings.getSessionSettings.mockResolvedValue({
+      max_concurrent_sessions: 5,
+    });
+    expect(await controller.getSessionSettings(req)).toEqual({
+      max_concurrent_sessions: 5,
+    });
+    expect(settings.getSessionSettings).toHaveBeenCalledWith('u-1');
+  });
+
+  it('getSessionDetails delegates with userId and caller tenant', async () => {
+    settings.getSessionDetails.mockResolvedValue([{ id: 's-1' }]);
+    expect(await controller.getSessionDetails(req, 'target-user')).toEqual([
+      { id: 's-1' },
+    ]);
+    expect(settings.getSessionDetails).toHaveBeenCalledWith(
+      'target-user',
+      't-1',
+    );
+  });
+
+  it('getSessionDetails defaults tenant to empty string when missing', async () => {
+    settings.getSessionDetails.mockResolvedValue([]);
+    await controller.getSessionDetails({ user: {} } as any, 'target-user');
+    expect(settings.getSessionDetails).toHaveBeenCalledWith('target-user', '');
   });
 
   it('defaults sub to empty string when missing on the request', async () => {

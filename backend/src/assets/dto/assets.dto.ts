@@ -221,6 +221,113 @@ export class TransferAssetsDto {
   transfers!: AssetTransferItemDto[];
 }
 
+// ============ INVENTORY ITEMS ============
+
+export class CreateInventoryItemDto {
+  @ApiProperty({ description: 'Item name', example: 'A4 Printer Paper' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  item_name!: string;
+
+  @ApiPropertyOptional({ description: 'Item code', example: 'INV-001' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  item_code?: string;
+
+  @ApiPropertyOptional({ description: 'Category', example: 'Stationery' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Quantity on hand', example: 50 })
+  @IsOptional()
+  @IsNumber()
+  quantity?: number;
+
+  @ApiPropertyOptional({ description: 'Unit of measure', example: 'reams' })
+  @IsOptional()
+  @IsString()
+  unit?: string;
+
+  @ApiPropertyOptional({ description: 'Unit price', example: 450 })
+  @IsOptional()
+  @IsNumber()
+  unit_price?: number;
+
+  @ApiPropertyOptional({ description: 'Reorder level', example: 10 })
+  @IsOptional()
+  @IsNumber()
+  reorder_level?: number;
+
+  @ApiPropertyOptional({
+    description: 'Storage location',
+    example: 'Store Room 1',
+  })
+  @IsOptional()
+  @IsString()
+  location?: string;
+
+  @ApiPropertyOptional({ description: 'Supplier', example: 'Text Book Centre' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  supplier?: string;
+}
+
+export class UpdateInventoryItemDto {
+  @ApiPropertyOptional({ description: 'Item name' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  item_name?: string;
+
+  @ApiPropertyOptional({ description: 'Item code' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  item_code?: string;
+
+  @ApiPropertyOptional({ description: 'Category' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Quantity on hand' })
+  @IsOptional()
+  @IsNumber()
+  quantity?: number;
+
+  @ApiPropertyOptional({ description: 'Unit of measure' })
+  @IsOptional()
+  @IsString()
+  unit?: string;
+
+  @ApiPropertyOptional({ description: 'Unit price' })
+  @IsOptional()
+  @IsNumber()
+  unit_price?: number;
+
+  @ApiPropertyOptional({ description: 'Reorder level' })
+  @IsOptional()
+  @IsNumber()
+  reorder_level?: number;
+
+  @ApiPropertyOptional({ description: 'Storage location' })
+  @IsOptional()
+  @IsString()
+  location?: string;
+
+  @ApiPropertyOptional({ description: 'Supplier' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  supplier?: string;
+}
+
 // ============ QUERY ============
 
 export class AssetsQueryDto {

@@ -1,0 +1,274 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { OrganizationDetailService } from './organization-detail.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('OrganizationDetailService', () => {
+  let service: OrganizationDetailService;
+
+  const mockPrisma = {
+    profiles: { findUnique: jest.fn() },
+    tenants: { findUnique: jest.fn() },
+    schools: { findFirst: jest.fn() },
+    students: { findMany: jest.fn() },
+    student_guardians: { findMany: jest.fn() },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        OrganizationDetailService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+
+    service = module.get<OrganizationDetailService>(OrganizationDetailService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  // ── getDetailedConfig ───────────────────────────────────────────────
+  describe('getDetailedConfig', () => {
+    it('merges settings.config over tenant localization columns', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        id: 'tenant-1',
+        timezone: 'Africa/Nairobi',
+        currency: 'KES',
+        settings: {
+          config: { primary_color: '#fff', logo_url: 'x.png' },
+        },
+      });
+
+      const result = await service.getDetailedConfig('user-1', 'tenant-1');
+
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        id: 'tenant-1',
+        tenant_id: 'tenant-1',
+        timezone: 'Africa/Nairobi',
+        currency: 'KES',
+        primary_color: '#fff',
+        logo_url: 'x.png',
+      });
+    });
+
+    it('lets config override tenant timezone/currency', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        id: 'tenant-1',
+        timezone: 'Africa/Nairobi',
+        currency: 'KES',
+        settings: { config: { timezone: 'Africa/Lagos', currency: 'NGN' } },
+      });
+
+      const result = await service.getDetailedConfig('user-1', 'tenant-1');
+
+      expect(result.timezone).toBe('Africa/Lagos');
+      expect(result.currency).toBe('NGN');
+    });
+
+    it('handles null settings', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        id: 'tenant-1',
+        timezone: 'Africa/Nairobi',
+        currency: 'KES',
+        settings: null,
+      });
+
+      const result = await service.getDetailedConfig('user-1', 'tenant-1');
+
+      expect(result).toEqual({
+        id: 'tenant-1',
+        tenant_id: 'tenant-1',
+        timezone: 'Africa/Nairobi',
+        currency: 'KES',
+      });
+    });
+
+    it('returns tenant_id-only default when tenant row missing', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue(null);
+
+      const result = await service.getDetailedConfig('user-1', 'tenant-1');
+
+      expect(result).toEqual({ id: null, tenant_id: 'tenant-1' });
+    });
+
+    it('returns null default when no tenant resolves', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+
+      const result = await service.getDetailedConfig('user-1');
+
+      expect(result).toEqual({ id: null, tenant_id: null });
+      expect(mockPrisma.tenants.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('resolves tenant from profile when JWT has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-9',
+      });
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        id: 'tenant-9',
+        timezone: 'Africa/Nairobi',
+        currency: 'KES',
+        settings: {},
+      });
+
+      const result = await service.getDetailedConfig('user-1');
+
+      expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        select: { tenant_id: true },
+      });
+      expect(result.tenant_id).toBe('tenant-9');
+    });
+  });
+
+  // ── getTranslations ─────────────────────────────────────────────────
+  describe('getTranslations', () => {
+    it('returns [] for a resolved tenant (no translations table)', async () => {
+      const result = await service.getTranslations('user-1', 'sw', 'tenant-1');
+      expect(result).toEqual([]);
+    });
+
+    it('returns [] when no language is passed', async () => {
+      const result = await service.getTranslations(
+        'user-1',
+        undefined,
+        'tenant-1',
+      );
+      expect(result).toEqual([]);
+    });
+
+    it('returns [] when no tenant resolves', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+      const result = await service.getTranslations('user-1', 'sw');
+      expect(result).toEqual([]);
+    });
+  });
+
+  // ── getSchoolParents ────────────────────────────────────────────────
+  describe('getSchoolParents', () => {
+    it('returns distinct guardians for a school in the caller tenant', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValue({ organization_id: 'o1' });
+      mockPrisma.students.findMany.mockResolvedValue([
+        { id: 'st1' },
+        { id: 'st2' },
+      ]);
+      mockPrisma.student_guardians.findMany.mockResolvedValue([
+        {
+          relationship: 'mother',
+          guardians: {
+            id: 'g1',
+            user_id: 'u1',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            email: 'jane@x.com',
+            phone_primary: '0700',
+          },
+        },
+        {
+          relationship: 'father',
+          guardians: {
+            id: 'g1',
+            user_id: 'u1',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            email: 'jane@x.com',
+            phone_primary: '0700',
+          },
+        },
+        {
+          relationship: 'guardian',
+          guardians: {
+            id: 'g2',
+            user_id: null,
+            first_name: 'John',
+            last_name: 'Smith',
+            email: null,
+            phone_primary: '0711',
+          },
+        },
+      ]);
+
+      const result = await service.getSchoolParents(
+        'user-1',
+        'school-1',
+        'tenant-1',
+      );
+
+      expect(mockPrisma.schools.findFirst).toHaveBeenCalledWith({
+        where: { id: 'school-1', tenant_id: 'tenant-1' },
+        select: { organization_id: true },
+      });
+      expect(result).toEqual([
+        {
+          id: 'g1',
+          user_id: 'u1',
+          full_name: 'Jane Doe',
+          email: 'jane@x.com',
+          phone: '0700',
+          relationship: 'mother',
+        },
+        {
+          id: 'g2',
+          user_id: null,
+          full_name: 'John Smith',
+          email: null,
+          phone: '0711',
+          relationship: 'guardian',
+        },
+      ]);
+    });
+
+    it('returns [] when the school is not in the caller tenant', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValue(null);
+
+      const result = await service.getSchoolParents(
+        'user-1',
+        'school-x',
+        'tenant-1',
+      );
+
+      expect(result).toEqual([]);
+      expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns [] when the school has no organization_id', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValue({ organization_id: null });
+
+      const result = await service.getSchoolParents(
+        'user-1',
+        'school-1',
+        'tenant-1',
+      );
+
+      expect(result).toEqual([]);
+      expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns [] when the school has no students', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValue({ organization_id: 'o1' });
+      mockPrisma.students.findMany.mockResolvedValue([]);
+
+      const result = await service.getSchoolParents(
+        'user-1',
+        'school-1',
+        'tenant-1',
+      );
+
+      expect(result).toEqual([]);
+      expect(mockPrisma.student_guardians.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns [] when no tenant resolves', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+
+      const result = await service.getSchoolParents('user-1', 'school-1');
+
+      expect(result).toEqual([]);
+      expect(mockPrisma.schools.findFirst).not.toHaveBeenCalled();
+    });
+  });
+});

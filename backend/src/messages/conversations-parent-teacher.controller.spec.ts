@@ -1,0 +1,51 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ConversationsParentTeacherController } from './conversations-parent-teacher.controller';
+import { ConversationsParentTeacherService } from './conversations-parent-teacher.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('ConversationsParentTeacherController', () => {
+  let controller: ConversationsParentTeacherController;
+  let service: Record<string, jest.Mock>;
+
+  beforeEach(async () => {
+    service = {
+      listParentTeacher: jest.fn(),
+      unreadCount: jest.fn(),
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [ConversationsParentTeacherController],
+      providers: [
+        { provide: ConversationsParentTeacherService, useValue: service },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(ConversationsParentTeacherController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('is defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  it('forwards the caller sub to listParentTeacher', async () => {
+    service.listParentTeacher.mockResolvedValue([]);
+    const req = { user: { sub: 'u-1', tenant_id: 't-1' } };
+    const res = await controller.listParentTeacher(req as never);
+    expect(service.listParentTeacher).toHaveBeenCalledWith('u-1');
+    expect(res).toEqual([]);
+  });
+
+  it('forwards the caller sub to unreadCount', async () => {
+    service.unreadCount.mockResolvedValue({ count: 0 });
+    const req = { user: { sub: 'u-2' } };
+    const res = await controller.unreadCount(req as never);
+    expect(service.unreadCount).toHaveBeenCalledWith('u-2');
+    expect(res).toEqual({ count: 0 });
+  });
+});

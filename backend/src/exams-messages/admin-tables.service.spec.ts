@@ -63,7 +63,7 @@ describe('AdminTablesService', () => {
     expect(result).toEqual({ rows: [{ id: 's1' }], total: 1 });
   });
 
-  it('honours page, pageSize and an ascending sort directive', async () => {
+  it('honours page, pageSize and an ascending sort directive (0-indexed offset)', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
     mockPrisma.students.findMany.mockResolvedValue([]);
     mockPrisma.students.count.mockResolvedValue(0);
@@ -76,10 +76,23 @@ describe('AdminTablesService', () => {
 
     expect(mockPrisma.students.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 'ten-1' },
-      skip: 20,
+      // 0-indexed: offset = page * pageSize = 3 * 10
+      skip: 30,
       take: 10,
       orderBy: { name: 'asc' },
     });
+  });
+
+  it('accepts page=0 as the first page (0-indexed, skip 0)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    mockPrisma.students.findMany.mockResolvedValue([]);
+    mockPrisma.students.count.mockResolvedValue(0);
+
+    await service.getTable('user-1', 'students', { page: 0, pageSize: 25 });
+
+    expect(mockPrisma.students.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0, take: 25 }),
+    );
   });
 
   it('falls back to created_at:desc when sort has an empty column', async () => {

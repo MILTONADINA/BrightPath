@@ -120,4 +120,28 @@ export class SecurityOnpremController {
   getCurrentSession(@Req() req: Request) {
     return this.settings.getCurrentSession(sub(req));
   }
+
+  @Get('session-settings')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
+  @ApiOperation({ summary: 'Get tenant session-policy settings' })
+  @ApiResponse({ status: 200, description: 'Tenant session settings' })
+  getSessionSettings(@Req() req: Request) {
+    return this.settings.getSessionSettings(sub(req));
+  }
+
+  @Get('sessions/:userId/details')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({
+    summary: 'Get active sessions for a user with display details',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Sessions with user/tenant details',
+  })
+  getSessionDetails(
+    @Req() req: Request,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    return this.settings.getSessionDetails(userId, req.user?.tenant_id ?? '');
+  }
 }

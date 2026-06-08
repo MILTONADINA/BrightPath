@@ -83,14 +83,15 @@ describe('api/calendar', () => {
     });
   });
 
-  it('fetchEventById finds event from list', async () => {
-    mockGet.mockResolvedValue({ data: [sampleEvent] });
+  it('fetchEventById calls GET /calendar/events/:id', async () => {
+    mockGet.mockResolvedValue({ data: sampleEvent });
     const result = await fetchEventById('ev1');
+    expect(mockGet).toHaveBeenCalledWith('/calendar/events/ev1');
     expect(result.id).toBe('ev1');
   });
 
   it('fetchEventById throws when event not found', async () => {
-    mockGet.mockResolvedValue({ data: [sampleEvent] });
+    mockGet.mockResolvedValue({ data: null });
     await expect(fetchEventById('nonexistent')).rejects.toThrow('Event nonexistent not found');
   });
 

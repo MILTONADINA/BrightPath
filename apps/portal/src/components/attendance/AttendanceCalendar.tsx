@@ -35,15 +35,21 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
         0
       );
 
-      const { data } = await backendApi.get("/attendance/records", {
-        params: {
-          student_id: studentId,
-          start_date: format(startOfMonth, "yyyy-MM-dd"),
-          end_date: format(endOfMonth, "yyyy-MM-dd"),
-        },
-      });
+      // Per-student daily attendance lives on the dedicated student-records
+      // route (returns `attendance` rows with `date` + `status`). The generic
+      // /attendance/records list is a per-class roster header and rejects
+      // student_id/start_date/end_date (forbidNonWhitelisted → 400).
+      const { data } = await backendApi.get(
+        `/attendance/student/${studentId}/records`,
+        {
+          params: {
+            fromDate: format(startOfMonth, "yyyy-MM-dd"),
+            toDate: format(endOfMonth, "yyyy-MM-dd"),
+          },
+        }
+      );
 
-      const records = data || [];
+      const records = Array.isArray(data) ? data : (data?.data ?? []);
       return records.reduce(
         (
           acc: Record<string, string>,

@@ -86,6 +86,7 @@ describe('PlatformRevenueSeriesService', () => {
           plan_id: 'p1',
           plan_catalog: {
             id: 'p1',
+            name: 'pro',
             display_name: 'Pro',
             monthly_price_cents: 5000,
           },
@@ -94,6 +95,7 @@ describe('PlatformRevenueSeriesService', () => {
           plan_id: 'p1',
           plan_catalog: {
             id: 'p1',
+            name: 'pro',
             display_name: 'Pro',
             monthly_price_cents: 5000,
           },
@@ -102,6 +104,7 @@ describe('PlatformRevenueSeriesService', () => {
           plan_id: 'p2',
           plan_catalog: {
             id: 'p2',
+            name: 'basic',
             display_name: 'Basic',
             monthly_price_cents: 1000,
           },
@@ -111,9 +114,13 @@ describe('PlatformRevenueSeriesService', () => {
       const result = await service.getRevenueByPlan();
 
       const pro = result.find((r) => r.plan_id === 'p1');
+      // Page-expected fields (name/tier/count) + legacy aggregate fields.
       expect(pro).toMatchObject({
-        plan_name: 'Pro',
+        name: 'Pro',
+        tier: 'pro',
+        count: 2,
         revenue: 100,
+        plan_name: 'Pro',
         subscriber_count: 2,
       });
       const totalPct = result.reduce((s, r) => s + r.percentage, 0);
@@ -130,6 +137,9 @@ describe('PlatformRevenueSeriesService', () => {
         {
           plan_id: 'unknown',
           plan_name: 'Unknown',
+          name: 'Unknown',
+          tier: 'unknown',
+          count: 1,
           revenue: 0,
           subscriber_count: 1,
           percentage: 0,
@@ -161,15 +171,18 @@ describe('PlatformRevenueSeriesService', () => {
       const result = await service.getRevenueByCountry();
 
       const kenya = result.find((r) => r.country_code === 'KE');
+      // Page-expected `count` mirrors legacy `tenant_count`.
       expect(kenya).toMatchObject({
         country: 'Kenya',
         revenue: 400,
+        count: 2,
         tenant_count: 2,
       });
       const fallback = result.find((r) => r.country_code === 'XX');
       expect(fallback).toMatchObject({
         country: 'XX',
         revenue: 0,
+        count: 1,
         tenant_count: 1,
       });
     });

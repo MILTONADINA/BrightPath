@@ -35,6 +35,13 @@ function generateNonce(): string {
 }
 
 function buildCsp(_nonce: string): string {
+  // Next.js dev (Fast Refresh + the dev runtime) requires the 'unsafe-eval'
+  // CSP source; production builds are fully compiled and never need it. So it
+  // is added ONLY in development — production keeps the strict, eval-free CSP.
+  // Without this, the dev console logs an "unsafe-eval missing" error on every
+  // page even though production behaviour is unaffected.
+  const devUnsafeEval =
+    process.env.NODE_ENV !== 'production' ? " 'unsafe-eval'" : '';
   const directives = [
     `default-src 'self'`,
     // NOTE: a nonce + 'strict-dynamic' CSP only works when every page is
@@ -45,7 +52,7 @@ function buildCsp(_nonce: string): string {
     // hydration scripts AND every /_next/static chunk, breaking interactivity.
     // For a public, no-auth static marketing site, 'self' + 'unsafe-inline' is the
     // correct, SSG-compatible posture (same trade-off documented for the portal).
-    `script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.google.com https://www.gstatic.com`,
+    `script-src 'self' 'unsafe-inline'${devUnsafeEval} https://cdn.jsdelivr.net https://www.google.com https://www.gstatic.com`,
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
     `img-src 'self' data: https: blob:`,
     `font-src 'self' https://fonts.gstatic.com data:`,

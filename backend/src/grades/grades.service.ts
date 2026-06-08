@@ -142,6 +142,9 @@ export class GradesService {
   getAssessmentGrades(id: string, tenantId: string) {
     return this.assessments.getAssessmentGrades(id, tenantId);
   }
+  getAssessmentScores(id: string, tenantId: string) {
+    return this.assessments.getAssessmentScores(id, tenantId);
+  }
   verifyAssessmentAsHOD(
     id: string,
     approved: boolean,

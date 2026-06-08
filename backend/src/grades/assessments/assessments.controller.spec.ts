@@ -138,6 +138,19 @@ describe('AssessmentsController', () => {
     });
   });
 
+  describe('getScores', () => {
+    it('should return the bare score list for an assessment', async () => {
+      (mockGradesService as any).getAssessmentScores = jest
+        .fn()
+        .mockResolvedValue([{ score: 80 }, { score: 55 }]);
+      const result = await controller.getScores('a1', req);
+      expect(result).toEqual([{ score: 80 }, { score: 55 }]);
+      expect(
+        (mockGradesService as any).getAssessmentScores,
+      ).toHaveBeenCalledWith('a1', expect.anything());
+    });
+  });
+
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('create — falsy tenant/sub', async () => {

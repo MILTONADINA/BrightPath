@@ -128,4 +128,18 @@ export class AssessmentsController {
     const tenantId = req.user.tenant_id || '';
     return this.gradesService.getAssessmentGrades(id, tenantId);
   }
+
+  @Get(':id/scores')
+  @ApiOperation({ summary: 'Get the bare score list for an assessment' })
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.EXAM_OFFICER,
+  )
+  getScores(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
+    return this.gradesService.getAssessmentScores(id, tenantId);
+  }
 }

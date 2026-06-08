@@ -93,6 +93,17 @@ export class CalendarEventsService {
     return rows.map((row) => this.rowToEvent(row));
   }
 
+  /** Fetch a single event by id, tenant-scoped. Returns null when not found. */
+  async getEventById(
+    eventId: string,
+    tenantId: string,
+  ): Promise<CalendarEvent | null> {
+    const row = await this.prisma.calendar_events.findFirst({
+      where: { id: eventId, tenant_id: tenantId },
+    });
+    return row ? this.rowToEvent(row) : null;
+  }
+
   async getUpcomingEvents(
     tenantId: string,
     userId?: string,

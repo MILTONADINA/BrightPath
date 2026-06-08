@@ -1,14 +1,18 @@
 import {
   Controller,
   Get,
+  Param,
   Query,
   UseGuards,
   UnauthorizedException,
+  NotFoundException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { CalendarService, CalendarEvent } from './calendar.service';
@@ -106,5 +110,33 @@ export class CalendarEventsReadController {
       user.sub,
       query.limit,
     );
+  }
+
+  @Get('events/:id')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Get a single calendar event by id' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'The event' })
+  @ApiResponse({ status: 404, description: 'Event not found' })
+  async getEventById(
+    @CurrentUser() user: { sub: string },
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    const tenantId = await this.getTenantId(user.sub);
+    const event = await this.calendarService.getEventById(id, tenantId);
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+    return event;
   }
 }

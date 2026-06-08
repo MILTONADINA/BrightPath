@@ -10,8 +10,15 @@ export interface MonthlyRevenueData {
   churned_revenue: number;
 }
 
-/** Revenue + subscriber count grouped by subscription plan. */
+/**
+ * Revenue + subscriber count grouped by subscription plan.
+ * Page (RevenueChartsSection RevenuePlan) reads `name`/`tier`/`count`/`revenue`;
+ * legacy `plan_name`/`plan_id`/`subscriber_count` retained for API-client typing.
+ */
 export interface RevenueByPlanData {
+  name: string;
+  tier: string;
+  count: number;
   plan_name: string;
   plan_id: string;
   revenue: number;
@@ -19,9 +26,14 @@ export interface RevenueByPlanData {
   percentage: number;
 }
 
-/** Revenue + tenant count grouped by tenant country. */
+/**
+ * Revenue + tenant count grouped by tenant country.
+ * Page (RevenueChartsSection RevenueCountry) reads `country`/`count`/`revenue`;
+ * legacy `country_code`/`tenant_count` retained for API-client typing.
+ */
 export interface RevenueByCountryData {
   country: string;
+  count: number;
   country_code: string;
   revenue: number;
   tenant_count: number;
@@ -81,20 +93,31 @@ export class PlatformRevenueSeriesService {
       select: {
         plan_id: true,
         plan_catalog: {
-          select: { id: true, display_name: true, monthly_price_cents: true },
+          select: {
+            id: true,
+            name: true,
+            display_name: true,
+            monthly_price_cents: true,
+          },
         },
       },
     });
 
     const byPlan = new Map<
       string,
-      { plan_name: string; revenue: number; subscriber_count: number }
+      {
+        plan_name: string;
+        tier: string;
+        revenue: number;
+        subscriber_count: number;
+      }
     >();
     for (const s of subs) {
       const id = s.plan_catalog?.id ?? s.plan_id ?? 'unknown';
       const price = (s.plan_catalog?.monthly_price_cents ?? 0) / 100;
       const entry = byPlan.get(id) ?? {
         plan_name: s.plan_catalog?.display_name ?? 'Unknown',
+        tier: s.plan_catalog?.name ?? id,
         revenue: 0,
         subscriber_count: 0,
       };
@@ -107,6 +130,9 @@ export class PlatformRevenueSeriesService {
     return Array.from(byPlan.entries()).map(([plan_id, e]) => ({
       plan_id,
       plan_name: e.plan_name,
+      name: e.plan_name,
+      tier: e.tier,
+      count: e.subscriber_count,
       revenue: round2(e.revenue),
       subscriber_count: e.subscriber_count,
       percentage: pct(e.revenue, total),
@@ -153,6 +179,7 @@ export class PlatformRevenueSeriesService {
       country_code,
       country: nameByCode.get(country_code) ?? country_code,
       revenue: round2(e.revenue),
+      count: e.tenant_count,
       tenant_count: e.tenant_count,
       percentage: pct(e.revenue, total),
     }));

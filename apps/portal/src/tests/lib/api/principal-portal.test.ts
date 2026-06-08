@@ -82,17 +82,19 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   // ---- getUpcomingEvents ----
 
-  it('getUpcomingEvents calls GET /calendar/events with schoolId and future date', async () => {
+  it('getUpcomingEvents calls GET /calendar/events/upcoming and maps the camelCase shape', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 'ev1', title: 'Open Day', start_date: '2026-04-15', end_date: '2026-04-15', event_type: 'school' },
+        { id: 'ev1', title: 'Open Day', startDate: '2026-04-15', endDate: '2026-04-15', type: 'school' },
       ],
     });
     const result = await principalPortalService.getUpcomingEvents('school1');
-    expect(mockGet).toHaveBeenCalledWith('/calendar/events', expect.objectContaining({
-      params: expect.objectContaining({ schoolId: 'school1', limit: 3 }),
+    expect(mockGet).toHaveBeenCalledWith('/calendar/events/upcoming', expect.objectContaining({
+      params: expect.objectContaining({ limit: 3 }),
     }));
     expect(result[0].title).toBe('Open Day');
+    expect(result[0].start_date).toBe('2026-04-15');
+    expect(result[0].event_type).toBe('school');
   });
 
   it('getUpcomingEvents returns empty array on error', async () => {

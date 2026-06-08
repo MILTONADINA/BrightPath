@@ -89,6 +89,7 @@ import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
+import { PrincipalModule } from './principal/principal.module';
 
 @Module({
   imports: [
@@ -226,6 +227,9 @@ import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
     // Portal-crawl 404 gap fills: tertiary exams, exam slots, message prefs,
     // admin DB browser
     ExamsMessagesModule,
+    // Principal dashboard read endpoints (recipient/approval counts, alerts,
+    // orphaned HODs) — portal /principal/* 404 gap fills
+    PrincipalModule,
   ],
   controllers: [AppController],
   providers: [

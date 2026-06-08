@@ -1,0 +1,79 @@
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+export interface CommunicationTemplateResponse {
+  id: string;
+  tenant_id: string;
+  organization_id: string | null;
+  template_name: string;
+  template_type: string;
+  subject_template: string | null;
+  body_template: string;
+  variables: Record<string, string> | null;
+  default_channels: string[];
+  requires_approval: boolean;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Read side for communication templates. Resolves the caller's tenant from the
+ * JWT subject (sub -> profiles.tenant_id) and returns templates scoped to that
+ * tenant in the shape the portal expects. Returns an empty list when the caller
+ * has no templates yet.
+ */
+@Injectable()
+export class CommunicationTemplatesReadService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async resolveTenant(userId: string): Promise<string> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!profile?.tenant_id) {
+      throw new ForbiddenException('User not found or no tenant assigned');
+    }
+    return profile.tenant_id;
+  }
+
+  async list(userId: string): Promise<CommunicationTemplateResponse[]> {
+    const tenantId = await this.resolveTenant(userId);
+    const rows = await this.prisma.communication_templates.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { created_at: 'desc' },
+      take: 200,
+    });
+    return rows.map((r) => this.toResponse(r));
+  }
+
+  private toResponse(
+    row: Record<string, unknown>,
+  ): CommunicationTemplateResponse {
+    const channels = row['default_channels'];
+    return {
+      id: row['id'] as string,
+      tenant_id: row['tenant_id'] as string,
+      organization_id: (row['organization_id'] as string) ?? null,
+      template_name: row['template_name'] as string,
+      template_type: row['template_type'] as string,
+      subject_template: (row['subject_template'] as string) ?? null,
+      body_template: row['body_template'] as string,
+      variables: (row['variables'] as Record<string, string> | null) ?? null,
+      default_channels: Array.isArray(channels) ? (channels as string[]) : [],
+      requires_approval: (row['requires_approval'] as boolean) ?? false,
+      is_active: (row['is_active'] as boolean) ?? true,
+      created_by: (row['created_by'] as string) ?? null,
+      created_at: this.toIso(row['created_at']),
+      updated_at: this.toIso(row['updated_at']),
+    };
+  }
+
+  private toIso(value: unknown): string {
+    return value instanceof Date
+      ? value.toISOString()
+      : ((value as string) ?? new Date(0).toISOString());
+  }
+}

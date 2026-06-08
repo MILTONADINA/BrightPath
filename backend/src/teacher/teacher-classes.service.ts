@@ -120,12 +120,22 @@ export class TeacherClassesService {
       where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         subject_id: true,
-        subjects: { select: { id: true, name: true } },
+        subjects: {
+          select: { id: true, name: true, code: true, category: true },
+        },
       },
       distinct: ['subject_id'],
       take: 100,
     });
-    return entries.map((e) => ({ id: e.subject_id, name: e.subjects?.name }));
+    // Shape satisfies both portal consumers: Subject ({id,name,code,category})
+    // and TeacherCourse ({id,name,subject_id}).
+    return entries.map((e) => ({
+      id: e.subject_id,
+      name: e.subjects?.name ?? '',
+      code: e.subjects?.code ?? '',
+      category: e.subjects?.category ?? null,
+      subject_id: e.subject_id,
+    }));
   }
 
   async getClassEnrollments(classId: string, tenantId: string) {

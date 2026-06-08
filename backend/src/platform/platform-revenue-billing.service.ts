@@ -2,8 +2,19 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { round2, toIso } from './revenue-math.util';
 
-/** A top-paying tenant by completed-payment total. */
+/**
+ * A top-paying tenant by completed-payment total.
+ * The portal top-tenants table (PlatformRevenueDashboard) reads
+ * `id`/`name`/`country`/`level`/`monthlyRevenue`; legacy
+ * `tenant_id`/`tenant_name`/`revenue`/`plan`/`joined_date` are retained for the
+ * api-client type + other consumers.
+ */
 export interface TopTenantData {
+  id: string;
+  name: string;
+  country: string;
+  level: string;
+  monthlyRevenue: number;
   tenant_id: string;
   tenant_name: string;
   revenue: number;
@@ -44,26 +55,43 @@ export class PlatformRevenueBillingService {
     });
     if (grouped.length === 0) return [];
 
-    const tenants = await this.prisma.tenants.findMany({
-      // prisma-scan-allow-unbounded: bounded by the in:tenant_id set from grouped payments
-      where: { id: { in: grouped.map((g) => g.tenant_id) } },
-      select: {
-        id: true,
-        name: true,
-        created_at: true,
-        tenant_subscription: {
-          select: { plan_catalog: { select: { display_name: true } } },
+    const [tenants, presets] = await Promise.all([
+      this.prisma.tenants.findMany({
+        // prisma-scan-allow-unbounded: bounded by the in:tenant_id set from grouped payments
+        where: { id: { in: grouped.map((g) => g.tenant_id) } },
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          country_code: true,
+          created_at: true,
+          tenant_subscription: {
+            select: { plan_catalog: { select: { display_name: true } } },
+          },
         },
-      },
-    });
+      }),
+      this.prisma.country_presets.findMany({
+        // prisma-scan-allow-unbounded: small fixed reference table (country presets)
+        select: { id: true, name: true },
+      }),
+    ]);
     const byId = new Map(tenants.map((t) => [t.id, t]));
+    const countryByCode = new Map(presets.map((p) => [p.id, p.name]));
 
     return grouped.map((g) => {
       const t = byId.get(g.tenant_id);
+      const revenue = round2(Number(g._sum.amount ?? 0));
+      const code = t?.country_code ?? '';
+      const country = code ? (countryByCode.get(code) ?? code) : '';
       return {
+        id: g.tenant_id,
+        name: t?.name ?? '',
+        country,
+        level: t?.type ?? '',
+        monthlyRevenue: revenue,
         tenant_id: g.tenant_id,
         tenant_name: t?.name ?? '',
-        revenue: round2(Number(g._sum.amount ?? 0)),
+        revenue,
         plan: t?.tenant_subscription?.plan_catalog?.display_name ?? '',
         joined_date: t ? toIso(t.created_at) : '',
       };

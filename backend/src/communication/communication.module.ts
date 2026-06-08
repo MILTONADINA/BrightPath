@@ -17,6 +17,8 @@ import { CommunicationApprovalsController } from './communication-approvals.cont
 import { CommunicationApprovalsService } from './communication-approvals.service';
 import { CommunicationConfigController } from './communication-config.controller';
 import { CommunicationTemplatesService } from './communication-templates.service';
+import { CommunicationTemplatesReadService } from './communication-templates-read.service';
+import { CommunicationTemplatesReadController } from './communication-templates-read.controller';
 import { CommunicationDeliveryService } from './communication-delivery.service';
 import { CommunicationsController } from './communications.controller';
 import { CommunicationsInboxController } from './communications-inbox.controller';
@@ -40,6 +42,7 @@ import { EmailModule } from './email/email.module';
     CommunicationRolePermissionsService,
     CommunicationApprovalsService,
     CommunicationTemplatesService,
+    CommunicationTemplatesReadService,
     CommunicationDeliveryService,
     CommunicationsComposeService,
     CommunicationsRecipientsService,
@@ -57,6 +60,7 @@ import { EmailModule } from './email/email.module';
     CommunicationConfigController,
     CommunicationsInboxController,
     CommunicationsController,
+    CommunicationTemplatesReadController,
   ],
   exports: [CommunicationService, EmailModule],
 })

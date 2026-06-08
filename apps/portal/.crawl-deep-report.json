@@ -1,0 +1,47 @@
+[
+  {
+    "route": "/admin/dashboard",
+    "url": "/admin/dashboard",
+    "status": "ok",
+    "loadErrors": [],
+    "loadFailed": [],
+    "interaction": []
+  },
+  {
+    "route": "/admin/students",
+    "url": "/admin/students",
+    "status": "404",
+    "loadErrors": [],
+    "loadFailed": [],
+    "interaction": []
+  },
+  {
+    "route": "/finance/payments",
+    "url": "/finance/payments",
+    "status": "ok",
+    "loadErrors": [],
+    "loadFailed": [],
+    "interaction": []
+  },
+  {
+    "route": "/admin/security",
+    "url": "/admin/security",
+    "status": "ok",
+    "loadErrors": [],
+    "loadFailed": [],
+    "interaction": []
+  },
+  {
+    "route": "/platform-admin/dashboard",
+    "url": "/platform-admin/dashboard",
+    "status": "LOAD_ERR",
+    "loadErrors": [
+      "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or o",
+      "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or o",
+      "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or o",
+      "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or o"
+    ],
+    "loadFailed": [],
+    "interaction": []
+  }
+]

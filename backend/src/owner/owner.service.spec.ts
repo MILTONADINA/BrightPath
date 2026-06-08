@@ -6,6 +6,7 @@ import { OwnerNetworkService } from './owner-network.service';
 import { OwnerAnalyticsService } from './owner-analytics.service';
 import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
+import { OwnerContextService } from './owner-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('OwnerService', () => {
@@ -61,6 +62,7 @@ describe('OwnerService', () => {
         OwnerAnalyticsService,
         OwnerDashboardService,
         OwnerAggregatedReportService,
+        OwnerContextService,
         { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();
@@ -582,24 +584,91 @@ describe('OwnerService', () => {
       expect(result.school_id).toBeNull();
     });
 
-    it('should throw NotFoundException when no org_user found', async () => {
+    it('falls back to profile org/tenant when no org_user link exists', async () => {
       mockPrisma.org_users.findFirst.mockResolvedValue(null);
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        organization_id: 'org-2',
+        tenant_id: mockTenantId,
+      });
+      mockPrisma.organizations.findUnique.mockResolvedValue({
+        id: 'org-2',
+        name: 'Profile Org',
+        tenant_id: mockTenantId,
+      });
+      mockPrisma.schools.findFirst.mockResolvedValue(null);
 
-      await expect(service.getOwnerContext('user-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      const result = await service.getOwnerContext('user-1');
+
+      expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        select: { organization_id: true, tenant_id: true },
+      });
+      expect(result).toEqual({
+        organization_id: 'org-2',
+        organization_name: 'Profile Org',
+        tenant_id: mockTenantId,
+        school_id: null,
+      });
     });
 
-    it('should throw NotFoundException when organization not found', async () => {
+    it('returns well-formed defaults (tenant from profile) when no org resolvable', async () => {
+      mockPrisma.org_users.findFirst.mockResolvedValue(null);
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        organization_id: null,
+        tenant_id: mockTenantId,
+      });
+
+      const result = await service.getOwnerContext('user-1');
+
+      expect(result).toEqual({
+        organization_id: null,
+        organization_name: null,
+        tenant_id: mockTenantId,
+        school_id: null,
+      });
+    });
+
+    it('returns all-null defaults when neither org_user nor profile exist', async () => {
+      mockPrisma.org_users.findFirst.mockResolvedValue(null);
+      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+
+      const result = await service.getOwnerContext('user-1');
+
+      expect(result).toEqual({
+        organization_id: null,
+        organization_name: null,
+        tenant_id: null,
+        school_id: null,
+      });
+    });
+
+    it('returns defaults (tenant from profile) when org_user org row is missing', async () => {
       mockPrisma.org_users.findFirst.mockResolvedValue({
         user_id: 'user-1',
         organization_id: 'org-1',
       });
       mockPrisma.organizations.findUnique.mockResolvedValue(null);
 
-      await expect(service.getOwnerContext('user-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      const result = await service.getOwnerContext('user-1');
+
+      expect(result).toEqual({
+        organization_id: null,
+        organization_name: null,
+        tenant_id: null,
+        school_id: null,
+      });
+    });
+
+    it('returns all-null defaults when userId is empty', async () => {
+      const result = await service.getOwnerContext('');
+
+      expect(result).toEqual({
+        organization_id: null,
+        organization_name: null,
+        tenant_id: null,
+        school_id: null,
+      });
+      expect(mockPrisma.org_users.findFirst).not.toHaveBeenCalled();
     });
   });
 

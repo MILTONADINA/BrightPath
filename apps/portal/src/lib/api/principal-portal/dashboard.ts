@@ -22,8 +22,13 @@ export const principalPortalService = {
     try { const { data } = await backendApi.get<{ id: string; subject: string | null; channel: string | null; status: string | null; created_at: string; metadata: unknown }[]>('/notifications', { params: { tenantId, limit, sort: 'created_at:desc' } }); return data || []; } catch { return []; }
   },
 
-  async getUpcomingEvents(schoolId: string, limit = 3): Promise<{ id: string; title: string; start_date: string; end_date: string; event_type: string | null }[]> {
-    try { const today = new Date().toISOString().split("T")[0]; const { data } = await backendApi.get<{ id: string; title: string; start_date: string; end_date: string; event_type: string | null }[]>('/calendar/events', { params: { schoolId, fromDate: today, limit, sort: 'start_date:asc' } }); return data || []; } catch { return []; }
+  async getUpcomingEvents(_schoolId: string, limit = 3): Promise<{ id: string; title: string; start_date: string; end_date: string; event_type: string | null }[]> {
+    // Dedicated upcoming-events route (tenant-scoped from JWT). The generic
+    // /calendar/events list rejects schoolId/fromDate/limit/sort (forbidNonWhitelisted → 400).
+    try {
+      const { data } = await backendApi.get<Array<{ id: string; title: string; startDate: string; endDate: string; type: string | null }>>('/calendar/events/upcoming', { params: { limit } });
+      return (data || []).map((e) => ({ id: e.id, title: e.title, start_date: e.startDate, end_date: e.endDate, event_type: e.type }));
+    } catch { return []; }
   },
 
   async getSystemAlerts(tenantId: string): Promise<{ type: string; message: string; action?: string }[]> {

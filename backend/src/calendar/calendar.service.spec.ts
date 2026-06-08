@@ -318,6 +318,46 @@ describe('CalendarService', () => {
     });
   });
 
+  describe('getEventById', () => {
+    it('should return the mapped event when found (tenant-scoped)', async () => {
+      const row = {
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        title: 'Sports Day',
+        description: 'Annual sports',
+        start_date: new Date('2026-05-01T08:00:00Z'),
+        end_date: new Date('2026-05-01T16:00:00Z'),
+        event_type: 'event',
+        location: 'Field',
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: 'user-1',
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      };
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue(row);
+
+      const result = await service.getEventById('ev-1', 'tenant-1');
+
+      expect(mockPrismaService.calendar_events.findFirst).toHaveBeenCalledWith({
+        where: { id: 'ev-1', tenant_id: 'tenant-1' },
+      });
+      expect(result).toMatchObject({
+        id: 'ev-1',
+        tenantId: 'tenant-1',
+        title: 'Sports Day',
+        type: 'event',
+      });
+    });
+
+    it('should return null when the event is not found', async () => {
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue(null);
+      const result = await service.getEventById('missing', 'tenant-1');
+      expect(result).toBeNull();
+    });
+  });
+
   describe('updateEvent', () => {
     it('should update event fields and return mapped result', async () => {
       const mockRow = {

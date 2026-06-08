@@ -10,52 +10,23 @@ import { mapPlanCatalog, mapPlanFeatures, unwrapList, type BackendPlan } from '.
 // PLATFORM REVENUE
 // ============================================================================
 
-export interface MrrData {
-  current_mrr: number;
-  previous_mrr: number;
-  growth_rate: number;
-  projected_arr: number;
-}
+export type {
+  MrrData,
+  MonthlyRevenueData,
+  RevenueByPlanData,
+  RevenueByCountryData,
+  TopTenantData,
+  OutstandingData,
+} from './revenue-types';
 
-export interface MonthlyRevenueData {
-  month: string;
-  revenue: number;
-  new_revenue: number;
-  churned_revenue: number;
-}
-
-export interface RevenueByPlanData {
-  plan_name: string;
-  plan_id: string;
-  revenue: number;
-  subscriber_count: number;
-  percentage: number;
-}
-
-export interface RevenueByCountryData {
-  country: string;
-  country_code: string;
-  revenue: number;
-  tenant_count: number;
-  percentage: number;
-}
-
-export interface TopTenantData {
-  tenant_id: string;
-  tenant_name: string;
-  revenue: number;
-  plan: string;
-  joined_date: string;
-}
-
-export interface OutstandingData {
-  tenant_id: string;
-  tenant_name: string;
-  amount: number;
-  due_date: string;
-  days_overdue: number;
-  invoice_count: number;
-}
+import type {
+  MrrData,
+  MonthlyRevenueData,
+  RevenueByPlanData,
+  RevenueByCountryData,
+  TopTenantData,
+  OutstandingData,
+} from './revenue-types';
 
 export async function fetchMrrData(): Promise<MrrData> {
   const { data } = await backendApi.get<MrrData>('/platform/revenue/mrr');

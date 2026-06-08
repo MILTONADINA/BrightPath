@@ -1,0 +1,75 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/** Broadcast recipient counts surfaced on the principal broadcast page. */
+export interface RecipientCounts {
+  staff: number;
+  students: number;
+  parents: number;
+}
+
+/** A single principal dashboard system alert. */
+export interface SystemAlert {
+  type: string;
+  message: string;
+  action?: string;
+}
+
+/** A HOD-role user with no active department assignment ("orphaned"). */
+export interface OrphanedHod {
+  user_id: string;
+  full_name: string;
+  email: string;
+  employee_number?: string;
+}
+
+/**
+ * Read-side service for the principal dashboard/broadcast/audit widgets. Tenant
+ * id is always resolved from the JWT (passed in by the controller) — never from
+ * request params/body. Queries hit real tables; missing tables yield empties.
+ */
+@Injectable()
+export class PrincipalService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Resolves the caller's tenant: prefer the JWT claim, else profiles lookup. */
+  async resolveTenantId(tenantId?: string, userId?: string): Promise<string> {
+    if (tenantId) return tenantId;
+    if (!userId) return '';
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return profile?.tenant_id ?? '';
+  }
+
+  /** Recipient counts for broadcasts: staff, students, parents (by role). */
+  async recipientCounts(tenantId: string): Promise<RecipientCounts> {
+    if (!tenantId) return { staff: 0, students: 0, parents: 0 };
+    const [staff, students, parents] = await Promise.all([
+      this.prisma.staff.count({
+        where: { tenant_id: tenantId, deleted_at: null },
+      }),
+      this.prisma.students.count({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
+      }),
+      this.prisma.user_roles.count({
+        where: { tenant_id: tenantId, role: { in: ['parent', 'guardian'] } },
+      }),
+    ]);
+    return { staff, students, parents };
+  }
+
+  /**
+   * System alerts for the principal dashboard. There is no system_alerts table
+   * in the schema, so this returns an empty list by contract.
+   */
+  systemAlerts(tenantId: string): SystemAlert[] {
+    if (!tenantId) return [];
+    return [];
+  }
+}

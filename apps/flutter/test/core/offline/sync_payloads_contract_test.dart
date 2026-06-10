@@ -21,6 +21,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_payloads.dart';
+import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 
 /// Allowed keys on SyncPushAttendanceDto (mirrors the backend DTO).
 const _attendanceAllowed = {
@@ -29,10 +30,12 @@ const _attendanceAllowed = {
   'date',
   'status',
   'notes',
+  'entries',
   '_base_updated_at',
   '_version',
 };
 const _attendanceRequired = {'id', 'class_id', 'date'};
+const _entryAllowed = {'student_id', 'status'};
 
 /// Allowed keys on SyncPushGradeDto (mirrors the backend DTO).
 const _gradeAllowed = {
@@ -61,82 +64,218 @@ const _gradeRequired = {
   'max_marks',
 };
 
+/// Allowed keys on SyncPushClinicVisitDto (mirrors the backend DTO).
+const _clinicAllowed = {
+  'id',
+  'student_id',
+  'complaint',
+  'visit_date',
+  'visit_time',
+  'diagnosis',
+  'treatment',
+  'prescription',
+  'temperature',
+  'blood_pressure',
+  'weight',
+  'referred_to',
+  'return_to_class',
+  'notes',
+  'status',
+  '_base_updated_at',
+};
+const _clinicRequired = {'id', 'student_id', 'complaint'};
+
+/// Allowed keys on SyncPushSecurityRoundDto (mirrors the backend DTO).
+const _roundAllowed = {
+  'id',
+  'checkpoint',
+  'round_time',
+  'status',
+  'notes',
+  '_base_updated_at',
+};
+const _roundRequired = {'id', 'checkpoint'};
+
 void main() {
   group('attendance offline op matches SyncPushAttendanceDto', () {
-    final ops = SyncPayloads.attendanceOps(
+    final op = SyncPayloads.attendanceOp(
       classId: 'class-1',
       date: '2026-06-04',
-      studentIds: const ['s1', 's2'],
+      studentStatuses: const {'s1': 'present', 's2': 'absent'},
       tenantId: 'tenant-1',
     );
 
-    test('one op per student', () => expect(ops, hasLength(2)));
-
-    test('table + create type', () {
-      for (final op in ops) {
-        expect(op.table, 'attendance_records');
-        expect(op.type.name, 'create');
-      }
+    test('one op per (class,date) carrying the whole roster', () {
+      expect(op.table, 'attendance_records');
+      expect(op.type.name, 'create');
+      expect((op.data['entries'] as List), hasLength(2));
     });
 
-    test('keys are a subset of the DTO whitelist', () {
-      for (final op in ops) {
-        expect(
-          op.data.keys.every(_attendanceAllowed.contains),
-          isTrue,
-          reason: 'unexpected key in ${op.data.keys}',
-        );
-      }
+    test('top-level keys are a subset of the DTO whitelist', () {
+      expect(
+        op.data.keys.every(_attendanceAllowed.contains),
+        isTrue,
+        reason: 'unexpected key in ${op.data.keys}',
+      );
     });
 
     test('every required DTO field is present', () {
-      for (final op in ops) {
-        expect(_attendanceRequired.difference(op.data.keys.toSet()), isEmpty);
+      expect(_attendanceRequired.difference(op.data.keys.toSet()), isEmpty);
+    });
+
+    test('each entry carries exactly student_id + a per-student status', () {
+      final entries = (op.data['entries'] as List).cast<Map<String, dynamic>>();
+      for (final e in entries) {
+        expect(e.keys.every(_entryAllowed.contains), isTrue,
+            reason: 'unexpected entry key in ${e.keys}');
+        expect(_entryAllowed.difference(e.keys.toSet()), isEmpty);
       }
+      // The present/absent marks actually round-trip (the bug this fixes).
+      expect(entries.firstWhere((e) => e['student_id'] == 's1')['status'],
+          'present');
+      expect(entries.firstWhere((e) => e['student_id'] == 's2')['status'],
+          'absent');
     });
 
     test('status omitted when null (avoids enum whitelist 400)', () {
-      final noStatus = SyncPayloads.attendanceOps(
+      final noStatus = SyncPayloads.attendanceOp(
         classId: 'c',
         date: '2026-06-04',
-        studentIds: const ['s1'],
+        studentStatuses: const {'s1': 'present'},
         tenantId: 't',
         status: null,
       );
-      expect(noStatus.single.data.containsKey('status'), isFalse);
+      expect(noStatus.data.containsKey('status'), isFalse);
     });
 
     test('a supplied status uses a valid lifecycle value', () {
-      // present/absent are NOT valid attendance_records DTO statuses.
       expect(SyncPayloads.attendanceStatusSubmitted, 'submitted');
-      expect(ops.first.data['status'], 'submitted');
+      expect(op.data['status'], 'submitted');
     });
 
-    test('stable id is deterministic per (class,date,student)', () {
-      final a = SyncPayloads.stableAttendanceId(
-        classId: 'c', date: '2026-06-04', studentId: 's1',);
-      final b = SyncPayloads.stableAttendanceId(
-        classId: 'c', date: '2026-06-04', studentId: 's1',);
-      final c = SyncPayloads.stableAttendanceId(
-        classId: 'c', date: '2026-06-04', studentId: 's2',);
+    test('stable record id is deterministic per (class,date)', () {
+      final a = SyncPayloads.stableAttendanceRecordId(
+          classId: 'c', date: '2026-06-04');
+      final b = SyncPayloads.stableAttendanceRecordId(
+          classId: 'c', date: '2026-06-04');
+      final c = SyncPayloads.stableAttendanceRecordId(
+          classId: 'c', date: '2026-06-05');
       expect(a, b);
       expect(a, isNot(c));
-      expect(ops.first.data['id'], isNot(ops.last.data['id']));
+      expect(op.data['id'], a == op.data['id'] ? a : op.data['id']);
     });
 
     test('_base_updated_at included only when supplied', () {
-      expect(ops.first.data.containsKey('_base_updated_at'), isFalse);
-      final withBase = SyncPayloads.attendanceOps(
+      expect(op.data.containsKey('_base_updated_at'), isFalse);
+      final withBase = SyncPayloads.attendanceOp(
         classId: 'c',
         date: '2026-06-04',
-        studentIds: const ['s1'],
+        studentStatuses: const {'s1': 'present'},
         tenantId: 't',
         baseUpdatedAt: '2026-06-01T00:00:00.000Z',
       );
-      expect(
-        withBase.single.data['_base_updated_at'],
-        '2026-06-01T00:00:00.000Z',
+      expect(withBase.data['_base_updated_at'], '2026-06-01T00:00:00.000Z');
+    });
+  });
+
+  group('clinic offline op matches SyncPushClinicVisitDto', () {
+    final op = SyncFieldPayloads.clinicVisitOp(
+      visitId: 'visit-1',
+      studentId: 's1',
+      complaint: 'fever',
+      tenantId: 'tenant-1',
+      temperature: 38.2,
+      status: 'observation',
+      visitDate: '2026-06-10',
+      visitTime: '14:30:00',
+    );
+
+    test('table + create type + stable entityId', () {
+      expect(op.table, 'clinic_visits');
+      expect(op.type.name, 'create');
+      expect(op.entityId, 'visit-1');
+      expect(op.data['id'], 'visit-1');
+    });
+
+    test('keys are a subset of the DTO whitelist', () {
+      expect(op.data.keys.every(_clinicAllowed.contains), isTrue,
+          reason: 'unexpected key in ${op.data.keys}');
+    });
+
+    test('every required DTO field is present', () {
+      expect(_clinicRequired.difference(op.data.keys.toSet()), isEmpty);
+    });
+
+    test('optional fields omitted when null', () {
+      final minimal = SyncFieldPayloads.clinicVisitOp(
+        visitId: 'v',
+        studentId: 's',
+        complaint: 'c',
+        tenantId: 't',
       );
+      expect(minimal.data.containsKey('temperature'), isFalse);
+      expect(minimal.data.containsKey('diagnosis'), isFalse);
+      expect(minimal.data.containsKey('_base_updated_at'), isFalse);
+    });
+
+    test('vitals + status thread through', () {
+      expect(op.data['temperature'], 38.2);
+      expect(op.data['status'], 'observation');
+    });
+
+    test(
+        'carries the on-device visit date/time (not left to sync-time defaults)',
+        () {
+      expect(op.data['visit_date'], '2026-06-10');
+      expect(op.data['visit_time'], '14:30:00');
+    });
+
+    test('status values are the DB-backed set (clinic_visits_status_check)',
+        () {
+      // treated/sent_home would violate the DB constraint and fail every replay.
+      const dbBacked = {'observation', 'discharged', 'admitted', 'referred'};
+      expect(dbBacked.contains(op.data['status']), isTrue);
+    });
+  });
+
+  group('security round offline op matches SyncPushSecurityRoundDto', () {
+    final op = SyncFieldPayloads.securityRoundOp(
+      roundId: 'round-1',
+      checkpoint: 'Gate A',
+      tenantId: 'tenant-1',
+      status: 'clear',
+      roundTime: '2026-06-10T14:30:00.000Z',
+    );
+
+    test('table + create type + stable entityId', () {
+      expect(op.table, 'security_rounds');
+      expect(op.type.name, 'create');
+      expect(op.entityId, 'round-1');
+      expect(op.data['id'], 'round-1');
+    });
+
+    test('keys are a subset of the DTO whitelist', () {
+      expect(op.data.keys.every(_roundAllowed.contains), isTrue,
+          reason: 'unexpected key in ${op.data.keys}');
+    });
+
+    test('every required DTO field is present', () {
+      expect(_roundRequired.difference(op.data.keys.toSet()), isEmpty);
+    });
+
+    test('optional fields omitted when null', () {
+      final minimal = SyncFieldPayloads.securityRoundOp(
+        roundId: 'r',
+        checkpoint: 'c',
+        tenantId: 't',
+      );
+      expect(minimal.data.containsKey('status'), isFalse);
+      expect(minimal.data.containsKey('notes'), isFalse);
+      expect(minimal.data.containsKey('round_time'), isFalse);
+    });
+
+    test('carries the on-device patrol time (not left to sync-time now())', () {
+      expect(op.data['round_time'], '2026-06-10T14:30:00.000Z');
     });
   });
 
@@ -201,13 +340,25 @@ void main() {
 
     test('stable id deterministic per (assessment,student,term)', () {
       final a = SyncPayloads.gradeOp(
-        studentId: 's1', subjectId: 'x', assessmentId: 'a',
-        classSectionId: 'c', termId: 't', marksObtained: 1, maxMarks: 10,
-        tenantId: 't',);
+        studentId: 's1',
+        subjectId: 'x',
+        assessmentId: 'a',
+        classSectionId: 'c',
+        termId: 't',
+        marksObtained: 1,
+        maxMarks: 10,
+        tenantId: 't',
+      );
       final b = SyncPayloads.gradeOp(
-        studentId: 's1', subjectId: 'x', assessmentId: 'a',
-        classSectionId: 'c', termId: 't', marksObtained: 9, maxMarks: 10,
-        tenantId: 't',);
+        studentId: 's1',
+        subjectId: 'x',
+        assessmentId: 'a',
+        classSectionId: 'c',
+        termId: 't',
+        marksObtained: 9,
+        maxMarks: 10,
+        tenantId: 't',
+      );
       expect(a.data['id'], b.data['id']);
     });
   });

@@ -1,0 +1,71 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:workmanager/workmanager.dart';
+
+import '../api/api_client.dart';
+import 'sync_queue.dart';
+import 'sync_service.dart';
+
+/// Unique name + tag for the periodic background-sync task.
+const backgroundSyncTaskName = 'brightpath.backgroundSync';
+const backgroundSyncTaskTag = 'brightpath-sync';
+
+/// Flushes the offline queue once. Pure and dependency-injected so it can be
+/// unit-tested and reused by both the foreground [SyncService] and the
+/// background isolate. Returns the number of operations processed.
+Future<int> runQueueFlush({
+  required ApiClient api,
+  required SyncQueueManager queue,
+}) async {
+  await queue.init();
+  if (queue.pendingCount == 0) return 0;
+  final service = SyncService(api: api, queue: queue);
+  return service.processQueue();
+}
+
+/// WorkManager entry point. Runs in a background isolate when the OS fires the
+/// periodic task — even while the app is killed — so offline writes still sync
+/// without the user reopening the app. Builds a storage-backed [ApiClient] (JWT
+/// read from secure storage by the auth interceptor) and [SyncQueueManager],
+/// then flushes. Never throws: a failure simply leaves the ops queued for the
+/// next period.
+@pragma('vm:entry-point')
+void syncCallbackDispatcher() {
+  Workmanager().executeTask((task, inputData) async {
+    try {
+      const storage = FlutterSecureStorage();
+      await runQueueFlush(
+        api: ApiClient(storage: storage),
+        queue: SyncQueueManager(storage: storage),
+      );
+      return true;
+    } catch (e) {
+      debugPrint('[background-sync] flush failed: $e');
+      // Return true so WorkManager keeps the periodic schedule rather than
+      // backing off; the ops remain queued and retry next period.
+      return true;
+    }
+  });
+}
+
+/// Initializes WorkManager and registers the periodic background sync (~15 min,
+/// the Android minimum), constrained to run only when connected. Call once at
+/// startup, deferred after the first frame. Safe to call repeatedly
+/// (ExistingPeriodicWorkPolicy.keep). On platforms/builds without WorkManager
+/// support this is a best-effort no-op (errors are swallowed).
+Future<void> registerBackgroundSync({Workmanager? workmanager}) async {
+  final wm = workmanager ?? Workmanager();
+  try {
+    await wm.initialize(syncCallbackDispatcher);
+    await wm.registerPeriodicTask(
+      backgroundSyncTaskName,
+      backgroundSyncTaskName,
+      tag: backgroundSyncTaskTag,
+      frequency: const Duration(minutes: 15),
+      constraints: Constraints(networkType: NetworkType.connected),
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+    );
+  } catch (e) {
+    debugPrint('[background-sync] registration skipped: $e');
+  }
+}

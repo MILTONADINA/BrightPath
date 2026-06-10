@@ -3,18 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:brightpath/features/dashboard/screens/parent_home_screen.dart';
+import 'package:brightpath/features/dashboard/providers/dashboard_profile_provider.dart';
+import 'package:brightpath/features/dashboard/providers/parent_dashboard_provider.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-Widget _buildScreen() {
+Widget _buildScreen({
+  DashboardProfile profile = const DashboardProfile(fullName: 'Mary Achieng'),
+  List<ParentGrade> grades = const [],
+}) {
   final router = GoRouter(
     routes: [
-      GoRoute(
-        path: '/',
-        builder: (_, __) => const ParentHomeScreen(),
-      ),
+      GoRoute(path: '/', builder: (_, __) => const ParentHomeScreen()),
       GoRoute(
         path: '/messages',
         builder: (_, __) => const Scaffold(body: Text('Messages')),
@@ -35,9 +37,18 @@ Widget _buildScreen() {
   );
 
   return ProviderScope(
+    overrides: [
+      dashboardProfileProvider.overrideWith((ref) async => profile),
+      parentRecentGradesProvider.overrideWith((ref) async => grades),
+    ],
     child: MaterialApp.router(routerConfig: router),
   );
 }
+
+const _grades = [
+  ParentGrade(subject: 'Mathematics', percentage: 85),
+  ParentGrade(subject: 'English', percentage: 72),
+];
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -47,146 +58,108 @@ void main() {
   group('ParentHomeScreen — layout', () {
     testWidgets('renders without error', (tester) async {
       await tester.pumpWidget(_buildScreen());
+      await tester.pumpAndSettle();
       expect(find.byType(ParentHomeScreen), findsOneWidget);
     });
 
     testWidgets('shows BrightPath in AppBar', (tester) async {
       await tester.pumpWidget(_buildScreen());
+      await tester.pumpAndSettle();
       expect(find.text('BrightPath'), findsOneWidget);
     });
 
     testWidgets('shows notifications icon button in AppBar', (tester) async {
       await tester.pumpWidget(_buildScreen());
+      await tester.pumpAndSettle();
       expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     });
   });
 
-  group('ParentHomeScreen — child progress section', () {
-    testWidgets("shows child's name in progress heading", (tester) async {
+  group('ParentHomeScreen — greeting', () {
+    testWidgets('greets the real parent name from the profile provider',
+        (tester) async {
       await tester.pumpWidget(_buildScreen());
-      expect(find.textContaining('Amina'), findsWidgets);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Mary Achieng'), findsOneWidget);
+      expect(find.textContaining('Amina'), findsNothing);
     });
 
-    testWidgets('shows class and term information', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('Class 3A · Term 2, 2026'), findsOneWidget);
+    testWidgets('falls back to a plain greeting with no name', (tester) async {
+      await tester.pumpWidget(_buildScreen(profile: const DashboardProfile()));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Good '), findsOneWidget);
     });
   });
 
-  group('ParentHomeScreen — grades card', () {
-    testWidgets('shows Recent Grades section title', (tester) async {
+  group('ParentHomeScreen — sections present', () {
+    testWidgets('shows Recent Grades, Attendance, Fees sections',
+        (tester) async {
       await tester.pumpWidget(_buildScreen());
+      await tester.pumpAndSettle();
       expect(find.text('Recent Grades'), findsOneWidget);
+      expect(find.text('Attendance'), findsOneWidget);
+      expect(find.text('Fees'), findsOneWidget);
     });
 
     testWidgets('shows View All button for grades', (tester) async {
       await tester.pumpWidget(_buildScreen());
+      await tester.pumpAndSettle();
       expect(find.text('View All'), findsOneWidget);
     });
 
-    testWidgets('shows Mathematics subject', (tester) async {
+    testWidgets('shows the fees CTA into the payment flow', (tester) async {
       await tester.pumpWidget(_buildScreen());
-      expect(find.text('Mathematics'), findsOneWidget);
-    });
-
-    testWidgets('shows English subject', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('English'), findsOneWidget);
-    });
-
-    testWidgets('shows Science subject', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('Science'), findsOneWidget);
-    });
-
-    testWidgets('shows grade letters A, B+, A-', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('A'), findsWidgets);
-      expect(find.text('B+'), findsOneWidget);
-      expect(find.text('A-'), findsOneWidget);
-    });
-
-    testWidgets('shows percentage values', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('85%'), findsOneWidget);
-      expect(find.text('78%'), findsOneWidget);
-      expect(find.text('82%'), findsOneWidget);
-    });
-  });
-
-  group('ParentHomeScreen — attendance card', () {
-    testWidgets('shows Attendance section title', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('Attendance'), findsOneWidget);
-    });
-
-    testWidgets('shows Details link button', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('Details'), findsOneWidget);
-    });
-
-    testWidgets('shows 94% attendance rate', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('94%'), findsOneWidget);
-    });
-
-    testWidgets('shows absent days count', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('Absent: 3 days'), findsOneWidget);
-    });
-
-    testWidgets('shows This term label', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('This term'), findsOneWidget);
-    });
-
-    testWidgets('shows LinearProgressIndicator for attendance', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
-    });
-  });
-
-  group('ParentHomeScreen — fees card', () {
-    testWidgets('shows Fees section title', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('Fees'), findsOneWidget);
-    });
-
-    testWidgets('shows Balance label', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('Balance'), findsOneWidget);
-    });
-
-    testWidgets('shows outstanding balance amount', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('KES 12,500'), findsOneWidget);
-    });
-
-    testWidgets('shows due date', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.textContaining('April 15, 2026'), findsOneWidget);
-    });
-
-    testWidgets('shows Pay via M-Pesa button', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      expect(find.text('Pay via M-Pesa'), findsOneWidget);
-    });
-
-    testWidgets('Pay via M-Pesa button is enabled', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      final btn = tester.widget<FilledButton>(find.byType(FilledButton));
-      expect(btn.onPressed, isNotNull);
-    });
-
-    testWidgets('shows phone_android icon on pay button', (tester) async {
-      await tester.pumpWidget(_buildScreen());
+      await tester.pumpAndSettle();
+      expect(find.text('View fees'), findsOneWidget);
       expect(find.byIcon(Icons.phone_android), findsOneWidget);
     });
   });
 
-  group('ParentHomeScreen — Cards', () {
-    testWidgets('renders 3 section cards', (tester) async {
+  group('ParentHomeScreen — grades card data', () {
+    testWidgets('renders subjects from the grades provider', (tester) async {
+      await tester.pumpWidget(_buildScreen(grades: _grades));
+      await tester.pumpAndSettle();
+      expect(find.text('Mathematics'), findsOneWidget);
+      expect(find.text('English'), findsOneWidget);
+      expect(find.text('85%'), findsOneWidget);
+      expect(find.text('72%'), findsOneWidget);
+    });
+
+    testWidgets('derives letter grade from percentage', (tester) async {
+      await tester.pumpWidget(_buildScreen(grades: _grades));
+      await tester.pumpAndSettle();
+      // 85 -> B, 72 -> C
+      expect(find.text('B'), findsOneWidget);
+      expect(find.text('C'), findsOneWidget);
+    });
+  });
+
+  group('ParentHomeScreen — empty states', () {
+    testWidgets('shows empty grades message when none published',
+        (tester) async {
+      await tester.pumpWidget(_buildScreen(grades: const []));
+      await tester.pumpAndSettle();
+      expect(find.text('No grades published yet'), findsOneWidget);
+      // No fabricated grade letters or percentages.
+      expect(find.textContaining('%'), findsNothing);
+    });
+
+    testWidgets('shows attendance placeholder (no fabricated rate)',
+        (tester) async {
       await tester.pumpWidget(_buildScreen());
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Attendance summary will appear here once recorded'),
+        findsOneWidget,
+      );
+      expect(find.text('94%'), findsNothing);
+    });
+  });
+
+  group('ParentHomeScreen — Cards', () {
+    testWidgets('renders three section cards', (tester) async {
+      await tester.pumpWidget(_buildScreen());
+      await tester.pumpAndSettle();
       expect(find.byType(Card), findsNWidgets(3));
     });
   });

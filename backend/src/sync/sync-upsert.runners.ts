@@ -10,6 +10,7 @@ import {
   assertOwnedInTenant,
   assertGradeRefsOwned,
 } from './sync-upsert.helpers';
+import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
 
 export interface SyncUpsertResult {
   success: true;
@@ -75,6 +76,9 @@ export async function upsertAttendance(
           date: new Date(dto.date),
         },
       }));
+    let recordId: string;
+    let updatedAt: Date;
+    let created: boolean;
     if (existing) {
       assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
       const u = await tx.attendance_records.update({
@@ -85,6 +89,9 @@ export async function upsertAttendance(
           updated_at: new Date(),
         },
       });
+      recordId = existing.id;
+      updatedAt = u.updated_at;
+      created = false;
       logSync(
         audit,
         tenantId,
@@ -93,23 +100,34 @@ export async function upsertAttendance(
         existing.id,
         'AttendanceRecord',
       );
-      return result(existing.id, u.updated_at, false);
+    } else {
+      const c = await tx.attendance_records.create({
+        data: {
+          id: dto.id,
+          class_id: dto.class_id,
+          date: new Date(dto.date),
+          status: dto.status ?? 'draft',
+          notes: dto.notes ?? null,
+          tenant_id: tenantId,
+          marked_by: userId,
+          marked_at: new Date(),
+          updated_at: new Date(),
+        },
+      });
+      recordId = c.id;
+      updatedAt = c.updated_at;
+      created = true;
+      logSync(audit, tenantId, userId, 'CREATE', c.id, 'AttendanceRecord');
     }
-    const c = await tx.attendance_records.create({
-      data: {
-        id: dto.id,
-        class_id: dto.class_id,
-        date: new Date(dto.date),
-        status: dto.status ?? 'draft',
-        notes: dto.notes ?? null,
-        tenant_id: tenantId,
-        marked_by: userId,
-        marked_at: new Date(),
-        updated_at: new Date(),
-      },
-    });
-    logSync(audit, tenantId, userId, 'CREATE', c.id, 'AttendanceRecord');
-    return result(c.id, c.updated_at, true);
+    // Persist the per-student present/absent marks (the whole point of an
+    // offline attendance submission) — not just the parent record.
+    await upsertSyncedAttendanceEntries(
+      tx,
+      dto.entries ?? [],
+      recordId,
+      tenantId,
+    );
+    return result(recordId, updatedAt, created);
   }, SERIALIZABLE);
 }
 

@@ -7,7 +7,8 @@ import 'package:brightpath/features/dashboard/screens/home_screen.dart';
 
 void main() {
   group('HomeScreen — loading state', () {
-    testWidgets('shows CircularProgressIndicator while loading', (tester) async {
+    testWidgets('shows CircularProgressIndicator while loading',
+        (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

@@ -183,11 +183,13 @@ void main() {
         expect(result.savedOffline, isTrue);
         // Never hit the network.
         expect(ctx.api.posts, isEmpty);
-        // One op per student (3 students) pushed onto the queue provider.
-        expect(ctx.queue.pendingCount, 3);
+        // ONE op for the class/date pushed onto the queue provider, carrying
+        // all 3 students' marks in entries.
+        expect(ctx.queue.pendingCount, 1);
         final op = ctx.queue.pending.first;
         expect(op.table, 'attendance_records');
         expect(op.type, SyncOperationType.create);
+        expect((op.data['entries'] as List), hasLength(3));
         // tenantIdProvider closure read ref.read(authProvider).tenantId.
         expect(op.tenantId, 'tenant-1');
       });
@@ -209,8 +211,9 @@ void main() {
         expect(result.savedOffline, isTrue);
         // POST attempted (and threw) before falling back to the queue.
         expect(ctx.api.posts, isNotEmpty);
-        // One op per student (3 students) on fallback.
-        expect(ctx.queue.pendingCount, 3);
+        // One op for the class/date on fallback, carrying all 3 marks.
+        expect(ctx.queue.pendingCount, 1);
+        expect((ctx.queue.pending.first.data['entries'] as List), hasLength(3));
       });
     });
 

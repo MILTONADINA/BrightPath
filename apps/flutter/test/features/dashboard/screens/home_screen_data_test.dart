@@ -8,9 +8,11 @@ import 'home_screen_test_helpers.dart';
 void main() {
   group('HomeScreen — data state', () {
     testWidgets('renders without error with stats', (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: AsyncValue.data(fullStats()),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: AsyncValue.data(fullStats()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -18,9 +20,11 @@ void main() {
     });
 
     testWidgets('shows BrightPath AppBar title', (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: const AsyncValue.data({}),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: const AsyncValue.data({}),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -28,9 +32,11 @@ void main() {
     });
 
     testWidgets('shows Welcome to BrightPath heading', (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: const AsyncValue.data({}),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: const AsyncValue.data({}),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -38,9 +44,11 @@ void main() {
     });
 
     testWidgets('shows daily dashboard subtitle', (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: const AsyncValue.data({}),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: const AsyncValue.data({}),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -48,9 +56,11 @@ void main() {
     });
 
     testWidgets('shows stat card titles', (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: AsyncValue.data(fullStats()),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: AsyncValue.data(fullStats()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -60,9 +70,11 @@ void main() {
     });
 
     testWidgets('shows stat values from API response', (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: AsyncValue.data(fullStats()),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: AsyncValue.data(fullStats()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -73,9 +85,11 @@ void main() {
 
     testWidgets('shows 7 stat cards for full stats response', (tester) async {
       // 7 stat cards: Students, Active, Classes, Staff, Attendance, Collection, Invites
-      await tester.pumpWidget(buildScreen(
-        statsAsync: AsyncValue.data(fullStats()),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: AsyncValue.data(fullStats()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -84,9 +98,11 @@ void main() {
 
     testWidgets('shows zero values gracefully when stats are empty',
         (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: const AsyncValue.data({}),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: const AsyncValue.data({}),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -95,9 +111,11 @@ void main() {
     });
 
     testWidgets('shows school icon in header', (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: const AsyncValue.data({}),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: const AsyncValue.data({}),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -105,9 +123,11 @@ void main() {
     });
 
     testWidgets('attendance rate shown with % suffix', (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: const AsyncValue.data({'attendanceRate': 94}),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: const AsyncValue.data({'attendanceRate': 94}),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -115,9 +135,11 @@ void main() {
     });
 
     testWidgets('collection rate shown with % suffix', (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: const AsyncValue.data({'collectionRate': 87}),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: const AsyncValue.data({'collectionRate': 87}),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 
@@ -127,9 +149,11 @@ void main() {
 
   group('HomeScreen — GridView layout', () {
     testWidgets('renders GridView for stats', (tester) async {
-      await tester.pumpWidget(buildScreen(
-        statsAsync: AsyncValue.data(fullStats()),
-      ),);
+      await tester.pumpWidget(
+        buildScreen(
+          statsAsync: AsyncValue.data(fullStats()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
 

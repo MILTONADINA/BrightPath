@@ -14,10 +14,10 @@ class _RecordingQueue {
 }
 
 class _ApiPostRecorder {
-  final List<({String path, Map<String, dynamic> body})> calls = [];
+  final List<({String path, Object body})> calls = [];
   Object? throwOnCall;
 
-  Future<void> call(String path, Map<String, dynamic> body) async {
+  Future<void> call(String path, Object body) async {
     calls.add((path: path, body: body));
     final t = throwOnCall;
     if (t != null) {
@@ -133,7 +133,8 @@ void main() {
   // save() — online success
   // ---------------------------------------------------------------------------
   group('GradeSaveService.save — online success', () {
-    test('POSTs payload to /grades/bulk-upsert', () async {
+    test('POSTs the flat CreateGradeDto[] array the backend validates',
+        () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _build(api: api, queue: queue, isOnline: true);
@@ -141,14 +142,41 @@ void main() {
       final result = await service.save({
         'assessment_id': 'a1',
         'class_id': 'c1',
-        'grades': const <Map<String, dynamic>>[],
+        'tenant_id': 't1',
+        'subject_id': 'subj-1',
+        'class_section_id': 'sec-1',
+        'term_id': 'term-1',
+        'grades': const [
+          {
+            'student_id': 's1',
+            'marks_obtained': 80,
+            'max_marks': 100,
+            'letter_grade': 'A',
+          },
+        ],
       });
 
       expect(result.success, isTrue);
       expect(result.savedOffline, isFalse);
-      expect(result.errorMessage, isNull);
-      expect(api.calls, hasLength(1));
       expect(api.calls.single.path, '/grades/bulk-upsert');
+      // Body is a flat array of per-grade DTOs (NOT the historical map).
+      final body = api.calls.single.body as List;
+      expect(body, hasLength(1));
+      final dto = body.single as Map<String, dynamic>;
+      expect(dto, {
+        'tenant_id': 't1',
+        'student_id': 's1',
+        'subject_id': 'subj-1',
+        'assessment_id': 'a1',
+        'class_id': 'c1',
+        'term_id': 'term-1',
+        'marks_obtained': 80,
+        'max_marks': 100,
+        'letter_grade': 'A',
+      });
+      // No stray keys that forbidNonWhitelisted would 400 on.
+      expect(dto.containsKey('class_section_id'), isFalse);
+      expect(dto.containsKey('grades'), isFalse);
       expect(queue.calls, isEmpty);
     });
   });

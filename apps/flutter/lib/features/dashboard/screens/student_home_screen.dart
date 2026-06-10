@@ -74,7 +74,8 @@ class StudentHomeScreen extends ConsumerWidget {
                 icon: const Icon(Icons.phone_android),
                 label: const Text('Pay fees'),
                 style: FilledButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 48)),
+                  minimumSize: const Size(double.infinity, 48),
+                ),
               ),
             ],
           ),
@@ -88,8 +89,11 @@ class _StudentTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const _StudentTile(
-      {required this.icon, required this.label, required this.onTap});
+  const _StudentTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -108,9 +112,11 @@ class _StudentTile extends StatelessWidget {
             children: [
               Icon(icon, color: theme.colorScheme.primary),
               const SizedBox(height: 4),
-              Text(label,
-                  style: theme.textTheme.bodySmall,
-                  textAlign: TextAlign.center),
+              Text(
+                label,
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
             ],
           ),
         ),

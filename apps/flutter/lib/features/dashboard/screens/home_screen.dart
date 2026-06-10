@@ -4,7 +4,8 @@ import '../../../core/api/api_client.dart';
 import '../../../core/responsive/responsive_builder.dart';
 
 /// Dashboard stats from GET /analytics/dashboard/stats
-final dashboardStatsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+final dashboardStatsProvider =
+    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
   final api = ref.read(apiClientProvider);
   final response = await api.get<dynamic>('/analytics/dashboard/stats');
   final data = response.data;
@@ -67,13 +68,48 @@ class _StatCard {
 
 List<_StatCard> _buildStats(Map<String, dynamic> stats) {
   return [
-    _StatCard(title: 'Students', value: '${stats['totalStudents'] ?? 0}', icon: Icons.people, color: const Color(0xFF0066CC)),
-    _StatCard(title: 'Active', value: '${stats['activeStudents'] ?? 0}', icon: Icons.check_circle, color: const Color(0xFF2E7D32)),
-    _StatCard(title: 'Classes', value: '${stats['totalClasses'] ?? 0}', icon: Icons.class_, color: const Color(0xFFF57F17)),
-    _StatCard(title: 'Staff', value: '${stats['totalStaff'] ?? 0}', icon: Icons.badge, color: const Color(0xFFC62828)),
-    _StatCard(title: 'Attendance', value: '${stats['attendanceRate'] ?? 0}%', icon: Icons.event_available, color: const Color(0xFF6A1B9A)),
-    _StatCard(title: 'Collection', value: '${stats['collectionRate'] ?? 0}%', icon: Icons.payments, color: const Color(0xFF00695C)),
-    _StatCard(title: 'Invites', value: '${stats['pendingInvites'] ?? 0}', icon: Icons.mail, color: const Color(0xFF1565C0)),
+    _StatCard(
+      title: 'Students',
+      value: '${stats['totalStudents'] ?? 0}',
+      icon: Icons.people,
+      color: const Color(0xFF0066CC),
+    ),
+    _StatCard(
+      title: 'Active',
+      value: '${stats['activeStudents'] ?? 0}',
+      icon: Icons.check_circle,
+      color: const Color(0xFF2E7D32),
+    ),
+    _StatCard(
+      title: 'Classes',
+      value: '${stats['totalClasses'] ?? 0}',
+      icon: Icons.class_,
+      color: const Color(0xFFF57F17),
+    ),
+    _StatCard(
+      title: 'Staff',
+      value: '${stats['totalStaff'] ?? 0}',
+      icon: Icons.badge,
+      color: const Color(0xFFC62828),
+    ),
+    _StatCard(
+      title: 'Attendance',
+      value: '${stats['attendanceRate'] ?? 0}%',
+      icon: Icons.event_available,
+      color: const Color(0xFF6A1B9A),
+    ),
+    _StatCard(
+      title: 'Collection',
+      value: '${stats['collectionRate'] ?? 0}%',
+      icon: Icons.payments,
+      color: const Color(0xFF00695C),
+    ),
+    _StatCard(
+      title: 'Invites',
+      value: '${stats['pendingInvites'] ?? 0}',
+      icon: Icons.mail,
+      color: const Color(0xFF1565C0),
+    ),
   ];
 }
 
@@ -101,7 +137,11 @@ class _DashboardBody extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.school, size: 32, color: theme.colorScheme.primary),
+                    Icon(
+                      Icons.school,
+                      size: 32,
+                      color: theme.colorScheme.primary,
+                    ),
                     const SizedBox(width: 12),
                     Text(
                       'Welcome to BrightPath',

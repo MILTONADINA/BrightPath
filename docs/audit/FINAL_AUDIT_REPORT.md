@@ -58,7 +58,22 @@ Executed: SAST (semgrep invariants + gitleaks tree/history), dependency audit (0
 
 The independent gatekeeper's full walk (fresh re-runs of every gate incl. the complete backend and Flutter suites) is recorded in `docs/audit/findings/verification-log.md`. Summary: see that log's final verdict table — the engagement closes as **DONE-pending-owner-items** only if every code-side line is PASS there; any FAIL reopens the relevant finding.
 
-## 7. Owner action items (human-only — the launch blockers)
+## 7. Owner action items
+
+> **UPDATE 2026-06-10 (owner-action session): items 1, 2, and the SEC-5/SG-28
+> decisions below are now DONE — executed with full owner authorization.**
+> Completed: all 5 Actions secrets set + stale RENDER hook deleted; the FIRST
+> REAL BACKUP verified (4.4 MB / 450 tables, integrity checks pass — SG-4
+> CLOSED); the migration column-rename applied; the 3 composite indexes + the
+> clinic_visits `deleted_at` column applied to prod and code-swept (BDB-5/11
+> CLOSED); SEC-5 issuer fail-fast shipped + live-verified (wrong-issuer → 401);
+> SG-28 RISK-ACCEPTED (rotated secrets, no history rewrite); cross-tenant IDOR
+> probed live (PASS). Still genuinely owner/hardware-gated: native on-device
+> E2E + low-end/3G load + store submission (need your device + Apple/Play
+> accounts + the release keystore), and the local-stack-dependent ZAP/k6 (need
+> SG-30 migration reconciliation). Original list retained below for the record.
+
+### Original list (for the record)
 
 1. **GitHub Actions secrets** (Settings → Secrets → Actions): `DATABASE_URL` (**backups are impossible until this lands** — then run the Database Backup workflow once and confirm the integrity step passes), `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SENTRY_DSN` (else release APKs ship without crash reporting — SG-5).
 2. **Guarded-zone approvals:** (0) SEC-5 — decide whether SUPABASE_URL becomes a fail-fast boot requirement so JWT issuer validation is always enforced (auth zone, observation-only finding); (a) the 2-column rename in `supabase/migrations/20260207000003_assign_role_to_test_user.sql` (`app_metadata`→`raw_app_meta_data`, `user_metadata`→`raw_user_meta_data`) — unblocks the local staging stack and with it the gated pentest steps; (b) the 3 composite-index migrations (BDB-11) and the clinic_visits deleted_at column (BDB-5).

@@ -1,17 +1,59 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:brightpath/features/security/screens/round_form_screen.dart';
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
+/// Fake ApiClient that records every POST and optionally throws — keeps the
+/// save path off the network.
+class _RecordingApiClient extends ApiClient {
+  final List<({String path, dynamic data})> posts = [];
+  bool shouldThrow = false;
+
+  _RecordingApiClient() : super(storage: FakeSecureStorage());
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    posts.add((path: path, data: data));
+    if (shouldThrow) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        message: 'network error',
+      );
+    }
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 201,
+    );
+  }
+}
+
+/// Fake AuthNotifier returning a fixed AuthState so build() never reaches
+/// Supabase.instance (RoundSaveService reads authProvider.tenantId on save).
+class _FakeAuthNotifier extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['security_guard'],
+        tenantId: 'tenant-1',
+      );
+}
+
 /// Wraps the form in a GoRouter so context.pop()/context.go() resolve, and a
 /// ProviderScope with the providers the save path reads.
-Widget _buildForm() {
+Widget _buildForm({
+  ApiClient? api,
+  SyncQueueManager? queue,
+  bool isOnline = false,
+}) {
   final fakeStorage = FakeSecureStorage();
   final router = GoRouter(
     initialLocation: '/security/round/new',
@@ -28,11 +70,14 @@ Widget _buildForm() {
   );
   return ProviderScope(
     overrides: [
-      apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
-      isOnlineProvider.overrideWithValue(false),
+      apiClientProvider
+          .overrideWithValue(api ?? ApiClient(storage: fakeStorage)),
+      isOnlineProvider.overrideWithValue(isOnline),
       syncStateProvider.overrideWithValue(
         const SyncState(pendingCount: 0, failedCount: 0),
       ),
+      if (queue != null) syncQueueProvider.overrideWithValue(queue),
+      authProvider.overrideWith(_FakeAuthNotifier.new),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
@@ -41,10 +86,17 @@ Widget _buildForm() {
 // The form is taller than the default 800x600 test viewport, so the last
 // ListView item (the Save button) would never be built. A tall surface lays
 // out every field — including the button — so they are all findable.
-Future<void> _pumpTallForm(WidgetTester tester) async {
+Future<void> _pumpTallForm(
+  WidgetTester tester, {
+  ApiClient? api,
+  SyncQueueManager? queue,
+  bool isOnline = false,
+}) async {
   await tester.binding.setSurfaceSize(const Size(800, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(_buildForm());
+  await tester.pumpWidget(
+    _buildForm(api: api, queue: queue, isOnline: isOnline),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -72,6 +124,100 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Checkpoint is required'), findsOneWidget);
+    });
+
+    testWidgets('checkpoint autocomplete suggests and fills checkpoints',
+        (tester) async {
+      await _pumpTallForm(tester);
+
+      // Focus the empty field — every common checkpoint is suggested.
+      await tester.tap(find.byType(TextFormField).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Reception'), findsOneWidget);
+      expect(find.text('Perimeter Fence'), findsOneWidget);
+
+      // Typing filters the suggestions.
+      await tester.enterText(find.byType(TextFormField).first, 'gate');
+      await tester.pumpAndSettle();
+      expect(find.text('Main Gate'), findsOneWidget);
+      expect(find.text('Reception'), findsNothing);
+
+      // Selecting a suggestion fills the field.
+      await tester.tap(find.text('Main Gate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Main Gate'), findsOneWidget);
+    });
+
+    testWidgets('online happy path POSTs the round and navigates to the log',
+        (tester) async {
+      final api = _RecordingApiClient();
+      await _pumpTallForm(tester, api: api, isOnline: true);
+
+      // Free text that matches no suggestion keeps the options overlay closed.
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'Back Gate Annex',
+      );
+      await tester.pumpAndSettle();
+
+      // Pick the non-default status — covers onSelectionChanged.
+      await tester.tap(find.text('Issue found'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).at(1), 'Broken latch');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Round'));
+      await tester.pumpAndSettle();
+
+      expect(api.posts, hasLength(1));
+      expect(api.posts.single.path, '/security-ops/rounds');
+      final body = api.posts.single.data as Map<String, dynamic>;
+      expect(body['checkpoint'], 'Back Gate Annex');
+      expect(body['status'], 'issue');
+      expect(body['notes'], 'Broken latch');
+
+      expect(find.text('Round saved'), findsOneWidget);
+      // canPop() is false on the initial route → context.go('/security/log').
+      expect(find.text('log'), findsOneWidget);
+    });
+
+    testWidgets(
+        'offline happy path queues the round (with round_time) and shows '
+        'the offline SnackBar', (tester) async {
+      final api = _RecordingApiClient();
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      await queue.init();
+      await _pumpTallForm(tester, api: api, queue: queue, isOnline: false);
+
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'Back Gate Annex',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Round'));
+      await tester.pumpAndSettle();
+
+      // Never hit the network; ONE op on the queue.
+      expect(api.posts, isEmpty);
+      expect(queue.pendingCount, 1);
+      final op = queue.pending.first;
+      expect(op.table, 'security_rounds');
+      expect(op.tenantId, 'tenant-1');
+      expect(op.data['checkpoint'], 'Back Gate Annex');
+      expect(op.data['status'], 'clear'); // default status
+      // The on-device patrol time rides along as an ISO8601 string.
+      expect(
+        DateTime.parse(op.data['round_time'] as String).isUtc,
+        isTrue,
+      );
+
+      expect(
+        find.text('Saved offline — will sync when connected'),
+        findsOneWidget,
+      );
+      expect(find.text('log'), findsOneWidget);
     });
   });
 }

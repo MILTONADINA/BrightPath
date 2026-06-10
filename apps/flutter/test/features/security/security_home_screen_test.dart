@@ -1,0 +1,181 @@
+// Widget tests for SecurityHomeScreen:
+//   - greeting + static chrome render
+//   - empty providers → calm recent-activity empty state
+//   - populated providers → recent-activity rows
+//   - action taps navigate: Patrol Round → /security/round/new,
+//     Log Incident → /security/incident/new, View all → /security/log,
+//     notifications icon → /messages
+//
+// Every provider that could touch the network, Supabase, or a platform channel
+// is overridden: todayRoundsProvider/incidentsProvider with canned data,
+// authProvider with a fake notifier, syncQueueProvider with a real
+// SyncQueueManager backed by FakeSecureStorage, isOnlineProvider with a value.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/dashboard/screens/dashboard_scaffold.dart';
+import 'package:brightpath/features/security/models/security_incident.dart';
+import 'package:brightpath/features/security/models/security_round.dart';
+import 'package:brightpath/features/security/providers/security_providers.dart';
+import 'package:brightpath/features/security/screens/security_home_screen.dart';
+
+import '../../helpers/fake_secure_storage.dart';
+
+/// Fake AuthNotifier returning a fixed AuthState so build() never reaches
+/// Supabase.instance.
+class _FakeAuthNotifier extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['security_guard'],
+        tenantId: 'tenant-1',
+      );
+}
+
+const _rounds = [
+  SecurityRound(id: 'r1', checkpoint: 'Main Gate'),
+  SecurityRound(id: 'r2', checkpoint: 'Reception'),
+];
+const _incidents = [
+  SecurityIncident(
+    id: 'i1',
+    incidentType: 'Theft',
+    severity: 'high',
+    title: 'Stolen bike',
+  ),
+];
+
+Future<void> _pumpHome(
+  WidgetTester tester, {
+  List<SecurityRound> rounds = const [],
+  List<SecurityIncident> incidents = const [],
+}) async {
+  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  await queue.init();
+
+  final router = GoRouter(
+    initialLocation: '/security',
+    routes: [
+      GoRoute(
+        path: '/security',
+        builder: (_, __) => const SecurityHomeScreen(),
+      ),
+      GoRoute(
+        path: '/security/round/new',
+        builder: (_, __) => const Scaffold(body: Text('round-form-stub')),
+      ),
+      GoRoute(
+        path: '/security/incident/new',
+        builder: (_, __) => const Scaffold(body: Text('incident-form-stub')),
+      ),
+      GoRoute(
+        path: '/security/log',
+        builder: (_, __) => const Scaffold(body: Text('security-log-stub')),
+      ),
+      GoRoute(
+        path: '/messages',
+        builder: (_, __) => const Scaffold(body: Text('messages-stub')),
+      ),
+    ],
+  );
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        todayRoundsProvider.overrideWith((ref) async => rounds),
+        incidentsProvider.overrideWith((ref) async => incidents),
+        authProvider.overrideWith(_FakeAuthNotifier.new),
+        syncQueueProvider.overrideWithValue(queue),
+        isOnlineProvider.overrideWithValue(true),
+      ],
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('SecurityHomeScreen', () {
+    testWidgets('renders the greeting, actions and recent-activity section',
+        (tester) async {
+      await _pumpHome(tester);
+
+      expect(find.text('Security'), findsOneWidget);
+      expect(find.text(greetingFor(DateTime.now())), findsOneWidget);
+      expect(find.text('Campus security'), findsOneWidget);
+      expect(find.text('Patrol Round'), findsOneWidget);
+      expect(find.text('Log Incident'), findsOneWidget);
+      expect(find.text('Recent Activity'), findsOneWidget);
+      expect(find.text('View all'), findsOneWidget);
+      expect(find.byIcon(Icons.directions_walk), findsOneWidget);
+      expect(find.byIcon(Icons.report), findsOneWidget);
+    });
+
+    testWidgets('shows the calm empty state when nothing is logged yet',
+        (tester) async {
+      await _pumpHome(tester);
+
+      expect(
+        find.text('No rounds or incidents logged yet today.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows recent-activity rows when populated', (tester) async {
+      await _pumpHome(tester, rounds: _rounds, incidents: _incidents);
+
+      expect(find.text('2 rounds today'), findsOneWidget);
+      expect(find.text('1 incident reported'), findsOneWidget);
+      expect(
+        find.text('No rounds or incidents logged yet today.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('tapping Patrol Round navigates to /security/round/new',
+        (tester) async {
+      await _pumpHome(tester);
+
+      await tester.tap(find.text('Patrol Round'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('round-form-stub'), findsOneWidget);
+    });
+
+    testWidgets('tapping Log Incident navigates to /security/incident/new',
+        (tester) async {
+      await _pumpHome(tester);
+
+      await tester.tap(find.text('Log Incident'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('incident-form-stub'), findsOneWidget);
+    });
+
+    testWidgets('tapping View all navigates to /security/log', (tester) async {
+      await _pumpHome(tester);
+
+      await tester.tap(find.text('View all'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('security-log-stub'), findsOneWidget);
+    });
+
+    testWidgets('tapping the notifications icon navigates to /messages',
+        (tester) async {
+      await _pumpHome(tester);
+
+      await tester.tap(find.byIcon(Icons.notifications_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('messages-stub'), findsOneWidget);
+    });
+  });
+}

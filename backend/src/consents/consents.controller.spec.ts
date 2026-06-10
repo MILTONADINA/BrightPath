@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { InternalServerErrorException } from '@nestjs/common';
 import { ConsentsController } from './consents.controller';
 import { ConsentsService } from './consents.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -105,15 +106,15 @@ describe('ConsentsController', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('should return success false on database error', async () => {
+    it('should throw InternalServerErrorException on database error', async () => {
       mockPrisma.$executeRaw = jest
         .fn()
         .mockRejectedValueOnce(new Error('DB error'));
 
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-      const result = await controller.grantConsent(req, { type: 'analytics' });
-
-      expect(result).toEqual({ success: false });
+      await expect(
+        controller.grantConsent(req, { type: 'analytics' }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -131,15 +132,15 @@ describe('ConsentsController', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('should return success false on database error', async () => {
+    it('should throw InternalServerErrorException on database error', async () => {
       mockPrisma.$executeRaw = jest
         .fn()
         .mockRejectedValueOnce(new Error('DB error'));
 
       const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
-      const result = await controller.revokeConsent(req, { type: 'analytics' });
-
-      expect(result).toEqual({ success: false });
+      await expect(
+        controller.revokeConsent(req, { type: 'analytics' }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -282,11 +283,12 @@ describe('ConsentsController', () => {
   describe('grantConsent branch: non-Error thrown', () => {
     it('should handle non-Error object in grantConsent', async () => {
       mockPrisma.$executeRaw.mockRejectedValue('string error');
-      const result = await controller.grantConsent(
-        { user: { sub: 'u1', tenant_id: 't1' } } as any,
-        { type: 'marketing', version: '1.0' } as any,
-      );
-      expect(result).toEqual({ success: false });
+      await expect(
+        controller.grantConsent(
+          { user: { sub: 'u1', tenant_id: 't1' } } as any,
+          { type: 'marketing', version: '1.0' } as any,
+        ),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -294,11 +296,12 @@ describe('ConsentsController', () => {
   describe('revokeConsent branch: non-Error thrown', () => {
     it('should handle non-Error object in revokeConsent', async () => {
       mockPrisma.$executeRaw.mockRejectedValue(42);
-      const result = await controller.revokeConsent(
-        { user: { sub: 'u1' } } as any,
-        { type: 'marketing' } as any,
-      );
-      expect(result).toEqual({ success: false });
+      await expect(
+        controller.revokeConsent(
+          { user: { sub: 'u1' } } as any,
+          { type: 'marketing' } as any,
+        ),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 

@@ -4769,7 +4769,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "Rate limit check result returned"
           },
           "401": {
@@ -5724,7 +5724,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -7176,7 +7176,7 @@
         "operationId": "FinanceGatewaySettingsController_testMpesa",
         "parameters": [],
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -7244,7 +7244,7 @@
         "operationId": "FinanceGatewaySettingsController_testStripe",
         "parameters": [],
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -28345,7 +28345,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "PDF report generated"
           }
         },
@@ -29441,7 +29441,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -29471,7 +29471,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -31890,7 +31890,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -32068,7 +32068,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -34293,7 +34293,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },

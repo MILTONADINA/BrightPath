@@ -130,6 +130,8 @@ export class EnrollmentsPromotionsService {
         error?: string;
       }[] = [];
       const notFoundIds = enrollmentIds.filter((id) => !existingMap.has(id));
+      // envelope: intentional 200 — per-item outcome inside a batch-promotion
+      // result; unmatched ids are reported as data, not an HTTP error.
       for (const id of notFoundIds)
         results.push({ enrollmentId: id, success: false, error: 'Not found' });
       const validEnrollments = existingEnrollments;

@@ -126,6 +126,8 @@ export class FinanceGatewaySettingsService {
   /** Live connection test against the gateway using stored credentials. */
   async test(userId: string, gateway: string): Promise<Result> {
     const cfg = await this.getDecrypted(userId, gateway);
+    // envelope: intentional 200 — connection-test outcome is report data the
+    // portal renders (pass/fail + message), not an HTTP error.
     if (!cfg) return { success: false, message: 'Gateway not configured' };
     try {
       if (gateway === 'mpesa') {
@@ -147,6 +149,8 @@ export class FinanceGatewaySettingsService {
       }
       return { success: true, message: 'Connection successful' };
     } catch (e) {
+      // envelope: intentional 200 — a failed credential test is the expected
+      // negative outcome of this endpoint, reported as data.
       return { success: false, message: this.errMessage(e) };
     }
   }

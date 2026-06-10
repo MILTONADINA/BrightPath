@@ -83,6 +83,8 @@ export class SmsSenderService {
           `Failed to send SMS to ${recipient.phone?.replace(/\d(?=\d{4})/g, '*')}:`,
           error,
         );
+        // envelope: intentional 200 — per-recipient outcome inside a bulk
+        // send result; partial failure is data, not an HTTP error.
         results.push({ success: false, error: errorMessage });
 
         if (tenantId) {

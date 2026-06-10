@@ -6,6 +6,8 @@ import {
   Query,
   UseGuards,
   Request,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -80,6 +82,8 @@ export class ConsentsController {
    * Batch check consents for multiple users
    */
   @Post('batch-check')
+  // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
+  @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Batch check consents for multiple users' })
   async batchCheckConsents(

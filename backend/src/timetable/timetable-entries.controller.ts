@@ -8,6 +8,8 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -76,6 +78,8 @@ export class TimetableEntriesController {
   // ========== CONFLICTS & AVAILABILITY ==========
 
   @Post('check-conflict')
+  // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
+  @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({
     summary: 'Check if a proposed time slot conflicts with existing entries',
@@ -85,6 +89,8 @@ export class TimetableEntriesController {
   }
 
   @Post('check-slot-conflicts')
+  // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
+  @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({
     summary:

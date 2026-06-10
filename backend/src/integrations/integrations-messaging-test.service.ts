@@ -6,7 +6,7 @@ import { promises as dns } from 'node:dns';
 import { isIP } from 'node:net';
 
 type TestResult = {
-  success: boolean;
+  success: boolean; // envelope: intentional 200 — success:false here is a connection-test outcome (report data, not an HTTP error; SG-29/BDB-12)
   message?: string;
   error?: string;
   details?: Record<string, unknown>;

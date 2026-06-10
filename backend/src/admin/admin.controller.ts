@@ -5,6 +5,8 @@ import {
   Query,
   UseGuards,
   Logger,
+  ForbiddenException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -89,11 +91,10 @@ export class AdminController {
   ) {
     const env = process.env.NODE_ENV;
     if (env !== 'development' && env !== 'test') {
-      return {
-        success: false,
-        error:
-          'Test data cleanup is only available in development and test environments',
-      };
+      // SG-29/BDB-12: env-gate refusal must be a 403, not 200+success:false.
+      throw new ForbiddenException(
+        'Test data cleanup is only available in development and test environments',
+      );
     }
 
     const tenantId = user.tenantId || '';
@@ -111,7 +112,13 @@ export class AdminController {
 
       return { success: true, message: 'Test data cleaned up' };
     } catch (error) {
-      return { success: false, error: String(error) };
+      // SG-29/BDB-12: surface as 500 via the global filter; log the detail
+      // server-side instead of leaking String(error) to the client.
+      this.logger.error(
+        'cleanupTestData failed',
+        error instanceof Error ? error.message : error,
+      );
+      throw new InternalServerErrorException('Test data cleanup failed');
     }
   }
 }

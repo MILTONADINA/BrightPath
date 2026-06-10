@@ -83,6 +83,8 @@ export class PlatformBillingService {
         'upsertSubscriptionPlan failed',
         (error as Error)?.message || error,
       );
+      // envelope: intentional 200 — graceful degradation when the optional
+      // subscription_plans table is absent (SG-29/BDB-12 reviewed).
       return {
         success: false,
         message: 'Subscription plans table not available',
@@ -133,6 +135,8 @@ export class PlatformBillingService {
         'updateSupportTicket failed',
         (error as Error)?.message || error,
       );
+      // envelope: intentional 200 — graceful degradation when the optional
+      // support_tickets table is absent (SG-29/BDB-12 reviewed).
       return { success: false, error: 'Support tickets table not available' };
     }
   }

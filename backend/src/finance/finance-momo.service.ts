@@ -24,6 +24,9 @@ export class FinanceMomoService {
     dto: { phone: string; amount: number; reference: string },
   ): Promise<MoMoResult> {
     const cfg = await this.gateways.get(userId, gateway);
+    // envelope: intentional 200 — payment-initiation outcome is a domain
+    // result ({success,status,error_message}) that clients poll/display;
+    // a failed request-to-pay is data, not an HTTP transport error.
     if (!cfg || !cfg.is_enabled || !cfg.collection_url) {
       return {
         success: false,
@@ -57,6 +60,7 @@ export class FinanceMomoService {
         transaction_id: data.transactionId ?? data.reference ?? dto.reference,
       };
     } catch (e) {
+      // envelope: intentional 200 — see note above (domain payment result).
       return {
         success: false,
         status: 'failed',

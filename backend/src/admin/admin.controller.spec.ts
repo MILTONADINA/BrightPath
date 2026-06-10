@@ -1,4 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import {
+  ForbiddenException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -116,13 +120,13 @@ describe('AdminController', () => {
   });
 
   describe('cleanupTestData', () => {
-    it('should refuse cleanup in production', async () => {
+    it('should refuse cleanup in production with a 403', async () => {
       const originalEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
 
-      const result = await controller.cleanupTestData(mockUser);
-
-      expect(result.success).toBe(false);
+      await expect(controller.cleanupTestData(mockUser)).rejects.toThrow(
+        ForbiddenException,
+      );
       process.env.NODE_ENV = originalEnv;
     });
 
@@ -150,15 +154,17 @@ describe('AdminController', () => {
   });
 
   describe('cleanupTestData — error catch (line 90)', () => {
-    it('should return success:false when $transaction rejects', async () => {
+    it('should throw a 500 (without leaking detail) when $transaction rejects', async () => {
       const originalEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'test';
       prisma.$transaction.mockRejectedValue(new Error('Constraint violation'));
 
-      const result = await controller.cleanupTestData(mockUser);
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('Constraint violation');
+      await expect(controller.cleanupTestData(mockUser)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(controller.cleanupTestData(mockUser)).rejects.toThrow(
+        'Test data cleanup failed',
+      );
       process.env.NODE_ENV = originalEnv;
     });
   });

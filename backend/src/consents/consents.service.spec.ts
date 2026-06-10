@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { InternalServerErrorException } from '@nestjs/common';
 import { ConsentsService } from './consents.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -99,31 +100,22 @@ describe('ConsentsService', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('returns success false on database error', async () => {
+    it('throws InternalServerErrorException on database error', async () => {
       mockPrisma.$executeRaw = jest
         .fn()
         .mockRejectedValueOnce(new Error('DB error'));
 
-      const result = await service.grantConsent(
-        'user-1',
-        'tenant-1',
-        'analytics',
-      );
-
-      expect(result).toEqual({ success: false });
+      await expect(
+        service.grantConsent('user-1', 'tenant-1', 'analytics'),
+      ).rejects.toThrow(InternalServerErrorException);
     });
 
-    it('returns success false on non-Error throw', async () => {
+    it('throws InternalServerErrorException on non-Error throw', async () => {
       mockPrisma.$executeRaw = jest.fn().mockRejectedValueOnce('string error');
 
-      const result = await service.grantConsent(
-        'user-1',
-        'tenant-1',
-        'analytics',
-        '1.0',
-      );
-
-      expect(result).toEqual({ success: false });
+      await expect(
+        service.grantConsent('user-1', 'tenant-1', 'analytics', '1.0'),
+      ).rejects.toThrow('Failed to grant consent');
     });
   });
 
@@ -140,22 +132,22 @@ describe('ConsentsService', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('returns success false on database error', async () => {
+    it('throws InternalServerErrorException on database error', async () => {
       mockPrisma.$executeRaw = jest
         .fn()
         .mockRejectedValueOnce(new Error('DB error'));
 
-      const result = await service.revokeConsent('user-1', 'analytics');
-
-      expect(result).toEqual({ success: false });
+      await expect(
+        service.revokeConsent('user-1', 'analytics'),
+      ).rejects.toThrow(InternalServerErrorException);
     });
 
-    it('returns success false on non-Error throw', async () => {
+    it('throws InternalServerErrorException on non-Error throw', async () => {
       mockPrisma.$executeRaw = jest.fn().mockRejectedValueOnce(42);
 
-      const result = await service.revokeConsent('user-1', 'analytics');
-
-      expect(result).toEqual({ success: false });
+      await expect(
+        service.revokeConsent('user-1', 'analytics'),
+      ).rejects.toThrow('Failed to revoke consent');
     });
   });
 

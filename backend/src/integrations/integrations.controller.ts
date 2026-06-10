@@ -1,4 +1,13 @@
-import { Controller, Post, Body, UseGuards, Req, Param } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  Req,
+  Param,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { IntegrationsService } from './integrations.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -33,6 +42,8 @@ export class IntegrationsController {
   }
 
   @Post('test/:type')
+  // SG-29/BDB-13: read-style POST (connection probe, no resource created).
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Test an integration connection' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async testConnection(

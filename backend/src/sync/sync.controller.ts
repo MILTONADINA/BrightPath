@@ -6,6 +6,7 @@ import {
   UseGuards,
   Request,
   BadRequestException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -82,10 +83,12 @@ export class SyncController {
       }
       return { success: true };
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Sync failed',
-      };
+      // SG-29/BDB-12: a failed push must be a 5xx so the PWA sync queue
+      // retries it — 200+success:false silently marked the item as synced
+      // (the portal queue branches on HTTP status, not the body).
+      throw new InternalServerErrorException(
+        error instanceof Error ? error.message : 'Sync failed',
+      );
     }
   }
 }

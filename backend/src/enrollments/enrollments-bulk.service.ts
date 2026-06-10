@@ -89,6 +89,8 @@ export class EnrollmentsBulkService {
         await this.mutations.withdraw(tenantId, id, reason);
         results.push({ enrollmentId: id, success: true });
       } catch (err) {
+        // envelope: intentional 200 — per-item outcome inside a batch
+        // result; partial failure is data, not an HTTP error.
         results.push({
           enrollmentId: id,
           success: false,

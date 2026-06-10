@@ -13,6 +13,8 @@ describe('SupabaseStrategy', () => {
 
   beforeEach(async () => {
     process.env.SUPABASE_JWT_SECRET = 'test-secret';
+    // SEC-5: SUPABASE_URL is now a hard boot requirement (issuer validation).
+    process.env.SUPABASE_URL = 'https://test-project.supabase.co';
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -101,17 +103,15 @@ describe('SupabaseStrategy', () => {
     }
   });
 
-  it('should omit issuer when no Supabase URL is configured', () => {
+  it('fails fast at boot when no Supabase URL is configured (SEC-5)', () => {
     const origUrl = process.env.SUPABASE_URL;
     const origVite = process.env.VITE_SUPABASE_URL;
     delete process.env.SUPABASE_URL;
     delete process.env.VITE_SUPABASE_URL;
     try {
-      const s = new SupabaseStrategy(mockPrisma as any);
-      const opts = (s as unknown as { _verifOpts?: Record<string, unknown> })
-        ._verifOpts;
-      expect(opts?.audience).toBe('authenticated');
-      expect(opts?.issuer).toBeUndefined();
+      expect(() => new SupabaseStrategy(mockPrisma as any)).toThrow(
+        'SUPABASE_URL environment variable is required',
+      );
     } finally {
       if (origUrl !== undefined) process.env.SUPABASE_URL = origUrl;
       if (origVite !== undefined) process.env.VITE_SUPABASE_URL = origVite;

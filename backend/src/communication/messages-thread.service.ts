@@ -3,14 +3,33 @@ import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * MessagesThreadService — read/delete/thread operations split from MessagesService.
+ *
+ * Every lookup is participation-scoped (SEC-1): the caller must be the sender
+ * or a recipient. Tenant scoping alone let any tenant member read another
+ * user's private message (or detect its existence) by enumerating UUIDs.
+ * Non-participants get 404, never 403, so existence is not confirmed.
  */
 @Injectable()
 export class MessagesThreadService {
   constructor(private prisma: PrismaService) {}
 
+  /** Prisma filter limiting a message lookup to the caller's own messages. */
+  private participantWhere(userId: string) {
+    return {
+      OR: [
+        { sender_id: userId },
+        { message_recipients: { some: { recipient_id: userId } } },
+      ],
+    };
+  }
+
   async markAsRead(messageId: string, userId: string, tenantId: string) {
     const message = await this.prisma.messages.findFirst({
-      where: { id: messageId, tenant_id: tenantId },
+      where: {
+        id: messageId,
+        tenant_id: tenantId,
+        ...this.participantWhere(userId),
+      },
     });
     if (!message) {
       throw new NotFoundException(`Message with ID ${messageId} not found`);
@@ -34,7 +53,11 @@ export class MessagesThreadService {
 
   async delete(messageId: string, userId: string, tenantId: string) {
     const message = await this.prisma.messages.findFirst({
-      where: { id: messageId, tenant_id: tenantId },
+      where: {
+        id: messageId,
+        tenant_id: tenantId,
+        ...this.participantWhere(userId),
+      },
     });
     if (!message) {
       throw new NotFoundException(`Message with ID ${messageId} not found`);
@@ -68,9 +91,13 @@ export class MessagesThreadService {
     return { success: true, deletedFor: 'self' };
   }
 
-  async getThread(parentMessageId: string, tenantId: string) {
+  async getThread(parentMessageId: string, userId: string, tenantId: string) {
     const rootMessage = await this.prisma.messages.findFirst({
-      where: { id: parentMessageId, tenant_id: tenantId },
+      where: {
+        id: parentMessageId,
+        tenant_id: tenantId,
+        ...this.participantWhere(userId),
+      },
       include: {
         users: { select: { first_name: true, last_name: true, email: true } },
         message_recipients: {

@@ -202,21 +202,44 @@ describe('Communication MessagesService', () => {
       const message = {
         id: 'msg-1',
         subject: 'Hello',
+        sender_id: 'user-1',
         users: { first_name: 'John', last_name: 'Doe', email: 'john@e.com' },
         message_recipients: [],
       };
       mockPrismaService.messages.findFirst.mockResolvedValue(message);
 
-      const result = await service.findOne('msg-1', 'tenant-1');
+      const result = await service.findOne('msg-1', 'user-1', 'tenant-1');
       expect(result).toEqual(message);
+    });
+
+    it('allows a recipient to read the message', async () => {
+      mockPrismaService.messages.findFirst.mockResolvedValue({
+        id: 'msg-1',
+        sender_id: 'someone-else',
+        message_recipients: [{ recipient_id: 'user-2' }],
+      });
+      await expect(
+        service.findOne('msg-1', 'user-2', 'tenant-1'),
+      ).resolves.toBeDefined();
+    });
+
+    it('rejects a non-participant with 404 (SEC-1 IDOR guard, no existence oracle)', async () => {
+      mockPrismaService.messages.findFirst.mockResolvedValue({
+        id: 'msg-1',
+        sender_id: 'someone-else',
+        message_recipients: [{ recipient_id: 'another-user' }],
+      });
+      await expect(
+        service.findOne('msg-1', 'snooper', 'tenant-1'),
+      ).rejects.toThrow('Message with ID msg-1 not found');
     });
 
     it('should throw NotFoundException when message not found', async () => {
       mockPrismaService.messages.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('bad-id', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.findOne('bad-id', 'user-1', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -329,7 +352,7 @@ describe('Communication MessagesService', () => {
       mockPrismaService.messages.findFirst.mockResolvedValue(root);
       mockPrismaService.messages.findMany.mockResolvedValue(replies);
 
-      const result = await service.getThread('msg-1', 'tenant-1');
+      const result = await service.getThread('msg-1', 'user-1', 'tenant-1');
       expect(result.root).toEqual(root);
       expect(result.replies).toHaveLength(1);
       expect(result.totalReplies).toBe(1);
@@ -338,16 +361,16 @@ describe('Communication MessagesService', () => {
     it('should throw NotFoundException when root message not found', async () => {
       mockPrismaService.messages.findFirst.mockResolvedValue(null);
 
-      await expect(service.getThread('bad-id', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.getThread('bad-id', 'user-1', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should return empty replies array when no replies exist', async () => {
       mockPrismaService.messages.findFirst.mockResolvedValue({ id: 'msg-1' });
       mockPrismaService.messages.findMany.mockResolvedValue([]);
 
-      const result = await service.getThread('msg-1', 'tenant-1');
+      const result = await service.getThread('msg-1', 'user-1', 'tenant-1');
       expect(result.replies).toHaveLength(0);
       expect(result.totalReplies).toBe(0);
     });

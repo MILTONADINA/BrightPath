@@ -90,7 +90,7 @@ import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
 import { PrincipalModule } from './principal/principal.module';
-import { ClinicModule } from './clinic/clinic.module';
+import { SecurityOpsModule } from './security-ops/security-ops.module';
 
 @Module({
   imports: [
@@ -231,7 +231,7 @@ import { ClinicModule } from './clinic/clinic.module';
     // Principal dashboard read endpoints (recipient/approval counts, alerts,
     // orphaned HODs) — portal /principal/* 404 gap fills
     PrincipalModule,
-    ClinicModule,
+    SecurityOpsModule,
   ],
   controllers: [AppController],
   providers: [

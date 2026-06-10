@@ -28,6 +28,7 @@ describe('SyncHelperService', () => {
     expect(ALLOWED_SYNC_TABLES).toEqual([
       'attendance_records',
       'grades',
+      'clinic_visits',
       'students',
       'classes',
     ]);

@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 const ALLOWED_SYNC_TABLES = [
   'attendance_records',
   'grades',
+  'clinic_visits',
   'students',
   'classes',
 ] as const;
@@ -83,6 +84,11 @@ export class SyncHelperService {
         await this.prisma
           .$executeRaw`DELETE FROM attendance_records WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
+      case 'clinic_visits':
+        // No deleted_at column → real tenant-scoped hard DELETE.
+        await this.prisma
+          .$executeRaw`DELETE FROM clinic_visits WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        break;
       case 'classes':
         await this.prisma
           .$executeRaw`DELETE FROM classes WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
@@ -106,6 +112,10 @@ export class SyncHelperService {
       case 'grades':
         await this.prisma
           .$executeRaw`UPDATE grades SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        break;
+      case 'clinic_visits':
+        await this.prisma
+          .$executeRaw`UPDATE clinic_visits SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'students':
         await this.prisma

@@ -82,6 +82,15 @@ describe('SyncUpsertService', () => {
       subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
       class_sections: { findFirst: jest.fn().mockResolvedValue({ id: 'cs' }) },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
+      clinic_visits: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+      },
       $transaction: jest.fn((cb: any) => cb(tx)),
     };
     service = new SyncUpsertService(prisma, { log: jest.fn() } as any);
@@ -322,6 +331,66 @@ describe('SyncUpsertService', () => {
       marks_obtained: 85,
     });
     expect(data).not.toHaveProperty('percentage'); // computed column, never set
+  });
+
+  // ---- clinic visits (offline nurse log) ----
+  const clinicRaw = () => ({
+    id: U.id,
+    student_id: U.student,
+    complaint: 'headache',
+    status: 'observation',
+  });
+
+  it('creates an offline clinic visit (server-derived tenant + attended_by)', async () => {
+    const res = await service.upsert(
+      'clinic_visits' as any,
+      clinicRaw(),
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(true);
+    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      id: U.id,
+      tenant_id: TENANT,
+      attended_by: USER,
+      student_id: U.student,
+      complaint: 'headache',
+    });
+  });
+
+  it('blocks a clinic visit whose student is not in the tenant', async () => {
+    prisma.students.findFirst.mockResolvedValue(null);
+    await expect(
+      service.upsert('clinic_visits' as any, clinicRaw(), USER, TENANT),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+    expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
+  });
+
+  it('idempotent clinic replay updates the existing visit', async () => {
+    prisma.clinic_visits.findFirst.mockResolvedValue({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+    });
+    const res = await service.upsert(
+      'clinic_visits' as any,
+      clinicRaw(),
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(false);
+    expect(prisma.clinic_visits.update).toHaveBeenCalled();
+  });
+
+  it('rejects a server-only field on a clinic visit (attended_by) — mass-assignment', async () => {
+    await expect(
+      service.upsert(
+        'clinic_visits' as any,
+        { ...clinicRaw(), attended_by: 'evil' },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   // ---- read-only tables ----

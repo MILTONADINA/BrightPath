@@ -140,24 +140,24 @@ class AttendanceSaveService {
     List<String> absentIds,
   ) async {
     final tenantId = _tenantIdProvider() ?? '';
-    // One op per student (present + absent) — the attendance_records sync DTO
-    // is the parent-record contract; per-student present/absent is not a
-    // sync-writable field (it lives on attendance_entries, which sync cannot
-    // write). TODO(offline-attendance): when attendance_entries becomes a
-    // sync-writable table, encode present/absent per student instead of only
-    // creating the parent record.
-    final ops = SyncPayloads.attendanceOps(
+    // One op per (class, date) carrying every student's present/absent mark in
+    // `entries`. The server upserts the parent record AND attendance_entries,
+    // so an offline submission round-trips the full roster — who was present is
+    // preserved, not just that attendance was taken.
+    final studentStatuses = <String, String>{
+      for (final id in presentIds) id: 'present',
+      for (final id in absentIds) id: 'absent',
+    };
+    final op = SyncPayloads.attendanceOp(
       classId: classId,
       date: date,
-      studentIds: [...presentIds, ...absentIds],
+      studentStatuses: studentStatuses,
       tenantId: tenantId,
       // TODO(offline-attendance, Finding #22): pass baseUpdatedAt once the
       // student-load path also fetches the existing attendance_record's server
       // updated_at. On first offline create there is no base version to send.
     );
-    for (final op in ops) {
-      await _enqueueSync(op);
-    }
+    await _enqueueSync(op);
   }
 }
 

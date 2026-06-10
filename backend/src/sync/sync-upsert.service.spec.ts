@@ -7,6 +7,7 @@ const U = {
   id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   class: 'b1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   student: 'c1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+  student2: 'c2b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   subject: 'd1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   assessment: 'e1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   section: 'f1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
@@ -51,6 +52,16 @@ describe('SyncUpsertService', () => {
         update: jest
           .fn()
           .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+      },
+      attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      students: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: U.student }, { id: U.student2 }]),
       },
       grades: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -185,6 +196,85 @@ describe('SyncUpsertService', () => {
     );
     expect(res.created).toBe(false);
     expect(tx.attendance_records.update).toHaveBeenCalled();
+  });
+
+  // ---- per-student attendance entries (offline marks must round-trip) ----
+  it('writes per-student present/absent entries on an offline submission', async () => {
+    const res = await service.upsert(
+      'attendance_records',
+      {
+        ...attRaw(),
+        entries: [
+          { student_id: U.student, status: 'present' },
+          { student_id: U.student2, status: 'absent' },
+        ],
+      },
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(true);
+    const created = tx.attendance_entries.createMany.mock.calls[0][0].data;
+    expect(created).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          student_id: U.student,
+          status: 'present',
+          tenant_id: TENANT,
+          attendance_record_id: U.id,
+        }),
+        expect.objectContaining({ student_id: U.student2, status: 'absent' }),
+      ]),
+    );
+  });
+
+  it('blocks a submission whose entry student is not in the tenant', async () => {
+    tx.students.findMany.mockResolvedValue([{ id: U.student }]); // student2 foreign
+    await expect(
+      service.upsert(
+        'attendance_records',
+        {
+          ...attRaw(),
+          entries: [
+            { student_id: U.student, status: 'present' },
+            { student_id: U.student2, status: 'absent' },
+          ],
+        },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+    expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
+  });
+
+  it('updates an existing entry instead of duplicating it (idempotent re-sync)', async () => {
+    tx.students.findMany.mockResolvedValue([{ id: U.student }]);
+    tx.attendance_entries.findMany.mockResolvedValue([
+      { id: 'entry-1', student_id: U.student },
+    ]);
+    await service.upsert(
+      'attendance_records',
+      { ...attRaw(), entries: [{ student_id: U.student, status: 'late' }] },
+      USER,
+      TENANT,
+    );
+    expect(tx.attendance_entries.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'entry-1' },
+        data: expect.objectContaining({ status: 'late' }),
+      }),
+    );
+    expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects an attendance entry with an invalid status value', async () => {
+    await expect(
+      service.upsert(
+        'attendance_records',
+        { ...attRaw(), entries: [{ student_id: U.student, status: 'maybe' }] },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   // ---- conflict resolution ----

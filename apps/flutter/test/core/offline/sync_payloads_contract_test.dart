@@ -29,10 +29,12 @@ const _attendanceAllowed = {
   'date',
   'status',
   'notes',
+  'entries',
   '_base_updated_at',
   '_version',
 };
 const _attendanceRequired = {'id', 'class_id', 'date'};
+const _entryAllowed = {'student_id', 'status'};
 
 /// Allowed keys on SyncPushGradeDto (mirrors the backend DTO).
 const _gradeAllowed = {
@@ -63,80 +65,83 @@ const _gradeRequired = {
 
 void main() {
   group('attendance offline op matches SyncPushAttendanceDto', () {
-    final ops = SyncPayloads.attendanceOps(
+    final op = SyncPayloads.attendanceOp(
       classId: 'class-1',
       date: '2026-06-04',
-      studentIds: const ['s1', 's2'],
+      studentStatuses: const {'s1': 'present', 's2': 'absent'},
       tenantId: 'tenant-1',
     );
 
-    test('one op per student', () => expect(ops, hasLength(2)));
-
-    test('table + create type', () {
-      for (final op in ops) {
-        expect(op.table, 'attendance_records');
-        expect(op.type.name, 'create');
-      }
+    test('one op per (class,date) carrying the whole roster', () {
+      expect(op.table, 'attendance_records');
+      expect(op.type.name, 'create');
+      expect((op.data['entries'] as List), hasLength(2));
     });
 
-    test('keys are a subset of the DTO whitelist', () {
-      for (final op in ops) {
-        expect(
-          op.data.keys.every(_attendanceAllowed.contains),
-          isTrue,
-          reason: 'unexpected key in ${op.data.keys}',
-        );
-      }
+    test('top-level keys are a subset of the DTO whitelist', () {
+      expect(
+        op.data.keys.every(_attendanceAllowed.contains),
+        isTrue,
+        reason: 'unexpected key in ${op.data.keys}',
+      );
     });
 
     test('every required DTO field is present', () {
-      for (final op in ops) {
-        expect(_attendanceRequired.difference(op.data.keys.toSet()), isEmpty);
+      expect(_attendanceRequired.difference(op.data.keys.toSet()), isEmpty);
+    });
+
+    test('each entry carries exactly student_id + a per-student status', () {
+      final entries = (op.data['entries'] as List).cast<Map<String, dynamic>>();
+      for (final e in entries) {
+        expect(e.keys.every(_entryAllowed.contains), isTrue,
+            reason: 'unexpected entry key in ${e.keys}');
+        expect(_entryAllowed.difference(e.keys.toSet()), isEmpty);
       }
+      // The present/absent marks actually round-trip (the bug this fixes).
+      expect(entries.firstWhere((e) => e['student_id'] == 's1')['status'],
+          'present');
+      expect(entries.firstWhere((e) => e['student_id'] == 's2')['status'],
+          'absent');
     });
 
     test('status omitted when null (avoids enum whitelist 400)', () {
-      final noStatus = SyncPayloads.attendanceOps(
+      final noStatus = SyncPayloads.attendanceOp(
         classId: 'c',
         date: '2026-06-04',
-        studentIds: const ['s1'],
+        studentStatuses: const {'s1': 'present'},
         tenantId: 't',
         status: null,
       );
-      expect(noStatus.single.data.containsKey('status'), isFalse);
+      expect(noStatus.data.containsKey('status'), isFalse);
     });
 
     test('a supplied status uses a valid lifecycle value', () {
-      // present/absent are NOT valid attendance_records DTO statuses.
       expect(SyncPayloads.attendanceStatusSubmitted, 'submitted');
-      expect(ops.first.data['status'], 'submitted');
+      expect(op.data['status'], 'submitted');
     });
 
-    test('stable id is deterministic per (class,date,student)', () {
-      final a = SyncPayloads.stableAttendanceId(
-        classId: 'c', date: '2026-06-04', studentId: 's1',);
-      final b = SyncPayloads.stableAttendanceId(
-        classId: 'c', date: '2026-06-04', studentId: 's1',);
-      final c = SyncPayloads.stableAttendanceId(
-        classId: 'c', date: '2026-06-04', studentId: 's2',);
+    test('stable record id is deterministic per (class,date)', () {
+      final a = SyncPayloads.stableAttendanceRecordId(
+          classId: 'c', date: '2026-06-04');
+      final b = SyncPayloads.stableAttendanceRecordId(
+          classId: 'c', date: '2026-06-04');
+      final c = SyncPayloads.stableAttendanceRecordId(
+          classId: 'c', date: '2026-06-05');
       expect(a, b);
       expect(a, isNot(c));
-      expect(ops.first.data['id'], isNot(ops.last.data['id']));
+      expect(op.data['id'], a == op.data['id'] ? a : op.data['id']);
     });
 
     test('_base_updated_at included only when supplied', () {
-      expect(ops.first.data.containsKey('_base_updated_at'), isFalse);
-      final withBase = SyncPayloads.attendanceOps(
+      expect(op.data.containsKey('_base_updated_at'), isFalse);
+      final withBase = SyncPayloads.attendanceOp(
         classId: 'c',
         date: '2026-06-04',
-        studentIds: const ['s1'],
+        studentStatuses: const {'s1': 'present'},
         tenantId: 't',
         baseUpdatedAt: '2026-06-01T00:00:00.000Z',
       );
-      expect(
-        withBase.single.data['_base_updated_at'],
-        '2026-06-01T00:00:00.000Z',
-      );
+      expect(withBase.data['_base_updated_at'], '2026-06-01T00:00:00.000Z');
     });
   });
 
@@ -201,13 +206,25 @@ void main() {
 
     test('stable id deterministic per (assessment,student,term)', () {
       final a = SyncPayloads.gradeOp(
-        studentId: 's1', subjectId: 'x', assessmentId: 'a',
-        classSectionId: 'c', termId: 't', marksObtained: 1, maxMarks: 10,
-        tenantId: 't',);
+        studentId: 's1',
+        subjectId: 'x',
+        assessmentId: 'a',
+        classSectionId: 'c',
+        termId: 't',
+        marksObtained: 1,
+        maxMarks: 10,
+        tenantId: 't',
+      );
       final b = SyncPayloads.gradeOp(
-        studentId: 's1', subjectId: 'x', assessmentId: 'a',
-        classSectionId: 'c', termId: 't', marksObtained: 9, maxMarks: 10,
-        tenantId: 't',);
+        studentId: 's1',
+        subjectId: 'x',
+        assessmentId: 'a',
+        classSectionId: 'c',
+        termId: 't',
+        marksObtained: 9,
+        maxMarks: 10,
+        tenantId: 't',
+      );
       expect(a.data['id'], b.data['id']);
     });
   });

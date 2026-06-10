@@ -26,64 +26,58 @@ class SyncPayloads {
 
   static const _uuid = Uuid();
 
-  /// Allowed `status` values on the attendance_records DTO. NOTE: this is the
-  /// PARENT attendance-record lifecycle status — NOT a per-student
-  /// present/absent value (those live on `attendance_entries`, which is not a
-  /// sync-writable table). An offline-submitted record is marked 'submitted'.
+  /// Lifecycle `status` on the attendance_records DTO. This is the PARENT
+  /// record status (draft/submitted/approved) — the per-student present/absent
+  /// marks travel in the `entries` array and are upserted into
+  /// `attendance_entries` server-side. An offline submission is 'submitted'.
   static const attendanceStatusSubmitted = 'submitted';
 
-  /// Deterministic UUIDv5 so re-saving the same (class, date, student) offline
-  /// reuses the same server `id` → the backend upsert is idempotent instead of
-  /// inserting duplicate rows on each replay attempt.
-  static String stableAttendanceId({
+  /// Deterministic UUIDv5 so re-saving the same (class, date) offline reuses the
+  /// same server `id` → one attendance_record per class/day and the backend
+  /// upsert is idempotent instead of inserting duplicates on each replay.
+  static String stableAttendanceRecordId({
     required String classId,
     required String date,
-    required String studentId,
   }) =>
-      _uuid.v5(Namespace.url.value, 'attendance:$classId:$date:$studentId');
+      _uuid.v5(Namespace.url.value, 'attendance:$classId:$date');
 
-  /// One offline operation per student for a class/date attendance submission.
+  /// One offline operation for a class/date attendance submission, carrying the
+  /// full roster of per-student marks.
   ///
-  /// `data` matches SyncPushAttendanceDto exactly. `status` is omitted unless a
-  /// valid lifecycle status is supplied (sending 'present'/'absent' would fail
-  /// the server's `@IsIn(['draft','submitted','approved'])` whitelist).
-  static List<SyncOperation> attendanceOps({
+  /// `data` matches SyncPushAttendanceDto exactly, including `entries`
+  /// ([{ student_id, status }]) which the server upserts into
+  /// `attendance_entries` keyed on (record, student). [studentStatuses] maps a
+  /// student id to one of present/absent/late/excused.
+  static SyncOperation attendanceOp({
     required String classId,
     required String date,
-    required List<String> studentIds,
+    required Map<String, String> studentStatuses,
     required String tenantId,
     String? status = attendanceStatusSubmitted,
     String? baseUpdatedAt,
   }) {
-    return [
-      for (final studentId in studentIds)
-        SyncOperation(
-          id: _uuid.v4(),
-          type: SyncOperationType.create,
-          table: 'attendance_records',
-          entityId: stableAttendanceId(
-            classId: classId,
-            date: date,
-            studentId: studentId,
-          ),
-          tenantId: tenantId,
-          data: <String, dynamic>{
-            'id': stableAttendanceId(
-              classId: classId,
-              date: date,
-              studentId: studentId,
-            ),
-            'class_id': classId,
-            'date': date,
-            if (status != null) 'status': status,
-            // Finding #22: include base version when the caller loaded an
-            // existing record's server updated_at so the server can detect a
-            // stale-write conflict (409). On first offline create there is no
-            // base version, so it is correctly absent.
-            if (baseUpdatedAt != null) '_base_updated_at': baseUpdatedAt,
-          },
-        ),
-    ];
+    final id = stableAttendanceRecordId(classId: classId, date: date);
+    return SyncOperation(
+      id: _uuid.v4(),
+      type: SyncOperationType.create,
+      table: 'attendance_records',
+      entityId: id,
+      tenantId: tenantId,
+      data: <String, dynamic>{
+        'id': id,
+        'class_id': classId,
+        'date': date,
+        if (status != null) 'status': status,
+        'entries': [
+          for (final e in studentStatuses.entries)
+            {'student_id': e.key, 'status': e.value},
+        ],
+        // Finding #22: include base version when the caller loaded an existing
+        // record's server updated_at so the server can detect a stale-write
+        // conflict (409). On first offline create there is no base version.
+        if (baseUpdatedAt != null) '_base_updated_at': baseUpdatedAt,
+      },
+    );
   }
 
   /// One offline operation per filled grade. `data` matches SyncPushGradeDto

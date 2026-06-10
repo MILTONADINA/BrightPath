@@ -173,7 +173,8 @@ void main() {
   // save() — offline path
   // ---------------------------------------------------------------------------
   group('AttendanceSaveService.save — offline path', () {
-    test('queues ONE op per student matching the single-record DTO', () async {
+    test('queues ONE op for the class/date carrying every student mark',
+        () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(api: api, queue: queue, isOnline: false);
@@ -187,21 +188,28 @@ void main() {
       expect(result.success, isTrue);
       expect(result.savedOffline, isTrue);
       expect(api.calls, isEmpty);
-      // One op per student (3 students), NOT 2 bulk payloads.
-      expect(queue.calls, hasLength(3));
-      for (final op in queue.calls) {
-        expect(op.table, 'attendance_records');
-        expect(op.tenantId, 'tenant-1');
-        expect(op.type, SyncOperationType.create);
-        // data must match SyncPushAttendanceDto exactly — no bulk keys.
-        expect(op.data['id'], isNotNull);
-        expect(op.data['class_id'], 'class-1');
-        expect(op.data.containsKey('date'), isTrue);
-        expect(op.data.containsKey('classId'), isFalse);
-        expect(op.data.containsKey('studentIds'), isFalse);
-        // status, when present, is a valid lifecycle value (not present/absent).
-        expect(op.data['status'], 'submitted');
-      }
+      // ONE op per (class,date), NOT one-per-student and NOT 2 bulk payloads.
+      expect(queue.calls, hasLength(1));
+      final op = queue.calls.single;
+      expect(op.table, 'attendance_records');
+      expect(op.tenantId, 'tenant-1');
+      expect(op.type, SyncOperationType.create);
+      // data must match SyncPushAttendanceDto exactly — no bulk keys.
+      expect(op.data['id'], isNotNull);
+      expect(op.data['class_id'], 'class-1');
+      expect(op.data.containsKey('date'), isTrue);
+      expect(op.data.containsKey('classId'), isFalse);
+      expect(op.data.containsKey('studentIds'), isFalse);
+      expect(op.data['status'], 'submitted');
+      // The per-student present/absent marks actually round-trip.
+      final entries = (op.data['entries'] as List).cast<Map<String, dynamic>>();
+      expect(entries, hasLength(3));
+      expect(entries.firstWhere((e) => e['student_id'] == 's1')['status'],
+          'present');
+      expect(entries.firstWhere((e) => e['student_id'] == 's2')['status'],
+          'absent');
+      expect(entries.firstWhere((e) => e['student_id'] == 's3')['status'],
+          'absent');
     });
 
     test('uses empty string when tenant id is null', () async {
@@ -221,7 +229,7 @@ void main() {
       expect(queue.calls.first.tenantId, '');
     });
 
-    test('queues a unique UUID per operation', () async {
+    test('op carries a random id and a stable (class,date) entityId', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(api: api, queue: queue, isOnline: false);
@@ -232,8 +240,10 @@ void main() {
         attendance: const {'s1': true, 's2': false, 's3': false},
       );
 
-      final ids = queue.calls.map((c) => c.id).toList();
-      expect(ids.toSet().length, ids.length);
+      final op = queue.calls.single;
+      expect(op.id, isNotEmpty);
+      // entityId is the deterministic record id so a re-save is idempotent.
+      expect(op.entityId, op.data['id']);
     });
   });
 
@@ -255,8 +265,9 @@ void main() {
       expect(result.success, isTrue);
       expect(result.savedOffline, isTrue);
       expect(api.calls, hasLength(1));
-      // One op per student (3 students) on fallback.
-      expect(queue.calls, hasLength(3));
+      // One op for the class/date on fallback, carrying all 3 marks.
+      expect(queue.calls, hasLength(1));
+      expect((queue.calls.single.data['entries'] as List), hasLength(3));
     });
 
     test('returns failure when both API and queue fail', () async {

@@ -54,22 +54,33 @@ export class MessagesReadService {
       orderBy: { last_message_at: { sort: 'desc', nulls: 'last' } },
     });
 
-    return Promise.all(
-      conversations.map(async (conv) => {
-        const participant = conv.conversation_participants.find(
-          (p) => p.user_id === userId,
-        );
-        const lastReadAt = participant?.last_read_at;
+    // Single grouped query instead of one count per conversation (BDB-6: the
+    // old shape issued up to 100 COUNTs to render the messaging home screen).
+    // The per-conversation last_read_at lives on the caller's participant row,
+    // so the join expresses "unread for THIS user" in one round trip.
+    const unreadRows = await this.prisma.$queryRaw<
+      { conversation_id: string; unread: number }[]
+    >`
+      SELECT cm.conversation_id, COUNT(*)::int AS unread
+      FROM conversation_messages cm
+      JOIN conversation_participants cp
+        ON cp.conversation_id = cm.conversation_id
+       AND cp.user_id = ${userId}::uuid
+       AND cp.left_at IS NULL
+      WHERE cm.tenant_id = ${tenantId}::uuid
+        AND cm.is_deleted = false
+        AND cm.sender_id <> ${userId}::uuid
+        AND cm.conversation_id = ANY(${conversationIds}::uuid[])
+        AND (cp.last_read_at IS NULL OR cm.created_at > cp.last_read_at)
+      GROUP BY cm.conversation_id
+    `;
+    const unreadByConversation = new Map(
+      unreadRows.map((r) => [r.conversation_id, r.unread]),
+    );
 
-        const unreadCount = await this.prisma.conversation_messages.count({
-          where: {
-            conversation_id: conv.id,
-            tenant_id: tenantId,
-            is_deleted: false,
-            sender_id: { not: userId },
-            ...(lastReadAt ? { created_at: { gt: lastReadAt } } : {}),
-          },
-        });
+    return conversations.map((conv) => {
+      {
+        const unreadCount = unreadByConversation.get(conv.id) ?? 0;
 
         const lastMsg =
           conv.conversation_messages.length > 0
@@ -97,8 +108,8 @@ export class MessagesReadService {
           unreadCount,
           createdAt: (conv.created_at || new Date()).toISOString(),
         };
-      }),
-    );
+      }
+    });
   }
 
   async getConversation(

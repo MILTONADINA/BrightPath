@@ -44,7 +44,7 @@ describe('OwnerService', () => {
       deleteMany: jest.fn(),
     },
     invoices: { findMany: jest.fn(), aggregate: jest.fn() },
-    user_roles: { findFirst: jest.fn() },
+    user_roles: { findFirst: jest.fn(), findMany: jest.fn() },
     profiles: { findUnique: jest.fn(), findMany: jest.fn() },
     org_users: { findFirst: jest.fn() },
     tenant_subscription: { findFirst: jest.fn() },
@@ -631,6 +631,7 @@ describe('OwnerService', () => {
     it('returns all-null defaults when neither org_user nor profile exist', async () => {
       mockPrisma.org_users.findFirst.mockResolvedValue(null);
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
+      mockPrisma.profiles.findMany.mockResolvedValue([]);
 
       const result = await service.getOwnerContext('user-1');
 
@@ -859,10 +860,16 @@ describe('OwnerService', () => {
         },
       ]);
       mockPrisma.user_roles.findFirst.mockResolvedValue({ user_id: 'user-1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { user_id: 'user-1', organization_id: 'org-1' },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue({
         full_name: 'Jane Principal',
         email: 'jane@test.com',
       });
+      mockPrisma.profiles.findMany.mockResolvedValue([
+        { id: 'user-1', full_name: 'Jane Principal', email: 'jane@test.com' },
+      ]);
 
       const result = await service.getSchoolsWithPrincipals(mockTenantId);
 
@@ -885,6 +892,7 @@ describe('OwnerService', () => {
         },
       ]);
       mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.user_roles.findMany.mockResolvedValue([]);
 
       const result = await service.getSchoolsWithPrincipals(mockTenantId);
 
@@ -901,7 +909,11 @@ describe('OwnerService', () => {
         },
       ]);
       mockPrisma.user_roles.findFirst.mockResolvedValue({ user_id: 'user-1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { user_id: 'user-1', organization_id: 'org-1' },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
+      mockPrisma.profiles.findMany.mockResolvedValue([]);
 
       const result = await service.getSchoolsWithPrincipals(mockTenantId);
 
@@ -923,13 +935,12 @@ describe('OwnerService', () => {
           organization_id: 'org-2',
         },
       ]);
-      mockPrisma.user_roles.findFirst
-        .mockResolvedValueOnce({ user_id: 'user-1' })
-        .mockResolvedValueOnce(null);
-      mockPrisma.profiles.findUnique.mockResolvedValue({
-        full_name: 'Principal A',
-        email: 'a@test.com',
-      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { user_id: 'user-1', organization_id: 'org-1' },
+      ]);
+      mockPrisma.profiles.findMany.mockResolvedValue([
+        { id: 'user-1', full_name: 'Principal A', email: 'a@test.com' },
+      ]);
 
       const result = await service.getSchoolsWithPrincipals(mockTenantId);
 

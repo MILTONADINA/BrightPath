@@ -86,13 +86,13 @@ describe('SyncHelperService', () => {
       },
     );
 
-    // audit #38: only grades/students carry a deleted_at column. The other two
-    // sync tables must be hard-DELETEd, not UPDATE...SET deleted_at (which would
-    // error against a non-existent column and silently drop the offline delete).
+    // grades/students/clinic_visits carry a deleted_at column and MUST be
+    // soft-deleted (BDB-5 added clinic_visits' column in 20260610184814 — a
+    // medical record). The rest hard-DELETE (no deleted_at column).
     const sqlOf = (mock: jest.Mock): string =>
       (mock.mock.calls[0][0] as string[]).join(' ');
 
-    it.each([['grades'], ['students']] as const)(
+    it.each([['grades'], ['students'], ['clinic_visits']] as const)(
       'soft-deletes %s via UPDATE ... SET deleted_at',
       async (table) => {
         await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');
@@ -103,7 +103,11 @@ describe('SyncHelperService', () => {
       },
     );
 
-    it.each([['attendance_records'], ['classes']] as const)(
+    it.each([
+      ['attendance_records'],
+      ['classes'],
+      ['security_rounds'],
+    ] as const)(
       'hard-deletes %s via tenant-scoped DELETE (no deleted_at column)',
       async (table) => {
         await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');

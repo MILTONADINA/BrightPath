@@ -86,9 +86,11 @@ export class SyncHelperService {
           .$executeRaw`DELETE FROM attendance_records WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'clinic_visits':
-        // No deleted_at column → real tenant-scoped hard DELETE.
+        // BDB-5: medical record — soft delete (tenant-scoped), never hard
+        // DELETE. The deleted_at column was added in migration 20260610184814,
+        // so the native/offline delete path must tombstone like the REST one.
         await this.prisma
-          .$executeRaw`DELETE FROM clinic_visits WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+          .$executeRaw`UPDATE clinic_visits SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid AND deleted_at IS NULL`;
         break;
       case 'security_rounds':
         await this.prisma

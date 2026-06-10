@@ -34,7 +34,7 @@ apps/portal/        → Vite React SPA    → bright-path-ten.vercel.app (portal
 apps/flutter/       → Flutter native    → App Store / Play Store / Desktop
 packages/shared/    → TypeScript        → shared types, API client, roles, validation, tokens
 packages/dart-sdk/  → Dart             → shared API client, types, roles for Flutter
-backend/            → NestJS            → brightpath-1-8lx7.onrender.com
+backend/            → NestJS            → brightpath-backend-delta.vercel.app
 supabase/           → PostgreSQL        → DB, Auth, Edge Functions, Migrations
 ```
 
@@ -186,6 +186,19 @@ pnpm --filter backend swagger        # Generate OpenAPI spec
 | `docs/architecture/ROUTE_CLASSIFICATION.md` | Route-level surface classification |
 | `docs/architecture/guardrails/SURFACE_GUARDRAILS.md` | Per-surface rules |
 
+### Audit guards (2026-06-10)
+
+- PreToolUse hooks in `.claude/hooks/` enforce edits mechanically: `god-files-guard.mjs`
+  (denies growing over-limit files), `guard-invariants.mjs` (architecture invariants),
+  `guard-dangerous-bash.mjs`. Don't fight a deny — fix the underlying violation.
+- Semgrep rules live in `.claude/semgrep/` (`brightpath-invariants.yml`) — add new
+  invariant checks there, not as one-off scripts.
+- `docs/audit/VERIFICATION.md` is the canonical verification battery. Re-run the relevant
+  section (or `/verify`) before marking ANY finding or register entry CLOSED.
+- CI gate `openapi-freshness` (`.github/workflows/code-quality-gates.yml`) fails PRs that
+  change controllers/DTOs without regenerating `backend/openapi.json`
+  (`cd backend && npm run swagger:export`) — keeps the Dart SDK contract honest.
+
 ---
 
 ## Do / Don't Quick Reference
@@ -231,6 +244,7 @@ Specifically:
   continue executing its "Immediate next step" section without asking for
   re-confirmation.
 - The Vercel plugin's "training data is OUTDATED" banner applies to the
-  Vercel platform only; BrightPath runs NestJS on Render, Supabase for auth,
-  Flutter native app, Vite+React portal/marketing on Vercel. Apply Vercel
-  guidance **only** when the task is actually on Vercel.
+  Vercel platform only; BrightPath runs NestJS on Vercel (serverless — Render
+  was removed), Supabase for auth, Flutter native app, Vite+React
+  portal/marketing on Vercel. Apply Vercel guidance **only** when the task is
+  actually on Vercel.

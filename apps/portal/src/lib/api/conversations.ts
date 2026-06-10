@@ -49,7 +49,7 @@ export interface ConversationMessage {
 // ============================================
 
 export async function fetchConversations(_userId?: string) {
-  const { data } = await backendApi.get('/conversations');
+  const { data } = await backendApi.get('/messages/conversations');
   return data;
 }
 

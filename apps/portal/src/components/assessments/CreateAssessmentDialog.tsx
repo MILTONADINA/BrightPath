@@ -54,7 +54,7 @@ export default function CreateAssessmentDialog() {
   const { data: classes } = useQuery({
     queryKey: ["class-sections"],
     queryFn: async () => {
-      const response = await backendApi.get("/class-sections", {
+      const response = await backendApi.get("/exams/completeness/class-sections", {
         params: { select: "id,name", orderBy: "name" }
       });
       return response.data;
@@ -64,7 +64,7 @@ export default function CreateAssessmentDialog() {
   const { data: courses } = useQuery({
     queryKey: ["courses"],
     queryFn: async () => {
-      const response = await backendApi.get("/courses", {
+      const response = await backendApi.get("/academic/courses", {
         params: { select: "id,name,code", orderBy: "name" }
       });
       return response.data;
@@ -74,7 +74,7 @@ export default function CreateAssessmentDialog() {
   const { data: terms } = useQuery({
     queryKey: ["academic-years"],
     queryFn: async () => {
-      const response = await backendApi.get("/academic-years", {
+      const response = await backendApi.get("/settings/academic-years", {
         params: { select: "id,name", orderBy: "name" }
       });
       return response.data;

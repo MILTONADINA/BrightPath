@@ -158,7 +158,7 @@ export async function updateAssessmentWorkflow(
   updateData: Record<string, unknown>
 ): Promise<void> {
   await backendApi.patch(
-    `/grades/assessments/${assessmentId}/workflow`,
+    `/grades/assessments/${assessmentId}/status`,
     updateData
   );
 }

@@ -180,7 +180,7 @@ export async function fetchStudentAttendance(
  * Fetch student attendance summary
  */
 export async function fetchStudentAttendanceSummary(studentId: string) {
-  const { data } = await backendApi.get(`/attendance/student/${studentId}/summary`);
+  const { data } = await backendApi.get(`/attendance/stats/student/${studentId}`);
   return data;
 }
 

@@ -35,7 +35,7 @@ export function SubscriptionBillingView() {
       }
       
       try {
-        const { data } = await backendApi.get("/billing/invoices", {
+        const { data } = await backendApi.get("/finance/invoices", {
           params: { tenant_id: profile.tenant_id, limit: 100 },
         });
 

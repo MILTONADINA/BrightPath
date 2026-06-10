@@ -1,7 +1,8 @@
 /**
- * Social Login Buttons component
- * Google, Microsoft, Facebook, Twitter OAuth buttons
- * Pure MUI — no Tailwind, no custom ui/button
+ * Social Login Buttons — renders ONLY the OAuth providers actually configured
+ * for this deployment (via VITE_OAUTH_PROVIDERS → getEnabledOAuthProviders).
+ * When none are configured it renders nothing, so users never see a button that
+ * cannot work. Pure MUI.
  */
 
 import { useState } from "react";
@@ -15,18 +16,32 @@ import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { supabase } from "@/integrations/supabase/client";
 import type { User } from "@supabase/supabase-js";
+import {
+  getEnabledOAuthProviders,
+  OAUTH_PROVIDER_META,
+  type OAuthProvider,
+} from "@/lib/auth/oauthProviders";
 
 interface SocialLoginButtonsProps {
   user: User | null;
 }
 
+const ICONS: Record<OAuthProvider, JSX.Element> = {
+  google: <FcGoogle />,
+  azure: <FaMicrosoft />,
+  facebook: <FaFacebook />,
+  twitter: <FaXTwitter />,
+};
+
 export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
   const { toast } = useToast();
   const [socialLoginLoading, setSocialLoginLoading] = useState<string | null>(null);
+  const providers = getEnabledOAuthProviders();
 
-  const handleSocialSignup = async (
-    provider: "google" | "azure" | "facebook" | "twitter"
-  ) => {
+  // Honest UI: no configured providers → render nothing (email auth only).
+  if (providers.length === 0) return null;
+
+  const handleSocialSignup = async (provider: OAuthProvider) => {
     if (user) {
       toast({
         title: "Already Logged In",
@@ -48,12 +63,13 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
       if (error) throw error;
     } catch (error) {
       setSocialLoginLoading(null);
+      const msg =
+        error instanceof Error ? error.message : "Failed to initiate social login";
       toast({
-        title: "Error",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Failed to initiate social login",
+        title: "Sign-in unavailable",
+        description: /not enabled|unsupported provider/i.test(msg)
+          ? `${OAUTH_PROVIDER_META[provider].label} sign-in isn't available yet. Please use email, or contact your administrator.`
+          : msg,
         variant: "destructive",
       });
     }
@@ -61,74 +77,34 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 2.5 }}>
-      <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
-        <MuiButton
-          variant="outlined"
-          onClick={() => handleSocialSignup("google")}
-          disabled={socialLoginLoading !== null}
-          aria-label="Sign in with Google"
-          sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
-          startIcon={
-            socialLoginLoading === "google" ? (
-              <CircularProgress size={18} />
-            ) : (
-              <Box component="span" sx={{ display: "flex", fontSize: 18 }}><FcGoogle /></Box>
-            )
-          }
-        >
-          Google
-        </MuiButton>
-        <MuiButton
-          variant="outlined"
-          onClick={() => handleSocialSignup("azure")}
-          disabled={socialLoginLoading !== null}
-          aria-label="Sign in with Microsoft"
-          sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
-          startIcon={
-            socialLoginLoading === "azure" ? (
-              <CircularProgress size={18} sx={{ color: "text.primary" }} />
-            ) : (
-              <Box component="span" sx={{ display: "flex", fontSize: 16, color: "text.primary" }}><FaMicrosoft /></Box>
-            )
-          }
-        >
-          Microsoft
-        </MuiButton>
-      </Box>
-
-      <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
-        <MuiButton
-          variant="outlined"
-          onClick={() => handleSocialSignup("facebook")}
-          disabled={socialLoginLoading !== null}
-          aria-label="Sign in with Facebook"
-          sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
-          startIcon={
-            socialLoginLoading === "facebook" ? (
-              <CircularProgress size={18} sx={{ color: "text.primary" }} />
-            ) : (
-              <Box component="span" sx={{ display: "flex", fontSize: 18, color: "text.primary" }}><FaFacebook /></Box>
-            )
-          }
-        >
-          Facebook
-        </MuiButton>
-        <MuiButton
-          variant="outlined"
-          onClick={() => handleSocialSignup("twitter")}
-          disabled={socialLoginLoading !== null}
-          aria-label="Sign in with X"
-          sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
-          startIcon={
-            socialLoginLoading === "twitter" ? (
-              <CircularProgress size={18} />
-            ) : (
-              <Box component="span" sx={{ display: "flex", fontSize: 18 }}><FaXTwitter /></Box>
-            )
-          }
-        >
-          X (Twitter)
-        </MuiButton>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: providers.length > 1 ? "1fr 1fr" : "1fr",
+          gap: 1,
+        }}
+      >
+        {providers.map((p) => (
+          <MuiButton
+            key={p}
+            variant="outlined"
+            onClick={() => handleSocialSignup(p)}
+            disabled={socialLoginLoading !== null}
+            aria-label={`Sign in with ${OAUTH_PROVIDER_META[p].label}`}
+            sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
+            startIcon={
+              socialLoginLoading === p ? (
+                <CircularProgress size={18} />
+              ) : (
+                <Box component="span" sx={{ display: "flex", fontSize: 18 }}>
+                  {ICONS[p]}
+                </Box>
+              )
+            }
+          >
+            {OAUTH_PROVIDER_META[p].label}
+          </MuiButton>
+        ))}
       </Box>
 
       <Divider>

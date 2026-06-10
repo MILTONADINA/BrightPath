@@ -36,7 +36,7 @@ export async function fetchBorrowedBooksWithDetails(studentId: string, _tenantId
  * Fetch student with enrollments for materials page
  */
 export async function fetchStudentWithEnrollmentsForMaterials(profileId: string) {
-  const { data } = await backendApi.get(`/students/profile/${profileId}/enrollments`);
+  const { data } = await backendApi.get(`/students/by-profile/${profileId}/with-enrollments`);
   return data;
 }
 

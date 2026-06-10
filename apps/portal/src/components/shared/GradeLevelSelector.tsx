@@ -22,7 +22,7 @@ export function GradeLevelSelector({
         queryFn: async () => {
             const params = new URLSearchParams();
             if (educationType) params.append('education_type', educationType);
-            const response = await backendApi.get(`/grade-levels?${params.toString()}`);
+            const response = await backendApi.get(`/academic/grade-levels?${params.toString()}`);
             return response.data || [];
         },
     });

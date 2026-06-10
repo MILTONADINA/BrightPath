@@ -131,7 +131,7 @@ export async function assignStudentToRoute(
  * Fetch route assignments
  */
 export async function fetchRouteAssignments(routeId: string) {
-  const { data } = await backendApi.get(`/transport/routes/${routeId}/assignments`);
+  const { data } = await backendApi.get(`/transport/assignments?routeId=${routeId}`);
   return data;
 }
 
@@ -163,6 +163,6 @@ export async function addTimetableEntries(
  * Fetch timetable for a class
  */
 export async function fetchClassTimetable(classId: string) {
-  const { data } = await backendApi.get(`/timetable/class/${classId}`);
+  const { data } = await backendApi.get(`/timetables/class/${classId}/schedule`);
   return data;
 }

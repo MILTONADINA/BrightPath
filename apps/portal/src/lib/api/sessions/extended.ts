@@ -42,14 +42,14 @@ export async function fetchImpersonationStats(): Promise<ImpersonationStats> {
 }
 
 export async function endImpersonationSession(sessionId: string): Promise<void> {
-  await backendApi.post(`/security/impersonation/${sessionId}/end`);
+  await backendApi.post(`/auth/impersonation/${sessionId}/end`);
 }
 
 export async function logImpersonationAction(
   sessionId: string,
   action: string
 ): Promise<void> {
-  await backendApi.post(`/security/impersonation/${sessionId}/log-action`, { action });
+  await backendApi.post(`/auth/impersonation/${sessionId}/log-action`, { action });
 }
 
 // ============================================================================

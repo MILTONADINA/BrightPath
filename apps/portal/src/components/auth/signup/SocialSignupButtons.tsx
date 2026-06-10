@@ -3,61 +3,63 @@ import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { Box } from "@mui/material";
 import { visuallyHidden } from "@mui/utils";
+import {
+  getEnabledOAuthProviders,
+  OAUTH_PROVIDER_META,
+  type OAuthProvider,
+} from "@/lib/auth/oauthProviders";
 
 interface SocialSignupButtonsProps {
-  onSocialSignup: (provider: "google" | "azure" | "facebook" | "twitter") => void;
+  onSocialSignup: (provider: OAuthProvider) => void;
 }
 
-export function SocialSignupButtons({ onSocialSignup }: SocialSignupButtonsProps) {
-  return (
-    <>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: { sm: 1.5 } }}>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => onSocialSignup("google")}
-          sx={{ width: '100%', height: { sm: 48 }, fontSize: { sm: '1rem' } }}
-        >
-          <Box component="span" sx={{ mr: 1, height: 20, width: 20, display: 'inline-flex' }}><FcGoogle /></Box>
-          <Box component="span" sx={{ display: { sm: 'inline' } }}>Google</Box>
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => onSocialSignup("azure")}
-          sx={{ width: '100%', height: { sm: 48 }, fontSize: { sm: '1rem' } }}
-        >
-          <Box component="span" sx={{ mr: 1, height: 16, width: 16, display: 'inline-flex', color: 'text.primary' }}><FaMicrosoft /></Box>
-          <Box component="span" sx={{ display: { sm: 'inline' } }}>Microsoft</Box>
-        </Button>
-      </Box>
+const ICONS: Record<OAuthProvider, JSX.Element> = {
+  google: <FcGoogle />,
+  azure: <FaMicrosoft />,
+  facebook: <FaFacebook />,
+  twitter: <FaXTwitter />,
+};
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: { sm: 1.5 } }}>
+/**
+ * Renders sign-up buttons ONLY for OAuth providers configured for this build
+ * (VITE_OAUTH_PROVIDERS). Returns null when none are configured, so the signup
+ * form never shows a provider button that Supabase would reject as "not enabled".
+ */
+export function SocialSignupButtons({ onSocialSignup }: SocialSignupButtonsProps) {
+  const providers = getEnabledOAuthProviders();
+  if (providers.length === 0) return null;
+
+  return (
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: {
+          sm: providers.length > 1 ? "repeat(2, 1fr)" : "1fr",
+        },
+        gap: { sm: 1.5 },
+      }}
+    >
+      {providers.map((p) => (
         <Button
+          key={p}
           type="button"
           variant="outline"
-          onClick={() => onSocialSignup("facebook")}
-          sx={{ width: '100%', height: { sm: 48 } }}
-          aria-label="Sign up with Facebook"
+          onClick={() => onSocialSignup(p)}
+          aria-label={`Sign up with ${OAUTH_PROVIDER_META[p].label}`}
+          sx={{ width: "100%", height: { sm: 48 }, fontSize: { sm: "1rem" } }}
         >
-          <Box component="span" sx={{ height: 20, width: 20, display: 'inline-flex', color: 'text.primary' }} aria-hidden="true">
-            <FaFacebook />
+          <Box
+            component="span"
+            sx={{ mr: 1, height: 20, width: 20, display: "inline-flex" }}
+            aria-hidden="true"
+          >
+            {ICONS[p]}
           </Box>
-          <Box component="span" sx={visuallyHidden}>Facebook</Box>
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => onSocialSignup("twitter")}
-          aria-label="Sign up with Twitter"
-          sx={{ width: '100%', height: { sm: 48 } }}
-        >
-          <Box component="span" sx={{ height: 20, width: 20, display: 'inline-flex' }} aria-hidden="true">
-            <FaXTwitter />
+          <Box component="span" sx={{ display: { sm: "inline" } }}>
+            {OAUTH_PROVIDER_META[p].label}
           </Box>
-          <Box component="span" sx={visuallyHidden}>Twitter</Box>
         </Button>
-      </Box>
-    </>
+      ))}
+    </Box>
   );
 }

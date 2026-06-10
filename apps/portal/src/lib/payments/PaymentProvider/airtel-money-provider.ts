@@ -28,7 +28,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
       if (!request.phoneNumber) throw new InitiationError("Phone number is required for Airtel Money", this.name);
 
       const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
-      const { data } = await backendApi.post('/payments/airtel/initiate', {
+      const { data } = await backendApi.post('/finance/payments/airtel/initiate', {
         invoiceId: request.reference, phoneNumber: request.phoneNumber, currency: request.currency || "UGX",
       }, { headers: { "idempotency-key": idempotencyKey } });
 

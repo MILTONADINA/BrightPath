@@ -113,7 +113,7 @@ export function CourseImport({
             departmentId = deptData?.id || null;
           }
 
-          const { data: courseData } = await backendApi.post('/courses', {
+          const { data: courseData } = await backendApi.post('/academic/courses', {
             code: course.code,
             name: course.name,
             program_id: programData.id,

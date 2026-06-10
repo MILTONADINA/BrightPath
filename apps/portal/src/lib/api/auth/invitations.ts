@@ -26,7 +26,7 @@ export async function signUpForInvitation(email: string, password: string, displ
 }
 
 export async function acceptInvitation(invitationToken: string, userId: string): Promise<boolean> {
-    await backendApi.post('/invitations/accept', { token: invitationToken, userId }); return true;
+    await backendApi.post('/onboarding/invitation/accept', { token: invitationToken, userId }); return true;
 }
 
 // ============================================================================

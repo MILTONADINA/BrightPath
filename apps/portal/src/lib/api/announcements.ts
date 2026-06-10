@@ -80,7 +80,7 @@ export async function updateAnnouncement(
 }
 
 export async function deleteAnnouncement(id: string): Promise<void> {
-  await backendApi.delete(`/announcements/${id}`);
+  await backendApi.delete(`/communication/announcements/${id}`);
 }
 
 export async function publishAnnouncement(id: string): Promise<Announcement> {

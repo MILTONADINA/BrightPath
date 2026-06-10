@@ -56,7 +56,7 @@ export function useAttendancePatterns(
         if (startDate) params.append('start_date', startDate);
         if (endDate) params.append('end_date', endDate);
         
-        const response = await backendApi.get(`/analytics/attendance?${params.toString()}`);
+        const response = await backendApi.get(`/analytics/attendance/by-class?${params.toString()}`);
         return response.data;
       } catch (error) {
         prodConsole.error('Failed to fetch attendance patterns:', error);

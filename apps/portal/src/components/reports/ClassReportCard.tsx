@@ -70,7 +70,7 @@ export function ClassReportCard() {
     queryKey: ["class-sections", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-      const { data } = await backendApi.get("/class-sections", {
+      const { data } = await backendApi.get("/exams/completeness/class-sections", {
         params: { school_id: profile.school_id },
       });
       return (data || []) as ClassSection[];
@@ -84,7 +84,7 @@ export function ClassReportCard() {
     queryKey: ["academic-years", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-      const { data } = await backendApi.get("/academic-years", {
+      const { data } = await backendApi.get("/settings/academic-years", {
         params: { school_id: profile.school_id },
       });
       return (data || []) as AcademicYear[];

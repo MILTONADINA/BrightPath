@@ -87,7 +87,7 @@ export async function archiveMessage(id: string): Promise<void> {
 }
 
 export async function deleteMessage(id: string): Promise<void> {
-  await backendApi.delete(`/messages/${id}`);
+  await backendApi.delete(`/communication/messages/${id}`);
 }
 
 export async function getUnreadCount(_userId?: string): Promise<number> {

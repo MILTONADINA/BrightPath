@@ -190,11 +190,11 @@ Object.assign(core, {
   /**
    * Update parent profile
    */
-  async updateParentProfile(userId: string, profileData: {
+  async updateParentProfile(_userId: string, profileData: {
     full_name?: string;
     phone?: string;
   }): Promise<void> {
-    await backendApi.patch(`/users/profile/${userId}`, profileData);
+    await backendApi.patch(`/users/me/profile`, profileData);
   },
 
   /**

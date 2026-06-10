@@ -114,7 +114,7 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
  * Delete event
  */
 export async function deleteEvent(id: string): Promise<void> {
-  await backendApi.delete(`/events/${id}`);
+  await backendApi.delete(`/calendar/events/${id}`);
 }
 
 /**

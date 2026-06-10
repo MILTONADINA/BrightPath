@@ -18,8 +18,8 @@ Object.assign(principalPortalService, {
     try { const { data } = await backendApi.get<{ id: string; start_date: string; end_date: string; leave_type: string; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]>('/staff/leave/requests', { params: { status: 'pending' } }); return data || []; } catch { return []; }
   },
 
-  async approveAssessment(tenantId: string, assessmentId: string): Promise<void> {
-    await backendApi.patch(`/grades/assessments/${assessmentId}/publish`, { tenantId });
+  async approveAssessment(_tenantId: string, assessmentId: string): Promise<void> {
+    await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, { approved: true });
   },
 
   async approveLeaveRequest(tenantId: string, requestId: string, approverId: string): Promise<void> {

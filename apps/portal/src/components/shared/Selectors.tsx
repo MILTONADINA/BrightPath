@@ -67,7 +67,7 @@ export function SubjectSelector({
         queryFn: async () => {
             const params = new URLSearchParams();
             if (gradeLevelId) params.append('grade_level_id', gradeLevelId);
-            const response = await backendApi.get(`/subjects?${params.toString()}`);
+            const response = await backendApi.get(`/academic/subjects?${params.toString()}`);
             return response.data || [];
         },
     });
@@ -152,7 +152,7 @@ export function HouseSelector({
     const { data: houses, isLoading } = useQuery({
         queryKey: ['houses'],
         queryFn: async () => {
-            const response = await backendApi.get('/houses');
+            const response = await backendApi.get('/activities/houses/list');
             return response.data || [];
         },
     });
@@ -200,7 +200,7 @@ export function AcademicYearSelector({
         queryFn: async () => {
             const params = new URLSearchParams();
             if (currentOnly) params.append('is_current', 'true');
-            const response = await backendApi.get(`/academic-years?${params.toString()}`);
+            const response = await backendApi.get(`/settings/academic-years?${params.toString()}`);
             return response.data || [];
         },
     });
@@ -246,7 +246,7 @@ export function TermSelector({
             const params = new URLSearchParams();
             if (academicYearId) params.append('academic_year_id', academicYearId);
             if (currentOnly) params.append('is_current', 'true');
-            const response = await backendApi.get(`/terms?${params.toString()}`);
+            const response = await backendApi.get(`/academic/terms?${params.toString()}`);
             return response.data || [];
         },
     });

@@ -42,7 +42,7 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
   const { data: classes } = useQuery({
     queryKey: ["classes-for-filter"],
     queryFn: async () => {
-      const response = await backendApi.get('/class-sections');
+      const response = await backendApi.get('/exams/completeness/class-sections');
       return response.data || [];
     },
   });
@@ -72,7 +72,7 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
       if (validated.status) params.append('status', validated.status);
       if (validated.method) params.append('method', validated.method);
       
-      const paymentsResponse = await backendApi.get(`/payments?${params.toString()}`);
+      const paymentsResponse = await backendApi.get(`/finance/payments?${params.toString()}`);
       const payments = paymentsResponse.data;
 
       if (!payments || payments.length === 0) {

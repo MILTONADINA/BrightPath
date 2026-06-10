@@ -43,7 +43,9 @@ jobs:
             echo "::error::DATABASE_URL secret is NOT configured — backup impossible. Add it in repo Settings → Secrets → Actions."
             exit 1
           fi
-          pg_dump "$DATABASE_URL" \
+          # Versioned binary: the runner's pg_wrapper kept resolving v16 even
+          # with client-17 installed (run 27298238065).
+          /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" \
             --no-owner \
             --no-privileges \
             --clean \

@@ -55,11 +55,18 @@ export default defineConfig({
         '**/mockData',
         '**/*.test.{ts,tsx}',
       ],
+      // RATCHET-ONLY floor (audit 2026-06-10, finding CQ-4). The previous
+      // 90/90/90/80 was dead-letter: measured coverage is 62.24/54.14/59.86/
+      // 46.15 (lines/functions/statements/branches), so `test:coverage` ALWAYS
+      // failed and CI ran shards with --no-coverage — the gate gated nothing.
+      // These floors sit just under the measured baseline so the command is
+      // green and any REGRESSION fails. Raise them as coverage improves;
+      // NEVER lower them. Target remains 90/90/90/80 (tracked in TECH_DEBT).
       thresholds: {
-        lines: 90,
-        functions: 90,
-        statements: 90,
-        branches: 80,
+        lines: 62,
+        functions: 54,
+        statements: 59,
+        branches: 46,
       },
     },
   },

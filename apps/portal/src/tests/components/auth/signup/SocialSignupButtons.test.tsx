@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -36,6 +36,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SocialSignupButtons', () => {
+  beforeEach(() => { vi.stubEnv('VITE_OAUTH_PROVIDERS', 'google,azure,facebook,twitter'); });
+  afterEach(() => { vi.unstubAllEnvs(); });
   it('renders without crashing', () => {
     const { container } = wrap(
       <SocialSignupButtons onSocialSignup={vi.fn()} />
@@ -68,7 +70,7 @@ describe('SocialSignupButtons', () => {
     const { getByLabelText } = wrap(
       <SocialSignupButtons onSocialSignup={vi.fn()} />
     );
-    expect(getByLabelText('Sign up with Twitter')).toBeTruthy();
+    expect(getByLabelText('Sign up with X (Twitter)')).toBeTruthy();
   });
 
   it('calls onSocialSignup with "google" when Google button is clicked', () => {
@@ -103,7 +105,7 @@ describe('SocialSignupButtons', () => {
     const { getByLabelText } = wrap(
       <SocialSignupButtons onSocialSignup={onSocialSignup} />
     );
-    fireEvent.click(getByLabelText('Sign up with Twitter'));
+    fireEvent.click(getByLabelText('Sign up with X (Twitter)'));
     expect(onSocialSignup).toHaveBeenCalledWith('twitter');
   });
 

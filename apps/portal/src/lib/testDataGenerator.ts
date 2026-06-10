@@ -103,7 +103,7 @@ export async function createTestAssessment(
   termId: string,
   totalMarks: number = 100
 ) {
-  const { data } = await backendApi.post('/academic/assessments', {
+  const { data } = await backendApi.post('/assessments', {
     name,
     course_id: courseId,
     class_id: classId,
@@ -159,7 +159,7 @@ export async function generateTestGrades(assessmentId: string, studentIds: strin
   });
 
   // Use backend API for bulk grade insertion
-  await backendApi.post('/academic/grades/bulk', { grades });
+  await backendApi.post('/grades/bulk', { grades });
 
   return grades.length;
 }
@@ -184,7 +184,7 @@ export async function generateTestInvoices(studentIds: string[], termId: string,
         amount: totalAmount / feeProfileIds.length,
       }));
 
-      await backendApi.post('/billing/invoices', {
+      await backendApi.post('/finance/invoices', {
         invoice_number: invoiceNumber,
         student_id: studentId,
         term_id: termId,

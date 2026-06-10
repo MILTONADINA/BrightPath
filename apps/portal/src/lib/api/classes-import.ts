@@ -119,5 +119,5 @@ export async function createClassSection(data: {
   academic_year_id?: string | null;
   class_teacher_id?: string | null;
 }): Promise<void> {
-  await backendApi.post('/academics/classes', data);
+  await backendApi.post('/classes', data);
 }

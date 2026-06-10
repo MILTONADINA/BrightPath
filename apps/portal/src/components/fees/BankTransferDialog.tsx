@@ -43,7 +43,7 @@ export function BankTransferDialog({
     queryKey: ["bank-accounts", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const response = await backendApi.get('/bank-accounts', {
+      const response = await backendApi.get('/finance/bank-accounts', {
         params: { tenantId: profile.tenant_id, is_active: 'true' }
       });
       return response.data?.slice(0, 1) || [];
@@ -61,7 +61,7 @@ export function BankTransferDialog({
       }
 
       // Create pending payment record via API
-      const paymentResponse = await backendApi.post('/payments', {
+      const paymentResponse = await backendApi.post('/finance/payments', {
         invoice_id: invoiceId,
         amount: amount,
         method: "bank_transfer",

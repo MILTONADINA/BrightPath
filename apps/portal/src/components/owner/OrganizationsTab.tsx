@@ -42,7 +42,7 @@ export function OrganizationsTab() {
   const { data: organizations, isLoading, refetch } = useQuery({
     queryKey: ["owner-organizations"],
     queryFn: async () => {
-      const response = await backendApi.get("/organizations");
+      const response = await backendApi.get("/owner/organizations");
       return response.data;
     },
   });

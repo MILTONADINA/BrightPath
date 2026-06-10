@@ -91,7 +91,8 @@ export async function logMeal(
   formData: MealFormData,
   _recordedBy?: string
 ): Promise<void> {
-  await backendApi.post(`/preprimary/students/${studentId}/feeding-logs`, {
+  await backendApi.post(`/institution/pre-primary/feeding-logs`, {
+    student_id: studentId,
     date,
     mealTime,
     ...formData,
@@ -105,7 +106,8 @@ export async function logNap(
   formData: NapFormData,
   _recordedBy?: string
 ): Promise<void> {
-  await backendApi.post(`/preprimary/students/${studentId}/nap-logs`, {
+  await backendApi.post(`/institution/pre-primary/nap-logs`, {
+    student_id: studentId,
     date,
     ...formData,
   });

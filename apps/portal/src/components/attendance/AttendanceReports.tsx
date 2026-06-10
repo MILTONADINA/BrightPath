@@ -41,7 +41,7 @@ export function AttendanceReports() {
   const { data: classes } = useQuery({
     queryKey: ["class-sections-list"],
     queryFn: async () => {
-      const response = await backendApi.get('/class-sections');
+      const response = await backendApi.get('/exams/completeness/class-sections');
       return response.data as ClassSectionBasic[] | null;
     },
   });

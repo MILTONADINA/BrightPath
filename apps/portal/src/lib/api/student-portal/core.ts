@@ -279,7 +279,7 @@ export const studentPortalService = {
    * Get student with enrollments
    */
   async getStudentWithEnrollments(profileId: string) {
-    const { data } = await backendApi.get(`/students/profile/${profileId}/enrollments`);
+    const { data } = await backendApi.get(`/students/by-profile/${profileId}/with-enrollments`);
     return data;
   },
 };

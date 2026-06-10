@@ -96,7 +96,7 @@ export async function fetchOwnerAuditLogs(limit = 20): Promise<Array<{
   metadata: Record<string, unknown>;
   created_at: string;
 }>> {
-  const { data } = await backendApi.get('/owner/audit-logs', {
+  const { data } = await backendApi.get('/platform/audit-logs', {
     params: { limit },
   });
   return data;

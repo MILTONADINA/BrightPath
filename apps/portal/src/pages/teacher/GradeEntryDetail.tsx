@@ -62,7 +62,7 @@ export default function GradeEntryDetail() {
             if (!classId || !subjectId) return null;
             const [classResult, subjectResult] = await Promise.all([
                 backendApi.get(`/classes/${classId}`),
-                backendApi.get(`/subjects/${subjectId}`),
+                backendApi.get(`/academic/subjects/${subjectId}`),
             ]);
 
             return {

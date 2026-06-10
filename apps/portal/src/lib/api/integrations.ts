@@ -102,7 +102,7 @@ export async function fetchBankAccountSettings(
 export async function saveBankAccountSettings(
   settings: Omit<BankAccountSettings, 'id'>
 ): Promise<void> {
-  await backendApi.post('/integrations/bank-accounts', settings);
+  await backendApi.post('/finance/bank-accounts', settings);
 }
 
 // ============================================================================

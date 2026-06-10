@@ -94,7 +94,7 @@ export function MTNMoMoIntegration({
             if (!profile?.tenant_id) throw new Error("No tenant found");
 
             // Save integration configuration via API
-            await backendApi.post('/integrations', {
+            await backendApi.post('/integrations/credentials', {
                 tenant_id: profile.tenant_id,
                 service: "mtn_momo",
                 config: {

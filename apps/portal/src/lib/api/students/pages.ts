@@ -129,7 +129,7 @@ export async function fetchStudentAttendanceRecords(
  * Fetch student timetable by class
  */
 export async function fetchStudentTimetableByClass(classId: string) {
-  const { data } = await backendApi.get(`/timetable/class/${classId}`);
+  const { data } = await backendApi.get(`/timetables/class/${classId}/schedule`);
   return data;
 }
 
@@ -186,7 +186,7 @@ export async function fetchStudentBookLoansDetailed(studentId: string) {
  * Fetch student learning materials
  */
 export async function fetchStudentLearningMaterials(classId: string) {
-  const { data } = await backendApi.get('/academic/materials', {
+  const { data } = await backendApi.get('/lms/materials/detailed', {
     params: { classId },
   });
   return data;

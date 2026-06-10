@@ -61,13 +61,11 @@ describe('StudentsController', () => {
         data: [],
         meta: { total: 0 },
       });
-      const result = await controller.findAll(
-        mockReqSub(),
-        {},
-        'John',
-        'active',
-        'c1',
-      );
+      const result = await controller.findAll(mockReqSub(), {
+        search: 'John',
+        status: 'active',
+        class_id: 'c1',
+      });
       expect(mockStudentsService.findAll).toHaveBeenCalledWith({
         userId: 'user-1',
         search: 'John',

@@ -9494,25 +9494,29 @@
           },
           {
             "name": "search",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Free-text filter (name, admission number, guardian)",
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "status",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Enrollment status filter",
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "class_id",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter to a single class",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }

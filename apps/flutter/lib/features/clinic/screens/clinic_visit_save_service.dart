@@ -5,7 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
-import '../../../core/offline/sync_payloads.dart';
+import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_service.dart';
 
@@ -149,11 +149,18 @@ class ClinicVisitSaveService {
     String? status,
   }) async {
     final tenantId = _tenantIdProvider() ?? '';
-    final op = SyncPayloads.clinicVisitOp(
+    // On-device visit time — replay later must keep when it actually happened.
+    final now = DateTime.now();
+    final hh = now.hour.toString().padLeft(2, '0');
+    final mm = now.minute.toString().padLeft(2, '0');
+    final ss = now.second.toString().padLeft(2, '0');
+    final op = SyncFieldPayloads.clinicVisitOp(
       visitId: _uuid.v4(),
       studentId: studentId,
       complaint: complaint,
       tenantId: tenantId,
+      visitDate: now.toIso8601String().split('T').first,
+      visitTime: '$hh:$mm:$ss',
       diagnosis: diagnosis,
       treatment: treatment,
       temperature: temperature,

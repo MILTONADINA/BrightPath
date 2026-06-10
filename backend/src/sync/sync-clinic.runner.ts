@@ -4,6 +4,13 @@ import { assertNoConflict, assertOwnedInTenant } from './sync-upsert.helpers';
 import { SyncPushClinicVisitDto } from './dto/sync-push-clinic.dto';
 import { SyncUpsertResult } from './sync-upsert.runners';
 
+/** HH:mm or HH:mm:ss → a Date carrying only the time (matches the
+ *  clinic-visits service's mapping for the @db.Time(6) column). */
+function parseVisitTime(t: string): Date {
+  const full = /^\d{2}:\d{2}$/.test(t) ? `${t}:00` : t;
+  return new Date(`1970-01-01T${full}Z`);
+}
+
 /**
  * Tenant-scoped, FK-validated, idempotent, last-write-wins upsert of an offline
  * clinic visit. tenant_id + attended_by are server-derived; the student must
@@ -28,6 +35,14 @@ export async function upsertClinicVisit(
   const data = {
     student_id: dto.student_id,
     complaint: dto.complaint,
+    // The on-device capture time, NOT the sync time — a visit logged offline
+    // and replayed hours/days later must keep its true date/time or the clinic
+    // history, today view, and daily stats report the wrong day. Absent (old
+    // clients), the DB defaults (CURRENT_DATE/CURRENT_TIME) apply.
+    ...(dto.visit_date
+      ? { visit_date: new Date(`${dto.visit_date}T00:00:00Z`) }
+      : {}),
+    ...(dto.visit_time ? { visit_time: parseVisitTime(dto.visit_time) } : {}),
     diagnosis: dto.diagnosis ?? null,
     treatment: dto.treatment ?? null,
     prescription: dto.prescription ?? null,

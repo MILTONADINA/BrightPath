@@ -6,6 +6,8 @@ import {
   IsBoolean,
   IsIn,
   IsISO8601,
+  IsDateString,
+  Matches,
   MaxLength,
   Min,
   Max,
@@ -31,6 +33,27 @@ export class SyncPushClinicVisitDto {
   @IsString()
   @MaxLength(2000)
   complaint!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Date the visit actually happened (YYYY-MM-DD), captured on-device at ' +
+      'creation. Without it a visit logged offline would be stamped with the ' +
+      'SYNC date (DB default CURRENT_DATE), corrupting clinic history.',
+    example: '2026-06-10',
+  })
+  @IsOptional()
+  @IsDateString()
+  visit_date?: string;
+
+  @ApiPropertyOptional({
+    description: 'Time the visit actually happened (HH:mm or HH:mm:ss)',
+    example: '14:30',
+  })
+  @IsOptional()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, {
+    message: 'visit_time must be HH:mm or HH:mm:ss',
+  })
+  visit_time?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -88,10 +111,13 @@ export class SyncPushClinicVisitDto {
   notes?: string;
 
   @ApiPropertyOptional({
-    enum: ['observation', 'treated', 'referred', 'sent_home'],
+    enum: ['observation', 'discharged', 'admitted', 'referred'],
+    description:
+      'Must match the clinic_visits_status_check DB constraint — an invalid ' +
+      'value would fail every replay and the offline visit would never sync.',
   })
   @IsOptional()
-  @IsIn(['observation', 'treated', 'referred', 'sent_home'])
+  @IsIn(['observation', 'discharged', 'admitted', 'referred'])
   status?: string;
 
   @ApiPropertyOptional({

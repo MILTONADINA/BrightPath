@@ -53,12 +53,15 @@ class ClinicVisit {
   }
 }
 
-/// Allowed clinic-visit statuses (matches the backend create DTO).
+/// Allowed clinic-visit statuses. MUST match the database check constraint
+/// `clinic_visits_status_check` (observation|discharged|admitted|referred) and
+/// the backend VisitStatus enum — any other value is rejected online AND at
+/// sync replay, so the visit would never persist.
 const clinicVisitStatuses = <String>[
   'observation',
-  'treated',
+  'discharged',
+  'admitted',
   'referred',
-  'sent_home',
 ];
 
 /// Human-readable label for a clinic-visit [status] value.
@@ -66,12 +69,12 @@ String clinicVisitStatusLabel(String? status) {
   switch (status) {
     case 'observation':
       return 'Under observation';
-    case 'treated':
-      return 'Treated';
+    case 'discharged':
+      return 'Discharged';
+    case 'admitted':
+      return 'Admitted';
     case 'referred':
       return 'Referred';
-    case 'sent_home':
-      return 'Sent home';
     default:
       return status ?? '';
   }

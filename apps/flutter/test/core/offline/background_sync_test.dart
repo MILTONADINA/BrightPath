@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
-import 'package:brightpath/core/offline/sync_payloads.dart';
+import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
@@ -40,7 +40,7 @@ void main() {
     final seed = SyncQueueManager(storage: storage);
     await seed.init();
     await seed.enqueue(
-      SyncPayloads.clinicVisitOp(
+      SyncFieldPayloads.clinicVisitOp(
         visitId: 'v1',
         studentId: 's1',
         complaint: 'fever',

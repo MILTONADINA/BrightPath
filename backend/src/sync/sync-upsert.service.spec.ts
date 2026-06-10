@@ -402,6 +402,36 @@ describe('SyncUpsertService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('persists the on-device visit date/time (not the sync-time defaults)', async () => {
+    await service.upsert(
+      'clinic_visits' as any,
+      { ...clinicRaw(), visit_date: '2026-06-09', visit_time: '14:30' },
+      USER,
+      TENANT,
+    );
+    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
+    expect(data.visit_date).toEqual(new Date('2026-06-09T00:00:00Z'));
+    expect(data.visit_time).toEqual(new Date('1970-01-01T14:30:00Z'));
+  });
+
+  it('omits visit date/time when absent so DB defaults apply (old clients)', async () => {
+    await service.upsert('clinic_visits' as any, clinicRaw(), USER, TENANT);
+    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
+    expect(data).not.toHaveProperty('visit_date');
+    expect(data).not.toHaveProperty('visit_time');
+  });
+
+  it('rejects a clinic status outside the DB check constraint (treated)', async () => {
+    await expect(
+      service.upsert(
+        'clinic_visits' as any,
+        { ...clinicRaw(), status: 'treated' },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   // ---- security rounds (offline patrol log) ----
   const roundRaw = () => ({ id: U.id, checkpoint: 'Gate A', status: 'clear' });
 
@@ -447,6 +477,23 @@ describe('SyncUpsertService', () => {
     );
     expect(res.created).toBe(false);
     expect(prisma.security_rounds.update).toHaveBeenCalled();
+  });
+
+  it('persists the on-device patrol time (not sync-time now())', async () => {
+    await service.upsert(
+      'security_rounds' as any,
+      { ...roundRaw(), round_time: '2026-06-09T22:15:00.000Z' },
+      USER,
+      TENANT,
+    );
+    const data = prisma.security_rounds.create.mock.calls[0][0].data;
+    expect(data.round_time).toEqual(new Date('2026-06-09T22:15:00.000Z'));
+  });
+
+  it('omits round_time when absent so the DB default applies (old clients)', async () => {
+    await service.upsert('security_rounds' as any, roundRaw(), USER, TENANT);
+    const data = prisma.security_rounds.create.mock.calls[0][0].data;
+    expect(data).not.toHaveProperty('round_time');
   });
 
   it('rejects a server-only field on a security round (officer_id) — mass-assignment', async () => {

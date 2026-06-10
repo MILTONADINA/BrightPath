@@ -5,7 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
-import '../../../core/offline/sync_payloads.dart';
+import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_service.dart';
 
@@ -119,10 +119,13 @@ class RoundSaveService {
     String? notes,
   }) async {
     final tenantId = _tenantIdProvider() ?? '';
-    final op = SyncPayloads.securityRoundOp(
+    final op = SyncFieldPayloads.securityRoundOp(
       roundId: _uuid.v4(),
       checkpoint: checkpoint,
       tenantId: tenantId,
+      // The on-device patrol time — replay may happen after reconnect and the
+      // round must keep the time it was actually walked, not the sync time.
+      roundTime: DateTime.now().toUtc().toIso8601String(),
       status: status,
       notes: (notes != null && notes.isEmpty) ? null : notes,
     );

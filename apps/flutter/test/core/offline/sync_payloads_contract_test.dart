@@ -21,6 +21,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_payloads.dart';
+import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 
 /// Allowed keys on SyncPushAttendanceDto (mirrors the backend DTO).
 const _attendanceAllowed = {
@@ -68,6 +69,8 @@ const _clinicAllowed = {
   'id',
   'student_id',
   'complaint',
+  'visit_date',
+  'visit_time',
   'diagnosis',
   'treatment',
   'prescription',
@@ -86,9 +89,10 @@ const _clinicRequired = {'id', 'student_id', 'complaint'};
 const _roundAllowed = {
   'id',
   'checkpoint',
+  'round_time',
   'status',
   'notes',
-  '_base_updated_at'
+  '_base_updated_at',
 };
 const _roundRequired = {'id', 'checkpoint'};
 
@@ -175,13 +179,15 @@ void main() {
   });
 
   group('clinic offline op matches SyncPushClinicVisitDto', () {
-    final op = SyncPayloads.clinicVisitOp(
+    final op = SyncFieldPayloads.clinicVisitOp(
       visitId: 'visit-1',
       studentId: 's1',
       complaint: 'fever',
       tenantId: 'tenant-1',
       temperature: 38.2,
       status: 'observation',
+      visitDate: '2026-06-10',
+      visitTime: '14:30:00',
     );
 
     test('table + create type + stable entityId', () {
@@ -201,7 +207,7 @@ void main() {
     });
 
     test('optional fields omitted when null', () {
-      final minimal = SyncPayloads.clinicVisitOp(
+      final minimal = SyncFieldPayloads.clinicVisitOp(
         visitId: 'v',
         studentId: 's',
         complaint: 'c',
@@ -216,14 +222,29 @@ void main() {
       expect(op.data['temperature'], 38.2);
       expect(op.data['status'], 'observation');
     });
+
+    test(
+        'carries the on-device visit date/time (not left to sync-time defaults)',
+        () {
+      expect(op.data['visit_date'], '2026-06-10');
+      expect(op.data['visit_time'], '14:30:00');
+    });
+
+    test('status values are the DB-backed set (clinic_visits_status_check)',
+        () {
+      // treated/sent_home would violate the DB constraint and fail every replay.
+      const dbBacked = {'observation', 'discharged', 'admitted', 'referred'};
+      expect(dbBacked.contains(op.data['status']), isTrue);
+    });
   });
 
   group('security round offline op matches SyncPushSecurityRoundDto', () {
-    final op = SyncPayloads.securityRoundOp(
+    final op = SyncFieldPayloads.securityRoundOp(
       roundId: 'round-1',
       checkpoint: 'Gate A',
       tenantId: 'tenant-1',
       status: 'clear',
+      roundTime: '2026-06-10T14:30:00.000Z',
     );
 
     test('table + create type + stable entityId', () {
@@ -243,13 +264,18 @@ void main() {
     });
 
     test('optional fields omitted when null', () {
-      final minimal = SyncPayloads.securityRoundOp(
+      final minimal = SyncFieldPayloads.securityRoundOp(
         roundId: 'r',
         checkpoint: 'c',
         tenantId: 't',
       );
       expect(minimal.data.containsKey('status'), isFalse);
       expect(minimal.data.containsKey('notes'), isFalse);
+      expect(minimal.data.containsKey('round_time'), isFalse);
+    });
+
+    test('carries the on-device patrol time (not left to sync-time now())', () {
+      expect(op.data['round_time'], '2026-06-10T14:30:00.000Z');
     });
   });
 

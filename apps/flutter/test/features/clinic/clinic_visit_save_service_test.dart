@@ -88,7 +88,7 @@ void main() {
         temperature: 37.2,
         notes: 'Rested 20 min',
         returnToClass: true,
-        status: 'treated',
+        status: 'admitted',
       );
 
       expect(result.success, isTrue);
@@ -105,7 +105,7 @@ void main() {
       expect(body['temperature'], 37.2);
       expect(body['notes'], 'Rested 20 min');
       expect(body['return_to_class'], true);
-      expect(body['status'], 'treated');
+      expect(body['status'], 'admitted');
       // tenant_id + attended_by are server-derived — never sent.
       expect(body.containsKey('tenant_id'), isFalse);
       expect(body.containsKey('attended_by'), isFalse);

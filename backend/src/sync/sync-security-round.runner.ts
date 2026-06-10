@@ -22,6 +22,11 @@ export async function upsertSecurityRound(
     status: dto.status ?? 'clear',
     notes: dto.notes ?? null,
     officer_id: userId,
+    // The on-device patrol time, NOT the sync time — a round logged in a
+    // no-signal area must keep its true time or rounds/today and the activity
+    // log order by reconnect time. Absent (old clients), the DB default
+    // now() applies.
+    ...(dto.round_time ? { round_time: new Date(dto.round_time) } : {}),
   };
 
   const existing = await prisma.security_rounds.findFirst({

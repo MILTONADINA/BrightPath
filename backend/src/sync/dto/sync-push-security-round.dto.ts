@@ -23,6 +23,16 @@ export class SyncPushSecurityRoundDto {
   @MaxLength(255)
   checkpoint!: string;
 
+  @ApiPropertyOptional({
+    description:
+      'When the checkpoint was actually patrolled (ISO8601), captured ' +
+      'on-device. Without it an offline round replays with round_time = ' +
+      'now() at SYNC time, mis-ordering rounds/today and the activity log.',
+  })
+  @IsOptional()
+  @IsISO8601()
+  round_time?: string;
+
   @ApiPropertyOptional({ enum: ['clear', 'issue'] })
   @IsOptional()
   @IsIn(['clear', 'issue'])

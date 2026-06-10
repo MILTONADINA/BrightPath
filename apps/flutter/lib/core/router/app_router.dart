@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../auth/auth_service.dart';
 import '../responsive/desktop_shell.dart';
 import '../../features/auth/screens/login_screen.dart';
-import '../../features/dashboard/screens/home_screen.dart';
+import '../../features/dashboard/screens/role_home.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
 import '../../features/attendance/screens/attendance_detail_panels.dart';
 import '../../features/grades/screens/grades_screen.dart';
@@ -28,6 +28,8 @@ const _roleGuards = <String, List<String>>{
   '/attendance/mark': ['teacher', 'admin', 'principal'],
   '/grades/entry': ['teacher', 'admin'],
   '/payments': ['parent', 'student'],
+  '/clinic': ['nurse', 'admin', 'principal'],
+  '/security': ['security_officer', 'admin', 'principal'],
 };
 
 /// Returns true when [location] matches or is a child of [pattern].
@@ -75,7 +77,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, _, child) => AppShell(child: child),
         routes: [
-          GoRoute(path: '/home', builder: (context, _) => const HomeScreen()),
+          GoRoute(path: '/home', builder: (context, _) => const RoleHome()),
           GoRoute(
             path: '/attendance',
             builder: (context, _) => const AttendanceListScreen(),

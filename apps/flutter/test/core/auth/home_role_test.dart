@@ -1,0 +1,50 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/auth/home_role.dart';
+
+void main() {
+  group('primaryHomeRole', () {
+    test('no roles falls back to management', () {
+      expect(primaryHomeRole([]), HomeRole.management);
+    });
+
+    test('maps each front-line role to its dashboard', () {
+      expect(primaryHomeRole(['teacher']), HomeRole.teacher);
+      expect(primaryHomeRole(['parent']), HomeRole.parent);
+      expect(primaryHomeRole(['student']), HomeRole.student);
+      expect(primaryHomeRole(['nurse']), HomeRole.nurse);
+      expect(primaryHomeRole(['security_officer']), HomeRole.security);
+    });
+
+    test('maps management roles to the management dashboard', () {
+      for (final r in [
+        'admin',
+        'school_admin',
+        'principal',
+        'owner',
+        'platform_admin',
+        'registrar',
+        'finance',
+      ]) {
+        expect(primaryHomeRole([r]), HomeRole.management, reason: r);
+      }
+    });
+
+    test('hod is treated as a teacher home', () {
+      expect(primaryHomeRole(['hod']), HomeRole.teacher);
+    });
+
+    test('management outranks a co-held teacher role (principal who teaches)',
+        () {
+      expect(primaryHomeRole(['teacher', 'principal']), HomeRole.management);
+      expect(primaryHomeRole(['principal', 'teacher']), HomeRole.management);
+    });
+
+    test('teacher outranks parent when both are held', () {
+      expect(primaryHomeRole(['parent', 'teacher']), HomeRole.teacher);
+    });
+
+    test('unknown roles fall back to management', () {
+      expect(primaryHomeRole(['some_future_role']), HomeRole.management);
+    });
+  });
+}

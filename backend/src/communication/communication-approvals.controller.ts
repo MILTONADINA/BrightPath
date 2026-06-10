@@ -16,13 +16,14 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CommunicationApprovalsService } from './communication-approvals.service';
-import { ReviewApprovalDto } from './dto/comm-approval.dto';
+import { ReviewApprovalDto, CreateApprovalDto } from './dto/comm-approval.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import {
   COMM_ADMIN_ROLES,
+  COMM_SENDER_ROLES,
   commTenantOrThrow,
   auditComm,
 } from './comm-admin.access';
@@ -44,6 +45,16 @@ export class CommunicationApprovalsController {
     const tenantId = commTenantOrThrow(req);
     auditComm(this.auditService, req, 'READ', 'MessageApproval', 'list');
     return this.service.list(tenantId);
+  }
+
+  @Post()
+  @Roles(...COMM_SENDER_ROLES)
+  @ApiOperation({ summary: 'Request approval for a message' })
+  create(@Body() dto: CreateApprovalDto, @Req() req: Request) {
+    const tenantId = commTenantOrThrow(req);
+    const requestedBy = req.user?.sub ?? '';
+    auditComm(this.auditService, req, 'CREATE', 'MessageApproval', 'request');
+    return this.service.create(tenantId, requestedBy, dto);
   }
 
   @Post(':id/review')

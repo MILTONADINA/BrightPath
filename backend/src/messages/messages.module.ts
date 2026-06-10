@@ -2,9 +2,13 @@ import { Module } from '@nestjs/common';
 import { RealTimeMessagesController } from './messages.controller';
 import { MessagesConversationsController } from './messages-conversations.controller';
 import { ConversationsParentTeacherController } from './conversations-parent-teacher.controller';
+import { ConversationsCrudController } from './conversations-crud.controller';
+import { ConversationParticipantsController } from './conversation-participants.controller';
 import { MessagesService } from './messages.service';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { ConversationsParentTeacherService } from './conversations-parent-teacher.service';
+import { ConversationsCrudService } from './conversations-crud.service';
+import { ConversationParticipantsService } from './conversation-participants.service';
 import { MessagesSendService } from './messages-send.service';
 import { MessagesReadService } from './messages-read.service';
 import { MessagesMarkReadService } from './messages-mark-read.service';
@@ -17,11 +21,15 @@ import { NotificationModule } from '../notifications/notification.module';
     RealTimeMessagesController,
     MessagesConversationsController,
     ConversationsParentTeacherController,
+    ConversationsCrudController,
+    ConversationParticipantsController,
   ],
   providers: [
     MessagesService,
     MessagesConversationsService,
     ConversationsParentTeacherService,
+    ConversationsCrudService,
+    ConversationParticipantsService,
     MessagesSendService,
     MessagesReadService,
     MessagesMarkReadService,

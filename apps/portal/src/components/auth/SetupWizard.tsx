@@ -185,10 +185,11 @@ export function SetupWizard() {
           });
         }
 
-        // 3. Update tenant with country preset reference
-        await backendApi.patch(`/tenants/${result.tenant_id}`, {
-          country_preset_id: selectedCountry
-        });
+        // 3. Country preset is already persisted on the tenant by
+        // POST /organization/initialize (countryPresetId -> tenants
+        // .country_preset_id, see OrganizationInitService). The former
+        // followup PATCH /tenants/:id had no backend route (404) and was
+        // redundant, so it has been removed.
       }
 
       // Wait a moment for database to propagate

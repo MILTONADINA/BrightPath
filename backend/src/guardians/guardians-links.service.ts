@@ -74,6 +74,50 @@ export class GuardiansLinksService {
     });
   }
 
+  /**
+   * List the students linked to a given guardian (parent), tenant-scoped.
+   * Returns the student_guardians link rows with the related student joined.
+   */
+  async findStudentsByGuardian(guardianId: string, tenantId: string) {
+    return this.prisma.student_guardians.findMany({
+      where: {
+        guardian_id: guardianId,
+        tenant_id: tenantId,
+        students: { deleted_at: null },
+      },
+      include: {
+        students: {
+          select: {
+            id: true,
+            admission_number: true,
+            first_name: true,
+            last_name: true,
+            date_of_birth: true,
+            gender: true,
+            current_status: true,
+          },
+        },
+      },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  }
+
+  /**
+   * Delete a single guardian-student link by its primary id, tenant-scoped.
+   */
+  async deleteLinkById(linkId: string, tenantId: string) {
+    const link = await this.prisma.student_guardians.findFirst({
+      where: { id: linkId, tenant_id: tenantId },
+    });
+    if (!link) {
+      throw new NotFoundException('Guardian-student link not found');
+    }
+    return this.prisma.student_guardians.deleteMany({
+      where: { id: linkId, tenant_id: tenantId },
+    });
+  }
+
   async updateStudentGuardianLink(
     linkId: string,
     tenantId: string,

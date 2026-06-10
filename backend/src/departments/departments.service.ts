@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
+import { BulkDepartmentItemDto } from './dto/bulk-create-departments.dto';
 
 @Injectable()
 export class DepartmentsService {
@@ -25,6 +26,32 @@ export class DepartmentsService {
         is_active: data.is_active ?? true,
       },
     });
+  }
+
+  /**
+   * Bulk-create departments for a tenant (used by the presets wizard).
+   * tenant_id is forced from the caller; body-supplied tenant_id is ignored.
+   * Returns the count of created rows.
+   */
+  async createBulk(items: BulkDepartmentItemDto[], tenantId: string) {
+    const data = items.map((d) => ({
+      tenant_id: tenantId,
+      name: d.name,
+      code: d.code,
+      description: d.description,
+      head_of_department_id: d.head_of_department_id,
+      // Dual-write school_id ↔ organization_id during the Q-3 transition.
+      school_id: d.school_id,
+      organization_id: d.school_id,
+      budget_allocated: d.budget_allocated,
+      is_active: d.is_active ?? true,
+    }));
+
+    const result = await this.prisma.departments.createMany({
+      data,
+      skipDuplicates: true,
+    });
+    return { success: true, created: result.count };
   }
 
   async findAll(tenantId: string, schoolId?: string) {

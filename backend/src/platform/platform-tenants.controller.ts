@@ -3,19 +3,24 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Body,
   Param,
   Req,
+  HttpCode,
+  HttpStatus,
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
+import { PlatformTenantsService } from './platform-tenants.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { UpsertTenantSubscriptionDto } from './dto/upsert-tenant-subscription.dto';
+import { CreateTenantDto } from './dto/create-tenant.dto';
 import {
   UpdateTenantDto,
   UpsertSubscriptionPlanDto,
@@ -26,13 +31,31 @@ import {
 @Controller('platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlatformTenantsController {
-  constructor(private readonly platformService: PlatformService) {}
+  constructor(
+    private readonly platformService: PlatformService,
+    private readonly tenantsService: PlatformTenantsService,
+  ) {}
 
   @Get('tenants')
   @ApiOperation({ summary: 'List all tenants' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getTenants() {
     return this.platformService.getTenants();
+  }
+
+  @Post('tenants')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a new tenant (platform admin)' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async createTenant(@Body() dto: CreateTenantDto) {
+    return this.tenantsService.createTenant(dto);
+  }
+
+  @Delete('tenants/:id')
+  @ApiOperation({ summary: 'Delete a tenant (platform admin)' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async deleteTenant(@Param('id', ParseUUIDPipe) id: string) {
+    return this.tenantsService.deleteTenant(id);
   }
 
   @Get('tenants/:id')

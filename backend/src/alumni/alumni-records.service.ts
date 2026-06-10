@@ -135,4 +135,26 @@ export class AlumniRecordsService {
       where: { id, tenant_id: tenantId },
     });
   }
+
+  // ========== CONTRIBUTIONS / DONATIONS ==========
+
+  /**
+   * Mark a donation's thank-you (acknowledgment) as sent. Tenant-scoped so a
+   * caller can only acknowledge donations within its own tenant.
+   */
+  async markContributionAcknowledged(id: string, tenantId: string) {
+    const contribution = await this.prisma.alumni_contributions.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!contribution) throw new NotFoundException('Donation not found');
+    return this.prisma.alumni_contributions.update({
+      where: { id },
+      data: {
+        acknowledgment_sent: true,
+        acknowledgment_date: new Date(),
+        updated_at: new Date(),
+      },
+    });
+  }
 }

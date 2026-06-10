@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -19,9 +23,14 @@ describe('FinanceOrgMgmtService', () => {
       },
       organization_institutions: {
         findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'oi-1' }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      tenants: { findMany: jest.fn().mockResolvedValue([]) },
+      tenants: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findUnique: jest.fn().mockResolvedValue({ id: 't-1' }),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -97,6 +106,30 @@ describe('FinanceOrgMgmtService', () => {
   it('availableTenants uses no filter when nothing is linked', async () => {
     await service.availableTenants('o-1');
     expect(prisma.tenants.findMany.mock.calls[0][0].where).toEqual({});
+  });
+
+  it('addInstitution links a tenant, rejecting unknown + duplicate links', async () => {
+    const res = await service.addInstitution('o-1', { tenantId: 't-1' });
+    expect(res).toEqual({ id: 'oi-1' });
+    expect(
+      prisma.organization_institutions.create.mock.calls[0][0].data,
+    ).toEqual({
+      organization_id: 'o-1',
+      tenant_id: 't-1',
+      institution_type: null,
+    });
+
+    prisma.tenants.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      service.addInstitution('o-1', { tenantId: 't-x' }),
+    ).rejects.toThrow(NotFoundException);
+
+    prisma.organization_institutions.findFirst.mockResolvedValueOnce({
+      id: 'dup',
+    });
+    await expect(
+      service.addInstitution('o-1', { tenantId: 't-1' }),
+    ).rejects.toThrow(ConflictException);
   });
 
   it('removeInstitution deletes the link + 404s when absent', async () => {

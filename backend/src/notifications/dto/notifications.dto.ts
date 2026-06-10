@@ -89,6 +89,45 @@ export class CreateBulkNotificationsDto {
   notifications!: BulkNotificationItemDto[];
 }
 
+// DTO for creating a single notification (portal email/whatsapp fan-out loop).
+export class CreateNotificationDto {
+  @ApiProperty({ description: 'Recipient user ID', format: 'uuid' })
+  @IsUUID()
+  user_id!: string;
+
+  @ApiPropertyOptional({ description: 'Notification title/subject' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  title?: string;
+
+  @ApiProperty({ description: 'Notification message body' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2000)
+  message!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Channel/type label from the sender (e.g. email, whatsapp, sms, push). ' +
+      'Mapped to a delivery channel; severity is recorded as info.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  type?: string;
+
+  @ApiPropertyOptional({ description: 'Additional metadata' })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'Additional metadata (portal alias)' })
+  @IsOptional()
+  @IsObject()
+  data?: Record<string, unknown>;
+}
+
 // DTO for grade release fan-out notification
 export class NotifyGradeReleaseDto {
   @ApiProperty({ description: 'Assessment ID', format: 'uuid' })

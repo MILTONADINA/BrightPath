@@ -1,0 +1,100 @@
+import {
+  IsString,
+  IsOptional,
+  IsUUID,
+  IsDateString,
+  IsNumber,
+  Min,
+  Max,
+  MaxLength,
+} from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+/**
+ * DTOs for the portal-compat `/preprimary/*` and `/primary/*` mutation routes.
+ * The student id arrives in the path, so these bodies do NOT carry student_id.
+ */
+
+export class PortalDailyReportDto {
+  @ApiProperty({ description: 'Report date (ISO 8601)' })
+  @IsDateString()
+  date!: string;
+
+  @ApiPropertyOptional({ description: 'Student mood' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(50)
+  mood?: string;
+
+  @ApiPropertyOptional({ description: 'Learning highlights' })
+  @IsString()
+  @IsOptional()
+  highlights?: string;
+
+  @ApiPropertyOptional({ description: 'Areas to work on' })
+  @IsString()
+  @IsOptional()
+  areas_to_work_on?: string;
+
+  @ApiPropertyOptional({ description: 'Teacher notes' })
+  @IsString()
+  @IsOptional()
+  teacher_notes?: string;
+
+  @ApiPropertyOptional({ description: 'Meals summary' })
+  @IsString()
+  @IsOptional()
+  meals_summary?: string;
+
+  @ApiPropertyOptional({ description: 'Nap summary' })
+  @IsString()
+  @IsOptional()
+  nap_summary?: string;
+
+  @ApiPropertyOptional({ description: 'Bathroom notes' })
+  @IsString()
+  @IsOptional()
+  bathroom_notes?: string;
+}
+
+export class SendDailyReportDto {
+  @ApiProperty({ description: 'Report date (ISO 8601)' })
+  @IsDateString()
+  date!: string;
+}
+
+export class PortalMilestoneProgressDto {
+  @ApiProperty({ description: 'Milestone identifier', format: 'uuid' })
+  @IsUUID()
+  milestoneId!: string;
+
+  @ApiProperty({ description: 'Milestone status' })
+  @IsString()
+  @MaxLength(50)
+  status!: string;
+
+  @ApiPropertyOptional({ description: 'Notes on milestone progress' })
+  @IsString()
+  @IsOptional()
+  notes?: string;
+}
+
+export class PortalReadingAssessmentDto {
+  @ApiProperty({ description: 'Reading level' })
+  @IsString()
+  @MaxLength(100)
+  reading_level!: string;
+
+  @ApiPropertyOptional({ description: 'Fluency (words per minute)' })
+  @IsNumber()
+  @IsOptional()
+  @Min(0)
+  fluency_wpm?: number;
+
+  @ApiPropertyOptional({ description: 'Accuracy percentage' })
+  @IsNumber()
+  @IsOptional()
+  @Min(0)
+  @Max(100)
+  accuracy_percent?: number;
+}

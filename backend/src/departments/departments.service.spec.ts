@@ -8,6 +8,7 @@ describe('DepartmentsService', () => {
   const mockPrismaService = {
     departments: {
       create: jest.fn(),
+      createMany: jest.fn(),
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
@@ -67,6 +68,34 @@ describe('DepartmentsService', () => {
           }),
         }),
       );
+    });
+  });
+
+  describe('createBulk', () => {
+    it('creates many departments forcing the caller tenant, ignoring body tenant', async () => {
+      mockPrismaService.departments.createMany.mockResolvedValue({ count: 2 });
+
+      const result = await service.createBulk(
+        [
+          { name: 'Science', code: 'SCI', tenant_id: 'evil', school_id: 's-1' },
+          { name: 'Arts', code: 'ART' },
+        ] as any,
+        'tenant-1',
+      );
+
+      const arg = mockPrismaService.departments.createMany.mock.calls[0][0];
+      expect(arg.data).toHaveLength(2);
+      expect(arg.data[0]).toEqual(
+        expect.objectContaining({
+          tenant_id: 'tenant-1',
+          name: 'Science',
+          school_id: 's-1',
+          organization_id: 's-1',
+        }),
+      );
+      // body tenant_id must not leak through
+      expect(arg.data[0].tenant_id).toBe('tenant-1');
+      expect(result).toEqual({ success: true, created: 2 });
     });
   });
 

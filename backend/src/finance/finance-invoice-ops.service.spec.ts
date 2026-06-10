@@ -114,6 +114,60 @@ describe('FinanceInvoiceOpsService', () => {
     });
   });
 
+  it('exportInvoices omits the date filter and blanks a missing student', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      {
+        invoice_number: 'INV2',
+        total_amount: null,
+        amount_paid: null,
+        status: 'draft',
+        issue_date: null,
+        due_date: null,
+        students: null,
+      },
+    ]);
+    const res = await service.exportInvoices(U);
+    expect(res[0]).toMatchObject({
+      student_name: '',
+      admission_number: '',
+      total_amount: 0,
+      amount_paid: 0,
+      balance: 0,
+    });
+    const where = prisma.invoices.findMany.mock.calls.at(-1)[0].where;
+    expect(where).not.toHaveProperty('issue_date');
+  });
+
+  it('exportInvoices applies only the lower bound when toDate is omitted', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([]);
+    await service.exportInvoices(U, '2026-03-01');
+    const where = prisma.invoices.findMany.mock.calls.at(-1)[0].where;
+    expect(where.issue_date.gte).toBeInstanceOf(Date);
+    expect(where.issue_date.lte).toBeUndefined();
+  });
+
+  it('bulkGenerate stringifies a non-Error rejection', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      { id: 'f1', name: 'Tuition', amount: 8000 },
+    ]);
+    invoices.create.mockRejectedValueOnce('boom');
+    const res = await service.bulkGenerate(
+      U,
+      {
+        studentIds: ['s1'],
+        academicYearId: 'ay1',
+        feeStructureIds: ['f1'],
+        dueDate: '2026-07-31',
+      },
+      1_700_000_000_000,
+    );
+    expect(res).toEqual({
+      created: 0,
+      failed: 1,
+      errors: [{ studentId: 's1', error: 'boom' }],
+    });
+  });
+
   it('degrades / guards without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     expect(await service.getPdfData(U, 'inv-1')).toBeNull();

@@ -118,6 +118,29 @@ export class ClassesService {
     });
   }
 
+  /**
+   * List the subjects taught in a class section (join via class_subjects).
+   * `classId` is the class_sections id used throughout this codebase.
+   */
+  async getSubjects(classId: string, tenantId: string) {
+    return this.prisma.class_subjects.findMany({
+      where: { class_section_id: classId, tenant_id: tenantId },
+      take: 100,
+      include: {
+        subjects: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            category: true,
+          },
+        },
+        users: { select: { id: true, first_name: true, last_name: true } },
+      },
+      orderBy: { created_at: 'asc' },
+    });
+  }
+
   async getStudentCount(classId: string, tenantId: string) {
     try {
       const result = await this.prisma.$queryRaw<{ count: bigint }[]>`

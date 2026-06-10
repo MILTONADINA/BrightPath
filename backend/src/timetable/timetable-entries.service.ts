@@ -138,4 +138,12 @@ export class TimetableEntriesService {
       where: { timetable_id: timetableId, tenant_id: tenantId },
     });
   }
+
+  /** Delete every timetable entry for a class section, tenant-scoped. */
+  async clearByClass(classSectionId: string, tenantId: string) {
+    const { count } = await this.prisma.timetable_entries.deleteMany({
+      where: { class_section_id: classSectionId, tenant_id: tenantId },
+    });
+    return { success: true, deleted: count };
+  }
 }

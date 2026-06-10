@@ -206,7 +206,10 @@ export async function rejectAssessmentWithNotification(
   assessmentId: string,
   reason: string
 ): Promise<void> {
-  await backendApi.post(`/grades/assessments/${assessmentId}/reject-notify`, {
+  // Realigned from /reject-notify (no such backend route) to /reject, which
+  // performs the rejection with the same { reason } body; the teacher is
+  // notified by the rejection workflow itself.
+  await backendApi.post(`/grades/assessments/${assessmentId}/reject`, {
     reason,
   });
 }

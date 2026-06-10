@@ -214,5 +214,5 @@ export async function denyLeaveRequest(
   _tenantId?: string,
   _approvedById?: string
 ): Promise<void> {
-  await backendApi.post(`/principal/approvals/leave-requests/${requestId}/deny`);
+  await backendApi.post(`/staff/leave/requests/${requestId}/deny`);
 }

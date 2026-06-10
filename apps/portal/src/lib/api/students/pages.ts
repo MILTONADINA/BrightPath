@@ -150,8 +150,10 @@ export async function fetchStudentAnnouncementsWithFilters(
  * Fetch student assignments with status
  */
 export async function fetchStudentAssignmentsWithStatus(studentId: string, classId: string) {
-  const { data } = await backendApi.get(`/assignments/class/${classId}`, {
-    params: { studentId },
+  // Realigned to the canonical assignments list endpoint (GET /assignments)
+  // which supports a classId filter; studentId is passed for forward-compat.
+  const { data } = await backendApi.get('/assignments', {
+    params: { classId, studentId },
   });
   return data;
 }
@@ -178,7 +180,11 @@ export async function fetchLibraryBooksForStudent(_tenantId?: string, search?: s
  * Fetch student book loans detailed
  */
 export async function fetchStudentBookLoansDetailed(studentId: string) {
-  const { data } = await backendApi.get(`/library/borrowings/student/${studentId}`);
+  // Realigned to the canonical borrowings list endpoint (GET /library/borrowings)
+  // filtered by borrowerId; response includes joined library_books details.
+  const { data } = await backendApi.get('/library/borrowings', {
+    params: { borrowerId: studentId },
+  });
   return data;
 }
 

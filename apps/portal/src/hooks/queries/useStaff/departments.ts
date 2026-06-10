@@ -71,7 +71,7 @@ export function useUpdateDepartment() {
       await requirePermission(profile.id, "update", "departments", id);
 
       const { backendApi } = await import('@/lib/backend-api');
-      const response = await backendApi.put(`/departments/${id}`, data);
+      const response = await backendApi.patch(`/departments/${id}`, data);
 
       await logAuditEvent({
         userId: profile.id,

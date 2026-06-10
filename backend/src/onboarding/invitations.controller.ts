@@ -1,0 +1,53 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Query,
+  UseGuards,
+  Request,
+  HttpCode,
+  HttpStatus,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import type { AuthenticatedRequest } from '../types/express';
+import { InvitationsManagementService } from './invitations-management.service';
+
+/**
+ * Top-level invitation management surface consumed by the portal:
+ *   GET  /invitations            (staff/departments — list pending invitations)
+ *   POST /invitations/:id/resend (ResendInvitationDialog — rotate + re-email)
+ *
+ * Both are tenant-scoped to the caller's JWT tenant and restricted to admins.
+ */
+@ApiTags('Onboarding')
+@ApiBearerAuth('supabase-jwt')
+@Controller('invitations')
+@SkipSubscription()
+@UseGuards(SupabaseGuard, RolesGuard)
+export class InvitationsController {
+  constructor(private readonly service: InvitationsManagementService) {}
+
+  @Get()
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'List invitations for the current tenant' })
+  list(@Request() req: AuthenticatedRequest, @Query('status') status?: string) {
+    return this.service.list(req.user?.tenant_id, status);
+  }
+
+  @Post(':id/resend')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Resend an invitation (rotate token + re-email)' })
+  resend(
+    @Request() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.resend(id, req.user?.tenant_id);
+  }
+}

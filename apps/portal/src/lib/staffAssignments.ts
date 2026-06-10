@@ -99,14 +99,19 @@ export async function updateStaffAssignment(
   assignmentId: string,
   updates: Partial<CreateStaffAssignmentData>
 ): Promise<{ success: boolean; error?: string }> {
-  try {
-    await backendApi.patch(`/staff/assignments/${assignmentId}`, updates);
-    return { success: true };
-  } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Update staff assignment error:', error);
-    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
-  }
+  // GATED: PATCH /staff/assignments/:id has no backend route. The backend's
+  // /staff/assignments controller manages staff_subject_assignments
+  // (staffId/subjectId/classId) and has no update endpoint or the
+  // effective_from/effective_to/is_class_teacher columns this legacy
+  // "backend-first" shape assumed (the table it targets was never built).
+  // This module has no importers; the function is retained only so the few
+  // internal callers below resolve, but it no longer fires a doomed request.
+  void assignmentId;
+  void updates;
+  return {
+    success: false,
+    error: 'Staff assignment update is not supported by the backend',
+  };
 }
 
 /**

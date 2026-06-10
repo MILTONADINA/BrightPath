@@ -731,6 +731,81 @@ describe('NotificationService', () => {
   });
 
   // =========================================================================
+  // createSingle — channel label mapping
+  // =========================================================================
+  describe('createSingle', () => {
+    beforeEach(() => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+        phone: '+254700000000',
+      });
+    });
+
+    it('maps an email channelLabel to the email channel', async () => {
+      const res = await service.createSingle({
+        tenantId: 't-1',
+        userId: 'u-1',
+        title: 'Hi',
+        message: 'Body',
+        channelLabel: 'email',
+        data: { k: 'v' },
+      });
+      expect(res).toEqual({ success: true });
+      const arg = mockPrismaService.notifications.create.mock.calls[0][0];
+      expect(arg.data.channel).toBe('email');
+      expect(arg.data.metadata).toEqual(
+        expect.objectContaining({ k: 'v', channelLabel: 'email' }),
+      );
+    });
+
+    it('maps an sms channelLabel to the sms channel', async () => {
+      await service.createSingle({
+        tenantId: 't-1',
+        userId: 'u-1',
+        title: 'Hi',
+        message: 'Body',
+        channelLabel: 'sms',
+      });
+      const arg = mockPrismaService.notifications.create.mock.calls[0][0];
+      expect(arg.data.channel).toBe('sms');
+    });
+
+    it('maps a whatsapp channelLabel to the sms channel', async () => {
+      await service.createSingle({
+        tenantId: 't-1',
+        userId: 'u-1',
+        title: 'Hi',
+        message: 'Body',
+        channelLabel: 'whatsapp',
+      });
+      const arg = mockPrismaService.notifications.create.mock.calls[0][0];
+      expect(arg.data.channel).toBe('sms');
+    });
+
+    it('defaults an unknown / missing channelLabel to push (in_app)', async () => {
+      await service.createSingle({
+        tenantId: 't-1',
+        userId: 'u-1',
+        title: 'Hi',
+        message: 'Body',
+      });
+      const arg = mockPrismaService.notifications.create.mock.calls[0][0];
+      expect(arg.data.channel).toBe('in_app');
+      expect(arg.data.metadata).toEqual(
+        expect.objectContaining({ channelLabel: undefined }),
+      );
+    });
+  });
+
+  // =========================================================================
   // getPreferences
   // =========================================================================
   describe('getPreferences', () => {

@@ -79,6 +79,32 @@ export class MessagesController {
     return this.messagesService.markAsRead(id, req.user.sub, tenantId);
   }
 
+  @Post(':id/read')
+  @ApiOperation({
+    summary: 'Mark a message as read (POST alias for inbox UI)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Message marked as read' })
+  postMarkAsRead(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user.tenant_id ?? '';
+    return this.messagesService.markAsRead(id, req.user.sub, tenantId);
+  }
+
+  @Post(':id/unread')
+  @ApiOperation({ summary: 'Mark a message as unread for the current user' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Message marked as unread' })
+  markAsUnread(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user.tenant_id ?? '';
+    return this.messagesService.markAsUnread(id, req.user.sub, tenantId);
+  }
+
   @Delete(':id')
   @ApiOperation({
     summary:

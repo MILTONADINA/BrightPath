@@ -142,4 +142,117 @@ describe('FinanceSubscriptionsService', () => {
     expect(await service.listPlanInstances(U)).toEqual([]);
     expect(await service.billingHistory(U)).toEqual([]);
   });
+
+  it('invoiceDto falls back to amount and default status when total/status null', async () => {
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'i2',
+        tenant_id: T,
+        amount: 75,
+        total_amount: null,
+        status: null,
+        due_date: null,
+        paid_at: null,
+        created_at: null,
+      },
+    ]);
+    const res = await service.listInvoices(U);
+    expect(res[0]).toMatchObject({ amount: 75, status: 'pending' });
+    expect(res[0].paid_date).toBeUndefined();
+  });
+
+  it('listInvoices clamps the limit into the 1..500 range', async () => {
+    await service.listInvoices(U, 0);
+    expect(prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].take).toBe(
+      1,
+    );
+    await service.listInvoices(U, 9999);
+    expect(prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].take).toBe(
+      500,
+    );
+  });
+
+  it('listPayments defaults nullish amount/status/reference', async () => {
+    prisma.subscription_payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'p2',
+        invoice_id: 'i2',
+        tenant_id: T,
+        amount: null,
+        payment_method: 'cash',
+        payment_reference: null,
+        status: null,
+        created_at: null,
+      },
+    ]);
+    const res = await service.listPayments(U);
+    expect(res[0]).toMatchObject({ amount: 0, status: 'pending' });
+    expect(res[0].transaction_id).toBeUndefined();
+    // no status filter applied when status omitted
+    expect(
+      prisma.subscription_payments.findMany.mock.calls.at(-1)[0].where,
+    ).toEqual({ tenant_id: T });
+  });
+
+  it('listPlanInstances blanks plan_name when the definition is missing', async () => {
+    prisma.plan_instances.findMany.mockResolvedValueOnce([
+      {
+        id: 'pi2',
+        tenant_id: T,
+        plan_definition_id: 'pd-missing',
+        status: null,
+        started_at: null,
+        expires_at: null,
+      },
+    ]);
+    prisma.plan_definitions.findMany.mockResolvedValueOnce([]);
+    const res = await service.listPlanInstances(U);
+    expect(res[0]).toMatchObject({
+      plan_id: 'pd-missing',
+      plan_name: '',
+      status: 'active',
+    });
+    expect(res[0].end_date).toBeUndefined();
+  });
+
+  it('listPlanInstances handles a null plan_definition_id (no defs query)', async () => {
+    prisma.plan_instances.findMany.mockResolvedValueOnce([
+      {
+        id: 'pi3',
+        tenant_id: T,
+        plan_definition_id: null,
+        status: 'expired',
+        started_at: null,
+        expires_at: new Date(0),
+      },
+    ]);
+    const res = await service.listPlanInstances(U);
+    expect(prisma.plan_definitions.findMany).not.toHaveBeenCalled();
+    expect(res[0]).toMatchObject({ plan_id: '', plan_name: '' });
+    expect(res[0].end_date).toBeInstanceOf(Date);
+  });
+
+  it('billingHistory tolerates missing payment_reference and null timestamps', async () => {
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'i9',
+        tenant_id: T,
+        invoice_number: 'INV9',
+        total_amount: null,
+        created_at: null,
+      },
+    ]);
+    prisma.subscription_payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'p9',
+        tenant_id: T,
+        payment_reference: null,
+        amount: null,
+        created_at: null,
+      },
+    ]);
+    const res = await service.billingHistory(U);
+    expect(res).toHaveLength(2);
+    expect(res.map((r) => r.type).sort()).toEqual(['invoice', 'payment']);
+  });
 });

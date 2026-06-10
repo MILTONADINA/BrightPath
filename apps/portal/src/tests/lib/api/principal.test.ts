@@ -209,15 +209,15 @@ describe('api/principal', () => {
 
   // ---- approveLeaveRequest ----
 
-  it('approveLeaveRequest posts to /principal/approvals/leave-requests/:id/approve', async () => {
+  it('approveLeaveRequest posts to /staff/leave/requests/:id/approve', async () => {
     await approveLeaveRequest('lr1');
-    expect(mockPost).toHaveBeenCalledWith('/principal/approvals/leave-requests/lr1/approve');
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve');
   });
 
   // ---- denyLeaveRequest ----
 
-  it('denyLeaveRequest posts to /principal/approvals/leave-requests/:id/deny', async () => {
+  it('denyLeaveRequest posts to /staff/leave/requests/:id/deny', async () => {
     await denyLeaveRequest('lr1');
-    expect(mockPost).toHaveBeenCalledWith('/principal/approvals/leave-requests/lr1/deny');
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/deny');
   });
 });

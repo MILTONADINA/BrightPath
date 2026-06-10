@@ -1,5 +1,7 @@
-import { backendApi } from '@/lib/api/backendApi';
-import { prodConsole } from "@/lib/production-logger";
+// NOTE: the backend POST /communication/logs sink was removed (no backing
+// table). logEmailCommunication is now a no-op, so the API client and logger
+// imports are intentionally gone. Restore them with the POST when a
+// communication_logs table + endpoint exist.
 
 /**
  * Strip HTML tags for plain text version
@@ -17,27 +19,16 @@ export function stripHtml(html: string): string {
  * Log email to communication_logs
  */
 export async function logEmailCommunication(
-    recipients: string[],
-    subject: string,
-    message: string,
-    status: 'sent' | 'failed',
-    error?: string
+    _recipients: string[],
+    _subject: string,
+    _message: string,
+    _status: 'sent' | 'failed',
+    _error?: string
 ): Promise<void> {
-    try {
-        const logs = recipients.map(recipient => ({
-            channel: 'email',
-            recipient,
-            recipient_contact: recipient,
-            recipient_type: 'email' as const,
-            type: 'transactional' as const,
-            subject,
-            message,
-            status,
-            sent_at: new Date().toISOString(),
-            metadata: error ? { error } : undefined,
-        }));
-        await backendApi.post('/communication/logs', { logs });
-    } catch (err) {
-        prodConsole.error('[Email] Failed to log communication:', err);
-    }
+    // GATED: POST /communication/logs has no backing table (no communication_logs
+    // model) — it was a best-effort logging sink. Made a no-op so every email send
+    // doesn't fire a doomed request. When a communication_logs table + endpoint
+    // exist (guarded migration), restore the POST below:
+    //   await backendApi.post('/communication/logs', { logs: _recipients.map(...) });
+    return;
 }

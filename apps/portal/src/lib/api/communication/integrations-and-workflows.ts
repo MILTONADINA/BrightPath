@@ -255,10 +255,19 @@ export async function fetchSandboxSettings(): Promise<{
   sandbox_approved_by: string | null;
   sandbox_approved_at: string | null;
 }> {
-  const { data } = await backendApi.get('/communication/sandbox');
-  return data;
+  // GATED: communication "sandbox mode" has no backend model/column and no
+  // product surface — it was a dev-only probe. Return a safe default (sandbox
+  // off) instead of calling a non-existent endpoint. If sandbox gating is ever
+  // productised it needs a tenant settings column + a guarded migration.
+  return {
+    communication_sandbox_mode: false,
+    sandbox_approved_by: null,
+    sandbox_approved_at: null,
+  };
 }
 
-export async function updateSandboxMode(enabled: boolean): Promise<void> {
-  await backendApi.post('/communication/sandbox', { enabled });
+export async function updateSandboxMode(_enabled: boolean): Promise<void> {
+  // GATED: no backend sandbox model/column (see fetchSandboxSettings). No-op so
+  // the toggle does not 404. Restore when a real settings column exists.
+  return;
 }

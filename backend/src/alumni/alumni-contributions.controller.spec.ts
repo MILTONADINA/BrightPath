@@ -12,6 +12,7 @@ describe('AlumniContributionsController', () => {
     addContribution: jest.fn(),
     findContributions: jest.fn().mockResolvedValue([]),
     getAlumniStats: jest.fn(),
+    markContributionAcknowledged: jest.fn().mockResolvedValue({ id: 'don-1' }),
   };
   const mockStatsService = {
     getStatistics: jest.fn().mockResolvedValue({ total: 0 }),
@@ -54,6 +55,30 @@ describe('AlumniContributionsController', () => {
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
     ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+
+  describe('markThankYouSent (POST donations/:id/thank-you)', () => {
+    it('acknowledges the donation using the JWT tenant', () => {
+      controller.markThankYouSent(
+        '11111111-1111-1111-1111-111111111111',
+        mockReq(),
+      );
+      expect(
+        mockAlumniService.markContributionAcknowledged,
+      ).toHaveBeenCalledWith(
+        '11111111-1111-1111-1111-111111111111',
+        'tenant-1',
+      );
+    });
+
+    it('rejects a tenant-less caller', () => {
+      expect(() =>
+        controller.markThankYouSent(
+          '11111111-1111-1111-1111-111111111111',
+          noTenantReq(),
+        ),
+      ).toThrow('Tenant ID is required');
+    });
+  });
 
   describe('statistics + donations (portal-shape endpoints)', () => {
     it('getStatistics delegates to the stats service', async () => {

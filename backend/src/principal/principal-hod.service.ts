@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrphanedHod } from './principal.service';
 
@@ -11,6 +15,43 @@ import { OrphanedHod } from './principal.service';
 @Injectable()
 export class PrincipalHodService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Assign a user as Head of Department. Closes any existing open assignment for
+   * the same user+department, then opens a new one dated today. tenant_id is the
+   * caller's (from the JWT) — the department must belong to that tenant.
+   */
+  async assignHod(tenantId: string, departmentId: string, userId: string) {
+    if (!tenantId) throw new BadRequestException('Tenant context required');
+
+    const department = await this.prisma.departments.findFirst({
+      where: { id: departmentId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!department) throw new NotFoundException('Department not found');
+
+    const today = new Date();
+
+    // Idempotency: if an identical open assignment already exists, return it.
+    const existing = await this.prisma.hod_assignments.findFirst({
+      where: {
+        tenant_id: tenantId,
+        department_id: departmentId,
+        user_id: userId,
+        end_date: null,
+      },
+    });
+    if (existing) return existing;
+
+    return this.prisma.hod_assignments.create({
+      data: {
+        tenant_id: tenantId,
+        department_id: departmentId,
+        user_id: userId,
+        start_date: today,
+      },
+    });
+  }
 
   /** HOD-role users without an active department assignment. */
   async orphanedHods(tenantId: string): Promise<OrphanedHod[]> {

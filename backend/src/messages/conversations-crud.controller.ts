@@ -1,0 +1,140 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Request,
+  ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiParam,
+  ApiResponse,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { ConversationsCrudService } from './conversations-crud.service';
+import { MessageResponseDto } from './dto/message-response.dto';
+import {
+  CreateConversationDto,
+  SendConversationMessageDto,
+  EditConversationMessageDto,
+} from './dto/conversation-crud.dto';
+
+interface AuthenticatedRequest {
+  user: { sub: string; tenant_id?: string };
+}
+
+@ApiTags('Conversations')
+@ApiBearerAuth('supabase-jwt')
+@Controller('conversations')
+@UseGuards(SupabaseGuard, RolesGuard)
+@SkipRoles() // Any authenticated user can use direct messaging
+export class ConversationsCrudController {
+  constructor(private readonly crud: ConversationsCrudService) {}
+
+  // ── Message-scoped routes first so 'messages' isn't matched as a :id param ──
+
+  @Patch('messages/:messageId')
+  @ApiOperation({ summary: 'Edit a message (sender only)' })
+  @ApiParam({ name: 'messageId', format: 'uuid' })
+  editMessage(
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Body() dto: EditConversationMessageDto,
+    @Request() req: AuthenticatedRequest,
+  ): Promise<MessageResponseDto> {
+    return this.crud.editMessage(
+      messageId,
+      dto,
+      req.user.sub,
+      req.user.tenant_id ?? '',
+    );
+  }
+
+  @Delete('messages/:messageId')
+  @ApiOperation({ summary: 'Soft-delete a message (sender only)' })
+  @ApiParam({ name: 'messageId', format: 'uuid' })
+  deleteMessage(
+    @Param('messageId', ParseUUIDPipe) messageId: string,
+    @Request() req: AuthenticatedRequest,
+  ): Promise<{ success: boolean }> {
+    return this.crud.deleteMessage(
+      messageId,
+      req.user.sub,
+      req.user.tenant_id ?? '',
+    );
+  }
+
+  // ── Conversation-scoped routes ──
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a direct or group conversation' })
+  @ApiResponse({ status: 201, description: 'Conversation created' })
+  createConversation(
+    @Body() dto: CreateConversationDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.crud.createConversation(
+      dto,
+      req.user.sub,
+      req.user.tenant_id ?? '',
+    );
+  }
+
+  @Get(':id/messages')
+  @ApiOperation({ summary: 'List messages for a conversation (oldest-first)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  listMessages(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('limit') limit: string | undefined,
+    @Query('before') before: string | undefined,
+    @Request() req: AuthenticatedRequest,
+  ): Promise<MessageResponseDto[]> {
+    const parsed = limit ? parseInt(limit, 10) : 50;
+    return this.crud.listMessages(
+      id,
+      req.user.sub,
+      req.user.tenant_id ?? '',
+      Number.isFinite(parsed) && parsed > 0 ? parsed : 50,
+      before,
+    );
+  }
+
+  @Post(':id/messages')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Send a message to a conversation' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  sendMessage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SendConversationMessageDto,
+    @Request() req: AuthenticatedRequest,
+  ): Promise<MessageResponseDto> {
+    return this.crud.sendMessage(
+      { ...dto, conversation_id: id },
+      req.user.sub,
+      req.user.tenant_id ?? '',
+    );
+  }
+
+  @Post(':id/read')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Mark a conversation as read up to now' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  markRead(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.crud.markRead(id, req.user.sub, req.user.tenant_id ?? '');
+  }
+}

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TimetableEntriesCrudController } from './timetable-entries-crud.controller';
 import { TimetableService } from './timetable.service';
+import { TimetableEntriesService } from './timetable-entries.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -10,7 +11,13 @@ describe('TimetableEntriesCrudController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TimetableEntriesCrudController],
-      providers: [{ provide: TimetableService, useValue: {} }],
+      providers: [
+        { provide: TimetableService, useValue: {} },
+        {
+          provide: TimetableEntriesService,
+          useValue: { clearByClass: jest.fn() },
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -34,6 +41,27 @@ describe('TimetableEntriesCrudController', () => {
   const reqNoUser = () => ({}) as any;
 
   const getSvc = () => controller['timetableService'] as any;
+  const getEntriesSvc = () => controller['entriesService'] as any;
+
+  describe('clearClassTimetable', () => {
+    it('clears all entries for a class section scoped to the JWT tenant', async () => {
+      getEntriesSvc().clearByClass = jest
+        .fn()
+        .mockResolvedValue({ success: true, deleted: 4 });
+      const result = await controller.clearClassTimetable('class-1', mockReq());
+      expect(getEntriesSvc().clearByClass).toHaveBeenCalledWith(
+        'class-1',
+        'tenant-1',
+      );
+      expect(result).toEqual({ success: true, deleted: 4 });
+    });
+
+    it('falls back to empty tenant when JWT has none', async () => {
+      getEntriesSvc().clearByClass = jest.fn().mockResolvedValue({});
+      await controller.clearClassTimetable('class-1', noTenantReq());
+      expect(getEntriesSvc().clearByClass).toHaveBeenCalledWith('class-1', '');
+    });
+  });
 
   // =========================================================================
   // TIMETABLE ENTRIES
@@ -62,6 +90,16 @@ describe('TimetableEntriesCrudController', () => {
       const query = { timetableId: 'tt1' };
       await controller.findEntries(mockReq(), query as any);
       expect(getSvc().findEntries).toHaveBeenCalledWith('tenant-1', query);
+    });
+  });
+
+  describe('findAllEntries', () => {
+    it('returns every tenant entry, unfiltered (schedule-creator grid)', async () => {
+      const rows = [{ id: 'te1' }, { id: 'te2' }];
+      getSvc().findEntries = jest.fn().mockResolvedValue(rows);
+      const result = await controller.findAllEntries(mockReq());
+      expect(getSvc().findEntries).toHaveBeenCalledWith('tenant-1');
+      expect(result).toEqual(rows);
     });
   });
 

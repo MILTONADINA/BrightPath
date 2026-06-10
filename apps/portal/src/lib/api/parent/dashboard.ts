@@ -145,10 +145,13 @@ export interface UpdateProfileData {
  * Update parent profile
  */
 export async function updateParentProfile(
-  userId: string,
+  _userId: string,
   profileData: UpdateProfileData
 ): Promise<void> {
-  await backendApi.patch(`/users/${userId}/profile`, profileData);
+  // Self-update: the backend derives the target user from the JWT, so the
+  // canonical route is PATCH /users/me/profile (the parent can only edit
+  // their own profile).
+  await backendApi.patch(`/users/me/profile`, profileData);
 }
 
 export interface UpdatePreferencesData {

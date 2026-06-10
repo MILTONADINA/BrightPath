@@ -1,0 +1,60 @@
+import {
+  Controller,
+  Post,
+  Body,
+  Req,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { CommunicationExtendedMessagesService } from './communication-extended-messages.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { commTenantOrThrow, COMM_SENDER_ROLES } from './comm-admin.access';
+import {
+  BroadcastMessageDto,
+  ParentToSchoolMessageDto,
+} from './dto/comm-extended-messages.dto';
+
+@ApiTags('Communication')
+@ApiBearerAuth('supabase-jwt')
+@Controller('communication/messages')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class CommunicationExtendedMessagesController {
+  constructor(private readonly service: CommunicationExtendedMessagesService) {}
+
+  @Post('broadcast')
+  @Roles(...COMM_SENDER_ROLES)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Broadcast a message to an audience' })
+  @ApiResponse({ status: 201, description: 'Broadcast dispatched' })
+  broadcast(@Body() dto: BroadcastMessageDto, @Req() req: Request) {
+    const tenantId = commTenantOrThrow(req);
+    const senderId = req.user?.sub ?? '';
+    return this.service.broadcast(tenantId, senderId, dto);
+  }
+
+  @Post('parent-to-school')
+  @Roles(UserRole.PARENT)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Parent sends a message to the school about a child',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Message delivered to school staff',
+  })
+  parentToSchool(@Body() dto: ParentToSchoolMessageDto, @Req() req: Request) {
+    const tenantId = commTenantOrThrow(req);
+    const parentId = req.user?.sub ?? '';
+    return this.service.parentToSchool(tenantId, parentId, dto);
+  }
+}

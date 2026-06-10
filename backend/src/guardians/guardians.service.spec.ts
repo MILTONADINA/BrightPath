@@ -508,4 +508,50 @@ describe('GuardiansService', () => {
       ).rejects.toThrow();
     });
   });
+
+  describe('findStudentsByGuardian', () => {
+    it('queries non-deleted students linked to a guardian, tenant-scoped', async () => {
+      const rows = [{ id: 'sg-1', students: { id: 's-1' } }];
+      mockPrismaService.student_guardians.findMany.mockResolvedValue(rows);
+
+      const result = await service.findStudentsByGuardian('g-1', 't-1');
+
+      expect(mockPrismaService.student_guardians.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            guardian_id: 'g-1',
+            tenant_id: 't-1',
+            students: { deleted_at: null },
+          },
+        }),
+      );
+      expect(result).toBe(rows);
+    });
+  });
+
+  describe('deleteLinkById', () => {
+    it('deletes a link by id when found, tenant-scoped', async () => {
+      mockPrismaService.student_guardians.findFirst.mockResolvedValue({
+        id: 'link-1',
+        tenant_id: 't-1',
+      });
+      mockPrismaService.student_guardians.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      const result = await service.deleteLinkById('link-1', 't-1');
+
+      expect(
+        mockPrismaService.student_guardians.deleteMany,
+      ).toHaveBeenCalledWith({ where: { id: 'link-1', tenant_id: 't-1' } });
+      expect(result).toEqual({ count: 1 });
+    });
+
+    it('throws NotFound when the link is absent or cross-tenant', async () => {
+      mockPrismaService.student_guardians.findFirst.mockResolvedValue(null);
+      await expect(service.deleteLinkById('link-1', 't-1')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
 });

@@ -70,12 +70,19 @@ export async function signInWithPassword(email: string, password: string): Promi
 // TENANT SETUP FUNCTIONS
 // ============================================================================
 
-export async function initializeStandaloneTenant(schoolName: string, countryCode: string, currency: string, schoolType: string, fullName: string, email: string): Promise<void> {
-    await backendApi.post('/onboarding/init-standalone', { schoolName, countryCode, currency, schoolType, fullName, email });
+// DEAD/SUPERSEDED: these two helpers posted to /onboarding/init-standalone and
+// /onboarding/init-group, which never existed on the backend. The live signup
+// flow (useSchoolAdminSignup → useSetup → setupService in lib/api/setup.ts)
+// creates tenants via POST /organization/initialize. These wrappers have no
+// importers in app code; they throw if ever called so a regression is loud
+// rather than a silent 404. Use setupService.initializeTenant /
+// initializeGroupTenant instead.
+export async function initializeStandaloneTenant(_schoolName: string, _countryCode: string, _currency: string, _schoolType: string, _fullName: string, _email: string): Promise<void> {
+    throw new Error('initializeStandaloneTenant is deprecated — use setupService.initializeTenant (POST /organization/initialize)');
 }
 
-export async function initializeGroupTenant(organizationName: string, countryCode: string, currency: string, fullName: string, email: string): Promise<void> {
-    await backendApi.post('/onboarding/init-group', { organizationName, countryCode, currency, fullName, email });
+export async function initializeGroupTenant(_organizationName: string, _countryCode: string, _currency: string, _fullName: string, _email: string): Promise<void> {
+    throw new Error('initializeGroupTenant is deprecated — use setupService.initializeGroupTenant (POST /organization/initialize)');
 }
 
 interface ProfileWithTenant { tenant_id?: string; [key: string]: unknown; }

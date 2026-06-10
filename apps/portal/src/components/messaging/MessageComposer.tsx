@@ -118,7 +118,7 @@ export function MessageComposer({
         });
       } else if (channel === "sms") {
         // Get recipient phone number via API
-        const recipientResponse = await backendApi.get(`/profiles/${recipientId}`);
+        const recipientResponse = await backendApi.get(`/users/${recipientId}`);
         const recipientProfile = recipientResponse.data;
 
         if (!recipientProfile?.phone) {
@@ -138,7 +138,7 @@ export function MessageComposer({
         });
       } else if (channel === "whatsapp") {
         // Get recipient phone number via API
-        const recipientResponse = await backendApi.get(`/profiles/${recipientId}`);
+        const recipientResponse = await backendApi.get(`/users/${recipientId}`);
         const recipientProfile = recipientResponse.data;
 
         if (!recipientProfile?.phone) {
@@ -158,7 +158,7 @@ export function MessageComposer({
         });
       } else if (channel === "email") {
         // Get recipient email via API
-        const recipientResponse = await backendApi.get(`/profiles/${recipientId}`);
+        const recipientResponse = await backendApi.get(`/users/${recipientId}`);
         const recipientProfile = recipientResponse.data;
 
         if (!recipientProfile?.email) {

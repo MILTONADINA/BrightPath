@@ -51,6 +51,33 @@ export class MessagesThreadService {
     };
   }
 
+  async markAsUnread(messageId: string, userId: string, tenantId: string) {
+    const message = await this.prisma.messages.findFirst({
+      where: {
+        id: messageId,
+        tenant_id: tenantId,
+        ...this.participantWhere(userId),
+      },
+    });
+    if (!message) {
+      throw new NotFoundException(`Message with ID ${messageId} not found`);
+    }
+
+    const result = await this.prisma.message_recipients.updateMany({
+      where: {
+        message_id: messageId,
+        recipient_id: userId,
+        read_at: { not: null },
+      },
+      data: { read_at: null },
+    });
+
+    return {
+      success: true,
+      alreadyUnread: result.count === 0,
+    };
+  }
+
   async delete(messageId: string, userId: string, tenantId: string) {
     const message = await this.prisma.messages.findFirst({
       where: {

@@ -128,4 +128,12 @@ export class GuardiansService {
       updateData,
     );
   }
+
+  findStudentsByGuardian(guardianId: string, tenantId: string) {
+    return this.linksService.findStudentsByGuardian(guardianId, tenantId);
+  }
+
+  deleteLinkById(linkId: string, tenantId: string) {
+    return this.linksService.deleteLinkById(linkId, tenantId);
+  }
 }

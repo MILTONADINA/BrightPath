@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Request } from 'express';
 import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { FinanceGatewaysService } from './finance-gateways.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -10,6 +11,7 @@ const req = { user: { sub: 'u-1' } } as unknown as Request;
 describe('FinanceGatewaySettingsController', () => {
   let controller: FinanceGatewaySettingsController;
   let svc: jest.Mocked<FinanceGatewaySettingsService>;
+  let rows: jest.Mocked<FinanceGatewaysService>;
 
   beforeEach(async () => {
     svc = {
@@ -18,9 +20,15 @@ describe('FinanceGatewaySettingsController', () => {
       test: jest.fn().mockResolvedValue({ success: false }),
       configureGateway: jest.fn().mockResolvedValue({ success: true }),
     } as unknown as jest.Mocked<FinanceGatewaySettingsService>;
+    rows = {
+      toggle: jest.fn().mockResolvedValue({ success: true }),
+    } as unknown as jest.Mocked<FinanceGatewaysService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceGatewaySettingsController],
-      providers: [{ provide: FinanceGatewaySettingsService, useValue: svc }],
+      providers: [
+        { provide: FinanceGatewaySettingsService, useValue: svc },
+        { provide: FinanceGatewaysService, useValue: rows },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -59,6 +67,11 @@ describe('FinanceGatewaySettingsController', () => {
     expect(svc.configureGateway).toHaveBeenCalledWith('u-1', 'g-1', {
       apiKey: 'x',
     });
+  });
+
+  it('toggle delegates the enabled flag to the gateways service', async () => {
+    await controller.toggle(req, 'g-1', { enabled: false });
+    expect(rows.toggle).toHaveBeenCalledWith('u-1', 'g-1', false);
   });
 
   it('falls back to empty sub when JWT has none', async () => {

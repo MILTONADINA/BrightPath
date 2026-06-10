@@ -1,0 +1,176 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import {
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
+import { OwnerBillingController } from './owner-billing.controller';
+import { OwnerBillingService } from './owner-billing.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('OwnerBilling', () => {
+  let controller: OwnerBillingController;
+  let service: OwnerBillingService;
+  let prisma: {
+    schools: { findFirst: jest.Mock };
+    staff: { findMany: jest.Mock; findFirst: jest.Mock; count: jest.Mock };
+    students: { count: jest.Mock };
+    principal_transfer_requests: { create: jest.Mock };
+  };
+
+  const req = (tenantId: string | null = 'tenant-1') =>
+    ({ user: { sub: 'user-1', tenant_id: tenantId } }) as any;
+
+  beforeEach(async () => {
+    prisma = {
+      schools: { findFirst: jest.fn() },
+      staff: { findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
+      students: { count: jest.fn() },
+      principal_transfer_requests: { create: jest.fn() },
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [OwnerBillingController],
+      providers: [
+        OwnerBillingService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get(OwnerBillingController);
+    service = module.get(OwnerBillingService);
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+    expect(service).toBeDefined();
+  });
+
+  describe('getEligiblePrincipals', () => {
+    it('returns mapped principals scoped to the school org', async () => {
+      prisma.schools.findFirst.mockResolvedValue({
+        id: 'school-1',
+        organization_id: 'org-1',
+      });
+      prisma.staff.findMany.mockResolvedValue([
+        {
+          user_id: 'u-2',
+          profiles: { full_name: 'Jane', email: 'jane@x.io' },
+        },
+      ]);
+
+      const res = await controller.getEligiblePrincipals(
+        'school-1',
+        req() as any,
+      );
+
+      expect(prisma.schools.findFirst).toHaveBeenCalledWith({
+        where: { id: 'school-1', tenant_id: 'tenant-1' },
+        select: { id: true, organization_id: true },
+      });
+      expect(res).toEqual([
+        { id: 'u-2', full_name: 'Jane', email: 'jane@x.io' },
+      ]);
+    });
+
+    it('404s when the school is not in the caller tenant', async () => {
+      prisma.schools.findFirst.mockResolvedValue(null);
+      await expect(
+        controller.getEligiblePrincipals('school-x', req() as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('forbids when tenant context is missing', async () => {
+      await expect(
+        controller.getEligiblePrincipals('school-1', req(null) as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('createPrincipalTransferRequest', () => {
+    const dto = {
+      schoolId: 'school-1',
+      requestedPrincipalId: 'u-new',
+      currentPrincipalId: 'u-old',
+      reason: 'Reassignment',
+    };
+
+    it('creates a pending request with tenant forced from JWT', async () => {
+      prisma.schools.findFirst.mockResolvedValue({
+        id: 'school-1',
+        principal_id: 'prof-old',
+      });
+      prisma.principal_transfer_requests.create.mockResolvedValue({
+        id: 'r-1',
+      });
+
+      const res = await controller.createPrincipalTransferRequest(
+        dto as any,
+        req() as any,
+      );
+
+      expect(prisma.principal_transfer_requests.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            from_principal_id: 'u-old',
+            to_principal_id: 'u-new',
+            status: 'pending',
+          }),
+        }),
+      );
+      expect(res).toEqual({ id: 'r-1' });
+    });
+
+    it('rejects when no current principal can be resolved', async () => {
+      prisma.schools.findFirst.mockResolvedValue({
+        id: 'school-1',
+        principal_id: null,
+      });
+      await expect(
+        controller.createPrincipalTransferRequest(
+          { schoolId: 'school-1', requestedPrincipalId: 'u-new' } as any,
+          req() as any,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('404s when the school is not in the caller tenant', async () => {
+      prisma.schools.findFirst.mockResolvedValue(null);
+      await expect(
+        controller.createPrincipalTransferRequest(dto as any, req() as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('getUsageMetrics', () => {
+    it('derives live counts scoped to the tenant', async () => {
+      prisma.students.count.mockResolvedValue(12);
+      prisma.staff.count.mockResolvedValue(3);
+
+      const res = await controller.getUsageMetrics(req() as any);
+
+      expect(prisma.students.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', current_status: 'active' },
+      });
+      expect(res).toEqual({
+        studentsCount: 12,
+        staffCount: 3,
+        storageUsedMb: 0,
+      });
+    });
+
+    it('forbids when tenant context is missing', async () => {
+      await expect(
+        controller.getUsageMetrics(req(null) as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+});

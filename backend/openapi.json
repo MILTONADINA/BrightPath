@@ -686,6 +686,34 @@
         "tags": [
           "Notifications"
         ]
+      },
+      "post": {
+        "operationId": "NotificationTemplatesController_createNotification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNotificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Notification created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a single notification for a recipient (sender roles only)",
+        "tags": [
+          "Notifications"
+        ]
       }
     },
     "/api/v1/notifications/{id}/read": {
@@ -944,6 +972,34 @@
         "tags": [
           "Notifications"
         ]
+      },
+      "post": {
+        "operationId": "NotificationPreferencesController_saveMyPreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationPreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preferences saved"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Save notification preferences (POST alias)",
+        "tags": [
+          "Notifications"
+        ]
       }
     },
     "/api/v1/notifications/sent": {
@@ -971,6 +1027,66 @@
           }
         ],
         "summary": "List notifications sent by the current user",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/templates": {
+      "post": {
+        "operationId": "NotificationTemplatesController_upsertTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertNotificationTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Template saved"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create or update a notification template",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/test": {
+      "post": {
+        "operationId": "NotificationTemplatesController_sendTest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendTestNotificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Test notification sent"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Send a test notification to the current user",
         "tags": [
           "Notifications"
         ]
@@ -2516,6 +2632,238 @@
         ]
       }
     },
+    "/api/v1/user-roles": {
+      "post": {
+        "operationId": "UserRolesController_assignRole",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignUserRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Role assigned"
+          },
+          "400": {
+            "description": "Invalid role"
+          },
+          "403": {
+            "description": "Forbidden — insufficient role"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a single role to a user (tenant-scoped)",
+        "tags": [
+          "User Roles"
+        ]
+      }
+    },
+    "/api/v1/user-roles/{id}": {
+      "get": {
+        "operationId": "UserRolesController_listRoles",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "User UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Roles returned"
+          },
+          "403": {
+            "description": "Forbidden — insufficient role"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List a user's roles (tenant-scoped)",
+        "tags": [
+          "User Roles"
+        ]
+      },
+      "put": {
+        "operationId": "UserRolesController_setRoles",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "User UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUserRolesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Roles updated"
+          },
+          "400": {
+            "description": "Invalid role in set"
+          },
+          "403": {
+            "description": "Forbidden — insufficient role"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Replace a user's full role set (tenant-scoped)",
+        "tags": [
+          "User Roles"
+        ]
+      }
+    },
+    "/api/v1/profiles/{id}": {
+      "put": {
+        "operationId": "ProfilesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Profile UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileAdminDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "403": {
+            "description": "Forbidden — insufficient role"
+          },
+          "404": {
+            "description": "Profile not found in tenant"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a user's profile (tenant-scoped)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/users/notification-preferences": {
+      "post": {
+        "operationId": "UsersNotificationPreferencesController_upsertSelf",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertUserNotificationPreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Preferences saved"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upsert the current user notification preferences",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/users/{userId}/notification-preferences": {
+      "post": {
+        "operationId": "UsersNotificationPreferencesController_upsertForUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "User UUID (must be the caller)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertUserNotificationPreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Preferences saved"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upsert notification preferences (self; :userId is cosmetic)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/api/v1/security/sessions/{userId}": {
       "get": {
         "operationId": "SecurityController_getUserSessions",
@@ -3222,6 +3570,34 @@
         "tags": [
           "Security"
         ]
+      },
+      "post": {
+        "operationId": "SecurityWriteController_updateSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSecuritySettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update tenant security settings",
+        "tags": [
+          "Security"
+        ]
       }
     },
     "/api/v1/security/session/current": {
@@ -3288,6 +3664,338 @@
           }
         ],
         "summary": "Get active sessions for a user with display details",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/gate-passes/{passId}/process": {
+      "post": {
+        "operationId": "SecurityWriteController_processGatePass",
+        "parameters": [
+          {
+            "name": "passId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessGatePassDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve or reject a gate pass",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/sessions/{userId}/delete": {
+      "post": {
+        "operationId": "SecurityWriteController_deleteSessions",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteSessionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Terminate a specific set of a user’s sessions",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/sessions/{userId}/sign-out-all": {
+      "post": {
+        "operationId": "SecurityWriteController_signOutAll",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Terminate all of a user’s sessions",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/sessions/{userId}/revoke-all": {
+      "post": {
+        "operationId": "SecurityWriteController_revokeAll",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke all of a user’s sessions",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/sessions/{sessionId}/activity": {
+      "post": {
+        "operationId": "SecurityWriteController_touchSession",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record activity on the caller’s own session",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/devices/trusted/{deviceId}": {
+      "delete": {
+        "operationId": "SecurityWriteController_removeTrustedDevice",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Remove one of the caller’s trusted devices",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/login-attempts": {
+      "post": {
+        "operationId": "SecurityWriteController_logLoginAttempt",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogLoginAttemptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a login attempt",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/login-attempts/{userId}": {
+      "delete": {
+        "operationId": "SecurityWriteController_clearLoginAttempts",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Clear a user’s login attempts",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/audit-events/{eventId}/resolve": {
+      "post": {
+        "operationId": "SecurityWriteController_resolveAuditEvent",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a security audit event resolved",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/sensitive-action-log": {
+      "post": {
+        "operationId": "SecurityWriteController_logSensitiveAction",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogSensitiveActionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Log a sensitive action for the audit trail",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/2fa/disable": {
+      "post": {
+        "operationId": "Security2faController_disable",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Disable two-factor for the current user",
         "tags": [
           "Security"
         ]
@@ -4365,6 +5073,315 @@
         ]
       }
     },
+    "/api/v1/academic/subjects/enrollments/{enrollmentId}/withdraw": {
+      "post": {
+        "operationId": "SubjectsWithdrawController_withdraw",
+        "parameters": [
+          {
+            "name": "enrollmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawCourseEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Student withdrawn from course"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — admin or teacher only"
+          },
+          "404": {
+            "description": "Enrollment not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw a student from a course (soft)",
+        "tags": [
+          "Subjects"
+        ]
+      }
+    },
+    "/api/v1/academic/research-projects": {
+      "get": {
+        "operationId": "ResearchProjectsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List of research projects"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List research projects for the current tenant",
+        "tags": [
+          "Academic"
+        ]
+      },
+      "post": {
+        "operationId": "ResearchProjectsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateResearchProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Research project created"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "404": {
+            "description": "Program enrollment not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a research project",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
+    "/api/v1/academic/research-projects/{id}": {
+      "patch": {
+        "operationId": "ResearchProjectsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateResearchProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Research project updated"
+          },
+          "404": {
+            "description": "Research project not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a research project",
+        "tags": [
+          "Academic"
+        ]
+      },
+      "delete": {
+        "operationId": "ResearchProjectsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Research project deleted"
+          },
+          "404": {
+            "description": "Research project not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete a research project",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
+    "/api/v1/academic/materials/by-courses": {
+      "get": {
+        "operationId": "CourseMaterialsController_byCourses",
+        "parameters": [
+          {
+            "name": "courseIds",
+            "required": true,
+            "in": "query",
+            "description": "Comma-separated list of course UUIDs",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of course materials"
+          },
+          "400": {
+            "description": "Invalid course ids"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List course materials for a set of courses",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
+    "/api/v1/course-materials": {
+      "post": {
+        "operationId": "CourseMaterialsWriteController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseMaterialDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Course material created"
+          },
+          "400": {
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a course material record",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
+    "/api/v1/course-materials/{id}": {
+      "delete": {
+        "operationId": "CourseMaterialsWriteController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Course material deleted"
+          },
+          "404": {
+            "description": "Course material not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete a course material",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
+    "/api/v1/academic-years": {
+      "post": {
+        "operationId": "AcademicYearsCompatController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAcademicYearCompatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Academic year created"
+          },
+          "400": {
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create an academic year (setup-wizard compat)",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
     "/api/v1/finance/payments/unreconciled": {
       "get": {
         "operationId": "FinancePaymentsExtraController_unreconciledPayments",
@@ -4661,6 +5678,216 @@
           }
         ],
         "summary": "Invoice payload for PDF rendering",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/invoices/{id}/cancel": {
+      "post": {
+        "operationId": "FinanceInvoiceActionsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel an invoice",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/invoices/{id}/void": {
+      "put": {
+        "operationId": "FinanceInvoiceActionsController_void",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Void / write off an invoice with a reason",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/invoices/{id}/send-reminder": {
+      "post": {
+        "operationId": "FinanceInvoiceActionsController_sendReminder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendInvoiceReminderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Send (log) a payment reminder for an invoice",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/receipts/{id}/verify": {
+      "patch": {
+        "operationId": "FinanceInvoiceActionsController_verifyReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyReceiptStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Verify / reject a payment receipt",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/idempotency/check": {
+      "post": {
+        "operationId": "FinanceIdempotencyController_check",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdempotencyCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check whether an idempotency key already executed",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/idempotency/record": {
+      "post": {
+        "operationId": "FinanceIdempotencyController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdempotencyRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an idempotency key + memoized result",
         "tags": [
           "Finance"
         ]
@@ -7289,6 +8516,46 @@
         ]
       }
     },
+    "/api/v1/finance/payment-gateways/{gatewayId}/toggle": {
+      "post": {
+        "operationId": "FinanceGatewaySettingsController_toggle",
+        "parameters": [
+          {
+            "name": "gatewayId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleGatewayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Enable or disable a payment gateway",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/mpesa/initiate": {
       "post": {
         "operationId": "FinanceGatewayPaymentsController_mpesa",
@@ -7749,6 +9016,46 @@
           }
         ],
         "summary": "Tenants available to add to the organization",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/organizations/{orgId}/institutions": {
+      "post": {
+        "operationId": "FinanceOrgMgmtController_addInstitution",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignInstitutionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Add a tenant (institution) to an organization",
         "tags": [
           "Finance"
         ]
@@ -8734,6 +10041,64 @@
         "tags": [
           "Messages"
         ]
+      },
+      "post": {
+        "operationId": "MessagesController_postMarkAsRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Message marked as read"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a message as read (POST alias for inbox UI)",
+        "tags": [
+          "Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/messages/{id}/unread": {
+      "post": {
+        "operationId": "MessagesController_markAsUnread",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Message marked as unread"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a message as unread for the current user",
+        "tags": [
+          "Messages"
+        ]
       }
     },
     "/api/v1/communication/messages/{id}/thread": {
@@ -8915,6 +10280,26 @@
         ]
       }
     },
+    "/api/v1/communication/tenant/institution-level": {
+      "get": {
+        "operationId": "CommunicationSettingsController_getInstitutionLevel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The tenant's institution level",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/permissions": {
       "get": {
         "operationId": "CommunicationSettingsController_listPermissions",
@@ -8978,6 +10363,34 @@
           }
         ],
         "summary": "List message approvals (with preview + counts)",
+        "tags": [
+          "Communication"
+        ]
+      },
+      "post": {
+        "operationId": "CommunicationApprovalsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApprovalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request approval for a message",
         "tags": [
           "Communication"
         ]
@@ -9175,6 +10588,190 @@
           }
         ],
         "summary": "Update broadcast delivery counters",
+        "tags": [
+          "Communication"
+        ]
+      },
+      "get": {
+        "operationId": "CommunicationDeliveryExtendedController_getBroadcast",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a single broadcast log by ID",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/messages/broadcast": {
+      "post": {
+        "operationId": "CommunicationExtendedMessagesController_broadcast",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BroadcastMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Broadcast dispatched"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Broadcast a message to an audience",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/messages/parent-to-school": {
+      "post": {
+        "operationId": "CommunicationExtendedMessagesController_parentToSchool",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParentToSchoolMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Message delivered to school staff"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Parent sends a message to the school about a child",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/delivery/{messageId}/recipients": {
+      "get": {
+        "operationId": "CommunicationDeliveryExtendedController_listRecipients",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List per-recipient delivery state for a message",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/delivery/{notificationId}/retry": {
+      "post": {
+        "operationId": "CommunicationDeliveryExtendedController_retry",
+        "parameters": [
+          {
+            "name": "notificationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Retry a failed delivery (reset to pending)",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/notifications/update-statuses": {
+      "post": {
+        "operationId": "CommunicationDeliveryExtendedController_updateStatuses",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationStatusesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Statuses updated"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bulk-update notification delivery statuses",
         "tags": [
           "Communication"
         ]
@@ -9988,6 +11585,152 @@
           }
         ],
         "summary": "Get student ID by profile ID",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
+    "/api/v1/students/{id}/transcript-info": {
+      "get": {
+        "operationId": "StudentsTranscriptController_getInfo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transcript header info"
+          },
+          "404": {
+            "description": "Student not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get transcript header info for a student",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
+    "/api/v1/students/{id}/transcript-history": {
+      "get": {
+        "operationId": "StudentsTranscriptController_getHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transcript grade history"
+          },
+          "404": {
+            "description": "Student not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get grade history for a student transcript",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
+    "/api/v1/students/import": {
+      "post": {
+        "operationId": "StudentsEnrollOpsController_importRecord",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportStudentRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Student record created"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "404": {
+            "description": "Profile not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a student from an imported record (existing profile)",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
+    "/api/v1/students/{id}/class": {
+      "patch": {
+        "operationId": "StudentsEnrollOpsController_assignClass",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Profile id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignStudentClassDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Student assigned to class"
+          },
+          "404": {
+            "description": "Student or class not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a student (by profile id) to a class",
         "tags": [
           "Students"
         ]
@@ -11070,6 +12813,39 @@
           }
         ],
         "summary": "Delete a grade level",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
+    "/api/v1/classes/{id}/subjects": {
+      "get": {
+        "operationId": "ClassesSubjectsController_getSubjects",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subjects returned successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List subjects for a class section",
         "tags": [
           "Classes"
         ]
@@ -12453,6 +14229,80 @@
         ]
       }
     },
+    "/api/v1/analytics/charts/student-performance": {
+      "get": {
+        "operationId": "AnalyticsChartsController_getStudentPerformanceChart",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by class section id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subjectId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by subject id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Per-subject average score data for the bar chart",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/charts/enrollment": {
+      "get": {
+        "operationId": "AnalyticsChartsController_getEnrollmentChart",
+        "parameters": [
+          {
+            "name": "months",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Monthly enrollment counts for the area chart",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
     "/api/v1/guardians": {
       "post": {
         "operationId": "GuardiansController_create",
@@ -12791,7 +14641,72 @@
         ]
       }
     },
+    "/api/v1/guardians/{guardianId}/students": {
+      "get": {
+        "operationId": "GuardiansLinksController_findStudentsByGuardian",
+        "parameters": [
+          {
+            "name": "guardianId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Linked students returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List students linked to a guardian (parent)",
+        "tags": [
+          "Guardians"
+        ]
+      }
+    },
     "/api/v1/guardians/link/{linkId}": {
+      "delete": {
+        "operationId": "GuardiansLinksController_deleteLinkById",
+        "parameters": [
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Guardian-student link deleted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Link not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete a guardian-student link by id",
+        "tags": [
+          "Guardians"
+        ]
+      },
       "patch": {
         "operationId": "GuardiansLinksController_updateLink",
         "parameters": [
@@ -15303,6 +17218,92 @@
         ]
       }
     },
+    "/api/v1/grades/scale-settings": {
+      "post": {
+        "operationId": "GradesScaleController_saveScaleSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveScaleSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Grade scale saved"
+          },
+          "400": {
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Save the tenant grade scale settings",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grading/scale": {
+      "get": {
+        "operationId": "GradesGradingScaleController_getScale",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Grade scale bands"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the tenant letter-grade scale bands",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grade-scale-settings": {
+      "post": {
+        "operationId": "GradesGradingScaleController_upsertBand",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeScaleBandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Grade band saved"
+          },
+          "400": {
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upsert a single grade band into the scale",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -15452,6 +17453,45 @@
           }
         ],
         "summary": "Reject a leave request",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/staff/leave/requests/{id}/deny": {
+      "post": {
+        "operationId": "LeaveController_deny",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DenyLeaveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Deny a leave request (reason optional)",
         "tags": [
           "Staff Leave"
         ]
@@ -16927,6 +18967,36 @@
         ]
       }
     },
+    "/api/v1/alumni/donations/{donationId}/thank-you": {
+      "post": {
+        "operationId": "AlumniContributionsController_markThankYouSent",
+        "parameters": [
+          {
+            "name": "donationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a donation's thank-you (acknowledgment) sent",
+        "tags": [
+          "Alumni"
+        ]
+      }
+    },
     "/api/v1/alumni/{alumniId}/contributions": {
       "post": {
         "operationId": "AlumniContributionsController_addContribution",
@@ -18312,6 +20382,47 @@
           }
         ],
         "summary": "End a bed allocation",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/hostels": {
+      "get": {
+        "operationId": "BoardingHostelsController_findAll",
+        "parameters": [
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "active",
+                "inactive"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of university hostels"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List university hostels with optional filters",
         "tags": [
           "Boarding"
         ]
@@ -20157,6 +22268,39 @@
           }
         ],
         "summary": "Get count of logbooks pending approval",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/logbook-entries": {
+      "post": {
+        "operationId": "TvetLogbookEntriesController_createLogbookEntry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLogbookEntriesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Logbook entry created"
+          },
+          "404": {
+            "description": "Attachment not found for tenant"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a logbook entry (attachment id in body)",
         "tags": [
           "TVET"
         ]
@@ -24056,6 +26200,166 @@
         ]
       }
     },
+    "/api/v1/preprimary/students/{studentId}/daily-report": {
+      "post": {
+        "operationId": "PortalCompatController_saveDailyReport",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalDailyReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Daily report saved"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Save a pre-primary daily report",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/preprimary/students/{studentId}/daily-report/send": {
+      "post": {
+        "operationId": "PortalCompatController_sendDailyReport",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendDailyReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Daily report marked as sent"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Send a daily report to the parent",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/preprimary/students/{studentId}/milestone-progress": {
+      "post": {
+        "operationId": "PortalCompatController_recordMilestone",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalMilestoneProgressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Milestone progress recorded"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record milestone progress for a child",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/primary/students/{studentId}/reading-assessment": {
+      "post": {
+        "operationId": "PortalCompatController_recordReading",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalReadingAssessmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reading assessment recorded"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a reading assessment for a student",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
     "/api/v1/organization/metrics": {
       "get": {
         "operationId": "OrganizationOnboardingController_getOrgMetrics",
@@ -24334,6 +26638,29 @@
         ]
       }
     },
+    "/api/v1/organization/tier/details": {
+      "get": {
+        "operationId": "OrganizationConfigController_getTierDetails",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Tier details returned successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the caller tenant's subscription tier details",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
     "/api/v1/organization/schools-with-counts": {
       "get": {
         "operationId": "OrganizationConfigController_getSchoolsWithCounts",
@@ -24407,6 +26734,49 @@
           }
         ],
         "summary": "Get the tenant config envelope",
+        "tags": [
+          "Organization"
+        ]
+      },
+      "post": {
+        "operationId": "OrganizationConfigController_saveTenantConfig",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTenantConfigDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tenant config saved successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Tenant not found / not the caller tenant"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Persist the tenant config envelope",
         "tags": [
           "Organization"
         ]
@@ -24494,6 +26864,54 @@
           }
         ],
         "summary": "List guardians of students at a school",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/schools/{id}": {
+      "patch": {
+        "operationId": "OrganizationSchoolController_updateSchool",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrgSchoolDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "School updated successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "School not found in the caller tenant"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a school in the caller tenant",
         "tags": [
           "Organization"
         ]
@@ -24748,9 +27166,64 @@
         "tags": [
           "Platform Admin"
         ]
+      },
+      "post": {
+        "operationId": "PlatformTenantsController_createTenant",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTenantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a new tenant (platform admin)",
+        "tags": [
+          "Platform Admin"
+        ]
       }
     },
     "/api/v1/platform/tenants/{id}": {
+      "delete": {
+        "operationId": "PlatformTenantsController_deleteTenant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete a tenant (platform admin)",
+        "tags": [
+          "Platform Admin"
+        ]
+      },
       "get": {
         "operationId": "PlatformTenantsController_getTenantById",
         "parameters": [
@@ -25298,6 +27771,45 @@
           }
         ],
         "summary": "Get rate limit configurations",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/rate-limits/{id}": {
+      "patch": {
+        "operationId": "PlatformSystemController_updateRateLimitConfig",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRateLimitConfigDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a single rate limit configuration",
         "tags": [
           "Platform Admin"
         ]
@@ -27289,6 +29801,39 @@
         ]
       }
     },
+    "/api/v1/departments/bulk": {
+      "post": {
+        "operationId": "DepartmentsController_createBulk",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkCreateDepartmentsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Departments created"
+          },
+          "400": {
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bulk-create departments (presets wizard)",
+        "tags": [
+          "Departments"
+        ]
+      }
+    },
     "/api/v1/departments/{id}": {
       "get": {
         "operationId": "DepartmentsController_findOne",
@@ -29033,6 +31578,176 @@
         ]
       }
     },
+    "/api/v1/university/chair/sections": {
+      "post": {
+        "operationId": "UniversityChairSectionsController_createSection",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChairSectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Section created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Course not found for tenant"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a course section for the department chair",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/chair/sections/{sectionId}": {
+      "patch": {
+        "operationId": "UniversityChairSectionsController_updateSection",
+        "parameters": [
+          {
+            "name": "sectionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChairSectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Section updated"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Section not found for tenant"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a course section (e.g. reassign instructor)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/course-offerings": {
+      "get": {
+        "operationId": "UniversityCoursesReadController_listCourseOfferings",
+        "parameters": [
+          {
+            "name": "academicYearId",
+            "required": false,
+            "in": "query",
+            "description": "Academic year filter",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "semester",
+            "required": false,
+            "in": "query",
+            "description": "Semester number filter",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Course offerings for the tenant"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List university course offerings",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/course-registrations": {
+      "get": {
+        "operationId": "UniversityCoursesReadController_listCourseRegistrations",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by student",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrollmentId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by program enrollment",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Course registrations for the tenant"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List student course registrations",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/registrar/stats": {
       "get": {
         "operationId": "UniversityRegistrarController_getRegistrarStats",
@@ -29270,6 +31985,26 @@
         ]
       }
     },
+    "/api/v1/timetables/entries/all": {
+      "get": {
+        "operationId": "TimetableEntriesCrudController_findAllEntries",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "All timetable entries for the tenant (unfiltered)",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
     "/api/v1/timetables/entries/{id}": {
       "get": {
         "operationId": "TimetableEntriesCrudController_findEntry",
@@ -29361,6 +32096,36 @@
           }
         ],
         "summary": "Delete a timetable entry",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/class/{classId}/clear": {
+      "delete": {
+        "operationId": "TimetableEntriesCrudController_clearClassTimetable",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Class timetable cleared"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Clear all timetable entries for a class section",
         "tags": [
           "Timetables"
         ]
@@ -30457,6 +33222,34 @@
         "tags": [
           "Settings"
         ]
+      },
+      "patch": {
+        "operationId": "SettingsSystemController_updateTenant",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTenantLocalizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update the caller's tenant localization settings",
+        "tags": [
+          "Settings"
+        ]
       }
     },
     "/api/v1/settings/security-logs": {
@@ -30732,6 +33525,36 @@
           }
         ],
         "summary": "List all country presets (public)",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/v1/settings/system": {
+      "post": {
+        "operationId": "SettingsSystemController_upsertSystem",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertSystemSettingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upsert a tenant system setting",
         "tags": [
           "Settings"
         ]
@@ -31785,6 +34608,85 @@
         ]
       }
     },
+    "/api/v1/owner/schools/{schoolId}/eligible-principals": {
+      "get": {
+        "operationId": "OwnerBillingController_getEligiblePrincipals",
+        "parameters": [
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Principals eligible to take over a school",
+        "tags": [
+          "Owner"
+        ]
+      }
+    },
+    "/api/v1/owner/principal-transfer-requests": {
+      "post": {
+        "operationId": "OwnerBillingController_createPrincipalTransferRequest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrincipalTransferRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request a principal transfer for a school",
+        "tags": [
+          "Owner"
+        ]
+      }
+    },
+    "/api/v1/owner/usage/metrics": {
+      "get": {
+        "operationId": "OwnerBillingController_getUsageMetrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Live usage metrics for the owner tenant",
+        "tags": [
+          "Owner"
+        ]
+      }
+    },
     "/api/v1/onboarding/incomplete-state": {
       "get": {
         "operationId": "OnboardingController_getIncompleteState",
@@ -31984,6 +34886,36 @@
         ]
       }
     },
+    "/api/v1/onboarding/invitation-profile": {
+      "post": {
+        "operationId": "OnboardingInvitationsController_createInvitationProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create profile during invitation acceptance",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
     "/api/v1/onboarding/invitation/accept": {
       "post": {
         "operationId": "OnboardingInvitationsController_acceptInvitation",
@@ -32009,6 +34941,64 @@
           }
         ],
         "summary": "Accept an invitation",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/api/v1/invitations": {
+      "get": {
+        "operationId": "InvitationsController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List invitations for the current tenant",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/api/v1/invitations/{id}/resend": {
+      "post": {
+        "operationId": "InvitationsController_resend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resend an invitation (rotate token + re-email)",
         "tags": [
           "Onboarding"
         ]
@@ -33587,6 +36577,44 @@
         ]
       }
     },
+    "/api/v1/student-enrollments": {
+      "get": {
+        "operationId": "StudentEnrollmentsCompatController_list",
+        "parameters": [
+          {
+            "name": "class_section_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Enrollment rows"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List student enrollments (flat array)",
+        "tags": [
+          "Enrollments"
+        ]
+      }
+    },
     "/api/v1/gdpr/consents/{userId}": {
       "get": {
         "operationId": "GdprController_findConsentsByUser",
@@ -34877,6 +37905,72 @@
         ]
       }
     },
+    "/api/v1/lms/materials/{id}": {
+      "delete": {
+        "operationId": "LmsMaterialsController_deleteMaterial",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Course material deleted"
+          },
+          "404": {
+            "description": "Course material not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete a course material",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/materials/{id}/file": {
+      "delete": {
+        "operationId": "LmsMaterialsController_deleteMaterialFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Material file removed"
+          },
+          "404": {
+            "description": "Course material not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Remove the file attached to a course material",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
     "/api/v1/lms/offline/packs": {
       "get": {
         "operationId": "OfflineController_list",
@@ -35059,6 +38153,36 @@
           }
         ],
         "summary": "Clean up test data (non-production only)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/data/import/log": {
+      "post": {
+        "operationId": "DataImportLogController_logImport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLogDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a bulk-import execution in the audit trail",
         "tags": [
           "Admin"
         ]
@@ -35642,6 +38766,26 @@
         ]
       }
     },
+    "/api/v1/conversations/available-teachers": {
+      "get": {
+        "operationId": "ConversationsParentTeacherController_availableTeachers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Teacher list"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Teachers a parent can message (tenant-scoped)",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
     "/api/v1/conversations/parent-teacher": {
       "get": {
         "operationId": "ConversationsParentTeacherController_listParentTeacher",
@@ -35657,6 +38801,341 @@
           }
         ],
         "summary": "List parent-teacher conversations for the caller",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/parent-teacher/{conversationId}/read": {
+      "post": {
+        "operationId": "ConversationsParentTeacherController_markRead",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a parent-teacher thread as read",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/parent-teacher/{conversationId}/close": {
+      "post": {
+        "operationId": "ConversationsParentTeacherController_closeConversation",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Close a parent-teacher thread",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/messages/{messageId}": {
+      "patch": {
+        "operationId": "ConversationsCrudController_editMessage",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditConversationMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Edit a message (sender only)",
+        "tags": [
+          "Conversations"
+        ]
+      },
+      "delete": {
+        "operationId": "ConversationsCrudController_deleteMessage",
+        "parameters": [
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Soft-delete a message (sender only)",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations": {
+      "post": {
+        "operationId": "ConversationsCrudController_createConversation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConversationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Conversation created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a direct or group conversation",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/messages": {
+      "get": {
+        "operationId": "ConversationsCrudController_listMessages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List messages for a conversation (oldest-first)",
+        "tags": [
+          "Conversations"
+        ]
+      },
+      "post": {
+        "operationId": "ConversationsCrudController_sendMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendConversationMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Send a message to a conversation",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/read": {
+      "post": {
+        "operationId": "ConversationsCrudController_markRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a conversation as read up to now",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/participants": {
+      "post": {
+        "operationId": "ConversationParticipantsController_addParticipants",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddParticipantsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Add participants to a conversation",
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/participants/{userId}": {
+      "delete": {
+        "operationId": "ConversationParticipantsController_removeParticipant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Remove a participant from a conversation",
         "tags": [
           "Conversations"
         ]
@@ -35785,6 +39264,36 @@
         "summary": "Restore tenant data from a JSON backup",
         "tags": [
           "Backup"
+        ]
+      }
+    },
+    "/api/v1/audit-logs": {
+      "post": {
+        "operationId": "AuditController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAuditLogDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an audit-log entry for the current tenant",
+        "tags": [
+          "Audit"
         ]
       }
     },
@@ -36546,6 +40055,36 @@
         ]
       }
     },
+    "/api/v1/principal/assign-hod": {
+      "post": {
+        "operationId": "PrincipalHodController_assignHod",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignHodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a user as Head of Department",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
     "/api/v1/security-ops/rounds/today": {
       "get": {
         "operationId": "SecurityOpsController_roundsToday",
@@ -37031,6 +40570,87 @@
             "description": "Enable quiet hours (no notifications during set times)"
           }
         }
+      },
+      "CreateNotificationDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "Recipient user ID",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Notification title/subject"
+          },
+          "message": {
+            "type": "string",
+            "description": "Notification message body"
+          },
+          "type": {
+            "type": "string",
+            "description": "Channel/type label from the sender (e.g. email, whatsapp, sms, push). Mapped to a delivery channel; severity is recorded as info."
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Additional metadata"
+          },
+          "data": {
+            "type": "object",
+            "description": "Additional metadata (portal alias)"
+          }
+        },
+        "required": [
+          "user_id",
+          "message"
+        ]
+      },
+      "UpsertNotificationTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Template name (unique per tenant)"
+          },
+          "channel": {
+            "type": "string",
+            "description": "Delivery channel (email, sms, push, in_app)"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject line (email/push)"
+          },
+          "body": {
+            "type": "string",
+            "description": "Template body"
+          }
+        },
+        "required": [
+          "name",
+          "channel",
+          "body"
+        ]
+      },
+      "SendTestNotificationDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "Channel to test (email, sms, push, in_app)"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject line for the test"
+          },
+          "body": {
+            "type": "string",
+            "description": "Body of the test message"
+          }
+        },
+        "required": [
+          "channel",
+          "body"
+        ]
       },
       "CreateCalendarEventDto": {
         "type": "object",
@@ -37574,6 +41194,120 @@
           }
         }
       },
+      "AssignUserRoleDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "Target user (profile) id",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "description": "Role key to assign",
+            "maxLength": 100
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Ignored — tenant derived from JWT"
+          },
+          "school_id": {
+            "type": "string",
+            "description": "Ignored — resolved server-side"
+          }
+        },
+        "required": [
+          "user_id",
+          "role"
+        ]
+      },
+      "SetUserRolesDto": {
+        "type": "object",
+        "properties": {
+          "roles": {
+            "description": "Complete desired role list for the user",
+            "example": [
+              "teacher",
+              "hod"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "roles"
+        ]
+      },
+      "UpdateProfileAdminDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "description": "Full name",
+            "maxLength": 255
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number",
+            "maxLength": 20
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Ignored — tenant enforced from JWT"
+          }
+        }
+      },
+      "UpsertUserNotificationPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "email_enabled": {
+            "type": "boolean",
+            "description": "Enable email notifications"
+          },
+          "email_notifications": {
+            "type": "boolean",
+            "description": "Enable email notifications (alias)"
+          },
+          "sms_enabled": {
+            "type": "boolean",
+            "description": "Enable SMS notifications"
+          },
+          "sms_notifications": {
+            "type": "boolean",
+            "description": "Enable SMS notifications (alias)"
+          },
+          "whatsapp_enabled": {
+            "type": "boolean",
+            "description": "Enable WhatsApp notifications"
+          },
+          "whatsapp_notifications": {
+            "type": "boolean",
+            "description": "Enable WhatsApp notifications (alias)"
+          },
+          "marketing_emails": {
+            "type": "boolean",
+            "description": "Receive marketing emails"
+          },
+          "marketing_enabled": {
+            "type": "boolean",
+            "description": "Receive marketing communications"
+          },
+          "photo_consent": {
+            "type": "boolean",
+            "description": "Consent to photo usage"
+          },
+          "data_sharing_consent": {
+            "type": "boolean",
+            "description": "Consent to data sharing"
+          }
+        }
+      },
       "TerminateOtherSessionsDto": {
         "type": "object",
         "properties": {
@@ -37746,6 +41480,136 @@
         "required": [
           "name",
           "permissions"
+        ]
+      },
+      "ProcessGatePassDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "New status for the gate pass",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "security_notes": {
+            "type": "string",
+            "description": "Optional security note"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "UpdateSecuritySettingsDto": {
+        "type": "object",
+        "properties": {
+          "require_mfa": {
+            "type": "boolean",
+            "description": "Require MFA for all tenant users"
+          },
+          "session_timeout_minutes": {
+            "type": "number",
+            "description": "Session timeout in minutes (1–1440)"
+          },
+          "password_min_length": {
+            "type": "number",
+            "description": "Minimum password length (6–128)"
+          },
+          "password_require_special": {
+            "type": "boolean",
+            "description": "Require a special character"
+          },
+          "max_login_attempts": {
+            "type": "number",
+            "description": "Max failed login attempts (1–20)"
+          },
+          "lockout_duration_minutes": {
+            "type": "number",
+            "description": "Account lockout duration in minutes"
+          }
+        }
+      },
+      "DeleteSessionsDto": {
+        "type": "object",
+        "properties": {
+          "sessionIds": {
+            "description": "Session IDs to terminate",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "sessionIds"
+        ]
+      },
+      "LogLoginAttemptDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email used in the attempt"
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Whether the attempt succeeded"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "User ID, when known"
+          },
+          "ip_address": {
+            "type": "string",
+            "description": "Source IP address"
+          },
+          "user_agent": {
+            "type": "string",
+            "description": "User agent string"
+          },
+          "failure_reason": {
+            "type": "string",
+            "description": "Reason for failure, when applicable"
+          }
+        },
+        "required": [
+          "email",
+          "success"
+        ]
+      },
+      "LogSensitiveActionDto": {
+        "type": "object",
+        "properties": {
+          "action_type": {
+            "type": "string",
+            "description": "Action type",
+            "enum": [
+              "view",
+              "modify"
+            ]
+          },
+          "entity_type": {
+            "type": "string",
+            "description": "Entity type the action targeted"
+          },
+          "entity_id": {
+            "type": "object",
+            "description": "Entity ID the action targeted"
+          },
+          "reauth_method": {
+            "type": "string",
+            "description": "Re-auth method used (e.g. password)"
+          },
+          "reauth_completed": {
+            "type": "boolean",
+            "description": "Whether re-auth completed successfully"
+          }
+        },
+        "required": [
+          "action_type",
+          "entity_type"
         ]
       },
       "CreateAcademicYearDto": {
@@ -38262,6 +42126,210 @@
           "courseId"
         ]
       },
+      "WithdrawCourseEnrollmentDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateResearchProjectDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Project title"
+          },
+          "abstract": {
+            "type": "string",
+            "description": "Project abstract"
+          },
+          "research_type": {
+            "type": "string",
+            "description": "Research type (e.g. thesis, dissertation)"
+          },
+          "student_program_enrollment_id": {
+            "type": "string",
+            "description": "Student program enrollment identifier",
+            "format": "uuid"
+          },
+          "supervisor_id": {
+            "type": "string",
+            "description": "Supervisor (staff) identifier",
+            "format": "uuid"
+          },
+          "co_supervisor_id": {
+            "type": "string",
+            "description": "Co-supervisor (staff) identifier",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "Project status"
+          },
+          "proposal_date": {
+            "type": "string",
+            "description": "Proposal date (ISO 8601)"
+          },
+          "keywords": {
+            "description": "Keywords (comma-separated string or array)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "research_type",
+          "student_program_enrollment_id",
+          "supervisor_id"
+        ]
+      },
+      "UpdateResearchProjectDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Project title"
+          },
+          "abstract": {
+            "type": "string",
+            "description": "Project abstract"
+          },
+          "research_type": {
+            "type": "string",
+            "description": "Research type"
+          },
+          "co_supervisor_id": {
+            "type": "string",
+            "description": "Co-supervisor (staff) identifier",
+            "format": "uuid"
+          },
+          "supervisor_id": {
+            "type": "string",
+            "description": "Supervisor (staff) identifier",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "Project status"
+          },
+          "proposal_date": {
+            "type": "string",
+            "description": "Proposal date (ISO 8601)"
+          },
+          "submission_date": {
+            "type": "string",
+            "description": "Submission date (ISO 8601)"
+          },
+          "keywords": {
+            "description": "Keywords (comma-separated string or array)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CreateCourseMaterialDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Material title"
+          },
+          "description": {
+            "type": "string",
+            "description": "Material description"
+          },
+          "course_id": {
+            "type": "string",
+            "description": "Course identifier",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "description": "Subject identifier",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "description": "Class identifier",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "description": "Material category / type (e.g. document, video, link)"
+          },
+          "file_path": {
+            "type": "string",
+            "description": "Stored file path / URL"
+          },
+          "external_url": {
+            "type": "string",
+            "description": "External URL (for link materials)"
+          },
+          "file_name": {
+            "type": "string",
+            "description": "Original file name"
+          },
+          "file_type": {
+            "type": "string",
+            "description": "File MIME type"
+          },
+          "file_size": {
+            "type": "number",
+            "description": "File size in bytes"
+          },
+          "is_published": {
+            "type": "boolean",
+            "description": "Whether the material is published to students"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "CreateAcademicYearCompatDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Academic year name",
+            "maxLength": 100
+          },
+          "start_date": {
+            "type": "string",
+            "description": "Start date (ISO 8601)"
+          },
+          "end_date": {
+            "type": "string",
+            "description": "End date (ISO 8601)"
+          },
+          "is_current": {
+            "type": "boolean",
+            "description": "Whether this is the current year"
+          },
+          "status": {
+            "type": "string",
+            "description": "Status",
+            "default": "active"
+          },
+          "school_id": {
+            "type": "string",
+            "description": "School id (accepted for compatibility, not persisted)",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Tenant id (ignored — derived from JWT)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "name",
+          "start_date",
+          "end_date"
+        ]
+      },
       "CreatePendingPaymentDto": {
         "type": "object",
         "properties": {
@@ -38322,6 +42390,11 @@
           "notes": {
             "type": "string",
             "description": "Free-text notes"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Opaque gateway/refund metadata stored on the payment",
+            "additionalProperties": true
           }
         }
       },
@@ -38356,6 +42429,122 @@
           "academicYearId",
           "feeStructureIds",
           "dueDate"
+        ]
+      },
+      "VoidInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Target status",
+            "enum": [
+              "draft",
+              "pending",
+              "partial",
+              "paid",
+              "overdue",
+              "cancelled",
+              "refunded"
+            ],
+            "default": "cancelled"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Void context (reason / timestamp), persisted into notes",
+            "additionalProperties": true
+          }
+        }
+      },
+      "SendInvoiceReminderDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "Delivery channel",
+            "enum": [
+              "email",
+              "sms",
+              "whatsapp",
+              "in_app"
+            ],
+            "default": "email"
+          },
+          "message": {
+            "type": "string",
+            "description": "Reminder message body"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Email subject line"
+          },
+          "emails": {
+            "description": "Recipient email addresses (email channel only)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "Deprecated — ignored; tenant from JWT"
+          }
+        }
+      },
+      "VerifyReceiptStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "New verification status",
+            "example": "verified"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Verification notes"
+          },
+          "verifiedBy": {
+            "type": "string",
+            "description": "Verifier user id (audit only)"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "IdempotencyCheckDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Idempotency key (client-generated)"
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Deprecated — ignored; tenant from JWT"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "IdempotencyRecordDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Idempotency key (client-generated)"
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Deprecated — ignored; tenant from JWT"
+          },
+          "result": {
+            "type": "object",
+            "description": "Result payload to memoize"
+          }
+        },
+        "required": [
+          "key"
         ]
       },
       "IncrementUsageDto": {
@@ -38970,6 +43159,18 @@
           "is_enabled"
         ]
       },
+      "ToggleGatewayDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the gateway should be active"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
       "MpesaInitiateDto": {
         "type": "object",
         "properties": {
@@ -39132,6 +43333,24 @@
         "required": [
           "name",
           "email"
+        ]
+      },
+      "AssignInstitutionDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tenant to add to the organization"
+          },
+          "institutionType": {
+            "type": "string",
+            "description": "Institution type label",
+            "example": "school"
+          }
+        },
+        "required": [
+          "tenantId"
         ]
       },
       "CreateRefundDto": {
@@ -39557,6 +43776,36 @@
           "role"
         ]
       },
+      "CreateApprovalDto": {
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "description": "Message/template UUID to gate",
+            "format": "uuid"
+          },
+          "reviewerRole": {
+            "type": "string",
+            "description": "Role expected to review (e.g. principal)"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "ISO expiry for the approval window"
+          },
+          "priority": {
+            "type": "string",
+            "description": "Priority label (advisory)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason / note for the reviewer"
+          }
+        },
+        "required": [
+          "messageId",
+          "reviewerRole"
+        ]
+      },
       "ReviewApprovalDto": {
         "type": "object",
         "properties": {
@@ -39675,6 +43924,69 @@
             "type": "number"
           }
         }
+      },
+      "BroadcastMessageDto": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "Subject line (advisory)"
+          },
+          "body": {
+            "type": "string",
+            "description": "Message body"
+          },
+          "priority": {
+            "type": "string",
+            "description": "Priority label (advisory)"
+          },
+          "recipientType": {
+            "type": "string",
+            "description": "Audience: all | all_parents | all_staff | all_students | role"
+          }
+        },
+        "required": [
+          "body",
+          "recipientType"
+        ]
+      },
+      "ParentToSchoolMessageDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "description": "Student the message concerns",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string",
+            "description": "Message body to the school"
+          }
+        },
+        "required": [
+          "studentId",
+          "body"
+        ]
+      },
+      "UpdateNotificationStatusesDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "Notification IDs to update",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "statusData": {
+            "type": "object",
+            "description": "Status fields to merge into each notification (status, sent_at, …)"
+          }
+        },
+        "required": [
+          "ids",
+          "statusData"
+        ]
       },
       "CreateDraftDto": {
         "type": "object",
@@ -40037,6 +44349,66 @@
       "BulkImportStudentsDto": {
         "type": "object",
         "properties": {}
+      },
+      "ImportStudentRecordDto": {
+        "type": "object",
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "description": "Existing profile identifier",
+            "format": "uuid"
+          },
+          "admission_number": {
+            "type": "string",
+            "description": "Admission number"
+          },
+          "admission_date": {
+            "type": "string",
+            "description": "Admission date (ISO 8601)"
+          },
+          "status": {
+            "type": "string",
+            "description": "Student status"
+          },
+          "guardian_name": {
+            "type": "string",
+            "description": "Guardian full name"
+          },
+          "guardian_phone": {
+            "type": "string",
+            "description": "Guardian phone"
+          },
+          "guardian_email": {
+            "type": "string",
+            "description": "Guardian email"
+          },
+          "guardian_relationship": {
+            "type": "string",
+            "description": "Guardian relationship"
+          },
+          "medical_info": {
+            "type": "string",
+            "description": "Medical info notes"
+          }
+        },
+        "required": [
+          "profile_id",
+          "admission_number",
+          "status"
+        ]
+      },
+      "AssignStudentClassDto": {
+        "type": "object",
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "description": "Class identifier",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "class_id"
+        ]
       },
       "UpdateChildConsentPolicyDto": {
         "type": "object",
@@ -41891,6 +46263,91 @@
           "status"
         ]
       },
+      "GradeScaleItemDto": {
+        "type": "object",
+        "properties": {
+          "grade": {
+            "type": "string",
+            "description": "Grade label (e.g. A, B+, Fail)"
+          },
+          "min_score": {
+            "type": "number",
+            "description": "Minimum score for this grade band"
+          },
+          "max_score": {
+            "type": "number",
+            "description": "Maximum score for this grade band"
+          },
+          "points": {
+            "type": "number",
+            "description": "Points awarded for this grade"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the grade band"
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the band is active"
+          }
+        },
+        "required": [
+          "grade",
+          "min_score",
+          "max_score",
+          "points"
+        ]
+      },
+      "SaveScaleSettingsDto": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "description": "Grade scale bands",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradeScaleItemDto"
+            }
+          }
+        },
+        "required": [
+          "settings"
+        ]
+      },
+      "GradeScaleBandDto": {
+        "type": "object",
+        "properties": {
+          "grade": {
+            "type": "string",
+            "description": "Grade label (e.g. A, B+)"
+          },
+          "min_score": {
+            "type": "number",
+            "description": "Minimum score for this band"
+          },
+          "max_score": {
+            "type": "number",
+            "description": "Maximum score for this band"
+          },
+          "points": {
+            "type": "number",
+            "description": "Points awarded for this band"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the band"
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the band is active"
+          }
+        },
+        "required": [
+          "grade",
+          "min_score",
+          "max_score",
+          "points"
+        ]
+      },
       "CreateLeaveRequestDto": {
         "type": "object",
         "properties": {
@@ -41967,6 +46424,15 @@
         "required": [
           "reason"
         ]
+      },
+      "DenyLeaveRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Optional reason for denying the request"
+          }
+        }
       },
       "CreateBookDto": {
         "type": "object",
@@ -43968,6 +48434,41 @@
           }
         }
       },
+      "CreateLogbookEntriesDto": {
+        "type": "object",
+        "properties": {
+          "attachment_id": {
+            "type": "string",
+            "description": "Industry attachment ID",
+            "format": "uuid"
+          },
+          "entry_date": {
+            "type": "string",
+            "description": "Entry date"
+          },
+          "activities_description": {
+            "type": "string",
+            "description": "Activities performed (required)"
+          },
+          "skills_learned": {
+            "type": "string",
+            "description": "Skills learned"
+          },
+          "week_number": {
+            "type": "number",
+            "description": "Week number"
+          },
+          "supervisor_comments": {
+            "type": "string",
+            "description": "Supervisor comments"
+          }
+        },
+        "required": [
+          "attachment_id",
+          "entry_date",
+          "activities_description"
+        ]
+      },
       "CreateTradeDto": {
         "type": "object",
         "properties": {
@@ -45507,6 +50008,100 @@
           "registration_id"
         ]
       },
+      "PortalDailyReportDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Report date (ISO 8601)"
+          },
+          "mood": {
+            "type": "string",
+            "description": "Student mood"
+          },
+          "highlights": {
+            "type": "string",
+            "description": "Learning highlights"
+          },
+          "areas_to_work_on": {
+            "type": "string",
+            "description": "Areas to work on"
+          },
+          "teacher_notes": {
+            "type": "string",
+            "description": "Teacher notes"
+          },
+          "meals_summary": {
+            "type": "string",
+            "description": "Meals summary"
+          },
+          "nap_summary": {
+            "type": "string",
+            "description": "Nap summary"
+          },
+          "bathroom_notes": {
+            "type": "string",
+            "description": "Bathroom notes"
+          }
+        },
+        "required": [
+          "date"
+        ]
+      },
+      "SendDailyReportDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Report date (ISO 8601)"
+          }
+        },
+        "required": [
+          "date"
+        ]
+      },
+      "PortalMilestoneProgressDto": {
+        "type": "object",
+        "properties": {
+          "milestoneId": {
+            "type": "string",
+            "description": "Milestone identifier",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "Milestone status"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Notes on milestone progress"
+          }
+        },
+        "required": [
+          "milestoneId",
+          "status"
+        ]
+      },
+      "PortalReadingAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "reading_level": {
+            "type": "string",
+            "description": "Reading level"
+          },
+          "fluency_wpm": {
+            "type": "number",
+            "description": "Fluency (words per minute)"
+          },
+          "accuracy_percent": {
+            "type": "number",
+            "description": "Accuracy percentage"
+          }
+        },
+        "required": [
+          "reading_level"
+        ]
+      },
       "InitializeOrgDto": {
         "type": "object",
         "properties": {
@@ -45644,6 +50239,77 @@
           }
         }
       },
+      "SaveTenantConfigDto": {
+        "type": "object",
+        "properties": {
+          "config": {
+            "type": "object",
+            "description": "Tenant config object (privacy / localization settings)",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "config"
+        ]
+      },
+      "UpdateOrgSchoolDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "principal_name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "established_year": {
+            "type": "number"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "logo_url": {
+            "type": "string",
+            "description": "Branding logo URL (stored in settings)"
+          },
+          "motto": {
+            "type": "string",
+            "description": "School motto (stored in settings)"
+          }
+        }
+      },
       "CreatePolicyDto": {
         "type": "object",
         "properties": {
@@ -45692,6 +50358,63 @@
             "description": "Policy template data"
           }
         }
+      },
+      "CreateTenantDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Tenant name",
+            "maxLength": 255
+          },
+          "type": {
+            "type": "string",
+            "description": "Tenant type",
+            "maxLength": 50
+          },
+          "institution_level": {
+            "type": "string",
+            "description": "Institution level (mapped to type when type omitted)"
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL slug (derived from name if omitted)"
+          },
+          "country_code": {
+            "type": "string",
+            "description": "ISO country code",
+            "minLength": 2,
+            "maxLength": 2
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency code",
+            "maxLength": 3
+          },
+          "tier": {
+            "type": "string",
+            "description": "Subscription tier",
+            "maxLength": 50
+          },
+          "subdomain": {
+            "type": "string",
+            "description": "Subdomain",
+            "maxLength": 255
+          },
+          "custom_domain": {
+            "type": "string",
+            "description": "Custom domain",
+            "maxLength": 255
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Active flag"
+          }
+        },
+        "required": [
+          "name",
+          "country_code"
+        ]
       },
       "UpdateTenantDto": {
         "type": "object",
@@ -45891,6 +50614,35 @@
           "keys"
         ]
       },
+      "UpdateRateLimitConfigDto": {
+        "type": "object",
+        "properties": {
+          "endpoint_key": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "max_requests": {
+            "type": "number",
+            "description": "Max requests per window"
+          },
+          "window_seconds": {
+            "type": "number",
+            "description": "Window length in seconds"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "ip",
+              "tenant",
+              "user"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
       "CreateTeacherAssessmentDto": {
         "type": "object",
         "properties": {
@@ -46023,6 +50775,62 @@
           "name",
           "code",
           "faculty_id"
+        ]
+      },
+      "BulkDepartmentItemDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Department name"
+          },
+          "code": {
+            "type": "string",
+            "description": "Department code"
+          },
+          "description": {
+            "type": "string",
+            "description": "Department description"
+          },
+          "head_of_department_id": {
+            "type": "string",
+            "description": "Head of department staff ID"
+          },
+          "school_id": {
+            "type": "string",
+            "description": "School ID for multi-school tenants"
+          },
+          "budget_allocated": {
+            "type": "number",
+            "description": "Budget allocated to the department"
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the department is active"
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Tenant id (accepted for compatibility, ignored)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "BulkCreateDepartmentsDto": {
+        "type": "object",
+        "properties": {
+          "departments": {
+            "description": "Departments",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BulkDepartmentItemDto"
+            }
+          }
+        },
+        "required": [
+          "departments"
         ]
       },
       "UpdateDepartmentDto": {
@@ -46450,6 +51258,65 @@
           "is_active": {
             "type": "boolean",
             "description": "Whether the faculty is active"
+          }
+        }
+      },
+      "CreateChairSectionDto": {
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "description": "University course ID",
+            "format": "uuid"
+          },
+          "sectionNumber": {
+            "type": "string",
+            "description": "Section number/label",
+            "example": "A"
+          },
+          "semester": {
+            "type": "string",
+            "description": "Semester label",
+            "example": "Fall 2026"
+          },
+          "academicYearId": {
+            "type": "string",
+            "description": "Academic year ID",
+            "format": "uuid"
+          },
+          "maxEnrollment": {
+            "type": "number",
+            "description": "Maximum enrollment",
+            "example": 50
+          },
+          "status": {
+            "type": "string",
+            "description": "Section status",
+            "example": "open"
+          }
+        },
+        "required": [
+          "courseId",
+          "sectionNumber",
+          "semester",
+          "academicYearId"
+        ]
+      },
+      "UpdateChairSectionDto": {
+        "type": "object",
+        "properties": {
+          "instructor_id": {
+            "type": "string",
+            "description": "Instructor user ID",
+            "format": "uuid"
+          },
+          "maxEnrollment": {
+            "type": "number",
+            "description": "Maximum enrollment"
+          },
+          "status": {
+            "type": "string",
+            "description": "Section status"
           }
         }
       },
@@ -47133,6 +52000,44 @@
           }
         }
       },
+      "UpsertSystemSettingDto": {
+        "type": "object",
+        "properties": {
+          "setting_key": {
+            "type": "string",
+            "description": "Setting key (unique within the category)."
+          },
+          "setting_value": {
+            "type": "object",
+            "description": "Arbitrary JSON value for the setting."
+          },
+          "category": {
+            "type": "string",
+            "description": "Grouping category for the setting (defaults to \"general\")."
+          }
+        },
+        "required": [
+          "setting_key",
+          "setting_value"
+        ]
+      },
+      "UpdateTenantLocalizationDto": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "description": "IANA timezone, e.g. \"Africa/Nairobi\"."
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, e.g. \"KES\"."
+          },
+          "settings": {
+            "type": "object",
+            "description": "Free-form tenant settings (merged)."
+          }
+        }
+      },
       "CreateDelegationDto": {
         "type": "object",
         "properties": {
@@ -47315,6 +52220,35 @@
           "admin_name"
         ]
       },
+      "PrincipalTransferRequestDto": {
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "description": "School (organizations row) the transfer targets"
+          },
+          "requestedPrincipalId": {
+            "type": "string",
+            "description": "User id of the principal to transfer TO"
+          },
+          "currentPrincipalId": {
+            "type": "string",
+            "description": "User id of the current principal (transfer FROM)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the transfer request"
+          },
+          "effectiveDate": {
+            "type": "string",
+            "description": "Effective date (ISO). Defaults to now when omitted."
+          }
+        },
+        "required": [
+          "schoolId",
+          "requestedPrincipalId"
+        ]
+      },
       "SendOtpDto": {
         "type": "object",
         "properties": {
@@ -47393,6 +52327,53 @@
         "required": [
           "email",
           "role"
+        ]
+      },
+      "CreateInvitationProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "New user (auth) id",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Ignored — tenant enforced from JWT"
+          },
+          "school_id": {
+            "type": "string",
+            "description": "Organization / school id",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string",
+            "description": "Full name",
+            "maxLength": 255
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address"
+          },
+          "phone": {
+            "type": "object",
+            "description": "Phone number",
+            "maxLength": 20
+          },
+          "date_of_birth": {
+            "type": "object",
+            "description": "Date of birth (ISO date)"
+          },
+          "gender": {
+            "type": "object",
+            "description": "Gender",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "email"
         ]
       },
       "AcceptInvitationDto": {
@@ -48232,6 +53213,42 @@
         "type": "object",
         "properties": {}
       },
+      "ImportLogDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Always \"log_history\" from the portal."
+          },
+          "import_type": {
+            "type": "string",
+            "description": "Kind of import, e.g. \"staff\" or \"students\"."
+          },
+          "file_name": {
+            "type": "string",
+            "description": "Source file name (or \"Manual Import\")."
+          },
+          "records_total": {
+            "type": "number",
+            "description": "Total records in the import batch."
+          },
+          "records_success": {
+            "type": "number",
+            "description": "Records imported successfully."
+          },
+          "records_failed": {
+            "type": "number",
+            "description": "Records that failed to import."
+          }
+        },
+        "required": [
+          "import_type",
+          "file_name",
+          "records_total",
+          "records_success",
+          "records_failed"
+        ]
+      },
       "RequestUploadUrlDto": {
         "type": "object",
         "properties": {
@@ -48585,6 +53602,90 @@
           "lastReadMessageId"
         ]
       },
+      "EditConversationMessageDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "CreateConversationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "group"
+            ],
+            "default": "direct"
+          },
+          "name": {
+            "type": "string",
+            "description": "Group conversation title"
+          },
+          "participant_ids": {
+            "description": "User IDs to add as participants (creator added automatically)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "participant_ids"
+        ]
+      },
+      "SendConversationMessageDto": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "description": "Conversation this message belongs to"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "message_type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "image",
+              "file"
+            ]
+          },
+          "attachment_url": {
+            "type": "string",
+            "description": "URL of an attached file"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "content"
+        ]
+      },
+      "AddParticipantsDto": {
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "description": "User IDs to add",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "userIds"
+        ]
+      },
       "VersionCheckResponseDto": {
         "type": "object",
         "properties": {}
@@ -48640,6 +53741,30 @@
           "tenantId",
           "tables",
           "metadata"
+        ]
+      },
+      "CreateAuditLogDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Action performed (free-form, e.g. \"void_invoice\")."
+          },
+          "entity_type": {
+            "type": "string",
+            "description": "Type of entity the action targeted (e.g. \"invoice\")."
+          },
+          "entity_id": {
+            "type": "string",
+            "description": "UUID of the affected entity, when applicable."
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Arbitrary structured context recorded with the audit entry."
+          }
+        },
+        "required": [
+          "action"
         ]
       },
       "CreateFeatureFlagDto": {
@@ -48702,6 +53827,27 @@
         },
         "required": [
           "enabled"
+        ]
+      },
+      "AssignHodDto": {
+        "type": "object",
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "description": "Department to assign the HOD to."
+          },
+          "hod_id": {
+            "type": "string",
+            "description": "User to make Head of Department."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the assignment (audit only)."
+          }
+        },
+        "required": [
+          "department_id",
+          "hod_id"
         ]
       },
       "CreateSecurityRoundDto": {

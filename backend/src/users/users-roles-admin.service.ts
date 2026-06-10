@@ -1,0 +1,112 @@
+import {
+  Injectable,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { isValidRole } from '../auth/app-roles';
+
+/**
+ * Tenant-scoped role-mutation helpers for the admin user/role management UI.
+ *
+ * Reads/writes public.user_roles. The caller's tenant_id (from the JWT) is the
+ * ONLY tenant ever written, and is required on the `where` of every mutation so
+ * an admin can never assign or read another tenant's role rows by guessing a
+ * UUID. Role strings are validated against the canonical APP_ROLES list.
+ */
+@Injectable()
+export class UsersRolesAdminService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private assertTenant(tenantId?: string): string {
+    if (!tenantId) {
+      throw new ForbiddenException('User not associated with a tenant');
+    }
+    return tenantId;
+  }
+
+  private assertValidRole(role: string): string {
+    const normalized = role.trim().toLowerCase();
+    if (!isValidRole(normalized)) {
+      throw new BadRequestException(`Invalid role: ${role}`);
+    }
+    return normalized;
+  }
+
+  /** List a user's role rows within the caller's tenant. */
+  async listRoles(userId: string, tenantId?: string) {
+    const tenant = this.assertTenant(tenantId);
+    return this.prisma.user_roles.findMany({
+      where: { user_id: userId, tenant_id: tenant },
+      select: { id: true, role: true, tenant_id: true },
+      take: 100,
+    });
+  }
+
+  /**
+   * Assign a single role (idempotent — duplicate (user,tenant,org,role) is a
+   * no-op thanks to the unique constraint, so a re-import never errors).
+   */
+  async assignRole(userId: string, role: string, tenantId?: string) {
+    const tenant = this.assertTenant(tenantId);
+    const normalized = this.assertValidRole(role);
+
+    const existing = await this.prisma.user_roles.findFirst({
+      where: {
+        user_id: userId,
+        tenant_id: tenant,
+        organization_id: null,
+        role: normalized,
+      },
+      select: { id: true, role: true, tenant_id: true },
+    });
+    if (existing) {
+      return existing;
+    }
+
+    return this.prisma.user_roles.create({
+      data: { user_id: userId, tenant_id: tenant, role: normalized },
+      select: { id: true, role: true, tenant_id: true },
+    });
+  }
+
+  /**
+   * Replace the full set of a user's roles within the caller's tenant.
+   * Inserts roles that are newly desired and removes ones no longer present.
+   */
+  async setRoles(userId: string, roles: string[], tenantId?: string) {
+    const tenant = this.assertTenant(tenantId);
+    const desired = Array.from(
+      new Set(roles.map((r) => this.assertValidRole(r))),
+    );
+
+    const current = await this.prisma.user_roles.findMany({
+      where: { user_id: userId, tenant_id: tenant },
+      select: { role: true },
+    });
+    const currentSet = new Set(current.map((r) => r.role));
+
+    const toAdd = desired.filter((r) => !currentSet.has(r));
+    const toRemove = [...currentSet].filter((r) => !desired.includes(r));
+
+    await this.prisma.$transaction(async (tx) => {
+      if (toRemove.length > 0) {
+        await tx.user_roles.deleteMany({
+          where: { user_id: userId, tenant_id: tenant, role: { in: toRemove } },
+        });
+      }
+      if (toAdd.length > 0) {
+        await tx.user_roles.createMany({
+          data: toAdd.map((role) => ({
+            user_id: userId,
+            tenant_id: tenant,
+            role,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    });
+
+    return this.listRoles(userId, tenant);
+  }
+}

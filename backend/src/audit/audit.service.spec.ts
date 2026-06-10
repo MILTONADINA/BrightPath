@@ -127,6 +127,52 @@ describe('AuditService', () => {
   });
 
   // =========================================================================
+  // record (awaited write for POST /audit-logs)
+  // =========================================================================
+
+  describe('record', () => {
+    it('awaits the create and returns the persisted row', async () => {
+      const row = { id: 'audit-1', action: 'void_invoice' };
+      mockPrismaService.audit_logs.create.mockResolvedValueOnce(row);
+
+      const result = await service.record({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        action: 'void_invoice',
+        resourceType: 'invoice',
+        resourceId: 'inv-1',
+        changes: { reason: 'duplicate' },
+      });
+
+      expect(result).toBe(row);
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          user_id: 'user-1',
+          action: 'void_invoice',
+          resource_type: 'invoice',
+          resource_id: 'inv-1',
+          changes: { reason: 'duplicate' },
+          status: 'success',
+        }),
+      });
+    });
+
+    it('defaults resource_type to "unknown" and changes to {} when omitted', async () => {
+      mockPrismaService.audit_logs.create.mockResolvedValueOnce({ id: 'a2' });
+
+      await service.record({ tenantId: 'tenant-1', action: 'custom_event' });
+
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          resource_type: 'unknown',
+          changes: {},
+        }),
+      });
+    });
+  });
+
+  // =========================================================================
   // findAll
   // =========================================================================
 

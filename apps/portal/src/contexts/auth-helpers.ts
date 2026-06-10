@@ -141,17 +141,16 @@ export async function signInUser(
   });
 
   if (!error) {
-    // Update last reauth timestamp via backend
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
       if (user) {
-        await backendApi.post("/auth/update-reauth-timestamp", {
-          userId: user.id,
-        }).catch(() => {
-          prodConsole.debug("Reauth timestamp update skipped");
-        });
+        // Removed: POST /auth/update-reauth-timestamp had no backend route and
+        // no profiles column to persist a re-auth timestamp (it 404'd into a
+        // swallowed catch on every login). Supabase already tracks last_sign_in
+        // on the auth user; reintroduce only if a profiles.last_reauth column is
+        // added via migration and a consumer needs it.
 
         // Log successful login
         await logLoginSuccess(user.id);

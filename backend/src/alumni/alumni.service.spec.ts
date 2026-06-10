@@ -25,7 +25,9 @@ describe('AlumniService', () => {
     },
     alumni_contributions: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
+      update: jest.fn(),
       aggregate: jest.fn(),
     },
     alumni_events: {
@@ -277,6 +279,46 @@ describe('AlumniService', () => {
       await expect(
         service.deleteEmployment('bad-id', 'tenant-1'),
       ).rejects.toThrow('Employment record not found');
+    });
+  });
+
+  describe('markContributionAcknowledged', () => {
+    it('marks the thank-you sent after verifying tenant ownership', async () => {
+      mockPrismaService.alumni_contributions.findFirst.mockResolvedValue({
+        id: 'don-1',
+      });
+      mockPrismaService.alumni_contributions.update.mockResolvedValue({
+        id: 'don-1',
+        acknowledgment_sent: true,
+      });
+
+      const result = await service.markContributionAcknowledged(
+        'don-1',
+        'tenant-1',
+      );
+
+      expect(result.acknowledgment_sent).toBe(true);
+      expect(
+        mockPrismaService.alumni_contributions.update,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'don-1' },
+          data: expect.objectContaining({
+            acknowledgment_sent: true,
+            acknowledgment_date: expect.any(Date),
+          }),
+        }),
+      );
+    });
+
+    it('throws NotFound when the donation is not in the tenant', async () => {
+      mockPrismaService.alumni_contributions.findFirst.mockResolvedValue(null);
+      await expect(
+        service.markContributionAcknowledged('bad', 'tenant-1'),
+      ).rejects.toThrow('Donation not found');
+      expect(
+        mockPrismaService.alumni_contributions.update,
+      ).not.toHaveBeenCalled();
     });
   });
 

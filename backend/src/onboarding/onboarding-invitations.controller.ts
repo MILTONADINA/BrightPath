@@ -24,6 +24,8 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AcceptInvitationDto } from './dto/accept-invitation.dto';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
+import { CreateInvitationProfileDto } from './dto/create-invitation-profile.dto';
+import { InvitationsManagementService } from './invitations-management.service';
 
 @ApiTags('Onboarding')
 @ApiBearerAuth('supabase-jwt')
@@ -34,6 +36,7 @@ export class OnboardingInvitationsController {
   constructor(
     private readonly onboardingService: OnboardingService,
     private readonly acceptanceService: OnboardingInvitationAcceptanceService,
+    private readonly managementService: InvitationsManagementService,
   ) {}
 
   @Post('invitations')
@@ -59,6 +62,27 @@ export class OnboardingInvitationsController {
   @Public()
   async getInvitationByToken(@Param('token') token: string) {
     return this.acceptanceService.getInvitationByToken(token);
+  }
+
+  /**
+   * Create the new user's profile during invitation acceptance.
+   * The invitation flow signs the user up, then posts their profile fields here.
+   */
+  @Post('invitation-profile')
+  @SkipRoles() // The newly-invited user creates their own profile post-signup
+  @ApiOperation({ summary: 'Create profile during invitation acceptance' })
+  async createInvitationProfile(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: CreateInvitationProfileDto,
+  ) {
+    return this.managementService.createInvitationProfile(req.user?.tenant_id, {
+      id: dto.id,
+      school_id: dto.school_id,
+      full_name: dto.full_name,
+      email: dto.email,
+      phone: dto.phone,
+      gender: dto.gender,
+    });
   }
 
   /** Accept an invitation by token and user ID. */

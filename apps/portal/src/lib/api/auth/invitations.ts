@@ -17,7 +17,7 @@ export interface UserInvitation {
 }
 
 export async function fetchInvitationByToken(token: string): Promise<UserInvitation | null> {
-    try { const { data } = await backendApi.get(`/invitations/${token}`); return data; } catch { return null; }
+    try { const { data } = await backendApi.get(`/onboarding/invitation/${token}`); return data; } catch { return null; }
 }
 
 export async function signUpForInvitation(email: string, password: string, displayName: string, username: string): Promise<{ userId: string } | null> {
@@ -44,12 +44,22 @@ export interface EmailWhitelistEntry {
     status: 'pending' | 'approved' | 'rejected'; created_at: string;
 }
 
-export async function fetchEmailWhitelist(tenantId: string): Promise<EmailWhitelistEntry[]> {
-    try { const { data } = await backendApi.get(`/tenants/${tenantId}/email-whitelist`); return data || []; } catch { return []; }
+// NOTE: There is no email-whitelist table or `/tenants/:id/email-whitelist`
+// backend route. The live whitelist UI (EmailWhitelistManagement.tsx) uses the
+// separate useEmailWhitelist hook against `/admin/email-whitelist`; these
+// `/tenants/...` helpers are a legacy code path not wired to any rendered
+// component. They are gated to no-op/empty so they cannot 404. Building the
+// feature is a BLOCKED migration — no backing model exists.
+export async function fetchEmailWhitelist(_tenantId: string): Promise<EmailWhitelistEntry[]> {
+    return [];
 }
 
-export async function addEmailToWhitelist(entry: { tenant_id: string; email: string; user_type: 'student' | 'parent' | 'staff' }): Promise<EmailWhitelistEntry> {
-    const { data } = await backendApi.post(`/tenants/${entry.tenant_id}/email-whitelist`, entry); return data;
+export async function addEmailToWhitelist(_entry: { tenant_id: string; email: string; user_type: 'student' | 'parent' | 'staff' }): Promise<EmailWhitelistEntry> {
+    throw new Error('Email whitelist is not available: no backing endpoint exists.');
 }
 
-export async function deleteEmailFromWhitelist(id: string): Promise<void> { await backendApi.delete(`/email-whitelist/${id}`); }
+export async function deleteEmailFromWhitelist(_id: string): Promise<void> {
+    // BLOCKED: DELETE /email-whitelist/:id has no backend route and no
+    // email_whitelist model exists (building it is a guarded migration). Gated
+    // to a no-op so this legacy, unrendered code path cannot 404.
+}

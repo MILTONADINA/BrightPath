@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Patch,
@@ -75,6 +76,33 @@ export class GuardiansLinksController {
       guardianId,
       tenantId,
     );
+  }
+
+  @Get(':guardianId/students')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List students linked to a guardian (parent)' })
+  @ApiResponse({ status: 200, description: 'Linked students returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  findStudentsByGuardian(
+    @Param('guardianId', ParseUUIDPipe) guardianId: string,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.guardiansService.findStudentsByGuardian(guardianId, tenantId);
+  }
+
+  @Delete('link/:linkId')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Delete a guardian-student link by id' })
+  @ApiResponse({ status: 200, description: 'Guardian-student link deleted' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Link not found' })
+  deleteLinkById(
+    @Param('linkId', ParseUUIDPipe) linkId: string,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.guardiansService.deleteLinkById(linkId, tenantId);
   }
 
   @Patch('link/:linkId')

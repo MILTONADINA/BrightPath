@@ -105,4 +105,64 @@ describe('FinanceMessageTemplatesService', () => {
     );
     await expect(service.remove(U, 'm-1')).rejects.toThrow(ForbiddenException);
   });
+
+  it('update rejects without a tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce(null);
+    await expect(service.update(U, 'm-1', { name: 'x' })).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
+  it('toDto applies fallbacks for null channel/subject/variables/is_default', async () => {
+    prisma.message_templates.findMany.mockResolvedValueOnce([
+      {
+        id: 'm-2',
+        tenant_id: T,
+        name: 'Bare',
+        subject: null,
+        body: 'B',
+        channel: [],
+        variables: null,
+        is_default: null,
+        created_at: null,
+      },
+    ]);
+    const res = await service.list(U);
+    expect(res[0]).toMatchObject({
+      type: 'email',
+      variables: [],
+      is_default: false,
+    });
+    expect(res[0].subject).toBeUndefined();
+    // no type → no channel filter
+    expect(prisma.message_templates.findMany.mock.calls[0][0].where).toEqual({
+      tenant_id: T,
+    });
+  });
+
+  it('create defaults subject/variables/is_default when omitted', async () => {
+    await service.create(U, { name: 'T', type: 'email', body: 'B' } as any);
+    const data = prisma.message_templates.create.mock.calls[0][0].data;
+    expect(data.subject).toBeNull();
+    expect(data.variables).toEqual([]);
+    expect(data.is_default).toBe(false);
+  });
+
+  it('update sets each optional field only when supplied', async () => {
+    await service.update(U, 'm-1', {
+      subject: 'New subj',
+      body: 'New body',
+      variables: ['x'],
+      is_default: true,
+    } as any);
+    const data = prisma.message_templates.updateMany.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      subject: 'New subj',
+      body: 'New body',
+      variables: ['x'],
+      is_default: true,
+    });
+    expect(data).not.toHaveProperty('channel');
+    expect(data).not.toHaveProperty('name');
+  });
 });

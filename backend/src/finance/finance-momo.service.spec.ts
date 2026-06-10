@@ -73,4 +73,54 @@ describe('FinanceMomoService', () => {
       error_message: 'timeout',
     });
   });
+
+  it('omits the subscription header and falls back through the id chain', async () => {
+    gateways.get.mockResolvedValueOnce({
+      is_enabled: true,
+      collection_url: 'https://momo.example/pay',
+      api_key: 'k',
+      // no subscription_key → header branch skipped
+    });
+    // no transactionId, has reference → uses data.reference
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { reference: 'prov-ref' },
+    } as any);
+    const res = await service.initiate(U, 'airtel', dto);
+    expect(res.transaction_id).toBe('prov-ref');
+    const headers = (mockedAxios.post.mock.calls[0][2] as any).headers;
+    expect(headers).not.toHaveProperty('Ocp-Apim-Subscription-Key');
+  });
+
+  it('falls back to the request reference when the provider returns nothing', async () => {
+    gateways.get.mockResolvedValueOnce({
+      is_enabled: true,
+      collection_url: 'https://momo.example/pay',
+      api_key: 'k',
+    });
+    mockedAxios.post.mockResolvedValueOnce({ data: {} } as any);
+    const res = await service.initiate(U, 'mtn', dto);
+    expect(res.transaction_id).toBe('ref-1');
+  });
+
+  it('uses a default error message when the thrown error has none', async () => {
+    gateways.get.mockResolvedValueOnce({
+      is_enabled: true,
+      collection_url: 'https://momo.example/pay',
+      api_key: 'k',
+    });
+    mockedAxios.post.mockRejectedValueOnce('plain string');
+    const res = await service.initiate(U, 'mtn', dto);
+    expect(res.error_message).toBe('Initiation failed');
+  });
+
+  it('returns not-configured when the gateway is disabled', async () => {
+    gateways.get.mockResolvedValueOnce({
+      is_enabled: false,
+      collection_url: 'https://momo.example/pay',
+      api_key: 'k',
+    });
+    const res = await service.initiate(U, 'mtn', dto);
+    expect(res.error_message).toBe('Gateway not configured');
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
 });

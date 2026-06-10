@@ -21,6 +21,7 @@ import {
 import { DepartmentsService } from './departments.service';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
+import { BulkCreateDepartmentsDto } from './dto/bulk-create-departments.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -41,6 +42,16 @@ export class DepartmentsController {
   create(@Body() dto: CreateDepartmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.departmentsService.create(dto, tenantId);
+  }
+
+  @Post('bulk')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Bulk-create departments (presets wizard)' })
+  @ApiResponse({ status: 201, description: 'Departments created' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  createBulk(@Body() dto: BulkCreateDepartmentsDto, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.departmentsService.createBulk(dto.departments, tenantId);
   }
 
   @Get()

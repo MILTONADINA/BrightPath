@@ -15,6 +15,7 @@ describe('PlatformSystemController', () => {
       getApiKeys: jest.fn(),
       saveApiKeys: jest.fn(),
       getRateLimitConfigs: jest.fn(),
+      updateRateLimitConfig: jest.fn(),
       getSystemHealth: jest.fn(),
       getLiveActivityFeed: jest.fn(),
     };
@@ -72,6 +73,27 @@ describe('PlatformSystemController', () => {
       platform.getRateLimitConfigs.mockResolvedValue([{ route: '/api' }]);
       const result = await controller.getRateLimitConfigs();
       expect(result).toEqual([{ route: '/api' }]);
+    });
+
+    it('updateRateLimitConfig forwards id + dto and returns the updated item', async () => {
+      platform.updateRateLimitConfig.mockResolvedValue({
+        id: 'rl-1',
+        max_requests: 50,
+      });
+      const result = await controller.updateRateLimitConfig('rl-1', {
+        max_requests: 50,
+      } as any);
+      expect(platform.updateRateLimitConfig).toHaveBeenCalledWith('rl-1', {
+        max_requests: 50,
+      });
+      expect(result).toEqual({ id: 'rl-1', max_requests: 50 });
+    });
+
+    it('updateRateLimitConfig 404s when the config id is unknown', async () => {
+      platform.updateRateLimitConfig.mockResolvedValue(null);
+      await expect(
+        controller.updateRateLimitConfig('missing', { max_requests: 1 } as any),
+      ).rejects.toThrow('Rate limit config not found');
     });
   });
 

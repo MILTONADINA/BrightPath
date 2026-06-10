@@ -170,6 +170,26 @@ export async function signInUser(
   return { error: error ? new Error(error.message) : null };
 }
 
+/**
+ * Remove per-user sessionStorage entries that must not survive logout:
+ * the `authContext_roles_<userId>` caches (user id + role disclosure,
+ * stale-roles window) and the analytics session id (cross-user
+ * analytics correlation). Swept by prefix so every user's keys go.
+ */
+function clearSessionStorageCaches(): void {
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const key = sessionStorage.key(i);
+      if (key?.startsWith("authContext_roles_")) {
+        sessionStorage.removeItem(key);
+      }
+    }
+    sessionStorage.removeItem("analytics_session_id");
+  } catch (error) {
+    prodConsole.error("Error clearing sessionStorage caches:", error);
+  }
+}
+
 export async function signOutUser(userId: string | null | undefined): Promise<void> {
   // Log logout before signing out
   if (userId) {
@@ -179,6 +199,18 @@ export async function signOutUser(userId: string | null | undefined): Promise<vo
   // Clear CSRF token
   const { clearCSRFToken } = await import("@/lib/csrf");
   await clearCSRFToken();
+
+  // Flush the offline mutation queue (IndexedDB) so queued tenant payloads
+  // are not readable — or replayed — after this account signs out.
+  try {
+    const { offlineQueue } = await import("@/lib/offline/offlineQueue");
+    await offlineQueue.clearAll();
+  } catch (error) {
+    prodConsole.error("Error clearing offline queue:", error);
+  }
+
+  // Clear per-user sessionStorage caches (roles cache + analytics session id)
+  clearSessionStorageCaches();
 
   // Sign out from Supabase
   try {

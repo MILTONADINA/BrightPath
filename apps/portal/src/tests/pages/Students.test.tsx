@@ -2,7 +2,7 @@
  * Tests for Students page
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 
 const mockNavigate = vi.fn();
@@ -12,8 +12,12 @@ vi.mock('react-router-dom', () => ({
   Link: (p: any) => <a {...p} />,
 }));
 
+// useStudents resolves to the students ARRAY directly (hooks/queries/useStudents.ts
+// returns result.students) — mirror that contract here so the page is tested
+// against the real hook shape (FE-1 regression: page read `.data` off the array).
+const mockUseStudents = vi.fn();
 vi.mock('@/hooks/useStudents', () => ({
-  useStudents: () => ({ data: { data: [] }, isLoading: false, error: null }),
+  useStudents: (params: unknown) => mockUseStudents(params),
   useStudentStats: () => ({ data: { total: 42, active: 38, suspended: 2, newThisMonth: 5 } }),
   useUpdateStudentStatus: () => ({ mutateAsync: vi.fn() }),
 }));
@@ -40,9 +44,23 @@ vi.mock('@/components/students/StudentsTableSkeleton', () => ({
 
 import Students from '@/pages/Students';
 
+const makeStudent = (over: Record<string, unknown> = {}) => ({
+  id: 's1',
+  admission_number: 'ADM-001',
+  first_name: 'Amani',
+  last_name: 'Okoth',
+  current_status: 'active',
+  student_guardians: [
+    { guardians: { first_name: 'Grace', last_name: 'Okoth', phone_primary: '+254700000001' } },
+  ],
+  student_enrollments: [{ classes: { name: 'Grade 4 Blue' } }],
+  ...over,
+});
+
 describe('Students page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseStudents.mockReturnValue({ data: [], isLoading: false, error: null });
   });
 
   it('renders without crash', () => {
@@ -95,5 +113,42 @@ describe('Students page', () => {
   it('shows Filters button', () => {
     render(<Students />);
     expect(screen.getByText('Filters')).toBeInTheDocument();
+  });
+
+  it('renders table rows from an array-shaped hook result (FE-1 regression)', () => {
+    mockUseStudents.mockReturnValue({
+      data: [makeStudent(), makeStudent({ id: 's2', admission_number: 'ADM-002', first_name: 'Brian', last_name: 'Mwangi' })],
+      isLoading: false,
+      error: null,
+    });
+    render(<Students />);
+    expect(screen.getByText('Amani Okoth')).toBeInTheDocument();
+    expect(screen.getByText('Brian Mwangi')).toBeInTheDocument();
+    expect(screen.getByText('ADM-001')).toBeInTheDocument();
+    expect(screen.getAllByText('Grade 4 Blue')).toHaveLength(2);
+    expect(screen.queryByText('No students found.')).not.toBeInTheDocument();
+  });
+
+  it('filters the list client-side as the user types (FE-1 regression)', () => {
+    mockUseStudents.mockReturnValue({
+      data: [
+        makeStudent(),
+        makeStudent({ id: 's2', admission_number: 'ADM-002', first_name: 'Brian', last_name: 'Mwangi', student_guardians: [], student_enrollments: [] }),
+      ],
+      isLoading: false,
+      error: null,
+    });
+    render(<Students />);
+    // The hook is called without server-side filter params: GET /students
+    // rejects `search`/`status`/`class_id` (whitelist validation), so the
+    // page filters locally — see pages/studentsSearchFilter.ts.
+    expect(mockUseStudents).toHaveBeenCalledWith(undefined);
+    expect(screen.getByText('Amani Okoth')).toBeInTheDocument();
+    expect(screen.getByText('Brian Mwangi')).toBeInTheDocument();
+
+    const input = screen.getByPlaceholderText('Search students by name, ID, or guardian...');
+    fireEvent.change(input, { target: { value: 'Amani' } });
+    expect(screen.getByText('Amani Okoth')).toBeInTheDocument();
+    expect(screen.queryByText('Brian Mwangi')).not.toBeInTheDocument();
   });
 });

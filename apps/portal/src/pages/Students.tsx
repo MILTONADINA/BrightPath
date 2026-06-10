@@ -31,6 +31,7 @@ import { useExport } from "@/hooks/useExport";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { StudentsTableSkeleton } from "@/components/students/StudentsTableSkeleton";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { filterStudentsBySearch } from "./studentsSearchFilter";
 import Box from "@mui/material/Box";
 
 const Students = () => {
@@ -54,9 +55,9 @@ const Students = () => {
     }
   }, [searchParams, setSearchParams]);
 
-  // Fetch real data from database
-  const { data: studentsResponse, isLoading, error } = useStudents({ searchQuery });
-  const students = studentsResponse?.data || [];
+  // useStudents resolves to the students ARRAY directly; search filters locally
+  const { data: studentsResponse, isLoading, error } = useStudents();
+  const students = filterStudentsBySearch(studentsResponse ?? [], searchQuery);
   const { data: stats } = useStudentStats();
   const updateStatusMutation = useUpdateStudentStatus();
   const { exportStudents, exportToCSV } = useExport();
@@ -296,5 +297,4 @@ const Students = () => {
     </Box>
   );
 };
-
 export default Students;

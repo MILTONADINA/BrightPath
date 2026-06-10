@@ -76,17 +76,31 @@ vi.mock('@/lib/csrf', () => ({
   clearCSRFToken: vi.fn().mockResolvedValue(undefined),
 }));
 
+const mockOfflineQueueClearAll = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('@/lib/offline/offlineQueue', () => ({
+  offlineQueue: { clearAll: mockOfflineQueueClearAll },
+}));
+
 // Import after mocks
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { backendApi } from '@/lib/api/backendApi';
 
 // ---------- wrapper ----------
 
+// AuthProvider calls useQueryClient() (logout cache flush), so it must be
+// rendered inside a QueryClientProvider — same as the App.tsx tree.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: false, gcTime: 0 } },
+});
+
 function wrapper({ children }: { children: React.ReactNode }) {
   return (
     <MemoryRouter>
-      <AuthProvider>{children}</AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>{children}</AuthProvider>
+      </QueryClientProvider>
     </MemoryRouter>
   );
 }
@@ -226,6 +240,51 @@ describe('AuthContext', () => {
 
       expect(supabase.auth.signOut).toHaveBeenCalled();
       expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
+    });
+
+    it('should clear the React Query cache on logout (FE-2 regression)', async () => {
+      const clearSpy = vi.spyOn(queryClient, 'clear');
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.signOut();
+      });
+
+      expect(clearSpy).toHaveBeenCalled();
+      clearSpy.mockRestore();
+    });
+
+    it('should flush the offline queue on logout (FE-3 regression)', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.signOut();
+      });
+
+      expect(mockOfflineQueueClearAll).toHaveBeenCalled();
+    });
+
+    it('should remove per-user sessionStorage caches on logout (FE-5/FE-6 regression)', async () => {
+      sessionStorage.setItem('authContext_roles_u1', JSON.stringify({ roles: [{ role: 'admin' }], timestamp: Date.now() }));
+      sessionStorage.setItem('authContext_roles_u2', JSON.stringify({ roles: [{ role: 'teacher' }], timestamp: Date.now() }));
+      sessionStorage.setItem('analytics_session_id', 'session-abc');
+      sessionStorage.setItem('unrelated_key', 'keep-me');
+
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.signOut();
+      });
+
+      expect(sessionStorage.getItem('authContext_roles_u1')).toBeNull();
+      expect(sessionStorage.getItem('authContext_roles_u2')).toBeNull();
+      expect(sessionStorage.getItem('analytics_session_id')).toBeNull();
+      // Non-auth keys must survive logout untouched
+      expect(sessionStorage.getItem('unrelated_key')).toBe('keep-me');
+      sessionStorage.removeItem('unrelated_key');
     });
   });
 

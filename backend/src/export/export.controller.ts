@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Controller, Get, UseGuards, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -21,6 +22,9 @@ function asString(value: unknown, fallback = ''): string {
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
+// Exports are heavy (full-table reads + file generation) — tighter than the
+// global tier so a single client cannot monopolize the worker (audit BDB).
+@Throttle({ medium: { limit: 10, ttl: 60_000 } })
 @Controller('export')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)

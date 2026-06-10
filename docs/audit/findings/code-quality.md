@@ -77,3 +77,23 @@ MEASURED 2026-06-10 @ feat/native-launch-readiness (pre-merge).
 4. SEC-2: parameterize/escape the Meilisearch tenant filter (defense in depth). VERIFIED (string interpolation).
 5. CQ-1: move pnpm.overrides to the supported location; re-audit.
 6. Guarded-zone (awaiting owner approval): migration column rename to unblock local staging.
+
+---
+# Closure log (orchestrator, 2026-06-10 — evidence = commit + suite output)
+| Finding | Status | Evidence |
+|---|---|---|
+| SEC-1..4 | CLOSED | 972339ac; communication+search 502 tests pass |
+| SG-4-CRIT backups + release preflight | CODE-FIXED (owner secret pending) | 6189ba5b; workflows fail-loudly, yml validated |
+| CQ-1/CQ-2 CVEs | CLOSED | 0c69d469; pnpm audit + npm audit = 0 vulns, npm ci OK (Linux lock) |
+| CQ-4 portal coverage gate | CLOSED | c439cfe2; floors 62/54/59/46 ratchet + weekly CI job |
+| CQ-5 Flutter floor | CLOSED | 0e9279b9 (pre-merge); 94.22% testable, CI analyze-and-test PASS |
+| FLT-1/2/3 sync queue | CLOSED | 0cff53d3; 6 regression tests, full suite 1,873 pass |
+| BDB-1/2 money bounds | CLOSED | 1537c7c7; 5 validation tests, financial 168 pass |
+| BDB-3/4 soft delete + 94-site sweep | CLOSED | 266c2cd3; FULL backend 10,531 tests pass |
+| BDB-6/7 N+1s | CLOSED | e8d9f411; owner+messages 257 pass |
+| BDB-10 OpenAPI 898 + freshness gate | CLOSED | 6dd1069d |
+| BDB exports throttle | CLOSED | (this commit); export suite 82 pass |
+| FLT-4 l10n adoption zero | OPEN — register entry (product-scale effort, trigger: post-launch i18n sprint) |
+| Payment-journey E2E gap | OPEN — register entry (highest-risk untested journey; trigger: before M-Pesa Go-Live) |
+| BDB 63× success:false-with-200 + 16 query-POST-201 | OPEN — envelope-consistency sweep (M6 register) |
+| BDB 3 missing composite indexes | OPEN — GUARDED ZONE (migration) — queued for owner approval |

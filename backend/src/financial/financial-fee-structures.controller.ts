@@ -21,7 +21,8 @@ import {
   IsString,
   IsNumber,
   IsOptional,
-  IsUUID,
+  IsUUID,  Min,
+  Max,
 } from 'class-validator';
 
 // ============================================================================
@@ -32,7 +33,7 @@ export class CreateFeeStructureDto {
   @IsNotEmpty() @IsString() name!: string;
   @IsOptional() @IsUUID() academic_year_id?: string;
   @IsOptional() @IsUUID() grade_level_id?: string;
-  @IsNotEmpty() @IsNumber() amount!: number;
+  @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
   @IsOptional() @IsString() fee_type?: string;
   @IsOptional() @IsString() description?: string;
 }
@@ -41,7 +42,7 @@ export class UpdateFeeStructureDto {
   @IsOptional() @IsString() name?: string;
   @IsOptional() @IsUUID() academic_year_id?: string;
   @IsOptional() @IsUUID() grade_level_id?: string;
-  @IsOptional() @IsNumber() amount?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) amount?: number;
   @IsOptional() @IsString() fee_type?: string;
   @IsOptional() @IsString() description?: string;
 }

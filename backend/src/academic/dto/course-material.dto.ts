@@ -1,0 +1,84 @@
+import {
+  IsString,
+  IsOptional,
+  IsUUID,
+  IsBoolean,
+  IsInt,
+  Min,
+  MaxLength,
+} from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+/**
+ * Body the portal's "Upload material" dialog sends to POST /course-materials.
+ * The storage upload happens client-side; this records the metadata row.
+ * `tenant_id` / `uploaded_by` in the body are IGNORED — both are derived from
+ * the caller's JWT in the service.
+ */
+export class CreateCourseMaterialDto {
+  @ApiProperty({ description: 'Material title' })
+  @IsString()
+  @MaxLength(500)
+  title!: string;
+
+  @ApiPropertyOptional({ description: 'Material description' })
+  @IsString()
+  @IsOptional()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Course identifier', format: 'uuid' })
+  @IsUUID()
+  @IsOptional()
+  course_id?: string;
+
+  @ApiPropertyOptional({ description: 'Subject identifier', format: 'uuid' })
+  @IsUUID()
+  @IsOptional()
+  subject_id?: string;
+
+  @ApiPropertyOptional({ description: 'Class identifier', format: 'uuid' })
+  @IsUUID()
+  @IsOptional()
+  class_id?: string;
+
+  @ApiPropertyOptional({
+    description: 'Material category / type (e.g. document, video, link)',
+  })
+  @IsString()
+  @IsOptional()
+  @MaxLength(50)
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Stored file path / URL' })
+  @IsString()
+  @IsOptional()
+  file_path?: string;
+
+  @ApiPropertyOptional({ description: 'External URL (for link materials)' })
+  @IsString()
+  @IsOptional()
+  external_url?: string;
+
+  @ApiPropertyOptional({ description: 'Original file name' })
+  @IsString()
+  @IsOptional()
+  file_name?: string;
+
+  @ApiPropertyOptional({ description: 'File MIME type' })
+  @IsString()
+  @IsOptional()
+  file_type?: string;
+
+  @ApiPropertyOptional({ description: 'File size in bytes' })
+  @IsInt()
+  @Min(0)
+  @IsOptional()
+  file_size?: number;
+
+  @ApiPropertyOptional({
+    description: 'Whether the material is published to students',
+  })
+  @IsBoolean()
+  @IsOptional()
+  is_published?: boolean;
+}

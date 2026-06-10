@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { Prisma } from '@prisma/client';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
+import { GradeScaleItemDto } from './dto/save-scale-settings.dto';
 import { GradesCrudService } from './grades-crud.service';
 import { scopeGradesToCaller } from './grades-tenant-guard';
 
@@ -76,6 +78,39 @@ export class GradesGradingService {
       }
       return { success: true };
     });
+  }
+
+  /**
+   * Persist the tenant's letter-grade scale. The scale (grade boundaries +
+   * points) is stored as JSON on the tenant's default `letter` grading_systems
+   * row — upserted on the `(tenant_id, system_type)` unique key — so the same
+   * ranges drive `loadGradeRanges`/`calculateLetterGrade`. tenant_id always
+   * comes from the caller's JWT, never the body.
+   */
+  async saveScaleSettings(settings: GradeScaleItemDto[], tenantId: string) {
+    const gradeRanges = settings.map((s) => ({
+      grade: s.grade,
+      min_score: s.min_score,
+      max_score: s.max_score,
+      points: s.points,
+      description: s.description ?? null,
+      is_active: s.is_active ?? true,
+    })) as unknown as Prisma.InputJsonValue;
+
+    await this.prisma.grading_systems.upsert({
+      where: {
+        tenant_id_system_type: { tenant_id: tenantId, system_type: 'letter' },
+      },
+      update: { grade_ranges: gradeRanges, is_active: true, is_default: true },
+      create: {
+        tenant_id: tenantId,
+        system_type: 'letter',
+        is_active: true,
+        is_default: true,
+        grade_ranges: gradeRanges,
+      },
+    });
+    return { success: true };
   }
 
   async calculateStudentAverage(

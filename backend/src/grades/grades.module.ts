@@ -22,6 +22,9 @@ import { GradesStudentReportController } from './grades-student-report.controlle
 import { GradesWorkflowController } from './grades-workflow.controller';
 import { GradesReportsController } from './grades-reports.controller';
 import { GradesVerificationController } from './grades-verification.controller';
+import { GradesScaleController } from './grades-scale.controller';
+import { GradesGradingScaleController } from './grades-grading-scale.controller';
+import { GradesGradingScaleService } from './grades-grading-scale.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AssessmentsController } from './assessments/assessments.controller';
 import { AssessmentsListController } from './assessments/assessments-list.controller';
@@ -43,6 +46,8 @@ import { RubricsService } from './rubrics.service';
     AssessmentsController,
     RubricsController,
     GradesTeacherStatsController,
+    GradesScaleController,
+    GradesGradingScaleController,
   ],
   providers: [
     GradesService,
@@ -61,6 +66,7 @@ import { RubricsService } from './rubrics.service';
     GradesAssessmentsWorkflowService,
     GradesReportsService,
     GradesGradingService,
+    GradesGradingScaleService,
     RubricsService,
   ],
   exports: [GradesService],

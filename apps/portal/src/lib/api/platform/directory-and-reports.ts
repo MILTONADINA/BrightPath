@@ -150,8 +150,11 @@ export async function saveCustomReport(report: ReportDefinition): Promise<Report
   return data;
 }
 
-export async function deleteCustomReport(reportId: string): Promise<void> {
-  await backendApi.delete(`/platform/custom-reports/${reportId}`);
+export async function deleteCustomReport(_reportId: string): Promise<void> {
+  // No custom_reports table exists: GET /platform/custom-reports intentionally
+  // returns []. A DELETE would 404, so this is a no-op until a custom_reports
+  // table + CRUD endpoints are introduced (BLOCKED migration in the
+  // org_billing API-drift sweep).
 }
 
 // ============================================================================

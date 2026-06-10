@@ -11,6 +11,8 @@ import { NotificationBroadcastController } from './notification-broadcast.contro
 import { NotificationPreferencesController } from './notification-preferences.controller';
 import { NotificationsSentController } from './notifications-sent.controller';
 import { NotificationsSentService } from './notifications-sent.service';
+import { NotificationTemplatesController } from './notification-templates.controller';
+import { NotificationTemplatesService } from './notification-templates.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -24,12 +26,14 @@ import { PrismaModule } from '../prisma/prisma.module';
     NotificationTriggersService,
     NotificationDeviceTokensService,
     NotificationsSentService,
+    NotificationTemplatesService,
   ],
   controllers: [
     NotificationController,
     NotificationBroadcastController,
     NotificationPreferencesController,
     NotificationsSentController,
+    NotificationTemplatesController,
   ],
   exports: [NotificationService],
 })

@@ -75,15 +75,22 @@ export async function sendMessage(
 }
 
 export async function markAsRead(id: string): Promise<void> {
-  await backendApi.post(`/messages/${id}/read`);
+  // Realigned to the inbox-message controller (messages table).
+  await backendApi.post(`/communication/messages/${id}/read`);
 }
 
 export async function markAsUnread(id: string): Promise<void> {
-  await backendApi.post(`/messages/${id}/unread`);
+  // Realigned to the inbox-message controller (messages table).
+  await backendApi.post(`/communication/messages/${id}/unread`);
 }
 
-export async function archiveMessage(id: string): Promise<void> {
-  await backendApi.post(`/messages/${id}/archive`);
+export async function archiveMessage(_id: string): Promise<void> {
+  // GATED: archiving requires an `archived_at` column on message_recipients
+  // that does not exist yet (would be a guarded migration). Until then this is
+  // a client-side no-op so the archive action does not 404 the UI. Tracked as a
+  // backend gap. When the column lands, restore:
+  //   await backendApi.post(`/communication/messages/${_id}/archive`);
+  return;
 }
 
 export async function deleteMessage(id: string): Promise<void> {
@@ -163,12 +170,17 @@ export async function fetchMessageOptIns(userId: string): Promise<MessageOptIn[]
 }
 
 export async function updateMessageOptIn(
-  userId: string,
+  _userId: string,
   _tenantId: string,
-  channelType: 'sms' | 'whatsapp' | 'push',
-  optedIn: boolean
+  _channelType: 'sms' | 'whatsapp' | 'push',
+  _optedIn: boolean
 ): Promise<void> {
-  await backendApi.post(`/messages/opt-ins/${userId}`, { channelType, optedIn });
+  // GATED: messaging channel opt-ins require a `message_opt_ins` table that
+  // does not exist yet (guarded migration). The read counterparts
+  // (fetchMessageOptIns/fetchMessageChannels) already degrade to []; this write
+  // is a no-op so the consent toggle does not 404. Restore when the table lands:
+  //   await backendApi.post(`/messages/opt-ins/${_userId}`, { channelType: _channelType, optedIn: _optedIn });
+  return;
 }
 
 export async function fetchMessageDeliveryStatus(messageId: string): Promise<MessageDelivery[]> {

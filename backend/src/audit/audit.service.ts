@@ -55,6 +55,37 @@ export class AuditService {
       });
   }
 
+  /**
+   * Persist a free-form audit entry written by a client (POST /audit-logs) and
+   * return the stored row. Unlike {@link log}, this awaits the write so the API
+   * can confirm persistence and echo the created record. tenant_id/user_id are
+   * supplied by the controller from the JWT — never from the request body.
+   */
+  async record(params: {
+    tenantId: string;
+    userId?: string;
+    action: string;
+    resourceType?: string;
+    resourceId?: string;
+    changes?: Record<string, unknown>;
+    ipAddress?: string;
+    userAgent?: string;
+  }) {
+    return this.prisma.audit_logs.create({
+      data: {
+        tenant_id: params.tenantId,
+        user_id: params.userId,
+        action: params.action,
+        resource_type: params.resourceType ?? 'unknown',
+        resource_id: params.resourceId,
+        changes: (params.changes ?? {}) as Prisma.InputJsonValue,
+        ip_address: params.ipAddress,
+        user_agent: params.userAgent,
+        status: 'success',
+      },
+    });
+  }
+
   async findAll(params: {
     tenantId: string;
     resourceType?: string;

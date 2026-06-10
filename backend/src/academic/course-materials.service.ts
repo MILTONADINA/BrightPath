@@ -1,0 +1,70 @@
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateCourseMaterialDto } from './dto/course-material.dto';
+
+/**
+ * CourseMaterialsService — create/delete operations for course_materials.
+ * tenant_id and uploaded_by are always derived from the caller, never the body.
+ */
+@Injectable()
+export class CourseMaterialsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(
+    dto: CreateCourseMaterialDto,
+    tenantId: string,
+    uploadedBy: string,
+  ) {
+    if (!tenantId) {
+      throw new BadRequestException('Tenant context is required');
+    }
+
+    const org = await this.prisma.organizations.findFirst({
+      where: { tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!org) {
+      throw new BadRequestException(
+        'Organization could not be resolved for tenant',
+      );
+    }
+
+    return this.prisma.course_materials.create({
+      data: {
+        tenant_id: tenantId,
+        organization_id: org.id,
+        uploaded_by: uploadedBy,
+        title: dto.title,
+        description: dto.description ?? null,
+        course_id: dto.course_id ?? null,
+        subject_id: dto.subject_id ?? null,
+        class_id: dto.class_id ?? null,
+        material_type: dto.category ?? 'document',
+        file_url: dto.file_path ?? null,
+        external_url: dto.external_url ?? null,
+        file_size_bytes:
+          dto.file_size !== undefined ? BigInt(dto.file_size) : null,
+        visibility: dto.is_published ? 'students_only' : 'private',
+        updated_at: new Date(),
+      },
+    });
+  }
+
+  async remove(id: string, tenantId: string) {
+    const existing = await this.prisma.course_materials.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundException('Course material not found');
+    }
+    await this.prisma.course_materials.deleteMany({
+      where: { id, tenant_id: tenantId },
+    });
+    return { success: true };
+  }
+}

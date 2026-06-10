@@ -267,6 +267,41 @@ export class UpdateLogbookEntryDto {
   @ApiPropertyOptional() @IsOptional() @IsNumber() hours?: number;
 }
 
+/**
+ * Flat logbook-entry create body posted by the portal's AttachmentLogbooks
+ * page (POST /tvet/logbook-entries) — the attachment id travels in the body
+ * and maps directly to the attachment_logbooks columns.
+ */
+export class CreateLogbookEntriesDto {
+  @ApiProperty({ description: 'Industry attachment ID', format: 'uuid' })
+  @IsUUID()
+  attachment_id!: string;
+
+  @ApiProperty({ description: 'Entry date' })
+  @IsDateString()
+  entry_date!: string;
+
+  @ApiProperty({ description: 'Activities performed (required)' })
+  @IsString()
+  @IsNotEmpty()
+  activities_description!: string;
+
+  @ApiPropertyOptional({ description: 'Skills learned' })
+  @IsOptional()
+  @IsString()
+  skills_learned?: string;
+
+  @ApiPropertyOptional({ description: 'Week number' })
+  @IsOptional()
+  @IsInt()
+  week_number?: number;
+
+  @ApiPropertyOptional({ description: 'Supervisor comments' })
+  @IsOptional()
+  @IsString()
+  supervisor_comments?: string;
+}
+
 // ============ TRADES ============
 
 export class CreateTradeDto {

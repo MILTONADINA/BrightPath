@@ -81,7 +81,7 @@ export function useUpdateDormitory() {
 
       await requirePermission(profile.id, "update", "dormitories", id);
 
-      const { data } = await backendApi.put(`/boarding/dormitories/${id}`, dormitory);
+      const { data } = await backendApi.patch(`/boarding/dormitories/${id}`, dormitory);
 
       await logAuditEvent({
         userId: profile.id,

@@ -18,10 +18,12 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { FinanceGatewaysService } from './finance-gateways.service';
 import {
   MpesaSettingsDto,
   StripeSettingsDto,
 } from './dto/gateway-settings.dto';
+import { ToggleGatewayDto } from './dto/toggle-gateway.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -33,7 +35,10 @@ const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceGatewaySettingsController {
-  constructor(private readonly gateways: FinanceGatewaySettingsService) {}
+  constructor(
+    private readonly gateways: FinanceGatewaySettingsService,
+    private readonly gatewayRows: FinanceGatewaysService,
+  ) {}
 
   private sub(req: Request): string {
     return req.user?.sub ?? '';
@@ -95,5 +100,19 @@ export class FinanceGatewaySettingsController {
     @Body() config: Record<string, unknown>,
   ) {
     return this.gateways.configureGateway(this.sub(req), gatewayId, config);
+  }
+
+  @Post('payment-gateways/:gatewayId/toggle')
+  // state-change, creates no resource → 200 not 201.
+  @HttpCode(HttpStatus.OK)
+  @Roles(...ADMIN_FIN)
+  @ApiOperation({ summary: 'Enable or disable a payment gateway' })
+  @ApiParam({ name: 'gatewayId', format: 'uuid' })
+  toggle(
+    @Req() req: Request,
+    @Param('gatewayId', ParseUUIDPipe) gatewayId: string,
+    @Body() dto: ToggleGatewayDto,
+  ) {
+    return this.gatewayRows.toggle(this.sub(req), gatewayId, dto.enabled);
   }
 }

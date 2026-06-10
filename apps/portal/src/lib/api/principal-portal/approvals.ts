@@ -22,12 +22,20 @@ Object.assign(principalPortalService, {
     await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, { approved: true });
   },
 
-  async approveLeaveRequest(tenantId: string, requestId: string, approverId: string): Promise<void> {
-    await backendApi.patch(`/staff/leave-requests/${requestId}/approve`, { tenantId, approverId });
+  async approveLeaveRequest(_tenantId: string, requestId: string, _approverId: string): Promise<void> {
+    // Canonical route is POST /staff/leave/requests/:id/approve — tenant &
+    // approver are derived server-side from the JWT, not sent by the client.
+    await backendApi.post(`/staff/leave/requests/${requestId}/approve`, {});
   },
 
-  async denyLeaveRequest(tenantId: string, requestId: string, approverId: string): Promise<void> {
-    await backendApi.patch(`/staff/leave-requests/${requestId}/deny`, { tenantId, approverId });
+  async denyLeaveRequest(_tenantId: string, requestId: string, _approverId: string, reason?: string): Promise<void> {
+    // Canonical route is POST /staff/leave/requests/:id/reject (the backend
+    // models a denial as a rejection). tenant & approver come from the JWT.
+    // The reject DTO requires a non-empty reason, so fall back to a default
+    // when the UI does not collect one.
+    await backendApi.post(`/staff/leave/requests/${requestId}/reject`, {
+      reason: reason?.trim() || 'Denied by approver',
+    });
   },
 
   async getRecipientCounts(_tenantId: string): Promise<{ staff: number; students: number; parents: number }> {

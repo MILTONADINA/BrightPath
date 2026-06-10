@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsUUID,
   IsDateString,
+  IsObject,
   Min,
   Max,
 } from 'class-validator';
@@ -55,4 +56,13 @@ export class UpdatePaymentDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiPropertyOptional({
+    description: 'Opaque gateway/refund metadata stored on the payment',
+    type: 'object',
+    additionalProperties: true,
+  })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
 }

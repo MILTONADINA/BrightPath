@@ -55,6 +55,9 @@ export class PlatformSystemService {
   saveRateLimitConfigs(configs: Array<Record<string, unknown>>) {
     return this.settings.saveRateLimitConfigs(configs);
   }
+  updateRateLimitConfig(id: string, patch: Record<string, unknown>) {
+    return this.settings.updateRateLimitConfig(id, patch);
+  }
   getApiKeys() {
     return this.settings.getApiKeys();
   }

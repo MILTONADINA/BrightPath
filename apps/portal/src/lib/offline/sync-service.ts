@@ -185,10 +185,10 @@ export class DataSyncService {
                 return await backendApi.post(`/sync/${table}`, data);
 
             case 'update':
-                return await backendApi.patch(`/sync/${table}/${data.id}`, data);
+                return await backendApi.patch(`/sync/record/${table}/${data.id}`, data);
 
             case 'delete':
-                return await backendApi.delete(`/sync/${table}/${data.id}`);
+                return await backendApi.delete(`/sync/record/${table}/${data.id}`);
 
             default:
                 throw new Error(`Unknown operation: ${operation}`);

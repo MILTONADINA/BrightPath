@@ -1,9 +1,20 @@
-import { Controller, Get, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  UseGuards,
+  Request,
+  ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiParam,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -38,6 +49,13 @@ export class ConversationsParentTeacherController {
     return this.service.unreadCount(req.user.sub);
   }
 
+  @Get('available-teachers')
+  @ApiOperation({ summary: 'Teachers a parent can message (tenant-scoped)' })
+  @ApiResponse({ status: 200, description: 'Teacher list' })
+  async availableTeachers(@Request() req: AuthenticatedRequest) {
+    return this.service.availableTeachers(req.user.sub);
+  }
+
   @Get('parent-teacher')
   @ApiOperation({ summary: 'List parent-teacher conversations for the caller' })
   @ApiResponse({ status: 200, description: 'Conversation list' })
@@ -45,5 +63,27 @@ export class ConversationsParentTeacherController {
     @Request() req: AuthenticatedRequest,
   ): Promise<ParentTeacherConversation[]> {
     return this.service.listParentTeacher(req.user.sub);
+  }
+
+  @Post('parent-teacher/:conversationId/read')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Mark a parent-teacher thread as read' })
+  @ApiParam({ name: 'conversationId', format: 'uuid' })
+  async markRead(
+    @Param('conversationId', ParseUUIDPipe) _conversationId: string,
+    @Request() req: AuthenticatedRequest,
+  ): Promise<{ success: boolean }> {
+    return this.service.markRead(req.user.sub);
+  }
+
+  @Post('parent-teacher/:conversationId/close')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Close a parent-teacher thread' })
+  @ApiParam({ name: 'conversationId', format: 'uuid' })
+  async closeConversation(
+    @Param('conversationId', ParseUUIDPipe) _conversationId: string,
+    @Request() req: AuthenticatedRequest,
+  ): Promise<{ success: boolean }> {
+    return this.service.closeConversation(req.user.sub);
   }
 }

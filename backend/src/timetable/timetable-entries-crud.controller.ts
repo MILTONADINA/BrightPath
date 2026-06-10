@@ -21,6 +21,7 @@ import {
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { TimetableService } from './timetable.service';
+import { TimetableEntriesService } from './timetable-entries.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -39,7 +40,10 @@ import {
 @Controller('timetables')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TimetableEntriesCrudController {
-  constructor(private readonly timetableService: TimetableService) {}
+  constructor(
+    private readonly timetableService: TimetableService,
+    private readonly entriesService: TimetableEntriesService,
+  ) {}
 
   // ========== TIMETABLE ENTRIES ==========
 
@@ -79,6 +83,17 @@ export class TimetableEntriesCrudController {
     return this.timetableService.findEntries(req.user?.tenant_id ?? '', query);
   }
 
+  // MUST precede 'entries/:id' — otherwise NestJS matches 'all' as :id and the
+  // ParseUUIDPipe 400s. The schedule-creator grid needs every tenant entry.
+  @Get('entries/all')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({
+    summary: 'All timetable entries for the tenant (unfiltered)',
+  })
+  findAllEntries(@Req() req: Request) {
+    return this.timetableService.findEntries(req.user?.tenant_id ?? '');
+  }
+
   @Get('entries/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get a timetable entry by ID' })
@@ -109,5 +124,17 @@ export class TimetableEntriesCrudController {
   @ApiParam({ name: 'id', format: 'uuid' })
   removeEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.timetableService.deleteEntry(id, req.user?.tenant_id ?? '');
+  }
+
+  @Delete('class/:classId/clear')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Clear all timetable entries for a class section' })
+  @ApiParam({ name: 'classId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Class timetable cleared' })
+  clearClassTimetable(
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Req() req: Request,
+  ) {
+    return this.entriesService.clearByClass(classId, req.user?.tenant_id ?? '');
   }
 }

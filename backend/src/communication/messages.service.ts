@@ -131,6 +131,10 @@ export class MessagesService {
     return this.threadService.markAsRead(messageId, userId, tenantId);
   }
 
+  markAsUnread(messageId: string, userId: string, tenantId: string) {
+    return this.threadService.markAsUnread(messageId, userId, tenantId);
+  }
+
   delete(messageId: string, userId: string, tenantId: string) {
     return this.threadService.delete(messageId, userId, tenantId);
   }

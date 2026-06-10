@@ -112,3 +112,5 @@ key.properties
 service role key.txt
 *service*role*key*.txt
 .audit_*.json
+.cov.txt
+.cov*.txt

@@ -77,4 +77,18 @@ describe('CommunicationsInboxService', () => {
     expect(where.status).toBe('sent');
     expect(res[0].id).toBe('c-1');
   });
+
+  it('handles a null sender_id and an unknown sender id', async () => {
+    prisma.communications.findMany.mockResolvedValueOnce([
+      commRow({ id: 'c-2', sender_id: null }),
+      commRow({ id: 'c-3', sender_id: 'unknown' }),
+    ]);
+    // sender profile lookup returns nothing → senders.get(...) is undefined
+    prisma.profiles.findMany.mockResolvedValueOnce([]);
+    const res = await service.studentAnnouncements(TENANT);
+    expect(res).toHaveLength(2);
+    // both resolve to a null sender → the helper's default "School" label
+    expect(res[0].sender_name).toBe('School');
+    expect(res[1].sender_name).toBe('School');
+  });
 });

@@ -47,6 +47,38 @@ export class NotificationService implements OnModuleInit {
   ) {
     return this.delivery.sendNotification(notification);
   }
+
+  /**
+   * Create a single notification for one recipient. `channelLabel` is the
+   * sender-supplied type (email/whatsapp/sms/push) mapped to a real delivery
+   * channel; severity is always recorded as info. Tenant is the caller's JWT
+   * tenant, never the body.
+   */
+  async createSingle(input: {
+    tenantId: string;
+    userId: string;
+    title: string;
+    message: string;
+    channelLabel?: string;
+    data?: Record<string, unknown>;
+  }): Promise<{ success: boolean }> {
+    const channel: 'push' | 'email' | 'sms' =
+      input.channelLabel === 'email'
+        ? 'email'
+        : input.channelLabel === 'sms' || input.channelLabel === 'whatsapp'
+          ? 'sms'
+          : 'push';
+    await this.delivery.sendNotification({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      title: input.title,
+      message: input.message,
+      type: 'info',
+      channels: [channel],
+      data: { ...input.data, channelLabel: input.channelLabel },
+    });
+    return { success: true };
+  }
   getUserNotifications(
     userId: string,
     tenantId: string,

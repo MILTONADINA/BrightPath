@@ -115,7 +115,7 @@ export function SendInvoiceReminder({
         }
 
         // Send reminder via API (handles notifications creation and invoice update)
-        await backendApi.post(`/invoices/${invoiceId}/send-reminder`, {
+        await backendApi.post(`/finance/invoices/${invoiceId}/send-reminder`, {
           channel: 'email',
           message,
           emails,
@@ -126,7 +126,7 @@ export function SendInvoiceReminder({
 
       // For SMS/WhatsApp, update invoice metadata via API
       if (channel !== 'email') {
-        await backendApi.post(`/invoices/${invoiceId}/send-reminder`, {
+        await backendApi.post(`/finance/invoices/${invoiceId}/send-reminder`, {
           channel,
           message,
           tenantId: profile.tenant_id || userProfile?.tenant_id,

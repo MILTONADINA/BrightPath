@@ -14,6 +14,8 @@ import { StatsTrendsService } from './stats-trends.service';
 import { StatsClassService } from './stats-class.service';
 import { AdvancedAnalyticsController } from './advanced-analytics.controller';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
+import { AnalyticsChartsController } from './analytics-charts.controller';
+import { AnalyticsChartsService } from './analytics-charts.service';
 import { AdvancedPerformanceService } from './advanced-performance.service';
 import { AdvancedClassComparisonService } from './advanced-class-comparison.service';
 import { AdvancedEngagementService } from './advanced-engagement.service';
@@ -31,6 +33,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AnalyticsActivityController,
     ReportTemplatesController,
     AdvancedAnalyticsController,
+    AnalyticsChartsController,
   ],
   providers: [
     ActivityFeedService,
@@ -41,6 +44,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     StatsTrendsService,
     StatsClassService,
     AdvancedAnalyticsService,
+    AnalyticsChartsService,
     AdvancedPerformanceService,
     AdvancedClassComparisonService,
     AdvancedEngagementService,

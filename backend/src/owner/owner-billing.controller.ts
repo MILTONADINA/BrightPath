@@ -1,0 +1,63 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Req,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Request } from 'express';
+import { OwnerBillingService } from './owner-billing.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
+
+/**
+ * Owner-only eligible-principals / principal-transfer / live-usage endpoints.
+ * Sibling of OwnerSchoolsController kept separate to stay within the controller
+ * god-file line limit. All routes are OWNER-scoped and derive tenant from JWT.
+ */
+@ApiTags('Owner')
+@ApiBearerAuth('supabase-jwt')
+@Controller('owner')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class OwnerBillingController {
+  constructor(private readonly billing: OwnerBillingService) {}
+
+  @Get('schools/:schoolId/eligible-principals')
+  @ApiOperation({ summary: 'Principals eligible to take over a school' })
+  @Roles(UserRole.OWNER)
+  getEligiblePrincipals(
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.billing.getEligiblePrincipals(schoolId, tenantId);
+  }
+
+  @Post('principal-transfer-requests')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Request a principal transfer for a school' })
+  @Roles(UserRole.OWNER)
+  createPrincipalTransferRequest(
+    @Body() dto: PrincipalTransferRequestDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.billing.createPrincipalTransferRequest(dto, tenantId);
+  }
+
+  @Get('usage/metrics')
+  @ApiOperation({ summary: 'Live usage metrics for the owner tenant' })
+  @Roles(UserRole.OWNER)
+  getUsageMetrics(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.billing.getUsageMetrics(tenantId);
+  }
+}

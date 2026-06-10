@@ -54,7 +54,9 @@ export function useTenants() {
       // Authorization check - platform admin only
       await requirePermission(profile.id, "create", "tenants");
 
-      const response = await backendApi.post('/tenants', newTenant);
+      // Canonical platform-admin tenant creation lives under /platform/tenants
+      // (sibling of the existing GET /platform/tenants + PATCH /platform/tenants/:id).
+      const response = await backendApi.post('/platform/tenants', newTenant);
 
       // Audit log
       await logAuditEvent({
@@ -128,7 +130,7 @@ export function useTenants() {
       // Authorization check - platform admin only
       await requirePermission(profile.id, "delete", "tenants", id);
 
-      await backendApi.delete(`/tenants/${id}`);
+      await backendApi.delete(`/platform/tenants/${id}`);
 
       // Audit log - critical operation
       await logAuditEvent({

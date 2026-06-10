@@ -54,7 +54,8 @@ export async function fetchConversations(_userId?: string) {
 }
 
 export async function fetchConversation(id: string) {
-  const { data } = await backendApi.get(`/conversations/${id}`);
+  // Realigned to the canonical single-conversation route on the messages module.
+  const { data } = await backendApi.get(`/messages/conversations/${id}`);
   return data;
 }
 

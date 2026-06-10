@@ -21,6 +21,9 @@ describe('CommunicationSettingsController', () => {
     settings = {
       getSettings: jest.fn().mockResolvedValue({}),
       saveSettings: jest.fn().mockResolvedValue({}),
+      getInstitutionLevel: jest
+        .fn()
+        .mockResolvedValue({ institution_level: 'secondary' }),
     } as unknown as jest.Mocked<CommunicationSettingsService>;
     permissions = {
       list: jest.fn().mockResolvedValue([]),
@@ -49,6 +52,12 @@ describe('CommunicationSettingsController', () => {
   it('getSettings delegates with the caller tenant', async () => {
     await controller.getSettings(req());
     expect(settings.getSettings).toHaveBeenCalledWith('t-1');
+  });
+
+  it('getInstitutionLevel delegates with the caller tenant', async () => {
+    const result = await controller.getInstitutionLevel(req());
+    expect(settings.getInstitutionLevel).toHaveBeenCalledWith('t-1');
+    expect(result).toEqual({ institution_level: 'secondary' });
   });
 
   it('saveSettings delegates + audits', async () => {

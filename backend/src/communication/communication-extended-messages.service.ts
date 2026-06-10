@@ -1,0 +1,125 @@
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { NotificationService } from '../notifications/notification.service';
+import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
+import {
+  BroadcastMessageDto,
+  ParentToSchoolMessageDto,
+} from './dto/comm-extended-messages.dto';
+
+/**
+ * Extended portal messaging: audience broadcasts and the parent→school inbound
+ * channel. Tenant is always the caller's JWT tenant. Broadcasts reuse the
+ * tenant-safe dispatch service; parent→school persists a real `messages` row
+ * and notifies the school's admins/principals.
+ */
+@Injectable()
+export class CommunicationExtendedMessagesService {
+  // Portal audience labels -> (recipient_type, role filter) for dispatch.
+  private static readonly AUDIENCE: Record<
+    string,
+    { recipient_type: string; roles: string[] }
+  > = {
+    all: { recipient_type: 'all', roles: [] },
+    all_parents: { recipient_type: 'role', roles: ['parent'] },
+    all_staff: {
+      recipient_type: 'role',
+      roles: ['teacher', 'hod', 'principal', 'admin', 'finance'],
+    },
+    all_students: { recipient_type: 'role', roles: ['student'] },
+  };
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationService,
+    private readonly dispatch: CommunicationBroadcastDispatchService,
+  ) {}
+
+  async broadcast(
+    tenantId: string,
+    senderId: string,
+    dto: BroadcastMessageDto,
+  ) {
+    const mapping = CommunicationExtendedMessagesService.AUDIENCE[
+      dto.recipientType
+    ] ?? { recipient_type: 'role', roles: [dto.recipientType] };
+    const result = await this.dispatch.dispatch({
+      tenant_id: tenantId,
+      sender_id: senderId,
+      message: dto.body,
+      recipient_type: mapping.recipient_type,
+      filter_ids: mapping.roles,
+    });
+    return {
+      message: { id: result.id, status: result.status },
+      recipientCount: result.recipientCount,
+    };
+  }
+
+  async parentToSchool(
+    tenantId: string,
+    parentId: string,
+    dto: ParentToSchoolMessageDto,
+  ): Promise<{ success: boolean; messageId: string }> {
+    const student = await this.prisma.students.findFirst({
+      where: { id: dto.studentId, tenant_id: tenantId },
+      select: { id: true, first_name: true, last_name: true },
+    });
+    if (!student) {
+      throw new ForbiddenException('Student not found in your school');
+    }
+
+    const admins = await this.prisma.user_roles.findMany({
+      where: {
+        tenant_id: tenantId,
+        role: { in: ['admin', 'school_admin', 'principal'] },
+      },
+      select: { user_id: true },
+      take: 200,
+    });
+    const adminIds = [...new Set(admins.map((a) => a.user_id))];
+
+    const subject =
+      `Parent message re: ${student.first_name} ${student.last_name}`.slice(
+        0,
+        500,
+      );
+    const message = await this.prisma.messages.create({
+      data: {
+        tenant_id: tenantId,
+        sender_id: parentId,
+        subject,
+        body: dto.body,
+        sent_at: new Date(),
+        ...(adminIds.length
+          ? {
+              message_recipients: {
+                createMany: {
+                  data: adminIds.map((recipient_id) => ({
+                    recipient_id,
+                    tenant_id: tenantId,
+                  })),
+                },
+              },
+            }
+          : {}),
+      },
+    });
+
+    await Promise.allSettled(
+      adminIds.map((userId) =>
+        this.notifications.sendNotification({
+          tenantId,
+          userId,
+          title: 'New message from a parent',
+          message: subject,
+          type: 'info',
+          channels: ['push'],
+          data: { type: 'parent_message', messageId: message.id },
+        }),
+      ),
+    );
+
+    return { success: true, messageId: message.id };
+  }
+}

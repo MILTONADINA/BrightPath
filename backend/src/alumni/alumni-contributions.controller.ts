@@ -9,6 +9,8 @@ import {
   Req,
   ParseUUIDPipe,
   BadRequestException,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -69,6 +71,25 @@ export class AlumniContributionsController {
     return this.statsService.getDonationStats(
       req.user?.tenant_id ?? '',
       y && !Number.isNaN(y) ? y : undefined,
+    );
+  }
+
+  @Post('donations/:donationId/thank-you')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary: "Mark a donation's thank-you (acknowledgment) sent",
+  })
+  @ApiParam({ name: 'donationId', type: 'string', format: 'uuid' })
+  markThankYouSent(
+    @Param('donationId', ParseUUIDPipe) donationId: string,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    return this.alumniService.markContributionAcknowledged(
+      donationId,
+      tenantId,
     );
   }
 

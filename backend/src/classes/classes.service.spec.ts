@@ -22,6 +22,9 @@ describe('ClassesService', () => {
       update: jest.fn(),
       delete: jest.fn(),
     },
+    class_subjects: {
+      findMany: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -45,6 +48,25 @@ describe('ClassesService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  // =========================================================================
+  // getSubjects
+  // =========================================================================
+  describe('getSubjects', () => {
+    it('queries class_subjects scoped by class section and tenant', async () => {
+      const rows = [{ id: 'cs-1', subjects: { id: 's-1', name: 'Math' } }];
+      mockPrismaService.class_subjects.findMany.mockResolvedValue(rows);
+
+      const result = await service.getSubjects('class-1', 'tenant-1');
+
+      expect(mockPrismaService.class_subjects.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { class_section_id: 'class-1', tenant_id: 'tenant-1' },
+        }),
+      );
+      expect(result).toBe(rows);
+    });
   });
 
   // =========================================================================

@@ -53,7 +53,7 @@ export function AttendanceReports() {
       if (selectedClass !== "all") {
         params.append('class_id', selectedClass);
       }
-      const response = await backendApi.get(`/attendance-records?${params.toString()}`);
+      const response = await backendApi.get(`/attendance/records?${params.toString()}`);
       const data = response.data;
 
       // Group by student for summary

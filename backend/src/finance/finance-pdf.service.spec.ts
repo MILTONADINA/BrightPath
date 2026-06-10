@@ -59,6 +59,33 @@ describe('FinancePdfService', () => {
     expect(res?.url.startsWith('data:application/pdf;base64,')).toBe(true);
   });
 
+  it('invoicePdf renders without a student, items, or due date', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      invoice_number: 'INV2',
+      status: 'draft',
+      due_date: null,
+      total_amount: null,
+      amount_paid: null,
+      invoiceItems: null,
+      students: null,
+    });
+    const res = await service.invoicePdf(U, 'inv-2');
+    expect(res?.url.startsWith('data:application/pdf;base64,')).toBe(true);
+  });
+
+  it('receiptPdf renders without a student or payment date', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      receipt_number: 'RCT2',
+      amount: null,
+      payment_method: 'cash',
+      status: 'pending',
+      payment_date: null,
+      students: null,
+    });
+    const res = await service.receiptPdf(U, 'pay-2');
+    expect(res?.url.startsWith('data:application/pdf;base64,')).toBe(true);
+  });
+
   it('returns null when not found / no tenant', async () => {
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
     expect(await service.invoicePdf(U, 'inv-x')).toBeNull();

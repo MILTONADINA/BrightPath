@@ -18,10 +18,10 @@ export function SubscriptionBillingView() {
   const { data: planInstance } = useQuery({
     queryKey: ["plan-instance", profile?.tenant_id],
     queryFn: async () => {
-      const { data } = await backendApi.get("/billing/plan-instance", {
-        params: { tenant_id: profile?.tenant_id },
-      });
-      return data;
+      // Realigned to the canonical tenant-scoped /finance/plan-instances list
+      // (tenant derived from JWT server-side); take the first active instance.
+      const { data } = await backendApi.get("/finance/plan-instances");
+      return Array.isArray(data) ? data[0] : data;
     },
     enabled: !!profile?.tenant_id,
   });

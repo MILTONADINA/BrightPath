@@ -16,6 +16,7 @@ describe('FinanceOrgMgmtController', () => {
       getBillingContact: jest.fn().mockResolvedValue(null),
       setBillingContact: jest.fn().mockResolvedValue({ success: true }),
       availableTenants: jest.fn().mockResolvedValue([]),
+      addInstitution: jest.fn().mockResolvedValue({ id: 'oi-1' }),
       removeInstitution: jest.fn().mockResolvedValue({ success: true }),
     } as unknown as jest.Mocked<FinanceOrgMgmtService>;
     const module: TestingModule = await Test.createTestingModule({
@@ -45,6 +46,8 @@ describe('FinanceOrgMgmtController', () => {
     expect(svc.availableTenants).toHaveBeenCalledWith('o-1');
     await controller.removeInstitution('o-1', 't-1');
     expect(svc.removeInstitution).toHaveBeenCalledWith('o-1', 't-1');
+    await controller.addInstitution('o-1', { tenantId: 't-2' });
+    expect(svc.addInstitution).toHaveBeenCalledWith('o-1', { tenantId: 't-2' });
   });
 
   it('falls back to empty sub when JWT has none', async () => {

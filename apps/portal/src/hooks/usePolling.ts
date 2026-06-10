@@ -4,7 +4,7 @@
  * 
  * Usage:
  * const { data, isPolling } = usePolling(
- *   async () => await backendApi.get(`/users/profile/${userId}`),
+ *   async () => await backendApi.get(`/onboarding/profile-status`),
  *   (data) => data?.tenant_id != null,
  *   { maxRetries: 25, retryDelay: 200 }
  * );

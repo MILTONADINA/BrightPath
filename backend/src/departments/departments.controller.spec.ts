@@ -29,6 +29,7 @@ describe('DepartmentsController', () => {
     let ctrl: DepartmentsController;
     const mockService = {
       create: jest.fn().mockResolvedValue({ id: 'd1' }),
+      createBulk: jest.fn().mockResolvedValue({ success: true, created: 2 }),
       findAll: jest.fn().mockResolvedValue([{ id: 'd1' }]),
       findOne: jest.fn().mockResolvedValue({ id: 'd1' }),
       update: jest.fn().mockResolvedValue({ id: 'd1' }),
@@ -55,6 +56,12 @@ describe('DepartmentsController', () => {
     it('create should delegate to service with tenantId', () => {
       ctrl.create({ name: 'Dept' } as any, req);
       expect(mockService.create).toHaveBeenCalledWith({ name: 'Dept' }, 't1');
+    });
+
+    it('createBulk should pass the departments array and JWT tenantId', () => {
+      const departments = [{ name: 'Science' }, { name: 'Arts' }];
+      ctrl.createBulk({ departments } as any, req);
+      expect(mockService.createBulk).toHaveBeenCalledWith(departments, 't1');
     });
 
     it('findAll should delegate with tenantId and schoolId', () => {

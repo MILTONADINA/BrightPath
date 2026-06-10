@@ -14,6 +14,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LeaveService } from './leave.service';
 import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';
+import { DenyLeaveRequestDto } from './dto/deny-leave-request.dto';
 import {
   CreateLeaveRequestDto,
   LeaveStatus,
@@ -81,6 +82,24 @@ export class LeaveController {
     const tenantId = req.user?.tenant_id ?? '';
     const approverId = req.user!.sub;
     return this.leaveService.reject(id, tenantId, approverId, dto.reason);
+  }
+
+  @Post('requests/:id/deny')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Deny a leave request (reason optional)' })
+  deny(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DenyLeaveRequestDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    const approverId = req.user!.sub;
+    return this.leaveService.reject(
+      id,
+      tenantId,
+      approverId,
+      dto.reason ?? 'Denied by approver',
+    );
   }
 
   @Post('requests/:id/cancel')

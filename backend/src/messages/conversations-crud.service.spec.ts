@@ -1,0 +1,276 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ConversationsCrudService } from './conversations-crud.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { MessagesConversationsService } from './messages-conversations.service';
+import { MessagesSendService } from './messages-send.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  ConversationType,
+  ConversationMessageType,
+} from './dto/conversation-crud.dto';
+
+describe('ConversationsCrudService', () => {
+  let service: ConversationsCrudService;
+  let prisma: {
+    $transaction: jest.Mock;
+    conversations: { create: jest.Mock };
+    conversation_participants: { createMany: jest.Mock; updateMany: jest.Mock };
+    conversation_messages: {
+      findMany: jest.Mock;
+      findFirst: jest.Mock;
+      update: jest.Mock;
+    };
+  };
+  let conversations: {
+    verifyParticipant: jest.Mock;
+    getMessageTimestamp: jest.Mock;
+    toMessageResponse: jest.Mock;
+  };
+  let send: { sendMessage: jest.Mock };
+
+  beforeEach(async () => {
+    prisma = {
+      $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => cb(prisma)),
+      conversations: {
+        create: jest.fn().mockResolvedValue({
+          id: 'c-1',
+          type: 'group',
+          title: 'Team',
+        }),
+      },
+      conversation_participants: {
+        createMany: jest.fn().mockResolvedValue({ count: 2 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      conversation_messages: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn(),
+        update: jest.fn(),
+      },
+    };
+    conversations = {
+      verifyParticipant: jest.fn().mockResolvedValue(undefined),
+      getMessageTimestamp: jest.fn(),
+      toMessageResponse: jest.fn((m: { id: string }) => ({ id: m.id })),
+    };
+    send = { sendMessage: jest.fn().mockResolvedValue({ id: 'm-1' }) };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        ConversationsCrudService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: MessagesConversationsService, useValue: conversations },
+        { provide: MessagesSendService, useValue: send },
+      ],
+    }).compile();
+    service = module.get(ConversationsCrudService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('createConversation', () => {
+    it('stamps the caller tenant and includes the creator as a participant', async () => {
+      const res = await service.createConversation(
+        {
+          type: ConversationType.GROUP,
+          name: 'Team',
+          participant_ids: ['u-2'],
+        },
+        'u-1',
+        't-1',
+      );
+      expect(prisma.conversations.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 't-1',
+            created_by: 'u-1',
+          }),
+        }),
+      );
+      const createManyArg =
+        prisma.conversation_participants.createMany.mock.calls[0][0];
+      const memberIds = createManyArg.data.map(
+        (d: { user_id: string }) => d.user_id,
+      );
+      expect(memberIds).toEqual(expect.arrayContaining(['u-1', 'u-2']));
+      expect(res).toEqual({ id: 'c-1', type: 'group', title: 'Team' });
+    });
+
+    it('defaults a missing name to null and a null type to "direct"', async () => {
+      prisma.conversations.create.mockResolvedValueOnce({
+        id: 'c-2',
+        type: null,
+        title: null,
+      });
+      const res = await service.createConversation(
+        { type: ConversationType.DIRECT, participant_ids: ['u-2'] },
+        'u-1',
+        't-1',
+      );
+      const createArg = prisma.conversations.create.mock.calls[0][0];
+      expect(createArg.data.title).toBeNull();
+      expect(res).toEqual({ id: 'c-2', type: 'direct', title: null });
+    });
+  });
+
+  describe('listMessages', () => {
+    it('verifies participation before reading, returns oldest-first', async () => {
+      prisma.conversation_messages.findMany.mockResolvedValueOnce([
+        { id: 'm2' },
+        { id: 'm1' },
+      ]);
+      const res = await service.listMessages('c-1', 'u-1', 't-1', 50);
+      expect(conversations.verifyParticipant).toHaveBeenCalledWith(
+        'c-1',
+        'u-1',
+        't-1',
+      );
+      expect(res).toEqual([{ id: 'm1' }, { id: 'm2' }]);
+    });
+
+    it('caps the page size at 100', async () => {
+      await service.listMessages('c-1', 'u-1', 't-1', 9999);
+      expect(prisma.conversation_messages.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+
+    it('applies a before-cursor condition when supplied', async () => {
+      conversations.getMessageTimestamp.mockResolvedValueOnce(
+        new Date('2026-06-01T00:00:00.000Z'),
+      );
+      prisma.conversation_messages.findMany.mockResolvedValueOnce([]);
+      await service.listMessages('c-1', 'u-1', 't-1', 50, 'cursor-msg');
+      expect(conversations.getMessageTimestamp).toHaveBeenCalledWith(
+        'cursor-msg',
+      );
+      const where = prisma.conversation_messages.findMany.mock.calls[0][0].where;
+      expect(where.created_at).toEqual({
+        lt: new Date('2026-06-01T00:00:00.000Z'),
+      });
+    });
+  });
+
+  describe('sendMessage', () => {
+    it('delegates to the send service with an idempotency key', async () => {
+      await service.sendMessage(
+        {
+          conversation_id: 'c-1',
+          content: 'hi',
+          message_type: ConversationMessageType.TEXT,
+        },
+        'u-1',
+        't-1',
+      );
+      expect(send.sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          conversationId: 'c-1',
+          content: 'hi',
+          clientMessageId: expect.stringContaining('u-1:'),
+        }),
+        'u-1',
+        't-1',
+      );
+    });
+
+    it('defaults the content type to TEXT when message_type is absent', async () => {
+      await service.sendMessage(
+        { conversation_id: 'c-1', content: 'plain' },
+        'u-1',
+        't-1',
+      );
+      const payload = send.sendMessage.mock.calls[0][0];
+      expect(payload.contentType).toBe('text');
+    });
+  });
+
+  describe('markRead', () => {
+    it('sets the last_read_at cursor for the caller', async () => {
+      const res = await service.markRead('c-1', 'u-1', 't-1');
+      expect(conversations.verifyParticipant).toHaveBeenCalled();
+      expect(prisma.conversation_participants.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { conversation_id: 'c-1', user_id: 'u-1', tenant_id: 't-1' },
+        }),
+      );
+      expect(res.success).toBe(true);
+    });
+  });
+
+  describe('editMessage / deleteMessage tenant + ownership guards', () => {
+    it('rejects editing another user message with OPERATION_NOT_PERMITTED', async () => {
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce({
+        id: 'm-1',
+        sender_id: 'someone-else',
+        attachments: {},
+      });
+      await expect(
+        service.editMessage('m-1', { content: 'x' }, 'u-1', 't-1'),
+      ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+    });
+
+    it('404s deleting a message outside the caller tenant', async () => {
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.deleteMessage('m-1', 'u-1', 't-1'),
+      ).rejects.toBeInstanceOf(DomainException);
+      // The lookup is always tenant-scoped.
+      expect(prisma.conversation_messages.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 't-1' }),
+        }),
+      );
+    });
+
+    it('soft-deletes an own message', async () => {
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce({
+        id: 'm-1',
+        sender_id: 'u-1',
+        attachments: {},
+      });
+      prisma.conversation_messages.update.mockResolvedValueOnce({});
+      const res = await service.deleteMessage('m-1', 'u-1', 't-1');
+      expect(prisma.conversation_messages.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ is_deleted: true }),
+        }),
+      );
+      expect(res).toEqual({ success: true });
+    });
+
+    it('edits an own message, preserving existing attachments', async () => {
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce({
+        id: 'm-2',
+        sender_id: 'u-1',
+        attachments: { files: ['a.pdf'] },
+      });
+      prisma.conversation_messages.update.mockResolvedValueOnce({ id: 'm-2' });
+      const res = await service.editMessage(
+        'm-2',
+        { content: 'edited' },
+        'u-1',
+        't-1',
+      );
+      const arg = prisma.conversation_messages.update.mock.calls[0][0];
+      expect(arg.data).toMatchObject({
+        content: 'edited',
+        is_edited: true,
+        attachments: { files: ['a.pdf'] },
+      });
+      expect(res).toEqual({ id: 'm-2' });
+    });
+
+    it('edits an own message, defaulting null attachments to {}', async () => {
+      prisma.conversation_messages.findFirst.mockResolvedValueOnce({
+        id: 'm-3',
+        sender_id: 'u-1',
+        attachments: null,
+      });
+      prisma.conversation_messages.update.mockResolvedValueOnce({ id: 'm-3' });
+      await service.editMessage('m-3', { content: 'x' }, 'u-1', 't-1');
+      const arg = prisma.conversation_messages.update.mock.calls[0][0];
+      expect(arg.data.attachments).toEqual({});
+    });
+  });
+});

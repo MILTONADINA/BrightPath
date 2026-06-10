@@ -183,7 +183,7 @@ export async function createDisciplineAction(input: {
 }
 
 export async function completeDisciplineAction(id: string, notes?: string) {
-  const { data } = await backendApi.patch(`/disciplinary/actions/${id}/complete`, { notes });
+  const { data } = await backendApi.post(`/disciplinary/actions/${id}/complete`, { notes });
   return data;
 }
 

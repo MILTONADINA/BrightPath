@@ -131,6 +131,36 @@ describe('LeaveController', () => {
     });
   });
 
+  describe('deny', () => {
+    it('denies with an explicit reason', () => {
+      mockLeaveService.reject.mockResolvedValue({
+        id: 'lr-1',
+        status: 'rejected',
+      });
+      controller.deny('lr-1', { reason: 'Policy' } as any, req);
+      expect(mockLeaveService.reject).toHaveBeenCalledWith(
+        'lr-1',
+        't1',
+        'u1',
+        'Policy',
+      );
+    });
+
+    it('applies a default reason when the body is empty (one-click deny)', () => {
+      mockLeaveService.reject.mockResolvedValue({
+        id: 'lr-1',
+        status: 'rejected',
+      });
+      controller.deny('lr-1', {} as any, req);
+      expect(mockLeaveService.reject).toHaveBeenCalledWith(
+        'lr-1',
+        't1',
+        'u1',
+        'Denied by approver',
+      );
+    });
+  });
+
   describe('cancel', () => {
     it('should cancel a leave request', () => {
       mockLeaveService.cancel.mockResolvedValue({

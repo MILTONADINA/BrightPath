@@ -48,8 +48,11 @@ export async function fetchChangelogEntries(): Promise<ChangelogEntry[]> {
   return data;
 }
 
-export async function saveChangelogEntries(entries: ChangelogEntry[]): Promise<void> {
-  await backendApi.put('/platform/changelog', { entries });
+export async function saveChangelogEntries(_entries: ChangelogEntry[]): Promise<void> {
+  // No changelog persistence exists: the backend has no changelog table and
+  // GET /platform/changelog intentionally returns []. Saving would 404, so this
+  // is a no-op until a changelog table + write endpoint are introduced
+  // (tracked as a BLOCKED migration in the org_billing API-drift sweep).
 }
 
 // ============================================================================

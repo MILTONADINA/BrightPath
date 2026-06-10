@@ -11,6 +11,7 @@ import { GradesOwnershipService } from './grades-ownership.service';
 import { GradesUpsertService } from './grades-upsert.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { ErrorCode } from '../common/errors/error-codes';
 
 describe('GradesService', () => {
   let service: GradesService;
@@ -37,6 +38,9 @@ describe('GradesService', () => {
     students: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+    },
+    profiles: {
+      findUnique: jest.fn(),
     },
     subjects: {
       findMany: jest.fn(),
@@ -86,6 +90,26 @@ describe('GradesService', () => {
     mockPrismaService.class_subjects.findFirst.mockResolvedValue({
       id: 'cs-assigned',
     });
+    // Grade-write tenant guard (scopeGradesToCaller): the caller resolves to
+    // 'tenant-1', and every referenced student is owned by default so the
+    // guard passes. Individual tests override these to exercise the rejections.
+    // Re-establish the grade-write tenant-guard mocks each test: some
+    // transcript/report tests replace mockPrismaService.students wholesale
+    // (dropping findMany). The caller resolves to 'tenant-1' and every
+    // referenced student is owned, so scopeGradesToCaller passes by default;
+    // the echo only fires for the guard's own {id}/deleted_at:null query shape.
+    mockPrismaService.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+    });
+    mockPrismaService.students.findMany = jest
+      .fn()
+      .mockImplementation((args: any) => {
+        if (args?.select?.id === true && args?.where?.deleted_at === null) {
+          const ids: string[] = args?.where?.id?.in ?? [];
+          return Promise.resolve(ids.map((id) => ({ id })));
+        }
+        return undefined;
+      });
   });
 
   afterEach(() => {
@@ -223,6 +247,56 @@ describe('GradesService', () => {
       await expect(service.createBulk(grades as any, 'user-1')).rejects.toThrow(
         'Marks obtained (150) exceeds assessment max (100)',
       );
+    });
+  });
+
+  describe('grade-write tenant guard (anti cross-tenant)', () => {
+    const foreignDto = {
+      tenant_id: 'victim-tenant',
+      student_id: 's1',
+      subject_id: 'sub1',
+      assessment_id: 'a1',
+      class_id: 'c1',
+      term_id: 'term1',
+      marks_obtained: 70,
+      max_marks: 100,
+    };
+
+    it('forces the caller tenant onto createBulk, ignoring the body tenant_id', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a1', max_marks: 100 },
+      ]);
+      (mockPrismaService as any).grades.createMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.createBulk([{ ...foreignDto }] as any, 'user-1');
+
+      const data = (mockPrismaService as any).grades.createMany.mock.calls[0][0]
+        .data;
+      // Resolved caller tenant ('tenant-1'), NOT the body's 'victim-tenant'.
+      expect(data[0].tenant_id).toBe('tenant-1');
+    });
+
+    it('rejects a write whose student is outside the caller tenant (403)', async () => {
+      mockPrismaService.students.findMany = jest.fn().mockResolvedValue([]);
+      await expect(
+        service.bulkUpsert([{ ...foreignDto }] as any, 'user-1'),
+      ).rejects.toMatchObject({ code: ErrorCode.AUTH_TENANT_MISMATCH });
+    });
+
+    it('rejects a grade write when the caller has no tenant context (404)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      await expect(
+        service.upsert({ ...foreignDto } as any, 'user-1'),
+      ).rejects.toMatchObject({ code: ErrorCode.TENANT_NOT_FOUND });
+    });
+
+    it('skips the student check for an empty bulkUpsert (no students to verify)', async () => {
+      (mockPrismaService as any).$transaction = jest.fn().mockResolvedValue([]);
+      const result = await service.bulkUpsert([] as any, 'user-1');
+      expect(result).toEqual([]);
+      expect(mockPrismaService.students.findMany).not.toHaveBeenCalled();
     });
   });
 

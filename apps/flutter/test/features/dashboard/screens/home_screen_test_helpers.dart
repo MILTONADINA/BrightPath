@@ -9,8 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:brightpath/features/dashboard/screens/home_screen.dart';
 
 Widget buildScreen({
-  AsyncValue<Map<String, dynamic>> statsAsync =
-      const AsyncValue.data({}),
+  AsyncValue<Map<String, dynamic>> statsAsync = const AsyncValue.data({}),
 }) {
   return ProviderScope(
     overrides: [

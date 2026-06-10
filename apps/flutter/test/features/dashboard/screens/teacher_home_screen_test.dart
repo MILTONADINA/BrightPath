@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:brightpath/features/dashboard/screens/teacher_home_screen.dart';
+import 'package:brightpath/features/dashboard/providers/dashboard_profile_provider.dart';
+import 'package:brightpath/features/dashboard/providers/teacher_dashboard_provider.dart';
+import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/shared/widgets/sync_status_indicator.dart';
@@ -14,117 +17,171 @@ GoRouter _testRouter() => GoRouter(
       initialLocation: '/home',
       routes: [
         GoRoute(path: '/home', builder: (_, __) => const TeacherHomeScreen()),
-        GoRoute(path: '/attendance', builder: (_, __) => const Scaffold(body: Text('Attendance'))),
-        GoRoute(path: '/grades', builder: (_, __) => const Scaffold(body: Text('Grades'))),
-        GoRoute(path: '/messages', builder: (_, __) => const Scaffold(body: Text('Messages'))),
-        GoRoute(path: '/timetable', builder: (_, __) => const Scaffold(body: Text('Timetable'))),
+        GoRoute(
+          path: '/attendance',
+          builder: (_, __) => const Scaffold(body: Text('Attendance')),
+        ),
+        GoRoute(
+          path: '/grades',
+          builder: (_, __) => const Scaffold(body: Text('Grades')),
+        ),
+        GoRoute(
+          path: '/messages',
+          builder: (_, __) => const Scaffold(body: Text('Messages')),
+        ),
+        GoRoute(
+          path: '/timetable',
+          builder: (_, __) => const Scaffold(body: Text('Timetable')),
+        ),
       ],
     );
 
-Widget _buildScreen() {
+/// Builds the screen with overridable, fake data providers (no network).
+Widget _buildScreen({
+  DashboardProfile profile = const DashboardProfile(fullName: 'Grace Otieno'),
+  AttendanceClassItem? primaryClass,
+  List<TeacherScheduleSlot> schedule = const [],
+  bool online = true,
+}) {
   return ProviderScope(
     overrides: [
-      isOnlineProvider.overrideWithValue(true),
+      isOnlineProvider.overrideWithValue(online),
       syncStateProvider.overrideWithValue(
         const SyncState(pendingCount: 0, failedCount: 0),
       ),
+      dashboardProfileProvider.overrideWith((ref) async => profile),
+      teacherPrimaryClassProvider.overrideWith((ref) async => primaryClass),
+      teacherScheduleProvider.overrideWith((ref) async => schedule),
     ],
     child: MaterialApp.router(routerConfig: _testRouter()),
   );
 }
 
+const _class = AttendanceClassItem(
+  id: 'c1',
+  name: 'Form 1 West',
+  subject: 'MATH',
+  students: 32,
+  time: '',
+  marked: false,
+);
+
+const _schedule = [
+  TeacherScheduleSlot(time: '08:00', label: 'Form 1 West', subject: 'Math'),
+  TeacherScheduleSlot(time: '10:00', label: 'Form 2 East', subject: 'Math'),
+];
+
 void main() {
   group('TeacherHomeScreen — layout', () {
     testWidgets('renders without exception', (tester) async {
       await tester.pumpWidget(_buildScreen());
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.byType(TeacherHomeScreen), findsOneWidget);
     });
 
     testWidgets('shows BrightPath in the app bar', (tester) async {
       await tester.pumpWidget(_buildScreen());
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('BrightPath'), findsOneWidget);
     });
 
-    testWidgets('shows a greeting text (Good morning/afternoon/evening)',
+    testWidgets('greets the real user name from the profile provider',
         (tester) async {
       await tester.pumpWidget(_buildScreen());
-      await tester.pump();
-      // Greeting depends on time-of-day; verify it includes a known suffix.
-      final greetingFinder = find.textContaining('Good ');
-      expect(greetingFinder, findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Grace Otieno'), findsOneWidget);
     });
 
-    testWidgets('shows Ms. Wanjiku in the greeting', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      await tester.pump();
-      expect(find.textContaining('Ms. Wanjiku'), findsOneWidget);
+    testWidgets('falls back to a plain greeting when no name is available',
+        (tester) async {
+      await tester.pumpWidget(
+        _buildScreen(profile: const DashboardProfile()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Good '), findsOneWidget);
+      expect(find.textContaining('Ms. Wanjiku'), findsNothing);
+    });
+
+    testWidgets('uses the email local part when only an email is present',
+        (tester) async {
+      await tester.pumpWidget(
+        _buildScreen(profile: const DashboardProfile(email: 'amina@x.school')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('amina'), findsOneWidget);
     });
 
     testWidgets("shows Today's Schedule section", (tester) async {
       await tester.pumpWidget(_buildScreen());
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text("Today's Schedule"), findsOneWidget);
     });
 
     testWidgets('shows Quick Actions section', (tester) async {
       await tester.pumpWidget(_buildScreen());
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('Quick Actions'), findsOneWidget);
     });
 
     testWidgets('shows Mark Attendance card', (tester) async {
       await tester.pumpWidget(_buildScreen());
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('Mark Attendance'), findsOneWidget);
     });
 
-    testWidgets('shows Grades quick action', (tester) async {
+    testWidgets('shows Grades, Messages, Timetable quick actions',
+        (tester) async {
       await tester.pumpWidget(_buildScreen());
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('Grades'), findsOneWidget);
-    });
-
-    testWidgets('shows Messages quick action', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      await tester.pump();
       expect(find.text('Messages'), findsOneWidget);
-    });
-
-    testWidgets('shows Timetable quick action', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      await tester.pump();
       expect(find.text('Timetable'), findsOneWidget);
     });
+  });
 
-    testWidgets('shows schedule time slots', (tester) async {
-      await tester.pumpWidget(_buildScreen());
-      await tester.pump();
-      expect(find.text('8:00'), findsOneWidget);
+  group('TeacherHomeScreen — populated data', () {
+    testWidgets('shows the real class in the attendance subtitle',
+        (tester) async {
+      await tester.pumpWidget(_buildScreen(primaryClass: _class));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Form 1 West'), findsWidgets);
+      expect(find.textContaining('32 students'), findsOneWidget);
+    });
+
+    testWidgets('renders schedule cards from the provider', (tester) async {
+      await tester.pumpWidget(_buildScreen(schedule: _schedule));
+      await tester.pumpAndSettle();
+      expect(find.text('08:00'), findsOneWidget);
+      expect(find.text('10:00'), findsOneWidget);
+    });
+  });
+
+  group('TeacherHomeScreen — empty states', () {
+    testWidgets('shows attendance prompt when teacher has no class',
+        (tester) async {
+      await tester.pumpWidget(_buildScreen(primaryClass: null));
+      await tester.pumpAndSettle();
+      expect(find.text('Tap to mark attendance'), findsOneWidget);
+    });
+
+    testWidgets('shows empty schedule message when no lessons today',
+        (tester) async {
+      await tester.pumpWidget(_buildScreen(schedule: const []));
+      await tester.pumpAndSettle();
+      expect(find.text('No classes scheduled today'), findsOneWidget);
     });
   });
 
   group('TeacherHomeScreen — offline indicator', () {
     testWidgets('shows sync indicator when online', (tester) async {
       await tester.pumpWidget(_buildScreen());
-      await tester.pump();
-      // SyncStatusIndicator is in the AppBar actions.
+      await tester.pumpAndSettle();
       expect(find.byType(SyncStatusIndicator), findsOneWidget);
     });
 
     testWidgets('shows cloud_off icon when offline', (tester) async {
-      final offlineScreen = ProviderScope(
-        overrides: [
-          isOnlineProvider.overrideWithValue(false),
-          syncStateProvider.overrideWithValue(
-            const SyncState(pendingCount: 0, failedCount: 0),
-          ),
-        ],
-        child: MaterialApp.router(routerConfig: _testRouter()),
-      );
-      await tester.pumpWidget(offlineScreen);
-      await tester.pump();
+      await tester.pumpWidget(_buildScreen(online: false));
+      await tester.pumpAndSettle();
       expect(find.byIcon(Icons.cloud_off), findsOneWidget);
     });
   });

@@ -1,0 +1,227 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:brightpath/features/security/screens/incident_form_screen.dart';
+import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+
+import '../../helpers/fake_secure_storage.dart';
+
+/// Fake ApiClient that records every POST and optionally throws — keeps the
+/// online-only incident save off the network.
+class _RecordingApiClient extends ApiClient {
+  final List<({String path, dynamic data})> posts = [];
+  bool shouldThrow = false;
+
+  _RecordingApiClient() : super(storage: FakeSecureStorage());
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    posts.add((path: path, data: data));
+    if (shouldThrow) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        message: 'network error',
+      );
+    }
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 201,
+    );
+  }
+}
+
+/// Wraps the incident form in a GoRouter + ProviderScope with the providers its
+/// save path reads. Incidents are online-only; the save tests inject a
+/// recording ApiClient so the POST is captured instead of hitting a network.
+Widget _buildForm({ApiClient? api}) {
+  final fakeStorage = FakeSecureStorage();
+  final router = GoRouter(
+    initialLocation: '/security/incident/new',
+    routes: [
+      GoRoute(
+        path: '/security/incident/new',
+        builder: (_, __) => const IncidentFormScreen(),
+      ),
+      GoRoute(
+        path: '/security/log',
+        builder: (_, __) => const Scaffold(body: Text('log')),
+      ),
+    ],
+  );
+  return ProviderScope(
+    overrides: [
+      apiClientProvider
+          .overrideWithValue(api ?? ApiClient(storage: fakeStorage)),
+      isOnlineProvider.overrideWithValue(true),
+      syncStateProvider.overrideWithValue(
+        const SyncState(pendingCount: 0, failedCount: 0),
+      ),
+    ],
+    child: MaterialApp.router(routerConfig: router),
+  );
+}
+
+// The form is taller than the default 800x600 test viewport, so the last
+// ListView item (the Report button) would never be built. A tall surface lays
+// out every field — including the button — so they are all findable.
+Future<void> _pumpTallForm(WidgetTester tester, {ApiClient? api}) async {
+  // The incident form (6 fields incl. a multiline description + the button) is
+  // taller than the default viewport; a generously tall surface lays out every
+  // item — including the button at the bottom of the lazy list — so all are
+  // built and findable.
+  await tester.binding.setSurfaceSize(const Size(800, 3000));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(_buildForm(api: api));
+  await tester.pumpAndSettle();
+}
+
+/// Fills the four required fields (+ optional action taken). TextFormField
+/// order in the form: type, title, description, location, action.
+Future<void> _fillRequiredFields(WidgetTester tester, {String? action}) async {
+  await tester.enterText(find.byType(TextFormField).at(0), 'Theft');
+  await tester.enterText(find.byType(TextFormField).at(1), 'Stolen bike');
+  await tester.enterText(
+    find.byType(TextFormField).at(2),
+    'Bike missing from the rack',
+  );
+  await tester.enterText(find.byType(TextFormField).at(3), 'Parking Lot');
+  if (action != null) {
+    await tester.enterText(find.byType(TextFormField).at(4), action);
+  }
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('IncidentFormScreen', () {
+    testWidgets('renders the required fields and report button',
+        (tester) async {
+      await _pumpTallForm(tester);
+
+      expect(find.text('Log Incident'), findsOneWidget);
+      expect(find.text('Incident type *'), findsOneWidget);
+      expect(find.text('Severity'), findsOneWidget);
+      expect(find.text('Title *'), findsOneWidget);
+      expect(find.text('Description *'), findsOneWidget);
+      expect(find.text('Location *'), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Report Incident'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows validation errors when required fields are empty',
+        (tester) async {
+      await _pumpTallForm(tester);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Report Incident'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Incident type is required'), findsOneWidget);
+      expect(find.text('Title is required'), findsOneWidget);
+      expect(find.text('Description is required'), findsOneWidget);
+      expect(find.text('Location is required'), findsOneWidget);
+    });
+
+    testWidgets('severity dropdown defaults to "Low"', (tester) async {
+      await _pumpTallForm(tester);
+
+      expect(find.text('Low'), findsOneWidget);
+    });
+
+    testWidgets('severity dropdown offers and selects every severity',
+        (tester) async {
+      await _pumpTallForm(tester);
+
+      await tester.tap(find.text('Low'));
+      await tester.pumpAndSettle();
+
+      // The open menu lists all four severities.
+      expect(find.text('Medium'), findsOneWidget);
+      expect(find.text('High'), findsOneWidget);
+      expect(find.text('Critical'), findsOneWidget);
+
+      await tester.tap(find.text('Critical').last);
+      await tester.pumpAndSettle();
+
+      // The field now shows the selection.
+      expect(find.text('Critical'), findsOneWidget);
+      expect(find.text('Low'), findsNothing);
+    });
+
+    testWidgets(
+        'happy path POSTs the incident (with selected severity and action '
+        'taken) and navigates to the log', (tester) async {
+      final api = _RecordingApiClient();
+      await _pumpTallForm(tester, api: api);
+
+      await _fillRequiredFields(tester, action: 'Called the police');
+
+      // Select severity High.
+      await tester.tap(find.text('Low'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('High').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Report Incident'));
+      await tester.pumpAndSettle();
+
+      expect(api.posts, hasLength(1));
+      expect(api.posts.single.path, '/security-ops/incidents');
+      final body = api.posts.single.data as Map<String, dynamic>;
+      expect(body['incident_type'], 'Theft');
+      expect(body['severity'], 'high');
+      expect(body['title'], 'Stolen bike');
+      expect(body['description'], 'Bike missing from the rack');
+      expect(body['location'], 'Parking Lot');
+      expect(body['action_taken'], 'Called the police');
+      // tenant_id + officer_id are server-derived — never sent.
+      expect(body.containsKey('tenant_id'), isFalse);
+      expect(body.containsKey('officer_id'), isFalse);
+
+      expect(find.text('Incident reported'), findsOneWidget);
+      // canPop() is false on the initial route → context.go('/security/log').
+      expect(find.text('log'), findsOneWidget);
+    });
+
+    testWidgets('omits action_taken when the field is left empty',
+        (tester) async {
+      final api = _RecordingApiClient();
+      await _pumpTallForm(tester, api: api);
+
+      await _fillRequiredFields(tester);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Report Incident'));
+      await tester.pumpAndSettle();
+
+      final body = api.posts.single.data as Map<String, dynamic>;
+      expect(body.containsKey('action_taken'), isFalse);
+      expect(body['severity'], 'low'); // default severity
+    });
+
+    testWidgets(
+        'save failure surfaces an error SnackBar and stays on the '
+        'form (incidents are online-only — never silently dropped)',
+        (tester) async {
+      final api = _RecordingApiClient()..shouldThrow = true;
+      await _pumpTallForm(tester, api: api);
+
+      await _fillRequiredFields(tester);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Report Incident'));
+      await tester.pumpAndSettle();
+
+      expect(api.posts, hasLength(1));
+      expect(
+        find.textContaining('Failed to report incident:'),
+        findsOneWidget,
+      );
+      // Still on the form — no navigation on failure.
+      expect(find.text('Log Incident'), findsOneWidget);
+      expect(find.text('log'), findsNothing);
+    });
+  });
+}

@@ -5849,6 +5849,22 @@ model gate_passes {
   @@schema("public")
 }
 
+model security_rounds {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String   @db.Uuid
+  officer_id String?  @db.Uuid
+  checkpoint String
+  round_time DateTime @default(now()) @db.Timestamptz(6)
+  status     String   @default("clear")
+  notes      String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id], map: "idx_security_rounds_tenant")
+  @@index([round_time(sort: Desc)], map: "idx_security_rounds_time")
+  @@schema("public")
+}
+
 model security_incidents {
   id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id        String    @db.Uuid

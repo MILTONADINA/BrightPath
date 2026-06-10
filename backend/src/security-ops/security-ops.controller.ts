@@ -1,0 +1,85 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Query,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { SecurityRoundsService } from './security-rounds.service';
+import { SecurityIncidentsService } from './security-incidents.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  CreateSecurityRoundDto,
+  RoundQueryDto,
+  CreateIncidentDto,
+  IncidentQueryDto,
+} from './dto/security-ops.dto';
+
+/**
+ * Security operations — the security officer's patrol rounds + incident log
+ * (native app primary workflow). tenant_id + officer_id/reported_by come from
+ * the JWT. Static routes (rounds/today) are declared before any ':id' route so
+ * they aren't shadowed.
+ */
+@ApiTags('SecurityOps')
+@ApiBearerAuth('supabase-jwt')
+@Controller('security-ops')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class SecurityOpsController {
+  constructor(
+    private readonly roundsService: SecurityRoundsService,
+    private readonly incidentsService: SecurityIncidentsService,
+  ) {}
+
+  @Get('rounds/today')
+  @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: "Today's patrol rounds" })
+  roundsToday(@Request() req: { user: { sub: string } }) {
+    return this.roundsService.today(req.user.sub);
+  }
+
+  @Get('rounds')
+  @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'List patrol rounds (paginated)' })
+  listRounds(
+    @Query() query: RoundQueryDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.roundsService.list(req.user.sub, query);
+  }
+
+  @Post('rounds')
+  @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Log a patrol round (offline-capable)' })
+  createRound(
+    @Body() data: CreateSecurityRoundDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.roundsService.create(data, req.user.sub);
+  }
+
+  @Get('incidents')
+  @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'List incidents (paginated)' })
+  listIncidents(
+    @Query() query: IncidentQueryDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.incidentsService.list(req.user.sub, query);
+  }
+
+  @Post('incidents')
+  @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Report a security incident (offline-capable)' })
+  createIncident(
+    @Body() data: CreateIncidentDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.incidentsService.create(data, req.user.sub);
+  }
+}

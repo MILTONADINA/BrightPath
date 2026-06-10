@@ -9,6 +9,7 @@ import 'core/desktop/tray_service.dart';
 import 'core/notifications/push_notification_service.dart';
 import 'core/offline/sync_queue.dart';
 import 'core/offline/sync_service.dart';
+import 'core/offline/background_sync.dart';
 import 'core/performance/performance_monitor.dart';
 
 /// Critical initialization that must complete before the first frame is
@@ -27,9 +28,12 @@ Future<void> initCritical() async {
 
   // Initialize Supabase (auth only — business data goes through NestJS backend)
   await Supabase.initialize(
-    url: const String.fromEnvironment('SUPABASE_URL',
-        defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co',),
-    anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: ''),
+    url: const String.fromEnvironment(
+      'SUPABASE_URL',
+      defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co',
+    ),
+    anonKey:
+        const String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: ''),
   );
 
   // Desktop window configuration (Windows / macOS / Linux)
@@ -71,6 +75,19 @@ Future<void> deferredInit(SyncQueueManager syncQueue) async {
     syncService.startPeriodicSync();
   } catch (e) {
     debugPrint('[Startup] Sync service init failed (non-fatal): $e');
+  }
+
+  // Background sync — a WorkManager periodic task flushes the offline queue even
+  // when the app is backgrounded or killed (mobile only; desktop uses the tray
+  // sync below). The foreground 30s timer above covers the in-use case.
+  if (Platform.isAndroid || Platform.isIOS) {
+    try {
+      await registerBackgroundSync();
+    } catch (e) {
+      debugPrint(
+        '[Startup] Background sync registration failed (non-fatal): $e',
+      );
+    }
   }
 
   // Push notifications — Firebase adds ~100 ms to startup on Galaxy A03.

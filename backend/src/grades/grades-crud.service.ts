@@ -6,6 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { GradesUpsertService } from './grades-upsert.service';
+import { scopeGradesToCaller } from './grades-tenant-guard';
 
 // Grade range entry from the grading_systems.grade_ranges JSON field
 export interface GradeRange {
@@ -62,6 +63,8 @@ export class GradesCrudService {
   }
 
   async create(createDto: CreateGradeDto, userId: string) {
+    // Anti cross-tenant: force caller tenant + verify the student is theirs.
+    await scopeGradesToCaller(this.prisma, [createDto], userId);
     const assessment = await this.prisma.assessments.findFirst({
       where: { id: createDto.assessment_id, tenant_id: createDto.tenant_id },
       select: { max_marks: true },
@@ -130,8 +133,7 @@ export class GradesCrudService {
 
   async update(id: string, tenantId: string, updateDto: UpdateGradeDto) {
     const grade = await this.findGradeOrThrow(id, tenantId);
-    // A verified (published) grade is locked — un-verify before changing, so
-    // results can't be silently altered after release.
+    // A verified (published) grade is locked; un-verify before changing.
     if (grade.verified_at)
       throw new DomainException(
         ErrorCode.GRADE_LOCKED,
@@ -187,10 +189,12 @@ export class GradesCrudService {
     });
   }
 
-  upsert(dto: CreateGradeDto, userId: string) {
+  async upsert(dto: CreateGradeDto, userId: string) {
+    await scopeGradesToCaller(this.prisma, [dto], userId);
     return this.upsertService.upsert(dto, userId);
   }
-  bulkUpsert(dtos: CreateGradeDto[], userId: string) {
+  async bulkUpsert(dtos: CreateGradeDto[], userId: string) {
+    await scopeGradesToCaller(this.prisma, dtos, userId);
     return this.upsertService.bulkUpsert(dtos, userId);
   }
 }

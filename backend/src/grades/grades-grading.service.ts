@@ -5,6 +5,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
 import { GradesCrudService } from './grades-crud.service';
+import { scopeGradesToCaller } from './grades-tenant-guard';
 
 @Injectable()
 export class GradesGradingService {
@@ -14,9 +15,12 @@ export class GradesGradingService {
   ) {}
 
   async createBulk(grades: CreateGradeDto[], userId: string) {
+    // Force the caller's tenant + verify students are theirs, then read the
+    // assessments scoped to that tenant (no cross-tenant max_marks leak).
+    const tenantId = await scopeGradesToCaller(this.prisma, grades, userId);
     const assessmentIds = [...new Set(grades.map((g) => g.assessment_id))];
     const assessments = await this.prisma.assessments.findMany({
-      where: { id: { in: assessmentIds } },
+      where: { id: { in: assessmentIds }, tenant_id: tenantId },
       select: { id: true, max_marks: true },
       take: 500,
     });

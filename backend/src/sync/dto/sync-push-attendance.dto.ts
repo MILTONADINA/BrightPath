@@ -6,8 +6,23 @@ import {
   IsISO8601,
   MaxLength,
   IsIn,
+  IsArray,
+  ValidateNested,
+  ArrayMaxSize,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+/** One student's mark within an offline attendance submission. */
+export class SyncAttendanceEntryDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  student_id!: string;
+
+  @ApiProperty({ enum: ['present', 'absent', 'late', 'excused'] })
+  @IsIn(['present', 'absent', 'late', 'excused'])
+  status!: string;
+}
 
 /**
  * Field-whitelisted sync-push payload for `attendance_records`. Only the
@@ -39,6 +54,20 @@ export class SyncPushAttendanceDto {
   @IsString()
   @MaxLength(1000)
   notes?: string;
+
+  @ApiPropertyOptional({
+    type: [SyncAttendanceEntryDto],
+    description:
+      'Per-student present/absent marks. Each is upserted into ' +
+      'attendance_entries keyed on (record, student) so an offline submission ' +
+      'round-trips the full roster — not just the parent record.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => SyncAttendanceEntryDto)
+  entries?: SyncAttendanceEntryDto[];
 
   @ApiPropertyOptional({
     description:

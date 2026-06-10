@@ -76,8 +76,12 @@ class _FakeAuthNotifier extends AuthNotifier {
 
 /// Builds a [ProviderContainer] backed entirely by in-memory fakes.
 /// Returns the container plus the fake collaborators so tests can assert.
-Future<({ProviderContainer container, _RecordingApiClient api, SyncQueueManager queue})>
-    _container({
+Future<
+    ({
+      ProviderContainer container,
+      _RecordingApiClient api,
+      SyncQueueManager queue
+    })> _container({
   required bool isOnline,
   required bool apiThrows,
   String? tenantId = 'tenant-1',
@@ -134,7 +138,12 @@ void main() {
         final result = await service.save(const {
           'assessment_id': 'a1',
           'class_id': 'c1',
-          'grades': <Map<String, dynamic>>[],
+          'tenant_id': 't1',
+          'subject_id': 'subj-1',
+          'term_id': 'term-1',
+          'grades': [
+            {'student_id': 's1', 'marks_obtained': 70, 'max_marks': 100},
+          ],
         });
 
         expect(result.success, isTrue);
@@ -142,7 +151,8 @@ void main() {
         expect(result.errorMessage, isNull);
         expect(ctx.api.posts, hasLength(1));
         expect(ctx.api.posts.single.path, '/grades/bulk-upsert');
-        expect(ctx.api.posts.single.data, isA<Map<String, dynamic>>());
+        // The backend validates a flat CreateGradeDto[] array, not a map.
+        expect(ctx.api.posts.single.data, isA<List<dynamic>>());
         // Nothing should have been queued offline.
         expect(ctx.queue.pendingCount, 0);
       });

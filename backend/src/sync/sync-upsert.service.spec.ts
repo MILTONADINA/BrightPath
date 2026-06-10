@@ -7,6 +7,7 @@ const U = {
   id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   class: 'b1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   student: 'c1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
+  student2: 'c2b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   subject: 'd1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   assessment: 'e1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
   section: 'f1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d',
@@ -52,6 +53,16 @@ describe('SyncUpsertService', () => {
           .fn()
           .mockResolvedValue({ id: U.id, updated_at: new Date() }),
       },
+      attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      students: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: U.student }, { id: U.student2 }]),
+      },
       grades: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest
@@ -71,6 +82,24 @@ describe('SyncUpsertService', () => {
       subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
       class_sections: { findFirst: jest.fn().mockResolvedValue({ id: 'cs' }) },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
+      clinic_visits: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+      },
+      security_rounds: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+      },
       $transaction: jest.fn((cb: any) => cb(tx)),
     };
     service = new SyncUpsertService(prisma, { log: jest.fn() } as any);
@@ -187,6 +216,85 @@ describe('SyncUpsertService', () => {
     expect(tx.attendance_records.update).toHaveBeenCalled();
   });
 
+  // ---- per-student attendance entries (offline marks must round-trip) ----
+  it('writes per-student present/absent entries on an offline submission', async () => {
+    const res = await service.upsert(
+      'attendance_records',
+      {
+        ...attRaw(),
+        entries: [
+          { student_id: U.student, status: 'present' },
+          { student_id: U.student2, status: 'absent' },
+        ],
+      },
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(true);
+    const created = tx.attendance_entries.createMany.mock.calls[0][0].data;
+    expect(created).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          student_id: U.student,
+          status: 'present',
+          tenant_id: TENANT,
+          attendance_record_id: U.id,
+        }),
+        expect.objectContaining({ student_id: U.student2, status: 'absent' }),
+      ]),
+    );
+  });
+
+  it('blocks a submission whose entry student is not in the tenant', async () => {
+    tx.students.findMany.mockResolvedValue([{ id: U.student }]); // student2 foreign
+    await expect(
+      service.upsert(
+        'attendance_records',
+        {
+          ...attRaw(),
+          entries: [
+            { student_id: U.student, status: 'present' },
+            { student_id: U.student2, status: 'absent' },
+          ],
+        },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+    expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
+  });
+
+  it('updates an existing entry instead of duplicating it (idempotent re-sync)', async () => {
+    tx.students.findMany.mockResolvedValue([{ id: U.student }]);
+    tx.attendance_entries.findMany.mockResolvedValue([
+      { id: 'entry-1', student_id: U.student },
+    ]);
+    await service.upsert(
+      'attendance_records',
+      { ...attRaw(), entries: [{ student_id: U.student, status: 'late' }] },
+      USER,
+      TENANT,
+    );
+    expect(tx.attendance_entries.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'entry-1' },
+        data: expect.objectContaining({ status: 'late' }),
+      }),
+    );
+    expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects an attendance entry with an invalid status value', async () => {
+    await expect(
+      service.upsert(
+        'attendance_records',
+        { ...attRaw(), entries: [{ student_id: U.student, status: 'maybe' }] },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   // ---- conflict resolution ----
   it('returns 409 SYNC_CONFLICT when the server record is newer than the client base', async () => {
     tx.attendance_records.findFirst.mockResolvedValueOnce({
@@ -232,6 +340,171 @@ describe('SyncUpsertService', () => {
       marks_obtained: 85,
     });
     expect(data).not.toHaveProperty('percentage'); // computed column, never set
+  });
+
+  // ---- clinic visits (offline nurse log) ----
+  const clinicRaw = () => ({
+    id: U.id,
+    student_id: U.student,
+    complaint: 'headache',
+    status: 'observation',
+  });
+
+  it('creates an offline clinic visit (server-derived tenant + attended_by)', async () => {
+    const res = await service.upsert(
+      'clinic_visits' as any,
+      clinicRaw(),
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(true);
+    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      id: U.id,
+      tenant_id: TENANT,
+      attended_by: USER,
+      student_id: U.student,
+      complaint: 'headache',
+    });
+  });
+
+  it('blocks a clinic visit whose student is not in the tenant', async () => {
+    prisma.students.findFirst.mockResolvedValue(null);
+    await expect(
+      service.upsert('clinic_visits' as any, clinicRaw(), USER, TENANT),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+    expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
+  });
+
+  it('idempotent clinic replay updates the existing visit', async () => {
+    prisma.clinic_visits.findFirst.mockResolvedValue({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+    });
+    const res = await service.upsert(
+      'clinic_visits' as any,
+      clinicRaw(),
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(false);
+    expect(prisma.clinic_visits.update).toHaveBeenCalled();
+  });
+
+  it('rejects a server-only field on a clinic visit (attended_by) — mass-assignment', async () => {
+    await expect(
+      service.upsert(
+        'clinic_visits' as any,
+        { ...clinicRaw(), attended_by: 'evil' },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('persists the on-device visit date/time (not the sync-time defaults)', async () => {
+    await service.upsert(
+      'clinic_visits' as any,
+      { ...clinicRaw(), visit_date: '2026-06-09', visit_time: '14:30' },
+      USER,
+      TENANT,
+    );
+    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
+    expect(data.visit_date).toEqual(new Date('2026-06-09T00:00:00Z'));
+    expect(data.visit_time).toEqual(new Date('1970-01-01T14:30:00Z'));
+  });
+
+  it('omits visit date/time when absent so DB defaults apply (old clients)', async () => {
+    await service.upsert('clinic_visits' as any, clinicRaw(), USER, TENANT);
+    const data = prisma.clinic_visits.create.mock.calls[0][0].data;
+    expect(data).not.toHaveProperty('visit_date');
+    expect(data).not.toHaveProperty('visit_time');
+  });
+
+  it('rejects a clinic status outside the DB check constraint (treated)', async () => {
+    await expect(
+      service.upsert(
+        'clinic_visits' as any,
+        { ...clinicRaw(), status: 'treated' },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  // ---- security rounds (offline patrol log) ----
+  const roundRaw = () => ({ id: U.id, checkpoint: 'Gate A', status: 'clear' });
+
+  it('creates an offline security round (server-derived tenant + officer)', async () => {
+    const res = await service.upsert(
+      'security_rounds' as any,
+      roundRaw(),
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(true);
+    const data = prisma.security_rounds.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      id: U.id,
+      tenant_id: TENANT,
+      officer_id: USER,
+      checkpoint: 'Gate A',
+      status: 'clear',
+    });
+  });
+
+  it('defaults a security round status to clear when omitted', async () => {
+    await service.upsert(
+      'security_rounds' as any,
+      { id: U.id, checkpoint: 'Gate B' },
+      USER,
+      TENANT,
+    );
+    const data = prisma.security_rounds.create.mock.calls[0][0].data;
+    expect(data.status).toBe('clear');
+  });
+
+  it('idempotent security-round replay updates the existing round', async () => {
+    prisma.security_rounds.findFirst.mockResolvedValue({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+    });
+    const res = await service.upsert(
+      'security_rounds' as any,
+      roundRaw(),
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(false);
+    expect(prisma.security_rounds.update).toHaveBeenCalled();
+  });
+
+  it('persists the on-device patrol time (not sync-time now())', async () => {
+    await service.upsert(
+      'security_rounds' as any,
+      { ...roundRaw(), round_time: '2026-06-09T22:15:00.000Z' },
+      USER,
+      TENANT,
+    );
+    const data = prisma.security_rounds.create.mock.calls[0][0].data;
+    expect(data.round_time).toEqual(new Date('2026-06-09T22:15:00.000Z'));
+  });
+
+  it('omits round_time when absent so the DB default applies (old clients)', async () => {
+    await service.upsert('security_rounds' as any, roundRaw(), USER, TENANT);
+    const data = prisma.security_rounds.create.mock.calls[0][0].data;
+    expect(data).not.toHaveProperty('round_time');
+  });
+
+  it('rejects a server-only field on a security round (officer_id) — mass-assignment', async () => {
+    await expect(
+      service.upsert(
+        'security_rounds' as any,
+        { ...roundRaw(), officer_id: 'evil' },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   // ---- read-only tables ----

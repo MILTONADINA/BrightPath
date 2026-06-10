@@ -21,8 +21,8 @@ class GradeSaveResult {
   });
 }
 
-/// Posts an arbitrary JSON body to a path on [ApiClient].
-typedef ApiPost = Future<void> Function(String path, Map<String, dynamic> body);
+/// Posts an arbitrary JSON body (object or array) to a path on [ApiClient].
+typedef ApiPost = Future<void> Function(String path, Object body);
 
 /// Returns true when the device currently has network connectivity.
 typedef IsOnline = bool Function();
@@ -94,24 +94,44 @@ class GradeSaveService {
     };
   }
 
+  /// Reshapes the internal save payload into the flat `CreateGradeDto[]` array
+  /// the backend `/grades/bulk-upsert` endpoint validates. Only the DTO's
+  /// whitelisted keys are emitted (the endpoint uses forbidNonWhitelisted, so a
+  /// stray key — e.g. class_section_id — would 400). Optional fields are omitted
+  /// when absent.
+  static List<Map<String, dynamic>> toCreateGradeDtos(
+    Map<String, dynamic> payload,
+  ) {
+    final grades =
+        (payload['grades'] as List? ?? const []).cast<Map<String, dynamic>>();
+    return [
+      for (final g in grades)
+        {
+          'tenant_id': payload['tenant_id'],
+          'student_id': g['student_id'],
+          'subject_id': payload['subject_id'],
+          'assessment_id': payload['assessment_id'],
+          'class_id': payload['class_id'],
+          'term_id': payload['term_id'],
+          'marks_obtained': g['marks_obtained'],
+          'max_marks': g['max_marks'],
+          if (g['letter_grade'] != null) 'letter_grade': g['letter_grade'],
+          if (g['points'] != null) 'points': g['points'],
+          if (g['remarks'] != null) 'remarks': g['remarks'],
+        },
+    ];
+  }
+
   /// Saves a populated grade payload.
   ///
-  /// When online: POSTs to /grades/bulk-upsert (unchanged body shape). On
-  /// failure, falls back to the offline queue. When offline (or after
+  /// When online: POSTs the flat `CreateGradeDto[]` array the backend expects.
+  /// On failure, falls back to the offline queue. When offline (or after
   /// fallback), enqueues ONE single-record op per grade so replay round-trips
   /// against SyncPushGradeDto.
-  ///
-  /// TODO(grades-online-contract): the online /grades/bulk-upsert endpoint
-  /// validates a flat `CreateGradeDto[]` array, but this still posts the
-  /// historical `{assessment_id, class_id, tenant_id, grades:[...]}` map. That
-  /// online-shape mismatch is a SEPARATE pre-existing bug (out of scope for the
-  /// offline-sync findings); kept unchanged here to avoid widening the
-  /// `ApiPost` Map→dynamic typedef across every call site. The OFFLINE replay
-  /// shape — the actual data-loss path — is fixed below.
   Future<GradeSaveResult> save(Map<String, dynamic> payload) async {
     if (_isOnline()) {
       try {
-        await _apiPost('/grades/bulk-upsert', payload);
+        await _apiPost('/grades/bulk-upsert', toCreateGradeDtos(payload));
         return const GradeSaveResult(success: true);
       } catch (e) {
         return _queueOffline(payload, originalError: e);
@@ -129,29 +149,32 @@ class GradeSaveService {
       final grades =
           (payload['grades'] as List? ?? const []).cast<Map<String, dynamic>>();
       for (final g in grades) {
-        await _enqueueSync(SyncPayloads.gradeOp(
-          studentId: g['student_id'] as String,
-          subjectId: payload['subject_id'] as String? ?? '',
-          assessmentId: payload['assessment_id'] as String,
-          classSectionId: (payload['class_section_id'] ??
-              payload['class_id']) as String,
-          termId: payload['term_id'] as String? ?? '',
-          marksObtained: g['marks_obtained'] as num,
-          maxMarks: g['max_marks'] as num,
-          letterGrade: g['letter_grade'] as String?,
-          remarks: g['remarks'] as String?,
-          tenantId: tenantId,
-          // TODO(Finding #22): pass baseUpdatedAt once the student-load path
-          // also fetches the existing grade row's server updated_at. On first
-          // offline create there is no base version to send.
-        ),);
+        await _enqueueSync(
+          SyncPayloads.gradeOp(
+            studentId: g['student_id'] as String,
+            subjectId: payload['subject_id'] as String? ?? '',
+            assessmentId: payload['assessment_id'] as String,
+            classSectionId:
+                (payload['class_section_id'] ?? payload['class_id']) as String,
+            termId: payload['term_id'] as String? ?? '',
+            marksObtained: g['marks_obtained'] as num,
+            maxMarks: g['max_marks'] as num,
+            letterGrade: g['letter_grade'] as String?,
+            remarks: g['remarks'] as String?,
+            tenantId: tenantId,
+            // TODO(Finding #22): pass baseUpdatedAt once the student-load path
+            // also fetches the existing grade row's server updated_at. On first
+            // offline create there is no base version to send.
+          ),
+        );
       }
       return const GradeSaveResult(success: true, savedOffline: true);
     } catch (_) {
       return GradeSaveResult(
         success: false,
-        errorMessage:
-            originalError != null ? originalError.toString() : 'Failed to save grades',
+        errorMessage: originalError != null
+            ? originalError.toString()
+            : 'Failed to save grades',
       );
     }
   }

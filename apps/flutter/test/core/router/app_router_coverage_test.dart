@@ -28,6 +28,8 @@ import 'package:go_router/go_router.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/router/app_router.dart';
 
 import '../../helpers/fake_secure_storage.dart';
@@ -76,6 +78,11 @@ ProviderContainer _container(AuthNotifier Function() authFactory) {
       apiClientProvider.overrideWithValue(_FakeApiClient()),
       // Stable connectivity so anything reading isOnlineProvider is deterministic.
       connectivityProvider.overrideWith((ref) => Stream.value(true)),
+      // /home now dispatches by role (RoleHome); the teacher/nurse/security
+      // dashboards render SyncStatusIndicator which reads the sync queue.
+      syncQueueProvider.overrideWithValue(
+        SyncQueueManager(storage: FakeSecureStorage()),
+      ),
     ],
   );
   return container;

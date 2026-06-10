@@ -72,7 +72,10 @@ export class ClinicVisitsService {
   }
 
   async findAll(tenantId: string, filters: ClinicVisitFilters = {}) {
-    const where: Prisma.clinic_visitsWhereInput = { tenant_id: tenantId };
+    const where: Prisma.clinic_visitsWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+    };
     if (filters.studentId) where.student_id = filters.studentId;
     if (filters.attendedBy) where.attended_by = filters.attendedBy;
     if (filters.startDate || filters.endDate) {
@@ -95,7 +98,7 @@ export class ClinicVisitsService {
 
   async findByStudent(tenantId: string, studentId: string) {
     const rows = await this.prisma.clinic_visits.findMany({
-      where: { tenant_id: tenantId, student_id: studentId },
+      where: { tenant_id: tenantId, student_id: studentId, deleted_at: null },
       orderBy: [{ visit_date: 'desc' }, { visit_time: 'desc' }],
       take: 100,
     });
@@ -138,12 +141,20 @@ export class ClinicVisitsService {
 
   async remove(tenantId: string, id: string) {
     await this.ensureExists(tenantId, id);
-    await this.prisma.clinic_visits.delete({ where: { id } });
+    // BDB-5: clinic_visits is a medical record — soft-delete (tenant-scoped),
+    // never hard delete.
+    await this.prisma.clinic_visits.updateMany({
+      where: { id, tenant_id: tenantId, deleted_at: null },
+      data: { deleted_at: new Date() },
+    });
     return { success: true };
   }
 
   async getStatistics(tenantId: string, startDate?: string, endDate?: string) {
-    const where: Prisma.clinic_visitsWhereInput = { tenant_id: tenantId };
+    const where: Prisma.clinic_visitsWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+    };
     if (startDate || endDate) {
       where.visit_date = {
         ...(startDate ? { gte: new Date(`${startDate}T00:00:00Z`) } : {}),
@@ -168,7 +179,7 @@ export class ClinicVisitsService {
 
   private async ensureExists(tenantId: string, id: string) {
     const found = await this.prisma.clinic_visits.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
     });
     if (!found) throw new NotFoundException(`Clinic visit ${id} not found`);

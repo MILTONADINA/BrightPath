@@ -530,3 +530,28 @@ Code work next:
 8. SG-27: payment-journey E2E before M-Pesa Go-Live
 
 Blocked on domain purchase (SD-2): SG-1 DNS auth, SG-14 WAF, SG-15 Search Console.
+
+---
+## SG-28 / SG-30 dispositions (2026-06-10, owner-action session)
+
+### SG-28 — git-history secret purge — **RISK-ACCEPTED (decision: do NOT purge)**
+The 186 history findings are residue of secrets that were ALREADY ROTATED
+(Supabase secrets rotated 2026-03-25 and again 2026-06-03 per the incident log);
+the working tree is clean. A `git filter-repo` rewrite would change every commit
+SHA, break all existing clones/forks/open PRs, and require a force-push to main
+— high operational cost and collaboration breakage for ~zero residual exploit
+value (the exposed secrets are inert). This mirrors GitHub's own guidance to
+prefer rotation over history rewriting. **Decision: accept the residual,
+maintain the gitleaks allowlist, do not rewrite history.** Re-open only if a
+secret in history is found to be un-rotated/still-valid.
+
+### SG-30 — migration set does not cleanly replay (NEW, MEDIUM) — OPEN
+`supabase start` aborts on `idx_notification_preferences_tenant_id` because no
+repo migration adds `notification_preferences.tenant_id`, yet PROD HAS the column
+(verified via MCP) — i.e. prod was modified out-of-band and the migrations have
+drifted. Impact: a clean local-dev stack and a "rebuild-from-migrations" path are
+broken. NOT a DR blocker — disaster recovery uses pg_dump restore (the backup
+workflow now produces a real 4.4MB/450-table dump), which restores the actual
+schema, not a migration replay. **Trigger: reconcile the migration history to
+faithfully reproduce prod (a `supabase db pull` baseline-rebaseline pass) before
+relying on local-stack-dependent testing (ZAP-active / k6).**

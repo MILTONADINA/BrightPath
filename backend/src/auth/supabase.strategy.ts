@@ -32,18 +32,26 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
     // different audience/project (or anon tokens) are rejected by passport-jwt.
     const supabaseUrl =
       process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-    const issuer = supabaseUrl
-      ? `${supabaseUrl.replace(/\/$/, '')}/auth/v1`
-      : undefined;
+
+    // SEC-5 (owner-approved 2026-06-10): the issuer check is a hard boot
+    // requirement, like the JWT secret above. Without it, a token from a
+    // DIFFERENT Supabase project sharing the same secret (misconfigured
+    // staging/prod split) would be accepted in any environment that forgot
+    // the variable — fail fast instead of silently skipping the check.
+    if (!supabaseUrl) {
+      throw new UnauthorizedException(
+        'SUPABASE_URL environment variable is required so the JWT issuer ' +
+          'is always validated. Set it to the Supabase project URL.',
+      );
+    }
+    const issuer = `${supabaseUrl.replace(/\/$/, '')}/auth/v1`;
 
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       secretOrKey: jwtSecret,
       audience: 'authenticated',
-      // Only enforce the issuer when the project URL is configured, otherwise
-      // passport-jwt would reject every token in environments missing the var.
-      ...(issuer ? { issuer } : {}),
+      issuer,
     });
   }
 

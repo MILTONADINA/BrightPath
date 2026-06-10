@@ -56,6 +56,11 @@ export async function upsertClinicVisit(
     attended_by: userId,
   };
 
+  // BDB-5: dedup lookup keys on the client-generated PK and MUST see
+  // soft-deleted rows (no deleted_at filter) — otherwise an op replayed after
+  // its visit was soft-deleted would try to re-create the same id and hit a
+  // PK violation. A soft-deleted row stays soft-deleted (the update below
+  // never clears deleted_at), so the delete still wins.
   const existing = await prisma.clinic_visits.findFirst({
     where: { id: dto.id, tenant_id: tenantId },
   });

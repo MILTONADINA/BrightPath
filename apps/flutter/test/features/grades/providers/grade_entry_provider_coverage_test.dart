@@ -121,8 +121,12 @@ class _FakeAuthNotifier extends AuthNotifier {
 // Container factory
 // ---------------------------------------------------------------------------
 
-Future<({ProviderContainer container, _FakeApiClient api, SyncQueueManager queue})>
-    _makeContainer({
+Future<
+    ({
+      ProviderContainer container,
+      _FakeApiClient api,
+      SyncQueueManager queue
+    })> _makeContainer({
   bool isOnline = true,
   String? tenantId = 'tenant-1',
 }) async {
@@ -519,12 +523,15 @@ void main() {
       expect(s.error, isNull);
       expect(ctx.api.posts, hasLength(1));
       expect(ctx.api.posts.single.path, '/grades/bulk-upsert');
-      // Only the filled entry (s1) should be in the payload.
-      final body = ctx.api.posts.single.data as Map<String, dynamic>;
-      expect(body['assessment_id'], 'a1');
-      expect(body['class_id'], 'class-1');
-      expect(body['tenant_id'], 'tenant-1');
-      expect((body['grades'] as List), hasLength(1));
+      // The backend validates a flat CreateGradeDto[] array. Only the filled
+      // entry (s1) should be present, carrying the assessment's FK ids.
+      final body =
+          (ctx.api.posts.single.data as List).cast<Map<String, dynamic>>();
+      expect(body, hasLength(1));
+      expect(body.single['assessment_id'], 'a1');
+      expect(body.single['class_id'], 'class-1');
+      expect(body.single['tenant_id'], 'tenant-1');
+      expect(body.single['student_id'], 's1');
       expect((ctx.queue).pendingCount, 0);
     });
 

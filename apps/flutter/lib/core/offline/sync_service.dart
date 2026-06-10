@@ -33,9 +33,7 @@ import 'sync_queue.dart';
 ///    via [syncStateProvider] → [SyncState.failedCount] so a sync-status
 ///    indicator can show how many items need attention.
 ///
-/// 6. **Ordering:** [_queue.pending] returns items in insertion order (List).
-///    Insertion order matches creation order via [timestamp] field.
-///    Operations sync in the order they were created.
+/// 6. **Ordering:** [_queue.pending] preserves insertion (creation) order.
 ///
 /// 7. **Conflict resolution:** [ConflictStrategy] is defined per operation
 ///    (lastWriteWins, serverWins, clientWins, manual). When the server responds
@@ -190,9 +188,7 @@ class SyncState {
 
 final syncStateProvider = Provider<SyncState>((ref) {
   final queue = ref.watch(syncQueueProvider);
-  // FLT-3: the queue is a ChangeNotifier — rebuild this provider on every
-  // mutation so the AppBar badge and the failure banner track the queue LIVE
-  // (previously they showed a one-time snapshot, invalidated only at logout).
+  // FLT-3: rebuild on every queue mutation so badge/banner track it live.
   void onChange() => ref.invalidateSelf();
   queue.addListener(onChange);
   ref.onDispose(() => queue.removeListener(onChange));

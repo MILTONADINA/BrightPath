@@ -21,7 +21,8 @@ import {
   IsString,
   IsNumber,
   IsOptional,
-  IsUUID,  Min,
+  IsUUID,
+  Min,
   Max,
 } from 'class-validator';
 

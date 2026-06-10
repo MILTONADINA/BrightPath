@@ -6,7 +6,6 @@ import { PrismaService } from './prisma/prisma.service';
 import { PostgresThrottlerStorage } from './cache/postgres-throttler.storage';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
-import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -242,7 +241,8 @@ import { SecurityOpsModule } from './security-ops/security-ops.module';
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
     { provide: APP_GUARD, useClass: SubscriptionGuard },
     // Global response format interceptor (A3.3)
-    { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+    // ResponseInterceptor is provided once by the @Global CommonModule
+    // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).
     // Global idempotency interceptor (Batch 6.5)
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
   ],

@@ -123,3 +123,15 @@ carry "MEASURED 2026-06-10", the claim was re-verified against `docs/audit/` evi
 | Test coverage | 4.0 | 8.0 | +4.0 | MEASURED 2026-06-10 (GROUND_TRUTH §5): backend **10,515 tests**, 99.56/81.35/99.54/99.66, gate 99/99/99/80 ENFORCED; portal 59.86/46.15/54.14/62.24 with ratchet floors now real in CI (CQ-4, c439cfe2); Flutter 94.22% testable-code floor pass (CQ-5, 0e9279b9) |
 | Security posture | 10.0 | 10.0 | 0 | MEASURED 2026-06-10: Phase-2 sweep (findings/security.md) found 1 HIGH IDOR (legacy messages cluster) + 5 MED/LOW — all closed with 502 passing tests (commit 972339ac); core authZ re-verified fail-closed (9 clean checks). History purge of rotated keys → SG-28 |
 | **Overall** | **8.25** | **9.25** | **+1.0** | Scores frozen 2026-03-30. The 2026-06-10 audit found-and-closed the issues noted above; open remainder lives in STACK_GAPS.md (SG-4 CRITICAL backups + owner key-drops) |
+
+## Audit residuals (added 2026-06-10, gatekeeper completeness pass — evidence: docs/audit/findings/)
+
+| ID | Sev | Item | Trigger |
+|---|---|---|---|
+| BDB-5 | MED | clinic_visits hard delete; table lacks deleted_at (medical records). Needs a column MIGRATION (guarded zone) + read sweep, mirroring the grades pattern (266c2cd3) | owner migration approval batch |
+| BDB-8 | LOW | per-item create loop in template seeding → createMany | next perf pass |
+| BDB-9 | LOW | money arithmetic uses rounded JS floats (consistent, bounded) instead of Prisma.Decimal end-to-end | finance-ledger hygiene pass (with SD-5 M-Pesa Go-Live prep) |
+| BDB-17 | LOW | unbounded-allowlist: 3 in-memory aggregations → DB groupBy; 2 platform-wide fetches with weak bounds | next perf pass |
+| FE-8 | LOW | /students stat cards render "0" when the stats API fails (cosmetic; list itself shows the error state) | next portal UX pass |
+| GRD-1 | LOW | hook blind spot: god-files-guard checks pre-format length; the PostToolUse formatter can push a file over the limit afterward (caught by the CI gate, as on 0cff53d3) | accept — CI gate is the backstop |
+| GRADES-P2002 | LOW | grades-grading createMany into a tombstoned unique slot raises the same duplicate error a live duplicate raises today (single-create + upsert paths restore correctly) | next grades hygiene pass |

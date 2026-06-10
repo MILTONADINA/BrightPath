@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/responsive/responsive_builder.dart';
+import 'home_stat_cards.dart';
 
 /// Dashboard stats from GET /analytics/dashboard/stats
 final dashboardStatsProvider =
@@ -50,69 +51,6 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-// ── Dashboard stat cards ────────────────────────────────────────────────
-
-class _StatCard {
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  const _StatCard({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-}
-
-List<_StatCard> _buildStats(Map<String, dynamic> stats) {
-  return [
-    _StatCard(
-      title: 'Students',
-      value: '${stats['totalStudents'] ?? 0}',
-      icon: Icons.people,
-      color: const Color(0xFF0066CC),
-    ),
-    _StatCard(
-      title: 'Active',
-      value: '${stats['activeStudents'] ?? 0}',
-      icon: Icons.check_circle,
-      color: const Color(0xFF2E7D32),
-    ),
-    _StatCard(
-      title: 'Classes',
-      value: '${stats['totalClasses'] ?? 0}',
-      icon: Icons.class_,
-      color: const Color(0xFFF57F17),
-    ),
-    _StatCard(
-      title: 'Staff',
-      value: '${stats['totalStaff'] ?? 0}',
-      icon: Icons.badge,
-      color: const Color(0xFFC62828),
-    ),
-    _StatCard(
-      title: 'Attendance',
-      value: '${stats['attendanceRate'] ?? 0}%',
-      icon: Icons.event_available,
-      color: const Color(0xFF6A1B9A),
-    ),
-    _StatCard(
-      title: 'Collection',
-      value: '${stats['collectionRate'] ?? 0}%',
-      icon: Icons.payments,
-      color: const Color(0xFF00695C),
-    ),
-    _StatCard(
-      title: 'Invites',
-      value: '${stats['pendingInvites'] ?? 0}',
-      icon: Icons.mail,
-      color: const Color(0xFF1565C0),
-    ),
-  ];
-}
-
 class _DashboardBody extends StatelessWidget {
   final int columns;
   final Map<String, dynamic> stats;
@@ -122,7 +60,7 @@ class _DashboardBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final statCards = _buildStats(stats);
+    final statCards = buildHomeStats(stats);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -175,60 +113,10 @@ class _DashboardBody extends StatelessWidget {
             itemCount: statCards.length,
             itemBuilder: (context, index) {
               final stat = statCards[index];
-              return _StatCardWidget(stat: stat);
+              return HomeStatCard(stat: stat);
             },
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _StatCardWidget extends StatelessWidget {
-  final _StatCard stat;
-
-  const _StatCardWidget({required this.stat});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: stat.color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(stat.icon, color: stat.color, size: 20),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  stat.value,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: stat.color,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  stat.title,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -63,6 +63,25 @@ const _gradeRequired = {
   'max_marks',
 };
 
+/// Allowed keys on SyncPushClinicVisitDto (mirrors the backend DTO).
+const _clinicAllowed = {
+  'id',
+  'student_id',
+  'complaint',
+  'diagnosis',
+  'treatment',
+  'prescription',
+  'temperature',
+  'blood_pressure',
+  'weight',
+  'referred_to',
+  'return_to_class',
+  'notes',
+  'status',
+  '_base_updated_at',
+};
+const _clinicRequired = {'id', 'student_id', 'complaint'};
+
 void main() {
   group('attendance offline op matches SyncPushAttendanceDto', () {
     final op = SyncPayloads.attendanceOp(
@@ -142,6 +161,50 @@ void main() {
         baseUpdatedAt: '2026-06-01T00:00:00.000Z',
       );
       expect(withBase.data['_base_updated_at'], '2026-06-01T00:00:00.000Z');
+    });
+  });
+
+  group('clinic offline op matches SyncPushClinicVisitDto', () {
+    final op = SyncPayloads.clinicVisitOp(
+      visitId: 'visit-1',
+      studentId: 's1',
+      complaint: 'fever',
+      tenantId: 'tenant-1',
+      temperature: 38.2,
+      status: 'observation',
+    );
+
+    test('table + create type + stable entityId', () {
+      expect(op.table, 'clinic_visits');
+      expect(op.type.name, 'create');
+      expect(op.entityId, 'visit-1');
+      expect(op.data['id'], 'visit-1');
+    });
+
+    test('keys are a subset of the DTO whitelist', () {
+      expect(op.data.keys.every(_clinicAllowed.contains), isTrue,
+          reason: 'unexpected key in ${op.data.keys}');
+    });
+
+    test('every required DTO field is present', () {
+      expect(_clinicRequired.difference(op.data.keys.toSet()), isEmpty);
+    });
+
+    test('optional fields omitted when null', () {
+      final minimal = SyncPayloads.clinicVisitOp(
+        visitId: 'v',
+        studentId: 's',
+        complaint: 'c',
+        tenantId: 't',
+      );
+      expect(minimal.data.containsKey('temperature'), isFalse);
+      expect(minimal.data.containsKey('diagnosis'), isFalse);
+      expect(minimal.data.containsKey('_base_updated_at'), isFalse);
+    });
+
+    test('vitals + status thread through', () {
+      expect(op.data['temperature'], 38.2);
+      expect(op.data['status'], 'observation');
     });
   });
 

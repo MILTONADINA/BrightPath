@@ -121,4 +121,50 @@ class SyncPayloads {
       },
     );
   }
+
+  /// One offline operation for a clinic visit. `data` matches
+  /// SyncPushClinicVisitDto exactly (tenant_id + attended_by are server-derived,
+  /// never sent). [visitId] is a client-generated UUID reused across replays so
+  /// the server upsert is idempotent.
+  static SyncOperation clinicVisitOp({
+    required String visitId,
+    required String studentId,
+    required String complaint,
+    required String tenantId,
+    String? diagnosis,
+    String? treatment,
+    String? prescription,
+    num? temperature,
+    String? bloodPressure,
+    num? weight,
+    String? referredTo,
+    bool? returnToClass,
+    String? notes,
+    String? status,
+    String? baseUpdatedAt,
+  }) {
+    return SyncOperation(
+      id: _uuid.v4(),
+      type: SyncOperationType.create,
+      table: 'clinic_visits',
+      entityId: visitId,
+      tenantId: tenantId,
+      data: <String, dynamic>{
+        'id': visitId,
+        'student_id': studentId,
+        'complaint': complaint,
+        if (diagnosis != null) 'diagnosis': diagnosis,
+        if (treatment != null) 'treatment': treatment,
+        if (prescription != null) 'prescription': prescription,
+        if (temperature != null) 'temperature': temperature,
+        if (bloodPressure != null) 'blood_pressure': bloodPressure,
+        if (weight != null) 'weight': weight,
+        if (referredTo != null) 'referred_to': referredTo,
+        if (returnToClass != null) 'return_to_class': returnToClass,
+        if (notes != null) 'notes': notes,
+        if (status != null) 'status': status,
+        if (baseUpdatedAt != null) '_base_updated_at': baseUpdatedAt,
+      },
+    );
+  }
 }

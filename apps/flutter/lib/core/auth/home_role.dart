@@ -34,6 +34,9 @@ const _priority = <(String, HomeRole)>[
   ('hod', HomeRole.teacher),
   ('teacher', HomeRole.teacher),
   ('nurse', HomeRole.nurse),
+  // Backend canonical is 'security'; the portal historically assigns
+  // 'security_officer' — accept both so either maps to the security home.
+  ('security', HomeRole.security),
   ('security_officer', HomeRole.security),
   ('parent', HomeRole.parent),
   ('student', HomeRole.student),

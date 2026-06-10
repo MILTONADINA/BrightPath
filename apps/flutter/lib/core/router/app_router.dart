@@ -29,7 +29,7 @@ const _roleGuards = <String, List<String>>{
   '/grades/entry': ['teacher', 'admin'],
   '/payments': ['parent', 'student'],
   '/clinic': ['nurse', 'admin', 'principal'],
-  '/security': ['security_officer', 'admin', 'principal'],
+  '/security': ['security', 'security_officer', 'admin', 'principal'],
 };
 
 /// Returns true when [location] matches or is a child of [pattern].

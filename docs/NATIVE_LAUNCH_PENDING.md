@@ -1,5 +1,12 @@
 # Native App — Pending Launch Items
 
+> **UPDATE 2026-06-10 (owner-action session):** the app's BUILD-readiness is now
+> proven in CI (debug APK builds end-to-end via android-build.yml). The release
+> SIGNING + store submission + on-device passes are reduced to a turnkey owner
+> runbook: **`docs/OWNER_STORE_SUBMISSION_RUNBOOK.md`**. The three items below
+> remain owner/hardware-gated (keystore = your signing identity; emulator has no
+> HW accel in CI; accounts are yours) — the runbook makes each a copy-paste step.
+
 > **Status: 3 items remain before the Flutter native app is launch-complete.**
 > They are **blocked on real hardware / external accounts**, not on code — every
 > code-side item from the native-readiness pass is done and verified (see the

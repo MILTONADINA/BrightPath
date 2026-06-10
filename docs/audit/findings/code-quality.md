@@ -1,0 +1,72 @@
+# Phase 1 findings — code quality (in progress)
+
+> Schema per finding: id, severity, file:line, evidence (command + output),
+> root cause, proposed fix, regression guard. Statuses move only via /verify.
+
+MEASURED 2026-06-10 @ feat/native-launch-readiness (pre-merge).
+
+## CQ-1 — pnpm security overrides silently inactive — HIGH (config)
+- **Evidence:** `pnpm audit --prod` emits `[WARN] The "pnpm" field in
+  package.json is no longer read by pnpm. The following keys were ignored:
+  "pnpm.overrides"` while `@isaacs/brace-expansion` (pinned `>=5.0.1` in those
+  overrides) is simultaneously flagged vulnerable → pins not applied.
+- **Root cause:** pnpm moved overrides out of `package.json#pnpm`; the repo
+  still declares 13 security pins there (axios, dompurify, path-to-regexp, …).
+- **Proposed fix:** move the overrides to the supported location for the
+  workspace's pnpm version (`pnpm-workspace.yaml` `overrides:`), re-run
+  `pnpm install`, confirm the WARN disappears and `pnpm audit` deltas.
+- **Regression guard:** VERIFICATION.md S2 expectation updated to require a
+  WARN-free `pnpm audit`.
+- Status: OPEN (fix on audit branch).
+
+## CQ-2 — dependency CVEs: 6 moderate (workspace) + 12 moderate (backend), 0 high/critical — MODERATE
+- **Evidence:** `pnpm audit --prod` → "6 vulnerabilities found, Severity: 6
+  moderate" (@hono/node-server, postcss, uuid, qs, brace-expansion);
+  `cd backend && npm audit --omit=dev` → "12 moderate" (transitive
+  @hono/node-server, uuid via @google-cloud/storage).
+- **Proposed fix:** CQ-1 first (pins may clear several); then targeted bumps;
+  document any remaining as DEFERRED with advisory IDs + exploitability notes.
+- Status: OPEN.
+
+## CQ-3 — ARCH-1 recount: 36 direct fetch/axios call sites (register says 32) — INFO→TRIAGE
+- **Evidence:** calibrated grep (excl. tests, apiFetch/createFetch wrappers,
+  and `axios.isAxiosError` type guards) → 36 across 19 files.
+- **Classification (initial, to be confirmed per line in Phase 1):**
+  LEGITIMATE-BY-CATEGORY: service-worker cache-strategy (fetch IS the SW API);
+  OTPProvider (Supabase auth endpoints — auth is allowed to talk to Supabase);
+  zoom/teams/google integrations + email providers (third-party APIs, cannot
+  route through our backend client); web-vitals beacons; backend-api-client
+  (it IS the client); integrations/supabase/client.ts (generated, off-limits);
+  health probes (deliberately client-independent). SUSPECT: any remaining hit
+  targeting our own /api/v1 — none identified yet; per-line confirmation owed.
+- **Proposed fix:** per-line `// justified:` annotations for legitimate cases +
+  ESLint no-restricted-imports/no-restricted-globals carve-out enforcing the
+  rule for new code; route any true violations through the API client.
+- Status: OPEN (classification 80% done; enforcement guard owed).
+
+## CQ-4 — portal coverage thresholds are dead-letter — HIGH (process)
+- **Evidence:** full `vitest run --coverage` → 59.86/46.15/54.14/62.24 vs
+  configured thresholds 90/80/90/90 → command always red; CI runs shards with
+  `--no-coverage`, so the red never gates anything.
+- **Proposed fix (owner-approved policy):** set thresholds to the measured
+  baseline (ratchet-only-upward), and add a CI coverage job so the gate is
+  real. Track upward movement in TECH_DEBT.
+- Status: OPEN.
+
+## CQ-5 — Flutter testable-code floor regression (FIXED pre-merge)
+- **Evidence:** PR #158 `analyze-and-test` → "Flutter testable-code line
+  coverage: 83.44% … below 90% floor". Root cause: new clinic/security/
+  dashboard feature code shipped with ~0–10% screen/provider/API coverage.
+- **Fix:** +19 test files (clinic+dashboard agent: 125 tests; security agent:
+  97 tests) bringing every new file to ≥97–100% line coverage; F5 floor calc
+  added to VERIFICATION.md so this is checked locally before every push.
+- Status: FIX APPLIED — verification pending full-suite coverage run + CI.
+
+---
+# Cross-referenced: audit-branch fix queue (verified by orchestrator 2026-06-10)
+1. SEC-1 (HIGH): legacy communication/messages findOne/getThread/markAsRead — add participation check (mirror verifyParticipant). VERIFIED REAL: where = {id, tenant_id} only.
+2. SEC-4: untrack backend/.env.development (2 credential-shaped lines; tracked file). VERIFIED.
+3. SEC-3: gate the localhost CORS allowance behind non-prod in serverless.ts. VERIFIED (unconditional regex return).
+4. SEC-2: parameterize/escape the Meilisearch tenant filter (defense in depth). VERIFIED (string interpolation).
+5. CQ-1: move pnpm.overrides to the supported location; re-audit.
+6. Guarded-zone (awaiting owner approval): migration column rename to unblock local staging.

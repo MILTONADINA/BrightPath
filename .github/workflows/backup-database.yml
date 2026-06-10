@@ -62,7 +62,11 @@ jobs:
             echo "::error::Backup is ${SIZE} bytes (< ${MIN_BYTES}) — almost certainly empty/truncated."
             exit 1
           fi
-          if ! gunzip -c "$FILE" | head -20 | grep -q "PostgreSQL database dump"; then
+          # head's early exit SIGPIPEs gunzip, which pipefail would turn into a
+          # failure on perfectly VALID dumps — scope pipefail off for the header
+          # read (the emptiness/size checks above already guard the dump).
+          HEADER=$(set +o pipefail; gunzip -c "$FILE" | head -20)
+          if ! grep -q "PostgreSQL database dump" <<<"$HEADER"; then
             echo "::error::Decompressed file lacks the pg_dump header — not a valid backup."
             exit 1
           fi

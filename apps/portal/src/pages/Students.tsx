@@ -24,14 +24,14 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { useStudents, useStudentStats, useUpdateStudentStatus } from "@/hooks/useStudents";
+import { useStudentStats, useUpdateStudentStatus } from "@/hooks/useStudents";
 import { AddStudentDialog } from "@/components/students/StudentDialog";
 import { EnrollStudentDialog } from "@/components/students/EnrollStudentDialog";
 import { useExport } from "@/hooks/useExport";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { StudentsTableSkeleton } from "@/components/students/StudentsTableSkeleton";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { filterStudentsBySearch } from "./studentsSearchFilter";
+import { useStudentsSearch } from './useStudentsSearch';
 import Box from "@mui/material/Box";
 
 const Students = () => {
@@ -56,8 +56,7 @@ const Students = () => {
   }, [searchParams, setSearchParams]);
 
   // useStudents resolves to the students ARRAY directly; search filters locally
-  const { data: studentsResponse, isLoading, error } = useStudents();
-  const students = filterStudentsBySearch(studentsResponse ?? [], searchQuery);
+  const { students, isLoading, error } = useStudentsSearch(searchQuery);
   const { data: stats } = useStudentStats();
   const updateStatusMutation = useUpdateStudentStatus();
   const { exportStudents, exportToCSV } = useExport();

@@ -1,0 +1,4 @@
+# PostHog phc_ project key in audit evidence — PUBLISHABLE by design (ships
+# in client bundles); value redacted in the doc at HEAD, this entry covers
+# the historical commit on the audit branch.
+d1ea31235a024c9216dd50c94805c2effdb7e57e:docs/audit/findings/observability-gaps.md:generic-api-key:95

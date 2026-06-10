@@ -126,7 +126,7 @@ grep -rEn '\bfetch\(|axios\.' apps/portal/src --include='*.ts' --include='*.tsx'
 | # | Check | Command | Expected |
 |---|-------|---------|----------|
 | L1 | Health | `curl -s localhost:3000/api/v1/health` | `{"success":true,...status":"ok"}` |
-| L2 | Full-route crawl ⏱ | `cd apps/portal && node scripts/crawl-v2.mjs --load-only` (backend + portal running; creds in script) | `CRASH:0 PAGE404:0 JS_ERR:0 API_FAIL:0` across 360 routes |
+| L2 | Full-route crawl ⏱ | `cd apps/portal && node scripts/crawl-v2.mjs --load-only` (backend + portal running; creds in script) | `CRASH:0 PAGE404:0 JS_ERR:0 CLICK_CRASH:0` across 360 routes. **Expected API_FAILs: exactly 5** — the owner/platform routes (`/org`, `/org/dashboard`, `/org/network-analytics`, `/platform/principal-transfer`, `/platform/tenants`) 403 because the crawl user is school-admin; that is the fail-closed RBAC working (verified 2026-06-10). Any OTHER API_FAIL is a regression |
 | L3 | AuthZ probe | unauthenticated `curl` against 5 admin endpoints | all 401 |
 | L4 | Cross-tenant IDOR probe | tenant-B JWT reading tenant-A object by id (seeded staging) | 403 / empty |
 

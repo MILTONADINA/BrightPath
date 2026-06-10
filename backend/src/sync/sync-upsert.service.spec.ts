@@ -91,6 +91,15 @@ describe('SyncUpsertService', () => {
           .fn()
           .mockResolvedValue({ id: U.id, updated_at: new Date() }),
       },
+      security_rounds: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: U.id, updated_at: new Date() }),
+      },
       $transaction: jest.fn((cb: any) => cb(tx)),
     };
     service = new SyncUpsertService(prisma, { log: jest.fn() } as any);
@@ -387,6 +396,64 @@ describe('SyncUpsertService', () => {
       service.upsert(
         'clinic_visits' as any,
         { ...clinicRaw(), attended_by: 'evil' },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  // ---- security rounds (offline patrol log) ----
+  const roundRaw = () => ({ id: U.id, checkpoint: 'Gate A', status: 'clear' });
+
+  it('creates an offline security round (server-derived tenant + officer)', async () => {
+    const res = await service.upsert(
+      'security_rounds' as any,
+      roundRaw(),
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(true);
+    const data = prisma.security_rounds.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
+      id: U.id,
+      tenant_id: TENANT,
+      officer_id: USER,
+      checkpoint: 'Gate A',
+      status: 'clear',
+    });
+  });
+
+  it('defaults a security round status to clear when omitted', async () => {
+    await service.upsert(
+      'security_rounds' as any,
+      { id: U.id, checkpoint: 'Gate B' },
+      USER,
+      TENANT,
+    );
+    const data = prisma.security_rounds.create.mock.calls[0][0].data;
+    expect(data.status).toBe('clear');
+  });
+
+  it('idempotent security-round replay updates the existing round', async () => {
+    prisma.security_rounds.findFirst.mockResolvedValue({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+    });
+    const res = await service.upsert(
+      'security_rounds' as any,
+      roundRaw(),
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(false);
+    expect(prisma.security_rounds.update).toHaveBeenCalled();
+  });
+
+  it('rejects a server-only field on a security round (officer_id) — mass-assignment', async () => {
+    await expect(
+      service.upsert(
+        'security_rounds' as any,
+        { ...roundRaw(), officer_id: 'evil' },
         USER,
         TENANT,
       ),

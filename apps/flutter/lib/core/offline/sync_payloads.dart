@@ -167,4 +167,31 @@ class SyncPayloads {
       },
     );
   }
+
+  /// One offline operation for a security patrol round. `data` matches
+  /// SyncPushSecurityRoundDto exactly (tenant_id + officer_id server-derived).
+  /// [roundId] is a client-generated UUID reused across replays for idempotency.
+  static SyncOperation securityRoundOp({
+    required String roundId,
+    required String checkpoint,
+    required String tenantId,
+    String? status,
+    String? notes,
+    String? baseUpdatedAt,
+  }) {
+    return SyncOperation(
+      id: _uuid.v4(),
+      type: SyncOperationType.create,
+      table: 'security_rounds',
+      entityId: roundId,
+      tenantId: tenantId,
+      data: <String, dynamic>{
+        'id': roundId,
+        'checkpoint': checkpoint,
+        if (status != null) 'status': status,
+        if (notes != null) 'notes': notes,
+        if (baseUpdatedAt != null) '_base_updated_at': baseUpdatedAt,
+      },
+    );
+  }
 }

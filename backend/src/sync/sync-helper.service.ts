@@ -5,6 +5,7 @@ const ALLOWED_SYNC_TABLES = [
   'attendance_records',
   'grades',
   'clinic_visits',
+  'security_rounds',
   'students',
   'classes',
 ] as const;
@@ -89,6 +90,10 @@ export class SyncHelperService {
         await this.prisma
           .$executeRaw`DELETE FROM clinic_visits WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
+      case 'security_rounds':
+        await this.prisma
+          .$executeRaw`DELETE FROM security_rounds WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        break;
       case 'classes':
         await this.prisma
           .$executeRaw`DELETE FROM classes WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
@@ -116,6 +121,10 @@ export class SyncHelperService {
       case 'clinic_visits':
         await this.prisma
           .$executeRaw`UPDATE clinic_visits SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+        break;
+      case 'security_rounds':
+        await this.prisma
+          .$executeRaw`UPDATE security_rounds SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'students':
         await this.prisma

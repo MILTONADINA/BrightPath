@@ -29,6 +29,7 @@ describe('SyncHelperService', () => {
       'attendance_records',
       'grades',
       'clinic_visits',
+      'security_rounds',
       'students',
       'classes',
     ]);

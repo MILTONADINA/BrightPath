@@ -82,6 +82,16 @@ const _clinicAllowed = {
 };
 const _clinicRequired = {'id', 'student_id', 'complaint'};
 
+/// Allowed keys on SyncPushSecurityRoundDto (mirrors the backend DTO).
+const _roundAllowed = {
+  'id',
+  'checkpoint',
+  'status',
+  'notes',
+  '_base_updated_at'
+};
+const _roundRequired = {'id', 'checkpoint'};
+
 void main() {
   group('attendance offline op matches SyncPushAttendanceDto', () {
     final op = SyncPayloads.attendanceOp(
@@ -205,6 +215,41 @@ void main() {
     test('vitals + status thread through', () {
       expect(op.data['temperature'], 38.2);
       expect(op.data['status'], 'observation');
+    });
+  });
+
+  group('security round offline op matches SyncPushSecurityRoundDto', () {
+    final op = SyncPayloads.securityRoundOp(
+      roundId: 'round-1',
+      checkpoint: 'Gate A',
+      tenantId: 'tenant-1',
+      status: 'clear',
+    );
+
+    test('table + create type + stable entityId', () {
+      expect(op.table, 'security_rounds');
+      expect(op.type.name, 'create');
+      expect(op.entityId, 'round-1');
+      expect(op.data['id'], 'round-1');
+    });
+
+    test('keys are a subset of the DTO whitelist', () {
+      expect(op.data.keys.every(_roundAllowed.contains), isTrue,
+          reason: 'unexpected key in ${op.data.keys}');
+    });
+
+    test('every required DTO field is present', () {
+      expect(_roundRequired.difference(op.data.keys.toSet()), isEmpty);
+    });
+
+    test('optional fields omitted when null', () {
+      final minimal = SyncPayloads.securityRoundOp(
+        roundId: 'r',
+        checkpoint: 'c',
+        tenantId: 't',
+      );
+      expect(minimal.data.containsKey('status'), isFalse);
+      expect(minimal.data.containsKey('notes'), isFalse);
     });
   });
 

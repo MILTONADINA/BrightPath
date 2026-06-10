@@ -74,3 +74,23 @@ Everything else on the Definition-of-Done is green, including both heavy suites 
 - **On-device / accounts (docs/NATIVE_LAUNCH_PENDING.md):** on-device E2E + offline-sync pass, low-end/3G load pass, store submission (SD-1 iOS signing), SD-2 domain purchase (cascades to SG-1 DNS, SG-14, SG-15), SD-4 live-SMS confirmation, SD-5 M-Pesa Go-Live, SG-7 support-widget vendor, SG-9 UptimeRobot.
 
 *Gatekeeper sign-off withheld. Re-run this walk after the three failing items are remediated; closure requires a clean re-run at the new HEAD.*
+
+---
+## RE-WALK after remediation — 2026-06-10, HEAD `e09ef321`
+
+Prior verdict NOT-DONE (3 blockers). Re-verification (gatekeeper agent + orchestrator direct re-runs):
+
+| Prior blocker | Re-run | Result | Verdict |
+|---|---|---|---|
+| B2 backend lint:ci | `npm run lint:ci` (orchestrator, fresh) | exit 0 | **PASS** |
+| Z6 god-file gate | all 4 CI steps verbatim (orchestrator, fresh) | 4 steps, 0 failed; sync_service.dart = 200 (trim verified behavior-identical by the gatekeeper agent) | **PASS** |
+| Register completeness | gatekeeper agent re-audit of all 11 findings at HEAD | code fixes present (BDB-15/16/18, FLT-5 verified at their exact sites); SEC-6 whitelist-test evidence confirmed; TECH_DEBT "Audit residuals" carries BDB-5/8/9/17, FE-8, GRD-1, GRADES-P2002 with triggers; SEC-5 in FINAL_AUDIT_REPORT §7 | **PASS** |
+| Backend full suite at HEAD | `npx jest --silent` (gatekeeper-launched, completed post-session) | **Test Suites: 505 passed / Tests: 10,531 passed** | **PASS** |
+| Flutter offline suite | `flutter test test/core/offline/` | 133 pass | **PASS** |
+| Guarded zones | `git diff main...HEAD` filtered | empty | **PASS** |
+
+### Overall verdict: **DONE-pending-owner-items**
+
+All code-side Definition-of-Done lines PASS. The BLOCKED-EXTERNAL list (owner
+secrets, guarded-zone approvals, on-device/store items) stands as recorded in
+the first walk and FINAL_AUDIT_REPORT §7.

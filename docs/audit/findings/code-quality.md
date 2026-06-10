@@ -17,16 +17,23 @@ MEASURED 2026-06-10 @ feat/native-launch-readiness (pre-merge).
   `pnpm install`, confirm the WARN disappears and `pnpm audit` deltas.
 - **Regression guard:** VERIFICATION.md S2 expectation updated to require a
   WARN-free `pnpm audit`.
-- Status: OPEN (fix on audit branch).
+- Status: **CORRECTED + CLOSED 2026-06-10.** The original "pins inactive" proof
+  was WRONG: the advisory hits `brace-expansion@5.0.5` while the pin named the
+  different `@isaacs/brace-expansion` fork, and pnpm-workspace.yaml already
+  carried an active synced copy of the overrides. Real root cause: 5 pins
+  stale/missing. Fix: pins added/refreshed in pnpm-workspace.yaml +
+  package.json (sync) + backend npm overrides; backend lock regenerated on
+  Linux (node:24). Evidence: `pnpm audit --prod` -> "No known vulnerabilities
+  found"; backend `npm audit --omit=dev` -> "found 0 vulnerabilities";
+  `npm ci --dry-run` -> OK. The stale package.json#pnpm WARN remains cosmetic
+  (kept in sync per the workspace file's own transition note).
 
 ## CQ-2 — dependency CVEs: 6 moderate (workspace) + 12 moderate (backend), 0 high/critical — MODERATE
 - **Evidence:** `pnpm audit --prod` → "6 vulnerabilities found, Severity: 6
   moderate" (@hono/node-server, postcss, uuid, qs, brace-expansion);
   `cd backend && npm audit --omit=dev` → "12 moderate" (transitive
   @hono/node-server, uuid via @google-cloud/storage).
-- **Proposed fix:** CQ-1 first (pins may clear several); then targeted bumps;
-  document any remaining as DEFERRED with advisory IDs + exploitability notes.
-- Status: OPEN.
+- Status: **CLOSED 2026-06-10 with CQ-1** — workspace 6->0, backend 12->0; commands above.
 
 ## CQ-3 — ARCH-1 recount: 36 direct fetch/axios call sites (register says 32) — INFO→TRIAGE
 - **Evidence:** calibrated grep (excl. tests, apiFetch/createFetch wrappers,

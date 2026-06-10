@@ -41,6 +41,7 @@ describe('ClinicVisitsService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
       delete: jest.Mock;
+      updateMany: jest.Mock;
     };
     students: { findFirst: jest.Mock };
   };
@@ -53,6 +54,7 @@ describe('ClinicVisitsService', () => {
         findFirst: jest.fn(),
         update: jest.fn(),
         delete: jest.fn(),
+        updateMany: jest.fn(),
       },
       // Tenant-membership guard (assertStudentInTenant) — default to a present
       // student so happy-path create/update tests pass; overridden per-test.
@@ -185,7 +187,7 @@ describe('ClinicVisitsService', () => {
       prisma.clinic_visits.findMany.mockResolvedValue([dbRow()]);
       const res = await service.findAll(TENANT);
       const arg = prisma.clinic_visits.findMany.mock.calls[0][0];
-      expect(arg.where).toEqual({ tenant_id: TENANT });
+      expect(arg.where).toEqual({ tenant_id: TENANT, deleted_at: null });
       expect(arg.take).toBe(100);
       expect(res).toHaveLength(1);
     });
@@ -226,6 +228,7 @@ describe('ClinicVisitsService', () => {
       expect(prisma.clinic_visits.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: TENANT,
         student_id: 'stu-1',
+        deleted_at: null,
       });
     });
   });
@@ -318,14 +321,26 @@ describe('ClinicVisitsService', () => {
       );
     });
 
-    it('deletes when present and scoped', async () => {
+    it('soft-deletes (BDB-5) when present and scoped — never hard delete', async () => {
       prisma.clinic_visits.findFirst.mockResolvedValue({ id: 'cv-1' });
-      prisma.clinic_visits.delete.mockResolvedValue(dbRow());
+      prisma.clinic_visits.updateMany.mockResolvedValue({ count: 1 });
       const res = await service.remove(TENANT, 'cv-1');
-      expect(prisma.clinic_visits.delete).toHaveBeenCalledWith({
-        where: { id: 'cv-1' },
+      expect(prisma.clinic_visits.delete).not.toHaveBeenCalled();
+      expect(prisma.clinic_visits.updateMany).toHaveBeenCalledWith({
+        where: { id: 'cv-1', tenant_id: TENANT, deleted_at: null },
+        data: { deleted_at: expect.any(Date) },
       });
       expect(res).toEqual({ success: true });
+    });
+
+    it('findAll/findByStudent/ensureExists exclude soft-deleted (deleted_at: null)', async () => {
+      prisma.clinic_visits.findMany.mockResolvedValue([]);
+      await service.findAll(TENANT, {});
+      expect(prisma.clinic_visits.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ deleted_at: null }),
+        }),
+      );
     });
   });
 

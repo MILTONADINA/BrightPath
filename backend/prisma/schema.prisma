@@ -830,6 +830,7 @@ model attendance_entries {
   @@index([tenant_id, student_id, status], map: "idx_attendance_entries_status")
   @@index([student_id], map: "idx_attendance_entries_student")
   @@schema("public")
+  @@index([tenant_id, created_at], map: "idx_attendance_entries_tenant_created")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -1360,6 +1361,7 @@ model conversation_messages {
   @@index([conversation_id], map: "idx_conversation_messages_conv")
   @@index([tenant_id], map: "idx_conversation_messages_tenant")
   @@schema("public")
+  @@index([conversation_id, created_at], map: "idx_conversation_messages_conv_created")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -2706,6 +2708,7 @@ model invoices {
   @@index([tenant_id], map: "idx_invoices_tenant")
   @@index([term_id], map: "idx_invoices_term")
   @@schema("public")
+  @@index([tenant_id, created_at], map: "idx_invoices_tenant_created")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -6119,6 +6122,7 @@ model clinic_visits {
   attended_by     String?  @db.Uuid
   notes           String?
   status          String   @default("observation") @db.VarChar(20)
+  deleted_at      DateTime? @db.Timestamptz(6)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
   updated_at      DateTime @default(now()) @db.Timestamptz(6)
 

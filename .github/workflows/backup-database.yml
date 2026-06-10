@@ -13,10 +13,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Install PostgreSQL client
+      - name: Install PostgreSQL client 17 (matches the Supabase server)
+        # Ubuntu's stock client is older than the server; pg_dump aborts on
+        # version mismatch (it did, loudly — 2026-06-10 run 27298077745).
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
 
       - name: Set backup filename
         id: filename
@@ -39,7 +43,9 @@ jobs:
             echo "::error::DATABASE_URL secret is NOT configured — backup impossible. Add it in repo Settings → Secrets → Actions."
             exit 1
           fi
-          pg_dump "$DATABASE_URL" \
+          # Versioned binary: the runner's pg_wrapper kept resolving v16 even
+          # with client-17 installed (run 27298238065).
+          /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" \
             --no-owner \
             --no-privileges \
             --clean \

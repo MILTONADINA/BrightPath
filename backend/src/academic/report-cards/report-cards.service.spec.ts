@@ -114,6 +114,7 @@ describe('ReportCardsService', () => {
         where: { id: 'student-1', tenant_id: 'tenant-1' },
         include: {
           student_enrollments: {
+            where: { deleted_at: null },
             include: { class_sections: true },
             orderBy: { created_at: 'desc' },
             take: 1,
@@ -330,6 +331,7 @@ describe('ReportCardsService', () => {
         (mockPrismaService as any).student_enrollments.findMany,
       ).toHaveBeenCalledWith({
         where: {
+          deleted_at: null,
           class_section_id: 'class-1',
           tenant_id: 'tenant-1',
           status: 'enrolled',

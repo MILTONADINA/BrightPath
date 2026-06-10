@@ -56,7 +56,7 @@ export function FeatureGate({
   action,
   children,
   fallback = null,
-  loading = <CircularProgress size={16} />,
+  loading = <CircularProgress size={16} aria-label="Loading" />,
 }: FeatureGateProps) {
   const { canUseFeature, canPerformAction } = useCapabilities();
   const [isAllowed, setIsAllowed] = useState(false);

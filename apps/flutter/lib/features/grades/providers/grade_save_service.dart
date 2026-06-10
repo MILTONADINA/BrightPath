@@ -169,12 +169,13 @@ class GradeSaveService {
         );
       }
       return const GradeSaveResult(success: true, savedOffline: true);
-    } catch (_) {
+    } catch (qe) {
+      // Queue-full StateError carries the actionable guidance — surface it.
       return GradeSaveResult(
         success: false,
-        errorMessage: originalError != null
-            ? originalError.toString()
-            : 'Failed to save grades',
+        errorMessage: qe is StateError
+            ? qe.message
+            : originalError?.toString() ?? 'Failed to save grades',
       );
     }
   }

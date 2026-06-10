@@ -125,35 +125,56 @@ export class OwnerDashboardService {
       take: 100,
     });
 
-    return Promise.all(
-      schools.map(async (school) => {
-        const principalRole = await this.prisma.user_roles.findFirst({
+    // BDB-7: batch the principal lookup — the old shape ran 2 queries per
+    // school (up to 200 round trips on the owner dashboard). Two grouped
+    // queries now serve every school.
+    const orgIds = [
+      ...new Set(
+        schools
+          .map((s) => s.organization_id)
+          .filter((x): x is string => x != null),
+      ),
+    ];
+    const principalRoles = orgIds.length
+      ? await this.prisma.user_roles.findMany({
           where: {
             tenant_id: tenantId,
-            organization_id: school.organization_id ?? undefined,
+            organization_id: { in: orgIds },
             role: 'principal',
           },
-          select: { user_id: true },
-        });
-        let principalInfo: {
-          name: string | null;
-          email: string | null;
-        } | null = null;
-        if (principalRole) {
-          const profile = await this.prisma.profiles.findUnique({
-            where: { id: principalRole.user_id },
-            select: { full_name: true, email: true },
-          });
-          if (profile)
-            principalInfo = { name: profile.full_name, email: profile.email };
-        }
+          select: { user_id: true, organization_id: true },
+          take: 500,
+        })
+      : [];
+    const principalByOrg = new Map(
+      principalRoles.map((r) => [r.organization_id, r.user_id]),
+    );
+    const profileIds = [...new Set(principalRoles.map((r) => r.user_id))];
+    const profiles = profileIds.length
+      ? await this.prisma.profiles.findMany({
+          where: { id: { in: profileIds } },
+          select: { id: true, full_name: true, email: true },
+          take: 500,
+        })
+      : [];
+    const profileById = new Map(profiles.map((p) => [p.id, p]));
+
+    return schools.map((school) => {
+      {
+        const principalId = school.organization_id
+          ? principalByOrg.get(school.organization_id)
+          : undefined;
+        const profile = principalId ? profileById.get(principalId) : undefined;
+        const principalInfo = profile
+          ? { name: profile.full_name, email: profile.email }
+          : null;
         return {
           id: school.id,
           name: school.name,
           is_active: school.is_active,
           principal: principalInfo,
         };
-      }),
-    );
+      }
+    });
   }
 }

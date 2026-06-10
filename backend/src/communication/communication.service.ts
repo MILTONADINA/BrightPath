@@ -60,8 +60,8 @@ export class CommunicationService {
     );
   }
 
-  async getMessage(id: string, tenantId: string, _userId: string) {
-    return this.messagesService.findOne(id, tenantId);
+  async getMessage(id: string, tenantId: string, userId: string) {
+    return this.messagesService.findOne(id, userId, tenantId);
   }
 
   async updateMessage(

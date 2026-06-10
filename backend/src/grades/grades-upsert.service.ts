@@ -7,9 +7,47 @@ import { Prisma } from '@prisma/client';
 export class GradesUpsertService {
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * BDB-3 (soft delete): a soft-deleted grade still occupies the unique
+   * (student, subject, assessment, term) slot, so a plain create would hit
+   * P2002. Restore + overwrite the tombstone instead; otherwise create.
+   */
+  async createOrRestore(data: Prisma.gradesUncheckedCreateInput) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const tombstone = await tx.grades.findFirst({
+          where: {
+            student_id: data.student_id,
+            subject_id: data.subject_id,
+            assessment_id: data.assessment_id,
+            term_id: data.term_id,
+            tenant_id: data.tenant_id,
+            deleted_at: { not: null },
+          },
+          select: { id: true },
+        });
+        if (!tombstone) return tx.grades.create({ data });
+        return tx.grades.update({
+          where: { id: tombstone.id },
+          data: {
+            ...data,
+            deleted_at: null,
+            verified_by: null,
+            verified_at: null,
+            updated_at: new Date(),
+          },
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+  }
+
   async upsert(dto: CreateGradeDto, userId: string) {
     return this.prisma.$transaction(
       async (tx) => {
+        // Dedup lookup intentionally does NOT filter deleted_at: a soft-deleted
+        // row still holds the unique slot (see createOrRestore), so the upsert
+        // must find the tombstone and resurrect it via deleted_at: null below.
         const existing = await tx.grades.findFirst({
           where: {
             student_id: dto.student_id,
@@ -26,6 +64,7 @@ export class GradesUpsertService {
               remarks: dto.remarks,
               updated_at: new Date(),
               entered_by: userId,
+              deleted_at: null,
             },
           });
         } else {
@@ -86,6 +125,8 @@ export class GradesUpsertService {
             remarks: dto.remarks,
             updated_at: now,
             entered_by: userId,
+            // BDB-3: resurrect a soft-deleted row occupying the unique slot.
+            deleted_at: null,
           },
         }),
       ),

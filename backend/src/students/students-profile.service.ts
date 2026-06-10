@@ -118,6 +118,7 @@ export class StudentsProfileService {
       student_id: studentId,
       status: 'active',
       tenant_id: tenantId,
+      deleted_at: null,
     };
     const enrollment = await this.prisma.student_enrollments.findFirst({
       where,
@@ -139,7 +140,7 @@ export class StudentsProfileService {
       where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
       include: {
         student_enrollments: {
-          where: { status: 'active' },
+          where: { status: 'active', deleted_at: null },
           include: {
             class_sections: { include: { classes: true, grade_levels: true } },
           },
@@ -159,6 +160,7 @@ export class StudentsProfileService {
       where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
       include: {
         student_enrollments: {
+          where: { deleted_at: null },
           include: {
             class_sections: { include: { classes: true, grade_levels: true } },
             academic_years: true,

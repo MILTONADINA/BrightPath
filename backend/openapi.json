@@ -2278,9 +2278,6 @@
           "200": {
             "description": "Profiles with roles returned"
           },
-          "401": {
-            "description": "Unauthorized"
-          },
           "403": {
             "description": "Forbidden — insufficient role"
           }
@@ -2317,9 +2314,6 @@
           "400": {
             "description": "Validation error"
           },
-          "401": {
-            "description": "Unauthorized"
-          },
           "403": {
             "description": "Forbidden — insufficient role"
           }
@@ -2340,9 +2334,6 @@
         "responses": {
           "200": {
             "description": "List of users returned"
-          },
-          "401": {
-            "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden — insufficient role"
@@ -2382,7 +2373,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get a user's roles (self-lookup)",
+        "summary": "Get a user's roles (self / same-tenant)",
         "tags": [
           "Users"
         ]
@@ -2435,9 +2426,6 @@
           "200": {
             "description": "User returned"
           },
-          "401": {
-            "description": "Unauthorized"
-          },
           "403": {
             "description": "Forbidden — insufficient role"
           }
@@ -2482,9 +2470,6 @@
           "400": {
             "description": "Validation error"
           },
-          "401": {
-            "description": "Unauthorized"
-          },
           "403": {
             "description": "Forbidden — insufficient role"
           }
@@ -2515,9 +2500,6 @@
         "responses": {
           "200": {
             "description": "User deleted"
-          },
-          "401": {
-            "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden — insufficient role"
@@ -4787,7 +4769,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "Rate limit check result returned"
           },
           "401": {
@@ -5742,7 +5724,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -7194,7 +7176,7 @@
         "operationId": "FinanceGatewaySettingsController_testMpesa",
         "parameters": [],
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -7262,7 +7244,7 @@
         "operationId": "FinanceGatewaySettingsController_testStripe",
         "parameters": [],
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -9512,25 +9494,29 @@
           },
           {
             "name": "search",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Free-text filter (name, admission number, guardian)",
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "status",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Enrollment status filter",
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "class_id",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter to a single class",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -28359,7 +28345,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "PDF report generated"
           }
         },
@@ -29455,7 +29441,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -29485,7 +29471,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -31904,7 +31890,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -32082,7 +32068,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -34307,7 +34293,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
@@ -36557,6 +36543,224 @@
         "summary": "HOD-role users with no active department",
         "tags": [
           "Principal"
+        ]
+      }
+    },
+    "/api/v1/security-ops/rounds/today": {
+      "get": {
+        "operationId": "SecurityOpsController_roundsToday",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Today's patrol rounds",
+        "tags": [
+          "SecurityOps"
+        ]
+      }
+    },
+    "/api/v1/security-ops/rounds": {
+      "get": {
+        "operationId": "SecurityOpsController_listRounds",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for backward pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field and direction (e.g., created_at:desc)",
+            "schema": {
+              "example": "created_at:desc",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List patrol rounds (paginated)",
+        "tags": [
+          "SecurityOps"
+        ]
+      },
+      "post": {
+        "operationId": "SecurityOpsController_createRound",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSecurityRoundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Log a patrol round (offline-capable)",
+        "tags": [
+          "SecurityOps"
+        ]
+      }
+    },
+    "/api/v1/security-ops/incidents": {
+      "get": {
+        "operationId": "SecurityOpsController_listIncidents",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for backward pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field and direction (e.g., created_at:desc)",
+            "schema": {
+              "example": "created_at:desc",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List incidents (paginated)",
+        "tags": [
+          "SecurityOps"
+        ]
+      },
+      "post": {
+        "operationId": "SecurityOpsController_createIncident",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Report a security incident (offline-capable)",
+        "tags": [
+          "SecurityOps"
         ]
       }
     }
@@ -43172,49 +43376,51 @@
       "CreateIncidentDto": {
         "type": "object",
         "properties": {
-          "student_id": {
+          "id": {
             "type": "string",
-            "description": "Student ID involved",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Client-supplied id (offline idempotency)"
           },
           "incident_type": {
             "type": "string",
-            "description": "Type of incident",
-            "example": "fighting"
-          },
-          "description": {
-            "type": "string",
-            "description": "Incident description"
+            "description": "Incident type"
           },
           "severity": {
             "type": "string",
-            "description": "Severity level",
-            "example": "major"
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
           },
-          "incident_date": {
+          "title": {
             "type": "string",
-            "description": "Date of the incident"
+            "maxLength": 255
           },
-          "status": {
+          "description": {
             "type": "string",
-            "description": "Incident status",
-            "example": "reported"
+            "maxLength": 5000
           },
           "location": {
             "type": "string",
-            "description": "Location of incident"
+            "maxLength": 255
           },
-          "witnesses": {
+          "occurred_at": {
             "type": "string",
-            "description": "Witnesses"
+            "format": "date-time",
+            "description": "When the incident occurred (defaults to now)"
+          },
+          "action_taken": {
+            "type": "string"
           }
         },
         "required": [
-          "student_id",
           "incident_type",
-          "description",
           "severity",
-          "incident_date"
+          "title",
+          "description",
+          "location"
         ]
       },
       "UpdateIncidentDto": {
@@ -48496,6 +48702,35 @@
         },
         "required": [
           "enabled"
+        ]
+      },
+      "CreateSecurityRoundDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-supplied id (offline idempotency)"
+          },
+          "checkpoint": {
+            "type": "string",
+            "description": "Checkpoint patrolled",
+            "maxLength": 255
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "issue"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "checkpoint"
         ]
       }
     }

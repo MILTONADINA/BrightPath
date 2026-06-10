@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckRateLimitDto, RecordUsageDto } from './dto/billing.dto';
 
@@ -57,7 +57,9 @@ export class BillingRateLimitService {
   }
 
   async recordUsage(tenantId: string | undefined, data: RecordUsageDto) {
-    if (!tenantId) return { success: false, error: 'No tenant ID' };
+    // SG-29/BDB-12: missing tenant context is a 403, not 200+success:false
+    // (portal recordUsage treats any failure as non-critical and swallows it).
+    if (!tenantId) throw new ForbiddenException('No tenant context');
 
     try {
       await this.prisma.$executeRaw`

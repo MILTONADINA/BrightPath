@@ -22,7 +22,7 @@ export class AdvancedEngagementService {
     const studentIds = students.map((s) => s.id);
 
     const allGrades = await this.prisma.grades.findMany({
-      where: { student_id: { in: studentIds } },
+      where: { deleted_at: null, student_id: { in: studentIds } },
       orderBy: { created_at: 'desc' },
       select: { student_id: true, marks_obtained: true, created_at: true },
       take: 500,
@@ -157,7 +157,11 @@ export class AdvancedEngagementService {
       attendance.length > 0 ? (presentCount / attendance.length) * 100 : 0;
 
     const grades = await this.prisma.grades.findMany({
-      where: { tenant_id: user.tenant_id, student_id: { in: studentIds } },
+      where: {
+        deleted_at: null,
+        tenant_id: user.tenant_id,
+        student_id: { in: studentIds },
+      },
       select: { created_at: true },
       take: 500,
     });

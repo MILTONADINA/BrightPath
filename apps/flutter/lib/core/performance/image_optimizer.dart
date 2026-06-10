@@ -4,7 +4,8 @@ import 'image_optimizer_shimmer.dart';
 
 // Re-export the cache helpers and shimmer utilities so callers importing
 // image_optimizer.dart continue to see `supabaseThumbUrl`, `appImageCache`, etc.
-export 'image_optimizer_cache.dart' show supabaseThumbUrl, appImageCache, ImageLruCache;
+export 'image_optimizer_cache.dart'
+    show supabaseThumbUrl, appImageCache, ImageLruCache;
 export 'image_optimizer_shimmer.dart' show ShimmerBox;
 
 // ---------------------------------------------------------------------------
@@ -26,6 +27,10 @@ class OptimizedNetworkImage extends StatefulWidget {
   final BorderRadius? borderRadius;
   final BoxFit fit;
 
+  /// Icon shown when the url is empty or the image fails to load.
+  /// Defaults to a person silhouette (the avatar use case).
+  final IconData errorIcon;
+
   /// When true, the widget checks its own visibility before issuing the
   /// network request. Set false for images that are always above the fold.
   final bool lazyLoad;
@@ -37,6 +42,7 @@ class OptimizedNetworkImage extends StatefulWidget {
     required this.height,
     this.borderRadius,
     this.fit = BoxFit.cover,
+    this.errorIcon = Icons.person,
     this.lazyLoad = true,
   });
 
@@ -77,9 +83,20 @@ class _OptimizedNetworkImageState extends State<OptimizedNetworkImage> {
         color: Colors.grey.shade200,
         borderRadius: widget.borderRadius,
       ),
-      child: Icon(Icons.person,
-          color: Colors.grey.shade400, size: widget.width * 0.5,),
+      child: Icon(
+        widget.errorIcon,
+        color: Colors.grey.shade400,
+        size: widget.width * 0.5,
+      ),
     );
+  }
+
+  void _markError() {
+    // ImageFrame fires onError from its errorBuilder (i.e. mid-build);
+    // defer the rebuild to avoid markNeedsBuild-during-build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_hasError) setState(() => _hasError = true);
+    });
   }
 
   @override
@@ -108,20 +125,8 @@ class _OptimizedNetworkImageState extends State<OptimizedNetworkImage> {
     if (widget.url.isEmpty) return _errorIcon();
 
     final cached = appImageCache.get(_thumbUrl);
-    if (cached != null) {
-      return ImageFrame(
-        provider: cached,
-        width: widget.width,
-        height: widget.height,
-        borderRadius: widget.borderRadius,
-        fit: widget.fit,
-        placeholder: _shimmer(),
-        onError: () => setState(() => _hasError = true),
-      );
-    }
-
-    final provider = NetworkImage(_thumbUrl);
-    appImageCache.put(_thumbUrl, provider);
+    final provider = cached ?? NetworkImage(_thumbUrl);
+    if (cached == null) appImageCache.put(_thumbUrl, provider);
 
     return ImageFrame(
       provider: provider,
@@ -130,7 +135,7 @@ class _OptimizedNetworkImageState extends State<OptimizedNetworkImage> {
       borderRadius: widget.borderRadius,
       fit: widget.fit,
       placeholder: _shimmer(),
-      onError: () => setState(() => _hasError = true),
+      onError: _markError,
     );
   }
 }

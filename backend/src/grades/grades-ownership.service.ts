@@ -34,7 +34,7 @@ export class GradesOwnershipService {
   ): Promise<void> {
     if (!userId || this.privileged(roles)) return;
     const grade = await this.prisma.grades.findFirst({
-      where: { id: gradeId, tenant_id: tenantId },
+      where: { deleted_at: null, id: gradeId, tenant_id: tenantId },
       select: { entered_by: true },
     });
     if (grade && grade.entered_by !== userId) {
@@ -81,6 +81,7 @@ export class GradesOwnershipService {
     if (!userId || this.privileged(roles) || !gradeIds.length) return;
     const foreign = await this.prisma.grades.count({
       where: {
+        deleted_at: null,
         id: { in: gradeIds },
         tenant_id: tenantId,
         entered_by: { not: userId },

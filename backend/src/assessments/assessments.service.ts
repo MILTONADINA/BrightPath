@@ -57,7 +57,7 @@ export class AssessmentsService {
         classes: { select: { name: true } },
         subjects: { select: { name: true, code: true } },
         terms: { select: { name: true, is_current: true } },
-        _count: { select: { grades: true } },
+        _count: { select: { grades: { where: { deleted_at: null } } } },
       },
       orderBy: { due_date: 'desc' },
       take: 100,

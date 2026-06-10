@@ -94,7 +94,7 @@ export class MessagesService {
     };
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, userId: string, tenantId: string) {
     const where: Prisma.messagesWhereInput = { id, tenant_id: tenantId };
 
     const message = await this.prisma.messages.findFirst({
@@ -111,7 +111,14 @@ export class MessagesService {
       },
     });
 
-    if (!message) {
+    // Participation check (SEC-1): a private message is visible only to its
+    // sender or a recipient — tenant scoping alone let any tenant member read
+    // it by enumerating UUIDs. 404 (not 403) so existence isn't confirmed.
+    if (
+      !message ||
+      (message.sender_id !== userId &&
+        !message.message_recipients.some((r) => r.recipient_id === userId))
+    ) {
       throw new NotFoundException(`Message with ID ${id} not found`);
     }
 
@@ -128,7 +135,7 @@ export class MessagesService {
     return this.threadService.delete(messageId, userId, tenantId);
   }
 
-  getThread(parentMessageId: string, tenantId: string) {
-    return this.threadService.getThread(parentMessageId, tenantId);
+  getThread(parentMessageId: string, userId: string, tenantId: string) {
+    return this.threadService.getThread(parentMessageId, userId, tenantId);
   }
 }

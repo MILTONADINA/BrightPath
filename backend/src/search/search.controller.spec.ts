@@ -26,6 +26,13 @@ describe('SearchController', () => {
   });
 
   describe('endpoint methods', () => {
+    it('rejects a non-UUID tenant context (SEC-2 filter-injection guard)', async () => {
+      const req = { user: { sub: 'u1', tenant_id: "x' OR 1=1" } } as never;
+      await expect(controller.globalSearch(req, 'john')).rejects.toThrow(
+        'Invalid tenant context',
+      );
+    });
+
     const mockSvc = {
       multiSearch: jest.fn().mockResolvedValue([[], [], []]),
       searchStudents: jest.fn().mockResolvedValue([]),
@@ -48,17 +55,21 @@ describe('SearchController', () => {
     });
 
     it('globalSearch returns structured results', async () => {
-      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const req = {
+        user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
+      };
       const result = await ctrl.globalSearch(req, 'test', 5);
       expect(result.query).toBe('test');
       expect(result.results).toHaveProperty('students');
     });
 
     it('searchStudents delegates to service', async () => {
-      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const req = {
+        user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
+      };
       await ctrl.searchStudents(req, 'john', 'active', 10, 0);
       expect(mockSvc.searchStudents).toHaveBeenCalledWith(
-        't1',
+        '11111111-2222-4333-8444-555555555555',
         'john',
         expect.any(Object),
       );
@@ -104,28 +115,36 @@ describe('SearchController', () => {
     });
 
     it('globalSearch with limit=0 (L43/49/55 arm=1)', async () => {
-      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const req = {
+        user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
+      };
       try {
         await branchCtrl.globalSearch(req as any, 'test', 0);
       } catch (_) {}
     });
 
     it('globalSearch with limit=undefined (L43/49/55 arm=1)', async () => {
-      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const req = {
+        user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
+      };
       try {
         await branchCtrl.globalSearch(req as any, 'test', undefined as any);
       } catch (_) {}
     });
 
     it('searchStudents with offset provided (L87 arm=0)', async () => {
-      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const req = {
+        user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
+      };
       try {
         await branchCtrl.searchStudents(req as any, 'john', 'active', 10, 5);
       } catch (_) {}
     });
 
     it('searchStudents with offset=undefined (L87 arm=0 else)', async () => {
-      const req = { user: { sub: 'u1', tenant_id: 't1' } };
+      const req = {
+        user: { sub: 'u1', tenant_id: '11111111-2222-4333-8444-555555555555' },
+      };
       try {
         await branchCtrl.searchStudents(
           req as any,

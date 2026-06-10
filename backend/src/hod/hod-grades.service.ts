@@ -17,7 +17,7 @@ export class HodGradesService {
     if (!dept) throw new NotFoundException('Department not found');
 
     return this.prisma.grades.findMany({
-      where: { tenant_id: tenantId, verified_at: null },
+      where: { deleted_at: null, tenant_id: tenantId, verified_at: null },
       include: {
         students: {
           select: {
@@ -34,7 +34,7 @@ export class HodGradesService {
 
   async verifyGrades(gradeIds: string[], verifierId: string, tenantId: string) {
     return this.prisma.grades.updateMany({
-      where: { id: { in: gradeIds }, tenant_id: tenantId },
+      where: { id: { in: gradeIds }, tenant_id: tenantId, deleted_at: null },
       data: { verified_at: new Date(), verified_by: verifierId },
     });
   }
@@ -71,7 +71,7 @@ export class HodGradesService {
         },
       }),
       this.prisma.grades.count({
-        where: { tenant_id: tenantId, verified_at: null },
+        where: { deleted_at: null, tenant_id: tenantId, verified_at: null },
       }),
     ]);
 

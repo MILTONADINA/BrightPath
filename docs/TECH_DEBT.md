@@ -1,7 +1,8 @@
 # BrightPath Technical Debt Register
 
 Generated: 2026-03-29
-Last updated: 2026-03-30 (Post-Remediation Final)
+Last updated: 2026-06-10 (pre-launch audit reconciliation — drifted counts re-measured; evidence
+in `docs/audit/GROUND_TRUTH.md` §4 and `docs/audit/findings/` per item)
 Next review: Before 10th school onboards
 Reviewer: Milton (CTO)
 
@@ -20,7 +21,7 @@ None. All critical items resolved.
 
 | # | Item | Status | Date | Notes |
 |---|------|--------|------|-------|
-| H1 | npm vulnerabilities | CLOSED | 2026-03-29 | 14→13 prod vulns. 4 remaining are transitive path-to-regexp ReDoS — not exploitable. CVE: GHSA-j3q9, GHSA-27v5 |
+| H1 | npm vulnerabilities | CLOSED | 2026-06-10 | path-to-regexp RESOLVED — resolves to 8.4.2 (patched line; `npm ls path-to-regexp`). Workspace + backend audits now report **0 vulnerabilities** after the override refresh. MEASURED 2026-06-10, evidence: docs/audit/GROUND_TRUTH.md §1 + docs/audit/findings/code-quality.md CQ-1/CQ-2 (commit 0c69d469) |
 | H2 | 52 models missing tenant_id | CLOSED | 2026-03-29 | 19 added, 16 platform-level (correct), 8 parent-protected (correct), 7 rejected (CTO approved), 2 skipped (ephemeral) |
 | H3 | 48 Swagger decorators missing | CLOSED | 2026-03-29 | 894/894 (100%). All 79 undecorated endpoints fixed via scripts/add-swagger.cjs |
 | H4 | 38 POST/PATCH endpoints missing DTOs | CLOSED | 2026-03-29 | Audit error: actual count was 1/323 (99.7%). The 1 remaining uses Partial<DTO> which inherits validation. |
@@ -45,24 +46,24 @@ None. All critical items resolved.
 
 | # | Item | Location | Effort | Trigger |
 |---|------|----------|--------|---------|
-| ARCH-1 | 32 direct fetch/axios in Portal | apps/portal/src/ | 4h | Before portal architecture review |
+| ARCH-1 | 36 direct fetch/axios in Portal (was "32" — recount) | apps/portal/src/ | 4h | MEASURED 2026-06-10, evidence: docs/audit/findings/code-quality.md CQ-3 — calibrated grep → **36 across 19 files**, mostly LEGITIMATE-BY-CATEGORY (service-worker fetch, Supabase auth/OTP, third-party integrations, web-vitals beacons, the API client itself, health probes); no hit targeting our own /api/v1 identified yet. Remaining: per-line `// justified:` annotations + ESLint guard for new code. |
 | AUD-1 | 82 `as any` casts | CLOSED | 2026-03-29 | 78 replaced with Prisma types, 4 documented (backup restore). 0 undocumented remaining. |
-| AUD-2 | 12 god components (>500 lines) | apps/portal/src/ | 8h | Top 3 CLOSED (StaffImport, SchoolSettings, TeacherMessages split). 9 remaining tracked in SG-16. |
-| AUD-3 | 101 inline styles (style={{}}) | apps/portal/src/ | 3h | Tracked: convert to MUI sx during component refactors. No functional impact. |
-| AUD-4 | 221 DOM accesses | apps/portal/src/ | 2h | Tracked: ~90% are legitimate (localStorage auth, window.open external). ~20 replaceable getElementById → useRef. |
-| AUD-5 | 3 Navigator.push in Flutter | CLOSED | 2026-03-29 | Replaced with go_router context.push(). Route /attendance/mark added. |
+| AUD-2 | 12 god components (>500 lines) | CLOSED | 2026-06-10 | **0 portal files >500 lines.** MEASURED 2026-06-10, evidence: docs/audit/GROUND_TRUTH.md §4 + docs/audit/findings/observability-gaps.md §SG-16 (every formerly-listed 800-900-line file now measures 79-279 lines). |
+| AUD-3 | 9 inline styles (style={{}}) — was 101 | apps/portal/src/ | 1h | MEASURED 2026-06-10, evidence: docs/audit/GROUND_TRUTH.md §4 + observability-gaps.md §SG-17 — **101 → 9** remaining (6 files). Triage the 9 per the sx-support rule. |
+| AUD-4 | 75 DOM accesses — was 221 | apps/portal/src/ | 2h | MEASURED 2026-06-10, evidence: docs/audit/GROUND_TRUTH.md §4 — **221 → 75**; remaining `querySelectorAll` sites live in lib utilities (legitimate-exception category per observability-gaps.md §SG-21). Re-triage the remainder. |
+| AUD-5 | 3 Navigator.push in Flutter | CLOSED | 2026-03-29 | Replaced with go_router context.push(). Route /attendance/mark added. Re-verified 2026-06-10: grep → **0** (docs/audit/GROUND_TRUTH.md §3). |
 
 ## MEDIUM (Fix within 90 days)
 
 | # | Item | Location | Effort | Notes |
 |---|------|----------|--------|-------|
-| M1 | Prisma 6.9 → 7.x upgrade | CLOSED | 0h | Upgraded to 7.6.0 with @prisma/adapter-pg. prisma.config.ts created. |
+| M1 | Prisma 6.9 → 7.x upgrade | CLOSED | 0h | Upgraded with @prisma/adapter-pg; prisma.config.ts created. Now at **7.8.0** (MEASURED 2026-06-10, evidence: docs/audit/GROUND_TRUTH.md §1 — `backend/package.json`). |
 | M2 | Remaining soft delete gaps | CLOSED | 0h | 6 new deleted_at columns: payments, invoices, credit_notes, fee_structures, student_enrollments, grades |
 | M3 | E2E test workaround | .github/workflows/ | 2h | Blocked: needs dedicated test Supabase project |
 | M4 | iOS/macOS builds continue-on-error | .github/workflows/ | 2h | Blocked: sentry_flutter + workmanager CocoaPods compat |
 | M5 | Lighthouse performance budget | Portal CI | 2h | Add .lighthouserc.json |
-| M6 | Response shape inconsistency | backend services | 4h | Some raw Prisma, some wrapped {data, meta} |
-| M7 | Rate limiting on messaging | CLOSED | 2026-03-29 | @Throttle: 100 msg/day POST, 500 reads/hr GET |
+| M6 | Response shape inconsistency | backend services | 4h | STILL OPEN — MEASURED 2026-06-10, evidence: docs/audit/findings/backend-db.md BDB-12/BDB-13: **63** `{success:false}`-with-HTTP-200 sites + **16** query-POST endpoints returning 201. Now tracked as **STACK_GAPS SG-29** (envelope sweep). |
+| M7 | Rate limiting on messaging | CLOSED | 2026-03-29 | @Throttle: 100 msg/day POST, 500 reads/hr GET. Extended 2026-06-10: heavy `/export/*` family now has its own tight throttle tier (was riding the global 120/min) — evidence: docs/audit/findings/backend-db.md BDB-14, fixed in commit 72c6215e (export suite 82 pass per code-quality.md closure log). |
 | AUD-6 | Tier 1 module tests | CLOSED | 0h | 5 modules tested: owner (6), institution/PrePrimary (10), assessments (14), ai (13), payments (13). 334→413 tests. |
 | AUD-6-REM | Institution sub-services | backend/src/institution/services/ | 6h | 3 untested: primary, jss, secondary. Pattern identical to PrePrimaryService. Add tests when feature work touches each. |
 
@@ -82,10 +83,10 @@ None. All critical items resolved.
 |---|------|---------|-----------|
 | D1 | iOS app signing | Apple Developer enrollment ($99) | docs/LAUNCH_STATUS.md |
 | D2 | Custom domains | Domain purchase day | docs/deployment/DOMAIN_SETUP.md |
-| D3 | Redis production | >50 concurrent users | render.yaml REDIS_ENABLED |
-| D4 | Africa's Talking live | Production SMS credentials | backend/.env |
+| D3 | Serverless cache at scale (was "Redis on Render" — OBSOLETE: `render.yaml` deleted in the Render→Vercel migration; no redis dep exists) | >50 concurrent users (consider Upstash via Vercel Marketplace) | backend/src/cache/cache.service.ts — MEASURED 2026-06-10, evidence: docs/audit/findings/observability-gaps.md §SD-3 |
+| D4 | Africa's Talking live | Confirm non-sandbox + live test SMS (credentials now set in Vercel prod — observability-gaps.md §SD-4) | backend/.env |
 | D5 | M-Pesa live | Safaricom Go Live approval | supabase/functions/ |
-| D6 | Prisma v7 upgrade | CLOSED | Upgraded to 7.6.0 — 2026-03-30 |
+| D6 | Prisma v7 upgrade | CLOSED | At **7.8.0** (MEASURED 2026-06-10, evidence: docs/audit/GROUND_TRUTH.md §1) |
 
 ---
 
@@ -95,23 +96,42 @@ None. All critical items resolved.
 |----------|------|--------|----------|-------|
 | Critical | 0 | 0 | 0 | 0 |
 | High | 0 | 5 | 0 | 5 |
-| Architecture | 4 | 5 | 0 | 9 |
+| Architecture | 3 | 6 | 0 | 9 |
 | Medium | 5 | 3 | 0 | 8 |
 | Low | 5 | 0 | 0 | 5 |
 | Deferred | 0 | 0 | 5 | 5 |
-| **Total** | **14** | **13** | **5** | **32** |
+| **Total** | **13** | **14** | **5** | **32** |
 
-## Architecture Health Scores (Final — Post-Remediation 2026-03-30)
+(Counts re-derived 2026-06-10 after AUD-2 closed with evidence — see ARCHITECTURE table above.
+Infrastructure/ops gaps live in STACK_GAPS.md, fully re-measured the same day.)
+
+## Architecture Health Scores (scores frozen at Post-Remediation 2026-03-30; Notes re-measured 2026-06-10 where the audit produced evidence)
+
+Numeric scores are NOT re-derived — the 2026-06-10 audit measured facts, not scores, and the
+no-score-inflation rule forbids changing a score without a measured basis. Where a row's Notes
+carry "MEASURED 2026-06-10", the claim was re-verified against `docs/audit/` evidence.
 
 | Area | Sprint 1 | Post-Fix | Delta | Notes |
 |------|----------|----------|-------|-------|
-| Backend architecture | 8.5 | 9.5 | +1.0 | 11 build errors fixed, DTOs validated, N+1 fixed, Prisma 7.6.0 |
-| Database design | 8.0 | 9.0 | +1.0 | Soft delete on 6 financial/academic models, Prisma 7 adapter pattern |
-| API surface | 8.5 | 9.5 | +1.0 | 890/894 Swagger (99.6%), 0 unvalidated @Body(), rate limits |
-| Portal architecture | 7.0 | 8.5 | +1.5 | Top 3 god components split, TeacherMessageHistory fixed, build clean |
-| Flutter architecture | 9.0 | 9.5 | +0.5 | 0 Navigator.push violations, 0 analyze errors |
-| Code consistency | 8.0 | 9.5 | +1.5 | 0 undocumented as-any, explicit Prisma types, error handling standardized |
-| Performance posture | 9.0 | 9.5 | +0.5 | .lighthouserc.json budget, N+1 fixed |
-| Test coverage | 4.0 | 8.0 | +4.0 | 334→413 tests (63 suites), 5 new high-risk modules |
-| Security posture | 10.0 | 10.0 | 0 | Maintained — strictNullChecks, guards, webhook validation, 0 secrets |
-| **Overall** | **8.25** | **9.25** | **+1.0** | **Sprint 2 ready. Zero CRITICAL/HIGH open. All remediation complete.** |
+| Backend architecture | 8.5 | 9.5 | +1.0 | MEASURED 2026-06-10: Prisma **7.8.0**; Phase-3 audit found 1 HIGH (negative payments) + 2 N+1 hot paths — all closed with tests (backend-db.md BDB-1/2/6/7; commits 1537c7c7, e8d9f411 per code-quality.md closure log) |
+| Database design | 8.0 | 9.0 | +1.0 | MEASURED 2026-06-10: zero Float money columns; grades/enrollments hard-delete gaps found and closed (BDB-3/4, commit 266c2cd3, full 10,531-test suite pass); 3 composite indexes pending owner-approved migration (BDB-11) |
+| API surface | 8.5 | 9.5 | +1.0 | MEASURED 2026-06-10: 1,155 decorators → 1,134 spec operations / 898 paths after regen; OpenAPI freshness CI gate added (BDB-10, commit 6dd1069d); envelope hygiene remainder tracked as SG-29 |
+| Portal architecture | 7.0 | 8.5 | +1.5 | MEASURED 2026-06-10: **0 components >500 lines** (GROUND_TRUTH §4); inline styles 101→9; DOM accesses 221→75. CAUTION: Phase-4 found 2 HIGH (FE-1 /students renders empty against 18 returned records; FE-2 logout leaves React Query cache cross-account) — see findings/frontend.md; NOT yet verified closed |
+| Flutter architecture | 9.0 | 9.5 | +0.5 | MEASURED 2026-06-10: 0 Navigator.push (GROUND_TRUTH §3); sync-queue crash-recovery + reactivity findings closed with 6 regression tests (flutter.md FLT-1/2/3, commit 0cff53d3, 1,873 pass); l10n adoption gap → SG-26 |
+| Code consistency | 8.0 | 9.5 | +1.5 | 0 undocumented as-any, explicit Prisma types, error handling standardized (2026-03-30 basis; not re-scored) |
+| Performance posture | 9.0 | 9.5 | +0.5 | MEASURED 2026-06-10: dashboard N+1s eliminated (e8d9f411); exports throttled (72c6215e); k6 suite exists but has never been run (SG-12) |
+| Test coverage | 4.0 | 8.0 | +4.0 | MEASURED 2026-06-10 (GROUND_TRUTH §5): backend **10,515 tests**, 99.56/81.35/99.54/99.66, gate 99/99/99/80 ENFORCED; portal 59.86/46.15/54.14/62.24 with ratchet floors now real in CI (CQ-4, c439cfe2); Flutter 94.22% testable-code floor pass (CQ-5, 0e9279b9) |
+| Security posture | 10.0 | 10.0 | 0 | MEASURED 2026-06-10: Phase-2 sweep (findings/security.md) found 1 HIGH IDOR (legacy messages cluster) + 5 MED/LOW — all closed with 502 passing tests (commit 972339ac); core authZ re-verified fail-closed (9 clean checks). History purge of rotated keys → SG-28 |
+| **Overall** | **8.25** | **9.25** | **+1.0** | Scores frozen 2026-03-30. The 2026-06-10 audit found-and-closed the issues noted above; open remainder lives in STACK_GAPS.md (SG-4 CRITICAL backups + owner key-drops) |
+
+## Audit residuals (added 2026-06-10, gatekeeper completeness pass — evidence: docs/audit/findings/)
+
+| ID | Sev | Item | Trigger |
+|---|---|---|---|
+| BDB-5 | MED | clinic_visits hard delete; table lacks deleted_at (medical records). Needs a column MIGRATION (guarded zone) + read sweep, mirroring the grades pattern (266c2cd3) | owner migration approval batch |
+| BDB-8 | LOW | per-item create loop in template seeding → createMany | next perf pass |
+| BDB-9 | LOW | money arithmetic uses rounded JS floats (consistent, bounded) instead of Prisma.Decimal end-to-end | finance-ledger hygiene pass (with SD-5 M-Pesa Go-Live prep) |
+| BDB-17 | LOW | unbounded-allowlist: 3 in-memory aggregations → DB groupBy; 2 platform-wide fetches with weak bounds | next perf pass |
+| FE-8 | LOW | /students stat cards render "0" when the stats API fails (cosmetic; list itself shows the error state) | next portal UX pass |
+| GRD-1 | LOW | hook blind spot: god-files-guard checks pre-format length; the PostToolUse formatter can push a file over the limit afterward (caught by the CI gate, as on 0cff53d3) | accept — CI gate is the backstop |
+| GRADES-P2002 | LOW | grades-grading createMany into a tombstoned unique slot raises the same duplicate error a live duplicate raises today (single-create + upsert paths restore correctly) | next grades hygiene pass |

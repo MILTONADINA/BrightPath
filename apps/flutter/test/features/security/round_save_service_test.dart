@@ -6,15 +6,20 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 /// A plain object — no inheritance, no platform channels.
 class _RecordingQueue {
   final List<SyncOperation> calls = [];
-  bool throwOnEnqueue = false;
+  Object? throwOnEnqueue;
 
   Future<void> enqueue(SyncOperation operation) async {
-    if (throwOnEnqueue) {
-      throw StateError('queue is full');
-    }
+    final t = throwOnEnqueue;
+    if (t != null) throw t;
     calls.add(operation);
   }
 }
+
+/// The actionable guidance the real SyncQueueManager throws at the 500 cap.
+final _queueFullError = StateError(
+  'Sync queue is full (500 unresolved operations); cannot accept new offline '
+  'write without dropping pending data. Reconnect to sync before saving more.',
+);
 
 class _ApiPostRecorder {
   final List<({String path, Map<String, dynamic> body})> calls = [];
@@ -194,7 +199,7 @@ void main() {
 
     test('returns failure when both API and queue fail', () async {
       final api = _ApiPostRecorder()..throwOnCall = StateError('5xx');
-      final queue = _RecordingQueue()..throwOnEnqueue = true;
+      final queue = _RecordingQueue()..throwOnEnqueue = Exception('disk full');
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result = await service.saveRound(
@@ -203,7 +208,29 @@ void main() {
       );
 
       expect(result.success, isFalse);
+      // A non-StateError enqueue failure surfaces the original online error.
       expect(result.errorMessage, contains('5xx'));
+    });
+
+    test('surfaces the queue-full guidance instead of the online error',
+        () async {
+      // FLT-7: the queue-full StateError carries the only actionable
+      // guidance — it must win over the swallowed online '5xx'.
+      final api = _ApiPostRecorder()..throwOnCall = StateError('5xx');
+      final queue = _RecordingQueue()..throwOnEnqueue = _queueFullError;
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result = await service.saveRound(
+        checkpoint: 'Main Gate',
+        status: 'clear',
+      );
+
+      expect(result.success, isFalse);
+      expect(
+        result.errorMessage,
+        contains('Reconnect to sync before saving more'),
+      );
+      expect(result.errorMessage, isNot(contains('5xx')));
     });
   });
 }

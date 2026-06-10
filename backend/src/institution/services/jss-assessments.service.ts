@@ -154,6 +154,9 @@ export class JssAssessmentsService {
       `;
       return { success: true };
     } catch {
+      // envelope: intentional 200 — graceful degradation when the optional
+      // student_career_interests table is absent in a deployment; the
+      // portal treats this as a soft-fail, not an HTTP error.
       return {
         success: false,
         message: 'Career interests table not available',

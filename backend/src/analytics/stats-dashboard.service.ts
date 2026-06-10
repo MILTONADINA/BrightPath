@@ -88,7 +88,10 @@ export class StatsDashboardService {
 
   async getAcademicPerformance(userId: string, termId?: string) {
     const tenantId = await this.getTenantId(userId);
-    const where: Prisma.gradesWhereInput = { tenant_id: tenantId };
+    const where: Prisma.gradesWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+    };
     if (termId) where.term_id = termId;
     const grades = await this.prisma.grades.findMany({
       where,
@@ -165,14 +168,11 @@ export class StatsDashboardService {
 
   async calculateRealTimeUsage(userId: string) {
     const tenantId = await this.getTenantId(userId);
-    const [seats] = await Promise.all([
-      this.prisma.students.count({
-        where: { tenant_id: tenantId, current_status: 'active' },
-      }),
-      this.prisma.user_roles.count({
-        where: { role: { in: ['teacher', 'admin'] } },
-      }),
-    ]);
+    // BDB-16: a second, tenant-UNSCOPED user_roles.count ran here and was
+    // discarded (destructured away) — dead query removed.
+    const seats = await this.prisma.students.count({
+      where: { tenant_id: tenantId, current_status: 'active' },
+    });
     const staffCount = await this.prisma.profiles.count({
       where: { tenant_id: tenantId, status: 'active' },
     });

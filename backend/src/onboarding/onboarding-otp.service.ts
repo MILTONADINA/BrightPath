@@ -31,6 +31,11 @@ export class OnboardingOtpService {
     private readonly rateLimit: RateLimitService,
   ) {}
 
+  // envelope: intentional 200 — every success:false in sendOtp/verifyOtp is
+  // a designed negative outcome (rate-limit refusal, wrong/expired code) the
+  // portal branches on via the body (ActivationStep.tsx checks data.success
+  // and surfaces data.error); switching to thrown 4xx would break that
+  // contract and lose the specific error message (SG-29/BDB-12 reviewed).
   async sendOtp(
     identifier: string,
     ip?: string,
@@ -98,6 +103,7 @@ export class OnboardingOtpService {
     }
   }
 
+  // envelope: intentional 200 — see sendOtp note (portal branches on body).
   async verifyOtp(
     verificationId: string,
     code: string,

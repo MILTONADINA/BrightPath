@@ -67,6 +67,29 @@ jobs:
       - name: Run tests
         run: flutter test --no-pub
 
+      - name: Preflight — required release secrets must exist
+        # Without this, a missing secret silently becomes an EMPTY dart-define
+        # and the release ships with no backend URL / auth keys — a fully
+        # broken app signed and uploaded as "success" (audit 2026-06-10).
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for v in API_BASE_URL SUPABASE_URL SUPABASE_ANON_KEY; do
+            if [ -z "${!v:-}" ]; then
+              echo "::error::Required release secret ${v} is NOT configured — the built app would be non-functional."
+              missing=1
+            fi
+          done
+          if [ -z "${SENTRY_DSN:-}" ]; then
+            echo "::warning::SENTRY_DSN not configured — release ships WITHOUT crash reporting (SG-5)."
+          fi
+          exit $missing
+
       - name: Build AAB (Play Store)
         run: |
           flutter build appbundle --release \

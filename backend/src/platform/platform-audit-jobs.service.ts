@@ -68,6 +68,9 @@ export class PlatformAuditJobsService {
         'updateScheduledJob failed',
         (error as Error)?.message || error,
       );
+      // envelope: intentional 200 — graceful degradation when the optional
+      // scheduled_jobs table is absent in a deployment; the platform-admin
+      // UI treats this as a soft-fail (SG-29/BDB-12 reviewed).
       return { success: false, message: 'Scheduled jobs table not available' };
     }
   }

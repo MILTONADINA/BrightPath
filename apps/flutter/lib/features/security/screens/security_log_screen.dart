@@ -52,7 +52,8 @@ class _RoundsTab extends ConsumerWidget {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'round-fab',
-        onPressed: () => context.go('/security/round/new'),
+        // push (not go): preserve the back stack into the form.
+        onPressed: () => context.push('/security/round/new'),
         icon: const Icon(Icons.add),
         label: const Text('New Round'),
       ),
@@ -87,7 +88,8 @@ class _IncidentsTab extends ConsumerWidget {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'incident-fab',
-        onPressed: () => context.go('/security/incident/new'),
+        // push (not go): preserve the back stack into the form.
+        onPressed: () => context.push('/security/incident/new'),
         icon: const Icon(Icons.report),
         label: const Text('New Incident'),
       ),

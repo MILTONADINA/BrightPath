@@ -21,7 +21,7 @@ import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentStatusDto } from './dto/update-student-status.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -52,18 +52,16 @@ export class StudentsController {
   @ApiResponse({ status: 200, description: 'Paginated list of students' })
   findAll(
     @Request() req: { user: { sub: string } },
-    @Query() pagination: PaginationQueryDto,
-    @Query('search') search?: string,
-    @Query('status') status?: string,
-    @Query('class_id') class_id?: string,
+    @Query() query: ListStudentsQueryDto,
   ) {
+    const { search, status, class_id } = query;
     return this.studentsService.findAll({
       userId: req.user.sub,
       search,
       status,
       classId: class_id,
-      page: pagination.page ?? 1,
-      limit: pagination.limit ?? 25,
+      page: query.page ?? 1,
+      limit: query.limit ?? 25,
     });
   }
 

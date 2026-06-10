@@ -103,6 +103,7 @@ export class TeacherStudentsService {
     });
     const studentCount = await this.prisma.student_enrollments.count({
       where: {
+        deleted_at: null,
         class_section_id: { in: classes.map((c) => c.class_section_id) },
         tenant_id: tenantId,
         status: 'enrolled',
@@ -132,6 +133,7 @@ export class TeacherStudentsService {
     const classIds = classes.map((c) => c.class_section_id);
     return this.prisma.student_enrollments.findMany({
       where: {
+        deleted_at: null,
         class_section_id: { in: classIds },
         tenant_id: tenantId,
         status: 'enrolled',

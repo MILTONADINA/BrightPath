@@ -57,6 +57,9 @@ export class EmailSenderService {
 
         if (error) {
           this.logger.error(`Resend error: ${error.message}`);
+          // envelope: intentional 200 — EmailResult is a per-message provider
+          // outcome consumed programmatically (bulk loops, notification
+          // dispatch); a failed delivery is data, not an HTTP error.
           return { success: false, error: error.message };
         }
 
@@ -74,6 +77,7 @@ export class EmailSenderService {
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error';
       this.logger.error(`Email send failed: ${errorMessage}`);
+      // envelope: intentional 200 — see note above (per-message outcome).
       return { success: false, error: errorMessage };
     }
   }

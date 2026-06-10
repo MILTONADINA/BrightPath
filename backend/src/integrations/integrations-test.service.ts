@@ -5,6 +5,9 @@ import { IntegrationsCredentialsService } from './integrations-credentials.servi
 import { IntegrationsMessagingTestService } from './integrations-messaging-test.service';
 
 type TestResult = {
+  // envelope: intentional 200 — every success:false in this file is a
+  // connection-test outcome the portal renders as the test report; it is
+  // data, not an HTTP transport error (SG-29/BDB-12 reviewed).
   success: boolean;
   message?: string;
   error?: string;

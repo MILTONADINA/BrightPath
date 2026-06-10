@@ -16,7 +16,10 @@ export class AdvancedPerformanceService {
     });
     if (!user?.tenant_id) return [];
 
-    const whereClause: Record<string, unknown> = { tenant_id: user.tenant_id };
+    const whereClause: Record<string, unknown> = {
+      tenant_id: user.tenant_id,
+      deleted_at: null,
+    };
     if (studentId) whereClause.student_id = studentId;
 
     const grades = await this.prisma.grades.findMany({
@@ -104,7 +107,7 @@ export class AdvancedPerformanceService {
         : 0;
 
     const grades = await this.prisma.grades.findMany({
-      where: { tenant_id: user.tenant_id },
+      where: { deleted_at: null, tenant_id: user.tenant_id },
       include: { assessments: true },
       take: 500,
     });

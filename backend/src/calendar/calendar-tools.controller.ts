@@ -7,6 +7,8 @@ import {
   Res,
   UseGuards,
   UnauthorizedException,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -112,6 +114,8 @@ export class CalendarToolsController {
   // ============ CONFLICTS ============
 
   @Post('conflicts/check')
+  // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
+  @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({
     summary:

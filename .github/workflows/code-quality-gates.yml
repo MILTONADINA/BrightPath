@@ -5,6 +5,32 @@ on:
     branches: [main]
 
 jobs:
+  openapi-freshness:
+    name: OpenAPI spec freshness
+    # Audit finding BDB-10: controllers landed without a spec regen, so the
+    # published OpenAPI (and the generated Dart SDK) silently missed routes.
+    # Heuristic gate: a PR that changes controller/DTO surface must also touch
+    # backend/openapi.json (regenerate with `npm run swagger:export`).
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Controllers changed ⇒ spec must change too
+        run: |
+          set -euo pipefail
+          BASE="origin/${{ github.base_ref }}"
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          CHANGED=$(git diff --name-only "$BASE"...HEAD)
+          if echo "$CHANGED" | grep -qE '^backend/src/.*(controller|\.dto)\.ts$'; then
+            if ! echo "$CHANGED" | grep -q '^backend/openapi.json$'; then
+              echo "::error::Controller/DTO files changed but backend/openapi.json was not regenerated. Run: cd backend && npm run swagger:export"
+              exit 1
+            fi
+          fi
+          echo "OpenAPI freshness OK"
+
   god-files:
     name: God-file line limits
     runs-on: ubuntu-latest

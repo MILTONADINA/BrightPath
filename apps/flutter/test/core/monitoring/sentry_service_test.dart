@@ -17,14 +17,16 @@ void main() {
       expect(SentryService.isInitialised, isFalse);
     });
 
-    test('captureException completes without throwing when uninitialised', () async {
+    test('captureException completes without throwing when uninitialised',
+        () async {
       await expectLater(
         SentryService.captureException(Exception('test error')),
         completes,
       );
     });
 
-    test('captureException with stackTrace completes without throwing', () async {
+    test('captureException with stackTrace completes without throwing',
+        () async {
       await expectLater(
         SentryService.captureException(
           Exception('stack error'),
@@ -44,7 +46,8 @@ void main() {
       );
     });
 
-    test('captureException with screenName completes without throwing', () async {
+    test('captureException with screenName completes without throwing',
+        () async {
       await expectLater(
         SentryService.captureException(
           Exception('screen error'),
@@ -54,7 +57,8 @@ void main() {
       );
     });
 
-    test('captureMessage completes without throwing when uninitialised', () async {
+    test('captureMessage completes without throwing when uninitialised',
+        () async {
       await expectLater(
         SentryService.captureMessage('info message'),
         completes,
@@ -96,6 +100,18 @@ void main() {
       );
     });
 
+    test('setUser with tenant and roles is a no-op when uninitialised', () {
+      expect(
+        () => SentryService.setUser(
+          id: 'u1',
+          email: 'test@school.ke',
+          tenantId: 'tenant-1',
+          roles: ['teacher', 'school_admin'],
+        ),
+        returnsNormally,
+      );
+    });
+
     test('setUser(null) is a no-op when uninitialised — does not throw', () {
       expect(
         () => SentryService.setUser(),
@@ -115,6 +131,38 @@ void main() {
       final b = SentryService.navigatorObserver;
       expect(a, isNotNull);
       expect(b, isNotNull);
+    });
+  });
+
+  group('SentryService.buildUserData — role segmentation (FLT-9)', () {
+    test('joins roles into a comma string alongside tenant_id', () {
+      final data = SentryService.buildUserData(
+        tenantId: 'tenant-1',
+        roles: ['teacher', 'nurse'],
+      );
+      expect(data, {'tenant_id': 'tenant-1', 'roles': 'teacher,nurse'});
+    });
+
+    test('keeps tenant_id alone when roles are empty or null', () {
+      expect(
+        SentryService.buildUserData(tenantId: 't1', roles: []),
+        {'tenant_id': 't1'},
+      );
+      expect(
+        SentryService.buildUserData(tenantId: 't1'),
+        {'tenant_id': 't1'},
+      );
+    });
+
+    test('keeps roles alone when tenant is null', () {
+      expect(
+        SentryService.buildUserData(roles: ['security_guard']),
+        {'roles': 'security_guard'},
+      );
+    });
+
+    test('returns null when nothing is set (preserves prior behaviour)', () {
+      expect(SentryService.buildUserData(), isNull);
     });
   });
 }

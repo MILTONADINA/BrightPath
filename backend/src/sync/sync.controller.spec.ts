@@ -1,5 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { SyncController } from './sync.controller';
 import { SyncHelperService } from './sync-helper.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -73,18 +76,24 @@ describe('SyncController', () => {
       expect(mockHelper.touchUpdatedAtSafe).not.toHaveBeenCalled();
     });
 
-    it('should return failure when db operation throws Error', async () => {
+    it('should throw a 500 when db operation throws Error (queue must retry)', async () => {
       mockHelper.touchUpdatedAtSafe.mockRejectedValue(new Error('DB error'));
       const data = { id: 'rec-1' } as any;
-      const result = await controller.syncTable(mockReq, 'grades', data);
-      expect(result).toEqual({ success: false, error: 'DB error' });
+      await expect(
+        controller.syncTable(mockReq, 'grades', data),
+      ).rejects.toThrow(InternalServerErrorException);
+      mockHelper.touchUpdatedAtSafe.mockRejectedValue(new Error('DB error'));
+      await expect(
+        controller.syncTable(mockReq, 'grades', data),
+      ).rejects.toThrow('DB error');
     });
 
-    it('returns string fallback when non-Error is thrown', async () => {
+    it('throws with string fallback when non-Error is thrown', async () => {
       mockHelper.touchUpdatedAtSafe.mockRejectedValue('string error');
       const data = { id: 'rec-1' } as any;
-      const result = await controller.syncTable(mockReq, 'grades', data);
-      expect(result).toEqual({ success: false, error: 'Sync failed' });
+      await expect(
+        controller.syncTable(mockReq, 'grades', data),
+      ).rejects.toThrow('Sync failed');
     });
   });
 });

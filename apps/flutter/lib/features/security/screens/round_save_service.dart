@@ -107,8 +107,12 @@ class RoundSaveService {
           notes: notes,
         );
         return const RoundSaveResult(success: true, savedOffline: true);
-      } catch (_) {
-        return RoundSaveResult(success: false, errorMessage: e.toString());
+      } catch (qe) {
+        // Queue-full StateError carries the actionable guidance — surface it.
+        return RoundSaveResult(
+          success: false,
+          errorMessage: qe is StateError ? qe.message : e.toString(),
+        );
       }
     }
   }

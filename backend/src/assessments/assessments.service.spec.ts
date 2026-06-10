@@ -208,7 +208,7 @@ describe('AssessmentsService', () => {
     await service.findGrades('a1', tenantId);
     expect(mockPrisma.grades.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { assessment_id: 'a1', tenant_id: tenantId },
+        where: { assessment_id: 'a1', tenant_id: tenantId, deleted_at: null },
       }),
     );
   });

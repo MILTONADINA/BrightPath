@@ -8,6 +8,8 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -106,9 +108,12 @@ export class ExamsOperationsController {
   }
 
   @Post('reports/pdf')
+  // SG-29/BDB-13: read-style POST (report generation from queries — no
+  // resource is persisted) — 200, not 201.
+  @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Generate a PDF exam report' })
-  @ApiResponse({ status: 201, description: 'PDF report generated' })
+  @ApiResponse({ status: 200, description: 'PDF report generated' })
   generatePdfReport(@Req() req: Request, @Body() dto: GeneratePdfReportDto) {
     return this.examsService.generatePdfReport(
       req.user?.tenant_id ?? '',

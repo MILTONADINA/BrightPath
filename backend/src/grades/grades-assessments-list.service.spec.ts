@@ -231,6 +231,7 @@ describe('GradesAssessmentsListService', () => {
           by: ['assessment_id'],
           where: {
             tenant_id: 't1',
+            deleted_at: null,
             assessment_id: { in: ['a1', 'a2', 'a3'] },
           },
         }),

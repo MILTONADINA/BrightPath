@@ -122,6 +122,9 @@ export class OrganizationOnboardingService {
       return { success: true };
     } catch (error) {
       this.logger.error('Failed to track onboarding event:', error);
+      // envelope: intentional 200 — onboarding telemetry is fire-and-forget;
+      // a tracking failure must never surface as an HTTP error and break the
+      // onboarding wizard flow (SG-29/BDB-12 reviewed).
       return { success: false, error: 'Tracking failed' };
     }
   }

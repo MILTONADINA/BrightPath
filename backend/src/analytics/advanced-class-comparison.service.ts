@@ -19,7 +19,10 @@ export class AdvancedClassComparisonService {
     const sectionIds = classSections.map((cs) => cs.id);
 
     const allSectionGrades = await this.prisma.grades.findMany({
-      where: { assessments: { class_section_id: { in: sectionIds } } },
+      where: {
+        deleted_at: null,
+        assessments: { class_section_id: { in: sectionIds } },
+      },
       include: { assessments: true },
       take: 500,
     });

@@ -7,6 +7,8 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PaymentsService } from './payments.service';
@@ -78,6 +80,8 @@ export class FinanceStudentFinanceController {
   }
 
   @Post('payments/verify-receipt')
+  // SG-29/BDB-13: read-style POST (uniqueness lookup) — 200, not 201.
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify receipt number uniqueness' })
   @Roles(UserRole.ADMIN, UserRole.BURSAR)
   async verifyReceiptUniqueness(

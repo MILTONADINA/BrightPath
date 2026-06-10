@@ -90,7 +90,7 @@ describe('MessagesController (communication)', () => {
     it('should extract tenant_id and call messagesService.findOne', async () => {
       mockService.findOne.mockResolvedValue({ id: 'msg-1', content: 'Hello' });
       const result = await controller.findOne('msg-1', req);
-      expect(mockService.findOne).toHaveBeenCalledWith('msg-1', 't1');
+      expect(mockService.findOne).toHaveBeenCalledWith('msg-1', 'u1', 't1');
       expect(result).toEqual({ id: 'msg-1', content: 'Hello' });
     });
 
@@ -98,7 +98,7 @@ describe('MessagesController (communication)', () => {
       mockService.findOne.mockResolvedValue({ id: 'msg-1' });
       const noTenantReq = { user: { sub: 'u1' } } as any;
       await controller.findOne('msg-1', noTenantReq);
-      expect(mockService.findOne).toHaveBeenCalledWith('msg-1', '');
+      expect(mockService.findOne).toHaveBeenCalledWith('msg-1', 'u1', '');
     });
   });
 

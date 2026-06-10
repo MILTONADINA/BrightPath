@@ -124,10 +124,11 @@ class AttendanceSaveService {
       try {
         await _queueOffline(classId, dateStr, presentIds, absentIds);
         return const AttendanceSaveResult(success: true, savedOffline: true);
-      } catch (_) {
+      } catch (qe) {
+        // Queue-full StateError carries the actionable guidance — surface it.
         return AttendanceSaveResult(
           success: false,
-          errorMessage: e.toString(),
+          errorMessage: qe is StateError ? qe.message : e.toString(),
         );
       }
     }

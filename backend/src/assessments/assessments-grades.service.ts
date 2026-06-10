@@ -16,7 +16,11 @@ export class AssessmentsGradesService {
 
   async getStatistics(assessmentId: string, tenantId: string) {
     const grades = await this.prisma.grades.findMany({
-      where: { assessment_id: assessmentId, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        assessment_id: assessmentId,
+        tenant_id: tenantId,
+      },
       select: { marks_obtained: true, max_marks: true },
       take: 500,
     });
@@ -58,7 +62,11 @@ export class AssessmentsGradesService {
 
   async findGrades(assessmentId: string, tenantId: string) {
     return this.prisma.grades.findMany({
-      where: { assessment_id: assessmentId, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        assessment_id: assessmentId,
+        tenant_id: tenantId,
+      },
       include: {
         students: {
           select: { admission_number: true, first_name: true, last_name: true },
@@ -144,7 +152,7 @@ export class AssessmentsGradesService {
       throw new NotFoundException(`Assessment with ID ${id} not found`);
 
     const gradesCount = await this.prisma.grades.count({
-      where: { assessment_id: id },
+      where: { deleted_at: null, assessment_id: id },
     });
     if (gradesCount > 0) {
       throw new BadRequestException(

@@ -40,7 +40,9 @@ export class BackupService {
         this.prisma.students.count({ where: { tenant_id: tenantId } }),
         this.prisma.staff.count({ where: { tenant_id: tenantId } }),
         this.prisma.invoices.count({ where: { tenant_id: tenantId } }),
-        this.prisma.grades.count({ where: { tenant_id: tenantId } }),
+        this.prisma.grades.count({
+          where: { deleted_at: null, tenant_id: tenantId },
+        }),
       ]);
 
     const totalRecords = studentCount + staffCount + invoiceCount + gradeCount;

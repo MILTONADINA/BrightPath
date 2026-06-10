@@ -7,6 +7,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -69,8 +70,9 @@ export class EntitlementsSubscriptionController {
     @Body() dto: SubscribeToPlanDto,
   ): Promise<unknown> {
     const tenantId = req.user?.tenant_id;
+    // SG-29/BDB-12: missing tenant context is a 403, not 200+success:false.
     if (!tenantId) {
-      return { success: false };
+      throw new ForbiddenException('No tenant context');
     }
     return await this.entitlementsService.subscribeToPlan(
       tenantId,
@@ -86,8 +88,9 @@ export class EntitlementsSubscriptionController {
   @ApiOperation({ summary: 'Cancel tenant subscription at period end' })
   async cancelSubscription(@Req() req: Request): Promise<{ success: boolean }> {
     const tenantId = req.user?.tenant_id;
+    // SG-29/BDB-12: missing tenant context is a 403, not 200+success:false.
     if (!tenantId) {
-      return { success: false };
+      throw new ForbiddenException('No tenant context');
     }
     await this.entitlementsService.cancelSubscription(tenantId);
     return { success: true };

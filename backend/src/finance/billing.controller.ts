@@ -78,6 +78,9 @@ export class BillingController {
     @Body() data: IncrementUsageDto,
   ) {
     const effectiveTenantId = data.tenantId || req.user.tenant_id;
+    // envelope: intentional 200 — portal usageTracking.incrementUsage branches
+    // on the 200+success:false body shape (apps/portal/src/lib/features/
+    // usageTracking.ts); usage metering is non-critical and must not throw.
     if (!effectiveTenantId) return { success: false, error: 'No tenant ID' };
 
     try {

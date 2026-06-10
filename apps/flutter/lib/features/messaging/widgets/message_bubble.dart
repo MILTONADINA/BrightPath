@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/performance/image_optimizer.dart';
 import '../models/message_models.dart';
 
 /// A single chat message bubble with alignment based on sender.
@@ -54,34 +55,16 @@ class MessageBubble extends StatelessWidget {
 
   Widget _buildContent(ThemeData theme) {
     if (message.contentType == 'image' && message.attachmentUrl != null) {
-      return ClipRRect(
+      // FLT-8: route attachments through OptimizedNetworkImage (Supabase
+      // thumbnail transform + LRU provider cache + lazy load + shimmer)
+      // instead of decoding a full-resolution photo into a 200x200 box.
+      return OptimizedNetworkImage(
+        url: message.attachmentUrl!,
+        width: 200,
+        height: 200,
+        fit: BoxFit.cover,
         borderRadius: BorderRadius.circular(8),
-        child: Image.network(
-          message.attachmentUrl!,
-          width: 200,
-          height: 200,
-          fit: BoxFit.cover,
-          loadingBuilder: (_, child, progress) {
-            if (progress == null) return child;
-            return SizedBox(
-              width: 200,
-              height: 200,
-              child: Center(
-                child: CircularProgressIndicator(
-                  value: progress.expectedTotalBytes != null
-                      ? progress.cumulativeBytesLoaded /
-                          progress.expectedTotalBytes!
-                      : null,
-                ),
-              ),
-            );
-          },
-          errorBuilder: (context, error, _) => const SizedBox(
-            width: 200,
-            height: 48,
-            child: Center(child: Icon(Icons.broken_image_outlined)),
-          ),
-        ),
+        errorIcon: Icons.broken_image_outlined,
       );
     }
 
@@ -89,9 +72,8 @@ class MessageBubble extends StatelessWidget {
       return Text(
         message.content,
         style: theme.textTheme.bodyMedium?.copyWith(
-          color: isMe
-              ? theme.colorScheme.onPrimary
-              : theme.colorScheme.onSurface,
+          color:
+              isMe ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface,
         ),
       );
     }

@@ -33,9 +33,7 @@ import 'sync_queue.dart';
 ///    via [syncStateProvider] → [SyncState.failedCount] so a sync-status
 ///    indicator can show how many items need attention.
 ///
-/// 6. **Ordering:** [_queue.pending] returns items in insertion order (List).
-///    Insertion order matches creation order via [timestamp] field.
-///    Operations sync in the order they were created.
+/// 6. **Ordering:** [_queue.pending] preserves insertion (creation) order.
 ///
 /// 7. **Conflict resolution:** [ConflictStrategy] is defined per operation
 ///    (lastWriteWins, serverWins, clientWins, manual). When the server responds
@@ -65,10 +63,12 @@ class SyncService {
 
     // Listen for connectivity changes — trigger immediate sync on reconnect
     _connectivitySub?.cancel();
-    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) async {
+    _connectivitySub =
+        Connectivity().onConnectivityChanged.listen((results) async {
       final isOnline = !results.contains(ConnectivityResult.none);
       if (isOnline && _wasOffline) {
-        debugPrint('[SyncService] Connectivity restored — triggering immediate sync');
+        debugPrint(
+            '[SyncService] Connectivity restored — triggering immediate sync');
         await processQueue();
       }
       _wasOffline = !isOnline;
@@ -109,8 +109,10 @@ class SyncService {
         } on DioException catch (e) {
           if (e.response?.statusCode == 409) {
             // Conflict detected — server value wins, mark as resolved
-            debugPrint('[SyncService] Conflict on ${op.table}/${op.data['id']} — server version kept');
-            await _queue.markConflicted(op.id, 'Server value newer — conflict auto-resolved');
+            debugPrint(
+                '[SyncService] Conflict on ${op.table}/${op.data['id']} — server version kept');
+            await _queue.markConflicted(
+                op.id, 'Server value newer — conflict auto-resolved');
           } else {
             await _queue.markFailed(op.id, e.toString());
           }
@@ -177,11 +179,19 @@ class SyncState {
   final int conflictedCount;
   final bool isSyncing;
 
-  const SyncState({this.pendingCount = 0, this.failedCount = 0, this.conflictedCount = 0, this.isSyncing = false});
+  const SyncState(
+      {this.pendingCount = 0,
+      this.failedCount = 0,
+      this.conflictedCount = 0,
+      this.isSyncing = false});
 }
 
 final syncStateProvider = Provider<SyncState>((ref) {
   final queue = ref.watch(syncQueueProvider);
+  // FLT-3: rebuild on every queue mutation so badge/banner track it live.
+  void onChange() => ref.invalidateSelf();
+  queue.addListener(onChange);
+  ref.onDispose(() => queue.removeListener(onChange));
   return SyncState(
     pendingCount: queue.pendingCount,
     failedCount: queue.failedCount,

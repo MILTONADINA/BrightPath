@@ -25,7 +25,10 @@ export class GradesReadsService {
   ) {
     const page = filters?.page ?? 1;
     const limit = filters?.limit ?? 25;
-    const where: Prisma.gradesWhereInput = { tenant_id: tenantId };
+    const where: Prisma.gradesWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+    };
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.subjectId) where.subject_id = filters.subjectId;
     if (filters?.classId) where.class_section_id = filters.classId;
@@ -62,6 +65,7 @@ export class GradesReadsService {
     const where: Prisma.gradesWhereInput = {
       student_id: studentId,
       tenant_id: tenantId,
+      deleted_at: null,
     };
     if (termId) where.term_id = termId;
     return this.prisma.grades.findMany({
@@ -80,6 +84,7 @@ export class GradesReadsService {
   ) {
     const grades = await this.prisma.grades.findMany({
       where: {
+        deleted_at: null,
         tenant_id: tenantId,
         class_section_id: classId,
         subject_id: subjectId,

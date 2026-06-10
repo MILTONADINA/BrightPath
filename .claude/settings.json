@@ -7,6 +7,19 @@
           {
             "type": "command",
             "command": "node .claude/hooks/god-files-guard.mjs"
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/guard-invariants.mjs"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/guard-dangerous-bash.mjs"
           }
         ]
       }

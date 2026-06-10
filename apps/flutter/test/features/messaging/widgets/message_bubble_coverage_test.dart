@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/performance/image_optimizer.dart';
 import 'package:brightpath/features/messaging/widgets/message_bubble.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 
@@ -9,7 +10,7 @@ import 'package:brightpath/features/messaging/models/message_models.dart';
 /// path, alignment, the pending spinner (isMe: true) and the edited label.
 /// This file targets the still-uncovered branches:
 ///   * the `contentType == 'image'` attachment branch in `_buildContent`
-///     (ClipRRect + Image.network, including loading/error builders);
+///     (FLT-8: rendered through [OptimizedNetworkImage], not raw Image.network);
 ///   * the empty-content `SizedBox.shrink()` fall-through;
 ///   * the `isMe: false` colour paths in both `_buildContent` and
 ///     `_buildMetaRow` (including the non-me pending spinner colour);
@@ -55,7 +56,8 @@ void main() {
   }
 
   group('MessageBubble image attachment branch', () {
-    testWidgets('image content renders ClipRRect + Image, not the text body',
+    testWidgets(
+        'image content renders OptimizedNetworkImage, not the text body',
         (tester) async {
       await tester.pumpWidget(
         wrap(
@@ -66,12 +68,20 @@ void main() {
           ),
         ),
       );
-      // First frame builds the image branch (errorBuilder may fire later as
-      // the fake network image resolves; we do not depend on settling).
+      // First frame builds the image branch (the lazy shimmer placeholder
+      // shows until visibility flips; we do not depend on settling).
       await tester.pump();
 
-      expect(find.byType(ClipRRect), findsOneWidget);
-      expect(find.byType(Image), findsOneWidget);
+      final img = tester.widget<OptimizedNetworkImage>(
+        find.byType(OptimizedNetworkImage),
+      );
+      // Size, fit and radius behaviour preserved from the raw Image.network.
+      expect(img.url, 'https://example.test/photo.png');
+      expect(img.width, 200);
+      expect(img.height, 200);
+      expect(img.fit, BoxFit.cover);
+      expect(img.borderRadius, BorderRadius.circular(8));
+      expect(img.errorIcon, Icons.broken_image_outlined);
       // The text content must NOT be rendered for image messages.
       expect(find.text('caption-should-not-render'), findsNothing);
     });
@@ -88,14 +98,15 @@ void main() {
         ),
       );
       // Pump a couple of frames so the (fake) network image resolves through
-      // its loading/error builders without depending on which one fires in
-      // the test binding (that is version-dependent and would be flaky).
+      // OptimizedNetworkImage's placeholder/error handling without depending
+      // on which path fires in the test binding (version-dependent).
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      // The image branch is used: a network Image is present and there is no
-      // separate text caption widget.
-      expect(find.byType(Image), findsOneWidget);
+      // The image branch is used and there is no text caption widget.
+      expect(find.byType(OptimizedNetworkImage), findsOneWidget);
+      expect(find.byType(Text, skipOffstage: false), findsOneWidget);
+      expect(find.text('09:05'), findsOneWidget); // only the meta-row time
     });
 
     testWidgets('image contentType with null attachmentUrl falls back to text',
@@ -112,7 +123,7 @@ void main() {
       await tester.pump();
 
       // No image widget; the text branch is used instead.
-      expect(find.byType(Image), findsNothing);
+      expect(find.byType(OptimizedNetworkImage), findsNothing);
       expect(find.text('fallback text body'), findsOneWidget);
     });
   });

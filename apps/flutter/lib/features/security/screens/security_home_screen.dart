@@ -44,7 +44,9 @@ class SecurityHomeScreen extends ConsumerWidget {
                 icon: Icons.directions_walk,
                 label: 'Patrol Round',
                 color: theme.colorScheme.primary,
-                onTap: () => context.go('/security/round/new'),
+                // push (not go): keep home on the back stack so the forms
+                // get a back arrow and abandoning one returns here.
+                onTap: () => context.push('/security/round/new'),
               ),
             ),
             const SizedBox(width: 12),
@@ -53,7 +55,7 @@ class SecurityHomeScreen extends ConsumerWidget {
                 icon: Icons.report,
                 label: 'Log Incident',
                 color: theme.colorScheme.error,
-                onTap: () => context.go('/security/incident/new'),
+                onTap: () => context.push('/security/incident/new'),
               ),
             ),
           ],
@@ -62,7 +64,7 @@ class SecurityHomeScreen extends ConsumerWidget {
         DashboardSection(
           title: 'Recent Activity',
           trailing: TextButton(
-            onPressed: () => context.go('/security/log'),
+            onPressed: () => context.push('/security/log'),
             child: const Text('View all'),
           ),
           child: const SecurityRecentActivity(),

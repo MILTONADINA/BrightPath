@@ -28,7 +28,12 @@ class AuthState {
     this.roles = const [],
   });
 
-  AuthState copyWith({AuthStatus? status, User? user, String? tenantId, List<String>? roles}) =>
+  AuthState copyWith({
+    AuthStatus? status,
+    User? user,
+    String? tenantId,
+    List<String>? roles,
+  }) =>
       AuthState(
         status: status ?? this.status,
         user: user ?? this.user,
@@ -64,16 +69,25 @@ class AuthNotifier extends Notifier<AuthState> {
       final session = data.session;
       if (session != null) {
         await _storeTokens(session);
-        state = state.copyWith(status: AuthStatus.authenticated, user: session.user);
+        state = state.copyWith(
+          status: AuthStatus.authenticated,
+          user: session.user,
+        );
         await _fetchRolesAndTenant();
         SentryService.setUser(
           id: session.user.id,
           email: session.user.email,
           tenantId: state.tenantId,
+          roles: state.roles,
         );
       } else {
         await _clearTokens();
-        state = state.copyWith(status: AuthStatus.unauthenticated, user: null, tenantId: null, roles: []);
+        state = state.copyWith(
+          status: AuthStatus.unauthenticated,
+          user: null,
+          tenantId: null,
+          roles: [],
+        );
         SentryService.setUser(); // Clear user context on logout
       }
     });
@@ -135,4 +149,5 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 }
 
-final authProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
+final authProvider =
+    NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);

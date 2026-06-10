@@ -35,7 +35,6 @@ typedef TenantIdProvider = String? Function();
 typedef EnqueueSync = Future<void> Function(SyncOperation operation);
 
 /// Handles saving a clinic visit to the API or the offline sync queue.
-///
 /// Mirrors [AttendanceSaveService] exactly: collaborators are injected as plain
 /// function typedefs so the service is unit-testable without a Riverpod
 /// ProviderScope, secure storage, or platform channels.
@@ -116,7 +115,7 @@ class ClinicVisitSaveService {
       );
       return const ClinicVisitSaveResult(success: true, savedOffline: true);
     } catch (e) {
-      // Online save failed -- fall through to the offline queue.
+      // Online save failed — fall back to the offline queue.
       try {
         await _queueOffline(
           studentId: studentId,
@@ -129,10 +128,11 @@ class ClinicVisitSaveService {
           status: status,
         );
         return const ClinicVisitSaveResult(success: true, savedOffline: true);
-      } catch (_) {
+      } catch (qe) {
+        // Queue-full StateError carries the actionable guidance — surface it.
         return ClinicVisitSaveResult(
           success: false,
-          errorMessage: e.toString(),
+          errorMessage: qe is StateError ? qe.message : e.toString(),
         );
       }
     }

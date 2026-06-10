@@ -13,10 +13,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Install PostgreSQL client
+      - name: Install PostgreSQL client 17 (matches the Supabase server)
+        # Ubuntu's stock client is older than the server; pg_dump aborts on
+        # version mismatch (it did, loudly — 2026-06-10 run 27298077745).
         run: |
           sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
 
       - name: Set backup filename
         id: filename

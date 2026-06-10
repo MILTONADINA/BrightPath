@@ -56,8 +56,10 @@ export class EnrollmentsMutationsService {
 
   async delete(tenantId: string, id: string) {
     await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
-    return this.prisma.student_enrollments.deleteMany({
-      where: { id, tenant_id: tenantId },
+    // BDB-4: soft delete — same { count } shape callers rely on.
+    return this.prisma.student_enrollments.updateMany({
+      where: { id, tenant_id: tenantId, deleted_at: null },
+      data: { deleted_at: new Date() },
     });
   }
 

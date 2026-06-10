@@ -76,6 +76,7 @@ export class TeacherAssessmentsService {
   async getClassStudentCount(classId: string, tenantId: string) {
     return this.prisma.student_enrollments.count({
       where: {
+        deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
         status: 'enrolled',

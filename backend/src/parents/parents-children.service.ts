@@ -13,7 +13,11 @@ export class ParentsChildrenService {
           include: {
             profiles: { select: { full_name: true } },
             student_enrollments: {
-              where: { status: 'enrolled', tenant_id: tenantId },
+              where: {
+                status: 'enrolled',
+                tenant_id: tenantId,
+                deleted_at: null,
+              },
               include: {
                 class_sections: {
                   select: {
@@ -63,7 +67,11 @@ export class ParentsChildrenService {
           include: {
             profiles: { select: { full_name: true } },
             student_enrollments: {
-              where: { status: 'enrolled', tenant_id: tenantId },
+              where: {
+                status: 'enrolled',
+                tenant_id: tenantId,
+                deleted_at: null,
+              },
               take: 1,
             },
           },

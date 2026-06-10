@@ -44,7 +44,11 @@ export class StudentsCoreService {
     if (status) where.current_status = status;
     if (classId) {
       where.student_enrollments = {
-        some: { class_sections: { class_id: classId }, status: 'active' },
+        some: {
+          class_sections: { class_id: classId },
+          status: 'active',
+          deleted_at: null,
+        },
       };
     }
 
@@ -53,7 +57,7 @@ export class StudentsCoreService {
         where,
         include: {
           student_enrollments: {
-            where: { status: 'active' },
+            where: { status: 'active', deleted_at: null },
             include: { class_sections: { include: { classes: true } } },
           },
           // Medical PII is intentionally NOT eager-loaded: it is encrypted at
@@ -91,6 +95,7 @@ export class StudentsCoreService {
         // access-controlled /medical-records endpoints, decrypted there.
         student_guardians: { include: { guardians: true } },
         student_enrollments: {
+          where: { deleted_at: null },
           include: { class_sections: { include: { classes: true } } },
         },
       },
@@ -140,31 +145,21 @@ export class StudentsCoreService {
         'User tenant not found',
       );
 
+    const base = { tenant_id: user.tenant_id, deleted_at: null };
     const [total, active, suspended, newThisMonth] = await Promise.all([
+      this.prisma.students.count({ where: base }),
       this.prisma.students.count({
-        where: { tenant_id: user.tenant_id, deleted_at: null },
+        where: { ...base, current_status: 'active' },
+      }),
+      this.prisma.students.count({
+        where: { ...base, current_status: 'suspended' },
       }),
       this.prisma.students.count({
         where: {
-          tenant_id: user.tenant_id,
-          current_status: 'active',
-          deleted_at: null,
-        },
-      }),
-      this.prisma.students.count({
-        where: {
-          tenant_id: user.tenant_id,
-          current_status: 'suspended',
-          deleted_at: null,
-        },
-      }),
-      this.prisma.students.count({
-        where: {
-          tenant_id: user.tenant_id,
+          ...base,
           created_at: {
             gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
           },
-          deleted_at: null,
         },
       }),
     ]);

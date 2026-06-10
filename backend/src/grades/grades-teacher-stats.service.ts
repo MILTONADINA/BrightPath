@@ -67,6 +67,7 @@ export class GradesTeacherStatsService {
                   some: {
                     class_section_id: { in: classIds },
                     status: 'enrolled',
+                    deleted_at: null,
                   },
                 },
               },

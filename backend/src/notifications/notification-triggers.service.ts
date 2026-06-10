@@ -60,7 +60,11 @@ export class NotificationTriggersService {
     className: string,
   ): Promise<number> {
     const grades = await this.prisma.grades.findMany({
-      where: { assessment_id: assessmentId, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        assessment_id: assessmentId,
+        tenant_id: tenantId,
+      },
       select: { student_id: true },
       take: 1000,
     });

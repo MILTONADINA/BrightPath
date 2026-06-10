@@ -505,6 +505,7 @@ describe('StudentsService', () => {
               some: {
                 class_sections: { class_id: 'class-7' },
                 status: 'active',
+                deleted_at: null,
               },
             },
           }),

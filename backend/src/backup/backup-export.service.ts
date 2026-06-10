@@ -59,7 +59,7 @@ export class BackupExportService {
     totalRecords += tables.subjects.length;
 
     tables.grades = await this.prisma.grades.findMany({
-      where: { tenant_id: tenantId },
+      where: { deleted_at: null, tenant_id: tenantId },
       take: maxPerTable,
     });
     totalRecords += tables.grades.length;

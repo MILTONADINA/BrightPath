@@ -88,7 +88,10 @@ export class StatsDashboardService {
 
   async getAcademicPerformance(userId: string, termId?: string) {
     const tenantId = await this.getTenantId(userId);
-    const where: Prisma.gradesWhereInput = { tenant_id: tenantId };
+    const where: Prisma.gradesWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+    };
     if (termId) where.term_id = termId;
     const grades = await this.prisma.grades.findMany({
       where,

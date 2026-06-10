@@ -37,7 +37,7 @@ export class GradesReportsService {
         last_name: true,
         admission_number: true,
         student_enrollments: {
-          where: { term_id: termId },
+          where: { term_id: termId, deleted_at: null },
           take: 1,
           select: { class_sections: { select: { id: true, name: true } } },
         },
@@ -56,7 +56,12 @@ export class GradesReportsService {
     });
 
     const grades = await this.prisma.grades.findMany({
-      where: { student_id: studentId, term_id: termId, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        student_id: studentId,
+        term_id: termId,
+        tenant_id: tenantId,
+      },
       include: {
         subjects: { select: { id: true, name: true, code: true } },
         assessments: {

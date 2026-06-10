@@ -19,6 +19,7 @@ export class TeacherGradesService {
       class_section_id: classId,
       subject_id: subjectId,
       tenant_id: tenantId,
+      deleted_at: null,
     };
     if (termId) where.term_id = termId;
     return this.prisma.grades.findMany({
@@ -37,6 +38,7 @@ export class TeacherGradesService {
 
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
+        deleted_at: null,
         class_section_id: assessment.class_section_id,
         tenant_id: tenantId,
         status: 'enrolled',
@@ -48,7 +50,11 @@ export class TeacherGradesService {
     });
 
     const grades = await this.prisma.grades.findMany({
-      where: { assessment_id: assessmentId, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        assessment_id: assessmentId,
+        tenant_id: tenantId,
+      },
       take: 100,
     });
     const gradeMap = new Map(grades.map((g) => [g.student_id, g]));
@@ -98,7 +104,13 @@ export class TeacherGradesService {
               term_id: termId,
             },
           },
-          update: { marks_obtained: g.marks, letter_grade: g.grade },
+          // deleted_at: null resurrects a soft-deleted row holding the
+          // unique slot (BDB-3) — otherwise saved marks stay invisible.
+          update: {
+            marks_obtained: g.marks,
+            letter_grade: g.grade,
+            deleted_at: null,
+          },
           create: {
             student_id: g.student_id,
             assessment_id: assessmentId,
@@ -120,6 +132,7 @@ export class TeacherGradesService {
   async getGradeStatus(classId: string, subjectId: string, tenantId: string) {
     const total = await this.prisma.student_enrollments.count({
       where: {
+        deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
         status: 'enrolled',
@@ -127,6 +140,7 @@ export class TeacherGradesService {
     });
     const graded = await this.prisma.grades.count({
       where: {
+        deleted_at: null,
         class_section_id: classId,
         subject_id: subjectId,
         tenant_id: tenantId,

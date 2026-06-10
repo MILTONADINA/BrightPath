@@ -21,6 +21,7 @@ export class ExamsCompletenessService {
 
     const grades = await this.prisma.grades.findMany({
       where: {
+        deleted_at: null,
         tenant_id: tenantId,
         assessment_id: { in: assessments.map((a) => a.id) },
       },
@@ -35,7 +36,7 @@ export class ExamsCompletenessService {
       take: 500,
     });
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { tenant_id: tenantId, status: 'active' },
+      where: { deleted_at: null, tenant_id: tenantId, status: 'active' },
       select: { student_id: true, class_section_id: true },
       take: 500,
     });
@@ -121,6 +122,7 @@ export class ExamsCompletenessService {
   ) {
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
+        deleted_at: null,
         tenant_id: tenantId,
         status: 'active',
         class_section_id: classSectionId,
@@ -139,6 +141,7 @@ export class ExamsCompletenessService {
     });
     const grades = await this.prisma.grades.findMany({
       where: {
+        deleted_at: null,
         assessment_id: assessmentId,
         subject_id: subjectId,
         class_section_id: classSectionId,

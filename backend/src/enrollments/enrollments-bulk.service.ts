@@ -56,6 +56,7 @@ export class EnrollmentsBulkService {
       });
       const created = await tx.student_enrollments.findMany({
         where: {
+          deleted_at: null,
           student_id: { in: studentIds },
           class_section_id: classSectionId,
           academic_year_id: academicYearId,

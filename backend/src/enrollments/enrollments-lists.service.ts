@@ -26,10 +26,11 @@ export class EnrollmentsListsService {
     const limit = Math.min(Math.max(filters?.limit ?? 25, 1), 100);
     const where: {
       tenant_id: string;
+      deleted_at: null;
       class_section_id?: string;
       academic_year_id?: string;
       status?: string;
-    } = { tenant_id: tenantId };
+    } = { tenant_id: tenantId, deleted_at: null };
     if (filters?.classSectionId)
       where.class_section_id = filters.classSectionId;
     if (filters?.academicYearId)
@@ -71,7 +72,7 @@ export class EnrollmentsListsService {
 
   async findByStudent(tenantId: string, studentId: string) {
     return this.prisma.student_enrollments.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
+      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
       include: {
         class_sections: {
           select: {
@@ -89,7 +90,7 @@ export class EnrollmentsListsService {
 
   async findByStudentDetailed(tenantId: string, studentId: string) {
     return this.prisma.student_enrollments.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
+      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
       include: {
         students: {
           select: {
@@ -121,7 +122,12 @@ export class EnrollmentsListsService {
     status = 'enrolled',
   ) {
     return this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classSectionId, status, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        class_section_id: classSectionId,
+        status,
+        tenant_id: tenantId,
+      },
       include: {
         students: {
           select: {
@@ -143,7 +149,12 @@ export class EnrollmentsListsService {
     status = 'enrolled',
   ) {
     return this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classSectionId, status, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        class_section_id: classSectionId,
+        status,
+        tenant_id: tenantId,
+      },
       include: {
         students: {
           select: {

@@ -7,7 +7,7 @@ export class EnrollmentsQueryService {
 
   async verifyEnrollmentOwnership(id: string, tenantId: string) {
     const enrollment = await this.prisma.student_enrollments.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { deleted_at: null, id, tenant_id: tenantId },
     });
     if (!enrollment) throw new NotFoundException('Enrollment not found');
     return enrollment;
@@ -15,7 +15,7 @@ export class EnrollmentsQueryService {
 
   async findOne(tenantId: string, id: string) {
     const enrollment = await this.prisma.student_enrollments.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { deleted_at: null, id, tenant_id: tenantId },
       include: {
         students: {
           select: {
@@ -41,10 +41,15 @@ export class EnrollmentsQueryService {
   async getClassStats(tenantId: string, classSectionId: string) {
     const [total, active, pending, withdrawn] = await Promise.all([
       this.prisma.student_enrollments.count({
-        where: { class_section_id: classSectionId, tenant_id: tenantId },
+        where: {
+          deleted_at: null,
+          class_section_id: classSectionId,
+          tenant_id: tenantId,
+        },
       }),
       this.prisma.student_enrollments.count({
         where: {
+          deleted_at: null,
           class_section_id: classSectionId,
           status: 'enrolled',
           tenant_id: tenantId,
@@ -52,6 +57,7 @@ export class EnrollmentsQueryService {
       }),
       this.prisma.student_enrollments.count({
         where: {
+          deleted_at: null,
           class_section_id: classSectionId,
           status: 'pending',
           tenant_id: tenantId,
@@ -59,6 +65,7 @@ export class EnrollmentsQueryService {
       }),
       this.prisma.student_enrollments.count({
         where: {
+          deleted_at: null,
           class_section_id: classSectionId,
           status: 'withdrawn',
           tenant_id: tenantId,
@@ -81,6 +88,7 @@ export class EnrollmentsQueryService {
   async getActiveCount(tenantId: string, classSectionId: string) {
     return this.prisma.student_enrollments.count({
       where: {
+        deleted_at: null,
         class_section_id: classSectionId,
         status: 'enrolled',
         tenant_id: tenantId,
@@ -89,23 +97,15 @@ export class EnrollmentsQueryService {
   }
 
   async getStats(tenantId: string, academicYearId?: string) {
-    const where = academicYearId
-      ? { academic_year_id: academicYearId, tenant_id: tenantId }
-      : { tenant_id: tenantId };
-    const whereEnrolled = academicYearId
-      ? {
-          academic_year_id: academicYearId,
-          status: 'enrolled',
-          tenant_id: tenantId,
-        }
-      : { status: 'enrolled', tenant_id: tenantId };
-    const whereWithdrawn = academicYearId
-      ? {
-          academic_year_id: academicYearId,
-          status: 'withdrawn',
-          tenant_id: tenantId,
-        }
-      : { status: 'withdrawn', tenant_id: tenantId };
+    const where: {
+      tenant_id: string;
+      deleted_at: null;
+      academic_year_id?: string;
+      status?: string;
+    } = { tenant_id: tenantId, deleted_at: null };
+    if (academicYearId) where.academic_year_id = academicYearId;
+    const whereEnrolled = { ...where, status: 'enrolled' };
+    const whereWithdrawn = { ...where, status: 'withdrawn' };
     const [total, active, withdrawn] = await Promise.all([
       this.prisma.student_enrollments.count({ where }),
       this.prisma.student_enrollments.count({ where: whereEnrolled }),
@@ -123,6 +123,7 @@ export class EnrollmentsQueryService {
   ) {
     return this.prisma.student_enrollments.findFirst({
       where: {
+        deleted_at: null,
         student_id: studentId,
         class_section_id: classSectionId,
         academic_year_id: academicYearId,

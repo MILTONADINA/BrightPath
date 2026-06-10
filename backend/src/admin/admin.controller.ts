@@ -98,7 +98,9 @@ export class AdminController {
 
     const tenantId = user.tenantId || '';
     try {
-      // Delete test data in reverse dependency order
+      // Delete test data in reverse dependency order.
+      // Intentional HARD delete (not BDB-3 soft delete): this is the
+      // env-gated dev/test-only data purge — tombstones must not survive.
       await this.prisma.$transaction([
         this.prisma.grades.deleteMany({ where: { tenant_id: tenantId } }),
         this.prisma.attendance_entries.deleteMany({

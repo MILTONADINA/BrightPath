@@ -36,6 +36,7 @@ export class GradesTranscriptService {
       where: { id: studentId, tenant_id: tenantId },
       include: {
         student_enrollments: {
+          where: { deleted_at: null },
           include: { class_sections: true },
           orderBy: { created_at: 'desc' },
           take: 1,
@@ -51,7 +52,7 @@ export class GradesTranscriptService {
       );
 
     const grades = await this.prisma.grades.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
+      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
       include: { subjects: true, assessments: true },
       orderBy: { created_at: 'asc' },
       take: 1000,

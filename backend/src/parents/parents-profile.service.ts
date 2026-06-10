@@ -7,7 +7,12 @@ export class ParentsProfileService {
 
   async getStudentClassInfo(tenantId: string, studentId: string) {
     const enrollment = await this.prisma.student_enrollments.findFirst({
-      where: { student_id: studentId, status: 'enrolled', tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        student_id: studentId,
+        status: 'enrolled',
+        tenant_id: tenantId,
+      },
       include: {
         class_sections: { select: { name: true, class_teacher_id: true } },
       },

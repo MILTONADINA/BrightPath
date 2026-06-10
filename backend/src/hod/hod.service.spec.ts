@@ -213,6 +213,7 @@ describe('HodService', () => {
         where: {
           id: { in: ['grade-1', 'grade-2', 'grade-3'] },
           tenant_id: 'tenant-1',
+          deleted_at: null,
         },
         data: expect.objectContaining({ verified_by: 'staff-1' }),
       });
@@ -362,7 +363,7 @@ describe('HodService', () => {
       expect(result).toHaveLength(1);
       expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', verified_at: null },
+          where: { deleted_at: null, tenant_id: 'tenant-1', verified_at: null },
         }),
       );
     });

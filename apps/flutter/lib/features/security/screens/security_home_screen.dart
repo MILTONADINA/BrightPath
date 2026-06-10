@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../dashboard/screens/dashboard_scaffold.dart';
+import 'security_recent_activity.dart';
 
 /// Security Home Dashboard — field entry for the security team. The two primary
 /// field actions are logging a patrol-round checkpoint and reporting an
@@ -64,23 +65,7 @@ class SecurityHomeScreen extends ConsumerWidget {
             onPressed: () => context.go('/security/log'),
             child: const Text('View all'),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              children: [
-                Icon(Icons.shield_outlined,
-                    color: theme.colorScheme.onSurfaceVariant),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'No rounds or incidents logged yet today.',
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          child: const SecurityRecentActivity(),
         ),
       ],
     );
@@ -113,10 +98,12 @@ class _SecurityAction extends StatelessWidget {
             children: [
               Icon(icon, size: 36, color: color),
               const SizedBox(height: 8),
-              Text(label,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600)),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
             ],
           ),
         ),

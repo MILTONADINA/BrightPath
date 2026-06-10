@@ -17,6 +17,11 @@ import '../../features/payments/presentation/screens/payment_initiate_screen.dar
 import '../../features/payments/presentation/screens/payment_pending_screen.dart';
 import '../../features/payments/presentation/screens/payment_result_screen.dart';
 import '../../features/payments/domain/payment_model.dart';
+import '../../features/clinic/screens/clinic_visits_screen.dart';
+import '../../features/clinic/screens/clinic_visit_form_screen.dart';
+import '../../features/security/screens/round_form_screen.dart';
+import '../../features/security/screens/incident_form_screen.dart';
+import '../../features/security/screens/security_log_screen.dart';
 
 export '../responsive/desktop_shell.dart' show AppShell;
 
@@ -61,8 +66,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         final location = state.matchedLocation;
         for (final entry in _roleGuards.entries) {
           if (matchesRoute(location, entry.key)) {
-            final hasRole =
-                authState.roles.any((r) => entry.value.contains(r));
+            final hasRole = authState.roles.any((r) => entry.value.contains(r));
             if (!hasRole) return '/home';
           }
         }
@@ -165,6 +169,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                 error: data['error'] as String?,
               );
             },
+          ),
+          // Nurse clinic (offline-capable logging via the sync queue)
+          GoRoute(
+            path: '/clinic/visits',
+            builder: (context, _) => const ClinicVisitsScreen(),
+          ),
+          GoRoute(
+            path: '/clinic/visit/new',
+            builder: (context, _) => const ClinicVisitFormScreen(),
+          ),
+          // Campus security (rounds offline-capable; incidents online)
+          GoRoute(
+            path: '/security/round/new',
+            builder: (context, _) => const RoundFormScreen(),
+          ),
+          GoRoute(
+            path: '/security/incident/new',
+            builder: (context, _) => const IncidentFormScreen(),
+          ),
+          GoRoute(
+            path: '/security/log',
+            builder: (context, _) => const SecurityLogScreen(),
           ),
         ],
       ),

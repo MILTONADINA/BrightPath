@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../dashboard/screens/dashboard_scaffold.dart';
+import '../models/clinic_visit.dart';
+import '../providers/clinic_providers.dart';
 
 /// Nurse Home Dashboard — point-of-care entry for the school clinic. The nurse's
 /// primary daily action is logging a clinic visit (which must work offline, at
@@ -46,20 +48,28 @@ class NurseHomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  Icon(Icons.medical_services,
-                      size: 40, color: theme.colorScheme.primary),
+                  Icon(
+                    Icons.medical_services,
+                    size: 40,
+                    color: theme.colorScheme.primary,
+                  ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Log Clinic Visit',
-                            style: theme.textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold)),
+                        Text(
+                          'Log Clinic Visit',
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
                         const SizedBox(height: 4),
-                        Text('Works offline — syncs when connected',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant)),
+                        Text(
+                          'Works offline — syncs when connected',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -83,21 +93,42 @@ class NurseHomeScreen extends ConsumerWidget {
   }
 }
 
-/// Today's clinic-visit summary. Backed by the offline clinic store; renders a
-/// calm empty state until the day's first visit is logged.
+/// Today's clinic-visit summary. Reads [todayClinicVisitsProvider] (which
+/// resolves errors to an empty list), rendering a calm empty state until the
+/// day's first visit is logged — never fabricated data.
 class _ClinicTodayContent extends ConsumerWidget {
   const _ClinicTodayContent();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final visitsAsync = ref.watch(todayClinicVisitsProvider);
+    return visitsAsync.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, __) => const _ClinicTodayEmpty(),
+      data: (visits) =>
+          visits.isEmpty ? const _ClinicTodayEmpty() : _ClinicTodayList(visits),
+    );
+  }
+}
+
+/// Empty state for today's visits.
+class _ClinicTodayEmpty extends StatelessWidget {
+  const _ClinicTodayEmpty();
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Wired to the offline clinic-visit store in the clinic feature build.
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(Icons.event_available,
-              color: theme.colorScheme.onSurfaceVariant),
+          Icon(
+            Icons.event_available,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -108,6 +139,52 @@ class _ClinicTodayContent extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Count + a short list of today's visits.
+class _ClinicTodayList extends StatelessWidget {
+  final List<ClinicVisit> visits;
+
+  const _ClinicTodayList(this.visits);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final preview = visits.take(3).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${visits.length} visit${visits.length == 1 ? '' : 's'} today',
+          style:
+              theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        for (final v in preview)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.medical_services,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    v.complaint.isEmpty ? 'Clinic visit' : v.complaint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

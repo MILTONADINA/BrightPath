@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../shared/widgets/sync_status_indicator.dart';
+import '../models/clinic_visit.dart';
+import '../providers/clinic_providers.dart';
+import 'clinic_visit_save_service.dart';
+
+/// New clinic-visit form. Route: /clinic/visit/new.
+///
+/// Works offline at the point of care: on save the visit goes to the API, or
+/// falls back to the offline sync queue. Mirrors the attendance save+snackbar
+/// UX (showClinicVisitSaveSnackBar).
+class ClinicVisitFormScreen extends ConsumerStatefulWidget {
+  const ClinicVisitFormScreen({super.key});
+
+  @override
+  ConsumerState<ClinicVisitFormScreen> createState() =>
+      _ClinicVisitFormScreenState();
+}
+
+class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _studentIdController = TextEditingController();
+  final _complaintController = TextEditingController();
+  final _diagnosisController = TextEditingController();
+  final _treatmentController = TextEditingController();
+  final _temperatureController = TextEditingController();
+
+  String _status = clinicVisitStatuses.first;
+  bool _returnToClass = true;
+  bool _isSaving = false;
+
+  @override
+  void dispose() {
+    _studentIdController.dispose();
+    _complaintController.dispose();
+    _diagnosisController.dispose();
+    _treatmentController.dispose();
+    _temperatureController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSaving = true);
+    try {
+      final service = ClinicVisitSaveService(ref);
+      final result = await service.save(
+        studentId: _studentIdController.text.trim(),
+        complaint: _complaintController.text.trim(),
+        diagnosis: _diagnosisController.text.trim(),
+        treatment: _treatmentController.text.trim(),
+        temperature: num.tryParse(_temperatureController.text.trim()),
+        returnToClass: _returnToClass,
+        status: _status,
+      );
+      if (!mounted) return;
+      showClinicVisitSaveSnackBar(context, result: result);
+      if (result.success) {
+        ref.invalidate(clinicVisitsProvider);
+        ref.invalidate(todayClinicVisitsProvider);
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/clinic/visits');
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Log Clinic Visit'),
+        actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
+      ),
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextFormField(
+                controller: _studentIdController,
+                decoration: const InputDecoration(
+                  labelText: 'Student ID *',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Student ID is required'
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _complaintController,
+                decoration: const InputDecoration(
+                  labelText: 'Complaint *',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 2,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Complaint is required'
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _diagnosisController,
+                decoration: const InputDecoration(
+                  labelText: 'Diagnosis',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _treatmentController,
+                decoration: const InputDecoration(
+                  labelText: 'Treatment',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _temperatureController,
+                decoration: const InputDecoration(
+                  labelText: 'Temperature (°C)',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _status,
+                decoration: const InputDecoration(
+                  labelText: 'Status',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final s in clinicVisitStatuses)
+                    DropdownMenuItem(
+                      value: s,
+                      child: Text(clinicVisitStatusLabel(s)),
+                    ),
+                ],
+                onChanged: (v) =>
+                    setState(() => _status = v ?? clinicVisitStatuses.first),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                title: const Text('Return to class'),
+                value: _returnToClass,
+                onChanged: (v) => setState(() => _returnToClass = v),
+                contentPadding: EdgeInsets.zero,
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _isSaving ? null : _save,
+                icon: _isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save),
+                label: Text(_isSaving ? 'Saving...' : 'Save Visit'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

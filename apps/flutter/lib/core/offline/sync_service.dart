@@ -65,10 +65,12 @@ class SyncService {
 
     // Listen for connectivity changes — trigger immediate sync on reconnect
     _connectivitySub?.cancel();
-    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) async {
+    _connectivitySub =
+        Connectivity().onConnectivityChanged.listen((results) async {
       final isOnline = !results.contains(ConnectivityResult.none);
       if (isOnline && _wasOffline) {
-        debugPrint('[SyncService] Connectivity restored — triggering immediate sync');
+        debugPrint(
+            '[SyncService] Connectivity restored — triggering immediate sync');
         await processQueue();
       }
       _wasOffline = !isOnline;
@@ -109,8 +111,10 @@ class SyncService {
         } on DioException catch (e) {
           if (e.response?.statusCode == 409) {
             // Conflict detected — server value wins, mark as resolved
-            debugPrint('[SyncService] Conflict on ${op.table}/${op.data['id']} — server version kept');
-            await _queue.markConflicted(op.id, 'Server value newer — conflict auto-resolved');
+            debugPrint(
+                '[SyncService] Conflict on ${op.table}/${op.data['id']} — server version kept');
+            await _queue.markConflicted(
+                op.id, 'Server value newer — conflict auto-resolved');
           } else {
             await _queue.markFailed(op.id, e.toString());
           }
@@ -177,11 +181,21 @@ class SyncState {
   final int conflictedCount;
   final bool isSyncing;
 
-  const SyncState({this.pendingCount = 0, this.failedCount = 0, this.conflictedCount = 0, this.isSyncing = false});
+  const SyncState(
+      {this.pendingCount = 0,
+      this.failedCount = 0,
+      this.conflictedCount = 0,
+      this.isSyncing = false});
 }
 
 final syncStateProvider = Provider<SyncState>((ref) {
   final queue = ref.watch(syncQueueProvider);
+  // FLT-3: the queue is a ChangeNotifier — rebuild this provider on every
+  // mutation so the AppBar badge and the failure banner track the queue LIVE
+  // (previously they showed a one-time snapshot, invalidated only at logout).
+  void onChange() => ref.invalidateSelf();
+  queue.addListener(onChange);
+  ref.onDispose(() => queue.removeListener(onChange));
   return SyncState(
     pendingCount: queue.pendingCount,
     failedCount: queue.failedCount,

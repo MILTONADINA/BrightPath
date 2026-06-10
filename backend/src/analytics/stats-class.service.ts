@@ -29,6 +29,7 @@ export class StatsClassService {
       this.prisma.grades.groupBy({
         by: ['class_section_id'],
         where: {
+          deleted_at: null,
           class_section_id: { in: sectionIds },
           tenant_id: tenantId,
           percentage: { gt: 0 },
@@ -39,6 +40,7 @@ export class StatsClassService {
       this.prisma.grades.groupBy({
         by: ['class_section_id'],
         where: {
+          deleted_at: null,
           class_section_id: { in: sectionIds },
           tenant_id: tenantId,
           percentage: { gte: 50 },
@@ -47,7 +49,11 @@ export class StatsClassService {
       }),
       this.prisma.student_enrollments.groupBy({
         by: ['class_section_id'],
-        where: { class_section_id: { in: sectionIds }, status: 'enrolled' },
+        where: {
+          deleted_at: null,
+          class_section_id: { in: sectionIds },
+          status: 'enrolled',
+        },
         _count: { student_id: true },
       }),
     ]);

@@ -60,6 +60,7 @@ export class GradesTeacherPerformanceService {
       }),
       this.prisma.student_enrollments.count({
         where: {
+          deleted_at: null,
           tenant_id: tenantId,
           class_section_id: pair.class_section_id,
           status: 'enrolled',

@@ -48,6 +48,7 @@ export class EnrollmentsPromotionsService {
         class_section_id: fromClassSectionId,
         status: 'enrolled',
         tenant_id: tenantId,
+        deleted_at: null,
       },
     });
     if (enrollments.length === 0) return { promoted: 0, failed: 0 };
@@ -70,6 +71,7 @@ export class EnrollmentsPromotionsService {
       });
       const newEnrollments = await tx.student_enrollments.findMany({
         where: {
+          deleted_at: null,
           class_section_id: toClassSectionId,
           academic_year_id: academicYearId,
           tenant_id: tenantId,
@@ -114,7 +116,11 @@ export class EnrollmentsPromotionsService {
         // prisma-scan-allow-unbounded: bounded by the caller-supplied id list;
         // batch promotion must process EVERY requested id (no silent cap — see
         // enrollments.service.spec "without a take cap").
-        where: { id: { in: enrollmentIds }, tenant_id: tenantId },
+        where: {
+          deleted_at: null,
+          id: { in: enrollmentIds },
+          tenant_id: tenantId,
+        },
       });
       const existingMap = new Map(existingEnrollments.map((e) => [e.id, e]));
       const results: {
@@ -124,6 +130,8 @@ export class EnrollmentsPromotionsService {
         error?: string;
       }[] = [];
       const notFoundIds = enrollmentIds.filter((id) => !existingMap.has(id));
+      // envelope: intentional 200 — per-item outcome inside a batch-promotion
+      // result; unmatched ids are reported as data, not an HTTP error.
       for (const id of notFoundIds)
         results.push({ enrollmentId: id, success: false, error: 'Not found' });
       const validEnrollments = existingEnrollments;
@@ -142,6 +150,7 @@ export class EnrollmentsPromotionsService {
       });
       const newEnrollments = await tx.student_enrollments.findMany({
         where: {
+          deleted_at: null,
           class_section_id: toClassSectionId,
           academic_year_id: academicYearId,
           tenant_id: tenantId,

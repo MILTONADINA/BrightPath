@@ -1,0 +1,66 @@
+# BrightPath project invariants — regression guards for issue-classes closed by
+# the pre-launch audit. Run: semgrep --config .claude/semgrep/ <paths>
+# Referenced by docs/audit/VERIFICATION.md S4. Wire into CI alongside the
+# existing code-quality gates.
+rules:
+  - id: brightpath-no-supabase-from-in-clients
+    languages: [ts]
+    severity: ERROR
+    message: >
+      Architectural law #1: clients never call supabase.from() — all business
+      data flows through the NestJS API. Use the API client instead.
+    paths:
+      include: ["apps/portal/src", "apps/marketing/src"]
+      exclude: ["*.test.*", "**/tests/**"]
+    patterns:
+      - pattern: supabase.from(...)
+
+  - id: brightpath-no-float-money
+    languages: [ts]
+    severity: ERROR
+    message: >
+      Monetary values must be Decimal, never Float — float arithmetic corrupts
+      fees/invoices/payments. Use Prisma Decimal / string-decimal DTOs.
+    paths:
+      include: ["backend/src", "backend/prisma"]
+    patterns:
+      - pattern-regex: '(amount|price|fee|balance|total|salary)\w*\s*:\s*(number|Float)\b'
+      - pattern-not-regex: 'justified:'
+
+  - id: brightpath-no-parsefloat-on-money
+    languages: [ts]
+    severity: WARNING
+    message: >
+      parseFloat on a monetary field loses precision — keep money as Decimal
+      (string in transit) end to end.
+    paths:
+      include: ["backend/src"]
+    patterns:
+      - pattern-regex: 'parseFloat\(\s*\w*(amount|price|fee|balance|total)'
+
+  - id: brightpath-tenant-scope-on-skiproles-lookups
+    languages: [ts]
+    severity: WARNING
+    message: >
+      @SkipRoles endpoints with a per-entity :id MUST tenant-scope any non-self
+      id (the audited IDOR pattern — see grades-tenant-guard.ts). Verify this
+      handler derives tenant from the caller, not the request.
+    paths:
+      include: ["backend/src"]
+    patterns:
+      - pattern-inside: |
+          @SkipRoles()
+          $METHOD($...ARGS) { ... }
+      - pattern-regex: 'findFirst|findUnique|findMany'
+
+  - id: brightpath-no-unguarded-console-log
+    languages: [ts]
+    severity: WARNING
+    message: >
+      Unguarded console.log in portal source — use the logger or guard with a
+      dev check; logs leak data and noise in production.
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["*.test.*", "**/tests/**"]
+    patterns:
+      - pattern: console.log(...)

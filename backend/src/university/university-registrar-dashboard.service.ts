@@ -14,7 +14,9 @@ export class UniversityRegistrarDashboardService {
     const [totalStudents, activeEnrollments, transcriptRequests] =
       await Promise.all([
         this.prisma.students.count({ where: { tenant_id: tenantId } }),
-        this.prisma.student_enrollments.count({ where: { status: 'active' } }),
+        this.prisma.student_enrollments.count({
+          where: { deleted_at: null, status: 'active' },
+        }),
         this.prisma.transcript_requests.count({
           where: { tenant_id: tenantId, status: 'pending' },
         }),

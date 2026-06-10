@@ -58,7 +58,10 @@ export const lightPalette: ThemeOptions['palette'] = {
   success: { main: googlePalette.mediumGreen, light: googlePalette.lightGreen, dark: googlePalette.deepGreen, contrastText: googlePalette.white },
   grey: { 50: '#FAFAFA', 100: '#F8F9FA', 200: '#EEEEEE', 300: '#E0E0E0', 400: '#BDBDBD', 500: '#6B7280', 600: '#757575', 700: '#616161', 800: '#424242', 900: '#0A0A0A' },
   background: { default: '#FFFFFF', paper: '#FFFFFF' },
-  text: { primary: '#0A0A0A', secondary: '#6B7280', disabled: alpha('#0A0A0A', 0.38) },
+  // text.secondary: #646B77 (was #6B7280). Darkened minimally so 12px
+  // captions meet WCAG AA 4.5:1 not just on white (5.37:1) but also on the
+  // action.hover/light-grey #f5f5f5 surfaces (4.92:1 vs 4.43:1 before).
+  text: { primary: '#0A0A0A', secondary: '#646B77', disabled: alpha('#0A0A0A', 0.38) },
   divider: 'rgba(0,0,0,0.08)',
   action: {
     active: alpha('#0A0A0A', 0.54), hover: alpha('#0A0A0A', 0.04),

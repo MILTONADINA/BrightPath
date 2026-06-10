@@ -6,6 +6,8 @@ import {
   Query,
   UseGuards,
   Request,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -34,9 +36,11 @@ export class BillingRateLimitController {
   constructor(private readonly rateLimitService: BillingRateLimitService) {}
 
   @Post('rate-limit/check')
+  // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
+  @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.OWNER)
   @ApiOperation({ summary: 'Check if an operation is within its rate limit' })
-  @ApiResponse({ status: 201, description: 'Rate limit check result returned' })
+  @ApiResponse({ status: 200, description: 'Rate limit check result returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async checkRateLimit(
     @Request() req: AuthenticatedRequest,

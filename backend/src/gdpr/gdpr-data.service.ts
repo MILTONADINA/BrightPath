@@ -34,11 +34,19 @@ export class GdprDataService {
         where: { id: userId, tenant_id: tenantId },
       }),
       this.prisma.student_enrollments.findMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
+        where: {
+          deleted_at: null,
+          student_id: { in: studentIds },
+          tenant_id: tenantId,
+        },
         take: 1000,
       }),
       this.prisma.grades.findMany({
-        where: { student_id: { in: studentIds }, tenant_id: tenantId },
+        where: {
+          deleted_at: null,
+          student_id: { in: studentIds },
+          tenant_id: tenantId,
+        },
         take: 1000,
       }),
       this.prisma.attendance_entries.findMany({

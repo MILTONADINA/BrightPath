@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, UseGuards, Ip } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  UseGuards,
+  Ip,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { OnboardingService } from './onboarding.service';
@@ -75,6 +84,8 @@ export class OnboardingController {
   }
 
   @Post('otp/verify')
+  // SG-29/BDB-13: read-style POST (code check, no resource created).
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify an OTP code' })
   @Public()
   @Throttle({ short: { limit: 5, ttl: 60000 } })

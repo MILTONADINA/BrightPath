@@ -1,4 +1,11 @@
-import { Controller, Get, Query, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  UseGuards,
+  Request,
+  BadRequestException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SearchService } from './search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -31,8 +38,14 @@ export class SearchController {
     @Query('q') query: string,
     @Query('limit') limit?: number,
   ) {
-    // tenantId is always taken from the verified JWT — never from query params
+    // tenantId is always taken from the verified JWT — never from query params.
+    // Defense in depth (SEC-2): it is interpolated into Meilisearch filter
+    // strings below, so assert it is a bare UUID — anything else cannot be a
+    // legitimate tenant id and could act as a filter-injection primitive.
     const tenantId = req.user?.tenant_id;
+    if (!tenantId || !/^[0-9a-fA-F-]{36}$/.test(tenantId)) {
+      throw new BadRequestException('Invalid tenant context');
+    }
 
     // Search across multiple indexes
     const results = await this.searchService.multiSearch([
@@ -79,8 +92,14 @@ export class SearchController {
     @Query('limit') limit?: number,
     @Query('offset') offset?: number,
   ) {
-    // tenantId is always taken from the verified JWT — never from query params
+    // tenantId is always taken from the verified JWT — never from query params.
+    // Defense in depth (SEC-2): it is interpolated into Meilisearch filter
+    // strings below, so assert it is a bare UUID — anything else cannot be a
+    // legitimate tenant id and could act as a filter-injection primitive.
     const tenantId = req.user?.tenant_id;
+    if (!tenantId || !/^[0-9a-fA-F-]{36}$/.test(tenantId)) {
+      throw new BadRequestException('Invalid tenant context');
+    }
     return this.searchService.searchStudents(tenantId ?? '', query, {
       status,
       limit: limit ? parseInt(limit.toString()) : undefined,

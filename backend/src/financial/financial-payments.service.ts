@@ -38,7 +38,9 @@ export class FinancialPaymentsService {
       // Tenant-scoped read for the overpayment guard and status recompute.
       const invoice = invoiceId
         ? await tx.invoices.findFirst({
-            where: { id: invoiceId, tenant_id: tenantId },
+            // deleted_at guard (BDB-18): never post a payment against a
+            // soft-deleted invoice.
+            where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
             select: { amount_paid: true, total_amount: true },
           })
         : null;

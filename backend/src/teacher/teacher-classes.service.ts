@@ -89,7 +89,11 @@ export class TeacherClassesService {
             id: true,
             name: true,
             grade_levels: { select: { name: true } },
-            _count: { select: { student_enrollments: true } },
+            _count: {
+              select: {
+                student_enrollments: { where: { deleted_at: null } },
+              },
+            },
           },
         },
         subjects: { select: { id: true, name: true } },
@@ -110,6 +114,7 @@ export class TeacherClassesService {
   async getClassRoster(classId: string, tenantId: string) {
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
+        deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
         status: 'enrolled',
@@ -158,6 +163,7 @@ export class TeacherClassesService {
   async getClassEnrollments(classId: string, tenantId: string) {
     return this.prisma.student_enrollments.findMany({
       where: {
+        deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
         status: 'enrolled',

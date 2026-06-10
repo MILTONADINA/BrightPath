@@ -7,6 +7,8 @@ import {
   Req,
   UseGuards,
   ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -52,6 +54,8 @@ export class FinanceGatewaySettingsController {
   }
 
   @Post('settings/mpesa/test')
+  // SG-29/BDB-13: read-style POST (connection probe, no resource created).
+  @HttpCode(HttpStatus.OK)
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Test the M-Pesa connection' })
   testMpesa(@Req() req: Request) {
@@ -73,6 +77,8 @@ export class FinanceGatewaySettingsController {
   }
 
   @Post('settings/stripe/test')
+  // SG-29/BDB-13: read-style POST (connection probe, no resource created).
+  @HttpCode(HttpStatus.OK)
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Test the Stripe connection' })
   testStripe(@Req() req: Request) {

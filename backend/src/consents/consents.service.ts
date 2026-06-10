@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -57,7 +61,9 @@ export class ConsentsService {
         'grantConsent failed',
         (error as Error)?.message || error,
       );
-      return { success: false };
+      // SG-29/BDB-12: a failed consent write is a genuine error — surface as
+      // 500 via the global filter instead of 200 + success:false.
+      throw new InternalServerErrorException('Failed to grant consent');
     }
   }
 
@@ -82,7 +88,9 @@ export class ConsentsService {
         'revokeConsent failed',
         (error as Error)?.message || error,
       );
-      return { success: false };
+      // SG-29/BDB-12: a failed consent revocation is a genuine error —
+      // surface as 500 via the global filter instead of 200 + success:false.
+      throw new InternalServerErrorException('Failed to revoke consent');
     }
   }
 

@@ -41,10 +41,10 @@ android {
     defaultConfig {
         applicationId = "school.brightpath.brightpath"
 
-        // minSdk 21 = Android 5.0 (Lollipop).
-        // Covers Samsung Galaxy A03 (Android 11, API 30) and virtually all
-        // active Android devices in sub-Saharan Africa (>99% market share).
-        // flutter.minSdkVersion defaults to 21 but we make it explicit here.
+        // flutter.minSdkVersion resolves to 24 (Android 7.0) under
+        // Flutter 3.41.x — covers the Samsung Galaxy A03 (API 30) target and
+        // ~98% of active Android devices in sub-Saharan Africa. (FLT-5: the
+        // old comment claimed API 21, stale since the Flutter 3.41 bump.)
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

@@ -62,7 +62,7 @@ export class MessagesController {
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id ?? '';
-    return this.messagesService.findOne(id, tenantId);
+    return this.messagesService.findOne(id, req.user.sub, tenantId);
   }
 
   @Patch(':id/read')
@@ -108,6 +108,6 @@ export class MessagesController {
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id ?? '';
-    return this.messagesService.getThread(id, tenantId);
+    return this.messagesService.getThread(id, req.user.sub, tenantId);
   }
 }

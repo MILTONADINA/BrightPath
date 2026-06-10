@@ -7,3 +7,4 @@ node_modules
 .vercel
 .env.bak*
 .env.*.bak
+.env.development

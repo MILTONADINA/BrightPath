@@ -43,7 +43,9 @@ class NurseHomeScreen extends ConsumerWidget {
           color: theme.colorScheme.primaryContainer,
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: () => context.go('/clinic/visit/new'),
+            // push (not go): keep the home screen on the back stack so the
+            // form gets a back arrow and abandoning it returns here.
+            onTap: () => context.push('/clinic/visit/new'),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Row(
@@ -83,7 +85,7 @@ class NurseHomeScreen extends ConsumerWidget {
         DashboardSection(
           title: "Today's Visits",
           trailing: TextButton(
-            onPressed: () => context.go('/clinic/visits'),
+            onPressed: () => context.push('/clinic/visits'),
             child: const Text('View all'),
           ),
           child: const _ClinicTodayContent(),

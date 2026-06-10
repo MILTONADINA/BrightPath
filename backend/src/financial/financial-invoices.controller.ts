@@ -22,11 +22,13 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Min,
+  Max,
 } from 'class-validator';
 
 class CreateInvoiceDto {
   @IsNotEmpty() @IsUUID() student_id!: string;
-  @IsNotEmpty() @IsNumber() amount!: number;
+  @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
   @IsOptional() @IsString() due_date?: string;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsUUID() fee_structure_id?: string;
@@ -34,7 +36,7 @@ class CreateInvoiceDto {
 
 class UpdateInvoiceDto {
   @IsOptional() @IsString() status?: string;
-  @IsOptional() @IsNumber() paid_amount?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) paid_amount?: number;
   @IsOptional() @IsString() notes?: string;
 }
 

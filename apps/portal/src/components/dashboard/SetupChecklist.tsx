@@ -176,14 +176,13 @@ export function SetupChecklist() {
       <LinearProgress
         variant="determinate"
         value={progress}
+        aria-label="Setup progress"
         sx={{
           mb: 2,
           height: 6,
           borderRadius: 3,
           bgcolor: "grey.200",
-          "& .MuiLinearProgress-bar": {
-            borderRadius: 3,
-          },
+          "& .MuiLinearProgress-bar": { borderRadius: 3 },
         }}
       />
 

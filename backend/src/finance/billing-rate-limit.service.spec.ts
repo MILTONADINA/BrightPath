@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { BillingRateLimitService } from './billing-rate-limit.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -87,13 +88,13 @@ describe('BillingRateLimitService', () => {
   });
 
   describe('recordUsage', () => {
-    it('returns failure when no tenantId', async () => {
-      const r: any = await service.recordUsage(undefined, {
-        operation: 'export',
-        count: 1,
-      } as any);
-      expect(r.success).toBe(false);
-      expect(r.error).toBeDefined();
+    it('throws ForbiddenException when no tenantId', async () => {
+      await expect(
+        service.recordUsage(undefined, {
+          operation: 'export',
+          count: 1,
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('inserts usage_counters row on success', async () => {

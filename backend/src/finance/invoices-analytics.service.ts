@@ -136,7 +136,7 @@ export class InvoicesAnalyticsService {
         students: {
           select: {
             student_enrollments: {
-              where: { status: 'enrolled' },
+              where: { status: 'enrolled', deleted_at: null },
               take: 1,
               orderBy: { enrollment_date: 'desc' },
               select: { grade_level_id: true },

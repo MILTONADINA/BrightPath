@@ -123,6 +123,16 @@ describe('GradesService', () => {
   // ===== GRADES CRUD =====
 
   describe('create', () => {
+    beforeEach(() => {
+      // create() routes through GradesUpsertService.createOrRestore, which
+      // runs inside a transaction: replay the callback against the mock.
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
+      // No tombstone occupying the unique slot by default → create path.
+      mockPrismaService.grades.findFirst.mockResolvedValue(null);
+    });
+
     const createDto = {
       tenant_id: 'tenant-1',
       student_id: 'student-1',
@@ -188,6 +198,38 @@ describe('GradesService', () => {
       await service.create(createDto, 'user-1');
 
       expect(mockPrismaService.grades.create).toHaveBeenCalled();
+    });
+
+    it('restores a soft-deleted grade occupying the unique slot (BDB-3)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      // A tombstone already holds (student, subject, assessment, term).
+      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'tomb-1' });
+      mockPrismaService.grades.update.mockResolvedValue({
+        id: 'tomb-1',
+        deleted_at: null,
+      });
+
+      const result = await service.create(createDto, 'user-1');
+
+      expect(result.id).toBe('tomb-1');
+      expect(mockPrismaService.grades.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.grades.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ deleted_at: { not: null } }),
+        }),
+      );
+      expect(mockPrismaService.grades.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'tomb-1' },
+          data: expect.objectContaining({
+            deleted_at: null,
+            verified_at: null,
+            verified_by: null,
+          }),
+        }),
+      );
     });
   });
 
@@ -317,6 +359,22 @@ describe('GradesService', () => {
       });
     });
 
+    it('excludes soft-deleted grades from list and count (BDB-3)', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.count.mockResolvedValue(0);
+
+      await service.findAll('tenant-1');
+
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', deleted_at: null },
+        }),
+      );
+      expect(mockPrismaService.grades.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', deleted_at: null },
+      });
+    });
+
     it('should apply all filters', async () => {
       mockPrismaService.grades.findMany.mockResolvedValue([]);
       mockPrismaService.grades.count.mockResolvedValue(0);
@@ -334,6 +392,7 @@ describe('GradesService', () => {
       const findCall = mockPrismaService.grades.findMany.mock.calls[0][0];
       expect(findCall.where).toEqual({
         tenant_id: 'tenant-1',
+        deleted_at: null,
         student_id: 's1',
         subject_id: 'sub1',
         class_section_id: 'c1',
@@ -465,22 +524,41 @@ describe('GradesService', () => {
       expect(result).toEqual({ count: 12 });
       expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { assessment_id: { in: ['a1', 'a2'] }, tenant_id: 'tenant-1' },
+          where: {
+            assessment_id: { in: ['a1', 'a2'] },
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
         }),
       );
     });
   });
 
   describe('remove', () => {
-    it('should delete a grade', async () => {
+    it('soft-deletes a grade (BDB-3) instead of hard-deleting', async () => {
       mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1' });
-      (mockPrismaService.grades as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.grades.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.remove('g1', 'tenant-1');
 
       expect(result).toEqual({ count: 1 });
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith({
+        where: { id: 'g1', tenant_id: 'tenant-1', deleted_at: null },
+        data: { deleted_at: expect.any(Date) },
+      });
+      // Regression (BDB-3): rows must never be hard-deleted.
+      expect(mockPrismaService.grades.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('cannot find (and so cannot re-delete) an already soft-deleted grade', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue(null);
+
+      await expect(service.remove('g1', 'tenant-1')).rejects.toThrow(
+        'Grade with ID g1 not found',
+      );
+      expect(mockPrismaService.grades.findFirst).toHaveBeenCalledWith({
+        where: { deleted_at: null, id: 'g1', tenant_id: 'tenant-1' },
+      });
     });
 
     it('should throw when grade not found', async () => {
@@ -977,7 +1055,11 @@ describe('GradesService', () => {
       expect(result).toEqual([{ score: 80 }, { score: 55.5 }]);
       expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { assessment_id: 'a1', tenant_id: 'tenant-1' },
+          where: {
+            assessment_id: 'a1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
           select: { marks_obtained: true },
         }),
       );

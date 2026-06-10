@@ -3,16 +3,18 @@ import 'package:brightpath/features/attendance/screens/attendance_save_service.d
 import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 
+import '../../../core/offline/sync_queue_extended_helpers.dart';
+import '../../../helpers/fake_secure_storage.dart';
+
 /// Captures every enqueue call and lets the test inject failure
 /// behaviour. A plain object — no inheritance, no platform channels.
 class _RecordingQueue {
   final List<SyncOperation> calls = [];
-  bool throwOnEnqueue = false;
+  Object? throwOnEnqueue;
 
   Future<void> enqueue(SyncOperation operation) async {
-    if (throwOnEnqueue) {
-      throw StateError('queue is full');
-    }
+    final t = throwOnEnqueue;
+    if (t != null) throw t;
     calls.add(operation);
   }
 }
@@ -204,12 +206,18 @@ void main() {
       // The per-student present/absent marks actually round-trip.
       final entries = (op.data['entries'] as List).cast<Map<String, dynamic>>();
       expect(entries, hasLength(3));
-      expect(entries.firstWhere((e) => e['student_id'] == 's1')['status'],
-          'present');
-      expect(entries.firstWhere((e) => e['student_id'] == 's2')['status'],
-          'absent');
-      expect(entries.firstWhere((e) => e['student_id'] == 's3')['status'],
-          'absent');
+      expect(
+        entries.firstWhere((e) => e['student_id'] == 's1')['status'],
+        'present',
+      );
+      expect(
+        entries.firstWhere((e) => e['student_id'] == 's2')['status'],
+        'absent',
+      );
+      expect(
+        entries.firstWhere((e) => e['student_id'] == 's3')['status'],
+        'absent',
+      );
     });
 
     test('uses empty string when tenant id is null', () async {
@@ -272,7 +280,7 @@ void main() {
 
     test('returns failure when both API and queue fail', () async {
       final api = _ApiPostRecorder()..throwOnCall = StateError('5xx');
-      final queue = _RecordingQueue()..throwOnEnqueue = true;
+      final queue = _RecordingQueue()..throwOnEnqueue = Exception('disk full');
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result = await service.save(
@@ -282,7 +290,41 @@ void main() {
       );
 
       expect(result.success, isFalse);
+      // A non-StateError enqueue failure surfaces the original online error.
       expect(result.errorMessage, contains('5xx'));
+    });
+
+    test('surfaces the queue-full guidance instead of the online error',
+        () async {
+      // FLT-7: a REAL queue filled to its cap with unresolved ops — enqueue
+      // throws the actionable queue-full StateError, which must reach the
+      // user instead of the swallowed online '5xx'.
+      final manager = SyncQueueManager(storage: FakeSecureStorage());
+      await manager.init();
+      for (var i = 0; i < SyncQueueManager.maxQueueSize; i++) {
+        await manager.enqueue(makeOp(id: 'op-$i', entityId: 'entity-$i'));
+      }
+
+      final api = _ApiPostRecorder()..throwOnCall = StateError('5xx');
+      final service = AttendanceSaveService.withDeps(
+        apiPost: api.call,
+        isOnline: () => true,
+        enqueueSync: manager.enqueue,
+        tenantIdProvider: () => 'tenant-1',
+      );
+
+      final result = await service.save(
+        classId: 'class-1',
+        students: _students,
+        attendance: const {'s1': true, 's2': false, 's3': false},
+      );
+
+      expect(result.success, isFalse);
+      expect(
+        result.errorMessage,
+        contains('Reconnect to sync before saving more'),
+      );
+      expect(result.errorMessage, isNot(contains('5xx')));
     });
   });
 }

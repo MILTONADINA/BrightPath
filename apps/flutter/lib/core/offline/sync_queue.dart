@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'sync_operation.dart';
 
@@ -24,7 +25,7 @@ export 'sync_operation.dart'
 ///   4. Remove the FlutterSecureStorage backing once migration is verified.
 ///
 /// See `lib/core/database/app_database.dart` for the database setup.
-class SyncQueueManager {
+class SyncQueueManager extends ChangeNotifier {
   static const _storageKey = 'sync_queue';
   static const maxQueueSize = 500;
   static const maxRetries = 5;
@@ -36,13 +37,36 @@ class SyncQueueManager {
       : _storage = storage ?? const FlutterSecureStorage();
 
   Future<void> init() async {
-    final data = await _storage.read(key: _storageKey);
-    if (data != null) {
-      final list = jsonDecode(data) as List;
-      _queue = list
-          .map((e) => SyncOperation.fromJson(e as Map<String, dynamic>))
-          .toList();
+    // FLT-2: a corrupt persisted queue must never crash startup — init() is
+    // awaited before runApp, so an unguarded decode here is a crash LOOP
+    // (every launch re-reads the same bad blob). Reset instead: losing queued
+    // ops is bad, but an unopenable app guarantees losing them anyway.
+    try {
+      final data = await _storage.read(key: _storageKey);
+      if (data != null) {
+        final list = jsonDecode(data) as List;
+        _queue = list
+            .map((e) => SyncOperation.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+    } catch (e) {
+      debugPrint('[SyncQueue] corrupt persisted queue — resetting: $e');
+      _queue = [];
+      await _storage.delete(key: _storageKey);
     }
+    // FLT-1 crash recovery: an op left in `syncing` (app killed between
+    // markSyncing and markCompleted) is invisible to the pending getter and
+    // would be orphaned FOREVER — silent offline data loss. Re-queue it:
+    // server upserts are idempotent on the client-generated id, so replaying
+    // a possibly-already-applied op is safe.
+    var recovered = false;
+    for (final op in _queue) {
+      if (op.status == SyncStatus.syncing) {
+        op.status = SyncStatus.pending;
+        recovered = true;
+      }
+    }
+    if (recovered) await _persist();
   }
 
   List<SyncOperation> get pending =>
@@ -58,11 +82,13 @@ class SyncQueueManager {
     // Deduplicate FIRST: an in-place update of an existing pending op never
     // grows the queue, so it must never trip the capacity guard (and must be
     // allowed even when the queue is full).
-    final existingIndex = _queue.indexWhere((op) =>
-        op.table == operation.table &&
-        op.entityId == operation.entityId &&
-        op.type == operation.type &&
-        op.status == SyncStatus.pending,);
+    final existingIndex = _queue.indexWhere(
+      (op) =>
+          op.table == operation.table &&
+          op.entityId == operation.entityId &&
+          op.type == operation.type &&
+          op.status == SyncStatus.pending,
+    );
 
     if (existingIndex >= 0) {
       _queue[existingIndex] = operation.copyWith(
@@ -156,5 +182,8 @@ class SyncQueueManager {
       key: _storageKey,
       value: jsonEncode(_queue.map((e) => e.toJson()).toList()),
     );
+    // FLT-3: every mutation funnels through here — notify so syncStateProvider
+    // (badges, failure banner) tracks the queue live instead of one snapshot.
+    notifyListeners();
   }
 }

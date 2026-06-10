@@ -39,7 +39,7 @@ export class GradesStudentReportService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { subjects: [], overallAverage: 0 };
     const grades = await this.prisma.grades.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
+      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
       select: {
         subject_id: true,
         percentage: true,
@@ -83,7 +83,7 @@ export class GradesStudentReportService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
     const grades = await this.prisma.grades.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
+      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
       select: {
         subject_id: true,
         term_id: true,
@@ -157,6 +157,7 @@ export class GradesStudentReportService {
     const rows = await this.prisma.grades.groupBy({
       by: ['student_id'],
       where: {
+        deleted_at: null,
         tenant_id: tenantId,
         subject_id: subjectId,
         class_section_id: classSectionId,

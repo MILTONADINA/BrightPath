@@ -131,7 +131,11 @@ export class GradesAssessmentsListService {
 
     const grouped = await this.prisma.grades.groupBy({
       by: ['assessment_id'],
-      where: { tenant_id: tenantId, assessment_id: { in: assessmentIds } },
+      where: {
+        deleted_at: null,
+        tenant_id: tenantId,
+        assessment_id: { in: assessmentIds },
+      },
       _count: { _all: true },
     });
     const counts = new Map<string, number>(

@@ -96,7 +96,7 @@ export class GradesAssessmentsService {
 
   async getAssessmentStatistics(id: string, tenantId: string) {
     const grades = await this.prisma.grades.findMany({
-      where: { assessment_id: id, tenant_id: tenantId },
+      where: { deleted_at: null, assessment_id: id, tenant_id: tenantId },
       take: 500,
     });
     if (!grades.length)
@@ -118,7 +118,7 @@ export class GradesAssessmentsService {
 
   async getAssessmentGrades(id: string, tenantId: string) {
     return this.prisma.grades.findMany({
-      where: { assessment_id: id, tenant_id: tenantId },
+      where: { deleted_at: null, assessment_id: id, tenant_id: tenantId },
       include: {
         students: {
           select: {
@@ -137,7 +137,7 @@ export class GradesAssessmentsService {
   // Bare score list for an assessment (portal grade-distribution widget).
   async getAssessmentScores(id: string, tenantId: string) {
     const rows = await this.prisma.grades.findMany({
-      where: { assessment_id: id, tenant_id: tenantId },
+      where: { deleted_at: null, assessment_id: id, tenant_id: tenantId },
       select: { marks_obtained: true },
       take: 1000,
     });

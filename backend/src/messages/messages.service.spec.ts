@@ -37,6 +37,7 @@ describe('RealTime MessagesService', () => {
       findMany: jest.fn(),
     },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
 
   const mockNotificationService = {
@@ -238,7 +239,9 @@ describe('RealTime MessagesService', () => {
           conversation_messages: [],
         },
       ]);
-      mockPrismaService.conversation_messages.count.mockResolvedValue(3);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { conversation_id: 'conv-1', unread: 3 },
+      ]);
 
       const result = await service.listConversations('user-1', 'tenant-1');
 
@@ -516,7 +519,9 @@ describe('RealTime MessagesService', () => {
           conversation_messages: [],
         },
       ]);
-      mockPrismaService.conversation_messages.count.mockResolvedValue(3);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { conversation_id: 'conv-1', unread: 3 },
+      ]);
 
       const result = await service.listConversations('user-1', 'tenant-1');
       expect(result).toHaveLength(1);
@@ -789,7 +794,9 @@ describe('RealTime MessagesService', () => {
           ],
         },
       ]);
-      mockPrismaService.conversation_messages.count.mockResolvedValue(2);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { conversation_id: 'conv-1', unread: 2 },
+      ]);
 
       const result = await service.listConversations('user-1', 'tenant-1');
 

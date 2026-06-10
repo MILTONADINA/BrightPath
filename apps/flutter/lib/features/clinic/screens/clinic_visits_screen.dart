@@ -25,7 +25,8 @@ class ClinicVisitsScreen extends ConsumerWidget {
         actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/clinic/visit/new'),
+        // push (not go): preserve the back stack into the new-visit form.
+        onPressed: () => context.push('/clinic/visit/new'),
         icon: const Icon(Icons.add),
         label: const Text('Log Visit'),
       ),

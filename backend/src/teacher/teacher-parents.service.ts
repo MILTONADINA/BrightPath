@@ -19,7 +19,11 @@ export class TeacherParentsService {
 
     const classIds = classes.map((c) => c.class_id);
     const allGrades = await this.prisma.grades.findMany({
-      where: { class_section_id: { in: classIds }, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        class_section_id: { in: classIds },
+        tenant_id: tenantId,
+      },
       take: 500,
     });
 
@@ -64,6 +68,7 @@ export class TeacherParentsService {
   async getClassParents(classId: string, tenantId: string) {
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
+        deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
         status: 'enrolled',

@@ -29,6 +29,7 @@ export class SmsRecipientsService {
   ): Promise<SmsRecipient[]> {
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
+        deleted_at: null,
         tenant_id: tenantId,
         class_section_id: classId,
         status: 'active',
@@ -72,6 +73,7 @@ export class SmsRecipientsService {
   ): Promise<SmsRecipient[]> {
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
+        deleted_at: null,
         tenant_id: tenantId,
         status: 'active',
         grade_level_id: gradeLevelId,

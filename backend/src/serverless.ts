@@ -42,8 +42,14 @@ function resolveCorsOrigin(origin?: string): string | null {
     )
   )
     return origin;
-  // Local development servers.
-  if (/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalized)) return origin;
+  // Local development servers — never honored in production (SEC-3): a
+  // hostile page on a victim's machine is still a localhost origin, and CORS
+  // here is credentialed.
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(normalized)
+  )
+    return origin;
   return null;
 }
 

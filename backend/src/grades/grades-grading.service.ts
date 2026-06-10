@@ -86,6 +86,7 @@ export class GradesGradingService {
   ) {
     const grades = await this.prisma.grades.findMany({
       where: {
+        deleted_at: null,
         student_id: studentId,
         subject_id: subjectId,
         term_id: termId,
@@ -146,7 +147,11 @@ export class GradesGradingService {
     userId: string,
   ) {
     return this.prisma.grades.updateMany({
-      where: { assessment_id: { in: assessmentIds }, tenant_id: tenantId },
+      where: {
+        assessment_id: { in: assessmentIds },
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
       data: {
         verified_by: userId,
         verified_at: new Date(),

@@ -31,6 +31,10 @@ export class OnboardingInvitationAcceptanceService {
   }
 
   /** Accept an invitation by token and authenticated user. */
+  // envelope: intentional 200 — the portal accept-invitation flow branches
+  // on the body (setup.ts acceptInvitation: `if (data.error) throw ...`),
+  // not the HTTP status; switching these negative outcomes to thrown 4xx
+  // would change the surfaced message contract (SG-29/BDB-12 reviewed).
   async acceptInvitation(user: AuthenticatedUser, dto: AcceptInvitationDto) {
     try {
       const invitation = await this.prisma.user_invitations_v2.findFirst({

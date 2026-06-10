@@ -22,6 +22,7 @@ import {
   ReactNode,
 } from "react";
 import { User, Session } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
@@ -48,6 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // useNavigate is safe here because AuthProvider is rendered inside BrowserRouter in App.tsx
   // This is guaranteed by the component tree: BrowserRouter > ErrorBoundary > AuthProvider
   const navigate = useNavigate();
+
+  // AuthProvider is rendered inside QueryClientProvider (App.tsx), so the
+  // app-wide query cache is reachable here for the logout flush below.
+  const queryClient = useQueryClient();
 
   // Rate limiter for login attempts: 5 attempts per 15 minutes
   const loginRateLimiter = new RateLimiter("login", 5, 15 * 60 * 1000);
@@ -88,6 +93,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await signOutUser(user?.id);
+    // Tenant-isolation (CLAUDE.md Rule 8): logout is SPA navigation, so the
+    // QueryClient survives into the next login. Clear it so a different
+    // account on the same tab is never served the previous account's
+    // cached data (staleTime 5min + refetchOnMount:false made this leak
+    // deterministic before this flush).
+    queryClient.clear();
     setUser(null);
     setSession(null);
     setProfile(null);

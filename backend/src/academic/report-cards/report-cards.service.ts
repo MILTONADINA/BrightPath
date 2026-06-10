@@ -18,6 +18,7 @@ export class ReportCardsService {
       where: { id: studentId, tenant_id: tenantId },
       include: {
         student_enrollments: {
+          where: { deleted_at: null },
           include: { class_sections: true },
           orderBy: { created_at: 'desc' },
           take: 1,
@@ -34,6 +35,7 @@ export class ReportCardsService {
 
     const grades = await this.prisma.grades.findMany({
       where: {
+        deleted_at: null,
         student_id: studentId,
         tenant_id: tenantId,
         assessments: { term_id: termId },
@@ -101,6 +103,7 @@ export class ReportCardsService {
   ): Promise<{ studentId: string; pdfBuffer: Buffer }[]> {
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
+        deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
         status: 'enrolled',

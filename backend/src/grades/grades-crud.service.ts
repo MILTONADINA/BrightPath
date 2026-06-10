@@ -85,22 +85,20 @@ export class GradesCrudService {
     const letterGrade =
       createDto.letter_grade || this.calculateLetterGrade(percentage);
 
-    const grade = await this.prisma.grades.create({
-      data: {
-        tenant_id: createDto.tenant_id,
-        student_id: createDto.student_id,
-        subject_id: createDto.subject_id,
-        assessment_id: createDto.assessment_id,
-        class_section_id: createDto.class_id,
-        term_id: createDto.term_id,
-        marks_obtained: createDto.marks_obtained,
-        max_marks: createDto.max_marks,
-        letter_grade: letterGrade,
-        points: createDto.points,
-        remarks: createDto.remarks,
-        entered_by: userId,
-        entered_at: new Date(),
-      },
+    const grade = await this.upsertService.createOrRestore({
+      tenant_id: createDto.tenant_id,
+      student_id: createDto.student_id,
+      subject_id: createDto.subject_id,
+      assessment_id: createDto.assessment_id,
+      class_section_id: createDto.class_id,
+      term_id: createDto.term_id,
+      marks_obtained: createDto.marks_obtained,
+      max_marks: createDto.max_marks,
+      letter_grade: letterGrade,
+      points: createDto.points,
+      remarks: createDto.remarks,
+      entered_by: userId,
+      entered_at: new Date(),
     });
 
     this.auditService.log({
@@ -120,7 +118,7 @@ export class GradesCrudService {
 
   private async findGradeOrThrow(id: string, tenantId: string) {
     const grade = await this.prisma.grades.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { deleted_at: null, id, tenant_id: tenantId },
     });
     if (!grade)
       throw new DomainException(
@@ -167,7 +165,7 @@ export class GradesCrudService {
 
   async publishBulk(ids: string[], tenantId: string, userId: string) {
     return this.prisma.grades.updateMany({
-      where: { id: { in: ids }, tenant_id: tenantId },
+      where: { id: { in: ids }, tenant_id: tenantId, deleted_at: null },
       data: {
         verified_by: userId,
         verified_at: new Date(),
@@ -184,8 +182,10 @@ export class GradesCrudService {
         `Grade ${id} is verified and cannot be deleted`,
         { gradeId: id },
       );
-    return this.prisma.grades.deleteMany({
-      where: { id, tenant_id: tenantId },
+    // BDB-3: soft delete — same { count } shape callers rely on.
+    return this.prisma.grades.updateMany({
+      where: { id, tenant_id: tenantId, deleted_at: null },
+      data: { deleted_at: new Date() },
     });
   }
 

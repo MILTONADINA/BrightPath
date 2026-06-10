@@ -28,7 +28,17 @@ jobs:
       - name: Dump database
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        # set -euo pipefail is load-bearing: without it a pg_dump failure is
+        # swallowed by the pipe into gzip and the job reports SUCCESS with a
+        # ~20-byte empty archive. That exact failure shipped daily "backups"
+        # with zero data (audit finding SG-4-CRIT, 2026-06-10) because the
+        # DATABASE_URL secret was never configured.
         run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::DATABASE_URL secret is NOT configured — backup impossible. Add it in repo Settings → Secrets → Actions."
+            exit 1
+          fi
           pg_dump "$DATABASE_URL" \
             --no-owner \
             --no-privileges \
@@ -37,15 +47,35 @@ jobs:
             --format=plain \
             | gzip > "${{ steps.filename.outputs.backup_file }}"
 
-      - name: Verify backup file
+      - name: Verify backup integrity
+        # A ~20-byte gzip of empty input passes a bare "-s" check — assert the
+        # archive is structurally valid, decompresses to a real pg_dump (header
+        # present), and is plausibly sized for a ~400-table database.
         run: |
+          set -euo pipefail
           FILE="${{ steps.filename.outputs.backup_file }}"
-          if [ ! -s "$FILE" ]; then
-            echo "ERROR: Backup file is empty or missing"
-            exit 1
-          fi
+          MIN_BYTES=102400   # 100KB compressed floor; real dumps are far larger
+          gunzip -t "$FILE"
           SIZE=$(stat --format=%s "$FILE")
           echo "Backup size: ${SIZE} bytes"
+          if [ "$SIZE" -lt "$MIN_BYTES" ]; then
+            echo "::error::Backup is ${SIZE} bytes (< ${MIN_BYTES}) — almost certainly empty/truncated."
+            exit 1
+          fi
+          # head's early exit SIGPIPEs gunzip, which pipefail would turn into a
+          # failure on perfectly VALID dumps — scope pipefail off for the header
+          # read (the emptiness/size checks above already guard the dump).
+          HEADER=$(set +o pipefail; gunzip -c "$FILE" | head -20)
+          if ! grep -q "PostgreSQL database dump" <<<"$HEADER"; then
+            echo "::error::Decompressed file lacks the pg_dump header — not a valid backup."
+            exit 1
+          fi
+          TABLES=$(gunzip -c "$FILE" | grep -c "^CREATE TABLE" || true)
+          echo "CREATE TABLE statements: ${TABLES}"
+          if [ "$TABLES" -lt 100 ]; then
+            echo "::error::Only ${TABLES} tables in the dump (expected hundreds) — incomplete backup."
+            exit 1
+          fi
 
       - name: Upload backup artifact
         uses: actions/upload-artifact@v4

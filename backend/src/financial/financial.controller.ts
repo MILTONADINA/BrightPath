@@ -20,6 +20,8 @@ import {
   IsNumber,
   IsOptional,
   IsUUID,
+  Min,
+  Max,
 } from 'class-validator';
 
 // ============================================================================
@@ -28,7 +30,7 @@ import {
 
 export class RecordPaymentDto {
   @IsNotEmpty() @IsUUID() invoice_id!: string;
-  @IsNotEmpty() @IsNumber() amount!: number;
+  @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
   @IsNotEmpty() @IsString() payment_method!: string;
   @IsOptional() @IsString() transaction_reference?: string;
   @IsOptional() @IsString() notes?: string;
@@ -37,7 +39,7 @@ export class RecordPaymentDto {
 export class InitiateMpesaPaymentDto {
   @IsNotEmpty() @IsUUID() invoice_id!: string;
   @IsNotEmpty() @IsString() phone_number!: string;
-  @IsNotEmpty() @IsNumber() amount!: number;
+  @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
 }
 
 @ApiTags('Financial')

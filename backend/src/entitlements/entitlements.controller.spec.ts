@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { EntitlementsController } from './entitlements.controller';
 import { EntitlementsSubscriptionController } from './entitlements-subscription.controller';
 import { EntitlementsService } from './entitlements.service';
@@ -146,13 +147,13 @@ describe('EntitlementsController', () => {
   // incrementUsage
   // =========================================================================
   describe('incrementUsage', () => {
-    it('should return false when no tenant', async () => {
-      const result = await controller.incrementUsage(
-        mockReq({ tenant_id: undefined as any }),
-        { counterKey: 'students', incrementBy: 1 } as any,
-      );
-
-      expect(result).toEqual({ success: false });
+    it('should throw ForbiddenException when no tenant', async () => {
+      await expect(
+        controller.incrementUsage(mockReq({ tenant_id: undefined as any }), {
+          counterKey: 'students',
+          incrementBy: 1,
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should increment usage with provided incrementBy', async () => {
@@ -217,13 +218,12 @@ describe('EntitlementsController', () => {
   // logDenial
   // =========================================================================
   describe('logDenial', () => {
-    it('should return false when no tenant', async () => {
-      const result = await controller.logDenial(
-        mockReq({ tenant_id: undefined as any }),
-        { featureKey: 'analytics' } as any,
-      );
-
-      expect(result).toEqual({ success: false });
+    it('should throw ForbiddenException when no tenant', async () => {
+      await expect(
+        controller.logDenial(mockReq({ tenant_id: undefined as any }), {
+          featureKey: 'analytics',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should log denial with all parameters', async () => {
@@ -308,13 +308,12 @@ describe('EntitlementsController', () => {
   // subscribeToPlan
   // =========================================================================
   describe('subscribeToPlan', () => {
-    it('should return false when no tenant', async () => {
-      const result = await controller.subscribeToPlan(
-        mockReq({ tenant_id: undefined as any }),
-        { planId: 'p1' } as any,
-      );
-
-      expect(result).toEqual({ success: false });
+    it('should throw ForbiddenException when no tenant', async () => {
+      await expect(
+        controller.subscribeToPlan(mockReq({ tenant_id: undefined as any }), {
+          planId: 'p1',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should subscribe with startTrial defaulting to true', async () => {
@@ -349,12 +348,10 @@ describe('EntitlementsController', () => {
   // cancelSubscription
   // =========================================================================
   describe('cancelSubscription', () => {
-    it('should return false when no tenant', async () => {
-      const result = await controller.cancelSubscription(
-        mockReq({ tenant_id: undefined as any }),
-      );
-
-      expect(result).toEqual({ success: false });
+    it('should throw ForbiddenException when no tenant', async () => {
+      await expect(
+        controller.cancelSubscription(mockReq({ tenant_id: undefined as any })),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should cancel subscription', async () => {

@@ -89,8 +89,9 @@ export class EntitlementsController {
     @Body() dto: IncrementUsageDto,
   ): Promise<{ success: boolean }> {
     const tenantId = req.user?.tenant_id;
+    // SG-29/BDB-12: missing tenant context is a 403, not 200+success:false.
     if (!tenantId) {
-      return { success: false };
+      throw new ForbiddenException('No tenant context');
     }
     await this.entitlementsService.incrementUsage(
       tenantId,
@@ -131,8 +132,9 @@ export class EntitlementsController {
   ): Promise<{ success: boolean }> {
     const tenantId = req.user?.tenant_id;
     const userId = req.user?.sub || null;
+    // SG-29/BDB-12: missing tenant context is a 403, not 200+success:false.
     if (!tenantId) {
-      return { success: false };
+      throw new ForbiddenException('No tenant context');
     }
     await this.entitlementsService.logEntitlementDenial(
       tenantId,

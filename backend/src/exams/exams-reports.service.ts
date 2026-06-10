@@ -67,6 +67,7 @@ export class ExamsReportsService {
     if (assessments.length === 0) return null;
     const grades = await this.prisma.grades.findMany({
       where: {
+        deleted_at: null,
         assessment_id: { in: assessments.map((a) => a.id) },
         tenant_id: tenantId,
       },
@@ -125,6 +126,7 @@ export class ExamsReportsService {
       };
     const grades = await this.prisma.grades.findMany({
       where: {
+        deleted_at: null,
         assessment_id: { in: assessments.map((a) => a.id) },
         tenant_id: tenantId,
       },

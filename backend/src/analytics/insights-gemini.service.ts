@@ -29,7 +29,11 @@ export class InsightsGeminiService {
           take: 500,
         }),
         this.prisma.grades.findMany({
-          where: { tenant_id: tenantId, created_at: { gte: thirtyDaysAgo } },
+          where: {
+            deleted_at: null,
+            tenant_id: tenantId,
+            created_at: { gte: thirtyDaysAgo },
+          },
           select: { marks_obtained: true, max_marks: true },
           take: 500,
         }),

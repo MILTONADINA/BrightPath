@@ -100,7 +100,9 @@ describe('EnrollmentsService', () => {
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', deleted_at: null },
+        }),
       );
     });
 
@@ -113,7 +115,11 @@ describe('EnrollmentsService', () => {
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', class_section_id: 'class-1' },
+          where: {
+            tenant_id: 'tenant-1',
+            class_section_id: 'class-1',
+            deleted_at: null,
+          },
         }),
       );
     });
@@ -127,7 +133,11 @@ describe('EnrollmentsService', () => {
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', status: 'withdrawn' },
+          where: {
+            tenant_id: 'tenant-1',
+            status: 'withdrawn',
+            deleted_at: null,
+          },
         }),
       );
     });
@@ -141,7 +151,11 @@ describe('EnrollmentsService', () => {
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', academic_year_id: 'ay-7' },
+          where: {
+            tenant_id: 'tenant-1',
+            academic_year_id: 'ay-7',
+            deleted_at: null,
+          },
         }),
       );
     });
@@ -211,7 +225,7 @@ describe('EnrollmentsService', () => {
         mockPrismaService.student_enrollments.findFirst,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'enroll-1', tenant_id: 'tenant-1' },
+          where: { id: 'enroll-1', tenant_id: 'tenant-1', deleted_at: null },
         }),
       );
     });
@@ -285,12 +299,12 @@ describe('EnrollmentsService', () => {
   });
 
   describe('delete', () => {
-    it('should delete an enrollment after verifying ownership', async () => {
+    it('soft-deletes an enrollment after verifying ownership (BDB-4)', async () => {
       const mockEnrollment = { id: 'enroll-1', tenant_id: 'tenant-1' };
       mockPrismaService.student_enrollments.findFirst.mockResolvedValue(
         mockEnrollment,
       );
-      mockPrismaService.student_enrollments.deleteMany.mockResolvedValue({
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
         count: 1,
       });
 
@@ -298,10 +312,18 @@ describe('EnrollmentsService', () => {
 
       expect(result.count).toBe(1);
       expect(
-        mockPrismaService.student_enrollments.deleteMany,
+        mockPrismaService.student_enrollments.updateMany,
       ).toHaveBeenCalledWith({
-        where: { id: 'enroll-1', tenant_id: 'tenant-1' },
+        where: { id: 'enroll-1', tenant_id: 'tenant-1', deleted_at: null },
+        data: { deleted_at: expect.any(Date) },
       });
+      // Regression (BDB-4): rows must never be hard-deleted.
+      expect(
+        mockPrismaService.student_enrollments.deleteMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.student_enrollments.delete,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -890,7 +912,11 @@ describe('EnrollmentsService', () => {
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { student_id: 'student-1', tenant_id: 'tenant-1' },
+          where: {
+            student_id: 'student-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
         }),
       );
     });
@@ -910,6 +936,7 @@ describe('EnrollmentsService', () => {
             class_section_id: 'cs-1',
             status: 'enrolled',
             tenant_id: 'tenant-1',
+            deleted_at: null,
           },
         }),
       );

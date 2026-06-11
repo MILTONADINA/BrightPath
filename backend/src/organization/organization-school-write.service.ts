@@ -70,4 +70,38 @@ export class OrganizationSchoolWriteService {
 
     return this.metrics.getSchoolBasic(tenantId, schoolId);
   }
+
+  /**
+   * Suspend or reactivate a school in the caller's tenant. `active` maps to the
+   * `is_active` column; suspension audit metadata is merged into `settings`.
+   * A school owned by another tenant is treated as not found (null).
+   */
+  async setSchoolActive(
+    tenantId: string,
+    schoolId: string,
+    active: boolean | undefined,
+    metadata: Record<string, unknown> | undefined,
+  ): Promise<SchoolBasic | null> {
+    const org = await this.prisma.organizations.findFirst({
+      where: { id: schoolId, tenant_id: tenantId },
+      select: { id: true, settings: true },
+    });
+    if (!org) {
+      return null;
+    }
+
+    const data: Record<string, unknown> = { updated_at: new Date() };
+    if (active !== undefined) data.is_active = active;
+    if (metadata !== undefined) {
+      const settings = (org.settings as Record<string, unknown> | null) ?? {};
+      data.settings = { ...settings, suspension: metadata };
+    }
+
+    await this.prisma.organizations.update({
+      where: { id: schoolId },
+      data,
+    });
+
+    return this.metrics.getSchoolBasic(tenantId, schoolId);
+  }
 }

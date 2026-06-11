@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Body,
   Param,
   UseGuards,
@@ -19,6 +20,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateAccessibilityPreferencesDto } from './dto/update-consents.dto';
+import { UpdateLocalePreferenceDto } from './dto/update-locale-preference.dto';
+import { UsersLocalePreferencesService } from './users-locale-preferences.service';
 
 interface AuthenticatedUser {
   sub: string;
@@ -44,6 +47,8 @@ const ALL_ROLES = [
 @Controller('users')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UsersPreferencesController {
+  constructor(private readonly locale: UsersLocalePreferencesService) {}
+
   // ==================== Preferences Endpoints ====================
   // NOTE: These must come BEFORE :id routes to avoid route conflicts
 
@@ -90,10 +95,24 @@ export class UsersPreferencesController {
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiResponse({ status: 200, description: 'Locale preference returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getLocalePreference(@Param('id', ParseUUIDPipe) _id: string) {
-    return {
-      locale: 'en',
-      timezone: 'Africa/Nairobi',
-    };
+  getLocalePreference(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.locale.get(user.sub, id);
+  }
+
+  @Patch(':id/locale-preference')
+  @Roles(...ALL_ROLES)
+  @ApiOperation({ summary: 'Update locale preference for a user' })
+  @ApiParam({ name: 'id', description: 'User UUID' })
+  @ApiResponse({ status: 200, description: 'Locale preference updated' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  updateLocalePreference(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateLocalePreferenceDto,
+  ) {
+    return this.locale.update(user.sub, id, dto);
   }
 }

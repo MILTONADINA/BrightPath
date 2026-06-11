@@ -10,7 +10,7 @@ class PaymentApi {
   /// Fetch unpaid invoices for a student
   Future<List<Invoice>> getStudentInvoices(String studentId) async {
     final response = await _api.get<dynamic>(
-      '/financial/invoices',
+      '/finance/invoices',
       queryParameters: {'student_id': studentId, 'status': 'pending,partial,overdue'},
     );
     final data = response.data;
@@ -23,28 +23,40 @@ class PaymentApi {
     return [];
   }
 
-  /// Initiate M-Pesa STK Push via the financial endpoint
+  /// Initiate an M-Pesa STK push. Backend: POST /finance/mpesa/initiate with a
+  /// camelCase DTO (forbidNonWhitelisted rejects snake_case), wrapping the
+  /// result in the standard {success, data} envelope.
   Future<MpesaInitiateResponse> initiateMpesaPayment({
     required String invoiceId,
     required String phoneNumber,
     required double amount,
   }) async {
     final response = await _api.post<dynamic>(
-      '/financial/mpesa/stk-push',
+      '/finance/mpesa/initiate',
       data: {
-        'invoice_id': invoiceId,
-        'phone_number': phoneNumber,
+        'invoiceId': invoiceId,
+        'phoneNumber': phoneNumber,
         'amount': amount,
       },
     );
-    return MpesaInitiateResponse.fromJson(response.data as Map<String, dynamic>);
+    return MpesaInitiateResponse.fromJson(_unwrap(response.data));
   }
 
-  /// Poll payment status by checkout request ID
+  /// Poll payment status by checkout request ID. Backend:
+  /// GET /finance/mpesa/status/:checkoutRequestId (envelope-wrapped).
   Future<PaymentStatus> checkPaymentStatus(String checkoutRequestId) async {
     final response = await _api.get<dynamic>(
-      '/financial/mpesa/status/$checkoutRequestId',
+      '/finance/mpesa/status/$checkoutRequestId',
     );
-    return PaymentStatus.fromJson(response.data as Map<String, dynamic>);
+    return PaymentStatus.fromJson(_unwrap(response.data));
+  }
+
+  /// Unwraps the backend's {success, data} envelope; tolerates a bare object.
+  Map<String, dynamic> _unwrap(dynamic body) {
+    if (body is Map && body['data'] is Map) {
+      return (body['data'] as Map).cast<String, dynamic>();
+    }
+    if (body is Map) return body.cast<String, dynamic>();
+    return <String, dynamic>{};
   }
 }

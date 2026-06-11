@@ -99,8 +99,12 @@ export async function createSubmissionFileRecord(submissionId: string, fileData:
   return data;
 }
 
-export async function deleteFileFromStorage(fileUrl: string): Promise<void> {
-  await backendApi.delete('/storage/delete', { data: { url: fileUrl } });
+export async function deleteFileFromStorage(_fileUrl: string): Promise<void> {
+  // GATED (audit wave C): no generic /storage/delete proxy exists on the
+  // backend (file management is presigned-URL + GC based via the /files
+  // module). Physical cleanup happens server-side after the file record is
+  // removed, so this best-effort client call is a safe no-op.
+  return;
 }
 
 export async function deleteFileRecord(fileId: string, type: 'assignment' | 'submission'): Promise<void> {

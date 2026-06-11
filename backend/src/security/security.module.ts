@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SecurityController } from './security.controller';
 import { SecurityMfaController } from './security-mfa.controller';
+import { SecurityMfaMethodsController } from './security-mfa-methods.controller';
 import { SecurityOnpremController } from './security-onprem.controller';
 import { SecurityWriteController } from './security-write.controller';
 import { Security2faController } from './security-2fa.controller';
@@ -19,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service';
   controllers: [
     SecurityController,
     SecurityMfaController,
+    SecurityMfaMethodsController,
     SecurityOnpremController,
     SecurityWriteController,
     Security2faController,

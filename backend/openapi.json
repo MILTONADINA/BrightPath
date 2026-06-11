@@ -2384,6 +2384,47 @@
         "tags": [
           "Users"
         ]
+      },
+      "patch": {
+        "operationId": "UsersPreferencesController_updateLocalePreference",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "User UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLocalePreferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Locale preference updated"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update locale preference for a user",
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/api/v1/users/profiles-with-roles": {
@@ -3323,6 +3364,64 @@
           }
         ],
         "summary": "Get trusted devices for a user",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/mfa/methods/{mfaId}/verify": {
+      "post": {
+        "operationId": "SecurityMfaMethodsController_verifyMethod",
+        "parameters": [
+          {
+            "name": "mfaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a specific MFA method (by id) as verified",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/mfa/methods/{mfaId}": {
+      "delete": {
+        "operationId": "SecurityMfaMethodsController_removeMethod",
+        "parameters": [
+          {
+            "name": "mfaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Remove a specific MFA method (by id)",
         "tags": [
           "Security"
         ]
@@ -26915,6 +27014,325 @@
         "tags": [
           "Organization"
         ]
+      },
+      "put": {
+        "operationId": "OrganizationSchoolController_suspendSchool",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendSchoolDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "School updated successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "School not found in the caller tenant"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Suspend or reactivate a school in the caller tenant",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/plan/upgrade": {
+      "post": {
+        "operationId": "OrganizationBillingController_upgradePlan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan upgraded"
+          },
+          "404": {
+            "description": "Plan not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upgrade the caller tenant's subscription plan",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/plan/downgrade": {
+      "post": {
+        "operationId": "OrganizationBillingController_downgradePlan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan downgraded"
+          },
+          "404": {
+            "description": "Plan not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Downgrade the caller tenant's subscription plan",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/plan/cancel": {
+      "post": {
+        "operationId": "OrganizationBillingController_cancelPlan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cancellation scheduled"
+          },
+          "404": {
+            "description": "No active subscription"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel the caller tenant's subscription plan",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/transfer-requests/{id}/cancel": {
+      "post": {
+        "operationId": "OrganizationBillingController_cancelTransfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Transfer request id (uuid)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request cancelled"
+          },
+          "404": {
+            "description": "Request not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel a pending principal-transfer request",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/transfer-requests/{id}/decide": {
+      "post": {
+        "operationId": "OrganizationBillingController_decideTransfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Transfer request id (uuid)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideTransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decision recorded"
+          },
+          "404": {
+            "description": "Request not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve or reject a principal-transfer request",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/feature-flags/{key}": {
+      "patch": {
+        "operationId": "OrganizationFeatureFlagsController_setOverrideByKey",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag key (kebab-case)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleFeatureFlagDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Override set successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Feature flag not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set a per-tenant feature-flag override by flag key",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/feature-flags/{id}/toggle": {
+      "patch": {
+        "operationId": "OrganizationFeatureFlagsController_toggleById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Feature flag row id (uuid)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleFeatureFlagDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Override toggled successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Feature flag not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Toggle a per-tenant feature-flag override by flag id",
+        "tags": [
+          "Organization"
+        ]
       }
     },
     "/api/v1/platform/stats": {
@@ -33118,6 +33536,63 @@
         ]
       }
     },
+    "/api/v1/settings/ai/detailed": {
+      "get": {
+        "operationId": "SettingsController_findAISettingsDetailed",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Detailed AI settings returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get detailed AI feature settings",
+        "tags": [
+          "Settings"
+        ]
+      },
+      "patch": {
+        "operationId": "SettingsController_updateAISettingsDetailed",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAISettingsDetailedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Detailed AI settings updated"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update detailed AI feature settings",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
     "/api/v1/settings/admission-numbers": {
       "get": {
         "operationId": "SettingsController_findAdmissionNumberSettings",
@@ -34687,6 +35162,36 @@
         ]
       }
     },
+    "/api/v1/owner/billing/overage-invoice": {
+      "post": {
+        "operationId": "OwnerBillingController_generateOverageInvoice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverageInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Generate a draft overage invoice for a sub-tenant",
+        "tags": [
+          "Owner"
+        ]
+      }
+    },
     "/api/v1/onboarding/incomplete-state": {
       "get": {
         "operationId": "OnboardingController_getIncompleteState",
@@ -35068,6 +35573,129 @@
           }
         ],
         "summary": "Test an integration connection",
+        "tags": [
+          "Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations": {
+      "get": {
+        "operationId": "IntegrationsManagementController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Integrations returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the tenant's connected integrations",
+        "tags": [
+          "Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/provider/{provider}": {
+      "get": {
+        "operationId": "IntegrationsManagementController_getByProvider",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "description": "Provider key, e.g. microsoft_teams",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Integration returned (or null)"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a single integration by provider",
+        "tags": [
+          "Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/{id}": {
+      "patch": {
+        "operationId": "IntegrationsManagementController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIntegrationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Integration updated"
+          },
+          "404": {
+            "description": "Integration not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Enable/disable an integration",
+        "tags": [
+          "Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/google-classroom/sync": {
+      "post": {
+        "operationId": "IntegrationsManagementController_syncGoogleClassroom",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncClassroomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sync recorded"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a Google Classroom course sync",
         "tags": [
           "Integrations"
         ]
@@ -38232,6 +38860,40 @@
         "tags": [
           "Calendar"
         ]
+      },
+      "patch": {
+        "operationId": "CalendarSettingsController_updateSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalendarSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated calendar settings returned"
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update calendar settings (weekend days, work-week start, AY start)",
+        "tags": [
+          "Calendar"
+        ]
       }
     },
     "/api/v1/billing/tenant-plans/active": {
@@ -41140,6 +41802,31 @@
             "type": "boolean",
             "description": "Optimize layout for screen readers",
             "default": false
+          }
+        }
+      },
+      "UpdateLocalePreferenceDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "description": "BCP-47 / app locale code",
+            "example": "fr"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA timezone",
+            "example": "Africa/Lagos"
+          },
+          "date_format": {
+            "type": "string",
+            "description": "Date format pattern",
+            "example": "DD/MM/YYYY"
+          },
+          "time_format": {
+            "type": "string",
+            "description": "Time format",
+            "example": "24h"
           }
         }
       },
@@ -50310,6 +50997,76 @@
           }
         }
       },
+      "SuspendSchoolDto": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Whether the school is active"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Suspension audit metadata stored in settings"
+          }
+        }
+      },
+      "ChangePlanDto": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "description": "Target plan id (plan_catalog/plan_definitions)"
+          },
+          "billingCycle": {
+            "type": "string",
+            "description": "Billing cycle for the new plan",
+            "enum": [
+              "monthly",
+              "yearly"
+            ]
+          }
+        },
+        "required": [
+          "planId"
+        ]
+      },
+      "CancelPlanDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Optional cancellation reason"
+          }
+        }
+      },
+      "DecideTransferDto": {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "boolean",
+            "description": "Whether the transfer is approved"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Optional decision notes"
+          }
+        },
+        "required": [
+          "approved"
+        ]
+      },
+      "ToggleFeatureFlagDto": {
+        "type": "object",
+        "properties": {
+          "isEnabled": {
+            "type": "boolean",
+            "description": "Desired enabled state for this tenant"
+          }
+        },
+        "required": [
+          "isEnabled"
+        ]
+      },
       "CreatePolicyDto": {
         "type": "object",
         "properties": {
@@ -51864,6 +52621,49 @@
           "feature_key"
         ]
       },
+      "UpdateAISettingsDetailedDto": {
+        "type": "object",
+        "properties": {
+          "summaries_enabled": {
+            "type": "boolean",
+            "description": "AI summaries feature enabled"
+          },
+          "templates_enabled": {
+            "type": "boolean",
+            "description": "AI templates feature enabled"
+          },
+          "heuristics_enabled": {
+            "type": "boolean",
+            "description": "AI heuristics feature enabled"
+          },
+          "ocr_enabled": {
+            "type": "boolean",
+            "description": "OCR feature enabled"
+          },
+          "speech_enabled": {
+            "type": "boolean",
+            "description": "Speech (TTS/STT) feature enabled"
+          },
+          "study_aids_enabled": {
+            "type": "boolean",
+            "description": "Study-aids feature enabled"
+          },
+          "student_privacy_mode": {
+            "type": "boolean",
+            "description": "Student privacy mode enabled"
+          },
+          "default_tts_language": {
+            "type": "string",
+            "description": "Default text-to-speech language code",
+            "maxLength": 20
+          },
+          "default_stt_language": {
+            "type": "string",
+            "description": "Default speech-to-text language code",
+            "maxLength": 20
+          }
+        }
+      },
       "UpsertAdmissionNumberSettingsDto": {
         "type": "object",
         "properties": {
@@ -52249,6 +53049,54 @@
           "requestedPrincipalId"
         ]
       },
+      "OverageInvoiceItemDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Line item description"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Quantity",
+            "minimum": 0
+          },
+          "unit_price": {
+            "type": "number",
+            "description": "Unit price",
+            "minimum": 0
+          },
+          "amount": {
+            "type": "number",
+            "description": "Extended line total",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unit_price",
+          "amount"
+        ]
+      },
+      "OverageInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "description": "Sub-tenant to bill (must be in the owner network)"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverageInvoiceItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "SendOtpDto": {
         "type": "object",
         "properties": {
@@ -52425,6 +53273,27 @@
         "required": [
           "provider"
         ]
+      },
+      "UpdateIntegrationDto": {
+        "type": "object",
+        "properties": {
+          "is_active": {
+            "type": "boolean",
+            "description": "Enable or disable the integration"
+          }
+        }
+      },
+      "SyncClassroomDto": {
+        "type": "object",
+        "properties": {
+          "courses": {
+            "type": "array",
+            "description": "Courses fetched from the Google Classroom API",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
       },
       "RecordPaymentDto": {
         "type": "object",
@@ -53247,6 +54116,41 @@
           "records_total",
           "records_success",
           "records_failed"
+        ]
+      },
+      "UpdateCalendarSettingsDto": {
+        "type": "object",
+        "properties": {
+          "weekend_days": {
+            "description": "Weekend day indices (0=Sunday … 6=Saturday)",
+            "example": [
+              0,
+              6
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "work_week_start": {
+            "type": "number",
+            "description": "First day of the work week (0=Sunday … 6=Saturday)",
+            "minimum": 0,
+            "maximum": 6,
+            "example": 1
+          },
+          "academic_year_start_month": {
+            "type": "number",
+            "description": "Month the academic year starts (1=January … 12=December)",
+            "minimum": 1,
+            "maximum": 12,
+            "example": 1
+          }
+        },
+        "required": [
+          "weekend_days",
+          "work_week_start",
+          "academic_year_start_month"
         ]
       },
       "RequestUploadUrlDto": {

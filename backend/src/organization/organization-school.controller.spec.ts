@@ -92,4 +92,119 @@ describe('OrganizationSchool', () => {
       } as any),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
+
+  it('suspends a school: maps active->is_active, scoped to tenant', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({
+      id: 'school-1',
+      settings: { existing: true },
+    });
+    prisma.organizations.update.mockResolvedValue({});
+    metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1', name: 'S' });
+
+    const res = await controller.suspendSchool(
+      user('tenant-1') as any,
+      'school-1',
+      {
+        active: false,
+        metadata: { suspension_reason: 'unpaid' },
+      } as any,
+    );
+
+    const updateArg = prisma.organizations.update.mock.calls[0][0];
+    expect(updateArg.data.is_active).toBe(false);
+    expect(updateArg.data.settings).toEqual({
+      existing: true,
+      suspension: { suspension_reason: 'unpaid' },
+    });
+    expect(res).toEqual({ id: 'school-1', name: 'S' });
+  });
+
+  it('suspend 404s when the school belongs to another tenant', async () => {
+    prisma.organizations.findFirst.mockResolvedValue(null);
+    await expect(
+      controller.suspendSchool(user('tenant-1') as any, 'school-x', {
+        active: true,
+      } as any),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('suspend rejects when tenant context is missing', async () => {
+    await expect(
+      controller.suspendSchool(user(undefined) as any, 'school-1', {
+        active: true,
+      } as any),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  // =========================================================================
+  // Branch coverage — OrganizationSchoolWriteService (exercised via controller)
+  // =========================================================================
+
+  it('initialises the settings blob when the org has none and only motto is set', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({
+      id: 'school-1',
+      settings: null,
+    });
+    prisma.organizations.update.mockResolvedValue({});
+    metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
+
+    await controller.updateSchool(user('tenant-1') as any, 'school-1', {
+      motto: 'Excellence',
+    } as any);
+
+    const updateArg = prisma.organizations.update.mock.calls[0][0];
+    expect(updateArg.data.settings).toEqual({ motto: 'Excellence' });
+    expect(updateArg.data).not.toHaveProperty('name');
+  });
+
+  it('skips the db update when the patch yields no changes', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({
+      id: 'school-1',
+      settings: { existing: true },
+    });
+    metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
+
+    const res = await controller.updateSchool(
+      user('tenant-1') as any,
+      'school-1',
+      {} as any,
+    );
+
+    expect(prisma.organizations.update).not.toHaveBeenCalled();
+    expect(res).toEqual({ id: 'school-1' });
+  });
+
+  it('suspend updates only the timestamp when active and metadata are both omitted', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({
+      id: 'school-1',
+      settings: { existing: true },
+    });
+    prisma.organizations.update.mockResolvedValue({});
+    metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
+
+    await controller.suspendSchool(user('tenant-1') as any, 'school-1', {} as any);
+
+    const updateArg = prisma.organizations.update.mock.calls[0][0];
+    expect(updateArg.data).not.toHaveProperty('is_active');
+    expect(updateArg.data).not.toHaveProperty('settings');
+    expect(updateArg.data.updated_at).toBeInstanceOf(Date);
+  });
+
+  it('suspend initialises the settings blob when the org has none', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({
+      id: 'school-1',
+      settings: null,
+    });
+    prisma.organizations.update.mockResolvedValue({});
+    metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
+
+    await controller.suspendSchool(user('tenant-1') as any, 'school-1', {
+      metadata: { reason: 'unpaid' },
+    } as any);
+
+    const updateArg = prisma.organizations.update.mock.calls[0][0];
+    expect(updateArg.data.settings).toEqual({
+      suspension: { reason: 'unpaid' },
+    });
+  });
 });

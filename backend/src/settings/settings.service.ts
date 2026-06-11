@@ -21,6 +21,17 @@ export class SettingsService {
     return this.aiService.upsertAISettings(tenantId, featureKey, data);
   }
 
+  // Detailed AI settings (single per-tenant row, feature_key='detailed')
+  findAISettingsDetailed(tenantId: string) {
+    return this.aiService.findAISettingsDetailed(tenantId);
+  }
+  updateAISettingsDetailed(
+    tenantId: string,
+    updates: Parameters<SettingsAiService['updateAISettingsDetailed']>[1],
+  ) {
+    return this.aiService.updateAISettingsDetailed(tenantId, updates);
+  }
+
   // Admission number settings
   findAdmissionNumberSettings(tenantId: string) {
     return this.aiService.findAdmissionNumberSettings(tenantId);

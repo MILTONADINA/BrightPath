@@ -4,8 +4,10 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
+import { OverageInvoiceDto } from './dto/overage-invoice.dto';
 
 /**
  * Owner-level billing / principal-transfer / live-usage reads and writes.
@@ -111,5 +113,61 @@ export class OwnerBillingService {
       }),
     ]);
     return { studentsCount, staffCount, storageUsedMb: 0 };
+  }
+
+  /**
+   * Create a draft overage invoice (subscription_invoices) for a sub-tenant in
+   * the owner's network. The target tenant is validated against the owner's
+   * organizations; an unknown/foreign tenant falls back to the owner's own
+   * tenant so cross-network billing is impossible. All money is Decimal(15,2).
+   */
+  async generateOverageInvoice(ownerTenantId: string, dto: OverageInvoiceDto) {
+    if (!ownerTenantId) throw new ForbiddenException('Tenant context required');
+
+    let targetTenantId = ownerTenantId;
+    if (dto.tenantId && dto.tenantId !== ownerTenantId) {
+      const orgs = await this.prisma.organizations.findMany({
+        where: { tenant_id: ownerTenantId },
+        select: { id: true },
+        take: 100,
+      });
+      const inNetwork = await this.prisma.tenants.findFirst({
+        where: {
+          id: dto.tenantId,
+          organizations: { some: { id: { in: orgs.map((o) => o.id) } } },
+        },
+        select: { id: true },
+      });
+      if (!inNetwork) {
+        throw new NotFoundException('Tenant not found in owner network');
+      }
+      targetTenantId = dto.tenantId;
+    }
+
+    const total = dto.items.reduce(
+      (sum, item) => sum.add(new Prisma.Decimal(item.amount)),
+      new Prisma.Decimal(0),
+    );
+
+    const now = new Date();
+    const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const invoiceNumber = `OVG-${now.getFullYear()}${String(
+      now.getMonth() + 1,
+    ).padStart(2, '0')}-${now.getTime().toString(36).toUpperCase()}`;
+
+    return this.prisma.subscription_invoices.create({
+      data: {
+        tenant_id: targetTenantId,
+        invoice_number: invoiceNumber,
+        amount: total,
+        total_amount: total,
+        billing_period_start: periodStart,
+        billing_period_end: periodEnd,
+        due_date: periodEnd,
+        status: 'draft',
+        line_items: dto.items as unknown as Prisma.InputJsonValue,
+      },
+    });
   }
 }

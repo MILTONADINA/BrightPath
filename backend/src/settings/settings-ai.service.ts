@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -46,6 +47,72 @@ export class SettingsAiService {
         updated_at: new Date(),
       },
     });
+  }
+
+  /**
+   * Detailed per-tenant AI feature flags live in a single ai_settings row keyed
+   * by feature_key='detailed'; the flat flags/languages are stored in the JSON
+   * `settings` column. We flatten them back onto the row for the portal.
+   */
+  private static readonly DETAILED_KEY = 'detailed';
+
+  async findAISettingsDetailed(tenantId: string) {
+    const row = await this.prisma.ai_settings.findUnique({
+      where: {
+        tenant_id_feature_key: {
+          tenant_id: tenantId,
+          feature_key: SettingsAiService.DETAILED_KEY,
+        },
+      },
+    });
+    if (!row) return null;
+    const settings = (row.settings as Record<string, unknown>) ?? {};
+    return {
+      id: row.id,
+      tenant_id: row.tenant_id,
+      ...settings,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    };
+  }
+
+  async updateAISettingsDetailed(
+    tenantId: string,
+    updates: Record<string, unknown>,
+  ) {
+    const existing = await this.prisma.ai_settings.findUnique({
+      where: {
+        tenant_id_feature_key: {
+          tenant_id: tenantId,
+          feature_key: SettingsAiService.DETAILED_KEY,
+        },
+      },
+    });
+    const prev = (existing?.settings as Record<string, unknown>) ?? {};
+    const merged = { ...prev, ...updates } as Prisma.InputJsonValue;
+    const row = await this.prisma.ai_settings.upsert({
+      where: {
+        tenant_id_feature_key: {
+          tenant_id: tenantId,
+          feature_key: SettingsAiService.DETAILED_KEY,
+        },
+      },
+      create: {
+        tenant_id: tenantId,
+        feature_key: SettingsAiService.DETAILED_KEY,
+        is_enabled: true,
+        settings: merged,
+      },
+      update: { settings: merged, updated_at: new Date() },
+    });
+    const settings = (row.settings as Record<string, unknown>) ?? {};
+    return {
+      id: row.id,
+      tenant_id: row.tenant_id,
+      ...settings,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    };
   }
 
   async findAdmissionNumberSettings(tenantId: string) {

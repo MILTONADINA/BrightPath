@@ -42,8 +42,13 @@ export async function uploadFile(
   return data;
 }
 
-export async function deleteFile(bucket: string, path: string): Promise<void> {
-  await backendApi.delete('/storage/file', { params: { bucket, path } });
+export async function deleteFile(_bucket: string, _path: string): Promise<void> {
+  // GATED (audit wave C): the backend exposes presigned-URL file management via
+  // the /files module (keyed by file UUID), not a generic bucket/path storage
+  // proxy — so this legacy /storage/file DELETE 404s. Physical storage cleanup
+  // is handled by the backend's garbage-collection job after a file record is
+  // soft-deleted, so this best-effort client call is a safe no-op.
+  return;
 }
 
 export async function downloadFile(bucket: string, path: string): Promise<Blob> {

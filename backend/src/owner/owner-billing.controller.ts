@@ -17,6 +17,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
+import { OverageInvoiceDto } from './dto/overage-invoice.dto';
 
 /**
  * Owner-only eligible-principals / principal-transfer / live-usage endpoints.
@@ -59,5 +60,16 @@ export class OwnerBillingController {
   getUsageMetrics(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.billing.getUsageMetrics(tenantId);
+  }
+
+  @Post('billing/overage-invoice')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Generate a draft overage invoice for a sub-tenant',
+  })
+  @Roles(UserRole.OWNER)
+  generateOverageInvoice(@Body() dto: OverageInvoiceDto, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.billing.generateOverageInvoice(tenantId, dto);
   }
 }

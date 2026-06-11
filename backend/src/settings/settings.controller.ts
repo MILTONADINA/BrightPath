@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Body,
   Query,
   UseGuards,
@@ -17,6 +18,7 @@ import { Request } from 'express';
 import { SettingsService } from './settings.service';
 import {
   UpsertAISettingsDto,
+  UpdateAISettingsDetailedDto,
   UpsertAdmissionNumberSettingsDto,
 } from './dto/settings.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -57,6 +59,35 @@ export class SettingsController {
       settings: data.settings,
       usage_limits: data.usage_limits,
     });
+  }
+
+  // ========== DETAILED AI SETTINGS ==========
+
+  @Get('ai/detailed')
+  @ApiOperation({ summary: 'Get detailed AI feature settings' })
+  @ApiResponse({ status: 200, description: 'Detailed AI settings returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  findAISettingsDetailed(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.settingsService.findAISettingsDetailed(tenantId);
+  }
+
+  @Patch('ai/detailed')
+  @ApiOperation({ summary: 'Update detailed AI feature settings' })
+  @ApiResponse({ status: 200, description: 'Detailed AI settings updated' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  updateAISettingsDetailed(
+    @Body() data: UpdateAISettingsDetailedDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.settingsService.updateAISettingsDetailed(
+      tenantId,
+      data as unknown as Record<string, unknown>,
+    );
   }
 
   // ========== ADMISSION NUMBER SETTINGS ==========

@@ -4,6 +4,7 @@ import { UsersPreferencesController } from './users-preferences.controller';
 import { UsersAdminController } from './users-admin.controller';
 import { UsersService } from './users.service';
 import { UsersRolesService } from './users-roles.service';
+import { UsersLocalePreferencesService } from './users-locale-preferences.service';
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -29,6 +30,11 @@ describe('UsersController', () => {
     getMaxRoleLevel: jest.fn(),
   };
 
+  const mockLocaleService = {
+    get: jest.fn(),
+    update: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
@@ -44,6 +50,10 @@ describe('UsersController', () => {
         {
           provide: UsersRolesService,
           useValue: mockUsersRolesService,
+        },
+        {
+          provide: UsersLocalePreferencesService,
+          useValue: mockLocaleService,
         },
         {
           provide: SecurityService,
@@ -285,9 +295,35 @@ describe('UsersController', () => {
   });
 
   describe('getLocalePreference', () => {
-    it('should return default locale', () => {
-      const result = controller.getLocalePreference('user-1');
+    it('delegates to the locale service with caller sub and target id', async () => {
+      mockLocaleService.get.mockResolvedValue({
+        locale: 'en',
+        timezone: 'Africa/Nairobi',
+      });
+      const result = await controller.getLocalePreference(mockUser, 'user-1');
+      expect(mockLocaleService.get).toHaveBeenCalledWith('user-1', 'user-1');
       expect(result).toEqual({ locale: 'en', timezone: 'Africa/Nairobi' });
+    });
+  });
+
+  describe('updateLocalePreference', () => {
+    it('delegates to the locale service with caller sub, id and dto', async () => {
+      mockLocaleService.update.mockResolvedValue({ locale: 'fr' });
+      const result = await controller.updateLocalePreference(
+        mockUser,
+        'user-1',
+        {
+          locale: 'fr',
+        },
+      );
+      expect(mockLocaleService.update).toHaveBeenCalledWith(
+        'user-1',
+        'user-1',
+        {
+          locale: 'fr',
+        },
+      );
+      expect(result).toEqual({ locale: 'fr' });
     });
   });
 
@@ -426,6 +462,27 @@ describe('UsersController', () => {
         );
         expect(result.high_contrast).toBe(false);
       } catch (_) {}
+    });
+  });
+
+  // Branch coverage: each accessibility flag's value-provided (?? left) arm
+  describe('updateAccessibility branch: all flags provided (?? left arms)', () => {
+    it('echoes every supplied flag instead of defaulting to false', () => {
+      const result = controller.updateAccessibilityPreferences(
+        { sub: 'u1' } as any,
+        {
+          high_contrast: true,
+          reduce_motion: true,
+          large_text: true,
+          screen_reader_optimized: true,
+        } as any,
+      );
+      expect(result).toEqual({
+        high_contrast: true,
+        reduce_motion: true,
+        large_text: true,
+        screen_reader_optimized: true,
+      });
     });
   });
 });

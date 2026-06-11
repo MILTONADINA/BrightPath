@@ -146,12 +146,13 @@ describe('Profile API Service', () => {
   });
 
   describe('logFrontendError', () => {
-    it('calls POST /errors/frontend', async () => {
+    it('calls POST /logs/errors', async () => {
       mockPost.mockResolvedValueOnce({});
       await logFrontendError({ message: 'Test error', stack: 'at test.ts:1' });
-      expect(mockPost).toHaveBeenCalledWith('/errors/frontend', {
+      expect(mockPost).toHaveBeenCalledWith('/logs/errors', {
         message: 'Test error',
         stack: 'at test.ts:1',
+        context: undefined,
       });
     });
 

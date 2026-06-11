@@ -1,5 +1,18 @@
-import { Controller, Post, Body, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  Controller,
+  Post,
+  Body,
+  Req,
+  UseGuards,
+  Get,
+  Param,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiParam,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
 import { FinanceMomoService } from './finance-momo.service';
@@ -38,6 +51,17 @@ export class FinanceGatewayPaymentsController {
   @ApiOperation({ summary: 'Initiate an M-Pesa STK push' })
   mpesa(@Req() req: Request, @Body() dto: MpesaInitiateDto) {
     return this.pay.initiateMpesa(this.sub(req), dto, Date.now());
+  }
+
+  @Get('mpesa/status/:checkoutRequestId')
+  @Roles(...PAY_ROLES)
+  @ApiOperation({ summary: 'Poll the status of an M-Pesa STK push' })
+  @ApiParam({ name: 'checkoutRequestId' })
+  mpesaStatus(
+    @Req() req: Request,
+    @Param('checkoutRequestId') checkoutRequestId: string,
+  ) {
+    return this.pay.mpesaStatus(this.sub(req), checkoutRequestId);
   }
 
   @Post('stripe/create-intent')

@@ -1,0 +1,56 @@
+import {
+  Controller,
+  Post,
+  Delete,
+  Param,
+  Req,
+  HttpCode,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import { Request } from 'express';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { SecurityService } from './security.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
+
+/**
+ * SecurityMfaMethodsController — operates on individual MFA method rows by their
+ * own id (as opposed to SecurityMfaController, which works per-user). The portal
+ * lists a user's methods and then verifies/removes a specific one by row id.
+ * Isolation is enforced in the service: the method's owning user must live in
+ * the caller's tenant. Split out of security-mfa.controller.ts to keep that
+ * controller under the 150-line limit.
+ */
+@ApiTags('Security')
+@ApiBearerAuth('supabase-jwt')
+@Controller('security')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class SecurityMfaMethodsController {
+  constructor(private readonly security: SecurityService) {}
+
+  @Post('mfa/methods/:mfaId/verify')
+  @HttpCode(200)
+  @Roles(...ADMINS)
+  @ApiOperation({ summary: 'Mark a specific MFA method (by id) as verified' })
+  verifyMethod(
+    @Req() req: Request,
+    @Param('mfaId', ParseUUIDPipe) mfaId: string,
+  ) {
+    return this.security.verifyMfaMethodById(sub(req), mfaId);
+  }
+
+  @Delete('mfa/methods/:mfaId')
+  @Roles(...ADMINS)
+  @ApiOperation({ summary: 'Remove a specific MFA method (by id)' })
+  removeMethod(
+    @Req() req: Request,
+    @Param('mfaId', ParseUUIDPipe) mfaId: string,
+  ) {
+    return this.security.removeMfaMethodById(sub(req), mfaId);
+  }
+}

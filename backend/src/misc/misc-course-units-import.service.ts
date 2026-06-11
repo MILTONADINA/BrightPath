@@ -1,0 +1,87 @@
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  CourseUnitImportRowDto,
+  ImportCourseUnitsDto,
+} from './dto/misc-misc.dto';
+
+export interface ImportError {
+  row: number;
+  field: string;
+  message: string;
+  value?: string;
+}
+
+/**
+ * Bulk-import course unit rows (course_units). Each row resolves its course by
+ * (tenant_id, course_code). Tenant is resolved from the caller's profile.
+ */
+@Injectable()
+export class MiscCourseUnitsImportService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async resolveTenant(userId: string): Promise<string> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!profile?.tenant_id) {
+      throw new ForbiddenException('User does not have a tenant assigned');
+    }
+    return profile.tenant_id;
+  }
+
+  async importUnits(
+    userId: string,
+    dto: ImportCourseUnitsDto,
+  ): Promise<{ successful: number; failed: number; errors: ImportError[] }> {
+    const tenantId = await this.resolveTenant(userId);
+    const errors: ImportError[] = [];
+    let successful = 0;
+
+    // Pre-resolve unique course codes to avoid N lookups.
+    const codes = [...new Set(dto.units.map((u) => u.course_code))];
+    const courses = await this.prisma.courses.findMany({
+      where: { tenant_id: tenantId, course_code: { in: codes } },
+      select: { id: true, course_code: true },
+    });
+    const courseByCode = new Map(courses.map((c) => [c.course_code, c.id]));
+
+    for (let i = 0; i < dto.units.length; i++) {
+      const unit: CourseUnitImportRowDto = dto.units[i];
+      const courseId = courseByCode.get(unit.course_code);
+      if (!courseId) {
+        errors.push({
+          row: i + 1,
+          field: 'course_code',
+          message: `Course not found for code "${unit.course_code}"`,
+          value: unit.course_code,
+        });
+        continue;
+      }
+      try {
+        await this.prisma.course_units.create({
+          data: {
+            tenant_id: tenantId,
+            course_id: courseId,
+            unit_code: unit.unit_code,
+            unit_name: unit.unit_name,
+            credits: unit.credits ?? null,
+            description: unit.description ?? null,
+            order_number: unit.order_number ?? null,
+          },
+        });
+        successful++;
+      } catch (err: unknown) {
+        errors.push({
+          row: i + 1,
+          field: 'unit_code',
+          message: err instanceof Error ? err.message : 'Failed to import unit',
+          value: unit.unit_code,
+        });
+      }
+    }
+
+    return { successful, failed: errors.length, errors };
+  }
+}

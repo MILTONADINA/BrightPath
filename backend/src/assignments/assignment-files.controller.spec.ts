@@ -1,0 +1,56 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AssignmentFilesController } from './assignment-files.controller';
+import { AssignmentFilesService } from './assignment-files.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('AssignmentFilesController', () => {
+  let controller: AssignmentFilesController;
+  const service = {
+    removeAssignmentFile: jest.fn(),
+    removeSubmissionFile: jest.fn(),
+    removeReminder: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AssignmentFilesController],
+      providers: [{ provide: AssignmentFilesService, useValue: service }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(AssignmentFilesController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  it('delegates assignment-file delete with JWT subject', async () => {
+    service.removeAssignmentFile.mockResolvedValue({ id: 'f1', deleted: true });
+    const result = await controller.removeAssignmentFile('f1', req);
+    expect(service.removeAssignmentFile).toHaveBeenCalledWith('f1', 'u1');
+    expect(result).toEqual({ id: 'f1', deleted: true });
+  });
+
+  it('delegates submission-file delete with JWT subject', async () => {
+    service.removeSubmissionFile.mockResolvedValue({ id: 's1', deleted: true });
+    await controller.removeSubmissionFile('s1', req);
+    expect(service.removeSubmissionFile).toHaveBeenCalledWith('s1', 'u1');
+  });
+
+  it('delegates reminder delete with JWT subject', async () => {
+    service.removeReminder.mockResolvedValue({ id: 'r1', deleted: true });
+    await controller.removeReminder('r1', req);
+    expect(service.removeReminder).toHaveBeenCalledWith('r1', 'u1');
+  });
+
+  it('passes empty user id when JWT user is absent', async () => {
+    service.removeAssignmentFile.mockResolvedValue({ id: 'f1', deleted: true });
+    await controller.removeAssignmentFile('f1', {} as any);
+    expect(service.removeAssignmentFile).toHaveBeenCalledWith('f1', '');
+  });
+});

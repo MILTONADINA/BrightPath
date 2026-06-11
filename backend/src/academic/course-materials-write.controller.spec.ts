@@ -84,6 +84,27 @@ describe('CourseMaterialsWriteController + Service', () => {
     );
   });
 
+  it('applies null/default fallbacks when optional fields are omitted', async () => {
+    mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+    mockPrisma.course_materials.create.mockResolvedValue({ id: 'mat-2' });
+
+    await service.create({ title: 'Bare material' }, 'tenant-1', 'user-1');
+
+    const data = mockPrisma.course_materials.create.mock.calls[0][0].data;
+    expect(data.description).toBeNull();
+    expect(data.course_id).toBeNull();
+    expect(data.subject_id).toBeNull();
+    expect(data.class_id).toBeNull();
+    // category omitted -> default material_type.
+    expect(data.material_type).toBe('document');
+    expect(data.file_url).toBeNull();
+    expect(data.external_url).toBeNull();
+    // file_size omitted -> file_size_bytes null (skips the BigInt arm).
+    expect(data.file_size_bytes).toBeNull();
+    // is_published falsy -> private visibility.
+    expect(data.visibility).toBe('private');
+  });
+
   it('rejects when no organization resolves for the tenant', async () => {
     mockPrisma.organizations.findFirst.mockResolvedValue(null);
     await expect(

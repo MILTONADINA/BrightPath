@@ -10,6 +10,7 @@ describe('RubricsController', () => {
 
   const mockRubricsService = {
     listRubrics: jest.fn(),
+    remove: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -55,5 +56,17 @@ describe('RubricsController', () => {
     await controller.listRubrics({}, req);
 
     expect(mockRubricsService.listRubrics).toHaveBeenCalledWith('', undefined);
+  });
+
+  it('delegates delete using the JWT subject', async () => {
+    mockRubricsService.remove.mockResolvedValue({ id: 'r1', deleted: true });
+    const req = {
+      user: { sub: 'u1', tenant_id: 't1' },
+    } as unknown as AuthenticatedRequest;
+
+    const result = await controller.remove('r1', req);
+
+    expect(mockRubricsService.remove).toHaveBeenCalledWith('r1', 'u1');
+    expect(result).toEqual({ id: 'r1', deleted: true });
   });
 });

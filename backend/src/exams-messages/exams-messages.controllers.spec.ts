@@ -5,6 +5,7 @@ import { MessagePrefsController } from './message-prefs.controller';
 import { AdminTablesController } from './admin-tables.controller';
 import { ExamSlotsService } from './exam-slots.service';
 import { AdminTablesService } from './admin-tables.service';
+import { MessageOptInsService } from './message-opt-ins.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -16,6 +17,7 @@ describe('ExamsMessages controllers', () => {
 
   const examSlotsService = { listSlots: jest.fn() };
   const adminTablesService = { getTable: jest.fn() };
+  const optInsService = { list: jest.fn(), upsert: jest.fn() };
   const req = { user: { sub: 'user-1' } };
 
   beforeEach(async () => {
@@ -29,6 +31,7 @@ describe('ExamsMessages controllers', () => {
       providers: [
         { provide: ExamSlotsService, useValue: examSlotsService },
         { provide: AdminTablesService, useValue: adminTablesService },
+        { provide: MessageOptInsService, useValue: optInsService },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -57,8 +60,25 @@ describe('ExamsMessages controllers', () => {
     it('returns empty channels', () => {
       expect(prefs.listChannels()).toEqual([]);
     });
-    it('returns empty opt-ins for a user', () => {
-      expect(prefs.listOptIns('user-9')).toEqual([]);
+    it('delegates opt-in list to the service', async () => {
+      optInsService.list.mockResolvedValue([{ channel_type: 'sms' }]);
+      const res = await prefs.listOptIns('user-9', { sub: 'user-1' });
+      expect(optInsService.list).toHaveBeenCalledWith('user-1', 'user-9');
+      expect(res).toEqual([{ channel_type: 'sms' }]);
+    });
+    it('delegates opt-in upsert to the service', async () => {
+      optInsService.upsert.mockResolvedValue({ channel_type: 'sms' });
+      await prefs.upsertOptIn(
+        'user-9',
+        { channelType: 'sms', optedIn: true },
+        { sub: 'user-1' },
+      );
+      expect(optInsService.upsert).toHaveBeenCalledWith(
+        'user-1',
+        'user-9',
+        'sms',
+        true,
+      );
     });
   });
 

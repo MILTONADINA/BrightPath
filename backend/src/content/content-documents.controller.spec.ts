@@ -1,0 +1,41 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ContentDocumentsController } from './content-documents.controller';
+import { ContentDocumentsService } from './content-documents.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('ContentDocumentsController', () => {
+  let controller: ContentDocumentsController;
+  const service = { remove: jest.fn() };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [ContentDocumentsController],
+      providers: [{ provide: ContentDocumentsService, useValue: service }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(ContentDocumentsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('delegates delete using the JWT subject as the user id', async () => {
+    service.remove.mockResolvedValue({ id: 'd1', deleted: true });
+    const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+    const result = await controller.remove('d1', req);
+
+    expect(service.remove).toHaveBeenCalledWith('d1', 'u1');
+    expect(result).toEqual({ id: 'd1', deleted: true });
+  });
+
+  it('passes empty user id when no JWT user is present', async () => {
+    service.remove.mockResolvedValue({ id: 'd1', deleted: true });
+    await controller.remove('d1', {} as any);
+    expect(service.remove).toHaveBeenCalledWith('d1', '');
+  });
+});

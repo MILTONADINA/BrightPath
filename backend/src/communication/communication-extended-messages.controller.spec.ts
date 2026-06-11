@@ -13,6 +13,7 @@ describe('CommunicationExtendedMessagesController', () => {
     service = {
       broadcast: jest.fn(),
       parentToSchool: jest.fn(),
+      archiveMessage: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CommunicationExtendedMessagesController],
@@ -64,5 +65,22 @@ describe('CommunicationExtendedMessagesController', () => {
       ForbiddenException,
     );
     expect(service.broadcast).not.toHaveBeenCalled();
+  });
+
+  it('archive forwards tenant, recipient and message id', () => {
+    service.archiveMessage.mockReturnValue({ success: true, archived: 1 });
+    const req = { user: { tenant_id: 't-4', sub: 'u-4' } } as never;
+    expect(controller.archive('m-4', req)).toEqual({
+      success: true,
+      archived: 1,
+    });
+    expect(service.archiveMessage).toHaveBeenCalledWith('t-4', 'u-4', 'm-4');
+  });
+
+  it('archive falls back to empty recipient id when sub absent', () => {
+    service.archiveMessage.mockReturnValue({ success: true, archived: 0 });
+    const req = { user: { tenant_id: 't-5' } } as never;
+    controller.archive('m-5', req);
+    expect(service.archiveMessage).toHaveBeenCalledWith('t-5', '', 'm-5');
   });
 });

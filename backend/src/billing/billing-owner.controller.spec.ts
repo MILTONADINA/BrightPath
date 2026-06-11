@@ -1,0 +1,51 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BillingOwnerController } from './billing-owner.controller';
+import { BillingUsageHistoryService } from './billing-usage-history.service';
+import { BillingCustomerOrgsService } from './billing-customer-orgs.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('BillingOwnerController', () => {
+  let controller: BillingOwnerController;
+  const usage = { history: jest.fn() };
+  const customerOrgs = { create: jest.fn() };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [BillingOwnerController],
+      providers: [
+        { provide: BillingUsageHistoryService, useValue: usage },
+        { provide: BillingCustomerOrgsService, useValue: customerOrgs },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(BillingOwnerController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const req: any = { user: { sub: 'u1' } };
+
+  it('usageHistory delegates with the caller sub', () => {
+    usage.history.mockReturnValue([{ date: '2026-01' }]);
+    expect(controller.usageHistory(req)).toEqual([{ date: '2026-01' }]);
+    expect(usage.history).toHaveBeenCalledWith('u1');
+  });
+
+  it('createOrganization delegates with the caller sub and dto', () => {
+    customerOrgs.create.mockReturnValue({ id: 'org1' });
+    const dto: any = { name: 'Acme' };
+    expect(controller.createOrganization(req, dto)).toEqual({ id: 'org1' });
+    expect(customerOrgs.create).toHaveBeenCalledWith('u1', dto);
+  });
+
+  it('falls back to an empty subject when the JWT user is absent', () => {
+    usage.history.mockReturnValue([]);
+    controller.usageHistory({} as any);
+    expect(usage.history).toHaveBeenCalledWith('');
+  });
+});

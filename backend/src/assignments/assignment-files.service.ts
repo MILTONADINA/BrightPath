@@ -1,0 +1,90 @@
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * AssignmentFilesService — soft/hard-delete attachments and reminders bound to
+ * an assignment. Tenant is ALWAYS resolved from the caller's JWT.
+ *
+ * - assignment_files / submission_files have no `deleted_at` -> hard delete.
+ * - assignment_reminders has `deleted_at` -> soft delete.
+ */
+@Injectable()
+export class AssignmentFilesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Resolve the caller's tenant from their user id (req.user.sub). */
+  private async resolveTenantId(userId: string): Promise<string> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!profile?.tenant_id) {
+      throw new BadRequestException(
+        'User not found or not associated with a tenant',
+      );
+    }
+    return profile.tenant_id;
+  }
+
+  /** Hard-delete an assignment attachment (no deleted_at column). */
+  async removeAssignmentFile(
+    fileId: string,
+    userId: string,
+  ): Promise<{ id: string; deleted: true }> {
+    const tenantId = await this.resolveTenantId(userId);
+    const file = await this.prisma.assignment_files.findFirst({
+      where: { id: fileId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!file) {
+      throw new NotFoundException('Assignment file not found');
+    }
+    await this.prisma.assignment_files.deleteMany({
+      where: { id: fileId, tenant_id: tenantId },
+    });
+    return { id: fileId, deleted: true };
+  }
+
+  /** Hard-delete a submission attachment (no deleted_at column). */
+  async removeSubmissionFile(
+    fileId: string,
+    userId: string,
+  ): Promise<{ id: string; deleted: true }> {
+    const tenantId = await this.resolveTenantId(userId);
+    const file = await this.prisma.submission_files.findFirst({
+      where: { id: fileId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!file) {
+      throw new NotFoundException('Submission file not found');
+    }
+    await this.prisma.submission_files.deleteMany({
+      where: { id: fileId, tenant_id: tenantId },
+    });
+    return { id: fileId, deleted: true };
+  }
+
+  /** Soft-delete a configured assignment reminder (has deleted_at). */
+  async removeReminder(
+    reminderId: string,
+    userId: string,
+  ): Promise<{ id: string; deleted: true }> {
+    const tenantId = await this.resolveTenantId(userId);
+    const reminder = await this.prisma.assignment_reminders.findFirst({
+      where: { id: reminderId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!reminder) {
+      throw new NotFoundException('Assignment reminder not found');
+    }
+    await this.prisma.assignment_reminders.updateMany({
+      where: { id: reminderId, tenant_id: tenantId, deleted_at: null },
+      data: { deleted_at: new Date() },
+    });
+    return { id: reminderId, deleted: true };
+  }
+}

@@ -2,10 +2,12 @@ import { Module } from '@nestjs/common';
 import { LibraryController } from './library.controller';
 import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryFinesController } from './library-fines.controller';
+import { LibraryResourcesController } from './library-resources.controller';
 import { LibraryService } from './library.service';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryCirculationService } from './library-circulation.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
+import { LibraryResourcesService } from './library-resources.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -14,12 +16,14 @@ import { PrismaModule } from '../prisma/prisma.module';
     LibraryController,
     LibraryCirculationController,
     LibraryFinesController,
+    LibraryResourcesController,
   ],
   providers: [
     LibraryService,
     LibraryBooksService,
     LibraryCirculationService,
     LibraryBorrowingsService,
+    LibraryResourcesService,
   ],
   exports: [LibraryService],
 })

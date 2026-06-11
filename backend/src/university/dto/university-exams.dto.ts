@@ -1,0 +1,156 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsInt,
+  IsNotEmpty,
+  IsBoolean,
+  IsDateString,
+  Matches,
+  Min,
+  Max,
+  MaxLength,
+} from 'class-validator';
+
+const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+
+/**
+ * DTOs for the tertiary (university/college) exam subsystem.
+ * Field names mirror the portal tertiary-exams.ts payloads exactly so the
+ * {success,data} envelope returns shapes the portal already consumes.
+ */
+
+// ---- Exam periods (POST /university/exams/periods) ----
+export class CreateExamPeriodDto {
+  @ApiProperty({
+    description: 'Semester this period belongs to',
+    format: 'uuid',
+  })
+  @IsUUID()
+  semester_id!: string;
+
+  @ApiProperty({ description: 'Period name', example: 'End of Semester 1' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(150)
+  name!: string;
+
+  @ApiProperty({ description: 'Start date (YYYY-MM-DD)' })
+  @IsDateString()
+  start_date!: string;
+
+  @ApiProperty({ description: 'End date (YYYY-MM-DD)' })
+  @IsDateString()
+  end_date!: string;
+
+  @ApiPropertyOptional({ description: 'Status', example: 'planned' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  status?: string;
+}
+
+// ---- Exam registrations ----
+export class ListExamRegistrationsQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  examPeriodId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+}
+
+export class CreateExamRegistrationDto {
+  @ApiProperty({ description: 'Exam period', format: 'uuid' })
+  @IsUUID()
+  exam_period_id!: string;
+
+  @ApiProperty({ description: 'Course registration', format: 'uuid' })
+  @IsUUID()
+  course_registration_id!: string;
+
+  @ApiPropertyOptional({ description: 'Student', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  student_id?: string;
+
+  @ApiPropertyOptional({ description: 'Status', example: 'registered' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  status?: string;
+}
+
+// ---- Exam timetable ----
+export class CreateExamTimetableDto {
+  @ApiProperty({ description: 'Exam period', format: 'uuid' })
+  @IsUUID()
+  exam_period_id!: string;
+
+  @ApiProperty({ description: 'Course offering', format: 'uuid' })
+  @IsUUID()
+  course_offering_id!: string;
+
+  @ApiPropertyOptional({ description: 'Exam venue', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  exam_venue_id?: string;
+
+  @ApiProperty({ description: 'Exam date (YYYY-MM-DD)' })
+  @IsDateString()
+  exam_date!: string;
+
+  @ApiProperty({ description: 'Start time (HH:mm)', example: '09:00' })
+  @Matches(TIME_REGEX, { message: 'start_time must be HH:mm or HH:mm:ss' })
+  start_time!: string;
+
+  @ApiProperty({ description: 'End time (HH:mm)', example: '11:00' })
+  @Matches(TIME_REGEX, { message: 'end_time must be HH:mm or HH:mm:ss' })
+  end_time!: string;
+}
+
+// ---- Exam venues ----
+export class CreateExamVenueDto {
+  @ApiProperty({ description: 'Venue name', example: 'Main Hall' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(150)
+  venue_name!: string;
+
+  @ApiProperty({ description: 'Seating capacity', example: 200 })
+  @IsInt()
+  @Min(1)
+  @Max(100000)
+  capacity!: number;
+
+  @ApiPropertyOptional({ description: 'Location', example: 'Block C' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string;
+
+  @ApiPropertyOptional({ description: 'Active flag', example: true })
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+}
+
+// ---- Invigilators ----
+export class AssignTertiaryInvigilatorDto {
+  @ApiProperty({ description: 'Tertiary exam timetable slot', format: 'uuid' })
+  @IsUUID()
+  tertiary_exam_timetable_id!: string;
+
+  @ApiProperty({ description: 'Staff member', format: 'uuid' })
+  @IsUUID()
+  staff_id!: string;
+
+  @ApiPropertyOptional({ description: 'Exam venue', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  exam_venue_id?: string;
+}

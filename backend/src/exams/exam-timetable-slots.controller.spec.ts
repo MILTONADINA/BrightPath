@@ -1,0 +1,80 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ExamTimetableSlotsController } from './exam-timetable-slots.controller';
+import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
+import { PracticeTestResultsService } from './practice-test-results.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('ExamTimetableSlotsController', () => {
+  let controller: ExamTimetableSlotsController;
+
+  const slots = {
+    list: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+  };
+  const practice = { submit: jest.fn() };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [ExamTimetableSlotsController],
+      providers: [
+        { provide: ExamTimetableSlotsService, useValue: slots },
+        { provide: PracticeTestResultsService, useValue: practice },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(ExamTimetableSlotsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const req: any = { user: { sub: 'u1' } };
+
+  it('listSlots delegates with the query', async () => {
+    slots.list.mockResolvedValue([]);
+    const q: any = { term_id: 't1' };
+    expect(await controller.listSlots(q, req)).toEqual([]);
+    expect(slots.list).toHaveBeenCalledWith('u1', q);
+  });
+
+  it('createSlot delegates with the dto', async () => {
+    slots.create.mockResolvedValue({ id: 's1' });
+    const dto: any = { term_id: 't1', course_id: 'c1' };
+    expect(await controller.createSlot(dto, req)).toEqual({ id: 's1' });
+    expect(slots.create).toHaveBeenCalledWith('u1', dto);
+  });
+
+  it('updateSlot delegates with the slot id and dto', async () => {
+    slots.update.mockResolvedValue({ id: 's1' });
+    const dto: any = { venue: 'Hall B' };
+    expect(await controller.updateSlot('s1', dto, req)).toEqual({ id: 's1' });
+    expect(slots.update).toHaveBeenCalledWith('u1', 's1', dto);
+  });
+
+  it('deleteSlot delegates with the slot id', async () => {
+    slots.remove.mockResolvedValue({ success: true });
+    expect(await controller.deleteSlot('s1', req)).toEqual({ success: true });
+    expect(slots.remove).toHaveBeenCalledWith('u1', 's1');
+  });
+
+  it('submitPracticeResult delegates to the practice service', async () => {
+    practice.submit.mockResolvedValue({ id: 'r1' });
+    const dto: any = { examType: 'kcse', studentId: 'stu1', score: 80 };
+    expect(await controller.submitPracticeResult(dto, req)).toEqual({
+      id: 'r1',
+    });
+    expect(practice.submit).toHaveBeenCalledWith('u1', dto);
+  });
+
+  it('falls back to an empty subject when the JWT user is absent', async () => {
+    slots.list.mockResolvedValue([]);
+    await controller.listSlots({} as any, {} as any);
+    expect(slots.list).toHaveBeenCalledWith('', {});
+  });
+});

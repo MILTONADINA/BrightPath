@@ -1,0 +1,49 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Read-only access to the GLOBAL plan-builder catalogs used by the owner
+ * CustomPlanBuilder. These are platform-level reference tables with NO
+ * tenant_id — every owner/platform-admin sees the same active catalog. Only
+ * active rows are returned; the portal matches rows by their `key`/`rule_type`.
+ */
+@Injectable()
+export class BillingCatalogService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Feature options with per-feature base price. */
+  listFeatures() {
+    return this.prisma.plan_feature_catalog.findMany({
+      where: { is_active: true },
+      orderBy: { name: 'asc' },
+      take: 200,
+    });
+  }
+
+  /** Numeric parameters (e.g. max_seats) with tiered pricing. */
+  listParameters() {
+    return this.prisma.plan_parameter_catalog.findMany({
+      where: { is_active: true },
+      orderBy: { name: 'asc' },
+      take: 200,
+    });
+  }
+
+  /** Flat-price addon options. */
+  listAddons() {
+    return this.prisma.plan_addon_catalog.findMany({
+      where: { is_active: true },
+      orderBy: { name: 'asc' },
+      take: 200,
+    });
+  }
+
+  /** Pricing modifiers (institution multiplier, multi-school, annual prepay). */
+  listPricingRules() {
+    return this.prisma.plan_pricing_rules.findMany({
+      where: { is_active: true },
+      orderBy: { rule_type: 'asc' },
+      take: 200,
+    });
+  }
+}

@@ -1,0 +1,128 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { randomInt } from 'crypto';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  CreateParentVerificationDto,
+  SendOtpDto,
+  ValidateOtpDto,
+} from './dto/misc-guardian-verify.dto';
+
+/**
+ * Links a guardian to a student via OTP (parent_verifications).
+ * Tenant is resolved from the caller's profile.
+ */
+@Injectable()
+export class MiscGuardianVerifyService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async resolveTenant(userId: string): Promise<string> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!profile?.tenant_id) {
+      throw new ForbiddenException('User does not have a tenant assigned');
+    }
+    return profile.tenant_id;
+  }
+
+  /** Create (or reset) a pending verification linking parent to student. */
+  async createVerification(userId: string, dto: CreateParentVerificationDto) {
+    const tenantId = await this.resolveTenant(userId);
+    const existing = await this.prisma.parent_verifications.findFirst({
+      where: {
+        tenant_id: tenantId,
+        parent_id: dto.parent_id,
+        student_id: dto.student_id,
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      return this.prisma.parent_verifications.update({
+        where: { id: existing.id },
+        data: { status: 'pending', verified_at: null, updated_at: new Date() },
+      });
+    }
+    return this.prisma.parent_verifications.create({
+      data: {
+        tenant_id: tenantId,
+        parent_id: dto.parent_id,
+        student_id: dto.student_id,
+        status: 'pending',
+      },
+    });
+  }
+
+  /** Generate a 6-digit OTP for the parent's pending verification(s). */
+  async sendOtp(userId: string, dto: SendOtpDto): Promise<{ code: string }> {
+    const tenantId = await this.resolveTenant(userId);
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    const updated = await this.prisma.parent_verifications.updateMany({
+      where: {
+        tenant_id: tenantId,
+        parent_id: dto.parent_id,
+        status: 'pending',
+      },
+      data: {
+        verification_code: code,
+        expires_at: expiresAt,
+        updated_at: new Date(),
+      },
+    });
+    if (updated.count === 0) {
+      throw new NotFoundException('No pending verification for this parent');
+    }
+    return { code };
+  }
+
+  /** Validate the OTP and mark the verification as verified. */
+  async validateOtp(userId: string, dto: ValidateOtpDto) {
+    const tenantId = await this.resolveTenant(userId);
+    const record = await this.prisma.parent_verifications.findFirst({
+      where: {
+        tenant_id: tenantId,
+        parent_id: dto.parent_id,
+        status: 'pending',
+      },
+      orderBy: { created_at: 'desc' },
+    });
+    if (!record) {
+      throw new NotFoundException('No pending verification for this parent');
+    }
+    if (!record.verification_code || record.verification_code !== dto.code) {
+      throw new BadRequestException('Invalid verification code');
+    }
+    if (record.expires_at && record.expires_at.getTime() < Date.now()) {
+      await this.prisma.parent_verifications.update({
+        where: { id: record.id },
+        data: { status: 'expired', updated_at: new Date() },
+      });
+      throw new BadRequestException('Verification code has expired');
+    }
+    const verifiedAt = new Date();
+    const verified = await this.prisma.parent_verifications.update({
+      where: { id: record.id },
+      data: {
+        status: 'verified',
+        verified_at: verifiedAt,
+        updated_at: verifiedAt,
+      },
+    });
+    return {
+      id: verified.id,
+      code: dto.code,
+      expires_at: verified.expires_at?.toISOString() ?? null,
+      used: true,
+      verification_method: 'phone' as const,
+      created_at:
+        verified.created_at?.toISOString() ?? verifiedAt.toISOString(),
+    };
+  }
+}

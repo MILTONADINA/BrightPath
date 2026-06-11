@@ -1,0 +1,79 @@
+import { Module } from '@nestjs/common';
+import { PrismaModule } from '../prisma/prisma.module';
+
+import { MiscEventsService } from './misc-events.service';
+import { MiscCalendarAttendeesController } from './misc-calendar-attendees.controller';
+import { MiscEventsController } from './misc-events.controller';
+
+import { MiscEnrollmentHistoryService } from './misc-enrollment-history.service';
+import { MiscEnrollmentHistoryController } from './misc-enrollment-history.controller';
+import { MiscBatchOperationsService } from './misc-batch-operations.service';
+import { MiscBatchOperationsController } from './misc-batch-operations.controller';
+
+import { MiscGuardianVerifyService } from './misc-guardian-verify.service';
+import { MiscGuardianVerifyController } from './misc-guardian-verify.controller';
+
+import { MiscEmailWhitelistService } from './misc-email-whitelist.service';
+import { MiscContractOverridesService } from './misc-contract-overrides.service';
+import { MiscAdminController } from './misc-admin.controller';
+
+import { MiscErrorLogsService } from './misc-error-logs.service';
+import { MiscIpWhitelistService } from './misc-ip-whitelist.service';
+import { MiscSecurityController } from './misc-security.controller';
+
+import { MiscSmsTemplatesService } from './misc-sms-templates.service';
+import { MiscSmsTemplatesController } from './misc-sms-templates.controller';
+
+import { MiscHouseholdStudentsService } from './misc-household-students.service';
+import { MiscHouseholdStudentsController } from './misc-household-students.controller';
+
+import { MiscTvetEquipmentService } from './misc-tvet-equipment.service';
+import { MiscTvetEquipmentController } from './misc-tvet-equipment.controller';
+
+import { MiscCourseUnitsImportService } from './misc-course-units-import.service';
+import { MiscImportsController } from './misc-imports.controller';
+
+import { MiscAuthOtpService } from './misc-auth-otp.service';
+import { MiscAuthOtpController } from './misc-auth-otp.controller';
+
+/**
+ * MiscModule — backs the "misc" subsystem gap-list: calendar event attendees /
+ * reminders, class-placement enrollment history, batch operations, guardian OTP
+ * verification, email/IP/contract-override admin, security error logs, SMS
+ * templates, household<->student linking, TVET equipment + maintenance, course
+ * unit import, and auth OTP phone verification. All routes are tenant-scoped via
+ * the caller's JWT (tenant resolved inside each service from profiles).
+ */
+@Module({
+  imports: [PrismaModule],
+  controllers: [
+    MiscCalendarAttendeesController,
+    MiscEventsController,
+    MiscEnrollmentHistoryController,
+    MiscBatchOperationsController,
+    MiscGuardianVerifyController,
+    MiscAdminController,
+    MiscSecurityController,
+    MiscSmsTemplatesController,
+    MiscHouseholdStudentsController,
+    MiscTvetEquipmentController,
+    MiscImportsController,
+    MiscAuthOtpController,
+  ],
+  providers: [
+    MiscEventsService,
+    MiscEnrollmentHistoryService,
+    MiscBatchOperationsService,
+    MiscGuardianVerifyService,
+    MiscEmailWhitelistService,
+    MiscContractOverridesService,
+    MiscErrorLogsService,
+    MiscIpWhitelistService,
+    MiscSmsTemplatesService,
+    MiscHouseholdStudentsService,
+    MiscTvetEquipmentService,
+    MiscCourseUnitsImportService,
+    MiscAuthOtpService,
+  ],
+})
+export class MiscModule {}

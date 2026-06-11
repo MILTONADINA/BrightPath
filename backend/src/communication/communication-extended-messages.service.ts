@@ -35,6 +35,23 @@ export class CommunicationExtendedMessagesService {
     private readonly dispatch: CommunicationBroadcastDispatchService,
   ) {}
 
+  /**
+   * Archive a message for the calling recipient (stamps archived_at on their
+   * message_recipients row). Tenant- and recipient-scoped; idempotent.
+   */
+  async archiveMessage(tenantId: string, userId: string, messageId: string) {
+    const result = await this.prisma.message_recipients.updateMany({
+      where: {
+        message_id: messageId,
+        recipient_id: userId,
+        tenant_id: tenantId,
+        archived_at: null,
+      },
+      data: { archived_at: new Date() },
+    });
+    return { success: true, archived: result.count };
+  }
+
   async broadcast(
     tenantId: string,
     senderId: string,

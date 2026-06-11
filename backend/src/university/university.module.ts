@@ -7,6 +7,8 @@ import { UniversityChairController } from './university-chair.controller';
 import { UniversityChairSectionsController } from './university-chair-sections.controller';
 import { UniversityCoursesReadController } from './university-courses-read.controller';
 import { UniversityRegistrarController } from './university-registrar.controller';
+import { UniversityExamInvigilatorsReadController } from './university-exam-invigilators-read.controller';
+import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
 import { UniversityService } from './university.service';
 import { UniversityChairSectionsService } from './university-chair-sections.service';
 import { UniversityCoursesReadService } from './university-courses-read.service';
@@ -29,6 +31,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityChairSectionsController,
     UniversityCoursesReadController,
     UniversityRegistrarController,
+    UniversityExamInvigilatorsReadController,
   ],
   providers: [
     UniversityService,
@@ -40,6 +43,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityDepartmentsMutationsService,
     UniversityDashboardService,
     UniversityRegistrarDashboardService,
+    UniversityExamInvigilatorsReadService,
   ],
   exports: [UniversityService],
 })

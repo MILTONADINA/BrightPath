@@ -1,0 +1,154 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  CreateExamPeriodDto,
+  CreateExamRegistrationDto,
+  CreateExamTimetableDto,
+  ListExamRegistrationsQueryDto,
+} from './dto/university-exams.dto';
+
+/**
+ * UniversityExamsService — tertiary exam periods, registrations and
+ * timetable. Tenant is ALWAYS resolved from the caller JWT subject via
+ * profiles, never trusted from the request body. Backs the portal
+ * tertiary-exams.ts service.
+ */
+@Injectable()
+export class UniversityExamsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async resolveTenant(userId: string): Promise<string> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!profile?.tenant_id) {
+      throw new BadRequestException('No tenant resolved for caller');
+    }
+    return profile.tenant_id;
+  }
+
+  /** Build a 1970 epoch Date for a HH:mm[:ss] string (@db.Time column). */
+  private static toTime(value: string): Date {
+    const full = /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
+    return new Date(`1970-01-01T${full}Z`);
+  }
+
+  // ---- Periods ----
+  async createPeriod(userId: string, dto: CreateExamPeriodDto) {
+    const tenantId = await this.resolveTenant(userId);
+
+    // The semester must belong to the caller's tenant (guards IDOR).
+    const semester = await this.prisma.semesters.findFirst({
+      where: { id: dto.semester_id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!semester) {
+      throw new NotFoundException('Semester not found for this tenant');
+    }
+
+    return this.prisma.university_exam_periods.create({
+      data: {
+        tenant_id: tenantId,
+        semester_id: dto.semester_id,
+        name: dto.name.trim(),
+        start_date: new Date(dto.start_date),
+        end_date: new Date(dto.end_date),
+        status: dto.status ?? 'planned',
+      },
+    });
+  }
+
+  // ---- Registrations ----
+  async listRegistrations(
+    userId: string,
+    query: ListExamRegistrationsQueryDto,
+  ) {
+    const tenantId = await this.resolveTenant(userId);
+    return this.prisma.university_exam_registrations.findMany({
+      where: {
+        tenant_id: tenantId,
+        ...(query.examPeriodId ? { exam_period_id: query.examPeriodId } : {}),
+        ...(query.studentId ? { student_id: query.studentId } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
+  async createRegistration(userId: string, dto: CreateExamRegistrationDto) {
+    const tenantId = await this.resolveTenant(userId);
+
+    const period = await this.prisma.university_exam_periods.findFirst({
+      where: { id: dto.exam_period_id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!period) {
+      throw new NotFoundException('Exam period not found for this tenant');
+    }
+
+    // unique(exam_period_id, course_registration_id) — block duplicate.
+    const existing = await this.prisma.university_exam_registrations.findFirst({
+      where: {
+        tenant_id: tenantId,
+        exam_period_id: dto.exam_period_id,
+        course_registration_id: dto.course_registration_id,
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new ConflictException(
+        'This course is already registered for the exam period',
+      );
+    }
+
+    return this.prisma.university_exam_registrations.create({
+      data: {
+        tenant_id: tenantId,
+        exam_period_id: dto.exam_period_id,
+        course_registration_id: dto.course_registration_id,
+        student_id: dto.student_id ?? null,
+        status: dto.status ?? 'registered',
+        registered_at: new Date(),
+      },
+    });
+  }
+
+  // ---- Timetable ----
+  async createTimetableEntry(userId: string, dto: CreateExamTimetableDto) {
+    const tenantId = await this.resolveTenant(userId);
+
+    const period = await this.prisma.university_exam_periods.findFirst({
+      where: { id: dto.exam_period_id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!period) {
+      throw new NotFoundException('Exam period not found for this tenant');
+    }
+    if (dto.exam_venue_id) {
+      const venue = await this.prisma.university_exam_venues.findFirst({
+        where: { id: dto.exam_venue_id, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!venue) {
+        throw new NotFoundException('Exam venue not found for this tenant');
+      }
+    }
+
+    return this.prisma.university_exam_timetable.create({
+      data: {
+        tenant_id: tenantId,
+        exam_period_id: dto.exam_period_id,
+        course_offering_id: dto.course_offering_id,
+        exam_venue_id: dto.exam_venue_id ?? null,
+        exam_date: new Date(dto.exam_date),
+        start_time: UniversityExamsService.toTime(dto.start_time),
+        end_time: UniversityExamsService.toTime(dto.end_time),
+      },
+    });
+  }
+}

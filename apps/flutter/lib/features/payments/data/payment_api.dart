@@ -7,20 +7,40 @@ class PaymentApi {
 
   PaymentApi(this._api);
 
-  /// Fetch unpaid invoices for a student
+  /// Fetch unpaid invoices for a student.
+  ///
+  /// Calls the parent/student-capable endpoint GET /financial/invoices
+  /// (camelCase `studentId` query param; the backend's FinancialInvoicesController
+  /// scopes parents/students to their own children via ParentChildGuard).
+  ///
+  /// When [studentId] is the placeholder `'current'`, the param is omitted so the
+  /// backend resolves the authenticated caller's own children (parentScopeUserId)
+  /// rather than passing a literal the DB can never match.
+  ///
+  /// The backend `status` filter is an exact-equality match, so a comma list
+  /// would match nothing; instead we fetch all of the student's invoices and
+  /// filter the unpaid ones client-side.
   Future<List<Invoice>> getStudentInvoices(String studentId) async {
     final response = await _api.get<dynamic>(
-      '/finance/invoices',
-      queryParameters: {'student_id': studentId, 'status': 'pending,partial,overdue'},
+      '/financial/invoices',
+      queryParameters: {
+        if (studentId.isNotEmpty && studentId != 'current') 'studentId': studentId,
+      },
     );
     final data = response.data;
+    final List<dynamic> rows;
     if (data is List) {
-      return data.map((e) => Invoice.fromJson(e as Map<String, dynamic>)).toList();
+      rows = data;
+    } else if (data is Map && data['data'] is List) {
+      rows = data['data'] as List;
+    } else {
+      rows = const [];
     }
-    if (data is Map && data['data'] is List) {
-      return (data['data'] as List).map((e) => Invoice.fromJson(e as Map<String, dynamic>)).toList();
-    }
-    return [];
+    const unpaidStatuses = {'pending', 'partial', 'overdue', 'draft'};
+    return rows
+        .map((e) => Invoice.fromJson(e as Map<String, dynamic>))
+        .where((inv) => unpaidStatuses.contains(inv.status) || inv.balance > 0)
+        .toList();
   }
 
   /// Initiate an M-Pesa STK push. Backend: POST /finance/mpesa/initiate with a

@@ -515,9 +515,10 @@ describe('Sessions API', () => {
 
   describe('endImpersonationSession', () => {
     it('should end session', async () => {
+      // Canonical route lives under the auth controller (@Controller('auth')).
       mockPost.mockResolvedValue({ data: undefined });
       await endImpersonationSession('is1');
-      expect(mockPost).toHaveBeenCalledWith('/security/impersonation/is1/end');
+      expect(mockPost).toHaveBeenCalledWith('/auth/impersonation/is1/end');
     });
   });
 
@@ -525,7 +526,7 @@ describe('Sessions API', () => {
     it('should log action', async () => {
       mockPost.mockResolvedValue({ data: undefined });
       await logImpersonationAction('is1', 'viewed_grades');
-      expect(mockPost).toHaveBeenCalledWith('/security/impersonation/is1/log-action', { action: 'viewed_grades' });
+      expect(mockPost).toHaveBeenCalledWith('/auth/impersonation/is1/log-action', { action: 'viewed_grades' });
     });
   });
 

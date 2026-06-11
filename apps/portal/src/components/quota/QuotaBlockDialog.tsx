@@ -57,8 +57,8 @@ export function QuotaBlockDialog({
   };
 
   const handleContactSales = () => {
-    // Open support form or contact sales
-    navigate("/support?type=custom-quote");
+    // Open the help/support center (real public route) pre-filtered for sales enquiries
+    navigate("/help?type=custom-quote");
     onClose();
   };
 

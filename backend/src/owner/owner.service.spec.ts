@@ -8,9 +8,13 @@ import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
 import { OwnerContextService } from './owner-context.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { OnboardingService } from '../onboarding/onboarding.service';
 
 describe('OwnerService', () => {
   let service: OwnerService;
+  const mockOnboarding = {
+    createInvitation: jest.fn(),
+  };
   const mockPrisma = {
     organizations: {
       findMany: jest.fn(),
@@ -64,6 +68,7 @@ describe('OwnerService', () => {
         OwnerAggregatedReportService,
         OwnerContextService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: OnboardingService, useValue: mockOnboarding },
       ],
     }).compile();
     service = module.get<OwnerService>(OwnerService);
@@ -468,11 +473,14 @@ describe('OwnerService', () => {
   });
 
   describe('invitePrincipal', () => {
-    it('creates a pending principal invitation scoped to the tenant', async () => {
+    it('creates a pending principal invitation via the canonical path', async () => {
       mockPrisma.schools.findFirst.mockResolvedValueOnce({ id: 'school-1' });
-      (mockPrisma as any).user_invitations = {
-        create: jest.fn().mockResolvedValue({ id: 'inv-1' }),
-      };
+      mockOnboarding.createInvitation.mockResolvedValueOnce({
+        invitation_id: 'inv-1',
+        invitation_url: 'https://app/accept-invitation?token=abc',
+        notification_sent: true,
+        notification_error: null,
+      });
       const result = await service.invitePrincipal(
         'school-1',
         'test@test.com',
@@ -481,20 +489,23 @@ describe('OwnerService', () => {
         'tenant-1',
       );
 
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         success: true,
         invited: 'test@test.com',
         invitationId: 'inv-1',
+        notificationSent: true,
       });
-      const data = (mockPrisma as any).user_invitations.create.mock.calls[0][0]
-        .data;
-      expect(data).toMatchObject({
-        tenant_id: 'tenant-1',
-        email: 'test@test.com',
-        role: 'principal',
-        invited_by: 'owner-1',
-        status: 'pending',
-      });
+      // Delegates to the canonical OnboardingService.createInvitation, which
+      // writes to user_invitations_v2 AND sends the invite email.
+      expect(mockOnboarding.createInvitation).toHaveBeenCalledWith(
+        'tenant-1',
+        'owner-1',
+        expect.objectContaining({
+          email: 'test@test.com',
+          role: 'principal',
+          channel: 'email',
+        }),
+      );
     });
 
     it('throws without a tenant + 404s a foreign school', async () => {

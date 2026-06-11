@@ -49,6 +49,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
@@ -161,9 +162,23 @@ Widget _scope({
         return ctrl;
       }),
     ],
-    child: MaterialApp(home: child),
+    child: MaterialApp.router(routerConfig: _testRouter(child)),
   );
 }
+
+/// Minimal GoRouter so the compose button's `context.push('/messages/new')`
+/// resolves to a stub destination instead of throwing in the test harness.
+GoRouter _testRouter(Widget child) => GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(path: '/', builder: (_, __) => child),
+        GoRoute(
+          path: '/messages/new',
+          builder: (_, __) =>
+              const Scaffold(body: Center(child: Text('New conversation route'))),
+        ),
+      ],
+    );
 
 /// Sets a generous surface so the master-detail Row never overflows on the
 /// default tiny test viewport. Must be called INSIDE a running test (not in
@@ -345,7 +360,7 @@ void main() {
       expect(tapped, 'm1');
     });
 
-    testWidgets('AppBar search IconButton onPressed runs (no-op) without error',
+    testWidgets('the dead AppBar search affordance has been removed',
         (tester) async {
       await _useGenerousSurface(tester);
       await tester.pumpWidget(
@@ -355,12 +370,10 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.search));
-      await tester.pump();
-      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.search), findsNothing);
     });
 
-    testWidgets('FloatingActionButton onPressed runs (no-op) without error',
+    testWidgets('FloatingActionButton navigates to the compose route',
         (tester) async {
       await _useGenerousSurface(tester);
       await tester.pumpWidget(
@@ -371,8 +384,9 @@ void main() {
       await tester.pump();
 
       await tester.tap(find.byType(FloatingActionButton));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      expect(find.text('New conversation route'), findsOneWidget);
     });
 
     testWidgets('mobile onRefresh closure invokes the list refresh',
@@ -403,23 +417,27 @@ void main() {
   // ───────────────────────────────────────────────────────────────────────
   group('MasterHeader — direct render & actions', () {
     Widget _header() {
-      return MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: MasterHeader(theme: Theme.of(context)),
+      return MaterialApp.router(
+        routerConfig: _testRouter(
+          Builder(
+            builder: (context) => Scaffold(
+              body: MasterHeader(theme: Theme.of(context)),
+            ),
           ),
         ),
       );
     }
 
-    testWidgets('renders the Messages title and both action icons',
+    testWidgets('renders the Messages title and the compose icon',
         (tester) async {
       await _useGenerousSurface(tester);
       await tester.pumpWidget(_header());
       await tester.pump();
 
       expect(find.text('Messages'), findsOneWidget);
-      expect(find.byIcon(Icons.search), findsOneWidget);
+      // The dead search affordance was removed; only the live compose action
+      // remains.
+      expect(find.byIcon(Icons.search), findsNothing);
       expect(find.byIcon(Icons.edit), findsOneWidget);
     });
 
@@ -432,17 +450,17 @@ void main() {
       expect(find.byTooltip('New conversation'), findsOneWidget);
     });
 
-    testWidgets('search and edit IconButton onPressed callbacks run without '
-        'error', (tester) async {
+    testWidgets('edit IconButton navigates to the compose route',
+        (tester) async {
       await _useGenerousSurface(tester);
       await tester.pumpWidget(_header());
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.search));
       await tester.tap(find.byIcon(Icons.edit));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      expect(find.text('New conversation route'), findsOneWidget);
     });
   });
 

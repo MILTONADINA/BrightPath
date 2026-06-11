@@ -11,6 +11,7 @@ import '../../features/grades/screens/grades_screen.dart';
 import '../../features/grades/screens/grade_entry_screen.dart';
 import '../../features/messaging/screens/messages_screen.dart';
 import '../../features/messaging/screens/conversation_detail_screen.dart';
+import '../../features/messaging/screens/new_conversation_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
 import '../../features/payments/presentation/screens/fee_balance_screen.dart';
 import '../../features/payments/presentation/screens/payment_initiate_screen.dart';
@@ -109,6 +110,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/messages',
             builder: (context, _) => const MessagesScreen(),
             routes: [
+              // Static 'new' route must precede the ':conversationId' param
+              // route so the compose screen resolves instead of being treated
+              // as a conversation id.
+              GoRoute(
+                path: 'new',
+                builder: (context, _) => const NewConversationScreen(),
+              ),
               GoRoute(
                 path: ':conversationId',
                 builder: (context, state) => ConversationDetailScreen(

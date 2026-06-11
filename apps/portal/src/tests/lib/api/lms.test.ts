@@ -118,9 +118,9 @@ describe('api/lms', () => {
   });
 
   describe('deleteLMSAssignment', () => {
-    it('calls DELETE /lms/assignments/:id', async () => {
+    it('calls DELETE /assignments/:id', async () => {
       await deleteLMSAssignment('asgn1');
-      expect(mockDelete).toHaveBeenCalledWith('/lms/assignments/asgn1');
+      expect(mockDelete).toHaveBeenCalledWith('/assignments/asgn1');
     });
   });
 

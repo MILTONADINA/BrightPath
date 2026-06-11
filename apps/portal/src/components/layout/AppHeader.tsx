@@ -212,7 +212,7 @@ export function AppHeader() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => navigate("/profile")}
+                onClick={() => navigate("/settings")}
                 sx={{ cursor: 'pointer', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
                 <PersonIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />

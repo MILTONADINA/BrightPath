@@ -86,7 +86,7 @@ export function useAuthRedirect() {
 
       // PLATFORM ADMIN
       if (hasRole && hasRole("platform_admin")) {
-        navigate("/platform/dashboard", { replace: true });
+        navigate("/platform-admin/dashboard", { replace: true });
         return;
       }
 

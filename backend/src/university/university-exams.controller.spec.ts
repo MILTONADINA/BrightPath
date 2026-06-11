@@ -9,6 +9,8 @@ describe('UniversityExamsController', () => {
   let controller: UniversityExamsController;
 
   const exams = {
+    listPeriods: jest.fn(),
+    listTimetable: jest.fn(),
     createPeriod: jest.fn(),
     listRegistrations: jest.fn(),
     createRegistration: jest.fn(),
@@ -39,6 +41,18 @@ describe('UniversityExamsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   const req: any = { user: { sub: 'u1' } };
+
+  it('listPeriods delegates with the JWT subject + semesterId', async () => {
+    exams.listPeriods.mockResolvedValue([{ id: 'p1' }]);
+    expect(await controller.listPeriods(req, 's1')).toEqual([{ id: 'p1' }]);
+    expect(exams.listPeriods).toHaveBeenCalledWith('u1', 's1');
+  });
+
+  it('listTimetable delegates with the JWT subject + examPeriodId', async () => {
+    exams.listTimetable.mockResolvedValue([{ id: 'tt1' }]);
+    expect(await controller.listTimetable(req, 'p1')).toEqual([{ id: 'tt1' }]);
+    expect(exams.listTimetable).toHaveBeenCalledWith('u1', 'p1');
+  });
 
   it('createPeriod delegates with the JWT subject', async () => {
     exams.createPeriod.mockResolvedValue({ id: 'p1' });

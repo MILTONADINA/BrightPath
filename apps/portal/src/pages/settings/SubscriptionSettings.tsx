@@ -13,15 +13,58 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { useUsageTracking } from "@/hooks/useUsageTracking";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Box from "@mui/material/Box";
+import { useNavigate } from "react-router-dom";
 
 export default function SubscriptionSettings() {
   const { subscription, entitlements, isLoading } = useEntitlements();
-  useAuth();
+  const { currentUsage } = useUsageTracking();
+  const { hasRole } = useAuth();
+  const navigate = useNavigate();
+
+  // Resolve a per-feature limit from the tenant's real entitlements.
+  // Returns null when the feature carries no numeric limit (i.e. unlimited).
+  const limitFor = (featureKey: string): number | null => {
+    const ent = (entitlements as Array<{ feature_key?: string; limit_value?: number | null }>).find(
+      (e) => e.feature_key === featureKey,
+    );
+    const raw = ent?.limit_value;
+    return typeof raw === "number" ? raw : null;
+  };
+
+  // Real usage figures from GET /analytics/usage/realtime (0 when the tenant
+  // genuinely has none — not a fabricated placeholder).
+  const usage = (currentUsage ?? {}) as {
+    sms_sent?: number;
+    whatsapp_sent?: number;
+    storage_gb?: number;
+    storage_used_mb?: number;
+  };
+  const messagesSent = (usage.sms_sent ?? 0) + (usage.whatsapp_sent ?? 0);
+  const storageGb =
+    usage.storage_gb ?? (usage.storage_used_mb != null ? usage.storage_used_mb / 1024 : 0);
+
+  const messagesLimit = limitFor("messages") ?? limitFor("sms");
+  const storageLimit = limitFor("storage_gb") ?? limitFor("storage");
+
+  const pctOf = (used: number, limit: number | null): number =>
+    limit && limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+
+  // Resolve the billing surface for the current role. All targets are
+  // registered routes (see .routes_resolved.json absolute[]).
+  const billingRoute = (): string => {
+    if (hasRole("platform_admin") || hasRole("vendor")) return "/platform-admin/subscriptions";
+    if (hasRole("school_owner") || hasRole("owner")) return "/owner/billing";
+    return "/finance/subscription-billing";
+  };
+
+  const goToBilling = () => navigate(billingRoute());
+  const goToPlans = () => navigate("/platform/subscription-plans");
 
   if (isLoading) {
     return <LoadingSpinner size="lg" text="Loading subscription..." />;
@@ -97,11 +140,11 @@ export default function SubscriptionSettings() {
                 )}
 
                 <Box sx={{ display: 'flex', gap: 1, pt: 2, borderTop: 1, borderColor: 'divider' }}>
-                  <Button sx={{ flex: 1 }}>
+                  <Button sx={{ flex: 1 }} onClick={goToBilling}>
                     <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Upgrade Plan
                   </Button>
-                  <Button variant="outline">
+                  <Button variant="outline" onClick={goToBilling}>
                     <CreditCardIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Billing
                   </Button>
@@ -114,7 +157,7 @@ export default function SubscriptionSettings() {
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                   Choose a plan to get started
                 </Box>
-                <Button>
+                <Button onClick={goToPlans}>
                   <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   View Plans
                 </Button>
@@ -169,16 +212,20 @@ export default function SubscriptionSettings() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                 <span>Messages Sent</span>
-                <Box component="span" sx={{ color: 'text.secondary' }}>0 / Unlimited</Box>
+                <Box component="span" sx={{ color: 'text.secondary' }}>
+                  {messagesSent.toLocaleString()} / {messagesLimit != null ? messagesLimit.toLocaleString() : "Unlimited"}
+                </Box>
               </Box>
-              <Progress value={0} />
+              <Progress value={pctOf(messagesSent, messagesLimit)} />
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                 <span>Storage Used</span>
-                <Box component="span" sx={{ color: 'text.secondary' }}>0 GB / Unlimited</Box>
+                <Box component="span" sx={{ color: 'text.secondary' }}>
+                  {storageGb.toFixed(1)} GB / {storageLimit != null ? `${storageLimit} GB` : "Unlimited"}
+                </Box>
               </Box>
-              <Progress value={0} />
+              <Progress value={pctOf(storageGb, storageLimit)} />
             </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Usage resets monthly on your billing date

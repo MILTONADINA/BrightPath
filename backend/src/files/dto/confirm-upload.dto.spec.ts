@@ -32,4 +32,40 @@ describe('ConfirmUploadDto', () => {
     const errors = await validate(dto);
     expect(errors.filter((e) => e.property === 'category')).toHaveLength(0);
   });
+
+  it('runs the @Type(() => Number) transform on a string sizeBytes (line 83)', async () => {
+    const dto = plainToInstance(ConfirmUploadDto, {
+      path: 'tenant-1/avatar/2026/abc.jpg',
+      category: 'avatar',
+      sizeBytes: '102400', // string → transformed to number by @Type
+    });
+    expect(typeof dto.sizeBytes).toBe('number');
+    expect(dto.sizeBytes).toBe(102400);
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'sizeBytes')).toHaveLength(0);
+  });
+
+  it('rejects a negative sizeBytes (Min(0) boundary)', async () => {
+    const dto = plainToInstance(ConfirmUploadDto, {
+      path: 'tenant-1/avatar/2026/abc.jpg',
+      category: 'avatar',
+      sizeBytes: -5,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'sizeBytes')).toBe(true);
+  });
+
+  it('accepts optional entityType/entityId/fileName/mimeType when provided', async () => {
+    const dto = plainToInstance(ConfirmUploadDto, {
+      path: 'tenant-1/document/2026/abc.pdf',
+      category: 'document',
+      entityType: 'student',
+      entityId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+      fileName: 'transcript.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: 2048,
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
 });

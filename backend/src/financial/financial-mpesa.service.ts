@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -93,32 +98,17 @@ export class FinancialMpesaService {
     }
 
     if (!this.mpesaCredentialsPresent) {
-      this.logger.warn(
-        'M-Pesa credentials not configured — running in simulation mode',
+      // FAIL-CLOSED: no STK push occurred, so we must NOT insert a payments
+      // row that would pollute finance reports/reconciliation. Mirror the
+      // safe FinanceGatewayPaymentsService pattern — fail loudly instead.
+      this.logger.error(
+        'M-Pesa credentials not configured — refusing to record a payment',
       );
-      const simCheckoutId = `sim_${randomUUID().replace(/-/g, '')}`;
-      await this.prisma.payments.create({
-        data: {
-          tenant_id: tenantId,
-          student_id: studentId as string,
-          amount,
-          payment_method: 'mpesa',
-          payment_date: new Date(),
-          receipt_number: `SIM-${randomUUID().split('-')[0].toUpperCase()}`,
-          status: 'pending',
-          payment_reference: simCheckoutId,
-          invoice_id: invoiceId,
-          processed_by: userId,
-          notes: 'Simulation — M-Pesa credentials not configured',
-        },
-      });
-      return {
-        success: true,
-        simulation: true,
-        checkout_request_id: simCheckoutId,
+      throw new ServiceUnavailableException({
+        code: 'MPESA_NOT_CONFIGURED',
         message:
-          'M-Pesa payment simulated. Configure MPESA_CONSUMER_KEY for live transactions.',
-      };
+          'M-Pesa is not configured. Set MPESA_CONSUMER_KEY/SECRET/PASSKEY to enable payments.',
+      });
     }
 
     const accessToken = await this.getMpesaAccessToken();

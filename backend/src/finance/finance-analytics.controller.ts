@@ -42,7 +42,7 @@ export class FinanceAnalyticsController {
   }
 
   @Get('collection-rate')
-  @Roles(...FIN_ROLES)
+  @Roles(...FIN_ROLES, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Collection rate (collected / invoiced)' })
   collectionRate(@Req() req: Request) {
     return this.analytics.collectionRate(this.sub(req));

@@ -47,7 +47,14 @@ export class StudentsController {
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.FINANCE,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.PRINCIPAL,
+  )
   @ApiOperation({ summary: 'List all students with optional filters' })
   @ApiResponse({ status: 200, description: 'Paginated list of students' })
   findAll(

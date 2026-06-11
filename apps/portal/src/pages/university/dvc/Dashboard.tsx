@@ -1,4 +1,5 @@
 ﻿import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
@@ -24,6 +25,7 @@ import Box from "@mui/material/Box";
 
 export default function DVCDashboard() {
 
+  const navigate = useNavigate();
   const { tenantId, } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
 
@@ -69,11 +71,11 @@ export default function DVCDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => navigate("/analytics/advanced")}>
             <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Analytics
           </Button>
-          <Button>
+          <Button onClick={() => navigate("/reports")}>
             <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Generate Report
           </Button>
@@ -90,7 +92,7 @@ export default function DVCDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }} onClick={() => setActiveTab("thesis")}>
               Review Now
             </Button>
           </CardContent>

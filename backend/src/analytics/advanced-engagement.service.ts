@@ -156,15 +156,24 @@ export class AdvancedEngagementService {
     const attendanceScore =
       attendance.length > 0 ? (presentCount / attendance.length) * 100 : 0;
 
+    // "Submissions" = graded work performance. Compute a real average from
+    // marks_obtained rather than a fixed 85; never fabricate the score.
     const grades = await this.prisma.grades.findMany({
       where: {
         deleted_at: null,
         tenant_id: user.tenant_id,
         student_id: { in: studentIds },
       },
-      select: { created_at: true },
+      select: { marks_obtained: true },
       take: 500,
     });
+
+    const gradedCount = grades.length;
+    const submissionScore =
+      gradedCount > 0
+        ? grades.reduce((sum, g) => sum + (Number(g.marks_obtained) || 0), 0) /
+          gradedCount
+        : 0;
 
     return {
       attendance: {
@@ -174,16 +183,20 @@ export class AdvancedEngagementService {
         description: `Present ${presentCount}/${attendance.length} days`,
       },
       submissions: {
-        score: grades.length > 0 ? 85 : 0,
-        change: 3,
-        trend: 'up',
-        description: `${grades.length} submissions`,
+        score: Math.round(submissionScore),
+        // No prior-period snapshot is stored, so change/trend cannot be
+        // derived — report a flat, honest baseline instead of fixed deltas.
+        change: 0,
+        trend: 'stable',
+        description: `${gradedCount} graded records (avg ${Math.round(submissionScore)}%)`,
       },
       participation: {
-        score: 78,
-        change: -2,
-        trend: 'down',
-        description: 'Class participation tracking',
+        // No participation data source exists yet. Report an honest zero
+        // rather than a fabricated 78/-2.
+        score: 0,
+        change: 0,
+        trend: 'stable',
+        description: 'No participation data source',
       },
     };
   }

@@ -40,6 +40,15 @@ class ConversationsNotifier extends AsyncNotifier<List<Conversation>> {
   }
 }
 
+// ── Available Recipients Provider ──────────────────────────────────────
+
+/// People the current user can start a new conversation with (tenant-scoped).
+final availableRecipientsProvider =
+    FutureProvider.autoDispose<List<MessageRecipient>>((ref) async {
+  final repo = ref.read(messagesRepositoryProvider);
+  return repo.availableRecipients();
+});
+
 // ── Controller Provider (family) ──────────────────────────────────────
 
 final conversationMessagesProvider = Provider.autoDispose

@@ -452,17 +452,19 @@ describe('AdvancedAnalyticsService', () => {
           ]),
       };
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { created_at: new Date() },
-        { created_at: new Date() },
+        { marks_obtained: 80 },
+        { marks_obtained: 90 },
       ]);
 
       const result = await service.getStudentEngagement('user-1');
 
       expect(result.attendance.score).toBe(75);
       expect(result.attendance.trend).toBe('stable');
+      // submissions.score is now a REAL average of marks_obtained (80,90 -> 85),
+      // not a fabricated constant; participation has no data source -> honest 0.
       expect(result.submissions.score).toBe(85);
-      expect(result.submissions.description).toBe('2 submissions');
-      expect(result.participation.score).toBe(78);
+      expect(result.submissions.description).toBe('2 graded records (avg 85%)');
+      expect(result.participation.score).toBe(0);
     });
 
     it('should set attendance trend to up when above 85%', async () => {
@@ -499,6 +501,26 @@ describe('AdvancedAnalyticsService', () => {
 
       expect(result.attendance.score).toBe(0);
       expect(result.submissions.score).toBe(0);
+    });
+
+    it('treats a null marks_obtained as 0 in the submission average (L174 arm)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.students.findMany.mockResolvedValue([{ id: 's1' }]);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([{ status: 'present' }]),
+      };
+      // One null mark (→ 0) + one 80 over 2 graded records → avg 40.
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: null },
+        { marks_obtained: 80 },
+      ]);
+
+      const result = await service.getStudentEngagement('user-1');
+
+      expect(result.submissions.score).toBe(40);
+      expect(result.submissions.description).toBe('2 graded records (avg 40%)');
     });
   });
 

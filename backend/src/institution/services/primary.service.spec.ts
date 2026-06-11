@@ -77,10 +77,58 @@ describe('PrimaryService', () => {
   it('getStats returns tenant-scoped statistics', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.kcpe_prep_modules.findMany.mockResolvedValue([]);
+    mockPrisma.kcpe_prep_modules.count.mockResolvedValue(3);
     mockPrisma.kcpe_student_progress.count.mockResolvedValue(10);
+    mockPrisma.kcpe_student_progress.aggregate.mockResolvedValue({
+      _avg: { score: 72 },
+      _count: 10,
+    });
+    mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([
+      { score: 90, kcpe_prep_modules: { subject: 'Maths' } },
+      { score: 40, kcpe_prep_modules: { subject: 'Science' } },
+    ]);
     mockPrisma.students.count.mockResolvedValue(5);
     const result = await service.getStats(userId);
-    expect(result).toBeDefined();
+    // top/weakest are now derived from real per-subject averages, not hardcoded.
+    expect(result.topSubject).toBe('Maths');
+    expect(result.weakestSubject).toBe('Science');
+  });
+
+  it('getStats returns null top/weakest when no scored progress', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.kcpe_prep_modules.count.mockResolvedValue(0);
+    mockPrisma.kcpe_student_progress.aggregate.mockResolvedValue({
+      _avg: { score: null },
+      _count: 0,
+    });
+    mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
+    const result = await service.getStats(userId);
+    expect(result.topSubject).toBeNull();
+    expect(result.weakestSubject).toBeNull();
+  });
+
+  it('getStats skips rows with no subject and tolerates null scores; ranks a middling subject', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.kcpe_prep_modules.count.mockResolvedValue(3);
+    mockPrisma.kcpe_student_progress.aggregate.mockResolvedValue({
+      _avg: { score: 60 },
+      _count: 4,
+    });
+    mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([
+      // No subject → `if (!subject) continue` (line 141)
+      { score: 99, kcpe_prep_modules: { subject: null } },
+      // Null score → `Number(r.score) || 0` falls to 0 (line 143)
+      { score: null, kcpe_prep_modules: { subject: 'English' } },
+      // Top
+      { score: 95, kcpe_prep_modules: { subject: 'Maths' } },
+      // Middle: not > topAvg and not < weakestAvg → both if-false arms (line 162)
+      { score: 60, kcpe_prep_modules: { subject: 'Kiswahili' } },
+    ]);
+    mockPrisma.students.count.mockResolvedValue(2);
+    const result = await service.getStats(userId);
+    // Maths (95) is top, English (0 from null score) is weakest.
+    expect(result.topSubject).toBe('Maths');
+    expect(result.weakestSubject).toBe('English');
   });
 
   it('getReadingLevels scopes to tenant', async () => {

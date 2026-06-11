@@ -20,7 +20,7 @@ export const QuickActions = React.memo(function QuickActions() {
   const { hasRole } = useAuth();
 
   const actions = [
-    { title: "Invite Users", description: "Create username-based invitations", icon: MailIcon, action: () => navigate("/admin/invitations"), roles: ["admin", "principal"] },
+    { title: "Invite Users", description: "Create username-based invitations", icon: MailIcon, action: () => navigate("/admin/users-roles"), roles: ["admin", "principal"] },
     { title: "Manage Subjects", description: "Configure subject catalog", icon: MenuBookIcon, action: () => navigate("/admin/subjects"), roles: ["admin", "principal"] },
     { title: "View Subscription", description: "Manage your plan and usage", icon: AttachMoneyIcon, action: () => navigate("/settings/subscription"), roles: ["admin", "principal", "school_admin"] },
     { title: "Add Students", description: "Enroll new students", icon: PeopleIcon, action: () => navigate("/students"), roles: ["admin", "principal"] },

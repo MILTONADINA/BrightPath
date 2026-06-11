@@ -235,16 +235,18 @@ describe('StudentsTable', () => {
     expect(screen.getByText(/Connection timeout/)).toBeTruthy();
   });
 
-  it('navigates to student detail on view', () => {
+  it('navigates to the canonical student detail route on view', () => {
     renderTable();
     fireEvent.click(screen.getByTestId('view-student1'));
-    expect(mockNavigate).toHaveBeenCalledWith('/students/student1');
+    // Real route is /students/:id/details (shared.routes.tsx).
+    expect(mockNavigate).toHaveBeenCalledWith('/students/student1/details');
   });
 
-  it('navigates to edit page on edit', () => {
+  it('navigates to the student detail route on edit', () => {
     renderTable();
     fireEvent.click(screen.getByTestId('edit-student1'));
-    expect(mockNavigate).toHaveBeenCalledWith('/students/student1/edit');
+    // Editing happens on the wired detail page; no separate /edit route exists.
+    expect(mockNavigate).toHaveBeenCalledWith('/students/student1/details');
   });
 
   it('calls deleteStudent on delete action', () => {

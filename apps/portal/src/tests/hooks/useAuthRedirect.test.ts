@@ -66,7 +66,7 @@ describe('useAuthRedirect', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('redirects platform_admin to /platform/dashboard', async () => {
+  it('redirects platform_admin to /platform-admin/dashboard', async () => {
     mockAuthValue = {
       user: { id: 'u1' },
       hasRole: (r: string) => r === 'platform_admin',
@@ -76,7 +76,7 @@ describe('useAuthRedirect', () => {
     };
     renderHook(() => useAuthRedirect());
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/platform/dashboard', { replace: true });
+      expect(mockNavigate).toHaveBeenCalledWith('/platform-admin/dashboard', { replace: true });
     });
   });
 

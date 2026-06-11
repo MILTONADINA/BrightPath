@@ -2,7 +2,7 @@ import { TourDefinition } from "./types";
 
 export const gradesTour: TourDefinition = {
   id: "grades",
-  route: "/portal/grades",
+  route: "/grades",
   steps: [
     {
       target: "[data-tour='class-subject-selector']",

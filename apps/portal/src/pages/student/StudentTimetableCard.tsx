@@ -120,7 +120,7 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
         <Button
           variant="outline"
           sx={{ width: '100%', mt: 2 }}
-          onClick={() => navigate("/timetable")}
+          onClick={() => navigate("/student/timetable")}
         >
           View Full Timetable <ArrowForwardIcon sx={{ ml: 1, fontSize: 16 }} />
         </Button>

@@ -74,7 +74,7 @@ describe('EmailSenderService', () => {
       svc = await build();
     });
 
-    it('returns a mock messageId when resend is unset', async () => {
+    it('returns a mock messageId when resend is unset (dev)', async () => {
       const result = await svc.sendEmail({
         to: 'parent@example.com',
         subject: 'Hi',
@@ -82,6 +82,22 @@ describe('EmailSenderService', () => {
       });
       expect(result.success).toBe(true);
       expect(result.messageId).toMatch(/^mock-/);
+    });
+
+    it('fails closed (no fabricated delivery) when key absent in production', async () => {
+      const prevEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        const result = await svc.sendEmail({
+          to: 'parent@example.com',
+          subject: 'Hi',
+          html: '<p>Hi</p>',
+        });
+        expect(result.success).toBe(false);
+        expect(result.error).toBe('EMAIL_NOT_CONFIGURED');
+      } finally {
+        process.env.NODE_ENV = prevEnv;
+      }
     });
 
     it('handles array recipients in simulated mode', async () => {

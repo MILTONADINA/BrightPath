@@ -6,7 +6,7 @@ describe('ExamsMessagesModule', () => {
     expect(new ExamsMessagesModule()).toBeInstanceOf(ExamsMessagesModule);
   });
 
-  it('registers all four controllers', () => {
+  it('registers its three controllers', () => {
     const controllers = Reflect.getMetadata(
       'controllers',
       ExamsMessagesModule,
@@ -14,12 +14,14 @@ describe('ExamsMessagesModule', () => {
     const names = controllers.map((c) => c.name);
     expect(names).toEqual(
       expect.arrayContaining([
-        'TertiaryExamsController',
         'ExamSlotsController',
         'MessagePrefsController',
         'AdminTablesController',
       ]),
     );
+    // TertiaryExamsController was removed — its periods/timetable reads are
+    // now served by UniversityExamsController with real queries.
+    expect(names).not.toContain('TertiaryExamsController');
   });
 
   it('registers the data-backed providers', () => {

@@ -3,8 +3,12 @@ import {
   IsEnum,
   IsOptional,
   IsUUID,
+  IsInt,
+  Min,
+  Max,
   MaxLength,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { FileCategory } from './upload-url.dto';
 
@@ -49,4 +53,36 @@ export class ConfirmUploadDto {
   @IsOptional()
   @IsUUID('4')
   entityId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Original file name (as uploaded by the client)',
+    example: 'transcript.pdf',
+    maxLength: 255,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  fileName?: string;
+
+  @ApiPropertyOptional({
+    description: 'MIME type of the uploaded file',
+    example: 'application/pdf',
+    maxLength: 255,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  mimeType?: string;
+
+  @ApiPropertyOptional({
+    description: 'Size of the uploaded file in bytes',
+    example: 102400,
+    minimum: 0,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
+  sizeBytes?: number;
 }

@@ -162,7 +162,13 @@ describe('admin API', () => {
   it('connectIntegration posts new integration', async () => {
     mockPost.mockResolvedValue({});
     await connectIntegration('t1', 'stripe', { api_key: 'sk_test' });
-    expect(mockPost).toHaveBeenCalledWith('/integrations', expect.objectContaining({ provider: 'stripe' }));
+    // Canonical route is POST /integrations/credentials; body carries the
+    // snake_case tenant_id plus provider and config.
+    expect(mockPost).toHaveBeenCalledWith('/integrations/credentials', expect.objectContaining({
+      tenant_id: 't1',
+      provider: 'stripe',
+      config: { api_key: 'sk_test' },
+    }));
   });
 
   it('testMpesaConnection tests connection', async () => {

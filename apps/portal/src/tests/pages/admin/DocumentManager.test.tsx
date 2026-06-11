@@ -16,7 +16,9 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
   useDocuments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDocumentFolders: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDeleteDocument: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useDeleteDocument: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  // Upload is now wired to a real mutation hook; the page reads mutate/isPending.
+  useUploadDocument: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, error: null })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({

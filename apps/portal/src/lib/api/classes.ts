@@ -145,6 +145,24 @@ export async function fetchCoursesWithRelations(params?: {
 }
 
 /**
+ * Fetch a single course by id (with relations)
+ */
+export async function fetchCourseById(id: string): Promise<Record<string, unknown> | null> {
+  const { data } = await backendApi.get(`/academic/courses/${id}`);
+  return (data as Record<string, unknown>) ?? null;
+}
+
+/**
+ * Update a course
+ */
+export async function updateCourse(
+  id: string,
+  input: { code?: string; name?: string; credits?: number | null; program_id?: string; department_id?: string | null }
+): Promise<void> {
+  await backendApi.patch(`/academic/courses/${id}`, input);
+}
+
+/**
  * Delete a course
  */
 export async function deleteCourse(id: string): Promise<void> {

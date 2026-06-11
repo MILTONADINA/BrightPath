@@ -6,11 +6,13 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+const mockPatch = vi.fn();
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
   },
 }));
 
@@ -37,6 +39,7 @@ describe('api/principal', () => {
     vi.clearAllMocks();
     mockGet.mockResolvedValue({ data: {} });
     mockPost.mockResolvedValue({ data: {} });
+    mockPatch.mockResolvedValue({ data: {} });
   });
 
   // ---- fetchPendingApprovals ----
@@ -158,9 +161,11 @@ describe('api/principal', () => {
 
   // ---- publishAssessments ----
 
-  it('publishAssessments posts to /principal/grade-release/publish with assessmentIds', async () => {
+  it('publishAssessments patches /grades/assessments/publish with assessmentIds', async () => {
+    // Realigned to the canonical grades workflow route (PATCH
+    // /grades/assessments/publish); tenant is derived from the JWT.
     await publishAssessments('t1', ['a1', 'a2', 'a3']);
-    expect(mockPost).toHaveBeenCalledWith('/principal/grade-release/publish', {
+    expect(mockPatch).toHaveBeenCalledWith('/grades/assessments/publish', {
       assessmentIds: ['a1', 'a2', 'a3'],
     });
   });
@@ -202,9 +207,10 @@ describe('api/principal', () => {
 
   // ---- approveAssessment ----
 
-  it('approveAssessment posts to /principal/approvals/assessments/:id/approve', async () => {
+  it('approveAssessment posts to /grades/assessments/:id/verify-hod', async () => {
+    // Approval maps to the HOD verification route on the grades module.
     await approveAssessment('a1');
-    expect(mockPost).toHaveBeenCalledWith('/principal/approvals/assessments/a1/approve');
+    expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/verify-hod', { approved: true });
   });
 
   // ---- approveLeaveRequest ----

@@ -2318,6 +2318,8 @@ describe('FinanceController', () => {
       expect(mockPaymentService.findByInvoiceIds).toHaveBeenCalledWith(
         'user-1',
         [a, b, c],
+        // userRoles forwarded for student/parent self-scoping (mockReq has none)
+        [],
       );
     });
 
@@ -2332,6 +2334,7 @@ describe('FinanceController', () => {
       await controller.getPaymentsByInvoices(mockReq);
       expect(mockPaymentService.findByInvoiceIds).toHaveBeenCalledWith(
         'user-1',
+        [],
         [],
       );
     });

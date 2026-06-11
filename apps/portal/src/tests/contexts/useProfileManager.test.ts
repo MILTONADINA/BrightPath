@@ -58,6 +58,13 @@ describe('useProfileManager', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // Fully reset the backendApi.get mock between tests. Several tests queue
+    // responses with mockResolvedValueOnce; because roles are now fetched via a
+    // raw fetch() (not backendApi.get), a test's second queued "once" can go
+    // unconsumed and LEAK into the next test, making it read the wrong profile.
+    // mockReset drains the queue; we then restore the safe default.
+    vi.mocked(backendApi.get).mockReset();
+    vi.mocked(backendApi.get).mockResolvedValue({ data: null } as any);
     sessionStorage.clear();
   });
 

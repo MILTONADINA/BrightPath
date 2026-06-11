@@ -288,7 +288,7 @@ describe('StripeGateway', () => {
       const result = await gateway.refund('p3');
 
       expect(mockPatch).toHaveBeenCalledWith(
-        '/payments/p3',
+        '/finance/payments/p3',
         expect.objectContaining({ status: 'refund_requested' })
       );
       expect(result.success).toBe(true);

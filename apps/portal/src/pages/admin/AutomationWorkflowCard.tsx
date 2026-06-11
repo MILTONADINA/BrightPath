@@ -36,9 +36,10 @@ interface AutomationWorkflowCardProps {
   workflow: Workflow;
   onToggle: (id: string, currentState: boolean) => void;
   onDelete: (id: string) => void;
+  onConfigure?: (id: string) => void;
 }
 
-export function AutomationWorkflowCard({ workflow, onToggle, onDelete }: AutomationWorkflowCardProps) {
+export function AutomationWorkflowCard({ workflow, onToggle, onDelete, onConfigure }: AutomationWorkflowCardProps) {
   return (
     <Card sx={{ position: 'relative' }}>
       <CardHeader sx={{ pb: 1 }}>
@@ -88,7 +89,7 @@ export function AutomationWorkflowCard({ workflow, onToggle, onDelete }: Automat
         </Box>
 
         <Box sx={{ display: 'flex', gap: 1, pt: 1, alignItems: 'center' }}>
-          <Button variant="outline" size="sm" sx={{ flex: 1 }} aria-label={`Configure workflow ${workflow.name}`}>
+          <Button variant="outline" size="sm" sx={{ flex: 1 }} onClick={() => onConfigure?.(workflow.id)} aria-label={`Configure workflow ${workflow.name}`}>
             <SettingsIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
             Configure
           </Button>

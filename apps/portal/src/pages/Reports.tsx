@@ -33,7 +33,7 @@ const Reports = () => {
   useState("student");
 
   // Fetch students
-  const { data: students } = useQuery({
+  const { data: students, isLoading: studentsLoading, isError: studentsError } = useQuery({
     queryKey: ["students-for-reports", profile?.school_id],
     queryFn: async () => {
       const list = await fetchStudentsBasicList();
@@ -47,7 +47,7 @@ const Reports = () => {
   });
 
   // Fetch academic years/terms
-  const { data: terms } = useQuery({
+  const { data: terms, isLoading: termsLoading, isError: termsError } = useQuery({
     queryKey: ["academic-years", profile?.school_id],
     queryFn: async () => {
       return fetchAcademicYears();
@@ -106,6 +106,15 @@ const Reports = () => {
                         <SelectValue placeholder="Select student" />
                       </SelectTrigger>
                       <SelectContent>
+                        {studentsLoading && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>Loading students…</Box>
+                        )}
+                        {studentsError && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'error.main' }}>Unable to load students. Please refresh.</Box>
+                        )}
+                        {!studentsLoading && !studentsError && (students?.length ?? 0) === 0 && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>No students found</Box>
+                        )}
                         {students?.map((student) => {
                           const studentWithProfile = student as StudentWithProfile;
                           return (
@@ -125,6 +134,15 @@ const Reports = () => {
                         <SelectValue placeholder="Select term" />
                       </SelectTrigger>
                       <SelectContent>
+                        {termsLoading && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>Loading terms…</Box>
+                        )}
+                        {termsError && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'error.main' }}>Unable to load terms. Please refresh.</Box>
+                        )}
+                        {!termsLoading && !termsError && (terms?.length ?? 0) === 0 && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>No terms found</Box>
+                        )}
                         {terms?.map((term) => (
                           <SelectItem key={term.id} value={term.id}>
                             {term.name}

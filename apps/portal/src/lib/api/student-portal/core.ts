@@ -135,7 +135,7 @@ export const studentPortalService = {
    */
   async getStudentProfile(userId: string): Promise<StudentProfileData | null> {
     const { data } = await backendApi.get<StudentProfileData | null>(
-      `/students/profile/${userId}/enrollments`
+      `/students/by-profile/${userId}/with-enrollments`
     );
     return data;
   },

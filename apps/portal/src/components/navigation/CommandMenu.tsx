@@ -55,7 +55,7 @@ export function CommandMenu() {
     {
       label: "Invoices",
       icon: ReceiptIcon,
-      action: () => navigate("/fees/invoices"),
+      action: () => navigate("/finance/invoices"),
       keywords: ["fees", "payments", "billing"],
     },
     {
@@ -79,13 +79,13 @@ export function CommandMenu() {
     {
       label: "Messages",
       icon: ChatIcon,
-      action: () => navigate("/messaging"),
+      action: () => navigate("/messaging/inbox"),
       keywords: ["messages", "communication", "notifications"],
     },
     {
       label: "Grades",
       icon: DescriptionIcon,
-      action: () => navigate("/grades"),
+      action: () => navigate("/grades/manager"),
       keywords: ["grades", "marks", "scores", "assessments"],
     },
     {

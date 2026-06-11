@@ -34,11 +34,11 @@ describe('api/student-portal - studentPortalService', () => {
 
   // ---- Student Profile ----
 
-  it('getStudentProfile calls GET /students/profile/:id/enrollments', async () => {
+  it('getStudentProfile calls GET /students/by-profile/:id/with-enrollments', async () => {
     const profile = { id: 's1', admission_number: 'A001', student_enrollments: [] };
     mockGet.mockResolvedValue({ data: profile });
     const result = await studentPortalService.getStudentProfile('u1');
-    expect(mockGet).toHaveBeenCalledWith('/students/profile/u1/enrollments');
+    expect(mockGet).toHaveBeenCalledWith('/students/by-profile/u1/with-enrollments');
     expect(result?.id).toBe('s1');
   });
 
@@ -164,10 +164,10 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result[0].full_name).toBe('Jane Doe');
   });
 
-  it('updateParentProfile calls PATCH /users/profile/:id', async () => {
+  it('updateParentProfile calls PATCH /users/me/profile (self-update via JWT)', async () => {
     mockPatch.mockResolvedValue({});
     await studentPortalService.updateParentProfile('u1', { full_name: 'New Name' });
-    expect(mockPatch).toHaveBeenCalledWith('/users/profile/u1', { full_name: 'New Name' });
+    expect(mockPatch).toHaveBeenCalledWith('/users/me/profile', { full_name: 'New Name' });
   });
 
   it('upsertNotificationPreferences calls POST /users/notification-preferences', async () => {

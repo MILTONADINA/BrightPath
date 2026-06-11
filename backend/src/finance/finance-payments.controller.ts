@@ -18,12 +18,14 @@ import { PaymentsService } from './payments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import type { AppRole } from '../auth/app-roles';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
 import { PaymentsQueryDto } from './dto/payments-query.dto';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
+  userRoles?: AppRole[];
 }
 
 @ApiTags('Finance')
@@ -97,7 +99,17 @@ export class FinancePaymentsController {
   @ApiOperation({
     summary: 'Payments across a comma-separated invoiceIds list',
   })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  // STUDENT/PARENT are allowed but the service filters the resulting payments
+  // to invoices belonging to the caller's OWN/CHILD students (no :studentId
+  // param here for ParentChildGuard to act on), so a family cannot read
+  // another family's payments by guessing invoice ids in the same tenant.
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.FINANCE,
+    UserRole.BURSAR,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
   getPaymentsByInvoices(
     @Request() req: AuthenticatedRequest,
     @Query('invoiceIds') invoiceIds?: string,
@@ -110,7 +122,11 @@ export class FinancePaymentsController {
     if (ids.some((id) => !isUUID(id))) {
       throw new BadRequestException('invoiceIds must be a list of UUIDs');
     }
-    return this.paymentService.findByInvoiceIds(req.user.sub, ids);
+    return this.paymentService.findByInvoiceIds(
+      req.user.sub,
+      ids,
+      req.userRoles ?? [],
+    );
   }
 
   @Get('invoices/:id/payments')

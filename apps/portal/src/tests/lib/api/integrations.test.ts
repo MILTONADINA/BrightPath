@@ -184,7 +184,9 @@ describe('Integrations API', () => {
         is_default: true,
       });
 
-      expect(mockPost).toHaveBeenCalledWith('/integrations/bank-accounts', expect.objectContaining({
+      // Canonical write route is POST /finance/bank-accounts (the finance
+      // module owns bank-account persistence).
+      expect(mockPost).toHaveBeenCalledWith('/finance/bank-accounts', expect.objectContaining({
         bank_name: 'KCB',
         account_number: '123456789',
       }));

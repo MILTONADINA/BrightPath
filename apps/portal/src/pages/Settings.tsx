@@ -34,10 +34,36 @@ import { useState } from "react";
 import { useResponsive } from "@/hooks/useResponsive";
 import Box from "@mui/material/Box";
 
+const QUICK_CARDS = [
+  { tab: "school", label: "School", value: "Settings", Icon: BusinessIcon, color: "primary.main" },
+  { tab: "user", label: "Profile", value: "User", Icon: PersonIcon, color: "success.main" },
+  { tab: "notifications", label: "Notifications", value: "Alerts", Icon: NotificationsIcon, color: "warning.main" },
+  { tab: "security", label: "Security", value: "Privacy", Icon: SecurityIcon, color: "primary.main" },
+] as const;
+
 const SettingsPage = () => {
   const { profile } = useAuth();
   const [activeTab, setActiveTab] = useState("plan");
   useResponsive();
+
+  // Keyboard activation for the clickable Quick Settings cards (WCAG 2.1.1 / 4.1.2).
+  const handleCardKeyDown =
+    (tab: string) => (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+        e.preventDefault();
+        setActiveTab(tab);
+      }
+    };
+
+  // Shared focus-visible affordance for keyboard users.
+  const quickCardSx = {
+    cursor: 'pointer',
+    transition: 'all 150ms',
+    minHeight: { sm: '100px' },
+    '&:hover': { boxShadow: 3, borderColor: 'primary.main' },
+    '&:active': { transform: 'scale(0.95)' },
+    '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px' },
+  } as const;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, px: { xs: 1, md: 0 } }}>
@@ -51,62 +77,27 @@ const SettingsPage = () => {
 
         {/* Quick Settings Cards */}
         <Box sx={{ display: 'grid', gap: { xs: 2.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' } }}>
-          <Card
-            sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' }, '&:hover': { boxShadow: 3, borderColor: 'primary.main' }, '&:active': { transform: 'scale(0.95)' } }}
-            onClick={() => setActiveTab("school")}
-          >
-            <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
-                <BusinessIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main' }} />
-                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>School</Box>
-              </Box>
-            </CardHeader>
-            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
-              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>Settings</Box>
-            </CardContent>
-          </Card>
-          <Card
-            sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' }, '&:hover': { boxShadow: 3, borderColor: 'primary.main' }, '&:active': { transform: 'scale(0.95)' } }}
-            onClick={() => setActiveTab("user")}
-          >
-            <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
-                <PersonIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'success.main' }} />
-                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>Profile</Box>
-              </Box>
-            </CardHeader>
-            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
-              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>User</Box>
-            </CardContent>
-          </Card>
-          <Card
-            sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' }, '&:hover': { boxShadow: 3, borderColor: 'primary.main' }, '&:active': { transform: 'scale(0.95)' } }}
-            onClick={() => setActiveTab("notifications")}
-          >
-            <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
-                <NotificationsIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'warning.main' }} />
-                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>Notifications</Box>
-              </Box>
-            </CardHeader>
-            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
-              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>Alerts</Box>
-            </CardContent>
-          </Card>
-          <Card
-            sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' }, '&:hover': { boxShadow: 3, borderColor: 'primary.main' }, '&:active': { transform: 'scale(0.95)' } }}
-            onClick={() => setActiveTab("security")}
-          >
-            <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
-                <SecurityIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main' }} />
-                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>Security</Box>
-              </Box>
-            </CardHeader>
-            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
-              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>Privacy</Box>
-            </CardContent>
-          </Card>
+          {QUICK_CARDS.map(({ tab, label, value, Icon, color }) => (
+            <Card
+              key={tab}
+              sx={quickCardSx}
+              role="button"
+              tabIndex={0}
+              aria-label={`Open ${label} settings`}
+              onClick={() => setActiveTab(tab)}
+              onKeyDown={handleCardKeyDown(tab)}
+            >
+              <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
+                  <Icon sx={{ height: { md: 20 }, width: { md: 20 }, color }} />
+                  <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>{label}</Box>
+                </Box>
+              </CardHeader>
+              <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+                <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>{value}</Box>
+              </CardContent>
+            </Card>
+          ))}
         </Box>
 
         {/* Tabs */}

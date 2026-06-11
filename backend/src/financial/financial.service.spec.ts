@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { FinancialService } from './financial.service';
 import { FinancialFeesService } from './financial-fees.service';
 import { FinancialPaymentsService } from './financial-payments.service';
@@ -748,46 +751,30 @@ describe('FinancialService', () => {
   // ===========================================================================
 
   describe('initiateMpesaPayment', () => {
-    describe('simulation mode (no credentials)', () => {
-      it('should return a simulation response and create a pending payment', async () => {
-        mockPrismaService.payments.create.mockResolvedValue({ id: 'pay-sim' });
-
-        const result = await service.initiateMpesaPayment('t1', 'user-1', {
-          phone_number: '254712345678',
-          amount: 1000,
-          student_id: 'stu-1',
-          invoice_id: 'inv-1',
-        });
-
-        expect(result.success).toBe(true);
-        expect(result.simulation).toBe(true);
-        expect(result.checkout_request_id).toMatch(/^sim_/);
-        expect(result.message).toContain('simulated');
-
-        expect(mockPrismaService.payments.create).toHaveBeenCalledWith({
-          data: expect.objectContaining({
-            tenant_id: 't1',
+    describe('no credentials (fail-closed)', () => {
+      it('throws 503 and does NOT write a payments row', async () => {
+        await expect(
+          service.initiateMpesaPayment('t1', 'user-1', {
+            phone_number: '254712345678',
             amount: 1000,
-            payment_method: 'mpesa',
-            status: 'pending',
             student_id: 'stu-1',
             invoice_id: 'inv-1',
-            processed_by: 'user-1',
           }),
-        });
+        ).rejects.toThrow(ServiceUnavailableException);
+
+        // Crucially: no fabricated pending payment in the production DB.
+        expect(mockPrismaService.payments.create).not.toHaveBeenCalled();
       });
 
-      it('should use default account_reference and transaction_desc', async () => {
-        mockPrismaService.payments.create.mockResolvedValue({ id: 'pay-sim2' });
-
-        const result = await service.initiateMpesaPayment('t1', 'user-1', {
-          phone_number: '254712345678',
-          amount: 500,
-          student_id: 'stu-1',
-        });
-
-        expect(result.success).toBe(true);
-        expect(result.simulation).toBe(true);
+      it('throws 503 with default refs too (no DB write)', async () => {
+        await expect(
+          service.initiateMpesaPayment('t1', 'user-1', {
+            phone_number: '254712345678',
+            amount: 500,
+            student_id: 'stu-1',
+          }),
+        ).rejects.toThrow(ServiceUnavailableException);
+        expect(mockPrismaService.payments.create).not.toHaveBeenCalled();
       });
     });
 

@@ -70,23 +70,31 @@ class PushNotificationService {
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) {
-        await api.post<void>('/notifications/register-device', data: {
+        // Backend route is @Post('device-token') (NotificationBroadcastController);
+        // body {token, platform} matches RegisterDeviceTokenDto.
+        await api.post<void>('/notifications/device-token', data: {
           'token': token,
           'platform': _platform,
         },);
       }
     } catch (e) {
-      // Silently fail — push is optional, app works without it
+      // Push is optional — the app works without it — but log so a
+      // registration failure is observable rather than fully silent.
+      debugPrint('[PushNotificationService] device-token registration failed: $e');
     }
 
     // Listen for token refresh
     FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
       try {
-        await api.post<void>('/notifications/register-device', data: {
+        await api.post<void>('/notifications/device-token', data: {
           'token': token,
           'platform': _platform,
         },);
-      } catch (_) {}
+      } catch (e) {
+        debugPrint(
+          '[PushNotificationService] device-token refresh registration failed: $e',
+        );
+      }
     });
   }
 

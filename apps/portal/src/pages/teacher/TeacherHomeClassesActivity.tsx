@@ -238,7 +238,7 @@ export function ClassesAndActivity({
               <p>All assessments are up to date</p>
             </Box>
           )}
-          <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/assessments")}>
+          <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/teacher/assessments")}>
             View All Assessments <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
           </Button>
         </CardContent>

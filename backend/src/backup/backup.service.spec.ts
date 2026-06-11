@@ -235,6 +235,45 @@ describe('BackupService', () => {
       expect(mockPrismaService.academic_years.deleteMany).toHaveBeenCalled();
       expect(mockPrismaService.academic_years.createMany).toHaveBeenCalled();
     });
+
+    it('aborts (fail loud) when the backup carries a non-restorable table with rows', async () => {
+      // students/grades/etc. are NOT in RESTORABLE_TABLES — restoring would
+      // silently drop them, so restore must throw rather than report success.
+      const lossyBackup = {
+        exportedAt: new Date().toISOString(),
+        tenantId: 'tenant-1',
+        tables: {
+          departments: [{ id: 'd-1', name: 'Science' }],
+          students: [{ id: 's-1', name: 'Alice' }],
+          grades: [{ id: 'g-1', score: 80 }],
+        },
+        metadata: { version: '1.0.0', tableCount: 3, totalRecords: 3 },
+      } as any;
+
+      await expect(
+        service.restoreData('tenant-1', lossyBackup),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.restoreData('tenant-1', lossyBackup),
+      ).rejects.toThrow(/students/);
+      // No write must have happened — the abort fires before the transaction.
+      expect(mockPrismaService.departments.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('ignores empty non-restorable tables (no abort when their row arrays are empty)', async () => {
+      // An empty students array carries no data to drop → restore proceeds.
+      const result = await service.restoreData('tenant-1', {
+        exportedAt: new Date().toISOString(),
+        tenantId: 'tenant-1',
+        tables: {
+          students: [],
+          departments: [{ id: 'd-1', name: 'Science' }],
+        },
+        metadata: { version: '1.0.0', tableCount: 2, totalRecords: 1 },
+      } as any);
+      expect(result.success).toBe(true);
+      expect(result.restoredTables).toContain('departments');
+    });
   });
 
   describe('formatBytes', () => {

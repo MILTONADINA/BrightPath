@@ -2636,6 +2636,41 @@ model inventory_items {
   @@schema("public")
 }
 
+model file_records {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  path        String
+  file_name   String
+  mime_type   String    @default("application/octet-stream")
+  size_bytes  BigInt    @default(0)
+  category    String?
+  url         String?
+  entity_type String?
+  entity_id   String?   @db.Uuid
+  uploaded_by String?   @db.Uuid
+  deleted_at  DateTime? @db.Timestamptz(6)
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id], map: "idx_file_records_tenant")
+  @@index([created_at(sort: Desc)], map: "idx_file_records_created_at")
+  @@index([entity_type, entity_id], map: "idx_file_records_entity")
+  @@schema("public")
+}
+
+model tenant_admin_settings {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String   @db.Uuid
+  key        String
+  value      Json     @default("{}")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, key], map: "tenant_admin_settings_tenant_key_uniq")
+  @@index([tenant_id], map: "idx_tenant_admin_settings_tenant")
+  @@index([tenant_id, key], map: "idx_tenant_admin_settings_tenant_key")
+  @@schema("public")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

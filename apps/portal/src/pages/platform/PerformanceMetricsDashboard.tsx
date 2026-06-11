@@ -108,7 +108,7 @@ export default function PerformanceMetricsDashboard() {
               <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{data?.uptime}%</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{data?.uptime != null ? `${data.uptime}%` : "N/A"}</Box>
             </CardContent>
           </Card>
         </Box>
@@ -155,6 +155,13 @@ export default function PerformanceMetricsDashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {(!data?.endpoints || data.endpoints.length === 0) && (
+                  <TableRow>
+                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                      No endpoint telemetry available yet
+                    </TableCell>
+                  </TableRow>
+                )}
                 {data?.endpoints.map((endpoint) => (
                   <TableRow key={endpoint.endpoint}>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{endpoint.endpoint}</TableCell>
@@ -196,6 +203,13 @@ export default function PerformanceMetricsDashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {(!data?.pageLoads || data.pageLoads.length === 0) && (
+                  <TableRow>
+                    <TableCell colSpan={4} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                      No page-load telemetry available yet
+                    </TableCell>
+                  </TableRow>
+                )}
                 {data?.pageLoads.map((page) => (
                   <TableRow key={page.page}>
                     <TableCell sx={{ fontWeight: 500 }}>{page.page}</TableCell>

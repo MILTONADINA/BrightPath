@@ -410,10 +410,10 @@ describe('Staff API Service', () => {
   });
 
   describe('deleteDepartment', () => {
-    it('calls DELETE /staff/departments/:id', async () => {
+    it('calls DELETE /departments/:id', async () => {
       mockDelete.mockResolvedValueOnce({});
       await deleteDepartment('d1');
-      expect(mockDelete).toHaveBeenCalledWith('/staff/departments/d1');
+      expect(mockDelete).toHaveBeenCalledWith('/departments/d1');
     });
   });
 

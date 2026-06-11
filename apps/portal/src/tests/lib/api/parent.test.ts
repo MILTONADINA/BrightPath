@@ -166,7 +166,9 @@ describe('Parent API', () => {
 
       await updateParentProfile('u-1', { full_name: 'Jane Smith', phone: '+254700000000' });
 
-      expect(mockPatch).toHaveBeenCalledWith('/users/u-1/profile', {
+      // Self-update: the backend derives the target user from the JWT, so the
+      // canonical route is PATCH /users/me/profile.
+      expect(mockPatch).toHaveBeenCalledWith('/users/me/profile', {
         full_name: 'Jane Smith',
         phone: '+254700000000',
       });

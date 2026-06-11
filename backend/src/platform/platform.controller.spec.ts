@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformController } from './platform.controller';
 import { PlatformService } from './platform.service';
+import { PlatformSettingsJsonService } from './platform-settings-json.service';
+import { PlatformIntegrationHealthService } from './platform-integration-health.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -19,10 +21,26 @@ describe('PlatformController', () => {
     deletePolicy: jest.fn(),
   };
 
+  const mockSettingsJson = {
+    getValue: jest.fn(),
+    setValue: jest.fn(),
+  };
+
+  const mockIntegrationHealth = {
+    getHealth: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PlatformController],
-      providers: [{ provide: PlatformService, useValue: mockPlatformService }],
+      providers: [
+        { provide: PlatformService, useValue: mockPlatformService },
+        { provide: PlatformSettingsJsonService, useValue: mockSettingsJson },
+        {
+          provide: PlatformIntegrationHealthService,
+          useValue: mockIntegrationHealth,
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -201,5 +219,47 @@ describe('PlatformController', () => {
         ),
       );
     } catch (_) {}
+  });
+
+  describe('platform settings (durable key/value JSON)', () => {
+    it('getSettingsValue passes tenant_id + key to the service', async () => {
+      mockSettingsJson.getValue.mockResolvedValue([{ id: 'b1' }]);
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const result = await controller.getSettingsValue('backup_history', req);
+      expect(result).toEqual([{ id: 'b1' }]);
+      expect(mockSettingsJson.getValue).toHaveBeenCalledWith(
+        'tenant-1',
+        'backup_history',
+      );
+    });
+
+    it('getSettingsValue defaults tenant_id to empty string when missing', async () => {
+      mockSettingsJson.getValue.mockResolvedValue(null);
+      await controller.getSettingsValue('contracts', { user: {} } as any);
+      expect(mockSettingsJson.getValue).toHaveBeenCalledWith('', 'contracts');
+    });
+
+    it('saveSettingsValue persists the dto value for the tenant', async () => {
+      mockSettingsJson.setValue.mockResolvedValue({ success: true });
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const dto = { value: [{ id: 'c1' }] };
+      const result = await controller.saveSettingsValue('contracts', dto, req);
+      expect(result).toEqual({ success: true });
+      expect(mockSettingsJson.setValue).toHaveBeenCalledWith(
+        'tenant-1',
+        'contracts',
+        [{ id: 'c1' }],
+      );
+    });
+  });
+
+  describe('integration health', () => {
+    it('getIntegrationHealth returns the probe results', async () => {
+      const health = [{ id: 'supabase', status: 'operational' }];
+      mockIntegrationHealth.getHealth.mockResolvedValue(health);
+      const result = await controller.getIntegrationHealth();
+      expect(result).toEqual(health);
+      expect(mockIntegrationHealth.getHealth).toHaveBeenCalled();
+    });
   });
 });

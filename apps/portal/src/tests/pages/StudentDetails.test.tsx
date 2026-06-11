@@ -1,14 +1,25 @@
 /**
- * Tests for StudentDetails page
+ * Tests for StudentDetails page.
+ *
+ * The page is now fully wired: it reads the active tab from useSearchParams and
+ * fetches the student profile, grades, invoices and documents from the real
+ * @/lib/api/students module via react-query. There are no fabricated
+ * placeholders any more — populated tabs render real fields and empty results
+ * render honest empty states. These tests mock the API module and assert the
+ * page consumes both real data and the empty case.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockNavigate = vi.fn();
+let mockSearch = new URLSearchParams();
+const mockSetSearchParams = vi.fn();
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
   useParams: () => ({ id: 'stu-abc123' }),
+  useSearchParams: () => [mockSearch, mockSetSearchParams],
   Link: (p: any) => <a {...p} />,
 }));
 
@@ -16,35 +27,91 @@ vi.mock('@/components/DashboardLayout', () => ({
   DashboardLayout: ({ children }: any) => <div data-testid="dashboard-layout">{children}</div>,
 }));
 
+// Mock the real students API module the page now depends on.
+const mockFetchStudentById = vi.fn();
+const mockFetchGrades = vi.fn();
+const mockFetchInvoices = vi.fn();
+const mockFetchCertificates = vi.fn();
+vi.mock('@/lib/api/students', () => ({
+  fetchStudentById: (...a: unknown[]) => mockFetchStudentById(...a),
+  fetchStudentGradesWithDetails: (...a: unknown[]) => mockFetchGrades(...a),
+  fetchStudentInvoices: (...a: unknown[]) => mockFetchInvoices(...a),
+  fetchStudentCertificates: (...a: unknown[]) => mockFetchCertificates(...a),
+}));
+
 import StudentDetails from '@/pages/StudentDetails';
 
+const sampleStudent = {
+  id: 'stu-abc123',
+  first_name: 'Amara',
+  middle_name: '',
+  last_name: 'Okafor',
+  admission_number: 'ADM-2024-007',
+  current_status: 'active',
+  gender: 'female',
+  date_of_birth: '2010-04-01',
+  nationality: 'Nigerian',
+  national_id: null,
+  enrollment_date: '2024-01-10',
+  special_needs: null,
+};
+
+const makeQc = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const wrap = (ui: React.ReactElement) =>
+  render(<QueryClientProvider client={makeQc()}>{ui}</QueryClientProvider>);
+
 describe('StudentDetails page', () => {
-  it('renders without crash', () => {
-    render(<StudentDetails />);
-    expect(screen.getByText('Student Details')).toBeInTheDocument();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSearch = new URLSearchParams();
+    mockFetchStudentById.mockResolvedValue(sampleStudent);
+    mockFetchGrades.mockResolvedValue([]);
+    mockFetchInvoices.mockResolvedValue([]);
+    mockFetchCertificates.mockResolvedValue([]);
   });
 
-  it('shows student ID from params', () => {
-    render(<StudentDetails />);
-    expect(screen.getByText('ID: stu-abc123')).toBeInTheDocument();
+  it('renders without crash and fetches the student by id from params', async () => {
+    wrap(<StudentDetails />);
+    // Name appears in both the page heading and the "Full Name" field once the
+    // real fetch resolves.
+    const names = await screen.findAllByText('Amara Okafor');
+    expect(names.length).toBeGreaterThanOrEqual(1);
+    expect(mockFetchStudentById).toHaveBeenCalledWith('stu-abc123');
   });
 
-  it('shows tabs for overview, academics, finance, documents', () => {
-    render(<StudentDetails />);
-    expect(screen.getByText('Overview')).toBeInTheDocument();
+  it('shows the admission number from the fetched student', async () => {
+    wrap(<StudentDetails />);
+    expect(await screen.findByText('Admission #ADM-2024-007')).toBeInTheDocument();
+  });
+
+  it('shows tabs for overview, academics, finance, documents', async () => {
+    wrap(<StudentDetails />);
+    expect(await screen.findByText('Overview')).toBeInTheDocument();
     expect(screen.getByText('Academics')).toBeInTheDocument();
     expect(screen.getByText('Finance')).toBeInTheDocument();
     expect(screen.getByText('Documents')).toBeInTheDocument();
   });
 
-  it('shows Personal Information card in overview tab', () => {
-    render(<StudentDetails />);
-    expect(screen.getByText('Personal Information')).toBeInTheDocument();
-    expect(screen.getByText('Student bio-data and contact details')).toBeInTheDocument();
+  it('shows Personal Information card with real bio-data in overview tab', async () => {
+    wrap(<StudentDetails />);
+    expect(await screen.findByText('Personal Information')).toBeInTheDocument();
+    expect(screen.getByText('Student bio-data and enrollment details')).toBeInTheDocument();
+    // Real fetched fields, not a fabricated placeholder. Wait for the student
+    // query to resolve and populate the bio-data <dd> cells.
+    expect(await screen.findByText('Nigerian')).toBeInTheDocument();
+    // The admission number renders both in the header ("Admission #...") and as
+    // its own field cell; assert the standalone field value is present.
+    const admCells = screen.getAllByText('ADM-2024-007');
+    expect(admCells.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('shows placeholder text in overview', () => {
-    render(<StudentDetails />);
-    expect(screen.getByText('Student profile details will appear here.')).toBeInTheDocument();
+  it('renders an honest empty state when the profile is not found', async () => {
+    mockFetchStudentById.mockResolvedValueOnce(null);
+    wrap(<StudentDetails />);
+    expect(await screen.findByText('No profile found.')).toBeInTheDocument();
+    // Falls back to ID header when there is no admission number.
+    expect(screen.getByText('ID: stu-abc123')).toBeInTheDocument();
   });
 });

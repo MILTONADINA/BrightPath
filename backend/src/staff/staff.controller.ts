@@ -56,7 +56,7 @@ export class StaffController {
   }
 
   @Get('stats')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get staff statistics' })
   @ApiResponse({ status: 200, description: 'Staff statistics returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

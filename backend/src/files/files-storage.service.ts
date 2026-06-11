@@ -1,39 +1,43 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { SupabaseService } from '../supabase/supabase.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ConfirmUploadDto, FileResponseDto, FileCategory } from './dto';
 
 const STORAGE_BUCKET = 'uploads';
 
+/** Row shape from the file_records table used to build the response DTO. */
 export interface FileRecord {
   id: string;
   tenant_id: string;
   path: string;
-  filename: string;
+  file_name: string;
   mime_type: string;
-  file_size: number;
-  category: FileCategory;
-  url: string;
+  size_bytes: bigint | number;
+  category: string | null;
+  url: string | null;
   entity_type: string | null;
   entity_id: string | null;
-  uploaded_by: string;
+  uploaded_by: string | null;
   created_at: Date;
   deleted_at: Date | null;
 }
 
 /**
- * FilesStorageService — upload/confirm/delete operations split from FilesService.
+ * FilesStorageService — upload/confirm/delete operations split from
+ * FilesService. File metadata is persisted to the tenant-scoped, RLS-enabled
+ * file_records table (NOT an in-memory Map — the serverless backend loses Map
+ * state between invocations).
  */
 @Injectable()
 export class FilesStorageService {
   private readonly logger = new Logger(FilesStorageService.name);
 
-  /** Shared in-memory store injected from FilesService */
-  readonly store = new Map<string, FileRecord>();
-
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async confirmUpload(
     dto: ConfirmUploadDto,
@@ -64,6 +68,13 @@ export class FilesStorageService {
       );
     }
 
+    // Prefer the real object metadata from storage (size/mime) over whatever
+    // the client asserted, falling back to the client-supplied values.
+    const storageObject =
+      fileList?.find(
+        (f) => f.name === dto.path.substring(dto.path.lastIndexOf('/') + 1),
+      ) ?? fileList?.[0];
+
     if (fileList && fileList.length === 0) {
       throw new DomainException(
         ErrorCode.FILE_NOT_FOUND,
@@ -72,56 +83,61 @@ export class FilesStorageService {
       );
     }
 
+    const objMeta = storageObject?.metadata as
+      | { size?: number; mimetype?: string }
+      | undefined;
+    const resolvedMime =
+      objMeta?.mimetype ?? mimeType ?? 'application/octet-stream';
+    const resolvedSize =
+      typeof objMeta?.size === 'number' ? objMeta.size : fileSize;
+
     const { data: urlData } = client.storage
       .from(STORAGE_BUCKET)
       .getPublicUrl(dto.path);
     const publicUrl = urlData?.publicUrl ?? '';
 
-    const record: FileRecord = {
-      id: randomUUID(),
-      tenant_id: tenantId,
-      path: dto.path,
-      filename,
-      mime_type: mimeType,
-      file_size: fileSize,
-      category: dto.category,
-      url: publicUrl,
-      entity_type: dto.entityType ?? null,
-      entity_id: dto.entityId ?? null,
-      uploaded_by: userId,
-      created_at: new Date(),
-      deleted_at: null,
-    };
+    const record = await this.prisma.file_records.create({
+      data: {
+        tenant_id: tenantId,
+        path: dto.path,
+        file_name: filename,
+        mime_type: resolvedMime,
+        size_bytes: BigInt(Math.max(0, Math.trunc(resolvedSize))),
+        category: dto.category,
+        url: publicUrl,
+        entity_type: dto.entityType ?? null,
+        entity_id: dto.entityId ?? null,
+        uploaded_by: userId || null,
+      },
+    });
 
-    this.store.set(record.id, record);
     this.logger.log(
-      `File registered: ${record.id} (${record.category}) by user ${userId} in tenant ${tenantId}`,
+      `File registered: ${record.id} (${record.category ?? 'uncategorised'}) by user ${userId} in tenant ${tenantId}`,
     );
 
-    return this.toResponse(record);
+    return this.toResponse(record as FileRecord);
   }
 
-  // Async signature is preserved because the in-memory store will be
-  // replaced with Supabase storage.delete() — at which point the body
-  // will await. Tests use `.rejects.toThrow(...)` against the returned
-  // Promise, so a sync `void` signature would change the test contract.
-  // eslint-disable-next-line @typescript-eslint/require-await
   async deleteFile(
     fileId: string,
     tenantId: string,
     userId: string,
   ): Promise<void> {
-    const record = this.store.get(fileId);
+    const record = await this.prisma.file_records.findFirst({
+      where: { id: fileId, tenant_id: tenantId, deleted_at: null },
+    });
 
-    if (!record || record.tenant_id !== tenantId || record.deleted_at) {
+    if (!record) {
       throw new DomainException(
         ErrorCode.FILE_NOT_FOUND,
         `File with ID "${fileId}" not found`,
       );
     }
 
-    record.deleted_at = new Date();
-    this.store.set(fileId, record);
+    await this.prisma.file_records.update({
+      where: { id: fileId },
+      data: { deleted_at: new Date() },
+    });
 
     this.logger.log(
       `File soft-deleted: ${fileId} by user ${userId} in tenant ${tenantId}`,
@@ -133,14 +149,14 @@ export class FilesStorageService {
       id: record.id,
       tenantId: record.tenant_id,
       path: record.path,
-      filename: record.filename,
+      filename: record.file_name,
       mimeType: record.mime_type,
-      fileSize: record.file_size,
-      category: record.category,
-      url: record.url,
+      fileSize: Number(record.size_bytes),
+      category: (record.category ?? FileCategory.DOCUMENT) as FileCategory,
+      url: record.url ?? '',
       entityType: record.entity_type ?? undefined,
       entityId: record.entity_id ?? undefined,
-      uploadedBy: record.uploaded_by,
+      uploadedBy: record.uploaded_by ?? '',
       createdAt: record.created_at.toISOString(),
       deletedAt: record.deleted_at?.toISOString() ?? null,
     };

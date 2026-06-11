@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  NotImplementedException,
+} from '@nestjs/common';
 import { FinanceBankAccountsService } from './finance-bank-accounts.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -77,8 +81,10 @@ describe('FinanceBankAccountsService', () => {
     await expect(service.getOne(U, 'b-x')).rejects.toThrow(NotFoundException);
   });
 
-  it('sync confirms ownership then reports success', async () => {
-    expect(await service.sync(U, 'b-1')).toEqual({ success: true });
+  it('sync confirms ownership then fails 501 (no bank feed)', async () => {
+    await expect(service.sync(U, 'b-1')).rejects.toThrow(
+      NotImplementedException,
+    );
     expect(prisma.bank_accounts.findFirst).toHaveBeenCalled();
   });
 
@@ -93,5 +99,56 @@ describe('FinanceBankAccountsService', () => {
       ForbiddenException,
     );
     await expect(service.getOne(U, 'b-1')).rejects.toThrow(NotFoundException);
+  });
+
+  it('toDto falls back when branch_code and is_primary are null (nullish arms)', async () => {
+    prisma.bank_accounts.findMany.mockResolvedValueOnce([
+      { ...row, branch_code: null, is_primary: null, created_at: null },
+    ]);
+    const res = await service.list(U);
+    expect(res[0].bank_code).toBeUndefined();
+    expect(res[0].is_primary).toBe(false);
+    expect(res[0].balance).toBe(0);
+  });
+
+  it('create defaults branch_code/swift_code/currency/is_primary when omitted', async () => {
+    await service.create(U, {
+      account_name: 'Ops',
+      account_number: '123',
+      bank_name: 'KCB',
+      // bank_code, swift_code, currency, is_primary all omitted → null/defaults
+    } as any);
+    expect(prisma.bank_accounts.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: T,
+      branch_code: null,
+      swift_code: null,
+      currency: 'KES',
+      is_primary: false,
+    });
+  });
+
+  it('create honours explicit swift_code, currency and is_primary', async () => {
+    await service.create(U, {
+      account_name: 'Ops',
+      account_number: '123',
+      bank_name: 'KCB',
+      bank_code: '07',
+      swift_code: 'KCBLKENX',
+      currency: 'USD',
+      is_primary: true,
+    } as any);
+    expect(prisma.bank_accounts.create.mock.calls[0][0].data).toMatchObject({
+      branch_code: '07',
+      swift_code: 'KCBLKENX',
+      currency: 'USD',
+      is_primary: true,
+    });
+  });
+
+  it('transactions confirms ownership then 404s when the row is in another tenant', async () => {
+    prisma.bank_accounts.findFirst.mockResolvedValueOnce(null);
+    await expect(service.transactions(U, 'b-x')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });

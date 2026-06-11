@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
-import { TertiaryExamsController } from './tertiary-exams.controller';
 import { ExamSlotsController } from './exam-slots.controller';
 import { MessagePrefsController } from './message-prefs.controller';
 import { AdminTablesController } from './admin-tables.controller';
@@ -9,15 +8,14 @@ import { AdminTablesService } from './admin-tables.service';
 import { MessageOptInsService } from './message-opt-ins.service';
 
 /**
- * ExamsMessagesModule — fills the portal-crawl 404 gaps for university exam
- * reads, the teacher exam-timetable slots, messaging preferences, and the
- * admin DB browser. Routes that have no backing table return well-formed
- * empty results; the rest project real tenant-scoped data.
+ * ExamsMessagesModule — teacher exam-timetable slots, messaging preferences,
+ * and the admin DB browser. University exam period/timetable reads are now
+ * served by UniversityExamsController (real tenant-scoped queries) so the
+ * former TertiaryExamsController empty stubs were removed.
  */
 @Module({
   imports: [PrismaModule],
   controllers: [
-    TertiaryExamsController,
     ExamSlotsController,
     MessagePrefsController,
     AdminTablesController,

@@ -95,9 +95,9 @@ describe('api/announcements', () => {
     expect(result.title).toBe('Updated Title');
   });
 
-  it('deleteAnnouncement calls DELETE /announcements/:id', async () => {
+  it('deleteAnnouncement calls DELETE /communication/announcements/:id', async () => {
     await deleteAnnouncement('ann1');
-    expect(mockDelete).toHaveBeenCalledWith('/announcements/ann1');
+    expect(mockDelete).toHaveBeenCalledWith('/communication/announcements/ann1');
   });
 
   it('publishAnnouncement calls POST /announcements/:id/publish', async () => {

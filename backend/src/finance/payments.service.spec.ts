@@ -32,6 +32,8 @@ describe('PaymentsService', () => {
     },
     payment_plans: { create: jest.fn(), findMany: jest.fn() },
     payment_installments: { create: jest.fn() },
+    students: { findMany: jest.fn() },
+    guardians: { findMany: jest.fn() },
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
   };
 
@@ -1068,6 +1070,38 @@ describe('PaymentsService', () => {
 
     it('findByInvoiceIds short-circuits an empty list (no tenant lookup)', async () => {
       const res = await service.findByInvoiceIds('u-1', []);
+      expect(res).toEqual([]);
+      expect(mockPrisma.payments.findMany).not.toHaveBeenCalled();
+    });
+
+    it('findByInvoiceIds: staff role applies NO student filter', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+      await service.findByInvoiceIds('u-1', ['a'], ['finance']);
+      const where = mockPrisma.payments.findMany.mock.calls.at(-1)[0].where;
+      expect(where.student_id).toBeUndefined();
+      // staff path must not touch the student/guardian resolution
+      expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.guardians.findMany).not.toHaveBeenCalled();
+    });
+
+    it('findByInvoiceIds: student/parent caller is scoped to own+child student_ids (IDOR guard)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.students.findMany.mockResolvedValue([{ id: 'stu-self' }]);
+      mockPrisma.guardians.findMany.mockResolvedValue([
+        { student_guardians: [{ student_id: 'stu-child' }] },
+      ]);
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+      await service.findByInvoiceIds('u-1', ['a', 'b'], ['parent']);
+      const where = mockPrisma.payments.findMany.mock.calls.at(-1)[0].where;
+      expect(where.student_id.in.sort()).toEqual(['stu-child', 'stu-self']);
+    });
+
+    it('findByInvoiceIds: student/parent with NO accessible students returns [] (never queries payments)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.students.findMany.mockResolvedValue([]);
+      mockPrisma.guardians.findMany.mockResolvedValue([]);
+      const res = await service.findByInvoiceIds('u-1', ['a'], ['student']);
       expect(res).toEqual([]);
       expect(mockPrisma.payments.findMany).not.toHaveBeenCalled();
     });

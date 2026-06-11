@@ -28,7 +28,7 @@ describe('UniversityService', () => {
     courses: { count: jest.fn(), findMany: jest.fn() },
     organizations: { findFirst: jest.fn() },
     announcements: { findMany: jest.fn() },
-    course_sections: { findMany: jest.fn() },
+    course_sections: { findMany: jest.fn(), count: jest.fn() },
     course_enrollments: { count: jest.fn() },
     timetable_entries: { count: jest.fn() },
     student_enrollments: { count: jest.fn() },
@@ -996,13 +996,14 @@ describe('UniversityService', () => {
   describe('getDeptChairStats', () => {
     it('should return department chair stats', async () => {
       mockPrismaService.courses.count.mockResolvedValue(30);
+      mockPrismaService.course_sections.count.mockResolvedValue(12);
       mockPrismaService.staff.count.mockResolvedValue(10);
       mockPrismaService.students.count.mockResolvedValue(150);
 
       const result = await service.getDeptChairStats(TENANT);
 
       expect(result.courses).toBe(30);
-      expect(result.sections).toBe(0); // stub
+      expect(result.sections).toBe(12); // real course_sections count
       expect(result.staff).toBe(10);
       expect(result.students).toBe(150);
     });

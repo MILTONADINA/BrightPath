@@ -10,6 +10,18 @@ import { BackupExportResult } from './backup.service';
 export class BackupRestoreService {
   private readonly logger = new Logger(BackupRestoreService.name);
 
+  /**
+   * Tables this service can actually restore. Any table present in a backup
+   * but NOT listed here is data we would silently drop — restore must fail
+   * loudly rather than report success on partial data loss.
+   */
+  private static readonly RESTORABLE_TABLES = new Set([
+    'departments',
+    'academic_years',
+    'terms',
+    'subjects',
+  ]);
+
   constructor(private readonly prisma: PrismaService) {}
 
   /**
@@ -43,6 +55,30 @@ export class BackupRestoreService {
     this.logger.warn(
       `Starting data restore for tenant ${tenantId} from backup dated ${backup.exportedAt}`,
     );
+
+    // FAIL LOUDLY on partial restore. If the backup carries non-empty tables we
+    // cannot restore, refuse rather than report success on silent data loss —
+    // a tenant restoring after data loss must not be told all is well while
+    // students/grades/payments/attendance/invoices/timetables are dropped.
+    const unhandled = Object.entries(backup.tables)
+      .filter(
+        ([name, rows]) =>
+          Array.isArray(rows) &&
+          rows.length > 0 &&
+          !BackupRestoreService.RESTORABLE_TABLES.has(name),
+      )
+      .map(([name]) => name);
+
+    if (unhandled.length > 0) {
+      this.logger.error(
+        `Restore aborted for tenant ${tenantId}: ${unhandled.length} table(s) cannot be restored — ${unhandled.join(', ')}`,
+      );
+      throw new BadRequestException(
+        `Restore is not supported for: ${unhandled.join(', ')}. ` +
+          'Restoring would silently drop these tables, so the operation was ' +
+          'aborted to prevent data loss. No changes were made.',
+      );
+    }
 
     const restoredTables: string[] = [];
     let totalRecords = 0;

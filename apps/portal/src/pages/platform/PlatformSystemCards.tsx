@@ -23,9 +23,9 @@ export function PlatformSystemCards({ onNavigate }: PlatformSystemCardsProps) {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {[
               { icon: SettingsIcon, label: "Feature Flags", path: "/platform-admin/feature-flags" },
-              { icon: TimelineIcon, label: "Rate Limits", path: "/platform-admin/rate-limits" },
+              { icon: TimelineIcon, label: "Rate Limits", path: "/admin/rate-limits" },
               { icon: ErrorIcon, label: "Maintenance Mode", path: "/platform-admin/maintenance" },
-              { icon: DescriptionIcon, label: "Global Announcements", path: "/platform-admin/announcements" },
+              { icon: DescriptionIcon, label: "Global Announcements", path: "/admin/announcements" },
             ].map((item) => (
               <Button key={item.label} variant="outline" sx={{ width: '100%', justifyContent: 'flex-start' }}
                 onClick={() => onNavigate(item.path)}>
@@ -44,9 +44,9 @@ export function PlatformSystemCards({ onNavigate }: PlatformSystemCardsProps) {
         <CardContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {[
-              { icon: DescriptionIcon, label: "Support Tickets", path: "/platform/support" },
-              { icon: BarChartIcon, label: "Audit Logs", path: "/platform/audit-logs" },
-              { icon: ErrorIcon, label: "Error Monitoring", path: "/platform/errors" },
+              { icon: DescriptionIcon, label: "Support Tickets", path: "/platform-admin/support" },
+              { icon: BarChartIcon, label: "Audit Logs", path: "/platform-admin/audit-logs" },
+              { icon: ErrorIcon, label: "Error Monitoring", path: "/admin/error-logs" },
             ].map((item) => (
               <Button key={item.label} variant="outline" sx={{ width: '100%', justifyContent: 'flex-start' }}
                 onClick={() => onNavigate(item.path)}>

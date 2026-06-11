@@ -3,6 +3,7 @@ import { StudentsByProfileController } from './students-by-profile.controller';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('StudentsByProfileController', () => {
   let controller: StudentsByProfileController;
@@ -43,6 +44,39 @@ describe('StudentsByProfileController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  describe('@Roles metadata', () => {
+    it('getByProfile allows STUDENT (own-profile read) plus ADMIN/TEACHER/PARENT', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        StudentsByProfileController.prototype.getByProfile,
+      );
+      expect(roles).toEqual(
+        expect.arrayContaining([
+          UserRole.ADMIN,
+          UserRole.TEACHER,
+          UserRole.PARENT,
+          UserRole.STUDENT,
+        ]),
+      );
+    });
+
+    it('getByProfileWithEnrollments allows STUDENT', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        StudentsByProfileController.prototype.getByProfileWithEnrollments,
+      );
+      expect(roles).toContain(UserRole.STUDENT);
+    });
+
+    it('getStudentIdByProfile allows STUDENT', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        StudentsByProfileController.prototype.getStudentIdByProfile,
+      );
+      expect(roles).toContain(UserRole.STUDENT);
+    });
   });
 
   describe('getByProfile', () => {

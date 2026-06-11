@@ -104,7 +104,7 @@ export function TodaySchedule({ todaySlots, currentPeriod, nextPeriod }: TodaySc
         <Button
           variant="outline"
           sx={{ width: '100%', mt: 2 }}
-          onClick={() => navigate("/timetable")}
+          onClick={() => navigate("/teacher/timetable")}
         >
           View Full Timetable <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
         </Button>

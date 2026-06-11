@@ -63,17 +63,17 @@ export function UserMenu() {
           
           <DropdownMenuSeparator />
           
-          <DropdownMenuItem onClick={() => navigate("/profile")}>
+          <DropdownMenuItem onClick={() => navigate("/settings")}>
             <PersonIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Profile</span>
           </DropdownMenuItem>
-          
+
           <DropdownMenuItem onClick={() => navigate("/settings")}>
             <SettingsIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Settings</span>
           </DropdownMenuItem>
-          
-          <DropdownMenuItem onClick={() => navigate("/security")}>
+
+          <DropdownMenuItem onClick={() => navigate("/settings/security")}>
             <SecurityIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Security</span>
           </DropdownMenuItem>

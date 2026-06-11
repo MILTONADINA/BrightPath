@@ -1,4 +1,5 @@
 ﻿import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -23,6 +24,7 @@ import Box from "@mui/material/Box";
 
 export default function DeanDashboard() {
 
+  const navigate = useNavigate();
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id || "";
   const [activeTab, setActiveTab] = useState("overview");
@@ -55,11 +57,11 @@ export default function DeanDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => navigate("/reports")}>
             <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Faculty Reports
           </Button>
-          <Button>
+          <Button onClick={() => setActiveTab("departments")}>
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Department
           </Button>
@@ -126,7 +128,7 @@ export default function DeanDashboard() {
                   <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                     <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                     <p>No departments configured</p>
-                    <Button variant="link">Add Department</Button>
+                    <Button variant="link" onClick={() => setActiveTab("departments")}>Add Department</Button>
                   </Box>
                 )}
               </CardContent>
@@ -247,7 +249,13 @@ export default function DeanDashboard() {
               <CardTitle>Approval Queue</CardTitle>
               <CardDescription>Grade approvals and other pending items</CardDescription>
             </CardHeader>
-              {/* <Box component="p" sx={{ color: 'text.secondary' }}>Approval workflow coming soon...</Box> */}
+            <CardContent>
+              <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+                <CheckCircleIcon sx={{ height: 48, width: 48, opacity: 0.5, color: 'success.main' }} />
+                <p>No items awaiting your approval.</p>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>Grade releases and department requests will appear here when submitted.</Box>
+              </Box>
+            </CardContent>
           </Card>
         </TabsContent>
       </Tabs>

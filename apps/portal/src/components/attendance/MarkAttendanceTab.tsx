@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useState } from "react";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -23,7 +24,7 @@ export function MarkAttendanceTab() {
   );
   const [sessionType, setSessionType] = useState<string>("daily");
 
-  const { data: classSections } = useClassSections();
+  const { data: classSections, isLoading, isError, refetch } = useClassSections();
   const navigate = useNavigate();
 
   const handleStartAttendance = () => {
@@ -98,7 +99,17 @@ export function MarkAttendanceTab() {
           Start Attendance
         </Button>
 
-        {!classSections || classSections.length === 0 ? (
+        {isLoading ? (
+          <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary', borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
+            <CircularProgress size={24} />
+            <Box component="p" sx={{ mt: 1 }}>Loading classes…</Box>
+          </Box>
+        ) : isError ? (
+          <Box sx={{ py: 4, textAlign: 'center', color: 'error.main', borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'error.light' }}>
+            <Box component="p">Couldn&apos;t load classes. Please try again.</Box>
+            <Button variant="outline" size="sm" sx={{ mt: 1.5 }} onClick={() => refetch()}>Retry</Button>
+          </Box>
+        ) : !classSections || classSections.length === 0 ? (
           <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary', borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
             <Box component="p">No classes found. Create classes in Academic Setup first.</Box>
           </Box>

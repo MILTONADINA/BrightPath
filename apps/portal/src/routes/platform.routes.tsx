@@ -57,6 +57,9 @@ const PricingTiersPage = lazyWithRetry(() => import("@/pages/platform/PricingTie
 const SubscriptionPlansManager = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlansManager"), "SubscriptionPlansManager");
 const TenantsManager = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "TenantsManager");
 const PrincipalTransferPage = lazyWithRetry(() => import("@/pages/platform/PrincipalTransferPage"), "PrincipalTransferPage");
+const NetworkManagement = lazyWithRetry(() => import("@/pages/platform/NetworkManagement"), "NetworkManagement");
+const NetworkWizard = lazyWithRetry(() => import("@/pages/platform/NetworkWizard"), "NetworkWizard");
+const NetworkDetail = lazyWithRetry(() => import("@/pages/platform/NetworkDetail"), "NetworkDetail");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
@@ -118,4 +121,10 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/pricing", PricingTiersPage),
   rbacRoute("/platform/subscription-plans", SubscriptionPlansManager),
   rbacRoute("/platform/principal-transfer", PrincipalTransferPage),
+  // F-010: register the platform networks cluster (list / create / detail).
+  // The /create and detail static segments are registered before :id so they
+  // are not shadowed by the dynamic param.
+  rbacRoute("/platform/networks", NetworkManagement),
+  rbacRoute("/platform/networks/create", NetworkWizard),
+  rbacRoute("/platform/networks/:id", NetworkDetail),
 ];

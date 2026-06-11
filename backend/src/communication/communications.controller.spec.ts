@@ -1,9 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Request } from 'express';
 import { CommunicationsController } from './communications.controller';
 import { CommunicationsComposeService } from './communications-compose.service';
 import { CommunicationsRecipientsService } from './communications-recipients.service';
+import { EmailService } from './email/email.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -17,6 +21,7 @@ describe('CommunicationsController', () => {
   let compose: jest.Mocked<CommunicationsComposeService>;
   let recipients: jest.Mocked<CommunicationsRecipientsService>;
   let audit: { log: jest.Mock };
+  let email: { sendEmail: jest.Mock };
 
   beforeEach(async () => {
     compose = {
@@ -29,6 +34,11 @@ describe('CommunicationsController', () => {
       attach: jest.fn().mockResolvedValue({ added: 1 }),
     } as unknown as jest.Mocked<CommunicationsRecipientsService>;
     audit = { log: jest.fn() };
+    email = {
+      sendEmail: jest
+        .fn()
+        .mockResolvedValue({ success: true, messageId: 'm-1' }),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CommunicationsController],
@@ -36,6 +46,7 @@ describe('CommunicationsController', () => {
         { provide: CommunicationsComposeService, useValue: compose },
         { provide: CommunicationsRecipientsService, useValue: recipients },
         { provide: AuditService, useValue: audit },
+        { provide: EmailService, useValue: email },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -88,6 +99,51 @@ describe('CommunicationsController', () => {
     ]);
     await controller.send('c-1', req());
     expect(compose.send).toHaveBeenCalledWith('t-1', 'c-1');
+  });
+
+  describe('sendEmail (server-side relay, F-036)', () => {
+    const dto = {
+      to: 'parent@example.com',
+      subject: 'Hi',
+      htmlContent: '<p>Hello</p>',
+      textContent: 'Hello',
+      cc: ['cc@example.com'],
+      bcc: ['bcc@example.com'],
+      replyTo: 'noreply@example.com',
+    };
+
+    it('relays to EmailService, tenant-scoped, audits, returns the messageId', async () => {
+      const res = await controller.sendEmail(dto, req());
+      expect(res).toEqual({ success: true, messageId: 'm-1' });
+      expect(email.sendEmail).toHaveBeenCalledWith({
+        to: 'parent@example.com',
+        subject: 'Hi',
+        html: '<p>Hello</p>',
+        text: 'Hello',
+        cc: ['cc@example.com'],
+        bcc: ['bcc@example.com'],
+        replyTo: 'noreply@example.com',
+      });
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({ resourceType: 'Email' }),
+      );
+    });
+
+    it('fails closed with 503 when the provider is unavailable (no fabricated success)', async () => {
+      email.sendEmail.mockResolvedValue({
+        success: false,
+        error: 'EMAIL_NOT_CONFIGURED',
+      });
+      await expect(controller.sendEmail(dto, req())).rejects.toBeInstanceOf(
+        ServiceUnavailableException,
+      );
+    });
+
+    it('throws Forbidden without tenant context', async () => {
+      await expect(
+        controller.sendEmail(dto, req({ user: {} })),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
   });
 
   it('throws Forbidden without tenant context', () => {

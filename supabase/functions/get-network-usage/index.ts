@@ -37,12 +37,40 @@ serve(async (req: Request) => {
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+    // F-015: VERIFY the JWT (header presence is not authentication) and require
+    // PLATFORM_ADMIN — these are network-wide (cross-tenant) aggregates. Use the
+    // caller's token to resolve the user, then the service role ONLY after authz.
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: userData, error: userErr } = await authClient.auth.getUser();
+    if (userErr || !userData?.user) {
+      return new Response(JSON.stringify({ error: "Invalid token" }), {
+        status: 401,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { tenantId, period = "month" } = await req.json().catch(() => ({}));
+    const { count: isPlatformAdmin } = await supabase
+      .from("user_roles")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", userData.user.id)
+      .eq("role", "platform_admin");
+    if (!isPlatformAdmin) {
+      return new Response(JSON.stringify({ error: "Forbidden: platform admin only" }), {
+        status: 403,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
 
-    // Get tenant count and usage stats
+    const { period = "month" } = await req.json().catch(() => ({}));
+
+    // Get tenant count and usage stats (network-wide — authorized above)
     const { count: tenantCount } = await supabase
       .from("tenants")
       .select("*", { count: "exact", head: true });
@@ -54,14 +82,16 @@ serve(async (req: Request) => {
       .from("students")
       .select("*", { count: "exact", head: true });
 
-    // Simulated API usage (in production, this would come from logs)
+    // Real counts only. api_calls/storage/bandwidth come from a metering source
+    // that is not wired yet — report null (honest) rather than fabricated
+    // Math.random() values (which were indistinguishable from real metrics).
     const usage = {
       tenants: tenantCount || 0,
       active_users: userCount || 0,
       students: studentCount || 0,
-      api_calls: Math.floor(Math.random() * 10000) + 5000,
-      storage_gb: Math.random() * 50 + 10,
-      bandwidth_gb: Math.random() * 100 + 20,
+      api_calls: null,
+      storage_gb: null,
+      bandwidth_gb: null,
       period,
     };
 

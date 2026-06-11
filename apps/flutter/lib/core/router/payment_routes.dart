@@ -1,0 +1,61 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/payments/presentation/screens/fee_balance_screen.dart';
+import '../../features/payments/presentation/screens/payment_initiate_screen.dart';
+import '../../features/payments/presentation/screens/payment_pending_screen.dart';
+import '../../features/payments/presentation/screens/payment_result_screen.dart';
+import '../../features/payments/domain/payment_model.dart';
+
+/// Payment-flow GoRoutes, extracted verbatim from app_router.dart to honour the
+/// Flutter file-size limit. Spread into the shell's `routes` list. Route paths,
+/// builders, and `extra`/query handling are unchanged.
+final List<RouteBase> paymentRoutes = <RouteBase>[
+  GoRoute(
+    path: '/payments/fees/:studentId',
+    builder: (context, state) => FeeBalanceScreen(
+      studentId: state.pathParameters['studentId']!,
+      studentName: state.uri.queryParameters['name'] ?? 'Student',
+    ),
+  ),
+  GoRoute(
+    path: '/payments/initiate',
+    builder: (context, state) {
+      final invoice = state.extra as Invoice?;
+      if (invoice == null) {
+        return const Scaffold(
+          body: Center(child: Text('No invoice selected')),
+        );
+      }
+      return PaymentInitiateScreen(invoice: invoice);
+    },
+  ),
+  GoRoute(
+    path: '/payments/pending',
+    builder: (context, state) {
+      final invoice = state.extra as Invoice?;
+      if (invoice == null) {
+        return const Scaffold(
+          body: Center(child: Text('No invoice selected')),
+        );
+      }
+      return PaymentPendingScreen(invoice: invoice);
+    },
+  ),
+  GoRoute(
+    path: '/payments/result',
+    builder: (context, state) {
+      final data = state.extra as Map<String, dynamic>?;
+      if (data == null || data['invoice'] is! Invoice) {
+        return const Scaffold(
+          body: Center(child: Text('No payment data available')),
+        );
+      }
+      return PaymentResultScreen(
+        invoice: data['invoice'] as Invoice,
+        success: data['success'] as bool? ?? false,
+        receiptNumber: data['receiptNumber'] as String?,
+        error: data['error'] as String?,
+      );
+    },
+  ),
+];

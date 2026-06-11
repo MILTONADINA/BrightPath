@@ -2,6 +2,7 @@ import { useEffect, useCallback } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
+import { flushClientSessionData } from "./auth-helpers";
 
 interface SessionManagerCallbacks {
   setUser: (user: User | null) => void;
@@ -50,6 +51,13 @@ export function useSessionManager({
         } catch {
           /* sessionStorage unavailable — non-fatal */
         }
+      }
+
+      // EVERY sign-out vector — forced (suspended/archived), server token
+      // revocation, cross-tab — must flush client-side session data, not just
+      // the UI logout button (audit F-026/F-074).
+      if (event === "SIGNED_OUT") {
+        void flushClientSessionData();
       }
 
       // Only synchronous state updates here to prevent deadlock

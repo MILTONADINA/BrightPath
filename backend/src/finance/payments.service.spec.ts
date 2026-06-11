@@ -31,7 +31,7 @@ describe('PaymentsService', () => {
       update: jest.fn(),
     },
     payment_plans: { create: jest.fn(), findMany: jest.fn() },
-    payment_installments: { create: jest.fn() },
+    payment_installments: { create: jest.fn(), createMany: jest.fn() },
     students: { findMany: jest.fn() },
     guardians: { findMany: jest.fn() },
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
@@ -525,9 +525,20 @@ describe('PaymentsService', () => {
   // createPaymentPlan — installment calculation
   // =========================================================================
   describe('createPaymentPlan', () => {
+    // F-019: installments are now inserted with a single createMany({ data: [] })
+    // instead of N per-row create() calls. These specs assert against the
+    // createMany payload array.
+    function installmentRows(): any[] {
+      const calls = mockPrisma.payment_installments.createMany.mock.calls;
+      expect(calls.length).toBe(1);
+      return calls[0][0].data as any[];
+    }
+
     it('should create payment plan with monthly installments', async () => {
       mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
-      mockPrisma.payment_installments.create.mockResolvedValue({});
+      mockPrisma.payment_installments.createMany.mockResolvedValue({
+        count: 4,
+      });
 
       const result = await service.createPaymentPlan(tenantId, {
         studentId: 's1',
@@ -549,16 +560,17 @@ describe('PaymentsService', () => {
           status: 'active',
         }),
       });
-      // 4 installments should be created
-      expect(mockPrisma.payment_installments.create).toHaveBeenCalledTimes(4);
+      // installments inserted with one createMany of 4 rows
+      expect(mockPrisma.payment_installments.createMany).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(installmentRows()).toHaveLength(4);
     });
 
     it('should handle uneven installment amounts (last gets remainder)', async () => {
       mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
-      const createCalls: any[] = [];
-      mockPrisma.payment_installments.create.mockImplementation((args: any) => {
-        createCalls.push(args);
-        return {};
+      mockPrisma.payment_installments.createMany.mockResolvedValue({
+        count: 3,
       });
 
       await service.createPaymentPlan(tenantId, {
@@ -571,7 +583,7 @@ describe('PaymentsService', () => {
       });
 
       // 100 / 3 = 33.33... cents: base = 3333 cents, last = 10000 - 3333*2 = 3334 cents
-      const amounts = createCalls.map((c) => c.data.amount);
+      const amounts = installmentRows().map((c) => c.amount);
       // base = 33.33, last = 33.34
       expect(amounts[0]).toBeCloseTo(33.33, 2);
       expect(amounts[2]).toBeCloseTo(33.34, 2);
@@ -582,7 +594,9 @@ describe('PaymentsService', () => {
 
     it('should create weekly installments', async () => {
       mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
-      mockPrisma.payment_installments.create.mockResolvedValue({});
+      mockPrisma.payment_installments.createMany.mockResolvedValue({
+        count: 2,
+      });
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
@@ -593,12 +607,14 @@ describe('PaymentsService', () => {
         currency: 'KES',
       });
 
-      expect(mockPrisma.payment_installments.create).toHaveBeenCalledTimes(2);
+      expect(installmentRows()).toHaveLength(2);
     });
 
     it('should create termly installments', async () => {
       mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
-      mockPrisma.payment_installments.create.mockResolvedValue({});
+      mockPrisma.payment_installments.createMany.mockResolvedValue({
+        count: 3,
+      });
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
@@ -609,14 +625,16 @@ describe('PaymentsService', () => {
         currency: 'KES',
       });
 
-      expect(mockPrisma.payment_installments.create).toHaveBeenCalledTimes(3);
+      expect(installmentRows()).toHaveLength(3);
     });
 
     it('should fall through frequency ladder for unknown values (line 58 falsy arm)', async () => {
       // Frequency that is none of monthly/weekly/termly: every installment
       // dueDate stays equal to startDate.
       mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
-      mockPrisma.payment_installments.create.mockResolvedValue({});
+      mockPrisma.payment_installments.createMany.mockResolvedValue({
+        count: 2,
+      });
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
@@ -627,7 +645,7 @@ describe('PaymentsService', () => {
         currency: 'KES',
       });
 
-      expect(mockPrisma.payment_installments.create).toHaveBeenCalledTimes(2);
+      expect(installmentRows()).toHaveLength(2);
     });
   });
 

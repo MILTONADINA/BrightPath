@@ -84,7 +84,7 @@ export function FeeInvoicesTable({ invoices }: FeeInvoicesTableProps) {
                   <TableRow
                     key={invoice.id}
                     sx={{ cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
-                    onClick={() => navigate(`/fees/invoice/${invoice.id}`)}
+                    onClick={() => navigate(`/invoice/${invoice.id}`)}
                   >
                     <TableCell sx={{ fontWeight: 500 }}>
                       {invoice.invoice_number}

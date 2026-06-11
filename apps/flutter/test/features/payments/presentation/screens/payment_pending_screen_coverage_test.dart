@@ -145,7 +145,7 @@ void main() {
       await _pumpScreen(tester, notifier);
 
       expect(find.widgetWithText(OutlinedButton, 'Check Status'),
-          findsOneWidget);
+          findsOneWidget,);
     });
 
     testWidgets('hides Check Status when status is NOT waitingForCallback',

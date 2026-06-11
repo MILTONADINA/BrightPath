@@ -103,6 +103,7 @@ export class UniversityExamsService {
         ...(query.studentId ? { student_id: query.studentId } : {}),
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 

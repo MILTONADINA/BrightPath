@@ -56,8 +56,7 @@ describe('CreateResearchProjectDto keyword transform', () => {
     const dto = plainToInstance(CreateResearchProjectDto, {
       title: 'T',
       research_type: 'thesis',
-      student_program_enrollment_id:
-        '11111111-1111-4111-8111-111111111111',
+      student_program_enrollment_id: '11111111-1111-4111-8111-111111111111',
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'supervisor_id')).toBe(true);

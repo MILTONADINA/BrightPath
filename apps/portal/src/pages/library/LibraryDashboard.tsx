@@ -15,6 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLibraryBooks, useLibraryBorrowings, useLibraryStats } from "@/hooks/useLibrary";
+import { EmptyState } from "@/components/common/EmptyState";
+import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -23,6 +25,7 @@ interface Book { id: string; title: string; author: string; isbn?: string; categ
 interface Borrowing { id: string; borrowed_at: string; due_date: string; returned_at?: string; library_books?: { title: string } }
 
 export default function LibraryDashboard() {
+  const navigate = useNavigate();
   const { data: books, isLoading: booksLoading, } = useLibraryBooks();
   const { data: borrowings, isLoading: borrowingsLoading, error, } = useLibraryBorrowings();
   const { data: stats, } = useLibraryStats();
@@ -108,7 +111,15 @@ export default function LibraryDashboard() {
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No books</p></Box>)}
+              ) : (
+                <EmptyState
+                  icon={MenuBookIcon}
+                  title="No books"
+                  description="Your library catalogue is empty. Add your first book to start lending."
+                  actionLabel="Add book"
+                  onAction={() => navigate("/library")}
+                />
+              )}
             </CardContent>
           </Card>
         </TabsContent>

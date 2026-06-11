@@ -9,9 +9,17 @@ import {
   IsDateString,
   IsArray,
   IsIn,
+  Min,
+  Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { INVOICE_STATUSES } from '../invoice-status';
+
+// F-018: every monetary field is bounded to (0.01 .. 10,000,000) with at most
+// two decimal places, mirroring finance/dto/create-payment.dto.ts:41-42. Without
+// these bounds a negative/absurd/sub-cent amount flows straight into
+// invoices.service.ts:54-61 and corrupts the ledger. MONEY_MAX is the shared cap.
+const MONEY_MAX = 10_000_000;
 
 export class InvoiceItemDto {
   @ApiProperty({ description: 'Line item description', example: 'Tuition Fee' })
@@ -21,7 +29,9 @@ export class InvoiceItemDto {
 
   @ApiProperty({ description: 'Line item amount', example: 15000 })
   @IsNotEmpty()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01, { message: 'amount must be at least 0.01' })
+  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
   amount!: number;
 
   @ApiPropertyOptional({ description: 'Fee profile UUID for this line item' })
@@ -31,12 +41,16 @@ export class InvoiceItemDto {
 
   @ApiPropertyOptional({ description: 'Quantity', example: 1 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0, { message: 'quantity cannot be negative' })
+  @Max(MONEY_MAX, { message: 'quantity cannot exceed 10,000,000' })
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit price', example: 15000 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01, { message: 'unit_price must be at least 0.01' })
+  @Max(MONEY_MAX, { message: 'unit_price cannot exceed 10,000,000' })
   unit_price?: number;
 }
 
@@ -85,12 +99,16 @@ export class CreateInvoiceWithItemsDto {
     example: 30000,
   })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0, { message: 'subtotal cannot be negative' })
+  @Max(MONEY_MAX, { message: 'subtotal cannot exceed 10,000,000' })
   subtotal?: number;
 
   @ApiPropertyOptional({ description: 'Discount amount', example: 2000 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0, { message: 'discount_amount cannot be negative' })
+  @Max(MONEY_MAX, { message: 'discount_amount cannot exceed 10,000,000' })
   discount_amount?: number;
 
   @ApiPropertyOptional({
@@ -98,7 +116,9 @@ export class CreateInvoiceWithItemsDto {
     example: 28000,
   })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0, { message: 'total_amount cannot be negative' })
+  @Max(MONEY_MAX, { message: 'total_amount cannot exceed 10,000,000' })
   total_amount?: number;
 
   @ApiPropertyOptional({

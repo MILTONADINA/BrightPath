@@ -8,7 +8,6 @@ describe('OrganizationOnboardingController', () => {
   let controller: OrganizationOnboardingController;
 
   const mockService = {
-    getOrgMetrics: jest.fn(),
     getTenantOnboardingStatus: jest.fn(),
     getUserOnboardingState: jest.fn(),
     updateOnboardingState: jest.fn(),
@@ -38,19 +37,6 @@ describe('OrganizationOnboardingController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
-  });
-
-  describe('getOrgMetrics', () => {
-    it('should return metrics', async () => {
-      mockService.getOrgMetrics.mockResolvedValue({ students: 100 });
-      expect(await controller.getOrgMetrics(user)).toEqual({ students: 100 });
-    });
-
-    it('should throw when tenant_id missing', async () => {
-      await expect(
-        controller.getOrgMetrics({ sub: 'u1' } as any),
-      ).rejects.toThrow();
-    });
   });
 
   describe('getTenantOnboardingStatus', () => {

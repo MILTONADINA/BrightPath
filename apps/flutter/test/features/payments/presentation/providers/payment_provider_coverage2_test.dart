@@ -133,7 +133,7 @@ Future<({MpesaFlowNotifier notifier, ProviderContainer container})> _startFlow(
     invoiceId: 'inv-poll',
     phoneNumber: '254700000000',
     amount: 1500,
-  ));
+  ),);
   // Let the (already-resolved) initiate future settle so the polling timer is
   // armed and state is waitingForCallback.
   await tester.pump();
@@ -148,7 +148,7 @@ void main() {
       final api = _PollPaymentApi(
         statusSequence: const [
           PaymentStatus(
-              id: 'pay-poll', status: 'completed', receiptNumber: 'RCP-999'),
+              id: 'pay-poll', status: 'completed', receiptNumber: 'RCP-999',),
         ],
       );
       final flow = await _startFlow(tester, api);
@@ -183,7 +183,7 @@ void main() {
           PaymentStatus(id: 'pay-poll', status: 'pending'),
           PaymentStatus(id: 'pay-poll', status: 'pending'),
           PaymentStatus(
-              id: 'pay-poll', status: 'completed', receiptNumber: 'RCP-1'),
+              id: 'pay-poll', status: 'completed', receiptNumber: 'RCP-1',),
         ],
       );
       final flow = await _startFlow(tester, api);

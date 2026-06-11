@@ -37,7 +37,9 @@ describe('PlatformSettingsJsonService', () => {
       );
       expect(result).toEqual({ history: [1, 2, 3] });
       expect(prisma.tenant_admin_settings.findUnique).toHaveBeenCalledWith({
-        where: { tenant_id_key: { tenant_id: 'tenant-1', key: 'backup_history' } },
+        where: {
+          tenant_id_key: { tenant_id: 'tenant-1', key: 'backup_history' },
+        },
         select: { value: true },
       });
     });

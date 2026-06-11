@@ -107,19 +107,23 @@ export class LabService {
     if (!maintenance)
       throw new NotFoundException('Maintenance record not found');
 
-    const completed = await this.prisma.lab_maintenance.update({
-      where: { id },
-      data: {
-        status: 'completed',
-        completed_at: new Date(),
-        updated_at: new Date(),
-      },
-    });
-
-    await this.prisma.lab_equipment.update({
-      where: { id: maintenance.equipment_id },
-      data: { last_maintenance: new Date() },
-    });
+    const now = new Date();
+    // F-040: completing the maintenance record and stamping the equipment's
+    // last_maintenance must be atomic so they cannot diverge on a partial fail.
+    const [completed] = await this.prisma.$transaction([
+      this.prisma.lab_maintenance.update({
+        where: { id },
+        data: {
+          status: 'completed',
+          completed_at: now,
+          updated_at: now,
+        },
+      }),
+      this.prisma.lab_equipment.update({
+        where: { id: maintenance.equipment_id },
+        data: { last_maintenance: now },
+      }),
+    ]);
 
     return completed;
   }

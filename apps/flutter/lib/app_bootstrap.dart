@@ -32,7 +32,9 @@ Future<void> initCritical() async {
       'SUPABASE_URL',
       defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co',
     ),
-    anonKey:
+    // F-056: anonKey is deprecated in supabase_flutter; publishableKey is the
+    // replacement (same value source — the project's publishable/anon key).
+    publishableKey:
         const String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: ''),
   );
 
@@ -65,12 +67,21 @@ Future<void> initCritical() async {
 /// [syncQueue] is the same initialised instance passed to ProviderScope so
 /// that the deferred SyncService and Riverpod consumers share one queue.
 Future<void> deferredInit(SyncQueueManager syncQueue) async {
+  // F-008: fence the foreground drain to the signed-in user. Reading the
+  // Supabase session id directly (no Riverpod container here) means the 30s
+  // timer is a no-op while signed out — a post-logout 401 cannot burn ops to
+  // failed, and a second user on a shared device cannot replay the previous
+  // user's ops under their own JWT.
+  String? currentUserId() =>
+      Supabase.instance.client.auth.currentSession?.user.id;
+
   // Sync service — start the 30-second periodic flush using the shared queue
   // instance that was already initialised and injected into ProviderScope.
   try {
     final syncService = SyncService(
       api: ApiClient(),
       queue: syncQueue,
+      currentUserId: currentUserId,
     );
     syncService.startPeriodicSync();
   } catch (e) {
@@ -102,8 +113,11 @@ Future<void> deferredInit(SyncQueueManager syncQueue) async {
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     try {
       await TrayService.instance.initialize(
-        onSyncRequested: () =>
-            SyncService(api: ApiClient(), queue: syncQueue).processQueue(),
+        onSyncRequested: () => SyncService(
+          api: ApiClient(),
+          queue: syncQueue,
+          currentUserId: currentUserId,
+        ).processQueue(),
       );
       windowManager.addListener(TrayWindowListener());
       await windowManager.setPreventClose(true);

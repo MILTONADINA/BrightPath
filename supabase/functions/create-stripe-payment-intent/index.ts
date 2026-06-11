@@ -74,6 +74,10 @@ serve(async (req: Request) => {
 
     const userTenantId = userProfile?.tenant_id;
 
+    // NOTE: This edge function services OWNER SUBSCRIPTION billing only.
+    // It writes to `subscription_payments` (NOT the student-fee `payments`
+    // table). The stripe-webhook reconciles the matching subscription_payments
+    // row by payment_reference (the Stripe PaymentIntent id).
     const body: PaymentIntentRequest = await req.json();
     const {
       amount,
@@ -101,30 +105,16 @@ serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     if (!stripeSecretKey) {
-      // Simulation mode
-      const mockIntentId = `pi_sim_${Date.now()}`;
-      const mockClientSecret = `${mockIntentId}_secret_sim`;
-
-      await supabase.from("payments").insert({
-        invoice_id,
-        amount,
-        payment_method: "card",
-        transaction_reference: mockIntentId,
-        status: "pending",
-        tenant_id: userTenantId,
-        metadata: { simulation: true },
-      });
-
+      // Fail-closed when the provider is not configured. Never fabricate a
+      // success or insert a fabricated payment row.
+      console.error("[create-stripe-payment-intent] Stripe secret key not configured — failing closed");
       return new Response(
         JSON.stringify({
-          success: true,
-          simulation: true,
-          payment_intent_id: mockIntentId,
-          client_secret: mockClientSecret,
-          message: "Stripe payment simulated",
+          error: "Stripe payment provider is not configured.",
+          code: "PROVIDER_NOT_CONFIGURED",
         }),
         {
-          status: 200,
+          status: 503,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
@@ -152,17 +142,14 @@ serve(async (req: Request) => {
       },
     });
 
-    await supabase.from("payments").insert({
+    await supabase.from("subscription_payments").insert({
       invoice_id,
       amount,
+      currency: currency.toLowerCase(),
       payment_method: "card",
-      transaction_reference: paymentIntent.id,
+      payment_reference: paymentIntent.id,
       status: "pending",
       tenant_id: userTenantId,
-      metadata: {
-        stripe_payment_intent_id: paymentIntent.id,
-        customer_email,
-      },
     });
 
     return new Response(

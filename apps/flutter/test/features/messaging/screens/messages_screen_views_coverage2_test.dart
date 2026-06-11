@@ -365,7 +365,7 @@ void main() {
       await _useGenerousSurface(tester);
       await tester.pumpWidget(
         _scope(
-          child: MobileMessagesView(onConversationTap: _noop),
+          child: const MobileMessagesView(onConversationTap: _noop),
         ),
       );
       await tester.pump();
@@ -378,7 +378,7 @@ void main() {
       await _useGenerousSurface(tester);
       await tester.pumpWidget(
         _scope(
-          child: MobileMessagesView(onConversationTap: _noop),
+          child: const MobileMessagesView(onConversationTap: _noop),
         ),
       );
       await tester.pump();
@@ -395,7 +395,7 @@ void main() {
       await tester.pumpWidget(
         _scope(
           conversations: [_conv('m1')],
-          child: MobileMessagesView(onConversationTap: _noop),
+          child: const MobileMessagesView(onConversationTap: _noop),
         ),
       );
       await tester.pump();
@@ -416,7 +416,7 @@ void main() {
   // MasterHeader — direct widget + both IconButton onPressed callbacks.
   // ───────────────────────────────────────────────────────────────────────
   group('MasterHeader — direct render & actions', () {
-    Widget _header() {
+    Widget header() {
       return MaterialApp.router(
         routerConfig: _testRouter(
           Builder(
@@ -431,7 +431,7 @@ void main() {
     testWidgets('renders the Messages title and the compose icon',
         (tester) async {
       await _useGenerousSurface(tester);
-      await tester.pumpWidget(_header());
+      await tester.pumpWidget(header());
       await tester.pump();
 
       expect(find.text('Messages'), findsOneWidget);
@@ -444,7 +444,7 @@ void main() {
     testWidgets('exposes the "New conversation" tooltip on the edit button',
         (tester) async {
       await _useGenerousSurface(tester);
-      await tester.pumpWidget(_header());
+      await tester.pumpWidget(header());
       await tester.pump();
 
       expect(find.byTooltip('New conversation'), findsOneWidget);
@@ -453,7 +453,7 @@ void main() {
     testWidgets('edit IconButton navigates to the compose route',
         (tester) async {
       await _useGenerousSurface(tester);
-      await tester.pumpWidget(_header());
+      await tester.pumpWidget(header());
       await tester.pump();
 
       await tester.tap(find.byIcon(Icons.edit));

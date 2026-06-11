@@ -9,7 +9,10 @@ import {
 
 describe('ListVisitorsDto', () => {
   it('coerces a numeric-string limit via @Type(Number)', async () => {
-    const dto = plainToInstance(ListVisitorsDto, { search: 'jane', limit: '25' });
+    const dto = plainToInstance(ListVisitorsDto, {
+      search: 'jane',
+      limit: '25',
+    });
     expect(dto.limit).toBe(25);
     expect(await validate(dto)).toHaveLength(0);
   });

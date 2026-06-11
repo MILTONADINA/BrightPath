@@ -1,5 +1,6 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { computeSubjectExtremes } from './kcpe-stats.util';
 
 @Injectable()
 export class PrimaryService {
@@ -108,9 +109,12 @@ export class PrimaryService {
 
     // Derive top/weakest subject from real per-subject average scores, by
     // joining progress rows to their module's subject. No backing data → null.
-    const { topSubject, weakestSubject } = await this.computeSubjectExtremes(
-      profile.tenant_id,
-    );
+    const subjectRows = await this.prisma.kcpe_student_progress.findMany({
+      where: { tenant_id: profile.tenant_id, score: { not: null } },
+      select: { score: true, kcpe_prep_modules: { select: { subject: true } } },
+      take: 1000,
+    });
+    const { topSubject, weakestSubject } = computeSubjectExtremes(subjectRows);
 
     return {
       averageScore: Number(progress._avg.score || 0),
@@ -119,52 +123,6 @@ export class PrimaryService {
       topSubject,
       weakestSubject,
     };
-  }
-
-  /**
-   * Group KCPE progress by module subject and rank by average score.
-   * Returns null for both when there is no scored progress to rank.
-   */
-  private async computeSubjectExtremes(tenantId: string): Promise<{
-    topSubject: string | null;
-    weakestSubject: string | null;
-  }> {
-    const rows = await this.prisma.kcpe_student_progress.findMany({
-      where: { tenant_id: tenantId, score: { not: null } },
-      select: { score: true, kcpe_prep_modules: { select: { subject: true } } },
-      take: 1000,
-    });
-
-    const totals = new Map<string, { sum: number; count: number }>();
-    for (const r of rows) {
-      const subject = r.kcpe_prep_modules?.subject;
-      if (!subject) continue;
-      const entry = totals.get(subject) ?? { sum: 0, count: 0 };
-      entry.sum += Number(r.score) || 0;
-      entry.count += 1;
-      totals.set(subject, entry);
-    }
-
-    if (totals.size === 0) {
-      return { topSubject: null, weakestSubject: null };
-    }
-
-    let topSubject: string | null = null;
-    let weakestSubject: string | null = null;
-    let topAvg = -Infinity;
-    let weakestAvg = Infinity;
-    for (const [subject, { sum, count }] of totals) {
-      const avg = sum / count;
-      if (avg > topAvg) {
-        topAvg = avg;
-        topSubject = subject;
-      }
-      if (avg < weakestAvg) {
-        weakestAvg = avg;
-        weakestSubject = subject;
-      }
-    }
-    return { topSubject, weakestSubject };
   }
 
   async getReadingLevels(userId: string, _classId?: string) {

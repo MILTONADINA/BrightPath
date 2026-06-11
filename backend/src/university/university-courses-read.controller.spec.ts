@@ -15,9 +15,7 @@ describe('UniversityCoursesReadController', () => {
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UniversityCoursesReadController],
-      providers: [
-        { provide: UniversityCoursesReadService, useValue: service },
-      ],
+      providers: [{ provide: UniversityCoursesReadService, useValue: service }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

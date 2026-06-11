@@ -100,7 +100,11 @@ describe('InvoicesAnalyticsService', () => {
           amount_paid: 1000,
           status: 'paid',
           student_id: 's1',
-          students: { first_name: 'Ada', last_name: 'L', admission_number: 'A1' },
+          students: {
+            first_name: 'Ada',
+            last_name: 'L',
+            admission_number: 'A1',
+          },
         },
         {
           id: 'i2',
@@ -118,7 +122,11 @@ describe('InvoicesAnalyticsService', () => {
           amount_paid: null,
           status: 'pending',
           student_id: 's3',
-          students: { first_name: 'Bo', last_name: 'M', admission_number: null },
+          students: {
+            first_name: 'Bo',
+            last_name: 'M',
+            admission_number: null,
+          },
         },
       ]);
       const res = await service.getReportByTerm(U, 'term-1');

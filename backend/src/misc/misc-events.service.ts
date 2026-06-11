@@ -45,6 +45,7 @@ export class MiscEventsService {
     return this.prisma.event_attendees.findMany({
       where: { event_id: eventId, tenant_id: tenantId, deleted_at: null },
       orderBy: { created_at: 'asc' },
+      take: 100,
     });
   }
 

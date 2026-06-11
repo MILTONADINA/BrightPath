@@ -90,9 +90,11 @@ serve(async (req: Request) => {
     const supabaseKeyCooldown = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const cooldownClient = createClient(supabaseUrlCooldown, supabaseKeyCooldown);
 
+    // NOTE: OWNER SUBSCRIPTION billing only — writes to `subscription_payments`,
+    // never the student-fee `payments` table.
     const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     const { data: recentPending } = await cooldownClient
-      .from('payments')
+      .from('subscription_payments')
       .select('id, created_at')
       .eq('invoice_id', invoice_id)
       .eq('status', 'pending')
@@ -125,31 +127,16 @@ serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     if (!clientId || !clientSecret) {
-      // Simulation mode
-      const mockTxnId = `airtel_sim_${Date.now()}`;
-
-      await supabase.from("payments").insert({
-        invoice_id,
-        amount,
-        payment_method: "airtel_money",
-        transaction_reference: mockTxnId,
-        status: "pending",
-        tenant_id: userTenantId,
-        metadata: {
-          phone_number: formattedPhone,
-          simulation: true,
-        },
-      });
-
+      // Fail-closed when the provider is not configured. Never fabricate a
+      // success or insert a fabricated payment row.
+      console.error("[initiate-airtel-payment] Airtel credentials not configured — failing closed");
       return new Response(
         JSON.stringify({
-          success: true,
-          simulation: true,
-          transaction_id: mockTxnId,
-          message: "Airtel Money payment simulated",
+          error: "Airtel Money payment provider is not configured.",
+          code: "PROVIDER_NOT_CONFIGURED",
         }),
         {
-          status: 200,
+          status: 503,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
@@ -211,17 +198,14 @@ serve(async (req: Request) => {
       );
     }
 
-    await supabase.from("payments").insert({
+    await supabase.from("subscription_payments").insert({
       invoice_id,
       amount,
+      currency: "KES",
       payment_method: "airtel_money",
-      transaction_reference: transactionId,
+      payment_reference: transactionId,
       status: "pending",
       tenant_id: userTenantId,
-      metadata: {
-        phone_number: formattedPhone,
-        airtel_response: collectionData,
-      },
     });
 
     return new Response(

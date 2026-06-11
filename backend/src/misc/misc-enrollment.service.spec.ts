@@ -218,7 +218,10 @@ describe('MiscBatchOperationsService', () => {
   it('list scopes by tenant and applies type + status filters', async () => {
     prisma.batch_operations.findMany.mockResolvedValue([]);
 
-    await service.list('u1', { type: 'enrollment', status: 'pending' } as never);
+    await service.list('u1', {
+      type: 'enrollment',
+      status: 'pending',
+    } as never);
 
     expect(prisma.batch_operations.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

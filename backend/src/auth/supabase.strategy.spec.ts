@@ -97,6 +97,8 @@ describe('SupabaseStrategy', () => {
         ._verifOpts;
       expect(opts?.audience).toBe('authenticated');
       expect(opts?.issuer).toBe('https://proj.supabase.co/auth/v1');
+      // F-075: the accepted signing algorithm is explicitly pinned to HS256.
+      expect(opts?.algorithms).toEqual(['HS256']);
     } finally {
       if (origUrl !== undefined) process.env.SUPABASE_URL = origUrl;
       else delete process.env.SUPABASE_URL;

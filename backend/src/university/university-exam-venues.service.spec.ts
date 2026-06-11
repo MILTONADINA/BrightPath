@@ -47,6 +47,7 @@ describe('UniversityExamVenuesService', () => {
       expect(prisma.university_exam_venues.findMany).toHaveBeenCalledWith({
         where: { tenant_id: TENANT },
         orderBy: { venue_name: 'asc' },
+        take: 100,
       });
     });
 
@@ -158,7 +159,9 @@ describe('UniversityExamVenuesService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'st1' });
       prisma.university_exam_venues.findFirst.mockResolvedValue({ id: 'v1' });
       prisma.university_exam_invigilators.findFirst.mockResolvedValue(null);
-      prisma.university_exam_invigilators.create.mockResolvedValue({ id: 'i2' });
+      prisma.university_exam_invigilators.create.mockResolvedValue({
+        id: 'i2',
+      });
 
       const result = await service.assignInvigilator(USER, {
         ...dto,

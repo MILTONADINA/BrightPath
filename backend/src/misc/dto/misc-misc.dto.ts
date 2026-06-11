@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
+  ArrayMinSize,
+  ArrayMaxSize,
   IsInt,
   IsOptional,
   IsString,
@@ -99,8 +101,12 @@ export class CourseUnitImportRowDto {
 }
 
 export class ImportCourseUnitsDto {
-  @ApiProperty({ type: [CourseUnitImportRowDto] })
+  // F-020: cap the import batch at 500 rows (matching the CSV batch size) so one
+  // request cannot run thousands of per-row creates; require at least one row.
+  @ApiProperty({ type: [CourseUnitImportRowDto], minItems: 1, maxItems: 500 })
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(500, { message: 'units cannot exceed 500 rows per import' })
   @ValidateNested({ each: true })
   @Type(() => CourseUnitImportRowDto)
   units!: CourseUnitImportRowDto[];
@@ -109,12 +115,45 @@ export class ImportCourseUnitsDto {
 // ============ AUTH OTP PHONE VERIFICATION ============
 
 export class MarkPhoneVerifiedDto {
-  @ApiProperty({ format: 'uuid' })
+  // Ignored by the controller — the target user is always the authenticated
+  // caller (req.user.sub), never this client-supplied id (audit F-002). Kept
+  // optional for backward compatibility with older clients that still send it.
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
   @IsUUID()
-  userId!: string;
+  userId?: string;
 
   @ApiProperty({ description: 'Verified phone number' })
   @IsString()
   @MaxLength(20)
   phone!: string;
+}
+
+/**
+ * Request an SMS OTP for the caller's OWN phone. The caller is always
+ * req.user.sub (never a client-supplied id, audit F-002); only the phone to
+ * challenge is accepted from the body.
+ */
+export class SendPhoneOtpDto {
+  @ApiProperty({ description: 'Phone number to send the OTP to (E.164)' })
+  @IsString()
+  @MaxLength(20)
+  phone!: string;
+}
+
+/** Verify an SMS OTP the caller received. */
+export class VerifyPhoneOtpDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Verification row id returned by /auth/otp/send. If omitted, the latest unexpired challenge for the caller is used.',
+  })
+  @IsOptional()
+  @IsUUID()
+  verificationId?: string;
+
+  @ApiProperty({ description: '6-digit numeric code received via SMS' })
+  @IsString()
+  @MaxLength(6)
+  code!: string;
 }

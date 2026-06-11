@@ -96,8 +96,12 @@ export class AnalyticsMetricsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
-  async getStudentEnrollmentStats() {
-    return this.statsService.getStudentEnrollmentStats();
+  async getStudentEnrollmentStats(
+    @CurrentUser() user: { userId: string; tenant_id?: string },
+  ) {
+    // Tenant-scoped: a school ADMIN sees only their own tenant's enrollment
+    // counts, never the platform-wide aggregate (audit F-014).
+    return this.statsService.getStudentEnrollmentStats(user.tenant_id ?? '');
   }
 
   @Get('onboarding/funnel')
@@ -105,7 +109,10 @@ export class AnalyticsMetricsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
-  async getOnboardingFunnelData() {
-    return this.statsService.getOnboardingFunnelData();
+  async getOnboardingFunnelData(
+    @CurrentUser() user: { userId: string; tenant_id?: string },
+  ) {
+    // Tenant-scoped (audit F-014).
+    return this.statsService.getOnboardingFunnelData(user.tenant_id ?? '');
   }
 }

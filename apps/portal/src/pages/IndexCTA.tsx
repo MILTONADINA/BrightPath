@@ -86,7 +86,7 @@ export const IndexCTA = ({ pricingRef }: IndexCTAProps) => {
             <Box>
               <Box component="h4" sx={{ mb: 2, fontSize: '0.875rem', fontWeight: 600 }}>Company</Box>
               <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
-                <li><a href="/about" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>About</a></li>
+                <li><a href="/contact?type=about" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>About</a></li>
                 <li><a href="/contact" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Contact</a></li>
                 <li><a href="/contact?type=careers" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Careers</a></li>
               </Box>

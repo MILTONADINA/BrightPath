@@ -40,6 +40,9 @@ export class KcseAnalyticsService {
 
   private rows(tenantId: string, year: number) {
     return this.prisma.kcse_results.findMany({
+      // prisma-scan-allow-unbounded: full-cohort KCSE aggregation — means, grade
+      // distribution and stream stats are only correct over ALL candidates for
+      // the tenant+year; a take cap would silently skew every analytic below.
       where: { tenant_id: tenantId, year },
       select: {
         student_id: true,
@@ -109,6 +112,8 @@ export class KcseAnalyticsService {
   private async subjectAnalysis(tenantId: string, rows: KcseRow[]) {
     const byId = KcseAnalyticsService.groupBy(rows, (r) => r.subject_id);
     const subjects = await this.prisma.subjects.findMany({
+      // prisma-scan-allow-unbounded: bounded by the id IN (...) set derived from
+      // the already-fetched result rows — at most the tenant's subject catalogue.
       where: { tenant_id: tenantId, id: { in: [...byId.keys()] } },
       select: { id: true, name: true },
     });

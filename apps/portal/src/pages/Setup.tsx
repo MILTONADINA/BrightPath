@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -97,8 +98,7 @@ export default function Setup() {
                     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         <Card
                             sx={{ cursor: 'pointer', transition: 'all 150ms', border: 2, borderColor: 'divider', '&:hover': { borderColor: 'primary.main', boxShadow: 6 } }}
-                            onClick={() => handleSetupChoice('standalone')}
-                        >
+                            onClick={() => handleSetupChoice('standalone')} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleSetupChoice('standalone') })}>
                             <CardContent sx={{ p: 3 }}>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2 }}>
                                     <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light' }}>
@@ -117,8 +117,7 @@ export default function Setup() {
 
                         <Card
                             sx={{ cursor: 'pointer', transition: 'all 150ms', border: 2, borderColor: 'divider', '&:hover': { borderColor: 'primary.main', boxShadow: 6 } }}
-                            onClick={() => handleSetupChoice('group')}
-                        >
+                            onClick={() => handleSetupChoice('group')} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleSetupChoice('group') })}>
                             <CardContent sx={{ p: 3 }}>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2 }}>
                                     <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light' }}>

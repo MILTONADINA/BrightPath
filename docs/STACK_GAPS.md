@@ -132,7 +132,7 @@ Required:
 - Test restore: quarterly documented test
 - RTO/RPO documented
 
-Files: `.github/workflows/ops-backup.yml` (new), `docs/deployment/DISASTER_RECOVERY.md` (new)
+Files: `.github/workflows/backup-database.yml` (hardened: `set -euo pipefail` at L41, `MIN_BYTES=102400` empty-backup floor at L63 — commit `6189ba5b`), `docs/deployment/DISASTER_RECOVERY.md`
 
 ---
 
@@ -307,10 +307,16 @@ Verify domain, submit sitemap, monitor search impressions.
 ### SG-16 — AUD-2 Remaining God Components
 **Priority:** LOW | **Status:** CLOSED-since | **Trigger:** When feature work touches each component | **Effort:** 2-4h per component
 
-> MEASURED 2026-06-10, evidence: docs/audit/findings/observability-gaps.md §SG-16 +
-> docs/audit/GROUND_TRUTH.md §4 — every file listed below now measures 79–279 lines (all under
+> MEASURED 2026-06-11 (`audit/launch-final` @ c0de1682), evidence: docs/audit/findings/observability-gaps.md §SG-16 +
+> docs/audit/GROUND_TRUTH.md §4 — every god-COMPONENT listed below now measures 79–279 lines (all under
 > the 300-line portal limit), including the former TeacherMessageComposer exception (279).
-> Zero portal files >500 lines. Nothing remains. (List below kept for history.)
+> **Zero NON-EXEMPT portal files >500 lines** (exempt = the CI gate `skip_list` in
+> `code-quality-gates.yml`: generated types, data constants, role maps). A literal
+> `find apps/portal/src -name '*.ts*' | grep -vE 'test|spec' | xargs wc -l | awk '$1>500'`
+> still returns 7 files (502–25,673 lines) — `types/database.types.ts`, `integrations/supabase/types.ts`,
+> `lib/rbac/roles.ts`, `types/database.ts`, `lib/constants/countries.ts`, `types/common.ts`,
+> `types/models/index.ts` — but every one is in the gate's documented exempt set, so the
+> god-COMPONENT closure holds. Verify: the same find with the exempt paths filtered out → 0.
 
 Next tier (exposed after top 3 split):
 - StudentLibrary.tsx: 897 lines
@@ -326,16 +332,20 @@ Next tier (exposed after top 3 split):
 Accepted exception:
 - TeacherMessageComposer.tsx: 338 lines — cohesive compose form, all fields share same state. Revisit only if form grows beyond 400 lines or if react-hook-form context makes splitting tractable.
 
-### SG-17 — AUD-3 Remaining Inline Styles (9)
+### SG-17 — AUD-3 Remaining Inline Styles (11)
 **Priority:** LOW | **Status:** PARTIALLY-DONE | **Trigger:** Per-file during feature work | **Effort:** 4h
 
 100 inline styles across ~40 files. ~37 are on MUI components (safe to convert to sx). ~63 are on native HTML or shadcn/radix components where sx is not available. Bulk conversion script breaks tests because it converts non-MUI elements. Convert manually per-file during feature work — verify element supports sx before converting.
 
-> MEASURED 2026-06-10, evidence: docs/audit/findings/observability-gaps.md §SG-17 —
-> `rg 'style=\{\{'` (non-test) → **9** remaining: AssetList (2), InvoiceExportFilters (2),
-> PrivacyDataSections (2), CompletenessTable (1), AdvancedScheduling (1), ReportBuilderDialog
-> (1). The summary table's prior "0 remaining" claim was inaccurate. Remaining: triage the 9
-> per this item's own sx-support rule.
+> MEASURED 2026-06-11 (`audit/launch-final` @ c0de1682), evidence: docs/audit/findings/observability-gaps.md §SG-17 —
+> `grep -rn 'style={{' apps/portal/src --include='*.tsx' | grep -vE '\.test\.|tests/|__tests__'`
+> → **11 across 8 files**: AssetList (2), InvoiceExportFilters (2), PrivacyDataSections (2),
+> CompletenessTable (1), AdvancedScheduling (1), ReportBuilderDialog (1), **RecipientsTab (1)**,
+> **BackupRestoreConsole (1)** — the last two added by commit 0f5b3297. BackupRestoreConsole:177
+> is `style={{ display: 'none' }}` on a hidden file-input (legitimate native-element category);
+> RecipientsTab:181 styles a native `<textarea>` and is an sx-conversion candidate. The summary
+> table's prior "0 remaining"/"9" claims were both inaccurate. Remaining: triage the 11 per this
+> item's own sx-support rule.
 
 ### SG-21 — AUD-4 DOM Access Cleanup
 **Priority:** LOW | **Status:** CLOSED-since
@@ -479,8 +489,8 @@ All statuses below MEASURED 2026-06-10 — per-item evidence in
 | SG-13 | Search layer | MEDIUM | PARTIALLY-DONE | Built, unprovisioned in prod (trigger: 500+ students) |
 | SG-14 | Cloudflare WAF | LOW | EXTERNAL-OWNER-STEP | Domain purchased |
 | SG-15 | Search Console | LOW | EXTERNAL-OWNER-STEP | Domain live |
-| SG-16 | God components | LOW | CLOSED-since | — (all listed files ≤300 lines) |
-| SG-17 | Inline styles (9 remaining) | LOW | PARTIALLY-DONE | Triage the 9 |
+| SG-16 | God components | LOW | CLOSED-since | — (all god-COMPONENTS ≤300; 7 exempt generated/constant/role-map files remain >500 by design) |
+| SG-17 | Inline styles (11 remaining) | LOW | PARTIALLY-DONE | Triage the 11 across 8 files |
 | SG-18 | Portal Realtime | LOW | STILL-OPEN | Hook wired into nothing |
 | SG-19 | Decorator stacks | LOW | PARTIALLY-DONE | No enforcement; codify or re-mark cosmetic |
 | SG-20 | Multi-region | LOW | STILL-OPEN (DEFERRED — valid) | Revenue >$500/month infra |

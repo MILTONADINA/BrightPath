@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { Box } from "@mui/material";
-import { visuallyHidden } from "@mui/utils";
 import {
   getEnabledOAuthProviders,
   OAUTH_PROVIDER_META,

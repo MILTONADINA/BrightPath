@@ -61,6 +61,7 @@ export class MiscSmsTemplatesService {
         ...(category ? { category } : {}),
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
     return rows.map((r) => this.present(r));
   }

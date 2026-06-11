@@ -114,7 +114,7 @@ export default function FeaturesPage() {
 
       {/* Feature categories — white bg */}
       <Container maxWidth="lg" sx={{ py: { xs: 8, md: 10 } }}>
-        {categories.map((cat, idx) => (
+        {categories.map((cat) => (
           <Box key={cat.title} sx={{ mb: { xs: 6, md: 8 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
               <cat.icon aria-hidden="true" sx={{ fontSize: 36, color: '#0A0A0A' }} />

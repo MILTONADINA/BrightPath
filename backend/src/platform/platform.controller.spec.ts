@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformController } from './platform.controller';
+import { PlatformPoliciesController } from './platform-policies.controller';
 import { PlatformService } from './platform.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
 import { PlatformIntegrationHealthService } from './platform-integration-health.service';
@@ -7,7 +8,9 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('PlatformController', () => {
-  let controller: PlatformController;
+  // Policy endpoints moved to PlatformPoliciesController (god-files split);
+  // merged below so the existing controller.<policyMethod>() tests pass.
+  let controller: PlatformController & PlatformPoliciesController;
 
   const mockPlatformService = {
     getPlatformStats: jest.fn(),
@@ -32,7 +35,7 @@ describe('PlatformController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [PlatformController],
+      controllers: [PlatformController, PlatformPoliciesController],
       providers: [
         { provide: PlatformService, useValue: mockPlatformService },
         { provide: PlatformSettingsJsonService, useValue: mockSettingsJson },
@@ -48,7 +51,24 @@ describe('PlatformController', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    controller = module.get<PlatformController>(PlatformController);
+    const _baseCtrl = module.get<PlatformController>(PlatformController);
+    const _policiesCtrl = module.get<PlatformPoliciesController>(
+      PlatformPoliciesController,
+    );
+    controller = Object.assign(
+      Object.create(null),
+      _baseCtrl,
+      _policiesCtrl,
+    ) as PlatformController & PlatformPoliciesController;
+    for (const ctrl of [_baseCtrl, _policiesCtrl]) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => {

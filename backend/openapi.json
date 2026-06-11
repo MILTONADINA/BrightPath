@@ -1414,26 +1414,6 @@
         ]
       }
     },
-    "/api/v1/auth/roles": {
-      "get": {
-        "operationId": "AuthController_getCurrentUserRoles",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get the current user roles",
-        "tags": [
-          "Auth"
-        ]
-      }
-    },
     "/api/v1/auth/roles/{userId}/effective": {
       "get": {
         "operationId": "RolesController_getEffectiveRoles",
@@ -1719,6 +1699,26 @@
           }
         ],
         "summary": "Check user permission",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/roles": {
+      "get": {
+        "operationId": "AuthController_getCurrentUserRoles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the current user roles",
         "tags": [
           "Auth"
         ]
@@ -9674,127 +9674,23 @@
         ]
       }
     },
-    "/api/v1/communication/announcements": {
-      "post": {
-        "operationId": "CommunicationAnnouncementsController_createAnnouncement",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CommCreateAnnouncementDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Announcement created"
-          },
-          "400": {
-            "description": "Validation failed"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a new announcement",
-        "tags": [
-          "Communication"
-        ]
-      },
-      "get": {
-        "operationId": "CommunicationAnnouncementsController_getAnnouncements",
+    "/api/v1/communication/messages/{id}/read": {
+      "patch": {
+        "operationId": "MessagesController_markAsRead",
         "parameters": [
           {
-            "name": "type",
-            "required": false,
-            "in": "query",
-            "description": "Filter by announcement type",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "target_audience",
-            "required": false,
-            "in": "query",
-            "description": "Filter by target audience",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "all",
-                "students",
-                "parents",
-                "teachers"
-              ]
-            }
-          },
-          {
-            "name": "classId",
-            "required": false,
-            "in": "query",
-            "description": "Filter by class ID",
+            "name": "id",
+            "required": true,
+            "in": "path",
             "schema": {
               "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Number of announcements to return",
-            "schema": {
-              "default": 25,
-              "type": "number"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Announcement list"
+            "description": "Message marked as read"
           }
         },
         "security": [
@@ -9802,15 +9698,73 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "List announcements with optional filters",
+        "summary": "Mark a message as read for the authenticated user",
         "tags": [
-          "Communication"
+          "Messages"
+        ]
+      },
+      "post": {
+        "operationId": "MessagesController_postMarkAsRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Message marked as read"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a message as read (POST alias for inbox UI)",
+        "tags": [
+          "Messages"
         ]
       }
     },
-    "/api/v1/communication/announcements/{id}": {
+    "/api/v1/communication/messages/{id}/unread": {
+      "post": {
+        "operationId": "MessagesController_markAsUnread",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Message marked as unread"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a message as unread for the current user",
+        "tags": [
+          "Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/messages/{id}/thread": {
       "get": {
-        "operationId": "CommunicationAnnouncementsController_getAnnouncement",
+        "operationId": "MessagesController_getThread",
         "parameters": [
           {
             "name": "id",
@@ -9824,10 +9778,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Announcement details"
-          },
-          "404": {
-            "description": "Announcement not found"
+            "description": "Message thread with root and replies"
           }
         },
         "security": [
@@ -9835,75 +9786,9 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get a single announcement by ID",
+        "summary": "Get a message thread (original message + all replies)",
         "tags": [
-          "Communication"
-        ]
-      },
-      "patch": {
-        "operationId": "CommunicationAnnouncementsController_updateAnnouncement",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CommUpdateAnnouncementDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Announcement updated"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update an announcement",
-        "tags": [
-          "Communication"
-        ]
-      },
-      "delete": {
-        "operationId": "CommunicationAnnouncementsController_deleteAnnouncement",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Announcement deleted"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Delete an announcement",
-        "tags": [
-          "Communication"
+          "Messages"
         ]
       }
     },
@@ -10043,65 +9928,6 @@
       }
     },
     "/api/v1/communication/messages/{id}": {
-      "get": {
-        "operationId": "CommunicationMessagesReadController_getMessage",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Message details with thread"
-          },
-          "404": {
-            "description": "Message not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get a single message by ID",
-        "tags": [
-          "Communication"
-        ]
-      },
-      "delete": {
-        "operationId": "CommunicationController_deleteMessage",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Message deleted"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Delete a message",
-        "tags": [
-          "Communication"
-        ]
-      },
       "patch": {
         "operationId": "CommunicationController_updateMessage",
         "parameters": [
@@ -10139,11 +9965,9 @@
         "tags": [
           "Communication"
         ]
-      }
-    },
-    "/api/v1/communication/messages/{id}/read": {
-      "patch": {
-        "operationId": "MessagesController_markAsRead",
+      },
+      "delete": {
+        "operationId": "CommunicationController_deleteMessage",
         "parameters": [
           {
             "name": "id",
@@ -10157,7 +9981,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Message marked as read"
+            "description": "Message deleted"
           }
         },
         "security": [
@@ -10165,73 +9989,13 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Mark a message as read for the authenticated user",
+        "summary": "Delete a message",
         "tags": [
-          "Messages"
+          "Communication"
         ]
       },
-      "post": {
-        "operationId": "MessagesController_postMarkAsRead",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Message marked as read"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Mark a message as read (POST alias for inbox UI)",
-        "tags": [
-          "Messages"
-        ]
-      }
-    },
-    "/api/v1/communication/messages/{id}/unread": {
-      "post": {
-        "operationId": "MessagesController_markAsUnread",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Message marked as unread"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Mark a message as unread for the current user",
-        "tags": [
-          "Messages"
-        ]
-      }
-    },
-    "/api/v1/communication/messages/{id}/thread": {
       "get": {
-        "operationId": "MessagesController_getThread",
+        "operationId": "CommunicationMessagesReadController_getMessage",
         "parameters": [
           {
             "name": "id",
@@ -10245,7 +10009,10 @@
         ],
         "responses": {
           "200": {
-            "description": "Message thread with root and replies"
+            "description": "Message details with thread"
+          },
+          "404": {
+            "description": "Message not found"
           }
         },
         "security": [
@@ -10253,9 +10020,9 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get a message thread (original message + all replies)",
+        "summary": "Get a single message by ID",
         "tags": [
-          "Messages"
+          "Communication"
         ]
       }
     },
@@ -10355,6 +10122,241 @@
           }
         ],
         "summary": "List sent broadcasts",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/announcements": {
+      "get": {
+        "operationId": "CommunicationAnnouncementsController_getAnnouncements",
+        "parameters": [
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Filter by announcement type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_audience",
+            "required": false,
+            "in": "query",
+            "description": "Filter by target audience",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "students",
+                "parents",
+                "teachers",
+                "staff",
+                "class"
+              ]
+            }
+          },
+          {
+            "name": "classId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by class ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of announcements to return",
+            "schema": {
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for backward pagination",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field and direction (e.g., created_at:desc)",
+            "schema": {
+              "example": "created_at:desc",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Announcement list"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List announcements with optional filters",
+        "tags": [
+          "Communication"
+        ]
+      },
+      "post": {
+        "operationId": "CommunicationAnnouncementsController_createAnnouncement",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommCreateAnnouncementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Announcement created"
+          },
+          "400": {
+            "description": "Validation failed"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a new announcement",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communication/announcements/{id}": {
+      "get": {
+        "operationId": "CommunicationAnnouncementsController_getAnnouncement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Announcement details"
+          },
+          "404": {
+            "description": "Announcement not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a single announcement by ID",
+        "tags": [
+          "Communication"
+        ]
+      },
+      "patch": {
+        "operationId": "CommunicationAnnouncementsController_updateAnnouncement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommUpdateAnnouncementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Announcement updated"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update an announcement",
+        "tags": [
+          "Communication"
+        ]
+      },
+      "delete": {
+        "operationId": "CommunicationAnnouncementsController_deleteAnnouncement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Announcement deleted"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete an announcement",
         "tags": [
           "Communication"
         ]
@@ -11136,6 +11138,36 @@
           }
         ],
         "summary": "Send a communication",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
+    "/api/v1/communications/email": {
+      "post": {
+        "operationId": "CommunicationsController_sendEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Relay a transactional email server-side",
         "tags": [
           "Communication"
         ]
@@ -24700,8 +24732,9 @@
             "in": "query",
             "description": "Page number",
             "schema": {
-              "example": "1",
-              "type": "string"
+              "minimum": 1,
+              "example": 1,
+              "type": "number"
             }
           },
           {
@@ -24710,8 +24743,10 @@
             "in": "query",
             "description": "Results per page",
             "schema": {
-              "example": "20",
-              "type": "string"
+              "minimum": 1,
+              "maximum": 100,
+              "example": 20,
+              "type": "number"
             }
           }
         ],
@@ -26927,7 +26962,7 @@
     },
     "/api/v1/organization/metrics": {
       "get": {
-        "operationId": "OrganizationOnboardingController_getOrgMetrics",
+        "operationId": "OrganizationController_getOrgMetrics",
         "parameters": [],
         "responses": {
           "200": {
@@ -27801,6 +27836,92 @@
         ]
       }
     },
+    "/api/v1/platform/integrations/health": {
+      "get": {
+        "operationId": "PlatformController_getIntegrationHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Probe third-party integration health (real signals only)",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/settings/{key}": {
+      "get": {
+        "operationId": "PlatformController_getSettingsValue",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a stored platform-settings value by key",
+        "tags": [
+          "Platform Admin"
+        ]
+      },
+      "put": {
+        "operationId": "PlatformController_saveSettingsValue",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePlatformSettingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Store a platform-settings value by key",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
     "/api/v1/platform/stats": {
       "get": {
         "operationId": "PlatformController_getPlatformStats",
@@ -27920,7 +28041,7 @@
     },
     "/api/v1/platform/policies": {
       "get": {
-        "operationId": "PlatformController_getPolicies",
+        "operationId": "PlatformPoliciesController_getPolicies",
         "parameters": [],
         "responses": {
           "200": {
@@ -27938,7 +28059,7 @@
         ]
       },
       "post": {
-        "operationId": "PlatformController_createPolicy",
+        "operationId": "PlatformPoliciesController_createPolicy",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -27968,7 +28089,7 @@
     },
     "/api/v1/platform/policies/{id}": {
       "patch": {
-        "operationId": "PlatformController_updatePolicy",
+        "operationId": "PlatformPoliciesController_updatePolicy",
         "parameters": [
           {
             "name": "id",
@@ -28005,7 +28126,7 @@
         ]
       },
       "delete": {
-        "operationId": "PlatformController_deletePolicy",
+        "operationId": "PlatformPoliciesController_deletePolicy",
         "parameters": [
           {
             "name": "id",
@@ -32875,7 +32996,7 @@
         ]
       },
       "post": {
-        "operationId": "UniversityExamsController_assignInvigilator",
+        "operationId": "UniversityExamVenuesController_assignInvigilator",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -38840,7 +38961,7 @@
     },
     "/api/v1/entitlements/quota/check": {
       "get": {
-        "operationId": "EntitlementsController_checkQuota",
+        "operationId": "EntitlementsQuotaController_checkQuota",
         "parameters": [
           {
             "name": "counterKey",
@@ -38877,7 +38998,7 @@
     },
     "/api/v1/entitlements/quota/increment": {
       "post": {
-        "operationId": "EntitlementsController_incrementUsage",
+        "operationId": "EntitlementsQuotaController_incrementUsage",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -38907,7 +39028,7 @@
     },
     "/api/v1/entitlements/quota/usage": {
       "get": {
-        "operationId": "EntitlementsController_getCurrentUsage",
+        "operationId": "EntitlementsQuotaController_getCurrentUsage",
         "parameters": [
           {
             "name": "counterKey",
@@ -38936,7 +39057,7 @@
     },
     "/api/v1/entitlements/denial": {
       "post": {
-        "operationId": "EntitlementsController_logDenial",
+        "operationId": "EntitlementsQuotaController_logDenial",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -40843,166 +40964,6 @@
         ]
       }
     },
-    "/api/v1/university/exams/periods": {
-      "get": {
-        "operationId": "TertiaryExamsController_listPeriods",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Exam periods (empty until backed)"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List university exam periods",
-        "tags": [
-          "Tertiary Exams"
-        ]
-      },
-      "post": {
-        "operationId": "UniversityExamsController_createPeriod",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateExamPeriodDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Exam period created"
-          },
-          "404": {
-            "description": "Semester not found for tenant"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a tertiary exam period",
-        "tags": [
-          "University"
-        ]
-      }
-    },
-    "/api/v1/university/exams/timetable": {
-      "get": {
-        "operationId": "TertiaryExamsController_listTimetable",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Timetable (empty until backed)"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List university exam timetable entries",
-        "tags": [
-          "Tertiary Exams"
-        ]
-      },
-      "post": {
-        "operationId": "UniversityExamsController_createTimetableEntry",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateExamTimetableDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Timetable entry created"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a tertiary exam timetable entry",
-        "tags": [
-          "University"
-        ]
-      }
-    },
-    "/api/v1/exams/timetable/slots": {
-      "get": {
-        "operationId": "ExamTimetableSlotsController_listSlots",
-        "parameters": [
-          {
-            "name": "term_id",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Slots returned"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List term-scoped exam timetable slots",
-        "tags": [
-          "Exams"
-        ]
-      },
-      "post": {
-        "operationId": "ExamTimetableSlotsController_createSlot",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateExamSlotDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Slot created"
-          },
-          "404": {
-            "description": "Term or course not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a term-scoped exam timetable slot",
-        "tags": [
-          "Exams"
-        ]
-      }
-    },
     "/api/v1/messages/channels": {
       "get": {
         "operationId": "MessagePrefsController_listChannels",
@@ -42223,6 +42184,66 @@
         ]
       }
     },
+    "/api/v1/university/exams/periods": {
+      "get": {
+        "operationId": "UniversityExamsController_listPeriods",
+        "parameters": [
+          {
+            "name": "semesterId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exam periods returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List tertiary exam periods",
+        "tags": [
+          "University"
+        ]
+      },
+      "post": {
+        "operationId": "UniversityExamsController_createPeriod",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExamPeriodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Exam period created"
+          },
+          "404": {
+            "description": "Semester not found for tenant"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a tertiary exam period",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/exams/registrations": {
       "get": {
         "operationId": "UniversityExamsController_listRegistrations",
@@ -42293,9 +42314,66 @@
         ]
       }
     },
+    "/api/v1/university/exams/timetable": {
+      "get": {
+        "operationId": "UniversityExamsController_listTimetable",
+        "parameters": [
+          {
+            "name": "examPeriodId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Timetable entries returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List tertiary exam timetable entries",
+        "tags": [
+          "University"
+        ]
+      },
+      "post": {
+        "operationId": "UniversityExamsController_createTimetableEntry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExamTimetableDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Timetable entry created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a tertiary exam timetable entry",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/exams/venues": {
       "get": {
-        "operationId": "UniversityExamsController_listVenues",
+        "operationId": "UniversityExamVenuesController_listVenues",
         "parameters": [],
         "responses": {
           "200": {
@@ -42313,7 +42391,7 @@
         ]
       },
       "post": {
-        "operationId": "UniversityExamsController_createVenue",
+        "operationId": "UniversityExamVenuesController_createVenue",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -42338,6 +42416,67 @@
         "summary": "Create a tertiary exam venue",
         "tags": [
           "University"
+        ]
+      }
+    },
+    "/api/v1/exams/timetable/slots": {
+      "get": {
+        "operationId": "ExamTimetableSlotsController_listSlots",
+        "parameters": [
+          {
+            "name": "term_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Slots returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List term-scoped exam timetable slots",
+        "tags": [
+          "Exams"
+        ]
+      },
+      "post": {
+        "operationId": "ExamTimetableSlotsController_createSlot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExamSlotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Slot created"
+          },
+          "404": {
+            "description": "Term or course not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a term-scoped exam timetable slot",
+        "tags": [
+          "Exams"
         ]
       }
     },
@@ -44032,6 +44171,66 @@
         ]
       }
     },
+    "/api/v1/auth/otp/send": {
+      "post": {
+        "operationId": "MiscAuthOtpController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendPhoneOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Send an SMS OTP to the caller's own phone",
+        "tags": [
+          "Auth OTP"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "operationId": "MiscAuthOtpController_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPhoneOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Verify an SMS OTP for the caller's own phone",
+        "tags": [
+          "Auth OTP"
+        ]
+      }
+    },
     "/api/v1/auth/otp/mark-phone-verified": {
       "post": {
         "operationId": "MiscAuthOtpController_markPhoneVerified",
@@ -44056,26 +44255,16 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Mark a user phone as verified after OTP success",
+        "summary": "Mark the caller's own phone as verified after OTP success",
         "tags": [
           "Auth OTP"
         ]
       }
     },
-    "/api/v1/auth/otp/phone-verified/{userId}": {
+    "/api/v1/auth/otp/phone-verified": {
       "get": {
         "operationId": "MiscAuthOtpController_isPhoneVerified",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
@@ -44086,7 +44275,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Check whether a user phone is verified",
+        "summary": "Check whether the caller's own phone is verified",
         "tags": [
           "Auth OTP"
         ]
@@ -46643,7 +46832,8 @@
           "installmentsCount": {
             "type": "number",
             "description": "Number of installments",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 60
           },
           "frequency": {
             "type": "string",
@@ -47256,118 +47446,6 @@
           "invoiceId"
         ]
       },
-      "CreateAnnouncementDto": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "description": "Announcement title",
-            "maxLength": 255
-          },
-          "content": {
-            "type": "string",
-            "description": "Announcement content"
-          },
-          "target_audience": {
-            "type": "string",
-            "description": "Target audience",
-            "example": "all",
-            "enum": [
-              "all",
-              "students",
-              "parents",
-              "teachers",
-              "staff",
-              "class"
-            ]
-          },
-          "expires_at": {
-            "type": "string",
-            "description": "Expiry date (ISO string)"
-          }
-        },
-        "required": [
-          "title",
-          "content"
-        ]
-      },
-      "UpdateAnnouncementDto": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "description": "Announcement title",
-            "maxLength": 255
-          },
-          "content": {
-            "type": "string",
-            "description": "Announcement content"
-          },
-          "target_audience": {
-            "type": "string",
-            "description": "Target audience",
-            "enum": [
-              "all",
-              "students",
-              "parents",
-              "teachers",
-              "staff",
-              "class"
-            ]
-          },
-          "expires_at": {
-            "type": "string",
-            "description": "Expiry date (ISO string)"
-          }
-        }
-      },
-      "CreateMessageDto": {
-        "type": "object",
-        "properties": {
-          "conversationId": {
-            "type": "string",
-            "description": "Conversation this message belongs to",
-            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-          },
-          "content": {
-            "type": "string",
-            "description": "Message content (text body)",
-            "example": "Hello, how is my child performing?",
-            "maxLength": 10000
-          },
-          "contentType": {
-            "type": "string",
-            "description": "Content type of the message",
-            "enum": [
-              "text",
-              "image",
-              "file",
-              "system"
-            ],
-            "default": "text"
-          },
-          "attachmentUrl": {
-            "type": "string",
-            "description": "URL of an attached file (stored in Supabase Storage)",
-            "example": "https://storage.example.com/messages/file.pdf"
-          },
-          "clientMessageId": {
-            "type": "string",
-            "description": "Client-generated unique ID for idempotent message creation. If a message with this ID already exists, the existing message is returned.",
-            "example": "client-uuid-1234-5678"
-          },
-          "replyToId": {
-            "type": "string",
-            "description": "ID of the message being replied to",
-            "example": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
-          }
-        },
-        "required": [
-          "conversationId",
-          "content",
-          "clientMessageId"
-        ]
-      },
       "CommCreateMessageDto": {
         "type": "object",
         "properties": {
@@ -47475,7 +47553,9 @@
               "all",
               "students",
               "parents",
-              "teachers"
+              "teachers",
+              "staff",
+              "class"
             ],
             "default": "all"
           },
@@ -47859,6 +47939,54 @@
         "required": [
           "communicationId",
           "recipients"
+        ]
+      },
+      "SendEmailDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "format": "email",
+            "description": "Primary recipient"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Email subject"
+          },
+          "htmlContent": {
+            "type": "string",
+            "description": "HTML body"
+          },
+          "textContent": {
+            "type": "string",
+            "description": "Plain-text body"
+          },
+          "cc": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            }
+          },
+          "bcc": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            }
+          },
+          "replyTo": {
+            "type": "string",
+            "format": "email",
+            "description": "Reply-To address"
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "htmlContent"
         ]
       },
       "CreateStudentWithProfileDto": {
@@ -53202,7 +53330,9 @@
         "type": "object",
         "properties": {
           "transfers": {
-            "description": "Array of transfer items",
+            "description": "Array of transfer items (1..100)",
+            "minItems": 1,
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssetTransferItemDto"
@@ -54331,6 +54461,18 @@
         },
         "required": [
           "isEnabled"
+        ]
+      },
+      "SavePlatformSettingDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "object",
+            "description": "Arbitrary JSON value to persist for this settings key (object or array)."
+          }
+        },
+        "required": [
+          "value"
         ]
       },
       "CreatePolicyDto": {
@@ -57559,6 +57701,24 @@
             "type": "string",
             "description": "UUID of the entity this file is associated with",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Original file name (as uploaded by the client)",
+            "example": "transcript.pdf",
+            "maxLength": 255
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "MIME type of the uploaded file",
+            "example": "application/pdf",
+            "maxLength": 255
+          },
+          "sizeBytes": {
+            "type": "number",
+            "description": "Size of the uploaded file in bytes",
+            "example": 102400,
+            "minimum": 0
           }
         },
         "required": [
@@ -57652,6 +57812,53 @@
           "url",
           "uploadedBy",
           "createdAt"
+        ]
+      },
+      "CreateMessageDto": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "description": "Conversation this message belongs to",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+          },
+          "content": {
+            "type": "string",
+            "description": "Message content (text body)",
+            "example": "Hello, how is my child performing?",
+            "maxLength": 10000
+          },
+          "contentType": {
+            "type": "string",
+            "description": "Content type of the message",
+            "enum": [
+              "text",
+              "image",
+              "file",
+              "system"
+            ],
+            "default": "text"
+          },
+          "attachmentUrl": {
+            "type": "string",
+            "description": "URL of an attached file (stored in Supabase Storage)",
+            "example": "https://storage.example.com/messages/file.pdf"
+          },
+          "clientMessageId": {
+            "type": "string",
+            "description": "Client-generated unique ID for idempotent message creation. If a message with this ID already exists, the existing message is returned.",
+            "example": "client-uuid-1234-5678"
+          },
+          "replyToId": {
+            "type": "string",
+            "description": "ID of the message being replied to",
+            "example": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+          }
+        },
+        "required": [
+          "conversationId",
+          "content",
+          "clientMessageId"
         ]
       },
       "MessageSenderDto": {
@@ -59100,6 +59307,8 @@
         "type": "object",
         "properties": {
           "units": {
+            "minItems": 1,
+            "maxItems": 500,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CourseUnitImportRowDto"
@@ -59108,6 +59317,35 @@
         },
         "required": [
           "units"
+        ]
+      },
+      "SendPhoneOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "Phone number to send the OTP to (E.164)"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "VerifyPhoneOtpDto": {
+        "type": "object",
+        "properties": {
+          "verificationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Verification row id returned by /auth/otp/send. If omitted, the latest unexpired challenge for the caller is used."
+          },
+          "code": {
+            "type": "string",
+            "description": "6-digit numeric code received via SMS"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "MarkPhoneVerifiedDto": {
@@ -59123,7 +59361,6 @@
           }
         },
         "required": [
-          "userId",
           "phone"
         ]
       }

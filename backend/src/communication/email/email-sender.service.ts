@@ -30,7 +30,8 @@ export class EmailSenderService {
   }
 
   async sendEmail(options: EmailOptions): Promise<EmailResult> {
-    const { to, subject, html, text, from, replyTo, attachments } = options;
+    const { to, subject, html, text, from, replyTo, cc, bcc, attachments } =
+      options;
     const recipients = Array.isArray(to) ? to : [to];
     const fromAddress = from || this.defaultFrom;
 
@@ -43,6 +44,8 @@ export class EmailSenderService {
           html: html || undefined,
           text: text || this.stripHtml(html || ''),
           replyTo: replyTo || undefined,
+          cc: cc ? (Array.isArray(cc) ? cc : [cc]) : undefined,
+          bcc: bcc ? (Array.isArray(bcc) ? bcc : [bcc]) : undefined,
           attachments: attachments?.map((a) => ({
             filename: a.filename,
             content: a.content

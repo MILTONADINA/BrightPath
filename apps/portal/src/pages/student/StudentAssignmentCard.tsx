@@ -4,6 +4,7 @@
  */
 
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import { onActivate } from "@/lib/a11y/activate";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
@@ -41,8 +42,7 @@ export function StudentAssignmentCard({ assignment, onNavigate }: StudentAssignm
   return (
     <Card
       sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }}
-      onClick={() => onNavigate(`/student/assignments/${assignment.id}`)}
-    >
+      onClick={() => onNavigate(`/student/assignments/${assignment.id}`)} role="button" tabIndex={0} onKeyDown={onActivate(() => { onNavigate(`/student/assignments/${assignment.id}`) })}>
       <CardContent sx={{ p: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>

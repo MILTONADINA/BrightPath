@@ -1,12 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityExamsController } from './university-exams.controller';
+import { UniversityExamVenuesController } from './university-exam-venues.controller';
 import { UniversityExamsService } from './university-exams.service';
 import { UniversityExamVenuesService } from './university-exam-venues.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('UniversityExamsController', () => {
-  let controller: UniversityExamsController;
+  // Venues/invigilators moved to UniversityExamVenuesController (god-files
+  // split); merged below so the existing controller.<venueMethod>() tests pass.
+  let controller: UniversityExamsController & UniversityExamVenuesController;
 
   const exams = {
     listPeriods: jest.fn(),
@@ -24,7 +27,7 @@ describe('UniversityExamsController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [UniversityExamsController],
+      controllers: [UniversityExamsController, UniversityExamVenuesController],
       providers: [
         { provide: UniversityExamsService, useValue: exams },
         { provide: UniversityExamVenuesService, useValue: venues },
@@ -35,7 +38,22 @@ describe('UniversityExamsController', () => {
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .compile();
-    controller = module.get(UniversityExamsController);
+    const _examsCtrl = module.get(UniversityExamsController);
+    const _venuesCtrl = module.get(UniversityExamVenuesController);
+    controller = Object.assign(
+      Object.create(null),
+      _examsCtrl,
+      _venuesCtrl,
+    ) as UniversityExamsController & UniversityExamVenuesController;
+    for (const ctrl of [_examsCtrl, _venuesCtrl]) {
+      for (const key of Object.getOwnPropertyNames(
+        Object.getPrototypeOf(ctrl),
+      )) {
+        if (key !== 'constructor' && typeof (ctrl as any)[key] === 'function') {
+          (controller as any)[key] = (ctrl as any)[key].bind(ctrl);
+        }
+      }
+    }
   });
 
   afterEach(() => jest.clearAllMocks());

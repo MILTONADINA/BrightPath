@@ -72,11 +72,23 @@ describe('CommAnnouncementsQueryDto', () => {
   });
 
   it('rejects an invalid target_audience', async () => {
+    // F-017: 'staff' and 'class' are now valid (enum broadened to match the
+    // deleted shadow AnnouncementsController's superset). Use a truly invalid
+    // value here.
     const dto = plainToInstance(CommAnnouncementsQueryDto, {
-      target_audience: 'staff',
+      target_audience: 'not_a_real_audience',
     });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'target_audience')).toBeDefined();
+  });
+
+  it('accepts the broadened staff/class audiences', async () => {
+    for (const aud of ['staff', 'class']) {
+      const dto = plainToInstance(CommAnnouncementsQueryDto, {
+        target_audience: aud,
+      });
+      expect(await validate(dto)).toHaveLength(0);
+    }
   });
 
   it('plain instantiation does not throw', () => {

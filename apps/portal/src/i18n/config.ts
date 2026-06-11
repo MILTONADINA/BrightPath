@@ -121,6 +121,10 @@ i18n
       },
     },
     defaultNS,
+    // Bare keys used inside a component that declared a non-default namespace
+    // (e.g. useTranslation('onboarding') calling t('back')) fall back to the
+    // shared 'common' catalog instead of rendering the literal key. (audit F-025)
+    fallbackNS: 'common',
     fallbackLng: 'en',
 
     supportedLngs: ['en', 'sw', 'fr', 'ar', 'ha', 'yo', 'am'],

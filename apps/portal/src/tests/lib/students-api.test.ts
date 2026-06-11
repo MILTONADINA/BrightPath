@@ -92,8 +92,10 @@ describe('Students API', () => {
   // =========================================================================
 
   describe('fetchStudents', () => {
+    // F-043: the backendApi interceptor unwraps the single envelope to the bare
+    // `data` array, so the mocked get() now resolves to { data: Student[] }.
     it('should fetch students with default params', async () => {
-      mockGet.mockResolvedValue({ data: { data: [{ id: 's1' }], meta: { total: 1 } } } as never);
+      mockGet.mockResolvedValue({ data: [{ id: 's1' }] } as never);
       const result = await fetchStudents();
       expect(mockGet).toHaveBeenCalledWith('/students', {
         params: { page: 1, limit: undefined, search: undefined, status: undefined, class_id: undefined },
@@ -102,7 +104,7 @@ describe('Students API', () => {
     });
 
     it('should compute page from offset and limit', async () => {
-      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0 } } } as never);
+      mockGet.mockResolvedValue({ data: [] } as never);
       await fetchStudents({ offset: 20, limit: 10 });
       expect(mockGet).toHaveBeenCalledWith('/students', expect.objectContaining({
         params: expect.objectContaining({ page: 3 }),
@@ -110,7 +112,7 @@ describe('Students API', () => {
     });
 
     it('should pass search and status params', async () => {
-      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0 } } } as never);
+      mockGet.mockResolvedValue({ data: [] } as never);
       await fetchStudents({ search: 'John', status: 'active', classId: 'c1' });
       expect(mockGet).toHaveBeenCalledWith('/students', {
         params: expect.objectContaining({ search: 'John', status: 'active', class_id: 'c1' }),
@@ -538,17 +540,27 @@ describe('Students API', () => {
   });
 
   describe('fetchStudentGradesWithDetails', () => {
-    it('should fetch grades with details and termId', async () => {
+    // F-009: must hit the real canonical route /grades/student/:id (the
+    // backend has no /detailed alias). The route now includes the enriched
+    // assessments{terms} shape the Academics tab renders.
+    it('should fetch grades from the canonical route with termId', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'g1', marks_obtained: 85 }] } as never);
       const result = await fetchStudentGradesWithDetails('s1', 'term1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1/detailed', { params: { termId: 'term1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 'term1' } });
       expect(result).toEqual([{ id: 'g1', marks_obtained: 85 }]);
     });
 
     it('should fetch without termId', async () => {
       mockGet.mockResolvedValue({ data: [] } as never);
       await fetchStudentGradesWithDetails('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1/detailed', { params: { termId: undefined } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: undefined } });
+    });
+
+    it('never calls the non-existent /detailed alias (F-009 regression)', async () => {
+      mockGet.mockResolvedValue({ data: [] } as never);
+      await fetchStudentGradesWithDetails('s1', 'term1');
+      const url = mockGet.mock.calls[0][0] as string;
+      expect(url).not.toContain('/detailed');
     });
   });
 
@@ -688,13 +700,28 @@ describe('Students API', () => {
   });
 
   describe('fetchStudentMessages', () => {
-    it('should fetch messages for profile', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'm1', subject: 'Hello' }] } as never);
+    // F-059: must hit the real /communication/messages route (no /inbox alias
+    // exists — 'inbox' would be captured as the :id param) and partition
+    // client-side, keeping only messages not authored by this profile.
+    it('should fetch from /communication/messages and drop own-sent', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          { id: 'm1', subject: 'Hello', sender: { id: 'someone-else' } },
+          { id: 'm2', subject: 'Mine', sender: { id: 'p1' } },
+        ],
+      } as never);
       const result = await fetchStudentMessages('p1', 't1', 25);
-      expect(mockGet).toHaveBeenCalledWith('/communication/messages/inbox', {
-        params: { recipientId: 'p1', limit: 25 },
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+        params: { limit: 25 },
       });
-      expect(result).toEqual([{ id: 'm1', subject: 'Hello' }]);
+      expect(result.map((m) => m.id)).toEqual(['m1']);
+    });
+
+    it('never calls the non-existent /messages/inbox route (F-059)', async () => {
+      mockGet.mockResolvedValue({ data: [] } as never);
+      await fetchStudentMessages('p1');
+      const url = mockGet.mock.calls[0][0] as string;
+      expect(url).not.toContain('/inbox');
     });
   });
 

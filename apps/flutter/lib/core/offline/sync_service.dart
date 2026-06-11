@@ -4,54 +4,46 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
+import '../auth/auth_service.dart';
 import 'sync_queue.dart';
+import 'sync_retry_policy.dart';
+
+/// Resolves the id of the currently signed-in user, or null when signed out.
+/// F-008: the drain fences on this so a second user on a shared device never
+/// replays the previous user's ops under their own JWT.
+typedef CurrentUserIdProvider = String? Function();
 
 /// Sync service — processes the offline queue when connectivity is available.
 /// Follows the sync protocol from API_DESIGN_SPEC.md Section 4.
 ///
-/// ## Offline Sync Architecture
-///
-/// 1. **Queue trigger:** Operations are enqueued by feature code (attendance,
-///    grades) when an API call fails or when [isOnlineProvider] is false.
-///    The queue is backed by FlutterSecureStorage (JSON serialized).
-///
-/// 2. **Data structure:** [SyncOperation] with id, type (create/update/delete),
-///    table, data (JSON map), timestamp (ms since epoch), retries, status,
-///    conflictStrategy, tenantId, lastError. Max queue size: 500 items.
-///
-/// 3. **Sync trigger:** Timer.periodic every 30 seconds + connectivity listener.
-///    On offline→online transition, triggers immediate sync before next timer tick.
-///
-/// 4. **Retry strategy:** Exponential backoff via [_backoffDelay]
-///    (0 / 30s / 2min / 10min / 30min cap). [processQueue] skips an operation
-///    until its `timestamp + backoffDelay(retries)` has elapsed, so persistent
-///    failures stop hammering the server. After [SyncQueueManager.maxRetries]
-///    (5) attempts the operation status is set to [SyncStatus.failed].
-///
-/// 5. **Permanent failure:** Items with retries >= maxRetries (5) are marked
-///    [SyncStatus.failed] and remain in queue. The count is surfaced to the UI
-///    via [syncStateProvider] → [SyncState.failedCount] so a sync-status
-///    indicator can show how many items need attention.
-///
-/// 6. **Ordering:** [_queue.pending] preserves insertion (creation) order.
-///
-/// 7. **Conflict resolution:** [ConflictStrategy] is defined per operation
-///    (lastWriteWins, serverWins, clientWins, manual). When the server responds
-///    409 the operation is marked [SyncStatus.conflicted] (server value kept)
-///    rather than retried, and the count is surfaced via
-///    [SyncState.conflictedCount]. For non-conflict responses the server's
-///    upsert logic still handles duplicate creates idempotently.
+/// Trigger: Timer.periodic (30s) + connectivity listener (immediate drain on
+/// offline→online). Backoff is exponential (0/30s/2m/10m/30m cap), anchored to
+/// the LAST ATTEMPT time so persistent failures stop hammering the server.
+/// Pure connectivity failures do NOT consume the retry budget (F-007). After
+/// [SyncQueueManager.maxRetries] (5) real failures an op → [SyncStatus.failed]
+/// (surfaced via [SyncState.failedCount]; recoverable via requeueFailed). A 409
+/// marks the op [SyncStatus.conflicted] (server value kept). The drain is fenced
+/// to the current user (F-008).
 class SyncService {
   final ApiClient _api;
   final SyncQueueManager _queue;
+
+  /// When null, per-user fencing is disabled (legacy/test/desktop-tray
+  /// instances that do not wire auth) and the drain behaves as before. When
+  /// supplied, the drain pauses while signed out and skips foreign-user ops.
+  final CurrentUserIdProvider? _currentUserId;
   Timer? _periodicSync;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   bool _isSyncing = false;
   bool _wasOffline = false;
 
-  SyncService({required ApiClient api, required SyncQueueManager queue})
-      : _api = api,
-        _queue = queue;
+  SyncService({
+    required ApiClient api,
+    required SyncQueueManager queue,
+    CurrentUserIdProvider? currentUserId,
+  })  : _api = api,
+        _queue = queue,
+        _currentUserId = currentUserId;
 
   /// Start periodic sync (every 30 seconds) + connectivity listener.
   /// When device transitions from offline → online, triggers immediate sync.
@@ -68,7 +60,7 @@ class SyncService {
       final isOnline = !results.contains(ConnectivityResult.none);
       if (isOnline && _wasOffline) {
         debugPrint(
-            '[SyncService] Connectivity restored — triggering immediate sync');
+            '[SyncService] Connectivity restored — triggering immediate sync',);
         await processQueue();
       }
       _wasOffline = !isOnline;
@@ -82,10 +74,7 @@ class SyncService {
     _connectivitySub = null;
   }
 
-  /// Process all pending operations in the queue.
-  ///
-  /// Implements exponential backoff: operations are skipped if their next
-  /// retry time hasn't been reached yet (based on retry count).
+  /// Process all due pending operations (subject to backoff + user fencing).
   Future<int> processQueue() async {
     if (_isSyncing) return 0;
     _isSyncing = true;
@@ -95,11 +84,23 @@ class SyncService {
       final pending = _queue.pending;
       final now = DateTime.now().millisecondsSinceEpoch;
 
+      // F-008: when fencing is wired, drain only the signed-in user's ops.
+      // Signed out (sessionUser == null) → drain nothing (a post-logout 401
+      // would burn ops to failed; a second user must not replay them).
+      final fencing = _currentUserId != null;
+      final sessionUser = _currentUserId?.call();
+      if (fencing && sessionUser == null) return processed; // logged out
+
       for (final op in pending) {
-        // Exponential backoff: skip if too early to retry
-        final backoffMs = _backoffDelay(op.retries);
-        final earliestRetry = op.timestamp + backoffMs;
-        if (op.retries > 0 && now < earliestRetry) continue;
+        if (fencing && op.userId.isNotEmpty && op.userId != sessionUser) {
+          continue;
+        }
+        // F-007: backoff anchored to the LAST ATTEMPT, not the creation
+        // timestamp, so a long-offline op isn't deemed "due" the instant it's
+        // created.
+        final backoffMs = SyncRetryPolicy.backoffDelay(op.retries);
+        final anchor = op.lastAttemptAt ?? op.timestamp;
+        if (op.retries > 0 && now < anchor + backoffMs) continue;
 
         try {
           await _queue.markSyncing(op.id);
@@ -108,11 +109,11 @@ class SyncService {
           processed++;
         } on DioException catch (e) {
           if (e.response?.statusCode == 409) {
-            // Conflict detected — server value wins, mark as resolved
-            debugPrint(
-                '[SyncService] Conflict on ${op.table}/${op.data['id']} — server version kept');
             await _queue.markConflicted(
-                op.id, 'Server value newer — conflict auto-resolved');
+                op.id, 'Server value newer — conflict auto-resolved',);
+          } else if (SyncRetryPolicy.isConnectivityError(e)) {
+            // F-007: never reached the server — do NOT burn a retry.
+            await _queue.touchAttempt(op.id, 'offline: ${e.type.name}');
           } else {
             await _queue.markFailed(op.id, e.toString());
           }
@@ -125,13 +126,6 @@ class SyncService {
     }
 
     return processed;
-  }
-
-  /// Exponential backoff delay in milliseconds.
-  /// Attempt 0: immediate, 1: 30s, 2: 2min, 3: 10min, 4+: 30min cap.
-  static int _backoffDelay(int retries) {
-    const delays = [0, 30000, 120000, 600000, 1800000];
-    return retries < delays.length ? delays[retries] : delays.last;
   }
 
   Future<void> _executeOperation(SyncOperation op) async {
@@ -152,11 +146,8 @@ class SyncService {
   }
 }
 
-/// Providers
-///
-/// The [syncQueueProvider] is overridden in [ProviderScope] at app startup
-/// (see main.dart) with an initialized [SyncQueueManager] instance.
-/// This default is a fallback that should never be used in practice.
+/// [syncQueueProvider] is overridden in [ProviderScope] at startup (main.dart)
+/// with an initialized [SyncQueueManager]; this default must never be used.
 final syncQueueProvider = Provider<SyncQueueManager>((ref) {
   throw UnimplementedError(
     'syncQueueProvider must be overridden with an initialized SyncQueueManager. '
@@ -167,7 +158,13 @@ final syncQueueProvider = Provider<SyncQueueManager>((ref) {
 final syncServiceProvider = Provider<SyncService>((ref) {
   final api = ref.read(apiClientProvider);
   final queue = ref.watch(syncQueueProvider);
-  final service = SyncService(api: api, queue: queue);
+  final service = SyncService(
+    api: api,
+    queue: queue,
+    // F-008: fence the drain to the signed-in user so a shared device never
+    // replays the previous user's ops under the new user's JWT.
+    currentUserId: () => ref.read(authProvider).user?.id,
+  );
   ref.onDispose(() => service.dispose());
   return service;
 });
@@ -183,7 +180,7 @@ class SyncState {
       {this.pendingCount = 0,
       this.failedCount = 0,
       this.conflictedCount = 0,
-      this.isSyncing = false});
+      this.isSyncing = false,});
 }
 
 final syncStateProvider = Provider<SyncState>((ref) {

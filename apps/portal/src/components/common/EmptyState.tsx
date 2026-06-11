@@ -25,7 +25,7 @@ interface EmptyStateProps {
  *     title="No students yet"
  *     description="Add your first student to get started."
  *     actionLabel="Add Student"
- *     onAction={() => navigate("/portal/students/new")}
+ *     onAction={() => navigate("/students")}
  *   />
  */
 export function EmptyState({

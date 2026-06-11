@@ -111,7 +111,7 @@ export function useTranslatedError() {
         title: t("errors.payment.notConfigured"),
         message: t("errors.payment.notConfiguredMessage"),
         action: "/settings/integrations",
-        actionLabel: t("settings.integrations"),
+        actionLabel: t("integrationsSettings"),
       };
     }
 
@@ -127,7 +127,7 @@ export function useTranslatedError() {
           title: t("errors.quota.smsLimit"),
           message: t("errors.quota.smsLimitMessage"),
           action: "/settings/billing",
-          actionLabel: t("settings.billing"),
+          actionLabel: t("billing"),
         };
       }
 
@@ -135,7 +135,7 @@ export function useTranslatedError() {
         title: t("errors.quota.limitReached"),
         message: t("errors.quota.limitReachedMessage", { feature }),
         action: "/settings/billing",
-        actionLabel: t("settings.billing"),
+        actionLabel: t("billing"),
       };
     }
 
@@ -145,7 +145,7 @@ export function useTranslatedError() {
         title: t("errors.file.tooLarge"),
         message: t("errors.file.tooLargeMessage"),
         action: "/settings/billing",
-        actionLabel: t("settings.billing"),
+        actionLabel: t("billing"),
       };
     }
 
@@ -175,7 +175,7 @@ export function useTranslatedError() {
           title: t("errors.data.invoiceNotFound"),
           message: t("errors.data.invoiceNotFoundMessage"),
           action: "/finance/invoices",
-          actionLabel: t("fees.title"),
+          actionLabel: t("finance"),
         };
       }
       if (context?.includes("student")) {
@@ -183,7 +183,7 @@ export function useTranslatedError() {
           title: t("errors.data.studentNotFound"),
           message: t("errors.data.studentNotFoundMessage"),
           action: "/students",
-          actionLabel: t("students.title"),
+          actionLabel: t("students"),
         };
       }
       return {
@@ -210,7 +210,7 @@ export function useTranslatedError() {
         title: t("errors.permission.accessDenied"),
         message: t("errors.permission.accessDeniedMessage"),
         action: "/dashboard",
-        actionLabel: t("dashboard.title"),
+        actionLabel: t("dashboard"),
       };
     }
 
@@ -254,7 +254,7 @@ export function useTranslatedError() {
         title: t("errors.storage.limitReached"),
         message: t("errors.storage.limitReachedMessage"),
         action: "/settings/billing",
-        actionLabel: t("settings.billing"),
+        actionLabel: t("billing"),
       };
     }
 

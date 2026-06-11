@@ -1,12 +1,17 @@
 /**
  * OTP Service
- * Handles phone verification flow with provider fallback
+ *
+ * SECURITY (audit F-036): SMS provider secrets (Africa's Talking / Infobip API
+ * keys) must NEVER live in the client bundle — any VITE_-prefixed value is
+ * compiled into the public JS and is trivially extractable + abusable. The
+ * client therefore performs NO direct provider dispatch and holds NO provider
+ * credentials. It asks the backend to send the OTP; the backend generates the
+ * code, stores the verification record, and relays the SMS through the
+ * provider it owns (backend/src/communication/sms).
  */
 
 import { } from "@/integrations/supabase/client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
-import { OTPProvider, AfricasTalkingOTPProvider, InfobipOTPProvider } from "./OTPProvider";
-import { getConfig } from "@/lib/config";
 import { prodConsole } from "@/lib/production-logger";
 
 export interface OTPVerification {
@@ -19,74 +24,39 @@ export interface OTPVerification {
 }
 
 export class OTPService {
-  private providers: OTPProvider[] = [];
-
-  constructor() {
-    const config = getConfig();
-    if (config.communication.sms.enabled) {
-      if (config.communication.sms.provider === 'africas_talking') {
-        this.providers.push(new AfricasTalkingOTPProvider(
-          import.meta.env.VITE_AFRICASTALKING_API_KEY || "",
-          import.meta.env.VITE_AFRICASTALKING_USERNAME || ""
-        ));
-      } else {
-        this.providers.push(new InfobipOTPProvider(
-          import.meta.env.VITE_INFOBIP_API_KEY || ""
-        ));
-      }
-    }
-  }
-
-  private generateCode(): string {
-    // SECURITY: Generate a 6-digit code using cryptographically secure randomness
-    // Use crypto.getRandomValues instead of Math.random() for OTP generation
-    const array = new Uint32Array(1);
-    crypto.getRandomValues(array);
-    // Generate number between 100000-999999 (6 digits)
-    const code = (array[0] % 900000) + 100000;
-    return code.toString();
-  }
-
   /**
-   * Send OTP to phone number
-   * Tries primary provider, falls back to secondary
+   * Send OTP to phone number.
+   *
+   * The backend generates the code, stores the verification record, and
+   * dispatches the SMS via its own provider credentials. The client only
+   * supplies the destination phone number.
    */
   async sendOTP(phone: string): Promise<{ success: boolean; verificationId?: string; error?: string }> {
-    // Clean phone number
     const cleanPhone = phone.replace(/\D/g, "");
-    const code = this.generateCode();
 
-    // Try each provider in order
-    for (const provider of this.providers) {
-      try {
-        const result = await provider.sendOTP(cleanPhone, code);
-        if (result.success) {
-          // Store verification via backend API
-          const { data: otpData } = await backendApi.post<{ id: string }>("/auth/otp/send", {
-            phone: cleanPhone,
-            provider: provider.constructor.name,
-            code,
-          });
+    try {
+      const { data } = await backendApi.post<{ id?: string; error?: string }>("/auth/otp/send", {
+        phone: cleanPhone,
+      });
 
-          if (!otpData?.id) {
-            throw new Error("Failed to create OTP verification record");
-          }
-
-          return {
-            success: true,
-            verificationId: otpData.id,
-          };
-        }
-      } catch (error) {
-        prodConsole.error(`Provider ${provider.constructor.name} failed:`, error);
-        // Continue to next provider
+      if (!data?.id) {
+        return {
+          success: false,
+          error: data?.error || "Failed to send OTP. Please try again later.",
+        };
       }
-    }
 
-    return {
-      success: false,
-      error: "Failed to send OTP. Please try again later.",
-    };
+      return {
+        success: true,
+        verificationId: data.id,
+      };
+    } catch (error) {
+      prodConsole.error("Error sending OTP:", error);
+      return {
+        success: false,
+        error: "Failed to send OTP. Please try again later.",
+      };
+    }
   }
 
   /**
@@ -110,9 +80,10 @@ export class OTPService {
   /**
    * Check if phone is verified for user
    */
-  async isPhoneVerified(userId: string): Promise<boolean> {
+  async isPhoneVerified(_userId?: string): Promise<boolean> {
     try {
-      const { data } = await backendApi.get<{ phone_verified: boolean }>(`/auth/otp/phone-verified/${userId}`);
+      // Self-scoped: the backend derives the user from the JWT (audit F-072).
+      const { data } = await backendApi.get<{ phone_verified: boolean }>(`/auth/otp/phone-verified`);
       return data?.phone_verified === true;
     } catch {
       return false;
@@ -120,13 +91,11 @@ export class OTPService {
   }
 
   /**
-   * Mark phone as verified for user
+   * Mark the caller's own phone as verified. The backend derives the user from
+   * the JWT (audit F-002); phone is the only meaningful field.
    */
-  async markPhoneVerified(userId: string, phone: string): Promise<void> {
-    await backendApi.post("/auth/otp/mark-phone-verified", {
-      userId,
-      phone,
-    });
+  async markPhoneVerified(_userId: string, phone: string): Promise<void> {
+    await backendApi.post("/auth/otp/mark-phone-verified", { phone });
   }
 }
 

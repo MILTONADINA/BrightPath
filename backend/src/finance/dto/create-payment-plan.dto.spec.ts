@@ -1,0 +1,46 @@
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { CreatePaymentPlanDto } from './create-payment-plan.dto';
+
+/**
+ * Regression guard for audit finding F-019 (MEDIUM): installmentsCount had no
+ * upper bound and no integer check, so a single request could enqueue an
+ * unbounded number of payment_installments rows inside one $transaction. It is
+ * now capped at 60 (5 years of monthly) and required to be an integer.
+ */
+describe('CreatePaymentPlanDto.installmentsCount bounds (F-019)', () => {
+  const UUID = '11111111-2222-4333-8444-555555555555';
+
+  async function planErrors(installmentsCount: unknown) {
+    const dto = plainToInstance(CreatePaymentPlanDto, {
+      studentId: UUID,
+      totalAmount: 12000,
+      installmentsCount,
+      frequency: 'monthly',
+      startDate: '2026-03-01',
+      currency: 'KES',
+    });
+    const errors = await validate(dto);
+    return errors.some((e) => e.property === 'installmentsCount');
+  }
+
+  it('rejects installmentsCount above the 60 cap', async () => {
+    expect(await planErrors(61)).toBe(true);
+  });
+
+  it('rejects a non-integer installmentsCount', async () => {
+    expect(await planErrors(12.5)).toBe(true);
+  });
+
+  it('rejects installmentsCount below 1', async () => {
+    expect(await planErrors(0)).toBe(true);
+  });
+
+  it('accepts a valid installmentsCount at the boundary (60)', async () => {
+    expect(await planErrors(60)).toBe(false);
+  });
+
+  it('accepts a normal installmentsCount (12)', async () => {
+    expect(await planErrors(12)).toBe(false);
+  });
+});

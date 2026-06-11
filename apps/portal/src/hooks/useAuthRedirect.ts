@@ -130,8 +130,10 @@ export function useAuthRedirect() {
       }
 
       // Role-based redirects
+      // (school_admin normalizes to admin upstream, so this branch is latent;
+      // point it at the real admin dashboard so it is never a dead-end.)
       if (hasRole && hasRole("school_admin")) {
-        navigate("/school-admin/dashboard", { replace: true });
+        navigate("/admin/dashboard", { replace: true });
       } else if (hasRole && hasRole("admin")) {
         navigate("/admin/dashboard", { replace: true });
       } else if (hasRole && hasRole("principal")) {

@@ -5,6 +5,7 @@
  */
 
 import Box from "@mui/material/Box";
+import { onActivate } from "@/lib/a11y/activate";
 import { Link, useLocation } from "react-router-dom";
 import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -86,8 +87,7 @@ export function AppSidebar() {
                     color: isActive ? 'primary.contrastText' : 'text.secondary',
                     boxShadow: isActive ? 1 : undefined,
                     '&:hover': { bgcolor: isActive ? 'primary.main' : 'action.hover' },
-                  }}
-                >
+                  }} role="button" tabIndex={0} onKeyDown={onActivate(() => { setOpen(false) })}>
                   <item.icon sx={{ height: 20, width: 20, flexShrink: 0 }} />
                   <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</Box>
                   {item.badge && (

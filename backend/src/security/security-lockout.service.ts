@@ -100,23 +100,28 @@ export class SecurityLockoutService {
     userId: string,
     adminId: string,
   ): Promise<{ success: boolean }> {
-    await this.prisma.profiles.update({
-      where: { id: userId },
-      data: { status: 'active', updated_at: new Date() },
-    });
-
     const unlockProfile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    await this.logSecurityEvent({
-      tenant_id:
-        unlockProfile?.tenant_id || '00000000-0000-0000-0000-000000000000',
-      user_id: userId,
-      event_type: 'account_unlocked',
-      description: `Account manually unlocked by admin ${adminId}`,
-      severity: 'medium',
-    });
+    // F-040: unlock + its audit row must be atomic — an unlock without the
+    // 'account_unlocked' audit event breaks the security trail.
+    await this.prisma.$transaction([
+      this.prisma.profiles.update({
+        where: { id: userId },
+        data: { status: 'active', updated_at: new Date() },
+      }),
+      this.prisma.security_audit_events.create({
+        data: {
+          tenant_id:
+            unlockProfile?.tenant_id || '00000000-0000-0000-0000-000000000000',
+          user_id: userId,
+          event_type: 'account_unlocked',
+          description: `Account manually unlocked by admin ${adminId}`,
+          severity: 'medium',
+        },
+      }),
+    ]);
 
     this.logger.log(
       `Account manually unlocked: userId=${userId}, by admin=${adminId}`,

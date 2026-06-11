@@ -91,10 +91,19 @@ describe('ReportTemplatesService', () => {
     expect(prisma.report_templates.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 't1', is_active: true },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
     expect(res).toHaveLength(2);
-    expect(res[0]).toMatchObject({ id: 'r1', is_public: true, description: 'd' });
-    expect(res[1]).toMatchObject({ id: 'r2', is_public: false, description: null });
+    expect(res[0]).toMatchObject({
+      id: 'r1',
+      is_public: true,
+      description: 'd',
+    });
+    expect(res[1]).toMatchObject({
+      id: 'r2',
+      is_public: false,
+      description: null,
+    });
     expect(typeof res[1].created_at).toBe('string');
     expect(typeof res[1].updated_at).toBe('string');
   });

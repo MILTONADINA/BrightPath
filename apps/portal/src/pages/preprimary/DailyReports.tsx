@@ -1,5 +1,6 @@
 ﻿import React, { useState } from 'react';
 import AssignmentIcon from "@mui/icons-material/Assignment";
+import { onActivate } from "@/lib/a11y/activate";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ChildCareIcon from "@mui/icons-material/ChildCare";
 import SendIcon from "@mui/icons-material/Send";
@@ -154,8 +155,7 @@ const DailyReports: React.FC = () => {
                           ? { bgcolor: 'primary.main', color: 'primary.contrastText' }
                           : { bgcolor: 'action.hover', '&:hover': { bgcolor: 'action.selected' } }),
                       }}
-                      onClick={() => setSelectedChild(child.id)}
-                    >
+                      onClick={() => setSelectedChild(child.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { setSelectedChild(child.id) })}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <ChildCareIcon sx={{ height: 16, width: 16 }} />
                         <span>{child.first_name} {child.last_name}</span>

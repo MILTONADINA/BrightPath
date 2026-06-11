@@ -1,4 +1,10 @@
 {
+  "tvet": {
+    "logbooks": {
+      "title": "Attachment Logbook",
+      "description": "Weekly activity log and hours tracking"
+    }
+  },
   "profile": {
     "title": "My Profile",
     "subtitle": "Manage your personal information and account settings",

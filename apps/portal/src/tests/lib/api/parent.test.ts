@@ -112,16 +112,28 @@ describe('Parent API', () => {
   });
 
   describe('fetchParentMessages', () => {
-    it('should fetch parent messages', async () => {
-      const messages = [{ id: 'm-1', subject: 'Hello' }];
+    // F-059: hit the real /communication/messages route (no /inbox alias) and
+    // partition client-side, dropping messages this parent authored.
+    it('should fetch from /communication/messages and drop own-sent', async () => {
+      const messages = [
+        { id: 'm-1', subject: 'Hello', sender_id: 'someone' },
+        { id: 'm-2', subject: 'Mine', sender_id: 'parent-1' },
+      ];
       mockGet.mockResolvedValue({ data: messages } as any);
 
       const result = await fetchParentMessages('parent-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/communication/messages/inbox', {
-        params: { userId: 'parent-1' },
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+        params: { limit: 50 },
       });
-      expect(result).toEqual(messages);
+      expect((result as Array<{ id: string }>).map((m) => m.id)).toEqual(['m-1']);
+    });
+
+    it('never calls the non-existent /messages/inbox route (F-059)', async () => {
+      mockGet.mockResolvedValue({ data: [] } as any);
+      await fetchParentMessages('parent-1');
+      const url = mockGet.mock.calls[0][0] as string;
+      expect(url).not.toContain('/inbox');
     });
   });
 
@@ -218,16 +230,25 @@ describe('Parent API', () => {
   });
 
   describe('fetchParentGradesForTerm', () => {
-    it('should fetch grades for a student and term', async () => {
+    // F-009: canonical route /grades/student/:id (no /detailed alias exists);
+    // the route returns the enriched assessments{terms} shape.
+    it('should fetch grades for a student and term from the canonical route', async () => {
       const grades = [{ id: 'g-1', marks_obtained: 90, grade: 'A' }];
       mockGet.mockResolvedValue({ data: grades } as any);
 
       const result = await fetchParentGradesForTerm('stu-1', 'term-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/stu-1/detailed', {
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/stu-1', {
         params: { termId: 'term-1' },
       });
       expect(result).toEqual(grades);
+    });
+
+    it('never calls the non-existent /detailed alias (F-009)', async () => {
+      mockGet.mockResolvedValue({ data: [] } as any);
+      await fetchParentGradesForTerm('stu-1', 'term-1');
+      const url = mockGet.mock.calls[0][0] as string;
+      expect(url).not.toContain('/detailed');
     });
   });
 

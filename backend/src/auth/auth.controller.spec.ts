@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, BadRequestException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { AuthController } from './auth.controller';
 import { AuthDevController } from './auth-dev.controller';
 import { AuthIdentityController } from './auth-identity.controller';
@@ -248,15 +252,12 @@ describe('AuthController', () => {
       process.env.NODE_ENV = originalEnv;
     });
 
-    it('should reject in production environment', async () => {
+    it('should reject in production environment (F-035: 403, not 200+success:false)', async () => {
       process.env.NODE_ENV = 'production';
 
-      const result = await controller.devAssignRole(mockReq() as any, {
-        role: 'admin',
-      });
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('Not available');
+      await expect(
+        controller.devAssignRole(mockReq() as any, { role: 'admin' }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should block platform_admin role assignment', async () => {
@@ -343,16 +344,13 @@ describe('AuthController', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should return error on unexpected failure', async () => {
+    it('should throw 500 on unexpected failure (F-035)', async () => {
       process.env.NODE_ENV = 'development';
       mockPrisma.$queryRaw.mockRejectedValue(new Error('Connection lost'));
 
-      const result = await controller.devAssignRole(mockReq() as any, {
-        role: 'admin',
-      });
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBeDefined();
+      await expect(
+        controller.devAssignRole(mockReq() as any, { role: 'admin' }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -417,14 +415,12 @@ describe('AuthController', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should return failure on error', async () => {
+    it('should throw 500 on error (F-035: no 200+success:false)', async () => {
       mockPrisma.$executeRaw.mockRejectedValue(new Error('Conflict'));
 
-      const result = await controller.setUsername(mockReq() as any, {
-        username: 'Alice',
-      });
-
-      expect(result.success).toBe(false);
+      await expect(
+        controller.setUsername(mockReq() as any, { username: 'Alice' }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -610,36 +606,35 @@ describe('AuthController', () => {
       expect(result.settings).toEqual({ session_timeout_minutes: 60 });
     });
 
-    it('should return failure when upsert fails', async () => {
+    it('should throw 500 when upsert fails (F-035: no 200+success:false)', async () => {
       (mockPrisma as any).profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
       mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.updateSessionSettings(
-        mockReq() as any,
-        {
-          session_timeout_minutes: 60,
-        } as any,
-      );
-
-      expect(result.success).toBe(false);
+      await expect(
+        controller.updateSessionSettings(
+          mockReq() as any,
+          {
+            session_timeout_minutes: 60,
+          } as any,
+        ),
+      ).rejects.toThrow(InternalServerErrorException);
     });
 
-    it('should return failure when tenant check has unexpected error', async () => {
+    it('should throw 500 when tenant check has unexpected error (F-035)', async () => {
       (mockPrisma as any).profiles.findUnique.mockRejectedValue(
         new Error('Connection lost'),
       );
 
-      const result = await controller.updateSessionSettings(
-        mockReq() as any,
-        {
-          session_timeout_minutes: 60,
-        } as any,
-      );
-
-      expect(result.success).toBe(false);
-      expect((result as any).error).toContain('Failed to validate tenant');
+      await expect(
+        controller.updateSessionSettings(
+          mockReq() as any,
+          {
+            session_timeout_minutes: 60,
+          } as any,
+        ),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -737,36 +732,26 @@ describe('AuthController', () => {
   });
 
   describe('endImpersonation', () => {
-    it('should return error when session already expired', async () => {
+    it('should throw 400 when session already expired (F-035)', async () => {
       const pastDate = new Date(Date.now() - 1000);
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: pastDate, ended_at: null },
       ]);
 
-      const result = await controller.endImpersonation(
-        mockReq() as any,
-        'session-1',
-        {},
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('expired');
+      await expect(
+        controller.endImpersonation(mockReq() as any, 'session-1', {}),
+      ).rejects.toThrow(BadRequestException);
     });
 
-    it('should return error when session already ended', async () => {
+    it('should throw 400 when session already ended (F-035)', async () => {
       const futureDate = new Date(Date.now() + 60000);
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: futureDate, ended_at: new Date() },
       ]);
 
-      const result = await controller.endImpersonation(
-        mockReq() as any,
-        'session-1',
-        {},
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('already ended');
+      await expect(
+        controller.endImpersonation(mockReq() as any, 'session-1', {}),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should end session successfully', async () => {
@@ -785,16 +770,12 @@ describe('AuthController', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should return failure on DB error', async () => {
+    it('should throw 500 on DB error (F-035)', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.endImpersonation(
-        mockReq() as any,
-        'session-1',
-        {},
-      );
-
-      expect(result.success).toBe(false);
+      await expect(
+        controller.endImpersonation(mockReq() as any, 'session-1', {}),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -860,7 +841,7 @@ describe('AuthController', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should return failure on DB error during logging', async () => {
+    it('should throw 500 on DB error during logging (F-035)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         {
           expires_at: new Date(Date.now() + 60000),
@@ -869,16 +850,11 @@ describe('AuthController', () => {
       ]);
       mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.logImpersonationAction(
-        mockReq() as any,
-        'session-1',
-        {
+      await expect(
+        controller.logImpersonationAction(mockReq() as any, 'session-1', {
           action: 'view.profile',
-        },
-      );
-
-      expect(result.success).toBe(false);
-      expect((result as any).error).toContain('Failed to log');
+        }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -1145,14 +1121,13 @@ describe('AuthController', () => {
       expect(result.roles).toEqual([]);
     });
 
-    it('devAssignRole with non-Error rejection', async () => {
+    it('devAssignRole with non-Error rejection throws 500 (F-035)', async () => {
       const origEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'development';
       mockPrisma.$queryRaw.mockRejectedValue('string error');
-      const result = await controller.devAssignRole(mockReq() as any, {
-        role: 'admin',
-      });
-      expect(result.success).toBe(false);
+      await expect(
+        controller.devAssignRole(mockReq() as any, { role: 'admin' }),
+      ).rejects.toThrow(InternalServerErrorException);
       process.env.NODE_ENV = origEnv;
     });
 
@@ -1162,12 +1137,11 @@ describe('AuthController', () => {
       expect(result).toBeNull();
     });
 
-    it('setUsername with non-Error rejection', async () => {
+    it('setUsername with non-Error rejection throws 500 (F-035)', async () => {
       mockPrisma.$executeRaw.mockRejectedValue('string error');
-      const result = await controller.setUsername(mockReq() as any, {
-        username: 'Alice',
-      });
-      expect(result.success).toBe(false);
+      await expect(
+        controller.setUsername(mockReq() as any, { username: 'Alice' }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 

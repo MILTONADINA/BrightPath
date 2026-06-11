@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PlatformController } from './platform.controller';
+import { PlatformPoliciesController } from './platform-policies.controller';
 import { PlatformTenantsController } from './platform-tenants.controller';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformSystemController } from './platform-system.controller';
@@ -26,6 +27,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   imports: [PrismaModule],
   controllers: [
     PlatformController,
+    PlatformPoliciesController,
     PlatformTenantsController,
     PlatformAdminController,
     PlatformSystemController,

@@ -7,6 +7,8 @@ import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesOwnershipService } from './grades-ownership.service';
+import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
+import { computeAssessmentStats } from './assessment-stats.util';
 
 @Injectable()
 export class GradesAssessmentsService {
@@ -89,6 +91,8 @@ export class GradesAssessmentsService {
 
   async deleteAssessment(id: string, tenantId: string) {
     await this.findAssessmentById(id, tenantId);
+    // F-003: block the cascade that would destroy grades (incl. tombstones).
+    await assertAssessmentHasNoGrades(this.prisma, id, tenantId);
     return this.prisma.assessments.deleteMany({
       where: { id, tenant_id: tenantId },
     });
@@ -102,18 +106,8 @@ export class GradesAssessmentsService {
     if (!grades.length)
       return { count: 0, average: 0, highest: 0, lowest: 0, passRate: 0 };
     const marks = grades.map((g) => Number(g.marks_obtained));
-    const total = marks.reduce((a, b) => a + b, 0);
-    const average = total / marks.length;
     const assessment = await this.findAssessmentById(id, tenantId);
-    const passMark = Number(assessment.max_marks || 100) * 0.5;
-    const passed = marks.filter((m) => m >= passMark).length;
-    return {
-      count: grades.length,
-      average: Number(average.toFixed(2)),
-      highest: Math.max(...marks),
-      lowest: Math.min(...marks),
-      passRate: Number(((passed / grades.length) * 100).toFixed(2)),
-    };
+    return computeAssessmentStats(marks, Number(assessment.max_marks || 100));
   }
 
   async getAssessmentGrades(id: string, tenantId: string) {

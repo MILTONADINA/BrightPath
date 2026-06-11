@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { formatCurrency } from "@/lib/utils";
@@ -19,7 +20,12 @@ const ChildFees = () => {
   const { profile } = useAuth();
   const [selectedChildId, setSelectedChildId] = useState<string>("");
 
-  const { data: childrenData, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
+  const {
+    data: childrenData,
+    isLoading: childrenLoading,
+    error: childrenError,
+    refetch: refetchChildren,
+  } = useChildrenForParent(profile?.id || "");
 
   type StudentWithProfile = {
     id: string;
@@ -49,7 +55,12 @@ const ChildFees = () => {
     setSelectedChildId(children[0].id);
   }
 
-  const { data: invoices, isLoading: invoicesLoading } = useQuery({
+  const {
+    data: invoices,
+    isLoading: invoicesLoading,
+    error: invoicesError,
+    refetch: refetchInvoices,
+  } = useQuery({
     queryKey: ["child-invoices", selectedChildId, profile?.tenant_id],
     queryFn: async () => {
       if (!selectedChildId || !profile?.tenant_id) return [];
@@ -84,6 +95,20 @@ const ChildFees = () => {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Skeleton sx={{ height: 32, width: 256 }} />
         <Skeleton sx={{ height: 128, width: '100%' }} />
+      </Box>
+    );
+  }
+
+  if (childrenError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees & Payments</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
+            View statements, pay fees, and access receipts
+          </Box>
+        </div>
+        <ErrorState error={childrenError} retry={() => refetchChildren()} />
       </Box>
     );
   }
@@ -147,6 +172,8 @@ const ChildFees = () => {
             Please select a child to view their fees.
           </AlertDescription>
         </Alert>
+      ) : invoicesError ? (
+        <ErrorState error={invoicesError} retry={() => refetchInvoices()} />
       ) : (
         <>
           {/* Financial Summary Cards */}

@@ -1,4 +1,5 @@
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import { onActivate } from "@/lib/a11y/activate";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CalendarEvent } from "@/hooks/useCalendarEvents";
@@ -42,8 +43,7 @@ export function CalendarMonthEvents({
               <Box
                 key={event.id}
                 sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: { sm: 1.5 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'color 150ms, background-color 150ms', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
-                onClick={() => onSelectDate(new Date(event.start_date))}
-              >
+                onClick={() => onSelectDate(new Date(event.start_date))} role="button" tabIndex={0} onKeyDown={onActivate(() => { onSelectDate(new Date(event.start_date)) })}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1.5 } }}>
                   <Box sx={{ width: { xs: 16, sm: 12 }, height: { xs: 16, sm: 12 }, borderRadius: '50%', bgcolor: getEventTypeColor(event.event_type) }} />
                   <div>

@@ -145,7 +145,8 @@ describe('ConversationsCrudService', () => {
       expect(conversations.getMessageTimestamp).toHaveBeenCalledWith(
         'cursor-msg',
       );
-      const where = prisma.conversation_messages.findMany.mock.calls[0][0].where;
+      const where =
+        prisma.conversation_messages.findMany.mock.calls[0][0].where;
       expect(where.created_at).toEqual({
         lt: new Date('2026-06-01T00:00:00.000Z'),
       });

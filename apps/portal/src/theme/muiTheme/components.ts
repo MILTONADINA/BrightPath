@@ -44,7 +44,9 @@ export const getComponentOverrides = (
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { borderRadius: 8, textTransform: 'none', fontWeight: 600, minHeight: 40, boxShadow: 'none', transition: motion, '&:hover': { boxShadow: 'none' }, '&:active': { transform: 'translateY(0.5px)' }, ...focusRing },
+        // UX_SPEC §4: 48dp minimum touch target on the primary action element
+        // (Tecno/Itel-class hardware has imprecise touch layers). (audit F-061)
+        root: { borderRadius: 8, textTransform: 'none', fontWeight: 600, minHeight: 48, boxShadow: 'none', transition: motion, '&:hover': { boxShadow: 'none' }, '&:active': { transform: 'translateY(0.5px)' }, ...focusRing },
         sizeLarge: { minHeight: 48, fontSize: '0.9375rem' },
         sizeSmall: { minHeight: 32 },
         contained: { backgroundColor: ink, color: light ? googlePalette.white : googlePalette.black, '&:hover': { backgroundColor: light ? '#1f1f1f' : '#FFFFFF', boxShadow: 'none' } },

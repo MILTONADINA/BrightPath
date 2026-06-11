@@ -42,6 +42,8 @@ export class MiscCourseUnitsImportService {
     // Pre-resolve unique course codes to avoid N lookups.
     const codes = [...new Set(dto.units.map((u) => u.course_code))];
     const courses = await this.prisma.courses.findMany({
+      // prisma-scan-allow-unbounded: bounded by the course_code IN (...) set from
+      // this import batch — resolving each code to an id; capping would mismap rows.
       where: { tenant_id: tenantId, course_code: { in: codes } },
       select: { id: true, course_code: true },
     });

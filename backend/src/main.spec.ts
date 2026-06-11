@@ -215,7 +215,7 @@ describe('main.ts bootstrap', () => {
     );
   });
 
-  it('should restrict CORS origins in production', async () => {
+  it('should restrict CORS origins in production (F-073 function-origin callback)', async () => {
     process.env.NODE_ENV = 'production';
     process.env.FRONTEND_URL = 'https://portal.example.com/';
     process.env.MARKETING_URL = 'https://www.example.com';
@@ -226,13 +226,24 @@ describe('main.ts bootstrap', () => {
     await new Promise((r) => setTimeout(r, 100));
 
     const corsCall = mockApp.enableCors.mock.calls[0][0];
-    // Should strip trailing slash from FRONTEND_URL
-    expect(corsCall.origin).toEqual(
-      expect.arrayContaining([
-        'https://portal.example.com',
-        'https://www.example.com',
-      ]),
-    );
+    // F-073: origin is now a function callback, not a static array. Exercise it.
+    expect(typeof corsCall.origin).toBe('function');
+    expect(corsCall.credentials).toBe(true);
+
+    const callOrigin = (origin: string | undefined) => {
+      const cb = jest.fn();
+      corsCall.origin(origin, cb);
+      return cb.mock.calls[0];
+    };
+
+    // Allowed origins (trailing slash stripped from FRONTEND_URL) → allow=true
+    expect(callOrigin('https://portal.example.com')).toEqual([null, true]);
+    expect(callOrigin('https://www.example.com')).toEqual([null, true]);
+    // No Origin header (same-origin / curl / server-to-server) → allow=true
+    expect(callOrigin(undefined)).toEqual([null, true]);
+    // A DISALLOWED origin → allow=FALSE so NestJS omits BOTH
+    // Access-Control-Allow-Origin AND Access-Control-Allow-Credentials.
+    expect(callOrigin('https://evil.example')).toEqual([null, false]);
   });
 
   it('should use global interceptors', async () => {

@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { onActivate } from "@/lib/a11y/activate";
 import CircularProgress from "@mui/material/CircularProgress";
 import DescriptionIcon from "@mui/icons-material/Description";
 import { Button } from "@/components/ui/button";
@@ -141,8 +142,7 @@ export function BulkInvoiceGenerationDialog({
                     <Box
                       key={instance.id}
                       sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
-                      onClick={() => toggleInstance(instance.id)}
-                    >
+                      onClick={() => toggleInstance(instance.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { toggleInstance(instance.id) })}>
                       <Checkbox
                         checked={selectedInstances.includes(instance.id)}
                         onCheckedChange={() => toggleInstance(instance.id)}

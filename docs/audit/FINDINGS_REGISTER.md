@@ -9,7 +9,7 @@
 
 _236 checks run across 9 areas · 69 checks NOT verified (see end) · 129 prior register claims re-checked._
 
-**Gate 1 — Milton triages each: set `Triage:` to APPROVED / DEFER(<trigger>) / REJECT(<why>). Nothing proceeds to Phase B without a status.**
+**Gate 1 CLOSED 2026-06-11 — Milton triaged ALL 76 as APPROVED (fix everything incl. LOW; defer nothing). Phase B in progress.**
 
 ## Index
 
@@ -111,7 +111,7 @@ payments model (schema.prisma:3449): payment_reference String? @db.VarChar(255) 
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Do NOT apply. Two options: (A preferred) retire the simulation+edge payment-initiation functions and point the portal at the backend endpoints (FinanceGatewayPaymentsController POST /finance/mpesa|stripe|payments/mtn|airtel/initiate) which already use payment_reference and set all NOT NULL fields; (B) if edge functions must stay, change every transaction_reference to payment_reference and add receipt_number (generate), student_id (resolve from invoice), payment_date in the insert, and change stripe-webhook .eq('transaction_reference',...) to .eq('payment_reference',...). Verify with a real-creds integration test asserting the pending row is created and the webhook flips it to completed.
 - **Verify-by:** `psql/Supabase MCP: SELECT 1 FROM information_schema.columns WHERE table_name='payments' AND column_name='transaction_reference' (expect 0 rows), then assert no supabase/functions code references payments.transaction_reference: grep -rn "transaction_reference" supabase/functions/{initiate-*,create-stripe-payment-intent,stripe-webhook}/index.ts | wc -l == 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-002  IDOR + cross-tenant write: @SkipRoles auth/otp/mark-phone-verified trusts body userId, overwrites any user's phone & verification stamp
 - **Area:** tenant-isolation
@@ -130,7 +130,7 @@ controller: @SkipRoles() class MiscAuthOtpController ... @Post('mark-phone-verif
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Make the target the caller, not the body: derive userId from req.user.sub (inject @CurrentUser / @Req) and ignore/remove dto.userId, OR if an admin-on-behalf path is truly needed, require an admin role AND assert the target user shares the caller's tenant (profiles/public_users.tenant_id === req.user.tenant_id) before any read/update. Additionally, the server should verify the OTP challenge itself rather than trusting a client 'verified' assertion. Do NOT modify the actual OTP send/verify auth flow under backend/src/auth/** without owner sign-off; this fix lives in misc/ which is outside the guarded auth zone.
 - **Verify-by:** `In a controlled test tenant: userA's JWT POSTs /api/v1/auth/otp/mark-phone-verified with body {userId: userB_id, phone:'+10000000000'} and the response is 403/404 AND userB.public_users.phone is unchanged (assert in an e2e spec, e.g. backend/src/misc/misc-auth-otp.controller.spec.ts).`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-003  Deleting an assessment cascade-destroys all its grades (verified + tombstoned) with no guard, reachable by TEACHER role
 - **Area:** backend-correctness
@@ -149,7 +149,7 @@ teacher-assessments.service.ts:53: return this.prisma.assessments.deleteMany({ w
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Migration: add deleted_at to assessments and switch all three delete sites to tenant-scoped soft delete (mirror grades-crud.service.ts:187); change the grades->assessments FK to ON DELETE RESTRICT (migration diff, not applied); make the existing guard in assessments-grades.service.ts:154 count ALL grades including tombstoned. Add regression spec: deleting an assessment with (live or tombstoned) grades -> 400, and grades rows survive.
 - **Verify-by:** `cd backend && npx jest assessments --silent && grep -rnE "\.assessments\.(delete|deleteMany)\(" src --include='*.ts' | grep -v spec | wc -l   # expect 0 hard-delete sites`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-004  CSV student bulk-import creates the guardian but never links it to the student (student_guardians row never written), and the flow is non-transactional
 - **Area:** backend-correctness
@@ -168,7 +168,7 @@ students-create-with-profile.service.ts:44: await this.guardians.create({ first_
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Wrap in prisma.$transaction: create student, create guardian, then student_guardians.create({ student_id, guardian_id, tenant_id, relationship, is_primary_contact: true }) (reuse GuardiansLinksService logic). Add a spec asserting the link row exists after import and that a guardian-create failure rolls the student back. Plan a backfill query for already-imported orphan guardians (match by tenant + phone/email).
 - **Verify-by:** `cd backend && npx jest students-create-with-profile --silent   # spec asserts student_guardians row created + rollback on failure`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-005  Tenant signup initializeOrganization is non-atomic: tenant-creating RPC followed by 5 separate writes with no transaction or compensation
 - **Area:** backend-correctness
@@ -187,7 +187,7 @@ scanner: 'organization-init.service.ts:26 initializeOrganization() writes: [orga
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Move the post-RPC steps into the RPC itself (single Postgres function = atomic) or wrap all post-RPC Prisma writes in one $transaction and make the whole method idempotent: look up an existing tenant for userId before calling the RPC (resume instead of re-create), validate slug availability BEFORE the RPC, and add a compensating cleanup on failure. Spec: simulate a throw between RPC and profiles.upsert and assert retry does not duplicate tenants.
 - **Verify-by:** `cd backend && npx jest organization-init --silent   # includes the new mid-flow-failure/retry idempotency spec`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-006  Force-update/optional-update is silently dead: UpdateChecker parses the raw {success,data} envelope and the fail-open catch turns every check into upToDate
 - **Area:** flutter-native
@@ -206,7 +206,7 @@ Backend: {"success":true,"data":{"currentVersion":"1.0.0","minimumVersion":"1.0.
 - **Protected path?** no
 - **Proposed fix (NOT applied):** In the production _fetch (or in check()), unwrap the standard envelope: `final body = response.data; final inner = (body is Map && body['data'] is Map) ? body['data'] : body;` before VersionCheckResult.fromJson; tolerate a bare object for backward-compat. Add update_checker_envelope_test.dart that feeds the exact live envelope (copy the curl output) through check() and asserts forceUpdate when currentVersion < minimumVersion.
 - **Verify-by:** `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test test/core/update/ (must include the new envelope-shape regression test asserting UpdateStatus.forceUpdate from the wrapped body)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-007  Offline drain burns the 5-attempt retry budget on pure connectivity errors and permanently-failed ops have NO recovery path — the banner's 'Tap to retry' cannot resurrect them
 - **Area:** flutter-native
@@ -225,7 +225,7 @@ Both greps return ZERO hits in the sync path — no requeue API exists and no er
 - **Protected path?** no
 - **Proposed fix (NOT applied):** (a) In processQueue, skip the pass (or skip retries++) when the failure is DioExceptionType.connectionError/connectionTimeout — connectivity failures are not op failures; (b) anchor backoff to a lastAttemptAt field instead of creation timestamp; (c) add SyncQueueManager.requeueFailed() (failed→pending, retries=0) and call it from the banner's Retry before processQueue. Add regression tests: 5 offline drains leave op pending; banner Retry drains a previously-failed op.
 - **Verify-by:** `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test test/core/offline/ (must include new tests: connectivity-failure drains do not consume retries / requeueFailed restores failed ops and banner Retry drains them)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-008  Sync queue is not flushed or identity-fenced on logout: post-logout 401s burn ops to failed, and a second user on a shared device drains the previous user's ops under THEIR identity (clinic attended_by / round officer_id are server-derived from the current JWT)
 - **Area:** flutter-native
@@ -244,7 +244,7 @@ signOut(): `ref.invalidate(syncQueueProvider); … await Supabase.instance.clien
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Stamp each SyncOperation with the creating userId (available from Supabase session at enqueue). On drain, process only ops whose userId == current session user; on signOut, pause the foreground timer (expose the deferredInit SyncService or route it through Riverpod) and leave foreign-user ops quarantined (surfaced on that user's next login: 'You have N unsynced changes'). Add tests: op enqueued by user A is not drained under user B's session; signOut stops the periodic timer.
 - **Verify-by:** `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test test/core/offline/ test/core/auth/ (must include new tests asserting per-user drain fencing and timer stop on signOut)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-009  L2 crawl regression: Student Details Academics tab calls GET /grades/student/:id/detailed which does not exist in the backend (404 live)
 - **Area:** frontend-wiring
@@ -263,7 +263,7 @@ signOut(): `ref.invalidate(syncQueueProvider); … await Supabase.instance.clien
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Point fetchStudentGradesWithDetails and fetchParentGradesForTerm at the real endpoint GET /grades/student/:studentId (grades-read.controller.ts:84), mapping params (termId) accordingly — or add a backend /detailed alias with the enriched include shape if the flat route's payload lacks the joined assessment/subject details the page renders
 - **Verify-by:** `cd apps/portal && node scripts/crawl-v2.mjs --load-only   # expect API_FAIL:5 (only the documented owner/platform 403s)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-010  24 dead-end navigation targets resolve to the 404 catch-all — staff View/Edit, fee invoice drill-down, platform networks cluster, exit-impersonation redirect, onboarding tour CTAs, and an orphaned student-assignments page family
 - **Area:** frontend-wiring
@@ -282,7 +282,7 @@ registered absolute routes: 417 | nav targets: 406 (133 unique) | DEAD unique: 2
 - **Protected path?** no
 - **Proposed fix (NOT applied):** For each target either (a) register the missing route (e.g. /staff/:id, /staff/:id/edit, /platform/networks family, /student/assignments + detail route for the orphaned pages) or (b) realign the navigation to the existing route (/fees/invoice/:id → /invoice/:id; /students/:id → /students/:id/details; /legal/privacy-policy → marketing /privacy absolute URL; /grades → /grades-manager or correct grades home; tour targets → role-prefixed routes). Then regenerate .crawl-routes.txt and add a CI script that runs the dead-end resolver (route-registry vs nav-target diff) as a gate
 - **Verify-by:** `node %TEMP%/fe-audit/deadends.mjs   # expect 'DEAD targets (unique): 0' (script archived in finding; resolver = nav-targets vs src/routes registry)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-011  Live edge payment-initiation functions still fabricate success/payment rows in 'simulation mode' when provider credentials are absent — the 2026-06-11 fail-closed fix only reached the backend service, not the edge functions the portal actually calls
 - **Area:** payments-integrity
@@ -301,7 +301,7 @@ initiate-mpesa:139 if (!consumerKey || !consumerSecret) { // Simulation mode - r
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Do NOT apply. Remove the simulation branches entirely (return 503 {code:'PROVIDER_NOT_CONFIGURED'} like FinancialMpesaService), OR gate them behind an explicit ALLOW_PAYMENT_SIMULATION flag that is false in production AND that never inserts a payments row. Preferred: deprecate these edge functions in favor of the fail-closed backend endpoints. Note this finding compounds with the column-mismatch finding — even the simulation insert currently fails on the missing column / NOT NULL columns.
 - **Verify-by:** `grep -rniE 'simulation|mock' supabase/functions/initiate-*/index.ts supabase/functions/create-stripe-payment-intent/index.ts | grep -vE 'simulation: false' | wc -l == 0 (or all matches behind a production-false flag with no payments.insert)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-012  M-Pesa webhook authenticates by source-IP allowlist only — no cryptographic signature/shared secret on the M-Pesa (Daraja) callback
 - **Area:** payments-integrity
@@ -320,7 +320,7 @@ const SAFARICOM_IPS = new Set([...]); const clientIP = rawForwardedFor ? rawForw
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Do NOT apply. Daraja has no signature, so defense-in-depth: (1) enforce the Supabase project network IP allowlist for the function (dashboard/network_restrictions) and document it as a launch gate; (2) keep the code-level IP check but additionally require an out-of-band shared secret in the callback URL path/query that only Safaricom config knows (e.g. /mpesa-webhook/<random-32B>); (3) confirm the platform proxy strips client-supplied x-forwarded-for before this code reads it. Treat the IP check as insufficient alone.
 - **Verify-by:** `Confirm Supabase project IP allowlist is enabled for mpesa-webhook (dashboard / management API) AND a path/query shared-secret guard exists: grep -n 'WEBHOOK_PATH_SECRET|verify' supabase/functions/mpesa-webhook/index.ts returns the secret check before processCallback`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-013  Role fetch rewired to relative '/api/v1/auth/roles' raw fetch — resolves against the portal origin, not the backend, on the deployed SPA
 - **Area:** sast-quality
@@ -339,7 +339,7 @@ const SAFARICOM_IPS = new Set([...]); const clientIP = rawForwardedFor ? rawForw
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Keep the explicit resolvedToken header (the poisoning fix is correct) but build the URL from the same source as the canonical client: const base = import.meta.env.PROD ? (import.meta.env.VITE_API_URL || '/api/v1') : '/api/v1'; fetch(`${base}/auth/roles`, { headers: { Authorization: `Bearer ${resolvedToken}` } }). Alternatively call backendApi with a per-request Authorization override (axios config headers) which bypasses the racing interceptor without losing baseURL. Add a vitest asserting the request URL starts with VITE_API_URL when PROD.
 - **Verify-by:** `cd apps/portal && npm run build && grep -RFo "fetch('/api/v1" src/contexts/useProfileManager.ts dist/assets/ | wc -l   # expect 0, plus new unit test green`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-014  Cross-tenant aggregate leak: analytics enrollment/onboarding/engagement stats gated @Roles(ADMIN) return platform-wide counts
 - **Area:** tenant-isolation
@@ -358,7 +358,7 @@ school/stats (tenant-scoped) -> {"totalStudents":18,"activeStudents":18,...}  | 
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Either (a) tenant-scope the three methods: thread the caller's tenant_id (resolved from req.user.tenant_id / profile) into every count()/findMany() where clause, matching the rest of the analytics module (getAttendanceByClass/getRevenueByPaymentMethod already pass tenant_id); or (b) if these are intended as platform metrics, change the controller decorators to @Roles(UserRole.PLATFORM_ADMIN) like network/analytics. Given the route names (student/enrollment-stats, onboarding/funnel) are consumed by tenant dashboards, option (a) tenant-scoping is the correct fix.
 - **Verify-by:** `With the demo school-admin token: curl /api/v1/analytics/student/enrollment-stats and assert active === the demo tenant's own active count from /api/v1/analytics/school/stats (i.e. 18, not 21); repeat for onboarding/funnel scoped to the tenant.`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-015  Unauthenticated-equivalent platform data leak: edge function get-network-usage checks only header presence, uses service_role, returns all-tenant counts
 - **Area:** tenant-isolation
@@ -377,7 +377,7 @@ const authHeader = req.headers.get("Authorization"); if (!authHeader) { return 4
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Verify the JWT (createClient with the caller's token + supabase.auth.getUser, or the platform's verifyJwt helper), confirm the caller is PLATFORM_ADMIN before returning network-wide aggregates, and stop using service_role for a caller-facing read. For the broader set, audit each body-tenantId edge function to derive/verify tenant from the authenticated identity, never trust the body. NOTE: generate-subscription-invoice, connect-bank-account-oauth, sync-bank-account and process-fee-reminders are billing/payment handlers — propose the diff and STOP for owner approval per the audit charter.
 - **Verify-by:** `curl -X POST <project>.supabase.co/functions/v1/get-network-usage with a non-platform-admin user JWT returns 403 (not 200 with global counts); and with no/invalid token returns 401.`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-016  CI gate [5] regression: 22 unbounded findMany sites shipped in Wave B/C/D - several fetch whole tenant-scale tables with no pagination parameter at all
 - **Area:** backend-correctness
@@ -396,7 +396,7 @@ FAIL:\n  backend/src/analytics/kcse-analytics.service.ts:42\n  backend/src/unive
 - **Protected path?** no
 - **Proposed fix (NOT applied):** For genuinely small/in-clause-bounded sites add take or an honest prisma-scan-allow-unbounded marker; for tenant-scale sites (kcse_results, university_exam_registrations, exam_timetable_slots, enrollment_history, event_attendees, tvet_equipment) add PaginationQueryDto (@Max(100)) + take, and convert the KCSE in-memory aggregation to DB-side groupBy. Do not merge while gate [5] is red.
 - **Verify-by:** `bash scripts/ci-local-gates.sh   # gate [5] must print PASS`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-017  12 duplicate route registrations: shadowed handlers are dead code with divergent RBAC/validation, and openapi.json documents the dead handlers' parameters
 - **Area:** backend-correctness
@@ -415,7 +415,7 @@ scan: '12 duplicates (comment-stripped)'. Live: GET /communication/messages?limi
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Delete or merge each losing controller (keep one handler per verb+path; for /communication/messages keep the validated, role-aware read controller and port @SkipRoles semantics deliberately). Add a CI guard: route-inventory scan failing on any duplicate verb+path (the comment-stripped python above) so this class cannot ship again. Regenerate openapi.json afterwards.
 - **Verify-by:** `python duplicate-route scan (comment-stripped) -> '0 duplicates' AND curl authed '/api/v1/communication/messages?limit=99999' -> 400 from @Max(100)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-018  Money DTO bounds still missing on finance invoice items/fee structures (BDB-2 closure was partial) and the same gap shipped in new Wave-D money DTOs
 - **Area:** backend-correctness
@@ -434,7 +434,7 @@ scan: '12 duplicates (comment-stripped)'. Live: GET /communication/messages?limi
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Apply @IsNumber({maxDecimalPlaces:2}) + @Min(0.01 or 0) + @Max(10_000_000) to all 19 fields (mirror finance/dto/create-payment.dto.ts:41-42); delete the dead financial-misc.dto.ts duplicate; extend backend/src/financial/financial-dto-bounds.spec.ts to cover the finance + Wave-D DTOs; add the planned semgrep rule banning unbounded @IsNumber on amount-like DTO fields.
 - **Verify-by:** `cd backend && npx jest dto-bounds --silent && python money-field scan -> 0 unbounded money fields`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-019  CreatePaymentPlanDto.installmentsCount has no upper bound or integer check - one request can create unbounded payment_installments rows inside a single transaction
 - **Area:** backend-correctness
@@ -453,7 +453,7 @@ dto: '@IsNumber() @Min(1) installmentsCount!: number;'  service: 'for (let i = 0
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Add @IsInt + @Max(60) (5 years of monthly) to installmentsCount; replace the per-row create loop with one tx.payment_installments.createMany(); add a spec asserting 400 for installmentsCount>60 and non-integers.
 - **Verify-by:** `cd backend && npx jest payments-plans --silent   # spec asserts @Max + createMany batching`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-020  Unbounded array DTOs on bulk endpoints (asset transfers, course-unit import) with a 10mb JSON body limit - thousands of per-row queries per request
 - **Area:** backend-correctness
@@ -472,7 +472,7 @@ TransferAssetsDto: '@IsArray() @ValidateNested({each:true}) @Type(...) transfers
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Add @ArrayMaxSize(100) (transfers) / @ArrayMaxSize(500) (import rows, matching CSV batch size) + @ArrayMinSize(1); batch the transfer loop into one findMany({id:{in}}) + per-asset updates or updateMany; keep course-unit import per-row (needs per-row error reporting) but chunk inserts with createMany+skipDuplicates where possible.
 - **Verify-by:** `cd backend && npx jest assets misc-course-units-import --silent   # specs assert 400 on oversized arrays`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-021  GET /assets?limit=abc returns 500 with the raw Prisma invocation (including the caller's tenant_id and query structure) leaked in the response body
 - **Area:** backend-correctness
@@ -491,7 +491,7 @@ HTTP 500: {"success":false,"data":null,"error":{"code":"INTERNAL_SERVER_ERROR","
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Replace the string page/limit in AssetsQueryDto with the shared PaginationQueryDto (@IsInt @Min(1) @Max(100) + transform) so bad input is a 400; harden the global HttpExceptionFilter to replace non-HttpException 500 messages with a generic string (log the original server-side only). Add a spec: limit=abc -> 400; unexpected error -> sanitized message.
 - **Verify-by:** `curl -s -H "Authorization: Bearer <jwt>" 'http://localhost:3000/api/v1/assets?limit=abc' | grep -c 'prisma'   # expect 0 and HTTP 400`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-022  Push-notification taps do not navigate anywhere: _handleNotificationOpen and _onNotificationTapped are empty bodies and no deep-link intent-filter exists — message/payment notifications open the app on whatever screen was last shown
 - **Area:** flutter-native
@@ -510,7 +510,7 @@ static void _handleNotificationOpen(RemoteMessage message) {\n  }\n\n  static vo
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Define a notification data contract (e.g. {route:'/messages/<id>'}), validate it against the known route table, and dispatch via the GoRouter instance from both onMessageOpenedApp and getInitialMessage (cold start). Guard with auth state (queue the redirect until authenticated). Add a unit test for the payload→route parser and a widget test asserting navigation on a simulated RemoteMessage.
 - **Verify-by:** `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test test/core/notifications/ (new tests: notification payload routes to /messages/:id; malformed payload is ignored)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-023  Conflict detection is unreachable for attendance and grades offline replays: _base_updated_at is supported end-to-end but never passed by the save services — concurrent offline edits silently last-write-win
 - **Area:** flutter-native
@@ -529,7 +529,7 @@ attendance_save_service.dart:157: `// TODO(offline-attendance, Finding #22): pas
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Surface the server updated_at in the attendance-roster and grade-entry load paths, store it in the form state, and pass baseUpdatedAt into SyncPayloads.attendanceOp/gradeOp on the offline path (the DTO/key plumbing already exists). Extend sync_payloads_contract_test to assert _base_updated_at is emitted when provided by the save services, and add a save-service test asserting the loaded updated_at reaches the op.
 - **Verify-by:** `grep -n 'TODO' apps/flutter/lib/features/attendance/screens/attendance_save_service.dart apps/flutter/lib/features/grades/providers/grade_save_service.dart → 0 hits, then cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test test/core/offline/sync_payloads_contract_test.dart`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-024  Corrupt persisted-queue recovery wipes the ENTIRE queue with no per-entry salvage, no quarantine, no Sentry capture, and no user notice — one malformed entry silently destroys every queued offline write
 - **Area:** flutter-native
@@ -548,7 +548,7 @@ catch (e) { debugPrint('[SyncQueue] corrupt persisted queue — resetting: $e');
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Decode the list per-entry: keep every op that parses, skip (and count) the ones that do not; write the raw corrupt payload to a 'sync_queue_corrupt' quarantine key and SentryService.captureException with the parse error + counts; only fall back to full reset when the top-level JSON itself is unparseable — and still quarantine + capture. Add tests: list with 1 bad entry salvages the others; quarantine key written; Sentry capture invoked (fake).
 - **Verify-by:** `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test test/core/offline/sync_queue_recovery_test.dart (extended with per-entry-salvage + quarantine + capture assertions)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-025  i18n: 94 translation keys never resolve — every shared ErrorState retry button renders literal 'common.retry' (live-proven); flat catalogs vs namespace-prefixed keys
 - **Area:** frontend-wiring
@@ -567,7 +567,7 @@ UNRESOLVED keys: 94 (e.g. MISS [common ns] common.retry (13 refs) ErrorState.tsx
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Either strip the redundant prefixes at the call sites (t('retry'), t('errors:generic') using the errors namespace) or nest the catalogs to match ('common': {retry…}, 'errors': {...} subtrees) — one convention, applied to all 7 languages; add the i18n key-resolution scan as a vitest (load config, assert i18n.exists() for every literal key found by the scanner) so missing keys fail CI
 - **Verify-by:** `node %TEMP%/fe-audit/i18nscan.mjs   # expect 'UNRESOLVED keys: 0'`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-026  Logout sensitive-data flush only runs on the UI signOut path — forced sign-outs (suspended/archived), 'sign out all devices', and external SIGNED_OUT events leave the React Query cache (and CSRF/offline-queue) intact
 - **Area:** frontend-wiring
@@ -586,7 +586,7 @@ useProfileManager.ts:255: await supabase.auth.signOut(); (suspended) … :266 (a
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Extract the flush (queryClient.clear + clearSessionStorageCaches + offlineQueue.clearAll + clearCSRFToken) into one function and invoke it from the onAuthStateChange SIGNED_OUT handler in useSessionManager (covers every sign-out vector incl. cross-tab/server revocation); replace the two raw signOut() calls in useProfileManager with the context signOut. Defense-in-depth: add user/tenant id to a shared query-key factory
 - **Verify-by:** `grep -rn 'SIGNED_OUT' apps/portal/src/contexts/useSessionManager.ts -A6 | grep -c 'clear'   # expect >=1 (flush wired into the auth-state listener) && cd apps/portal && npx vitest run src/tests --reporter=dot -t logout`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-027  20 pages render fake-empty ('No X found') when their query errors — including the parent money/grades cluster (ChildFees, ChildGrades, ChildAttendance, ChildAssignments)
 - **Area:** frontend-wiring
@@ -605,7 +605,7 @@ pages with query hooks + empty-state text + ZERO error handling: 20 | ChildFees.
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Destructure error/isError from each query and render the shared <ErrorState retry={refetch}> before the empty-state branch (after the i18n fix lands); start with the 4 parent Child* pages (money/grades trust surface) and platform/NetworkManagement
 - **Verify-by:** `node %TEMP%/fe-audit/fakeempty.mjs   # expect 0 pages`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-028  WCAG 2.1 AA static gaps: 32 icon-only IconButtons without aria-label and 66 clickable Box/Card/div without role/tabIndex/keyboard handler
 - **Area:** frontend-wiring
@@ -624,7 +624,7 @@ IconButton without aria-label: 32 | clickable Box/div/Card without role/tabIndex
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Add aria-label to the 32 IconButtons (derive from adjacent tooltip/title text); for clickable cards use MUI CardActionArea (gives role, focus, keyboard) or add role='button' tabIndex={0} + Enter/Space handler; add eslint-plugin-jsx-a11y rules (click-events-have-key-events, control-has-associated-label) to lint:ci to freeze the class
 - **Verify-by:** `node %TEMP%/fe-audit/a11y.mjs   # expect 0 / 0 (minus documented false-positive allowlist)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-029  Arabic RTL only one-third wired: dir attribute flips but MUI theme.direction is frozen at module-eval and no stylis RTL cache exists — Arabic UI renders unmirrored
 - **Area:** frontend-wiring
@@ -643,7 +643,7 @@ muiTheme/index.ts:57: direction: document.documentElement.dir === 'rtl' ? 'rtl' 
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Create two emotion caches (ltr, rtl with stylis-plugin-rtl), re-create the theme with direction from the active i18n language inside a component that subscribes to languageChanged, and wrap MuiThemeProvider in the matching CacheProvider (standard MUI RTL recipe); keep the existing dir-attribute wiring
 - **Verify-by:** `grep -rn 'stylis-plugin-rtl' apps/portal/src apps/portal/package.json | wc -l   # expect >=2 (dep + cache wiring) plus a vitest asserting theme.direction==='rtl' when i18n.language==='ar'`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-030  Bundle budget: 3 chunks exceed 500KB — main entry chunk 1,527KB raw (452KB gzip) against the Galaxy-A03/3G target market
 - **Area:** frontend-wiring
@@ -662,7 +662,7 @@ dist/assets/js/recharts-DR-w4leG.js 539.13 kB │ gzip: 162.20 kB | dist/assets/
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Run rollup-plugin-visualizer on the 1.5MB entry chunk and split vendors via manualChunks (mui, supabase, redux, query); exceljs/recharts/pdf are already lazy — verify nothing imports them statically from the entry; exclude the heavyweight lazy chunks from the SW precache manifest (workbox globIgnores) so PWA install does not pull 8.4MB on cellular; then add M5's .lighthouserc budget to CI
 - **Verify-by:** `cd apps/portal && npm run build 2>&1 | grep -E '^dist.*[5-9][0-9][0-9]\.[0-9]+ kB|[0-9],[0-9]{3}\.' | wc -l   # expect 0 chunks >500KB raw (or a documented allowlist for lazy-only chunks)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-031  MTN/Airtel webhook idempotency guard has a race window: a duplicate callback arriving while the first is still 'pending' is treated as a fresh payment, not a replay
 - **Area:** payments-integrity
@@ -681,7 +681,7 @@ mtn:65 existingPayment = ... .eq('payment_reference', referenceId).in('status', 
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Do NOT apply. Replace the read-then-write invoice update (const newAmountPaid = currentAmount + amount; .update({amount_paid:newAmountPaid})) with an atomic DB-side increment (RPC or .update with raw increment) inside the same guarded path, mirroring the backend financial-mpesa-status.service.ts:159 invoices.updateMany({ data:{ amount_paid:{ increment: amt }}}). Optionally add a UNIQUE partial index on (tenant_id, payment_reference) so a duplicate pending insert cannot coexist.
 - **Verify-by:** `grep -nE 'amount_paid:\s*\{\s*increment|rpc\(.increment_invoice' supabase/functions/mtn-webhook/index.ts supabase/functions/airtel-webhook/index.ts returns an atomic increment (no read-then-write sum)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-032  unbounded-queries CI gate RED: 22 findMany sites without take/allow-marker in Wave C/D modules
 - **Area:** sast-quality
@@ -700,7 +700,7 @@ Unbounded findMany queries (no `take:` in call body): kcse-analytics.service.ts:
 - **Protected path?** no
 - **Proposed fix (NOT applied):** For true list endpoints (listAttendees, sms-templates, ip-whitelist, rubrics, enrollment-history, exam venues/invigilators, users-roles-admin, kcse-analytics rows) add pagination DTO + take: Math.min(limit,100). For genuinely domain-bounded lookups (payments-query.service.ts:34/38 self/guardian id resolution) add the documented `// prisma-scan-allow-unbounded` marker with justification.
 - **Verify-by:** `python3 <the same workflow script> -> 'OK: zero unbounded findMany queries.' exit 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-033  Backend zero-warning lint gate FAILS: 34 prettier/eslint errors at HEAD (incl. a production DTO)
 - **Area:** sast-quality
@@ -718,7 +718,7 @@ create-student-with-profile.dto.ts 13:35 error Replace ` @IsOptional()` ... pret
 - **Protected path?** no
 - **Proposed fix (NOT applied):** cd backend && npm run lint (the --fix variant) — all 34 are auto-fixable formatting; commit. Re-run jest on touched modules. NOT applied per Phase A read-only rule.
 - **Verify-by:** `cd backend && npm run lint:ci   # exit 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-034  God-file CI gate RED on all four surfaces: 12 over-limit files (useProfileManager grew to 328 in the audited commit)
 - **Area:** sast-quality
@@ -736,7 +736,7 @@ create-student-with-profile.dto.ts 13:35 error Replace ` @IsOptional()` ... pret
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Split per established pattern (typedef-DI service extraction used for AttendanceSaveService etc.): payments-query -> scope-resolver + query halves; useProfileManager -> extract fetchRolesWithRetry/fetchProfileWithRetry into lib modules (combine with the HIGH roles-fetch fix); app_router -> route-table per feature; message_models -> split DTO groups.
 - **Verify-by:** `bash: re-run the 4 verbatim find|awk steps -> all four produce empty output`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-035  M6 envelope drift WORSENED: success:false-with-HTTP-200 sites grew 63 -> 71 (Wave C/D added 8 against the documented remediation direction)
 - **Area:** sast-quality
@@ -755,7 +755,7 @@ create-student-with-profile.dto.ts 13:35 error Replace ` @IsOptional()` ... pret
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Execute the SG-29 envelope sweep: replace 200+{success:false} with thrown Nest exceptions (correct 4xx/5xx) per the admin.controller.ts:94 pattern; add an eslint/semgrep guard banning `return { success: false` in controllers so the count ratchets down only.
 - **Verify-by:** `grep -rEn 'success:\s*false' backend/src --include='*.ts' | grep -vE '\.spec\.|\.test\.' | wc -l   # expect <= justified-exception count documented in SG-29, never > previous`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-036  Mail/SMS provider secrets designed to live in the client bundle: VITE_SENDGRID/RESEND/AFRICASTALKING/INFOBIP API keys read in portal browser code
 - **Area:** sast-quality
@@ -774,7 +774,7 @@ const SENDGRID_API_KEY = import.meta.env.VITE_SENDGRID_API_KEY || ''; ... axios.
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Delete the client-side provider modules and route email/OTP sends through backend endpoints (backend owns provider keys; it already depends on africastalking). Add an ESLint ban on /VITE_\w*(KEY|SECRET|TOKEN)/ in apps/portal/src. Human action: confirm in the Vercel portal project that no VITE_*_API_KEY env vars are configured.
 - **Verify-by:** `grep -rEn 'import\.meta\.env\.VITE_\w*(API_KEY|SECRET|TOKEN)' apps/portal/src | wc -l   # expect 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-037  Offline queue replay silently destroys queued mutations: stale stored Authorization header + delete-after-3-retries with no dead-letter
 - **Area:** sast-quality
@@ -793,7 +793,7 @@ const response = await fetch(request.url, { method, headers: request.headers, bo
 - **Protected path?** no
 - **Proposed fix (NOT applied):** At replay time fetch a fresh session token (supabase.auth.getSession) and override Authorization; treat 401/403 as token-refresh-and-retry, not a normal failure; on max-retries move the record to a dead-letter store and surface a 'failed to sync N items' notification instead of deleting.
 - **Verify-by:** `cd apps/portal && npx vitest run src/tests/lib/offline/queue-manager.test.ts   # new tests: 401-then-refresh replays successfully; exhausted retries land in dead-letter, never silently deleted`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-038  Stale OLD legacy prod service_role JWT (full RLS-bypass credential) persists in plaintext in three untracked working-tree files
 - **Area:** secrets-supplychain
@@ -811,7 +811,7 @@ const response = await fetch(request.url, { method, headers: request.headers, bo
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** This is the exact profile of the key leaked in the 2026-06-03 incident (HS256 role=service_role, ~10yr TTL 2025->2035) which the 2026-06-04 record says was disabled (replay -> 401). The running backend correctly uses the rotated sb_secret_ key, so this is hygiene-not-active-exposure IF the legacy JWT is truly disabled provider-side. Remove the legacy key from .env.local (replace with sb_secret_), delete the orphan backend/.env.bak, and delete the .audit/confirmed-high-critical.txt artifact that captured the live prod service_role key in plaintext. If the Supabase legacy-JWT-keys toggle is NOT actually Disabled, this is a CRITICAL standing full-DB/RLS-bypass exposure across all 488 tenants' minors' PII and must be rotated again immediately.
 - **Verify-by:** `Supabase Dashboard -> Settings -> API Keys: confirm 'Legacy JWT API keys' = Disabled (provider-side proof the eyJ service_role token is dead); AND rg -l 'eyJ.*service_role-payload' .env.local backend/.env.bak .audit/ returns nothing (files cleaned).`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-039  Backend ships 2 moderate joi advisories (DoS via africastalking transitive dep) — prior register's '0 vulnerabilities' claim is now stale
 - **Area:** secrets-supplychain
@@ -829,7 +829,7 @@ total: {'moderate': 2, 'total': 2}; - joi moderate: 'uncaught RangeError on deep
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Add a backend package.json overrides pin: "overrides": { "joi": "18.2.1" } (or "africastalking>joi":"^18.2.1") to force the nested joi@18.1.2 up to the patched 18.2.1 the top-level already resolves; regenerate backend/package-lock.json on Linux (per the cross-platform lockfile gotcha) and re-run npm ci --dry-run. If africastalking ships a fixed release, bump it instead. Do NOT npm audit fix --force (it downgrades africastalking to 0.7.4 = breaking).
 - **Verify-by:** `cd backend && npm audit --omit=dev  ->  expect 'found 0 vulnerabilities'.`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-040  Six smaller multi-table mutations lack transactions (partial-state windows)
 - **Area:** backend-correctness
@@ -848,7 +848,7 @@ scanner: 'misc-auth-otp.service.ts:12 markPhoneVerified() writes: [public_users.
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Wrap each pair in this.prisma.$transaction([...]) (all are simple two-statement sequences); prioritize misc-auth-otp (auth-adjacent audit trail) and organization-plan-write (subscription state + audit).
 - **Verify-by:** `re-run the multi-write scanner -> 0 methods with >=2 cross-table writes outside $transaction (excluding documented best-effort sites)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-041  openapi.json stale versus HEAD: commit 0f5b3297 changed 15 controllers + 2 DTOs without regenerating the spec (Dart SDK contract drift)
 - **Area:** backend-correctness
@@ -867,7 +867,7 @@ openapi.json last touched at 55184132 (Wave D regen); 17 controller/DTO files ch
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Run cd backend && npm run swagger:export and commit the regenerated openapi.json with (or immediately after) 0f5b3297; regenerate the Dart SDK.
 - **Verify-by:** `cd backend && npm run swagger && git diff --exit-code backend/openapi.json`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-042  schema.prisma carries zero @@index (and no relations) for the 35 Wave-D tables although the migrations create the indexes - schema/DB drift
 - **Area:** backend-correctness
@@ -886,7 +886,7 @@ schema: 'kcse_results -> NO COMPOSITE/INDEX' (model ends with only @@schema(\"pu
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Add the matching @@index lines (and FK relations where applicable) to the 35 Wave-D models - schema-only edit, no migration needed since the DB already has them; consider a CI check diffing prisma db pull output against schema.prisma for index parity.
 - **Verify-by:** `python @@index extractor -> every Wave-D model lists the same indexes as its migration; npx prisma validate exit 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-043  Response-envelope nesting divergence persists: students/assets double-wrap pagination inside data while most endpoints use envelope meta (SG-29 residue also confirmed live)
 - **Area:** backend-correctness
@@ -905,7 +905,7 @@ students: {"success":true,"data":{"data":[{...}]  / assets: pagination meta nest
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Finish the SG-29 sweep: standardize list responses on envelope-level meta (interceptor already lifts total), add @HttpCode(HttpStatus.OK) to the remaining query-POSTs (auth permissions/check, consents batch-check), and convert remaining {success:false} returns to thrown HttpExceptions.
 - **Verify-by:** `grep -rn 'success: false' backend/src --include='*.ts' | grep -v spec | grep -vi 'interceptor|filter' | wc -l   # expect 0, and the 10-endpoint envelope sample shows uniform meta placement`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-044  backend/openapi.json stale after 0f5b3297 — 3 new platform operations missing + deleted-controller operationIds retained; commit message falsely claims 'openapi.json current'
 - **Area:** docs-drift
@@ -924,7 +924,7 @@ students: {"success":true,"data":{"data":[{...}]  / assets: pagination meta nest
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Run `cd backend && npm run swagger:export` and commit the regenerated backend/openapi.json (adds the 3 platform operations and renames the 2 TertiaryExamsController_* operationIds to UniversityExamsController_*). Not applied — regen writes a file, forbidden in Phase A.
 - **Verify-by:** `cd backend && npm run swagger:export && git diff --stat backend/openapi.json  # expect: no diff after the fix commit`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-045  CLAUDE.md Development Commands: 2 of 8 broken (backend 'dev' and 'swagger' scripts don't exist) and the 'use npm until monorepo migration' note is stale
 - **Area:** docs-drift
@@ -942,7 +942,7 @@ backend scripts: build, lint, lint:ci, start, start:dev, start:debug, start:prod
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Update CLAUDE.md: `pnpm --filter backend dev` -> `pnpm --filter backend start:dev`; `pnpm --filter backend swagger` -> `pnpm --filter backend swagger:export`; delete or rewrite the stale 'until monorepo migration use npm' note (pnpm workspace is complete).
 - **Verify-by:** `grep -n 'swagger:export\|start:dev' CLAUDE.md && ! grep -n 'pnpm --filter backend dev$\|pnpm --filter backend swagger$' CLAUDE.md`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-046  docs/audit/VERIFICATION.md battery drift: B8 command broken, Z6 dead pointer, B3/L2 baselines stale post-Waves-B/C/D + 0f5b3297
 - **Area:** docs-drift
@@ -960,7 +960,7 @@ B8 says `npm run swagger` — script doesn't exist (swagger:export). Z6 says 'Us
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Recalibrate the battery on audit/launch-final HEAD: fix B8 to `npm run swagger:export`, point Z6 at the code-quality-gates.yml steps verbatim, update B3/F2 test-count baselines from a fresh full run, update L2 to 370 routes and re-derive the expected API_FAIL set post-RBAC-hardening, update the calibration header.
 - **Verify-by:** `grep -n 'swagger:export' docs/audit/VERIFICATION.md && grep -n '370 routes' docs/audit/VERIFICATION.md`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-047  STACK_GAPS SG-17 / TECH_DEBT AUD-3 inline-style count stale: 9 -> 11 (2 added by 0f5b3297 itself)
 - **Area:** docs-drift
@@ -978,7 +978,7 @@ B8 says `npm run swagger` — script doesn't exist (swagger:export). Z6 says 'Us
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Update SG-17/AUD-3 to 11 across 8 files (note BackupRestoreConsole's display:none is a hidden file-input — likely the documented legitimate category; RecipientsTab's is a native element styling candidate for sx conversion).
 - **Verify-by:** `grep -rn 'style={{' apps/portal/src --include='*.tsx' | grep -vE '\.test\.|tests/|__tests__' | wc -l  # must equal the number the register states`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-048  STACK_GAPS SG-4 (CRITICAL item) points at non-existent workflow file ops-backup.yml — actual hardened workflow is backup-database.yml
 - **Area:** docs-drift
@@ -996,7 +996,7 @@ grep: .github/workflows/ops-backup.yml: No such file or directory. Actual: backu
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Correct the SG-4 'Files:' line to .github/workflows/backup-database.yml.
 - **Verify-by:** `grep -n 'backup-database.yml' docs/STACK_GAPS.md && ! grep -n 'ops-backup.yml' docs/STACK_GAPS.md`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-049  TECH_DEBT.md summary table arithmetic does not reconcile with its own rows (Medium 5/3/8 vs actual 5/4/9; Low 5/0 vs actual 2/3; totals 13/14 vs actual 10/18)
 - **Area:** docs-drift
@@ -1014,7 +1014,7 @@ Medium rows: M1(C) M2(C) M3(O) M4(O) M5(O) M6(O) M7(C) AUD-6(C) AUD-6-REM(O) = 5
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Re-derive the summary counts mechanically from the section tables (and state whether the 7 'Audit residuals' rows are in or out of scope for the totals).
 - **Verify-by:** `python one-liner that parses docs/TECH_DEBT.md tables and asserts summary counts equal derived counts`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-050  Cross-register contradiction: TECH_DEBT L5 'Portal Realtime messaging CLOSED' vs STACK_GAPS SG-18 'STILL-OPEN' — measurement sides with SG-18 (hook has zero consumers)
 - **Area:** docs-drift
@@ -1032,7 +1032,7 @@ apps/portal/src/hooks/useRealtimeMessages.ts:23:export function useRealtimeMessa
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Re-mark TECH_DEBT L5 as OPEN with a cross-ref to SG-18 (or fold L5 into SG-18) so a single status owns the item; closing criterion = a messaging page actually importing the hook after the RLS precondition.
 - **Verify-by:** `grep -rn 'useRealtimeMessages' apps/portal/src --include='*.tsx' | grep -v hooks/ | grep -vE 'test'  # non-empty once truly closed, and both docs show the same status`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-051  Register counts not reproducible / mutually inconsistent: ARCH-1 direct-fetch (36 vs Z8 baseline 44 vs measured 45) and AUD-4 DOM accesses (75 — no command recorded; measured 30-178 by pattern)
 - **Area:** docs-drift
@@ -1050,7 +1050,7 @@ Z8 verbatim -> 45 (battery baseline 44; TECH_DEBT ARCH-1 says '36 across 19 file
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Record the exact producing command next to every count in GROUND_TRUTH §4 / TECH_DEBT (as VERIFICATION.md already does for zero-lists); converge ARCH-1 on the Z8 command and update its baseline to the re-measured value.
 - **Verify-by:** `grep -n 'grep -rE' docs/audit/GROUND_TRUTH.md  # AUD-4/ARCH-1 rows carry their command; Z8 baseline equals a fresh run`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-052  RULES.md rule 17 references a master-plan file that no longer exists (C:\Users\milto\.claude\plans\glittery-meandering-dawn.md)
 - **Area:** docs-drift
@@ -1068,7 +1068,7 @@ ls: cannot access 'C:/Users/milto/.claude/plans/glittery-meandering-dawn.md': No
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Delete rule 17 or repoint it to the current planning artifact (the batch-plan era it referenced is complete per memory: phases 1-19 done).
 - **Verify-by:** `! grep -n 'glittery-meandering-dawn' RULES.md`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-053  TECH_DEBT health-score 'API surface' row carries superseded snapshot numbers (1,134 ops / 898 paths; backend '10,515 tests') vs current 1,364 ops / 1,081 paths and 0f5b3297's 11,620 tests
 - **Area:** docs-drift
@@ -1086,7 +1086,7 @@ openapi.json now: 1081 paths / 1364 operations vs row's '1,134 spec operations /
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Refresh the MEASURED notes for the API-surface and test-coverage rows after the openapi regen and a fresh full backend run, or annotate them 'pre-Wave-B/C/D snapshot'.
 - **Verify-by:** `grep -n '1,364\|1364' docs/TECH_DEBT.md  # row matches a fresh python count of backend/openapi.json`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-054  STACK_GAPS SG-16 blanket claim 'Zero portal files >500 lines' is literally false (7 files measure 502-25,673) though all 7 are in the CI gate's documented exempt categories
 - **Area:** docs-drift
@@ -1104,7 +1104,7 @@ openapi.json now: 1081 paths / 1364 operations vs row's '1,134 spec operations /
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Tighten the wording to 'zero non-exempt portal files >500 lines (exempt = the CI gate skip_list: generated types, constants, role maps)' so the claim survives a literal measurement.
 - **Verify-by:** `find apps/portal/src -name '*.ts*' | grep -vE 'test|spec' | xargs wc -l | awk '$1>500{print $2}' | grep -Ev 'database.types|supabase/types|rbac/roles|countries|types/(database|common)|models/index' | wc -l  # 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-055  CI 'Flutter lib ≤200 lines' gate FAILS on the audited commit: 0f5b3297 grew app_router.dart 199→207 and message_models.dart 183→213
 - **Area:** flutter-native
@@ -1123,7 +1123,7 @@ openapi.json now: 1081 paths / 1364 operations vs row's '1,134 spec operations /
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Split message_models.dart (move MessageRecipient + PaginatedMessages into a part/sibling file re-exported from the original) and extract the payment GoRoutes (or the _roleGuards table + helpers) from app_router.dart into a sibling file, keeping both ≤200. No logic changes.
 - **Verify-by:** `find apps/flutter/lib -name '*.dart' ! -name '*.g.dart' ! -name '*.freezed.dart' ! -path 'apps/flutter/lib/l10n/app_localizations*' -exec wc -l {} \; | awk '$1 > 200 {print}' | wc -l → 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-056  flutter analyze info-drift: 4 new require_trailing_commas in sync_service.dart (introduced by the FLT-3 fix) + 1 deprecated anonKey usage
 - **Area:** flutter-native
@@ -1142,7 +1142,7 @@ info - 'anonKey' is deprecated … Use publishableKey instead - lib\app_bootstra
 - **Protected path?** no
 - **Proposed fix (NOT applied):** dart fix --apply for the trailing commas; switch Supabase.initialize to publishableKey (same value source) to clear the deprecation before the param is removed in the next supabase_flutter major.
 - **Verify-by:** `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter analyze lib → 'No issues found!'`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-057  NewConversationScreen (153 lines, added in 0f5b3297) has zero tests — the messaging-compose journey (recipient list → create → pushReplacement to detail) is fully untested
 - **Area:** flutter-native
@@ -1161,7 +1161,7 @@ Both commands return ZERO hits. The repo methods it depends on (availableRecipie
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Add new_conversation_screen_test.dart: renders recipient list from a fake repo; search filters; tap → createConversation called with [recipient.id] and navigation to /messages/<id>; error path shows the snackbar and re-enables tiles. Extend the messaging integration flow with FAB → compose → pick → detail.
 - **Verify-by:** `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test test/features/messaging/screens/new_conversation_screen_test.dart`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-058  FLT-6 residual: dashboard fee links still use context.go → FeeBalanceScreen renders with no back affordance (flat route replaces the page; canPop=false)
 - **Area:** flutter-native
@@ -1180,7 +1180,7 @@ clinic/security forms are now push ✓ (clinic_visits_screen.dart:29, security_h
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Change both dashboard fee links to context.push so the back stack matches attendance/grades/messages entry points; keep go for the pending→result chain.
 - **Verify-by:** `grep -n "context.go('/payments/fees" apps/flutter/lib | wc -l → 0 (and grep -n "context.push('/payments/fees" → 2)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-059  Latent API drift: two dormant fetchers still call GET /communication/messages/inbox which does not exist in the backend (would hit the /messages/:id route with id='inbox')
 - **Area:** frontend-wiring
@@ -1199,7 +1199,7 @@ openapi.json hits: 0 (real routes: /communication/messages, /communication/messa
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Realign both fetchers to GET /communication/messages with client-side partition (mirror messaging.ts) or delete the dormant fetchers/hooks outright until a consumer exists
 - **Verify-by:** `grep -rn 'messages/inbox' apps/portal/src/lib/api | wc -l   # expect 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-060  Inline-style baseline regressed 9 → 11 (two new style={{ sites since the SG-17 measurement)
 - **Area:** frontend-wiring
@@ -1218,7 +1218,7 @@ openapi.json hits: 0 (real routes: /communication/messages, /communication/messa
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Convert the 2 new sites to sx (both are on MUI components per SG-17's sx-support rule) and ratchet the count back to ≤9; consider an eslint react/forbid-dom-props style rule scoped to MUI imports
 - **Verify-by:** `grep -rn 'style={{' apps/portal/src --include=*.tsx | grep -v '\.test\.\|tests/' | wc -l   # expect <=9`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-061  Touch targets below the project's own spec: theme default button minHeight 40px (small 32px) and 173 hard-coded 44px sites vs UX_SPEC §4's 48dp minimum
 - **Area:** frontend-wiring
@@ -1237,7 +1237,7 @@ openapi.json hits: 0 (real routes: /communication/messages, /communication/messa
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Decide the portal-surface target with the owner (desktop-first admin may justify 40/44 — if so amend UX_SPEC to scope §4 to native/PWA-touch); otherwise raise theme root minHeight to 48 on touch media queries and delete the per-site 44px overrides
 - **Verify-by:** `grep -n 'minHeight: 4[08]' apps/portal/src/theme/muiTheme/components.ts   # expect 48 on root (or an UX_SPEC amendment commit scoping §4)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-062  Primary list empty states lack the spec-required CTA on several core pages (inbox 'No messages', library dashboard 'No books', 404-able plain-text empties)
 - **Area:** frontend-wiring
@@ -1256,7 +1256,7 @@ InboxMessages.tsx:100: <InboxIcon …/><p>No messages</p> — no CTA; LibraryDas
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Swap the inline icon+text empties for the shared <EmptyState> with a real CTA (Compose message; Add book) — verifying each CTA target against the route registry (see dead-end finding for the EmptyState docstring's own dead example /portal/students/new)
 - **Verify-by:** `grep -rn 'EmptyState' apps/portal/src/pages/messaging/InboxMessages.tsx apps/portal/src/pages/library/LibraryDashboard.tsx | wc -l   # expect >=2`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-063  Dead code: duplicate raw signOut/auth wrappers and an orphaned legacy i18n catalog tree
 - **Area:** frontend-wiring
@@ -1275,7 +1275,7 @@ both greps: 0 hits (no importer of either lib signOut; nothing imports i18n/loca
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Delete the two unused signOut exports (or make them delegate to the centralized flush from the logout finding), remove src/i18n/locales/, fix the EmptyState usage example to a registered route
 - **Verify-by:** `grep -rn 'export async function signOut' apps/portal/src/lib | wc -l   # expect 0; test -d apps/portal/src/i18n/locales && echo STILL-THERE || echo GONE`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-064  stripe-webhook logs webhook events without tenant_id (cross-tenant log attribution / weak audit on platform webhook_logs)
 - **Area:** payments-integrity
@@ -1294,7 +1294,7 @@ await supabase.from('webhook_logs').insert({ provider:'stripe', event_type:event
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Do NOT apply. Resolve tenant_id from the linked payment (by payment_reference / paymentIntent.id) before inserting the webhook_logs row, mirroring the mpesa-webhook tenant-resolution helper; skip-with-warning if unresolved rather than inserting a null-tenant row.
 - **Verify-by:** `grep -n 'tenant_id' supabase/functions/stripe-webhook/index.ts shows tenant_id resolved and included in the webhook_logs.insert payload`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-065  Dead client infrastructure shipped in src: two superseded service workers (with broken unauthenticated sync to /api/attendance), legacy api-client, api-offline axios client, socket.io server module
 - **Area:** sast-quality
@@ -1312,7 +1312,7 @@ only importers are test files (tests/lib/api-client.test.ts, tests/lib/api-offli
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Delete apps/portal/src/sw.js, public/sw.js, lib/api-client.ts, lib/api-offline.ts, lib/realtime/socket-server.ts plus their dead tests (api-client.test.ts, api-offline.test.ts); if SW background sync is wanted, implement via VitePWA injectManifest against /api/v1 with auth. NOT applied (read-only phase).
 - **Verify-by:** `bash -c 'ls apps/portal/src/sw.js apps/portal/public/sw.js apps/portal/src/lib/api-client.ts apps/portal/src/lib/api-offline.ts apps/portal/src/lib/realtime/socket-server.ts 2>&1 | grep -c "No such file"'   # expect 5, then cd apps/portal && npm run build green`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-066  Backend dependency audit no longer clean: 2 moderate CVEs (joi <18.2.1 via africastalking@0.8.0) — H1 '0 vulnerabilities' is stale
 - **Area:** sast-quality
@@ -1331,7 +1331,7 @@ joi <18.2.1 Severity: moderate — uncaught RangeError on deeply nested input th
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Add npm override in backend/package.json: "overrides": { "africastalking": { "joi": ">=18.2.1" } } (mirror in pnpm-workspace.yaml per CQ-1 sync convention), regenerate backend/package-lock.json ON LINUX (node:24 docker — Windows npm prunes @emnapi per 2026-06-08 handoff), re-run npm ci --dry-run.
 - **Verify-by:** `cd backend && npm audit --omit=dev   # 'found 0 vulnerabilities'`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-067  Portal zero-warning lint gate FAILS: 1 unused import (visuallyHidden)
 - **Area:** sast-quality
@@ -1349,7 +1349,7 @@ joi <18.2.1 Severity: moderate — uncaught RangeError on deeply nested input th
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Delete the unused `visuallyHidden` import from SocialSignupButtons.tsx (trivial dead-import removal; NOT applied per Phase A read-only rule).
 - **Verify-by:** `cd apps/portal && npm run lint:ci   # exit 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-068  semgrep invariants gate (S4) RED with 54 blocking findings — ~50 of 54 are rule-calibration noise, so the regression guard is currently unusable
 - **Area:** sast-quality
@@ -1367,7 +1367,7 @@ Findings: 54 (54 blocking), Rules run: 5, Targets: 4430. Decomposition: no-float
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Calibrate rules: drop bare `total`/`salary` from the money regex or require money context (amount|price|fee|balance) and exclude *Count/*Records/*Students identifiers via pattern-not-regex; add paths.exclude for production-logger.ts to the console rule (or `// justified:` support); add `// justified:` to the 2 BDB-9 money-as-number sites; keep SkipRoles rule as WARNING severity but exclude self-scope pattern `user.sub`.
 - **Verify-by:** `semgrep --config .claude/semgrep/brightpath-invariants.yml backend/src apps/portal/src --metrics=off   # '0 findings'`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-069  Zero-list calibration drift: Z4 'as any' grep is 92% comment false-positives and misses its one real unjustified cast; Z8 counts 12 annotation comments as hits
 - **Area:** sast-quality
@@ -1385,7 +1385,7 @@ Findings: 54 (54 blocking), Rules run: 5, Targets: 4430. Decomposition: no-float
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Change Z4 to grep -rE '\bas any\b' (excludes 'has any') and exclude src/tests/; add '// justified: supabase-js postgres_changes overload gap' to realtime.ts:22 or type it via RealtimePostgresChangesListenOptions; change Z8 to also exclude '^\s*//' annotation lines so the 44-baseline counts call sites only.
 - **Verify-by:** `grep -rE '\bas any\b' backend/src apps/portal/src --include='*.ts' --include='*.tsx' | grep -vE '\.spec\.|\.test\.|tests/' | grep -v 'justified:' | wc -l   # expect 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-070  flutter analyze exits 1 with 101 info-level lints (5 in lib/, incl. deprecated Supabase anonKey); GROUND_TRUTH info baseline referenced by F1 not found
 - **Area:** sast-quality
@@ -1403,7 +1403,7 @@ Findings: 54 (54 blocking), Rules run: 5, Targets: 4430. Decomposition: no-float
 - **Protected path?** no
 - **Proposed fix (NOT applied):** dart fix --apply for the trailing commas; migrate anonKey -> publishableKey in app_bootstrap.dart; record the resulting info count as the GROUND_TRUTH baseline so F1's ratchet is real (or add analysis_options exclusions for the test-only depend_on_referenced_packages pattern).
 - **Verify-by:** `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter analyze 2>&1 | tail -1   # 'No issues found!' (or documented baseline N with 0 in lib/)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-071  Marketing surface has no lint script — 'zero-warning lint on all surfaces' is unenforceable for apps/marketing
 - **Area:** sast-quality
@@ -1421,7 +1421,7 @@ Findings: 54 (54 blocking), Rules run: 5, Targets: 4430. Decomposition: no-float
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Add eslint (next/core-web-vitals config) + "lint:ci": "next lint --max-warnings 0" (or eslint CLI matching portal convention) and wire into the CI quality workflow alongside backend/portal.
 - **Verify-by:** `cd apps/marketing && npm run lint:ci   # exit 0`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-072  Cross-tenant info disclosure: GET auth/otp/phone-verified/:userId returns verification status for any userId (no scoping)
 - **Area:** tenant-isolation
@@ -1440,7 +1440,7 @@ Findings: 54 (54 blocking), Rules run: 5, Targets: 4430. Decomposition: no-float
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Restrict the GET to the caller (use req.user.sub, drop the :userId path param) or require admin + same-tenant assertion, identical to the F-TI-1 fix. Fold into the same change set.
 - **Verify-by:** `curl /api/v1/auth/otp/phone-verified/<other-tenant userId> as a tenant-A user returns 403/404 (not a 200 boolean) in an e2e spec.`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-073  CORS: Access-Control-Allow-Credentials:true emitted to disallowed origins without Access-Control-Allow-Origin (local NestJS dev CORS path)
 - **Area:** web-dynamic
@@ -1459,7 +1459,7 @@ HTTP/1.1 204 No Content\nVary: Origin\nAccess-Control-Allow-Credentials: true\nA
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** In app-setup.ts enableCors, supply a function origin callback that returns false for disallowed origins so NestJS omits BOTH Access-Control-Allow-Origin and Access-Control-Allow-Credentials for them, matching the serverless behavior. Emitting ACAC:true to an origin you do not echo is a no-op for browsers (no ACAO = blocked) but is sloppy and could mislead a future reviewer; align the two CORS implementations.
 - **Verify-by:** `curl -s -D - -o /dev/null -X OPTIONS http://localhost:3000/api/v1/users -H 'Origin: https://evil.example' -H 'Access-Control-Request-Method: GET' | grep -i access-control-allow-credentials  # expect: no output`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-074  Logout does not flush session_* secureStorage (8h TTL) or onboarding_draft_<userId> localStorage
 - **Area:** web-dynamic
@@ -1478,7 +1478,7 @@ auth-helpers.ts:192 signOutUser clears: clearCSRFToken, offlineQueue.clearAll, s
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** In signOutUser, after clearing the role caches, also call secureStorage.clear('session_') and sweep localStorage keys with prefix 'onboarding_draft_'. session_* is AES-encrypted at rest in prod (lower risk) but persists 8h; the onboarding draft is plaintext and never expires, so on a shared device it leaves the previous account's onboarding form data (school/principal/contact) on disk. Userid-scoped keys prevent direct cross-account READ in-app, but data-at-rest on a shared kiosk should be flushed on logout per the existing logout-flush discipline.
 - **Verify-by:** `after wiring, in a browser/jsdom test: sign in, set an onboarding draft + a session_ value, sign out, then assert no localStorage key matches /^onboarding_draft_/ and no key matches /^session_/  (or grep the signOutUser implementation for secureStorage.clear and onboarding_draft sweep)`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-075  passport-jwt strategy does not explicitly pin algorithms:['HS256'] (defense-in-depth)
 - **Area:** web-dynamic
@@ -1497,7 +1497,7 @@ strategy: jwtFromRequest, ignoreExpiration:false, secretOrKey:jwtSecret, audienc
 - **Protected path?** YES (auth/RLS/payment/webhook/migration)
 - **Proposed fix (NOT applied):** Add `algorithms: ['HS256']` to the passport-jwt strategy options. passport-jwt already defaults to HS256 when secretOrKey is a string (which is why alg=none and wrong-secret forgeries are rejected live — confirmed 401), so this is purely defense-in-depth to make the algorithm allowlist explicit and resilient to any future change to a verifying key/JWKS that could otherwise widen accepted algorithms.
 - **Verify-by:** `TOK=alg-none-forged-with-real-claims; curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOK" http://localhost:3000/api/v1/users  # expect 401  (and grep strategy for algorithms: ['HS256'])`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ### F-076  Legacy X-XSS-Protection header set on portal (deprecated, can introduce filter side-channels)
 - **Area:** web-dynamic
@@ -1516,7 +1516,7 @@ vercel.json:46 "key":"X-XSS-Protection","value":"1; mode=block"  alongside a str
 - **Protected path?** no
 - **Proposed fix (NOT applied):** Remove X-XSS-Protection (or set it to '0'). Modern browsers (Chrome/Edge removed the XSS Auditor, Firefox never shipped it) ignore it, and in legacy engines the auditor has been a source of information-disclosure side-channels. The strong CSP already provides the real XSS defense. OWASP recommends not sending '1; mode=block'.
 - **Verify-by:** `curl -s -D - -o /dev/null https://bright-path-ten.vercel.app/ | grep -i x-xss-protection  # expect: no output (or value 0). NOTE: prod URL — Phase C verifies against the deployed portal, not this read-only audit target.`
-- **Triage:** OPEN
+- **Triage:** APPROVED (Gate 1 2026-06-11 — Milton: fix ALL incl. LOW; defer nothing)
 
 ---
 

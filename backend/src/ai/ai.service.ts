@@ -1,162 +1,40 @@
 import {
   Injectable,
   Logger,
-  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import Anthropic from '@anthropic-ai/sdk';
 import { PrismaService } from '../prisma/prisma.service';
+import { AiClient, AI_MODEL, AI_MAX_TOKENS } from './ai-client';
+import { AiSettingsStore, AISettings } from './ai-settings.store';
 
-const AI_MODEL = 'claude-haiku-4-5';
-const AI_MAX_TOKENS = 2048;
-
-export interface AISettings {
-  id: string;
-  tenant_id: string;
-  templates_enabled: boolean;
-  message_suggestions_enabled: boolean;
-  homework_generation_enabled: boolean;
-  translation_enabled: boolean;
-  daily_limit: number;
-  created_at: Date | null;
-  updated_at: Date | null;
-}
+export type { AISettings } from './ai-settings.store';
 
 @Injectable()
 export class AiService {
-  private readonly logger = new Logger(AiService.name);
+  private readonly client = new AiClient(new Logger(AiService.name));
+  private readonly settings: AiSettingsStore;
 
-  constructor(private prisma: PrismaService) {}
-
-  /**
-   * Construct the Anthropic client from ANTHROPIC_API_KEY. When the key is
-   * absent we throw a 503 with code AI_NOT_CONFIGURED rather than fabricate
-   * output — the portal AI pages catch this and render a disabled state.
-   */
-  private getClient(): Anthropic {
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-      throw new ServiceUnavailableException({
-        code: 'AI_NOT_CONFIGURED',
-        message:
-          'AI features are not configured. Set ANTHROPIC_API_KEY to enable them.',
-      });
-    }
-    return new Anthropic({ apiKey });
-  }
-
-  /**
-   * Call Claude, converting provider failures (rate limit, credit, network)
-   * into a clean 503 AI_UNAVAILABLE — never leaking the raw provider error or
-   * surfacing it as a 500. getClient()'s AI_NOT_CONFIGURED 503 still propagates.
-   */
-  private async invoke(
-    params: Anthropic.MessageCreateParamsNonStreaming,
-  ): Promise<Anthropic.Message> {
-    const client = this.getClient();
-    try {
-      return await client.messages.create(params);
-    } catch (err) {
-      if (err instanceof ServiceUnavailableException) throw err;
-      this.logger.warn(
-        `Anthropic call failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-      throw new ServiceUnavailableException({
-        code: 'AI_UNAVAILABLE',
-        message:
-          'AI features are temporarily unavailable. Please try again later.',
-      });
-    }
-  }
-
-  /** Extract the concatenated text from a Claude message response. */
-  private static extractText(message: Anthropic.Message): string {
-    return message.content
-      .filter((block): block is Anthropic.TextBlock => block.type === 'text')
-      .map((block) => block.text)
-      .join('')
-      .trim();
+  constructor(private prisma: PrismaService) {
+    this.settings = new AiSettingsStore(prisma);
   }
 
   // ============================================
-  // Settings
+  // Settings — delegated to AiSettingsStore
   // ============================================
 
-  async getSettings(tenantId: string): Promise<AISettings | null> {
-    const record = await this.prisma.tenant_settings.findFirst({
-      where: { tenant_id: tenantId, setting_category: 'ai_settings' },
-    });
-
-    if (!record) return null;
-
-    const data = record.settings as Record<string, unknown>;
-    return {
-      id: record.id,
-      tenant_id: tenantId,
-      templates_enabled: Boolean(data?.templates_enabled ?? true),
-      message_suggestions_enabled: Boolean(
-        data?.message_suggestions_enabled ?? true,
-      ),
-      homework_generation_enabled: Boolean(
-        data?.homework_generation_enabled ?? true,
-      ),
-      translation_enabled: Boolean(data?.translation_enabled ?? true),
-      daily_limit: Number(data?.daily_limit ?? 100),
-      created_at: record.created_at,
-      updated_at: record.updated_at,
-    };
+  getSettings(tenantId: string): Promise<AISettings | null> {
+    return this.settings.getSettings(tenantId);
   }
 
-  async ensureSettings(tenantId: string): Promise<AISettings> {
-    const existing = await this.getSettings(tenantId);
-    if (existing) return existing;
-
-    const defaultSettings = {
-      templates_enabled: true,
-      message_suggestions_enabled: true,
-      homework_generation_enabled: true,
-      translation_enabled: true,
-      daily_limit: 100,
-    };
-
-    const created = await this.prisma.tenant_settings.create({
-      data: {
-        tenant_id: tenantId,
-        setting_category: 'ai_settings',
-        settings: defaultSettings,
-      },
-    });
-
-    return {
-      id: created.id,
-      tenant_id: tenantId,
-      ...defaultSettings,
-      created_at: created.created_at,
-      updated_at: created.updated_at,
-    };
+  ensureSettings(tenantId: string): Promise<AISettings> {
+    return this.settings.ensureSettings(tenantId);
   }
 
-  async updateSettings(
+  updateSettings(
     tenantId: string,
     updates: Partial<AISettings>,
   ): Promise<void> {
-    const existing = await this.prisma.tenant_settings.findFirst({
-      where: { tenant_id: tenantId, setting_category: 'ai_settings' },
-    });
-
-    if (!existing) {
-      throw new NotFoundException('AI settings not found');
-    }
-
-    const currentValue = existing.settings as Record<string, unknown>;
-
-    await this.prisma.tenant_settings.update({
-      where: { id: existing.id },
-      data: {
-        settings: { ...currentValue, ...updates },
-        updated_at: new Date(),
-      },
-    });
+    return this.settings.updateSettings(tenantId, updates);
   }
 
   // ============================================
@@ -174,7 +52,7 @@ export class AiService {
   ): Promise<{ text: string }> {
     const audience =
       recipientType === 'parent' ? 'parents/guardians' : recipientType;
-    const message = await this.invoke({
+    const message = await this.client.invoke({
       model: AI_MODEL,
       max_tokens: AI_MAX_TOKENS,
       system:
@@ -190,7 +68,7 @@ export class AiService {
         },
       ],
     });
-    return { text: AiService.extractText(message) };
+    return { text: AiClient.extractText(message) };
   }
 
   /**
@@ -210,7 +88,7 @@ export class AiService {
     totalPoints: number;
   }> {
     const count = input.questionCount ?? 5;
-    const message = await this.invoke({
+    const message = await this.client.invoke({
       model: AI_MODEL,
       max_tokens: AI_MAX_TOKENS,
       system:
@@ -230,7 +108,7 @@ export class AiService {
         },
       ],
     });
-    const raw = AiService.extractText(message);
+    const raw = AiClient.extractText(message);
     let parsed: {
       title?: string;
       instructions?: string;
@@ -268,7 +146,7 @@ export class AiService {
     from: string,
     to: string,
   ): Promise<{ translatedText: string; from: string; to: string }> {
-    const message = await this.invoke({
+    const message = await this.client.invoke({
       model: AI_MODEL,
       max_tokens: AI_MAX_TOKENS,
       system:
@@ -282,6 +160,6 @@ export class AiService {
         },
       ],
     });
-    return { translatedText: AiService.extractText(message), from, to };
+    return { translatedText: AiClient.extractText(message), from, to };
   }
 }

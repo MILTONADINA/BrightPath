@@ -46,6 +46,7 @@ export class ExamTimetableSlotsService {
         ...(query.term_id ? { term_id: query.term_id } : {}),
       },
       orderBy: [{ exam_date: 'asc' }, { start_time: 'asc' }],
+      take: 100,
     });
   }
 

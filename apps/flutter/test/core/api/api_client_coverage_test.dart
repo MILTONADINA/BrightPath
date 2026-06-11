@@ -80,7 +80,7 @@ class _DelegationSpyClient extends ApiClient {
 
   @override
   Future<Response<T>> get<T>(String path,
-      {Map<String, dynamic>? queryParameters}) async {
+      {Map<String, dynamic>? queryParameters,}) async {
     getPaths.add(path);
     getQueries.add(queryParameters);
     return Response<T>(requestOptions: RequestOptions(path: path));

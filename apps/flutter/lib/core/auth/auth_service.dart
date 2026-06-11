@@ -12,6 +12,10 @@ import '../../features/timetable/screens/timetable_screen.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
 import 'auth_identity_fetcher.dart';
 
+/// Secure-storage key holding the signed-in user's id, used to fence the
+/// background-sync isolate's drain to the current user (F-008).
+const syncUserIdKey = 'sync_user_id';
+
 /// Auth state
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
@@ -141,11 +145,18 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> _storeTokens(Session session) async {
     await _storage.write(key: 'access_token', value: session.accessToken);
     await _storage.write(key: 'refresh_token', value: session.refreshToken);
+    // F-008: persist the session user id so the background-sync isolate (a
+    // separate isolate with no Supabase session object) can fence its drain to
+    // this user and never replay another user's ops under a stale token.
+    await _storage.write(key: syncUserIdKey, value: session.user.id);
   }
 
   Future<void> _clearTokens() async {
     await _storage.delete(key: 'access_token');
     await _storage.delete(key: 'refresh_token');
+    // F-008: drop the fencing identity on logout so the background isolate
+    // pauses draining until the next user signs in.
+    await _storage.delete(key: syncUserIdKey);
   }
 }
 

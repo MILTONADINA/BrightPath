@@ -8,6 +8,11 @@ describe('UsersNotificationPreferencesService', () => {
   const mockPrisma = {
     notification_preferences: { upsert: jest.fn() },
     profiles: { findUnique: jest.fn(), update: jest.fn() },
+    // F-040: callback-form $transaction runs the body with the tx client
+    // (here the same mock), so the two writes commit atomically.
+    $transaction: jest.fn((cb: (tx: typeof mockPrisma) => unknown) =>
+      cb(mockPrisma),
+    ),
   };
 
   beforeEach(async () => {
@@ -67,5 +72,14 @@ describe('UsersNotificationPreferencesService', () => {
     mockPrisma.notification_preferences.upsert.mockResolvedValue({ id: 'p1' });
     await service.upsert('user-1', { email_enabled: true }, 'tenant-1');
     expect(mockPrisma.profiles.update).not.toHaveBeenCalled();
+  });
+
+  // F-040: prefs + consents are wrapped in one atomic $transaction.
+  it('wraps the prefs+consents writes in a single $transaction', async () => {
+    mockPrisma.notification_preferences.upsert.mockResolvedValue({ id: 'p1' });
+    mockPrisma.profiles.findUnique.mockResolvedValue({ consents: {} });
+    mockPrisma.profiles.update.mockResolvedValue({});
+    await service.upsert('user-1', { photo_consent: true }, 'tenant-1');
+    expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
   });
 });

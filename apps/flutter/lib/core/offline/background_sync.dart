@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../api/api_client.dart';
+import '../auth/auth_service.dart';
 import 'sync_queue.dart';
 import 'sync_service.dart';
 
@@ -16,10 +17,12 @@ const backgroundSyncTaskTag = 'brightpath-sync';
 Future<int> runQueueFlush({
   required ApiClient api,
   required SyncQueueManager queue,
+  CurrentUserIdProvider? currentUserId,
 }) async {
   await queue.init();
   if (queue.pendingCount == 0) return 0;
-  final service = SyncService(api: api, queue: queue);
+  final service =
+      SyncService(api: api, queue: queue, currentUserId: currentUserId);
   return service.processQueue();
 }
 
@@ -34,9 +37,13 @@ void syncCallbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     try {
       const storage = FlutterSecureStorage();
+      // F-008: fence the background drain to the user whose session is current
+      // in secure storage. Signed out → no key → drain paused.
+      final userId = await storage.read(key: syncUserIdKey);
       await runQueueFlush(
         api: ApiClient(storage: storage),
         queue: SyncQueueManager(storage: storage),
+        currentUserId: () => userId,
       );
       return true;
     } catch (e) {

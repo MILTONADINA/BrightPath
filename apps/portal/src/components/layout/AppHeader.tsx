@@ -86,7 +86,7 @@ export function AppHeader() {
       setImpersonationTarget(null);
       toast.success("Exited impersonation mode");
       // Redirect to platform admin dashboard
-      navigate("/platform/users");
+      navigate("/platform-admin/dashboard");
       // Force page reload to restore admin context
       window.location.reload();
     } catch (error) {

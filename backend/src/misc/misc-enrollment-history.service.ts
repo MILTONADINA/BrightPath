@@ -133,6 +133,7 @@ export class MiscEnrollmentHistoryService {
     return this.prisma.enrollment_history.findMany({
       where: { tenant_id: tenantId, student_id: studentId, deleted_at: null },
       orderBy: { enrolled_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -141,6 +142,7 @@ export class MiscEnrollmentHistoryService {
     return this.prisma.enrollment_history.findMany({
       where: { tenant_id: tenantId, class_id: classId, deleted_at: null },
       orderBy: { enrolled_at: 'desc' },
+      take: 100,
     });
   }
 

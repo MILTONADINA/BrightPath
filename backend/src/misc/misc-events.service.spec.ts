@@ -52,6 +52,15 @@ describe('MiscEventsService', () => {
     );
   });
 
+  // F-016: the attendee list must be bounded (CLAUDE.md: max 100 per page).
+  it('caps the attendee list at 100 rows (no unbounded scan)', async () => {
+    prisma.event_attendees.findMany.mockResolvedValue([]);
+    await service.listAttendees('u1', 'ev1');
+    expect(prisma.event_attendees.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 100 }),
+    );
+  });
+
   it('404s adding attendees to an event in another tenant', async () => {
     prisma.calendar_events.findFirst.mockResolvedValueOnce(null);
     await expect(

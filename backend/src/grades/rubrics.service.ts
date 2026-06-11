@@ -77,6 +77,8 @@ export class RubricsService {
 
     await this.prisma.$transaction(async (tx) => {
       const criteria = await tx.rubric_criteria.findMany({
+        // prisma-scan-allow-unbounded: must enumerate ALL criteria of this one
+        // rubric to cascade-delete their scores/levels; a cap would orphan rows.
         where: { rubric_id: id, tenant_id: tenantId },
         select: { id: true },
       });

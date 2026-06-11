@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint \"src/**/*.{ts,tsx}\" --fix",
+    "lint:ci": "eslint \"src/**/*.{ts,tsx}\" --max-warnings=0"
   },
   "keywords": [],
   "author": "",
@@ -24,8 +26,12 @@
     "react-dom": "^19.2.4"
   },
   "devDependencies": {
+    "@eslint/js": "^9.19.0",
     "@types/node": "^25.9.2",
     "@types/react": "^19.2.14",
-    "typescript": "^5.9.3"
+    "eslint": "^9.19.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.22.0"
   }
 }

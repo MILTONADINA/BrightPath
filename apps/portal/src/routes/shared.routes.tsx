@@ -12,7 +12,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 // All lazy-loaded page imports are centralized in shared.routes.imports.ts
 import {
   DashboardPage, MonitoringDashboardDirect, MessageDetailPage,
-  Students, Staff, Departments, Settings, Reports, Analytics,
+  Students, Staff, StaffDetails, StaffDetailsEdit, Departments, Settings, Reports, Analytics,
   LibraryPage, Communication, HouseholdsPage, CommunicationHub,
   StudentDetails, Calendar, ClassesManagement,
   LibraryDashboard, OverdueBooks, BorrowingHistory,
@@ -23,7 +23,7 @@ import {
   NotificationCenter,
   ReportCardGenerator, ClassGradeEntry, RubricsManager, ReportCardsGenerator, GradesManager, AssessmentDetail,
   GradeVerificationPage, GradeScaleSnapshotPage,
-  AttendanceTracker, AttendanceStatsDashboard,
+  AttendanceTracker, AttendanceStatsDashboard, AttendanceSessionDetail,
   GradeLevelsManager, AcademicCalendarManager, AcademicDataManager, CourseCreditsPage, EnrollmentsManager,
   CountriesManager, SecuritySettingsPage, AccessibilitySettings, NotificationPreferencesPage,
   SessionManagement, LocaleSettingsPage, TranslationsManager, CountryPresetPage, ValidationRulesPage,
@@ -98,7 +98,15 @@ export const sharedRoutes: RouteObject[] = [
       },
     ],
   },
-  rbacRoute("/staff", Staff),
+  {
+    path: "/staff",
+    element: <RoleBasedLayout />,
+    children: [
+      { index: true, element: createRBACRoute("/staff", Staff) },
+      { path: ":id", element: createRBACRoute("/staff/:id", StaffDetails) },
+      { path: ":id/edit", element: createRBACRoute("/staff/:id/edit", StaffDetailsEdit) },
+    ],
+  },
   rbacRoute("/classes", ClassesManagement),
   rbacRoute("/departments", Departments),
   rbacRoute("/settings", Settings),
@@ -200,6 +208,8 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/attendance/tracker", AttendanceTracker),
   rbacRoute("/attendance/mark/:classId", MarkAttendance),
   rbacRoute("/attendance/stats", AttendanceStatsDashboard),
+  // F-010: single attendance-session view ("View session" button)
+  rbacRoute("/attendance/session/:id", AttendanceSessionDetail),
 
   // Academic
   rbacRoute("/academic/grade-levels", GradeLevelsManager),

@@ -80,15 +80,16 @@ class SyncStatusBanner extends ConsumerWidget {
     );
   }
 
-  void _retrySyncOperations(WidgetRef ref) {
-    // Reset failed items to pending by triggering a queue process.
-    // The sync service will pick them up on the next cycle.
+  Future<void> _retrySyncOperations(WidgetRef ref) async {
+    // F-007: actually resurrect the permanently-failed ops first
+    // (failed→pending, retries=0) — processQueue alone only iterates `pending`
+    // and would no-op for failed ops. Then drain.
     try {
-      final syncService = ref.read(syncServiceProvider);
-      syncService.processQueue();
+      await ref.read(syncQueueProvider).requeueFailed();
+      ref.read(syncServiceProvider).processQueue();
     } catch (_) {
       // syncServiceProvider may throw if API client isn't ready yet;
-      // the periodic sync will pick it up on next cycle regardless.
+      // the periodic sync will pick the requeued ops up next cycle regardless.
     }
   }
 }

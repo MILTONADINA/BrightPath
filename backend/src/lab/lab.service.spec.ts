@@ -22,6 +22,8 @@ describe('LabService', () => {
       update: jest.fn(),
       count: jest.fn(),
     },
+    // F-040: array-form $transaction resolves each PrismaPromise in the batch.
+    $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
 
   beforeEach(async () => {

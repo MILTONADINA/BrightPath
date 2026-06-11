@@ -80,13 +80,19 @@ export async function fetchChildFees(studentId: string): Promise<ChildFee[]> {
 }
 
 /**
- * Fetch parent messages
+ * Fetch parent inbox messages.
+ *
+ * The backend has no dedicated inbox route ('inbox' would be captured as the
+ * :id param). GET /communication/messages returns every message where the user
+ * is sender OR recipient; the inbox split is client-side. We fetch once and
+ * keep the messages not authored by this parent.
  */
 export async function fetchParentMessages(parentId: string) {
-  const { data } = await backendApi.get(`/communication/messages/inbox`, {
-    params: { userId: parentId },
-  });
-  return data;
+  const { data } = await backendApi.get<
+    Array<{ sender_id?: string }> | { data?: Array<{ sender_id?: string }> }
+  >(`/communication/messages`, { params: { limit: 50 } });
+  const rows = Array.isArray(data) ? data : (data?.data ?? []);
+  return rows.filter((m) => m.sender_id !== parentId);
 }
 
 // ============================================================================
@@ -221,8 +227,10 @@ export async function fetchParentGradesForTerm(
   studentId: string,
   termId: string
 ): Promise<GradeWithDetails[]> {
+  // Canonical route: GET /grades/student/:studentId returns the enriched
+  // shape (subjects + assessments{terms}); the parent view filters by term.
   const { data } = await backendApi.get<GradeWithDetails[]>(
-    `/grades/student/${studentId}/detailed`,
+    `/grades/student/${studentId}`,
     { params: { termId } }
   );
   return data;

@@ -8,6 +8,7 @@ import {
   UseGuards,
   Request,
   Logger,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -88,11 +89,12 @@ export class AuthIdentityController {
       `;
       return { success: true };
     } catch (error) {
+      // SG-29/BDB-12/F-035: a failed username write is a genuine 500.
       this.logger.error(
         'setUsername failed',
         (error as Error)?.message || error,
       );
-      return { success: false };
+      throw new InternalServerErrorException('Failed to set username');
     }
   }
 

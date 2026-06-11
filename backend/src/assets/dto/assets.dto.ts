@@ -4,7 +4,12 @@ import {
   IsUUID,
   IsOptional,
   IsNumber,
+  IsInt,
+  Min,
+  Max,
   IsArray,
+  ArrayMinSize,
+  ArrayMaxSize,
   IsDateString,
   IsNotEmpty,
   MaxLength,
@@ -211,11 +216,17 @@ export class AssetTransferItemDto {
 }
 
 export class TransferAssetsDto {
+  // F-020: cap the batch so one request cannot run thousands of per-row
+  // findFirst+update queries inside a single transaction; require at least one.
   @ApiProperty({
-    description: 'Array of transfer items',
+    description: 'Array of transfer items (1..100)',
     type: [AssetTransferItemDto],
+    minItems: 1,
+    maxItems: 100,
   })
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100, { message: 'transfers cannot exceed 100 items' })
   @ValidateNested({ each: true })
   @Type(() => AssetTransferItemDto)
   transfers!: AssetTransferItemDto[];
@@ -351,13 +362,27 @@ export class AssetsQueryDto {
   @IsString()
   search?: string;
 
-  @ApiPropertyOptional({ description: 'Page number', example: '1' })
+  // F-021: validate page/limit as bounded integers. `limit=abc` (NaN) and
+  // `limit=-5` (out of range) are now rejected by the ValidationPipe with a
+  // 400 instead of flowing through to Prisma as `take: NaN` (→ a 500 that
+  // leaked the raw query) or `take: -5` (→ a wrong hasNextPage).
+  @ApiPropertyOptional({ description: 'Page number', example: 1, minimum: 1 })
   @IsOptional()
-  @IsString()
-  page?: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
 
-  @ApiPropertyOptional({ description: 'Results per page', example: '20' })
+  @ApiPropertyOptional({
+    description: 'Results per page',
+    example: 20,
+    minimum: 1,
+    maximum: 100,
+  })
   @IsOptional()
-  @IsString()
-  limit?: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }

@@ -30,6 +30,7 @@ export class MiscIpWhitelistService {
     return this.prisma.ip_whitelist.findMany({
       where: { tenant_id: tenantId, is_active: true },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 

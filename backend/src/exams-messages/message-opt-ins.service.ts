@@ -45,6 +45,7 @@ export class MessageOptInsService {
     const rows = await this.prisma.message_opt_ins.findMany({
       where: { tenant_id: tenantId, user_id: targetUserId },
       orderBy: { created_at: 'asc' },
+      take: 100,
     });
     return rows.map((r) => this.present(r));
   }

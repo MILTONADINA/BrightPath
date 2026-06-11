@@ -18,15 +18,10 @@ import { PaymentsService } from './payments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import type { AppRole } from '../auth/app-roles';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
 import { PaymentsQueryDto } from './dto/payments-query.dto';
-
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-  userRoles?: AppRole[];
-}
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')

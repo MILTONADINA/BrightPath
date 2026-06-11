@@ -91,9 +91,11 @@ serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    // NOTE: OWNER SUBSCRIPTION billing only — writes to `subscription_payments`,
+    // never the student-fee `payments` table.
     const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     const { data: recentPending } = await cooldownClient
-      .from('payments')
+      .from('subscription_payments')
       .select('id, created_at')
       .eq('invoice_id', invoice_id)
       .eq('status', 'pending')
@@ -125,28 +127,16 @@ serve(async (req: Request) => {
     const formattedPhone = formatMtnPhone(phone_number);
 
     if (!mtnApiKey || !mtnUserId) {
-      // Simulation mode
-      const mockTxnId = `mtn_sim_${Date.now()}`;
-
-      await supabase.from("payments").insert({
-        invoice_id,
-        amount,
-        payment_method: "mtn_mobile_money",
-        transaction_reference: mockTxnId,
-        status: "pending",
-        tenant_id: userTenantId,
-        metadata: { phone_number: formattedPhone, simulation: true },
-      });
-
+      // Fail-closed when the provider is not configured. Never fabricate a
+      // success or insert a fabricated payment row.
+      console.error("[initiate-mtn-payment] MTN credentials not configured — failing closed");
       return new Response(
         JSON.stringify({
-          success: true,
-          simulation: true,
-          transaction_id: mockTxnId,
-          message: "MTN Mobile Money payment simulated",
+          error: "MTN Mobile Money payment provider is not configured.",
+          code: "PROVIDER_NOT_CONFIGURED",
         }),
         {
-          status: 200,
+          status: 503,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
@@ -187,14 +177,14 @@ serve(async (req: Request) => {
       throw new Error(`MTN API error: ${errorData}`);
     }
 
-    await supabase.from("payments").insert({
+    await supabase.from("subscription_payments").insert({
       invoice_id,
       amount,
+      currency: "UGX",
       payment_method: "mtn_mobile_money",
-      transaction_reference: externalId,
+      payment_reference: externalId,
       status: "pending",
       tenant_id: userTenantId,
-      metadata: { phone_number: formattedPhone },
     });
 
     return new Response(

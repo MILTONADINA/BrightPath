@@ -13,11 +13,7 @@ import '../../features/messaging/screens/messages_screen.dart';
 import '../../features/messaging/screens/conversation_detail_screen.dart';
 import '../../features/messaging/screens/new_conversation_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
-import '../../features/payments/presentation/screens/fee_balance_screen.dart';
-import '../../features/payments/presentation/screens/payment_initiate_screen.dart';
-import '../../features/payments/presentation/screens/payment_pending_screen.dart';
-import '../../features/payments/presentation/screens/payment_result_screen.dart';
-import '../../features/payments/domain/payment_model.dart';
+import 'payment_routes.dart';
 import '../../features/clinic/screens/clinic_visits_screen.dart';
 import '../../features/clinic/screens/clinic_visit_form_screen.dart';
 import '../../features/security/screens/round_form_screen.dart';
@@ -129,55 +125,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/timetable',
             builder: (context, _) => const TimetableScreen(),
           ),
-          // Payment flow routes
-          GoRoute(
-            path: '/payments/fees/:studentId',
-            builder: (context, state) => FeeBalanceScreen(
-              studentId: state.pathParameters['studentId']!,
-              studentName: state.uri.queryParameters['name'] ?? 'Student',
-            ),
-          ),
-          GoRoute(
-            path: '/payments/initiate',
-            builder: (context, state) {
-              final invoice = state.extra as Invoice?;
-              if (invoice == null) {
-                return const Scaffold(
-                  body: Center(child: Text('No invoice selected')),
-                );
-              }
-              return PaymentInitiateScreen(invoice: invoice);
-            },
-          ),
-          GoRoute(
-            path: '/payments/pending',
-            builder: (context, state) {
-              final invoice = state.extra as Invoice?;
-              if (invoice == null) {
-                return const Scaffold(
-                  body: Center(child: Text('No invoice selected')),
-                );
-              }
-              return PaymentPendingScreen(invoice: invoice);
-            },
-          ),
-          GoRoute(
-            path: '/payments/result',
-            builder: (context, state) {
-              final data = state.extra as Map<String, dynamic>?;
-              if (data == null || data['invoice'] is! Invoice) {
-                return const Scaffold(
-                  body: Center(child: Text('No payment data available')),
-                );
-              }
-              return PaymentResultScreen(
-                invoice: data['invoice'] as Invoice,
-                success: data['success'] as bool? ?? false,
-                receiptNumber: data['receiptNumber'] as String?,
-                error: data['error'] as String?,
-              );
-            },
-          ),
+          // Payment flow routes (extracted to payment_routes.dart)
+          ...paymentRoutes,
           // Nurse clinic (offline-capable logging via the sync queue)
           GoRoute(
             path: '/clinic/visits',

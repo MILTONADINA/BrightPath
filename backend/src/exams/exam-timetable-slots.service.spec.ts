@@ -53,6 +53,7 @@ describe('ExamTimetableSlotsService', () => {
       expect(prisma.exam_timetable_slots.findMany).toHaveBeenCalledWith({
         where: { tenant_id: TENANT, deleted_at: null, term_id: 't1' },
         orderBy: [{ exam_date: 'asc' }, { start_time: 'asc' }],
+        take: 100,
       });
     });
   });

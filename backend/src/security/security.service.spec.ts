@@ -63,6 +63,10 @@ describe('SecurityService', () => {
               update: jest.fn(),
               updateMany: jest.fn(),
             },
+            // F-040: array-form $transaction resolves each PrismaPromise.
+            $transaction: jest.fn((ops: Promise<unknown>[]) =>
+              Promise.all(ops),
+            ),
           },
         },
       ],

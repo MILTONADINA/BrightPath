@@ -5,9 +5,9 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
-import '../../../core/offline/sync_service.dart';
 
 /// Result of a clinic-visit save operation.
 class ClinicVisitSaveResult {
@@ -51,7 +51,7 @@ class ClinicVisitSaveService {
   ClinicVisitSaveService(WidgetRef ref)
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
-        _enqueueSync = ((op) => ref.read(syncQueueProvider).enqueue(op)),
+        _enqueueSync = ref.read(enqueueSyncProvider),
         _tenantIdProvider = (() => ref.read(authProvider).tenantId);
 
   /// Test-only constructor with explicit dependencies.

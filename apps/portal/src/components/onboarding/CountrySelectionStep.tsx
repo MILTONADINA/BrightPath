@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import CircularProgress from "@mui/material/CircularProgress";
 import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -232,8 +233,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
                 boxShadow: selectedCountry === country.id ? 3 : 0,
                 '&:hover': { boxShadow: 1 },
               }}
-              onClick={() => handleSelectCountry(country.id)}
-            >
+              onClick={() => handleSelectCountry(country.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleSelectCountry(country.id) })}>
               <CardHeader sx={{ pb: { sm: 1 } }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                   <CardTitle sx={{ fontSize: { md: '0.875rem' } }}>

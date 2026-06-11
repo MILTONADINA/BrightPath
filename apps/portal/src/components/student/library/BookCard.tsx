@@ -1,4 +1,5 @@
 import {
+import { onActivate } from "@/lib/a11y/activate";
   Card,
   CardHeader,
   CardTitle,
@@ -19,8 +20,7 @@ export function BookCard({ book, onClick }: BookCardProps) {
   return (
     <Card
       sx={{ cursor: 'pointer', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}
-      onClick={() => onClick(book)}
-    >
+      onClick={() => onClick(book)} role="button" tabIndex={0} onKeyDown={onActivate(() => { onClick(book) })}>
       <CardHeader sx={{ pb: 1 }}>
         {book.cover_url ? (
           <Box sx={{ width: '100%', aspectRatio: '3/4', bgcolor: 'grey.100', borderRadius: 1, overflow: 'hidden', mb: 1.5 }}>

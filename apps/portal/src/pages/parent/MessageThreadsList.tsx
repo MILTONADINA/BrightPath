@@ -3,6 +3,7 @@
  */
 
 import ChatIcon from "@mui/icons-material/Chat";
+import { onActivate } from "@/lib/a11y/activate";
 import MailIcon from "@mui/icons-material/Mail";
 import SendIcon from "@mui/icons-material/Send";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,8 +75,7 @@ export function MessageThreadsList({ threads, profileId, onSelectThread }: Messa
               <Card
                 key={thread.id}
                 sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }}
-                onClick={() => onSelectThread(thread)}
-              >
+                onClick={() => onSelectThread(thread)} role="button" tabIndex={0} onKeyDown={onActivate(() => { onSelectThread(thread) })}>
                 <CardContent sx={{ p: 2 }}>
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>

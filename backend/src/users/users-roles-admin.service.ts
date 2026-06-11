@@ -81,6 +81,8 @@ export class UsersRolesAdminService {
     );
 
     const current = await this.prisma.user_roles.findMany({
+      // prisma-scan-allow-unbounded: one user's role rows are inherently bounded
+      // by the role catalogue; the full set is required to diff add/remove.
       where: { user_id: userId, tenant_id: tenant },
       select: { role: true },
     });

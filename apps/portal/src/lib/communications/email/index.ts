@@ -1,25 +1,38 @@
 export type { SendEmailRequest } from './types';
 export { stripHtml } from './helpers';
-export { EMAIL_PROVIDER, sendViaSendGrid, sendViaAWSSES, sendViaResend } from './providers';
 export { EMAIL_TEMPLATES, sendWelcomeEmail, sendFeeInvoiceEmail, sendPaymentReceiptEmail } from './templates';
 
+import { backendApi } from '@/lib/api/backendApi';
 import type { SendEmailRequest } from './types';
-import { EMAIL_PROVIDER, sendViaSendGrid, sendViaAWSSES, sendViaResend } from './providers';
 
 /**
- * Send email (auto-selects provider)
+ * Send an email.
+ *
+ * SECURITY (audit F-036): provider secrets (SendGrid/Resend/SES API keys) must
+ * NEVER live in the client bundle — any VITE_-prefixed value is compiled into the
+ * public JS and is trivially extractable. Email is therefore sent by the backend,
+ * which owns the provider credentials. The client only hands the backend the
+ * message; the backend authenticates the caller (JWT), scopes by tenant, and
+ * relays to the configured provider (Resend) via EmailSenderService.
+ *
+ * Backend route: POST /communications/email (tenant derived from JWT).
  */
 export async function sendEmail(request: SendEmailRequest): Promise<void> {
-    switch (EMAIL_PROVIDER) {
-        case 'sendgrid': return await sendViaSendGrid(request);
-        case 'ses': return await sendViaAWSSES(request);
-        case 'resend': return await sendViaResend(request);
-        default: throw new Error(`Email provider "${EMAIL_PROVIDER}" not implemented. Use: sendgrid, ses, or resend`);
-    }
+    await backendApi.post('/communications/email', {
+        to: request.to,
+        subject: request.subject,
+        htmlContent: request.htmlContent,
+        textContent: request.textContent,
+        cc: request.cc,
+        bcc: request.bcc,
+        replyTo: request.replyTo,
+        attachments: request.attachments,
+    });
 }
 
 /**
- * Send bulk emails
+ * Send bulk emails. Templated per recipient, then relayed through the backend
+ * (same secret-free path as sendEmail).
  */
 export async function sendBulkEmails(
     recipients: Array<{ email: string; data?: Record<string, unknown> }>,

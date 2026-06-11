@@ -57,12 +57,12 @@ export class StudentsController {
   )
   @ApiOperation({ summary: 'List all students with optional filters' })
   @ApiResponse({ status: 200, description: 'Paginated list of students' })
-  findAll(
+  async findAll(
     @Request() req: { user: { sub: string } },
     @Query() query: ListStudentsQueryDto,
   ) {
     const { search, status, class_id } = query;
-    return this.studentsService.findAll({
+    const result = await this.studentsService.findAll({
       userId: req.user.sub,
       search,
       status,
@@ -70,6 +70,11 @@ export class StudentsController {
       page: query.page ?? 1,
       limit: query.limit ?? 25,
     });
+    // F-043: return a single envelope (data = bare array, meta lifted to
+    // envelope level) instead of { data, meta } nested INSIDE the interceptor's
+    // data — the global ResponseInterceptor passes through any object that
+    // already has `success`, so this avoids the data.data double-nesting.
+    return { success: true, data: result.data, meta: result.meta };
   }
 
   @Get('stats')

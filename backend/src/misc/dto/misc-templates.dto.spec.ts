@@ -63,7 +63,9 @@ describe('SmsTemplatesQueryDto', () => {
       await validate(plainToInstance(SmsTemplatesQueryDto, {})),
     ).toHaveLength(0);
     expect(
-      await validate(plainToInstance(SmsTemplatesQueryDto, { category: 'fees' })),
+      await validate(
+        plainToInstance(SmsTemplatesQueryDto, { category: 'fees' }),
+      ),
     ).toHaveLength(0);
   });
 

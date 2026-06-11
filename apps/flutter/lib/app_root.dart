@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'l10n/app_localizations.dart';
+import 'core/auth/auth_service.dart';
 import 'core/debug/sync_debug_overlay.dart';
+import 'core/notifications/push_notification_service.dart';
 import 'core/offline/sync_status_banner.dart';
 import 'core/performance/performance_monitor.dart';
 import 'core/router/app_router.dart';
@@ -17,6 +19,15 @@ class BrightPathApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+
+    // F-022: wire push-notification taps to the in-app router, gated on auth so
+    // a tap while signed out does not deep-link into an authed screen. Cheap +
+    // idempotent to re-set on rebuild (the router instance is stable).
+    PushNotificationService.configureNavigation(
+      (route) => router.go(route),
+      isAuthenticated: () =>
+          ref.read(authProvider).status == AuthStatus.authenticated,
+    );
 
     // Wrap the app with the performance HUD in debug/profile mode.
     // In release mode PerformanceHud is a transparent passthrough.

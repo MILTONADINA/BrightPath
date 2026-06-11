@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import { IconButton, Tooltip } from "@mui/material";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -157,8 +158,7 @@ export default function TenantNotesCRM() {
                     className={`p-3 border rounded-lg cursor-pointer hover:bg-gray-50 ${
                       selectedTenant?.tenant_id === tenant.tenant_id ? "ring-2 ring-primary" : ""
                     }`}
-                    onClick={() => setSelectedTenant(tenant)}
-                  >
+                    onClick={() => setSelectedTenant(tenant)} role="button" tabIndex={0} onKeyDown={onActivate(() => { setSelectedTenant(tenant) })}>
                     <Box sx={{ fontWeight: 500 }}>{tenant.tenant_name}</Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
                       <Badge variant={getStatusColor(tenant.status)}>

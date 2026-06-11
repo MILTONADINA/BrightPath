@@ -19,9 +19,7 @@ describe('MiscEnrollmentHistoryController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MiscEnrollmentHistoryController],
-      providers: [
-        { provide: MiscEnrollmentHistoryService, useValue: service },
-      ],
+      providers: [{ provide: MiscEnrollmentHistoryService, useValue: service }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

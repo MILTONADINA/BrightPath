@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
@@ -93,7 +94,7 @@ const GradeEntry = () => {
   }, [selectedClassSubject, teacherClasses]);
 
   // Get assessments for the current term
-  const { data: assessments, isLoading: assessmentsLoading } = useQuery({
+  const { data: assessments, isLoading: assessmentsLoading, error: assessmentsError, refetch: refetchAssessments } = useQuery({
     queryKey: ["term-assessments", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -134,6 +135,15 @@ const GradeEntry = () => {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
+      </Box>
+    );
+  }
+
+  if (assessmentsError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Grade Entry" description="Enter and edit marks for your classes" />
+        <ErrorState error={assessmentsError} retry={() => refetchAssessments()} />
       </Box>
     );
   }

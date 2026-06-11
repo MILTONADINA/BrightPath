@@ -44,16 +44,6 @@ export async function getCurrentSession() {
 }
 
 /**
- * Sign out the current user
- */
-export async function signOut() {
-  const { error } = await supabase.auth.signOut();
-  if (error) {
-    throw error;
-  }
-}
-
-/**
  * Sign up a new user with email and password
  */
 export async function signUp(params: {

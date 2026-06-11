@@ -1,20 +1,17 @@
 import { Test } from '@nestjs/testing';
 import { StudentsCreateWithProfileService } from './students-create-with-profile.service';
 import { StudentsService } from './students.service';
-import { GuardiansService } from '../guardians/guardians.service';
 
 describe('StudentsCreateWithProfileService', () => {
   let svc: StudentsCreateWithProfileService;
   const students = {
     create: jest.fn().mockResolvedValue({ id: 's-1', tenant_id: 't-1' }),
   };
-  const guardians = { create: jest.fn().mockResolvedValue({ id: 'g-1' }) };
   beforeEach(async () => {
     const m = await Test.createTestingModule({
       providers: [
         StudentsCreateWithProfileService,
         { provide: StudentsService, useValue: students },
-        { provide: GuardiansService, useValue: guardians },
       ],
     }).compile();
     svc = m.get(StudentsCreateWithProfileService);
@@ -36,7 +33,13 @@ describe('StudentsCreateWithProfileService', () => {
     p_medical_info: null,
   };
 
-  it('creates the student (name split) then a linked guardian under the same tenant', async () => {
+  // F-004: the guardian must be LINKED, which now happens atomically inside
+  // students.create() via its $transaction (attachGuardian writes both the
+  // guardian row AND the student_guardians link). The flat guardian fields
+  // therefore have to be mapped onto the structured guardian_* fields and
+  // handed to students.create — NOT written through a separate, unlinked
+  // guardians.create call.
+  it('maps guardian fields into the student DTO so they are linked atomically', async () => {
     const res = await svc.create(dto, 'u-1');
     expect(res).toEqual({ id: 's-1', tenant_id: 't-1' });
     expect(students.create).toHaveBeenCalledWith(
@@ -45,21 +48,30 @@ describe('StudentsCreateWithProfileService', () => {
         last_name: 'Doe',
         admission_number: 'ADM-1',
         gender: 'male',
+        // Guardian threaded through the structured fields that attachGuardian
+        // consumes to create the guardian + student_guardians link in one tx.
+        guardian_first_name: 'Jane',
+        guardian_last_name: 'Doe',
+        guardian_phone: '+254711',
+        guardian_email: 'jane@x.com',
+        guardian_relationship: 'mother',
       }),
       'u-1',
     );
-    expect(guardians.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        first_name: 'Jane',
-        last_name: 'Doe',
-        relationship: 'mother',
-      }),
-      't-1',
-    );
+  });
+
+  it('does exactly one create call (no separate unlinked guardian write)', async () => {
+    await svc.create(dto, 'u-1');
+    expect(students.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('propagates a student.create failure (atomic — no orphan guardian)', async () => {
+    students.create.mockRejectedValueOnce(new Error('db down'));
+    await expect(svc.create(dto, 'u-1')).rejects.toThrow('db down');
   });
 
   it('handles single-token names and nullish optional fields', async () => {
-    students.create.mockResolvedValueOnce({ id: 's-2' }); // no tenant_id
+    students.create.mockResolvedValueOnce({ id: 's-2' });
     const singleNameDto: any = {
       p_full_name: 'Madonna',
       p_gender: 'female',
@@ -83,11 +95,8 @@ describe('StudentsCreateWithProfileService', () => {
     expect(studentArg.date_of_birth).toBe('');
     expect(studentArg.email).toBeUndefined();
     expect(studentArg.phone).toBeUndefined();
-    // single-token guardian name -> first === last.
-    const guardianArg = guardians.create.mock.calls[0][0];
-    expect(guardianArg.first_name).toBe('Guardian');
-    expect(guardianArg.last_name).toBe('Guardian');
-    // missing tenant_id falls back to empty string.
-    expect(guardians.create.mock.calls[0][1]).toBe('');
+    // single-token guardian name -> first === last (last falls back to first).
+    expect(studentArg.guardian_first_name).toBe('Guardian');
+    expect(studentArg.guardian_last_name).toBe('Guardian');
   });
 });

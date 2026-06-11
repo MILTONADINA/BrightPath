@@ -90,6 +90,11 @@ dev_dependencies:
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
+  connectivity_plus_platform_interface: any
+  url_launcher_platform_interface: any
+  path_provider_platform_interface: any
+  plugin_platform_interface: any
+  image_picker_platform_interface: any
 flutter:
   generate: true
 

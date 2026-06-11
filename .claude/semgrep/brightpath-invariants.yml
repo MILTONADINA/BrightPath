@@ -24,7 +24,15 @@ rules:
     paths:
       include: ["backend/src", "backend/prisma"]
     patterns:
-      - pattern-regex: '(amount|price|fee|balance|total|salary)\w*\s*:\s*(number|Float)\b'
+      # F-068: require an unambiguous money root (amount|price|fee|balance).
+      # `total`/`salary` were dropped from the trigger because they matched
+      # count fields (totalRecords/totalStudents) far more than money. A bare
+      # money root immediately followed by Count/Records/Students/Count-like
+      # identifiers is a counter, not currency — excluded via pattern-not-regex.
+      # The trailing `[^\n]*` lets an inline `// justified:` comment fall inside
+      # the matched region so the justified opt-out below actually fires.
+      - pattern-regex: '\b(amount|price|fee|balance)\w*\s*:\s*(number|Float)\b[^\n]*'
+      - pattern-not-regex: '\b\w*(Count|Records|Students|Items|Days|Months)\s*:'
       - pattern-not-regex: 'justified:'
 
   - id: brightpath-no-parsefloat-on-money
@@ -51,7 +59,35 @@ rules:
       - pattern-inside: |
           @SkipRoles()
           $METHOD($...ARGS) { ... }
-      - pattern-regex: 'findFirst|findUnique|findMany'
+      - pattern-either:
+          - pattern: this.prisma.$DB.findFirst(...)
+          - pattern: this.prisma.$DB.findUnique(...)
+          - pattern: this.prisma.$DB.findMany(...)
+      # F-068: suppress self-scoped handlers — those that derive identity from
+      # the caller (user.sub / req.user / a tenant resolved from userId) are NOT
+      # the IDOR shape this rule targets. pattern-not-inside examines the
+      # enclosing @SkipRoles method body matched above.
+      - pattern-not-inside: |
+          @SkipRoles()
+          async $M(...) {
+            ...
+            $X.sub
+            ...
+          }
+      - pattern-not-inside: |
+          @SkipRoles()
+          async $M(...) {
+            ...
+            $REQ.user
+            ...
+          }
+      - pattern-not-inside: |
+          @SkipRoles()
+          async $M(...) {
+            ...
+            this.resolveTenant(...)
+            ...
+          }
 
   - id: brightpath-no-unguarded-console-log
     languages: [ts]
@@ -61,6 +97,35 @@ rules:
       dev check; logs leak data and noise in production.
     paths:
       include: ["apps/portal/src"]
-      exclude: ["*.test.*", "**/tests/**"]
+      # F-068: production-logger.ts IS the sanctioned logger — its single
+      # console.* call is the implementation, not a leak. Exclude it.
+      exclude: ["*.test.*", "**/tests/**", "**/production-logger.ts"]
     patterns:
       - pattern: console.log(...)
+
+  - id: brightpath-no-success-false-200-in-controllers
+    languages: [ts]
+    severity: WARNING
+    message: >
+      Returning `{ success: false }` from a controller sends HTTP 200 for a
+      failure (M6/SG-29 envelope drift) — clients that branch on HTTP status
+      treat it as success. Throw a Nest exception (4xx/5xx) instead. If the
+      200+success:false body is a deliberate report/outcome shape the client
+      depends on, annotate the block with `// justified:` /
+      `// envelope: intentional 200` AND add the file to the exclude list.
+      This guard exists so the controller drift count only ratchets DOWN
+      (audit F-035). Service-level outcome shapes are out of scope here.
+    paths:
+      # Controller layer only — that's where 200+success:false is almost always
+      # a contract bug. auth/** is owner-reviewed (guarded). billing.controller
+      # is the one reviewed/justified intentional-200 site (usage metering must
+      # not throw) — excluded so the guard reads 0 on the current tree and
+      # flags only NEW controller drift.
+      include: ["backend/src/**/*.controller.ts"]
+      exclude:
+        - "*.spec.ts"
+        - "*.test.ts"
+        - "**/auth/**"
+        - "**/billing.controller.ts"
+    patterns:
+      - pattern-regex: 'return\s*\{\s*success:\s*false'

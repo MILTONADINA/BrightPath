@@ -103,7 +103,7 @@ serve(async (req: Request) => {
       admission_number: payment.invoice?.student?.admission_number || "",
       amount: payment.amount,
       payment_method: payment.payment_method,
-      transaction_ref: payment.transaction_reference || "",
+      transaction_ref: payment.payment_reference || "",
       status: payment.status,
     });
 

@@ -100,7 +100,7 @@ export interface StudentAnnouncement {
  * Fetch student profile by profile ID
  */
 export async function fetchStudentProfile(profileId: string): Promise<StudentProfile | null> {
-  const { data } = await backendApi.get<StudentProfile | null>(`/students/profile/${profileId}`);
+  const { data } = await backendApi.get<StudentProfile | null>(`/students/by-profile/${profileId}`);
   return data;
 }
 

@@ -34,13 +34,17 @@ interface ITranscriptRecord {
 }
 
 import { useQuery } from "@tanstack/react-query";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
 import { fetchStudentTranscriptInfo, fetchStudentTranscriptHistory } from "@/lib/api/students";
+import { useToast } from "@/hooks/useToast";
 
 interface StudentTranscriptProps {
   studentId: string; // Renamed from _studentId for consistency
 }
 
 export function StudentTranscript({ studentId }: StudentTranscriptProps) {
+  const { toast } = useToast();
 
   // Fetch Student Info
   const { data: studentInfo, isLoading: loadingInfo } = useQuery({
@@ -49,8 +53,8 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
     enabled: !!studentId
   });
 
-  // Fetch Academic History (Mocking actual grade aggregation for now as it requires complex joins/views)
-  // In a real scenario, this would likely come from a `transcript_records` view
+  // Fetch academic history from the backend transcript-history endpoint
+  // (GET /students/:id/transcript-history). Empty array when no records exist.
   const { data: academicHistory = [], isLoading: loadingHistory } = useQuery({
     queryKey: ["student-transcript-history", studentId],
     queryFn: async () => {
@@ -88,6 +92,57 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
       return 1; // Simplification
   };
 
+  const handleDownload = () => {
+    if (academicHistory.length === 0) {
+      toast({
+        title: "Nothing to download",
+        description: "This student has no academic records yet.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text("Academic Transcript", 20, 20);
+    doc.setFontSize(11);
+    doc.text(studentInfo?.name || "Student", 20, 30);
+    doc.text(
+      [studentInfo?.admissionNumber, studentInfo?.class, studentInfo?.stream]
+        .filter(Boolean)
+        .join("  •  "),
+      20,
+      37,
+    );
+
+    let cursorY = 47;
+    academicHistory.forEach((record: ITranscriptRecord) => {
+      doc.setFontSize(12);
+      doc.text(
+        `${record.year} - ${record.term}  (Mean: ${record.meanGrade}, ${record.meanPoints} pts)`,
+        20,
+        cursorY,
+      );
+      autoTable(doc, {
+        startY: cursorY + 4,
+        head: [["Subject", "Score", "Grade", "Points"]],
+        body: record.subjects.map((s: ISubject) => [
+          s.name,
+          `${s.score}%`,
+          s.grade,
+          String(s.points),
+        ]),
+        theme: "striped",
+        headStyles: { fillColor: [41, 128, 185] },
+      });
+      cursorY =
+        (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? cursorY + 20;
+      cursorY += 12;
+    });
+
+    const safeName = (studentInfo?.admissionNumber || studentId).replace(/[^\w-]/g, "_");
+    doc.save(`transcript-${safeName}.pdf`);
+  };
+
   if (loadingInfo || loadingHistory) {
       return <Box>Loading transcript...</Box>;
   }
@@ -102,7 +157,7 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
             {studentInfo?.admissionNumber} • {studentInfo?.class} • {studentInfo?.stream}
           </Box>
         </Box>
-        <Button>
+        <Button onClick={handleDownload} disabled={academicHistory.length === 0}>
           <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Download Transcript
         </Button>

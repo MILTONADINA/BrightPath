@@ -19,16 +19,43 @@ export class SecondaryPrefectService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-    return [] as unknown[];
+
+    // Form streams are class_sections scoped to the tenant. Map to the portal
+    // FormStream contract (apps/portal/src/lib/api/institution/secondary.ts).
+    const sections = await this.prisma.class_sections.findMany({
+      where: { tenant_id: profile.tenant_id, is_active: true },
+      orderBy: { name: 'asc' },
+      take: 200,
+    });
+    return sections.map((s) => ({
+      id: s.id,
+      tenant_id: s.tenant_id,
+      academic_year_id: s.academic_year_id ?? '',
+      form_level: 0,
+      stream_name: s.name,
+      class_teacher_id: s.class_teacher_id ?? undefined,
+      max_capacity: s.capacity ?? undefined,
+      is_active: s.is_active,
+      created_at: s.created_at.toISOString(),
+    }));
   }
 
-  getFormRankings(
-    _userId: string,
+  async getFormRankings(
+    userId: string,
     _form?: number,
     _stream?: string,
     _term?: number,
     _academicYearId?: string,
   ) {
+    // Resolve and validate tenant (previously missing — IDOR/scope gap).
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    // No dedicated form-ranking aggregate table exists in the schema yet, so
+    // there is genuinely nothing to return. Returning an honest empty list
+    // (tenant-validated) — see needs_table note in the remediation report.
     return [] as unknown[];
   }
 

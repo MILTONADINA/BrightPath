@@ -9,13 +9,25 @@ export interface SendSmsResult {
   error?: string;
 }
 
+interface AfricasTalkingRecipient {
+  number?: string;
+  status?: string;
+  messageId?: string;
+  cost?: string;
+}
+
 interface AfricasTalkingClient {
   SMS: {
     send: (options: {
       to: string[];
       message: string;
       from?: string;
-    }) => Promise<{ SMSMessageData: { Message: string } }>;
+    }) => Promise<{
+      SMSMessageData: {
+        Message: string;
+        Recipients?: AfricasTalkingRecipient[];
+      };
+    }>;
   };
 }
 
@@ -47,6 +59,8 @@ export class SmsSenderService {
   ): Promise<SendSmsResult[]> {
     const results: SendSmsResult[] = [];
 
+    const devSimAllowed = process.env.NODE_ENV !== 'production';
+
     for (const recipient of recipients) {
       try {
         if (this.africastalking) {
@@ -57,22 +71,65 @@ export class SmsSenderService {
             from: senderId || process.env.AFRICASTALKING_SENDER_ID,
           });
 
-          results.push({
-            success: true,
-            messageId: result.SMSMessageData.Message,
-            cost: 'Real Cost',
-          });
-        } else {
-          this.logger.log(
-            `[MOCK] Sending SMS to ${recipient.phone}: ${message.substring(0, 50)}...`,
+          // Read the provider's per-recipient status/cost rather than assuming
+          // success. Africa's Talking marks queued deliveries "Success".
+          const providerRecipient = result.SMSMessageData.Recipients?.find(
+            (r) => r.number === recipient.phone,
           );
+          const delivered =
+            !providerRecipient ||
+            providerRecipient.status === undefined ||
+            providerRecipient.status === 'Success';
+
           results.push({
-            success: true,
-            messageId: `mock-${Date.now()}-${Math.random()}`,
-            cost: '0.50 KES',
+            success: delivered,
+            messageId:
+              providerRecipient?.messageId ?? result.SMSMessageData.Message,
+            cost: providerRecipient?.cost,
+            error: delivered
+              ? undefined
+              : `Provider status: ${providerRecipient?.status}`,
           });
+
+          if (tenantId) {
+            await this.logSms(
+              tenantId,
+              recipient.phone,
+              message,
+              delivered ? 'sent' : 'failed',
+            );
+          }
+          continue;
         }
 
+        if (!devSimAllowed) {
+          // FAIL-CLOSED: in production a missing provider means nothing was
+          // sent. Never fabricate success or a delivered broadcast_log row.
+          this.logger.error(
+            'SMS provider not configured — refusing to simulate delivery in production',
+          );
+          results.push({ success: false, error: 'SMS_NOT_CONFIGURED' });
+          if (tenantId) {
+            await this.logSms(
+              tenantId,
+              recipient.phone,
+              message,
+              'failed',
+              'SMS_NOT_CONFIGURED',
+            );
+          }
+          continue;
+        }
+
+        // Dev-only simulation, explicitly gated behind NODE_ENV !== production.
+        this.logger.log(
+          `[MOCK] (dev) Sending SMS to ${recipient.phone}: ${message.substring(0, 50)}...`,
+        );
+        results.push({
+          success: true,
+          messageId: `mock-${Date.now()}`,
+          error: undefined,
+        });
         if (tenantId) {
           await this.logSms(tenantId, recipient.phone, message, 'sent');
         }

@@ -114,26 +114,26 @@ describe('api/messages', () => {
 
   // ---- markAsRead / markAsUnread / archiveMessage ----
 
-  it('markAsRead posts to /messages/:id/read', async () => {
+  it('markAsRead posts to /communication/messages/:id/read', async () => {
     await markAsRead('msg1');
-    expect(mockPost).toHaveBeenCalledWith('/messages/msg1/read');
+    expect(mockPost).toHaveBeenCalledWith('/communication/messages/msg1/read');
   });
 
-  it('markAsUnread posts to /messages/:id/unread', async () => {
+  it('markAsUnread posts to /communication/messages/:id/unread', async () => {
     await markAsUnread('msg1');
-    expect(mockPost).toHaveBeenCalledWith('/messages/msg1/unread');
+    expect(mockPost).toHaveBeenCalledWith('/communication/messages/msg1/unread');
   });
 
-  it('archiveMessage posts to /messages/:id/archive', async () => {
+  it('archiveMessage posts to /communication/messages/:id/archive', async () => {
     await archiveMessage('msg2');
-    expect(mockPost).toHaveBeenCalledWith('/messages/msg2/archive');
+    expect(mockPost).toHaveBeenCalledWith('/communication/messages/msg2/archive');
   });
 
   // ---- deleteMessage ----
 
-  it('deleteMessage calls DELETE /messages/:id', async () => {
+  it('deleteMessage calls DELETE /communication/messages/:id', async () => {
     await deleteMessage('msg3');
-    expect(mockDelete).toHaveBeenCalledWith('/messages/msg3');
+    expect(mockDelete).toHaveBeenCalledWith('/communication/messages/msg3');
   });
 
   // ---- getUnreadCount ----
@@ -180,12 +180,13 @@ describe('api/messages', () => {
 
   // ---- updateMessageOptIn ----
 
-  it('updateMessageOptIn posts to /messages/opt-ins/:userId', async () => {
-    await updateMessageOptIn('user1', 'tenant1', 'whatsapp', true);
-    expect(mockPost).toHaveBeenCalledWith('/messages/opt-ins/user1', {
-      channelType: 'whatsapp',
-      optedIn: true,
-    });
+  it('updateMessageOptIn is a gated no-op (no message_opt_ins table yet)', async () => {
+    // The opt-in write is intentionally gated: the backend has no
+    // `message_opt_ins` table (guarded migration), so this resolves without
+    // firing a guaranteed-404 request. Restore the POST assertion when the
+    // table/endpoint lands.
+    await expect(updateMessageOptIn('user1', 'tenant1', 'whatsapp', true)).resolves.toBeUndefined();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- fetchMessageDeliveryStatus ----

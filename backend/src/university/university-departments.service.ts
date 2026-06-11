@@ -103,14 +103,15 @@ export class UniversityDepartmentsService {
   }
 
   async getDeptChairStats(tenantId: string) {
-    const [courses, staff, students] = await Promise.all([
+    const [courses, sections, staff, students] = await Promise.all([
       this.prisma.courses.count({ where: { tenant_id: tenantId } }),
+      this.prisma.course_sections.count({ where: { tenant_id: tenantId } }),
       this.prisma.staff.count({ where: { tenant_id: tenantId } }),
       this.prisma.students.count({
         where: { tenant_id: tenantId, current_status: 'active' },
       }),
     ]);
-    return { courses, sections: 0, staff, students };
+    return { courses, sections, staff, students };
   }
 
   async getDeptCourses(tenantId: string) {

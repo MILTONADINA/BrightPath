@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { useAutomationWorkflows } from "@/hooks/useAutomationWorkflows";
 import { AutomationWorkflowCard } from "./AutomationWorkflowCard";
+import { ConfigureWorkflowDialog } from "./ConfigureWorkflowDialog";
 
 import Box from "@mui/material/Box";
 
@@ -55,6 +56,7 @@ export default function AutomationWorkflows() {
 
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteWorkflowId, setDeleteWorkflowId] = useState<string | null>(null);
+  const [configureWorkflowId, setConfigureWorkflowId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -65,10 +67,19 @@ export default function AutomationWorkflows() {
     workflows,
     isLoading,
     createWorkflow,
+    updateWorkflow,
     toggleWorkflow,
     deleteWorkflow,
     error,
   } = useAutomationWorkflows();
+
+  const configureWorkflow =
+    workflows?.find((w) => w.id === configureWorkflowId) ?? null;
+
+  const handleSaveConfigure = (input: { id: string; name: string; description: string; trigger_type: string }) => {
+    updateWorkflow(input);
+    setConfigureWorkflowId(null);
+  };
 
   const handleCreate = () => {
     if (!formData.name || !formData.trigger_type) {
@@ -180,6 +191,7 @@ export default function AutomationWorkflows() {
               workflow={workflow}
               onToggle={(id, currentState) => handleToggle(id, currentState)}
               onDelete={(id) => setDeleteWorkflowId(id)}
+              onConfigure={(id) => setConfigureWorkflowId(id)}
             />
           ))
         ) : (
@@ -253,6 +265,14 @@ export default function AutomationWorkflows() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Configure Dialog */}
+      <ConfigureWorkflowDialog
+        workflow={configureWorkflow}
+        triggerTypes={triggerTypes}
+        onClose={() => setConfigureWorkflowId(null)}
+        onSave={handleSaveConfigure}
+      />
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!deleteWorkflowId} onOpenChange={() => setDeleteWorkflowId(null)}>

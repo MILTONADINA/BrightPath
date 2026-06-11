@@ -34,6 +34,8 @@ describe('JssService', () => {
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     $queryRawUnsafe: jest.fn().mockResolvedValue([]),
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    $executeRaw: jest.fn().mockResolvedValue(1),
   };
 
   beforeEach(async () => {
@@ -652,9 +654,31 @@ describe('JssService', () => {
   });
 
   describe('getCareerInterests', () => {
-    it('returns empty array (stubbed)', () => {
-      const result = service.getCareerInterests('user-1', 'stu-1');
+    it('queries student_career_interests scoped to tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        { id: 'ci-1', career_field: 'Engineering' },
+      ]);
+      const result = await service.getCareerInterests('user-1', 'stu-1');
+      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+      expect(result).toEqual([{ id: 'ci-1', career_field: 'Engineering' }]);
+    });
+
+    it('degrades to [] when the optional table is absent', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.$queryRaw.mockRejectedValueOnce(new Error('no such table'));
+      const result = await service.getCareerInterests('user-1');
       expect(result).toEqual([]);
+    });
+
+    it('throws ForbiddenException without tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: 'user-1',
+        tenant_id: null,
+      });
+      await expect(service.getCareerInterests('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 

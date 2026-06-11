@@ -39,6 +39,7 @@ describe('SecondaryService', () => {
     academic_years: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
+    class_sections: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -59,12 +60,29 @@ describe('SecondaryService', () => {
     expect(service).toBeDefined();
   });
 
-  it('getFormStreams scopes to tenant', async () => {
+  it('getFormStreams scopes to tenant via class_sections', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-    mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay1' });
-    mockPrisma.subject_combinations.findMany.mockResolvedValue([]);
+    mockPrisma.class_sections.findMany.mockResolvedValue([
+      {
+        id: 'cs-1',
+        tenant_id: tenantId,
+        name: 'Form 4 East',
+        academic_year_id: 'ay1',
+        class_teacher_id: 'tch-1',
+        capacity: 40,
+        is_active: true,
+        created_at: new Date(),
+      },
+    ]);
     const result = await service.getFormStreams(userId);
-    expect(result).toBeDefined();
+    expect(mockPrisma.class_sections.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: tenantId, is_active: true },
+      }),
+    );
+    expect(result).toEqual([
+      expect.objectContaining({ id: 'cs-1', stream_name: 'Form 4 East' }),
+    ]);
   });
 
   it('getFormStreams throws ForbiddenException without tenant', async () => {
@@ -75,6 +93,30 @@ describe('SecondaryService', () => {
     await expect(service.getFormStreams(userId)).rejects.toThrow(
       ForbiddenException,
     );
+  });
+
+  it('getFormStreams applies nullish fallbacks for null section columns', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.class_sections.findMany.mockResolvedValue([
+      {
+        id: 'cs-2',
+        tenant_id: tenantId,
+        name: 'Form 3 West',
+        academic_year_id: null, // ?? ''
+        class_teacher_id: null, // ?? undefined
+        capacity: null, // ?? undefined
+        is_active: true,
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+    const result = await service.getFormStreams(userId);
+    expect(result[0]).toMatchObject({
+      id: 'cs-2',
+      academic_year_id: '',
+      stream_name: 'Form 3 West',
+    });
+    expect(result[0].class_teacher_id).toBeUndefined();
+    expect(result[0].max_capacity).toBeUndefined();
   });
 
   it('getSubjectCombinations scopes to tenant', async () => {
@@ -734,9 +776,20 @@ describe('SecondaryService', () => {
   // ====================================================================
 
   describe('getFormRankings', () => {
-    it('returns an empty array (stubbed)', () => {
-      const result = service.getFormRankings('user-1', 4, 'A', 1, 'ay-1');
+    it('returns an empty array (no ranking table) but validates tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      const result = await service.getFormRankings('user-1', 4, 'A', 1, 'ay-1');
       expect(result).toEqual([]);
+    });
+
+    it('throws ForbiddenException without tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: 'user-1',
+        tenant_id: null,
+      });
+      await expect(
+        service.getFormRankings('user-1', 4, 'A', 1, 'ay-1'),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 

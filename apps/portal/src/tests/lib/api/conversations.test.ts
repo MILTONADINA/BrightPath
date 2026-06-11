@@ -52,17 +52,17 @@ describe('api/conversations', () => {
 
   // ---- Fetch Conversations ----
 
-  it('fetchConversations calls GET /conversations', async () => {
+  it('fetchConversations calls GET /messages/conversations', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'conv1', type: 'direct' }] });
     const result = await fetchConversations();
-    expect(mockGet).toHaveBeenCalledWith('/conversations');
+    expect(mockGet).toHaveBeenCalledWith('/messages/conversations');
     expect(result).toHaveLength(1);
   });
 
-  it('fetchConversation calls GET /conversations/:id', async () => {
+  it('fetchConversation calls GET /messages/conversations/:id', async () => {
     mockGet.mockResolvedValue({ data: { id: 'conv1', type: 'group', name: 'Staff Chat' } });
     const result = await fetchConversation('conv1');
-    expect(mockGet).toHaveBeenCalledWith('/conversations/conv1');
+    expect(mockGet).toHaveBeenCalledWith('/messages/conversations/conv1');
     expect(result.name).toBe('Staff Chat');
   });
 

@@ -1,8 +1,20 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+/**
+ * CreateBehaviorRecordDialog is now fully wired:
+ *  - the Student dropdown is populated from the REAL useStudents() hook (no more
+ *    hardcoded "John Kamau"/"Sarah Wanjiku" sample rows), and renders an honest
+ *    "No students found" item when the roster is empty;
+ *  - the form captures a disciplinary INCIDENT (incident type / severity /
+ *    date / location / description / witnesses) — there is no fabricated
+ *    "Points" field or "Behavior Point Guidelines" copy any more;
+ *  - submitting calls createBehaviorIncident() from @/lib/api/behavior.
+ * These tests assert that real contract.
+ */
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -10,7 +22,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' }, roles: [], hasRole: () => false, isLoading: false }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -18,6 +30,22 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+
+// Roster comes from the real students hook now.
+let mockStudentsData: any[] = [
+  { id: 'stu-1', first_name: 'Amara', last_name: 'Okafor', admission_number: 'ADM-001' },
+  { id: 'stu-2', first_name: 'Kwame', last_name: 'Mensah', admission_number: 'ADM-002' },
+];
+vi.mock('@/hooks/useStudents', () => ({
+  useStudents: () => ({ data: mockStudentsData, isLoading: false, error: null }),
+}));
+
+// Submission goes through the real behavior API.
+const mockCreateIncident = vi.fn().mockResolvedValue({ id: 'inc-1' });
+vi.mock('@/lib/api/behavior', () => ({
+  createBehaviorIncident: (...a: unknown[]) => mockCreateIncident(...a),
+}));
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
@@ -44,13 +72,14 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ id, type, placeholder, defaultValue, ...props }: any) => (
+  Input: ({ id, type, placeholder, value, onChange, ...props }: any) => (
     <input
       data-testid={`input-${id || type || 'field'}`}
       id={id}
       type={type}
       placeholder={placeholder}
-      defaultValue={defaultValue}
+      value={value}
+      onChange={onChange}
       {...props}
     />
   ),
@@ -63,12 +92,14 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ id, placeholder, rows, ...props }: any) => (
+  Textarea: ({ id, placeholder, rows, value, onChange, ...props }: any) => (
     <textarea
       data-testid={`textarea-${id || 'field'}`}
       id={id}
       placeholder={placeholder}
       rows={rows}
+      value={value}
+      onChange={onChange}
       {...props}
     />
   ),
@@ -84,11 +115,19 @@ vi.mock('@/components/ui/select', () => ({
 
 import { CreateBehaviorRecordDialog } from '@/components/students/BehaviorRecordDialog';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('CreateBehaviorRecordDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockStudentsData = [
+      { id: 'stu-1', first_name: 'Amara', last_name: 'Okafor', admission_number: 'ADM-001' },
+      { id: 'stu-2', first_name: 'Kwame', last_name: 'Mensah', admission_number: 'ADM-002' },
+    ];
+  });
+
   it('renders nothing when open is false', () => {
     const { container } = wrap(
       <CreateBehaviorRecordDialog open={false} onOpenChange={vi.fn()} />
@@ -106,9 +145,9 @@ describe('CreateBehaviorRecordDialog', () => {
     expect(screen.getByText('Record Student Behavior')).toBeTruthy();
   });
 
-  it('renders dialog description', () => {
+  it('renders the incident-focused dialog description', () => {
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Document positive or negative student behavior incidents')).toBeTruthy();
+    expect(screen.getByText('Document a student behavior or disciplinary incident')).toBeTruthy();
   });
 
   it('renders Student label', () => {
@@ -116,19 +155,25 @@ describe('CreateBehaviorRecordDialog', () => {
     expect(screen.getByText('Student')).toBeTruthy();
   });
 
-  it('renders Behavior Type label', () => {
+  it('renders Incident Type label', () => {
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Behavior Type')).toBeTruthy();
+    expect(screen.getByText('Incident Type')).toBeTruthy();
   });
 
-  it('renders Category label', () => {
+  it('renders Severity label', () => {
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Category')).toBeTruthy();
+    expect(screen.getByText('Severity')).toBeTruthy();
   });
 
-  it('renders Points label', () => {
+  it('renders Incident Date label', () => {
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Points')).toBeTruthy();
+    expect(screen.getByText('Incident Date')).toBeTruthy();
+  });
+
+  it('renders Location and Witnesses optional fields', () => {
+    wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Location (Optional)')).toBeTruthy();
+    expect(screen.getByText('Witnesses (Optional)')).toBeTruthy();
   });
 
   it('renders Description label', () => {
@@ -136,51 +181,45 @@ describe('CreateBehaviorRecordDialog', () => {
     expect(screen.getByText('Description')).toBeTruthy();
   });
 
-  it('renders Action Taken label', () => {
+  it('populates the student select from the real students roster', () => {
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Action Taken (Optional)')).toBeTruthy();
+    // Real fetched students, not the old hardcoded sample rows.
+    expect(screen.getByText('Amara Okafor - ADM-001')).toBeTruthy();
+    expect(screen.getByText('Kwame Mensah - ADM-002')).toBeTruthy();
+    expect(screen.queryByText('John Kamau - 2024/001')).toBeNull();
   });
 
-  it('renders sample student options in student select', () => {
+  it('renders an honest empty student item when the roster is empty', () => {
+    mockStudentsData = [];
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('John Kamau - 2024/001')).toBeTruthy();
-    expect(screen.getByText('Sarah Wanjiku - 2024/002')).toBeTruthy();
+    expect(screen.getByText('No students found')).toBeTruthy();
   });
 
-  it('renders behavior type options', () => {
+  it('renders disciplinary incident-type options (not positive/negative)', () => {
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Positive')).toBeTruthy();
-    expect(screen.getByText('Negative')).toBeTruthy();
-    expect(screen.getByText('Neutral')).toBeTruthy();
+    expect(screen.getByText('misconduct')).toBeTruthy();
+    expect(screen.getByText('bullying')).toBeTruthy();
+    expect(screen.queryByText('Positive')).toBeNull();
   });
 
-  it('renders behavior category options', () => {
+  it('renders severity options (minor/moderate/major/severe)', () => {
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Academic Excellence')).toBeTruthy();
-    expect(screen.getByText('Leadership')).toBeTruthy();
-    expect(screen.getByText('Discipline')).toBeTruthy();
+    expect(screen.getByText('minor')).toBeTruthy();
+    expect(screen.getByText('moderate')).toBeTruthy();
+    expect(screen.getByText('major')).toBeTruthy();
+    expect(screen.getByText('severe')).toBeTruthy();
   });
 
-  it('renders points input with default value 0', () => {
+  it('renders an incident date input defaulting to today', () => {
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    const input = screen.getByTestId('input-points');
+    const input = screen.getByTestId('input-incident_date') as HTMLInputElement;
     expect(input).toBeTruthy();
+    expect(input.value).toBe(new Date().toISOString().slice(0, 10));
   });
 
   it('renders description textarea', () => {
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    const textarea = screen.getByTestId('textarea-description');
-    expect(textarea).toBeTruthy();
-  });
-
-  it('renders Behavior Point Guidelines section', () => {
-    wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Behavior Point Guidelines:')).toBeTruthy();
-  });
-
-  it('renders guidelines content', () => {
-    wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByText(/Positive behaviors: \+5 to \+20 points/)).toBeTruthy();
+    expect(screen.getByTestId('textarea-description')).toBeTruthy();
   });
 
   it('renders Cancel button', () => {
@@ -191,6 +230,13 @@ describe('CreateBehaviorRecordDialog', () => {
   it('renders Record Behavior button', () => {
     wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText('Record Behavior')).toBeTruthy();
+  });
+
+  it('disables Record Behavior until the required fields are filled', () => {
+    wrap(<CreateBehaviorRecordDialog open={true} onOpenChange={vi.fn()} />);
+    const recordBtn = screen.getAllByTestId('button').find(b => b.textContent === 'Record Behavior');
+    // No student/type/severity/description selected yet -> cannot submit.
+    expect(recordBtn).toBeDisabled();
   });
 
   it('calls onOpenChange when Cancel is clicked', () => {

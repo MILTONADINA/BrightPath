@@ -126,7 +126,7 @@ describe('api/classes-import', () => {
 
   // ---- Class Creation ----
 
-  it('createClassSection calls POST /academics/classes', async () => {
+  it('createClassSection calls POST /classes', async () => {
     mockPost.mockResolvedValue({ data: {} });
     await createClassSection({
       name: 'Class A',
@@ -136,7 +136,7 @@ describe('api/classes-import', () => {
       class_teacher_id: 'teacher1',
     });
     expect(mockPost).toHaveBeenCalledWith(
-      '/academics/classes',
+      '/classes',
       expect.objectContaining({ name: 'Class A', program_id: 'prog1' })
     );
   });
@@ -145,7 +145,7 @@ describe('api/classes-import', () => {
     mockPost.mockResolvedValue({ data: {} });
     await createClassSection({ name: 'Class B', program_id: 'prog2' });
     expect(mockPost).toHaveBeenCalledWith(
-      '/academics/classes',
+      '/classes',
       expect.objectContaining({ name: 'Class B' })
     );
   });

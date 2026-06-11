@@ -134,8 +134,36 @@ export class JssAssessmentsService {
     });
   }
 
-  getCareerInterests(_userId: string, _studentId?: string) {
-    return [] as unknown[];
+  async getCareerInterests(userId: string, studentId?: string) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    // Read from the same student_career_interests table recordCareerInterest
+    // writes to, scoped by tenant + optional studentId. Wrapped in the same
+    // graceful-degradation pattern: if the optional table is absent in a
+    // deployment, return an empty list instead of 500-ing.
+    try {
+      const rows = studentId
+        ? await this.prisma.$queryRaw<Record<string, unknown>[]>`
+            SELECT * FROM student_career_interests
+            WHERE tenant_id = ${profile.tenant_id}::uuid
+              AND student_id = ${studentId}::uuid
+            ORDER BY created_at DESC
+            LIMIT 200`
+        : await this.prisma.$queryRaw<Record<string, unknown>[]>`
+            SELECT * FROM student_career_interests
+            WHERE tenant_id = ${profile.tenant_id}::uuid
+            ORDER BY created_at DESC
+            LIMIT 200`;
+      return rows;
+    } catch {
+      // envelope: graceful degradation when the optional
+      // student_career_interests table is absent — the portal treats an empty
+      // list as "no data", not an HTTP error.
+      return [] as unknown[];
+    }
   }
 
   async recordCareerInterest(userId: string, data: RecordCareerInterestDto) {

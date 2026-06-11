@@ -149,12 +149,12 @@ describe('api/documents', () => {
 
   // ---- Access / Download ----
 
-  it('logDocumentAccess calls POST /documents/:id/log-access', async () => {
-    mockPost.mockResolvedValue({});
-    await logDocumentAccess('doc1', 'user1', 'downloaded');
-    expect(mockPost).toHaveBeenCalledWith('/documents/doc1/log-access', {
-      action: 'downloaded',
-    });
+  it('logDocumentAccess is a gated no-op (no documents audit table yet)', async () => {
+    // Access logging is best-effort telemetry and the backend has no documents
+    // audit controller/table yet (audit wave C), so this resolves without
+    // firing a guaranteed-404 POST. Restore the assertion when the table lands.
+    await expect(logDocumentAccess('doc1', 'user1', 'downloaded')).resolves.toBeUndefined();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('downloadDocument calls GET /documents/:id/download and returns url', async () => {

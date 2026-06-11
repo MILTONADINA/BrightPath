@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { TertiaryExamsController } from './tertiary-exams.controller';
 import { ExamSlotsController } from './exam-slots.controller';
 import { MessagePrefsController } from './message-prefs.controller';
 import { AdminTablesController } from './admin-tables.controller';
@@ -10,7 +9,6 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('ExamsMessages controllers', () => {
-  let tertiary: TertiaryExamsController;
   let slots: ExamSlotsController;
   let prefs: MessagePrefsController;
   let admin: AdminTablesController;
@@ -23,7 +21,6 @@ describe('ExamsMessages controllers', () => {
   beforeEach(async () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
       controllers: [
-        TertiaryExamsController,
         ExamSlotsController,
         MessagePrefsController,
         AdminTablesController,
@@ -40,20 +37,10 @@ describe('ExamsMessages controllers', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    tertiary = moduleRef.get(TertiaryExamsController);
     slots = moduleRef.get(ExamSlotsController);
     prefs = moduleRef.get(MessagePrefsController);
     admin = moduleRef.get(AdminTablesController);
     jest.clearAllMocks();
-  });
-
-  describe('TertiaryExamsController', () => {
-    it('returns empty periods', () => {
-      expect(tertiary.listPeriods()).toEqual([]);
-    });
-    it('returns empty timetable', () => {
-      expect(tertiary.listTimetable()).toEqual([]);
-    });
   });
 
   describe('MessagePrefsController', () => {

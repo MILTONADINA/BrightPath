@@ -114,6 +114,18 @@ class _FakeMessagesRepository implements MessagesRepository {
   @override
   Future<Conversation> getConversation(String conversationId) =>
       Future.error(UnsupportedError('getConversation not stubbed'));
+
+  @override
+  Future<List<MessageRecipient>> availableRecipients() =>
+      Future.error(UnsupportedError('availableRecipients not stubbed'));
+
+  @override
+  Future<String> createConversation({
+    required List<String> participantIds,
+    String type = 'direct',
+    String? name,
+  }) =>
+      Future.error(UnsupportedError('createConversation not stubbed'));
 }
 
 Message _makeMessage(

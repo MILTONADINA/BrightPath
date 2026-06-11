@@ -78,7 +78,7 @@ export function GradingTasksWidget() {
               <Button
                 size="sm"
                 variant={task.pending > 0 ? "default" : "outline"}
-                onClick={() => navigate(`/grade-entry/${task.id}`)}
+                onClick={() => navigate(`/teacher/grade-entry/${task.id}`)}
               >
                 {task.pending > 0 ? "Grade Now" : "View"}
               </Button>

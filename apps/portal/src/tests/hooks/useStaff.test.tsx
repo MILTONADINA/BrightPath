@@ -48,6 +48,8 @@ vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     post: vi.fn().mockResolvedValue({ data: { id: 'dept1' } }),
     put: vi.fn().mockResolvedValue({ data: { id: 'dept1' } }),
+    // useUpdateDepartment now issues a PATCH /departments/:id (was PUT).
+    patch: vi.fn().mockResolvedValue({ data: { id: 'dept1' } }),
   },
 }));
 

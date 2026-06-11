@@ -16,6 +16,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SubscribeToPlanDto } from './dto/subscribe-to-plan.dto';
 
 @ApiTags('Entitlements')
@@ -51,6 +52,10 @@ export class EntitlementsSubscriptionController {
    * Get current tenant's subscription
    */
   @Get('subscription')
+  // Tenant-scoped, non-sensitive subscription read consumed by useEntitlements
+  // on every page for every role. Auth still required; scoped to the caller's
+  // own tenant (req.user.tenant_id). Mutations below remain admin/owner-only.
+  @SkipRoles()
   @ApiOperation({ summary: 'Get current tenant subscription' })
   async getTenantSubscription(@Req() req: Request) {
     const tenantId = req.user?.tenant_id;

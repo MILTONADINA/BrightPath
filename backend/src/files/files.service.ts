@@ -1,16 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { RequestUploadUrlDto, ConfirmUploadDto, FileResponseDto } from './dto';
-import { FilesStorageService } from './files-storage.service';
+import { FilesStorageService, FileRecord } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
 
 /**
  * FilesService — facade that delegates to FilesStorageService.
  *
- * In-memory store lives in FilesStorageService; getFile lives here
- * because it only needs store access.
+ * File metadata is persisted in the file_records table (tenant-scoped);
+ * getFile reads it back here.
  */
 @Injectable()
 export class FilesService {
@@ -18,6 +19,7 @@ export class FilesService {
 
   constructor(
     private readonly supabase: SupabaseService,
+    private readonly prisma: PrismaService,
     private readonly storageService: FilesStorageService,
     private readonly uploadService: FilesUploadService,
   ) {}
@@ -52,22 +54,20 @@ export class FilesService {
     return this.storageService.deleteFile(fileId, tenantId, userId);
   }
 
-  // ── Local: read from shared store ──
+  // ── Local: read from the persistent file_records table ──
 
-  // Same rationale as FilesStorageService.deleteFile — async preserved
-  // for the imminent Supabase storage migration and for `.rejects.toThrow`
-  // test ergonomics.
-  // eslint-disable-next-line @typescript-eslint/require-await
   async getFile(fileId: string, tenantId: string): Promise<FileResponseDto> {
-    const record = this.storageService.store.get(fileId);
+    const record = await this.prisma.file_records.findFirst({
+      where: { id: fileId, tenant_id: tenantId, deleted_at: null },
+    });
 
-    if (!record || record.tenant_id !== tenantId || record.deleted_at) {
+    if (!record) {
       throw new DomainException(
         ErrorCode.FILE_NOT_FOUND,
         `File with ID "${fileId}" not found`,
       );
     }
 
-    return this.storageService.toResponse(record);
+    return this.storageService.toResponse(record as FileRecord);
   }
 }

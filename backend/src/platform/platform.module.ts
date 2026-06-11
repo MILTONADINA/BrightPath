@@ -17,6 +17,8 @@ import { PlatformSystemService } from './platform-system.service';
 import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
+import { PlatformSettingsJsonService } from './platform-settings-json.service';
+import { PlatformIntegrationHealthService } from './platform-integration-health.service';
 import { PlatformTransfersService } from './platform-transfers.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -43,6 +45,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformAuditJobsService,
     PlatformPoliciesService,
     PlatformSettingsService,
+    PlatformSettingsJsonService,
+    PlatformIntegrationHealthService,
     PlatformTransfersService,
   ],
   exports: [PlatformService],

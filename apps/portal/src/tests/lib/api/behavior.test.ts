@@ -159,10 +159,10 @@ describe('api/behavior', () => {
     expect(result.id).toBe('da1');
   });
 
-  it('completeDisciplineAction calls PATCH /disciplinary/actions/:id/complete', async () => {
-    mockPatch.mockResolvedValue({ data: {} });
+  it('completeDisciplineAction calls POST /disciplinary/actions/:id/complete', async () => {
+    mockPost.mockResolvedValue({ data: {} });
     await completeDisciplineAction('da1', 'Student completed detention');
-    expect(mockPatch).toHaveBeenCalledWith('/disciplinary/actions/da1/complete', {
+    expect(mockPost).toHaveBeenCalledWith('/disciplinary/actions/da1/complete', {
       notes: 'Student completed detention',
     });
   });

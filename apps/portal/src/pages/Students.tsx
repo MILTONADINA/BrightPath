@@ -243,7 +243,7 @@ const Students = () => {
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details`)}>View Details</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/edit`)}>Edit Info</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details`)}>Edit Info</DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() =>
                                 setEnrollDialogState({
@@ -255,8 +255,8 @@ const Students = () => {
                             >
                               Enroll in Class
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/grades`)}>View Grades</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/fees`)}>Fee History</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details?tab=academics`)}>View Grades</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details?tab=finance`)}>Fee History</DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {student.current_status === "active" ? (
                               <DropdownMenuItem

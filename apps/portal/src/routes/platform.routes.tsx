@@ -18,6 +18,8 @@ const InstitutionLevelManager = lazyWithRetry(() => import("@/pages/platform/Ins
 const PlatformRevenueDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformRevenueDashboard"), "PlatformRevenueDashboard");
 const EmailSmsConfiguration = lazyWithRetry(() => import("@/pages/platform/EmailSmsConfiguration"), "EmailSmsConfiguration");
 const DatabaseBrowser = lazyWithRetry(() => import("@/pages/platform/DatabaseBrowser"), "DatabaseBrowser");
+const MaintenanceMode = lazyWithRetry(() => import("@/pages/platform/MaintenanceMode"), "MaintenanceMode");
+const TenantDetailPage = lazyWithRetry(() => import("@/pages/platform/TenantDetailPage"), "TenantDetailPage");
 const ApiKeysManagement = lazyWithRetry(() => import("@/pages/platform/ApiKeysManagement"), "ApiKeysManagement");
 const BackupRestoreConsole = lazyWithRetry(() => import("@/pages/platform/BackupRestoreConsole"), "BackupRestoreConsole");
 const SupportTicketsDashboard = lazyWithRetry(() => import("@/pages/platform/SupportTicketsDashboard"), "SupportTicketsDashboard");
@@ -60,6 +62,8 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
   rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
   rbacRoute("/platform-admin/tenants", Tenants),
+  rbacRoute("/platform-admin/maintenance", MaintenanceMode),
+  rbacRoute("/platform/tenants/:id", TenantDetailPage),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
   rbacRoute("/platform-admin/presets", Presets),

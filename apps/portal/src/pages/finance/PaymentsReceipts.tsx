@@ -1,6 +1,6 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
@@ -8,7 +8,6 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -17,21 +16,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { usePayments, useReconcilePayment } from "@/hooks/useFinance";
 import Box from "@mui/material/Box";
 import { visuallyHidden } from "@mui/utils";
 import { RecentReconciledTable } from "./RecentReconciledTable";
+import { UnmatchedPaymentsPanel } from "./UnmatchedPaymentsPanel";
 
 const PaymentsReceipts = () => {
   const navigate = useNavigate();
@@ -41,14 +31,23 @@ const PaymentsReceipts = () => {
   const [isReconciling, setIsReconciling] = useState(false);
 
   // Fetch unmatched M-Pesa payments (pending or processing)
-  const { data: unmatchedPayments, isLoading: isLoadingUnmatched } = usePayments({
+  const {
+    data: unmatchedPayments,
+    isLoading: isLoadingUnmatched,
+    isError: isUnmatchedError,
+    refetch: refetchUnmatched,
+  } = usePayments({
     status: 'pending,processing',
     method: 'mpesa'
   });
 
   // Fetch recent completed M-Pesa payments for verification
   // Since we don't have limit in backend yet, we slice here.
-  const { data: recentPaymentsData } = usePayments({
+  const {
+    data: recentPaymentsData,
+    isError: isRecentError,
+    refetch: refetchRecent,
+  } = usePayments({
     status: 'completed',
     method: 'mpesa'
   });
@@ -157,115 +156,31 @@ const PaymentsReceipts = () => {
           </DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             {/* Unmatched Payments */}
-            <div>
-              <Box component="h3" sx={{ fontWeight: 500, mb: 1.5 }}>Pending M-Pesa Payments ({unmatchedPayments?.length || 0})</Box>
-              {isLoadingUnmatched ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
-                  <LoadingSpinner />
-                </Box>
-              ) : unmatchedPayments && unmatchedPayments.length > 0 ? (
-                <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Payment Ref</TableHead>
-                        <TableHead>Student</TableHead>
-                        <TableHead>Invoice</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>M-Pesa Receipt</TableHead>
-                        <TableHead>Action</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {unmatchedPayments.map((payment) => {
-                        // Safely access nested properties
-                        const studentName = payment.students?.profiles?.full_name || "N/A";
-                        const admissionNumber = payment.students?.admission_number || "";
-                        const invoiceNumber = payment.invoices?.invoice_number || "N/A";
-                        // Use receipt_number from backend as main reference
-                        const displayRef = payment.receipt_number || payment.id.substring(0, 8).toUpperCase();
-                        const transactionRef = payment.payment_reference;
-
-                        return (
-                          <TableRow key={payment.id}>
-                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{displayRef}</TableCell>
-                            <TableCell>
-                              {studentName}
-                              <br />
-                              <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                {admissionNumber}
-                              </Box>
-                            </TableCell>
-                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{invoiceNumber}</TableCell>
-                            <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
-                            <TableCell>
-                              <Badge variant={payment.status === "pending" ? "secondary" : "default"}>
-                                {payment.status || "N/A"}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              {transactionRef ? (
-                                <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: 'success.main' }}>{transactionRef}</Box>
-                              ) : (
-                                <Input
-                                  placeholder="Enter receipt #"
-                                  value={receiptNumbers[payment.id] || ""}
-                                  onChange={(e) =>
-                                    setReceiptNumbers((prev) => ({ ...prev, [payment.id]: e.target.value }))
-                                  }
-                                  sx={{ width: 128 }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                      handleManualReconcile(payment.id);
-                                    }
-                                  }}
-                                />
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {transactionRef ? (
-                                <Badge variant="outline" sx={{ color: 'success.main' }}>
-                                  <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                                  Reconciled
-                                </Badge>
-                              ) : (
-                                <Button
-                                  size="sm"
-                                  onClick={() => handleManualReconcile(payment.id)}
-                                  disabled={
-                                    isReconciling ||
-                                    reconcileMutation.isPending ||
-                                    !receiptNumbers[payment.id]?.trim()
-                                  }
-                                >
-                                  {isReconciling || reconcileMutation.isPending ? (
-                                    <>
-                                      <RefreshIcon sx={{ height: 12, width: 12, mr: 0.5, animation: 'spin 1s linear infinite' }} />
-                                      Reconciling...
-                                    </>
-                                  ) : (
-                                    "Reconcile"
-                                  )}
-                                </Button>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </Box>
-              ) : (
-                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                  <CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
-                  <p>All M-Pesa payments are reconciled</p>
-                </Box>
-              )}
-            </div>
+            <UnmatchedPaymentsPanel
+              payments={unmatchedPayments}
+              isLoading={isLoadingUnmatched}
+              isError={isUnmatchedError}
+              onRetry={() => refetchUnmatched()}
+              receiptNumbers={receiptNumbers}
+              onReceiptChange={(id, value) =>
+                setReceiptNumbers((prev) => ({ ...prev, [id]: value }))
+              }
+              onReconcile={handleManualReconcile}
+              isReconciling={isReconciling || reconcileMutation.isPending}
+            />
 
             {/* Recent Reconciled Payments */}
-            <RecentReconciledTable payments={recentPayments} />
+            {isRecentError ? (
+              <Box sx={{ textAlign: 'center', py: 3, color: 'error.main' }}>
+                <ErrorOutlineIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 0.5 }} />
+                <p>Couldn't load recently reconciled payments.</p>
+                <Button variant="outline" size="sm" sx={{ mt: 1 }} onClick={() => refetchRecent()}>
+                  Retry
+                </Button>
+              </Box>
+            ) : (
+              <RecentReconciledTable payments={recentPayments} />
+            )}
           </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowReconcileDialog(false)}>

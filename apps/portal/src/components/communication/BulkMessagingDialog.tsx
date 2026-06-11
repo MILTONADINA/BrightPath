@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
 import ChatIcon from "@mui/icons-material/Chat";
 import MailIcon from "@mui/icons-material/Mail";
 import PeopleIcon from "@mui/icons-material/People";
 import PhoneIcon from "@mui/icons-material/Phone";
+import CircularProgress from "@mui/material/CircularProgress";
 import {
   Dialog,
   DialogContent,
@@ -25,32 +28,80 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@mui/material";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  fetchBroadcastRecipientCounts,
+  sendBroadcastByRecipientType,
+  type BroadcastRecipientCounts,
+} from "@/lib/api/communication";
 
 interface BulkMessagingDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+// Audience values accepted by POST /communication/messages/broadcast
+// (backend AUDIENCE map: all | all_parents | all_staff | all_students).
+const RECIPIENT_GROUPS: { id: keyof BroadcastRecipientCounts; name: string }[] = [
+  { id: "all", name: "Everyone" },
+  { id: "all_students", name: "All Students" },
+  { id: "all_parents", name: "All Parents" },
+  { id: "all_staff", name: "All Staff" },
+];
+
 export function BulkMessagingDialog({
   open,
   onOpenChange,
 }: BulkMessagingDialogProps) {
+  const { profile } = useAuth();
   const [channels, setChannels] = useState({
     email: true,
     sms: false,
     whatsapp: false,
   });
   const [message, setMessage] = useState("");
+  const [selectedGroup, setSelectedGroup] =
+    useState<keyof BroadcastRecipientCounts | "">("");
 
-  // Mock recipient groups
-  const recipientGroups = [
-    { id: "form1", name: "Form 1 Students", count: 120 },
-    { id: "form2", name: "Form 2 Students", count: 115 },
-    { id: "form3", name: "Form 3 Students", count: 110 },
-    { id: "form4", name: "Form 4 Students", count: 105 },
-    { id: "all_parents", name: "All Parents", count: 450 },
-    { id: "all_teachers", name: "All Teachers", count: 45 },
-  ];
+  // Real recipient counts per audience (GET /communication/broadcast/recipient-counts).
+  const {
+    data: recipientCounts,
+    isLoading: countsLoading,
+    isError: countsError,
+  } = useQuery({
+    queryKey: ["broadcast-recipient-counts", profile?.tenant_id],
+    queryFn: () => fetchBroadcastRecipientCounts(profile?.tenant_id),
+    enabled: open && !!profile?.tenant_id,
+  });
+
+  const sendMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedGroup) throw new Error("Select a recipient group");
+      return sendBroadcastByRecipientType({
+        subject: "Bulk message",
+        body: message.trim(),
+        priority: "normal",
+        recipientType: selectedGroup,
+      });
+    },
+    onSuccess: (result) => {
+      const count = result?.recipientCount ?? 0;
+      toast.success(
+        `Message queued for ${count} recipient${count === 1 ? "" : "s"}`,
+      );
+      setMessage("");
+      setSelectedGroup("");
+      onOpenChange(false);
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "Failed to send bulk message");
+    },
+  });
+
+  const totalRecipients = useMemo(() => {
+    if (!selectedGroup || !recipientCounts) return 0;
+    return recipientCounts[selectedGroup] ?? 0;
+  }, [selectedGroup, recipientCounts]);
 
   const getChannelIcon = (channel: string) => {
     switch (channel) {
@@ -65,8 +116,6 @@ export function BulkMessagingDialog({
     }
   };
 
-  const totalRecipients = 120; // Mock value based on selected group
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: '2xl' }}>
@@ -80,18 +129,36 @@ export function BulkMessagingDialog({
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Recipient Group</Label>
-            <Select>
+            <Select
+              value={selectedGroup}
+              onValueChange={(value) =>
+                setSelectedGroup(value as keyof BroadcastRecipientCounts)
+              }
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Select recipient group" />
               </SelectTrigger>
               <SelectContent>
-                {recipientGroups.map((group) => (
+                {RECIPIENT_GROUPS.map((group) => (
                   <SelectItem key={group.id} value={group.id}>
-                    {group.name} ({group.count} recipients)
+                    {group.name}
+                    {recipientCounts
+                      ? ` (${recipientCounts[group.id] ?? 0} recipients)`
+                      : ""}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {countsLoading && (
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                Loading recipient counts...
+              </Box>
+            )}
+            {countsError && (
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main' }}>
+                Couldn't load recipient counts. Counts may be unavailable.
+              </Box>
+            )}
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -189,9 +256,15 @@ export function BulkMessagingDialog({
           <Button
             disabled={
               !message.trim() ||
-              !Object.values(channels).some((enabled) => enabled)
+              !selectedGroup ||
+              !Object.values(channels).some((enabled) => enabled) ||
+              sendMutation.isPending
             }
+            onClick={() => sendMutation.mutate()}
           >
+            {sendMutation.isPending && (
+              <CircularProgress size={16} sx={{ color: 'inherit', mr: 1 }} />
+            )}
             Send Messages
           </Button>
         </DialogFooter>

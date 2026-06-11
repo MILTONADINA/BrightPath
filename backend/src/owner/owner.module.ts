@@ -12,9 +12,10 @@ import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
 import { OwnerContextService } from './owner-context.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { OnboardingModule } from '../onboarding/onboarding.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, OnboardingModule],
   controllers: [
     OwnerController,
     OwnerAnalyticsController,

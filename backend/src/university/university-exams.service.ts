@@ -40,6 +40,32 @@ export class UniversityExamsService {
   }
 
   // ---- Periods ----
+  /** List tertiary exam periods for the caller's tenant. */
+  async listPeriods(userId: string, semesterId?: string) {
+    const tenantId = await this.resolveTenant(userId);
+    return this.prisma.university_exam_periods.findMany({
+      where: {
+        tenant_id: tenantId,
+        ...(semesterId ? { semester_id: semesterId } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: 200,
+    });
+  }
+
+  /** List tertiary exam timetable entries for the caller's tenant. */
+  async listTimetable(userId: string, examPeriodId?: string) {
+    const tenantId = await this.resolveTenant(userId);
+    return this.prisma.university_exam_timetable.findMany({
+      where: {
+        tenant_id: tenantId,
+        ...(examPeriodId ? { exam_period_id: examPeriodId } : {}),
+      },
+      orderBy: { exam_date: 'asc' },
+      take: 500,
+    });
+  }
+
   async createPeriod(userId: string, dto: CreateExamPeriodDto) {
     const tenantId = await this.resolveTenant(userId);
 

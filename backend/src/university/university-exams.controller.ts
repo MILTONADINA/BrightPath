@@ -55,6 +55,14 @@ export class UniversityExamsController {
   ) {}
 
   // ---- Periods ----
+  @Get('periods')
+  @Roles(...EXAM_ADMIN_ROLES)
+  @ApiOperation({ summary: 'List tertiary exam periods' })
+  @ApiResponse({ status: 200, description: 'Exam periods returned' })
+  listPeriods(@Req() req: Request, @Query('semesterId') semesterId?: string) {
+    return this.exams.listPeriods(req.user?.sub ?? '', semesterId);
+  }
+
   @Post('periods')
   @Roles(...EXAM_ADMIN_ROLES)
   @HttpCode(HttpStatus.CREATED)
@@ -91,6 +99,17 @@ export class UniversityExamsController {
   }
 
   // ---- Timetable ----
+  @Get('timetable')
+  @Roles(...EXAM_ADMIN_ROLES)
+  @ApiOperation({ summary: 'List tertiary exam timetable entries' })
+  @ApiResponse({ status: 200, description: 'Timetable entries returned' })
+  listTimetable(
+    @Req() req: Request,
+    @Query('examPeriodId') examPeriodId?: string,
+  ) {
+    return this.exams.listTimetable(req.user?.sub ?? '', examPeriodId);
+  }
+
   @Post('timetable')
   @Roles(...EXAM_ADMIN_ROLES)
   @HttpCode(HttpStatus.CREATED)

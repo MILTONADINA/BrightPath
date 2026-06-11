@@ -14,9 +14,9 @@ import { Box } from "@mui/material";
 const mobileNavItems = [
   { title: "Dashboard", url: "/dashboard", icon: HomeIcon },
   { title: "Students", url: "/students", icon: PeopleIcon },
-  { title: "Attendance", url: "/attendance", icon: CalendarTodayIcon },
-  { title: "Grades", url: "/grades", icon: MenuBookIcon },
-  { title: "Fees", url: "/fees", icon: AttachMoneyIcon },
+  { title: "Attendance", url: "/attendance/tracker", icon: CalendarTodayIcon },
+  { title: "Grades", url: "/grades/manager", icon: MenuBookIcon },
+  { title: "Fees", url: "/finance/dashboard", icon: AttachMoneyIcon },
 ];
 
 export function MobileNav() {

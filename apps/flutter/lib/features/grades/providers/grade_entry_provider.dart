@@ -64,7 +64,14 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
   Future<void> loadStudents(String classId, double maxMarks) async {
     state = state.copyWith(isLoadingStudents: true, error: null);
     try {
-      final response = await _api.get<dynamic>('/classes/$classId/students');
+      // Roster comes from the real students list filtered by class. The
+      // backend has no /classes/:id/students route; GET /students supports a
+      // `class_id` filter and returns a {data:[...]} envelope of flat student
+      // records that GradeEntryModel.fromJson parses directly.
+      final response = await _api.get<dynamic>(
+        '/students',
+        queryParameters: {'class_id': classId},
+      );
       final data = response.data;
       final list = data is List
           ? data

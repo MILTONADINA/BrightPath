@@ -7,11 +7,18 @@ import { useSchoolAttendanceStats } from "@/hooks/useAttendanceStats";
 import { MarkAttendanceTab } from "@/components/attendance/MarkAttendanceTab";
 import { AttendanceSessionsTab } from "@/components/attendance/AttendanceSessionsTab";
 import { AttendanceReportsTab } from "@/components/attendance/AttendanceReportsTab";
-import { Box } from "@mui/material";
+import { Box, Skeleton } from "@mui/material";
+import type { ReactNode } from "react";
 
 const Attendance = () => {
   const today = new Date().toISOString().split("T")[0];
-  const { data: stats } = useSchoolAttendanceStats(today);
+  const { data: stats, isLoading: statsLoading, isError: statsError } = useSchoolAttendanceStats(today);
+
+  const renderStat = (node: ReactNode) => {
+    if (statsLoading) return <Skeleton variant="text" width={48} height={32} />;
+    if (statsError) return <Box component="span" sx={{ fontSize: '0.875rem', color: 'error.main' }}>—</Box>;
+    return node;
+  };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -24,13 +31,18 @@ const Attendance = () => {
       </div>
 
       {/* Today's Statistics Cards */}
+      {statsError && (
+        <Box sx={{ p: 1.5, borderRadius: 1, border: 1, borderColor: 'error.light', bgcolor: 'error.lighter', color: 'error.main', fontSize: '0.875rem' }}>
+          Couldn&apos;t load today&apos;s attendance stats. Showing placeholders — please refresh to try again.
+        </Box>
+      )}
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
         <Card>
           <CardHeader sx={{ pb: 1.5 }}>
-            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Sessions Today</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Records Today</Box>
           </CardHeader>
           <CardContent>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalSessions || 0}</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{renderStat(stats?.total || 0)}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -41,7 +53,7 @@ const Attendance = () => {
             </Box>
           </CardHeader>
           <CardContent>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{stats?.present || 0}</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{renderStat(stats?.present || 0)}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -52,7 +64,7 @@ const Attendance = () => {
             </Box>
           </CardHeader>
           <CardContent>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{stats?.absent || 0}</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{renderStat(stats?.absent || 0)}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -63,7 +75,7 @@ const Attendance = () => {
             </Box>
           </CardHeader>
           <CardContent>
-            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.attendanceRate.toFixed(1) || 0}%</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{renderStat(`${stats?.attendanceRate != null ? stats.attendanceRate.toFixed(1) : 0}%`)}</Box>
           </CardContent>
         </Card>
       </Box>

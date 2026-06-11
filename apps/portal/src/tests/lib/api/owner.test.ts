@@ -540,7 +540,9 @@ describe('Owner API', () => {
     it('should get owner audit logs', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'al1' }] });
       const res = await fetchOwnerAuditLogs(10);
-      expect(mockGet).toHaveBeenCalledWith('/owner/audit-logs', { params: { limit: 10 } });
+      // Owner-level audit logs are served by the platform audit-logs route
+      // (there is no dedicated /owner/audit-logs controller route).
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs', { params: { limit: 10 } });
       expect(res).toEqual([{ id: 'al1' }]);
     });
   });

@@ -66,12 +66,21 @@ export class EmailSenderService {
         const messageId = data?.id || 'unknown';
         this.logger.log(`Email sent successfully: ${messageId}`);
         return { success: true, messageId };
-      } else {
+      } else if (process.env.NODE_ENV !== 'production') {
+        // Dev-only simulation, explicitly gated behind NODE_ENV !== production.
         const mockId = `mock-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
         this.logger.log(
-          `[SIMULATED] Email to ${recipients.join(', ')}: ${subject}`,
+          `[SIMULATED] (dev) Email to ${recipients.join(', ')}: ${subject}`,
         );
         return { success: true, messageId: mockId };
+      } else {
+        // FAIL-CLOSED: a missing RESEND_API_KEY in production means nothing was
+        // sent. Report non-delivery so callers (OTP, invitations, broadcast
+        // counters) never record a fabricated delivery.
+        this.logger.error(
+          'RESEND_API_KEY not configured — refusing to simulate email delivery in production',
+        );
+        return { success: false, error: 'EMAIL_NOT_CONFIGURED' };
       }
     } catch (error) {
       const errorMessage =

@@ -1,0 +1,62 @@
+/**
+ * Platform Settings — durable key/value JSON store.
+ *
+ * Backed by the NestJS GET/PUT /platform/settings/:key endpoints
+ * (public.platform_settings table, tenant-scoped). These replace the
+ * previously-missing functions the usePlatformSettings hooks imported (which
+ * only existed as test mocks), so platform-admin "settings" pages now persist
+ * real data and render an honest empty state when none exists — never
+ * fabricated demo data.
+ */
+
+import { backendApi } from '../backend-api-client';
+
+/**
+ * Fetch the stored value for a settings key. Returns null when the key has
+ * never been written for this tenant (honest empty state).
+ */
+export async function fetchPlatformSettingsValue<T>(
+  key: string,
+): Promise<T | null> {
+  const { data } = await backendApi.get<T | null>(
+    `/platform/settings/${encodeURIComponent(key)}`,
+  );
+  return data ?? null;
+}
+
+/** Persist an arbitrary JSON value (object or array) under a settings key. */
+export async function savePlatformSettingsValue(
+  key: string,
+  value: unknown,
+): Promise<void> {
+  await backendApi.put(`/platform/settings/${encodeURIComponent(key)}`, {
+    value,
+  });
+}
+
+/**
+ * Upsert a single item (matched by id) inside a stored array setting, then
+ * persist the whole array. Used by hooks that manage list-shaped settings.
+ */
+export async function updatePlatformSettingsArray<T extends { id: string }>(
+  key: string,
+  existingItems: T[],
+  item: T,
+): Promise<void> {
+  const idx = existingItems.findIndex((i) => i.id === item.id);
+  const next =
+    idx === -1
+      ? [...existingItems, item]
+      : existingItems.map((i) => (i.id === item.id ? item : i));
+  await savePlatformSettingsValue(key, next);
+}
+
+/** Remove an item (by id) from a stored array setting and persist the result. */
+export async function deletePlatformSettingsArrayItem<T extends { id: string }>(
+  key: string,
+  existingItems: T[],
+  itemId: string,
+): Promise<void> {
+  const next = existingItems.filter((i) => i.id !== itemId);
+  await savePlatformSettingsValue(key, next);
+}

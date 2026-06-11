@@ -67,7 +67,7 @@ const InvoiceDetail = () => {
               size="icon"
               onClick={() => {
                 try {
-                  navigate("/fees");
+                  navigate("/finance/invoices");
                 } catch (error) {
                   import("@/lib/production-logger")
                     .then(({ prodConsole }) => {

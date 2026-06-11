@@ -2,7 +2,7 @@ import { TourDefinition } from "./types";
 
 export const dashboardTour: TourDefinition = {
   id: "dashboard",
-  route: "/portal/dashboard",
+  route: "/dashboard",
   steps: [
     {
       title: "Welcome to BrightPath!",

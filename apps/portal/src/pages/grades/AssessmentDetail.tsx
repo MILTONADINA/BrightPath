@@ -114,7 +114,7 @@ export default function AssessmentDetail() {
               Assessment details and workflow management
             </Box>
           </Box>
-          <Button onClick={() => navigate(`/grades/enter/${assessment.id}`)}>
+          <Button onClick={() => navigate(`/teacher/grade-entry/${assessment.id}`)}>
             Enter Grades
           </Button>
         </Box>

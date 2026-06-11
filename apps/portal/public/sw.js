@@ -94,6 +94,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Bypass the SW entirely for Vite dev-server module requests. In dev these are
+  // served at STABLE urls (/src/..., /@vite/, /@react-refresh, /node_modules/.vite/)
+  // so the cache-first static-asset branch would pin stale module source forever
+  // (a code change wouldn't take effect until the cache was cleared). Production
+  // builds emit content-hashed /assets/* urls instead, so this guard is a no-op
+  // there. Passthrough = the browser fetches normally, no SW caching.
+  if (
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/')
+  ) {
+    return;
+  }
+
   // API requests - Network first, fall back to cache
   if (isApiRequest(url)) {
     event.respondWith(networkFirst(request, API_CACHE));

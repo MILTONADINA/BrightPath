@@ -142,7 +142,7 @@ export function QuotaGate({
               variant="outline"
               onClick={() => {
                 try {
-                  navigate("/support");
+                  navigate("/help");
                 } catch (error) {
                   import("@/lib/production-logger")
                     .then(({ prodConsole }) => {

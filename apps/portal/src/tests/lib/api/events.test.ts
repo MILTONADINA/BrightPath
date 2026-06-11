@@ -100,9 +100,9 @@ describe('api/events', () => {
   });
 
   describe('deleteEvent', () => {
-    it('calls DELETE /events/:id', async () => {
+    it('calls DELETE /calendar/events/:id', async () => {
       await deleteEvent('e1');
-      expect(mockDelete).toHaveBeenCalledWith('/events/e1');
+      expect(mockDelete).toHaveBeenCalledWith('/calendar/events/e1');
     });
   });
 

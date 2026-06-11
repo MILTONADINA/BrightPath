@@ -174,4 +174,6 @@ export const adminRoutes: RouteObject[] = [
   { path: "/admin/settings/admission-numbers", element: <Navigate to="/settings" replace /> },
   { path: "/admin/settings/contracts", element: <Navigate to="/settings" replace /> },
   { path: "/owner/settings/subscription", element: <Navigate to="/owner/billing" replace /> },
+  { path: "/settings/billing", element: <Navigate to="/finance/subscription-billing" replace /> },
+  { path: "/settings/subscription", element: <Navigate to="/finance/subscription-billing" replace /> },
 ];

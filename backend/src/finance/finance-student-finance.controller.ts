@@ -15,6 +15,7 @@ import { PaymentsService } from './payments.service';
 import { InvoicesService } from './invoices.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { VerifyReceiptDto } from './dto/verify-receipt.dto';
 import { CreatePaymentPlanDto } from './dto/create-payment-plan.dto';
@@ -34,8 +35,9 @@ export class FinanceStudentFinanceController {
   ) {}
 
   @Get('students/:studentId/summary')
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get financial summary for a student' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.STUDENT, UserRole.PARENT)
   async getStudentFinancialSummary(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
@@ -60,8 +62,15 @@ export class FinanceStudentFinanceController {
   }
 
   @Get('students/:studentId/invoices')
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Invoices for a student' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.FINANCE,
+    UserRole.BURSAR,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
   getStudentInvoices(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

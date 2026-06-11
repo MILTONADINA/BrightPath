@@ -94,7 +94,7 @@ export default function AuthCallback() {
         // Role-based navigation
         switch (primaryRole) {
           case "platform_admin":
-            navigate("/platform", { replace: true });
+            navigate("/platform-admin/dashboard", { replace: true });
             break;
           case "owner":
           case "school_admin":

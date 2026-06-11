@@ -20,6 +20,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { IncrementUsageDto } from './dto/increment-usage.dto';
 import { LogEntitlementDenialDto } from './dto/log-denial.dto';
@@ -37,6 +38,10 @@ export class EntitlementsController {
    * Get all entitlements for the current tenant
    */
   @Get()
+  // Tenant-scoped, non-sensitive plan/quota read consumed by useEntitlements on
+  // EVERY page for every role. Auth still required; service scopes to the
+  // caller's own tenant (req.user.tenant_id) so there is no cross-tenant leak.
+  @SkipRoles()
   @ApiOperation({ summary: 'Get all entitlements for the current tenant' })
   async getTenantEntitlements(@Req() req: Request): Promise<Entitlement[]> {
     const tenantId = req.user?.tenant_id;
@@ -50,12 +55,15 @@ export class EntitlementsController {
    * Get entitlements for a specific tenant (admin use)
    */
   @Get('tenant/:tenantId')
+  // Same as above — any authenticated user may read their OWN tenant's plan
+  // limits (the guard below rejects any other tenantId, so no IDOR).
+  @SkipRoles()
   @ApiOperation({ summary: 'Get entitlements for a specific tenant' })
   async getEntitlementsForTenant(
     @Req() req: Request,
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
   ): Promise<Entitlement[]> {
-    // A tenant ADMIN/OWNER may only read their OWN tenant's entitlements.
+    // A caller may only read their OWN tenant's entitlements.
     if (req.user?.tenant_id !== tenantId) {
       throw new ForbiddenException('Cannot access another tenant');
     }
@@ -66,6 +74,9 @@ export class EntitlementsController {
    * Check if quota is available
    */
   @Get('quota/check')
+  // Tenant-scoped read: teachers' UI checks quota before create actions.
+  // Service scopes by the caller's tenant (req.user.tenant_id). No IDOR.
+  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.TEACHER)
   @ApiOperation({ summary: 'Check if quota is available for a counter' })
   async checkQuota(
     @Req() req: Request,
@@ -105,6 +116,9 @@ export class EntitlementsController {
    * Get current usage for a counter
    */
   @Get('quota/usage')
+  // Tenant-scoped read: teachers' UI shows current usage vs quota.
+  // Service scopes by the caller's tenant (req.user.tenant_id). No IDOR.
+  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get current usage for a counter' })
   async getCurrentUsage(
     @Req() req: Request,

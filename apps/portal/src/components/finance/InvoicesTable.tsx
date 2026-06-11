@@ -1,5 +1,6 @@
 import { useState } from "react";
 import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import { useInvoices, useDeleteInvoice } from "@/hooks/useFees";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { InvoicesDesktopTable } from "./InvoicesDesktopTable";
@@ -24,7 +25,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
   const navigate = useNavigate();
   const generateInvoicePDF = useGenerateInvoicePDF();
 
-  const { data: allInvoices = [], isLoading } = useInvoices();
+  const { data: allInvoices = [], isLoading, isError, refetch } = useInvoices();
   const { mutate: deleteInvoice } = useDeleteInvoice();
   
   // Payment dialog state
@@ -60,6 +61,18 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
 
   if (isLoading) {
     return <Box sx={{ textAlign: 'center', py: 4 }}>Loading invoices...</Box>;
+  }
+
+  if (isError) {
+    return (
+      <EmptyState
+        icon={ErrorOutlineIcon}
+        title="Couldn't load invoices"
+        description="Something went wrong while fetching invoices. This is a load error, not an empty list — please try again."
+        actionLabel="Retry"
+        onAction={() => refetch()}
+      />
+    );
   }
 
   // Helper to convert invoice to Invoice type

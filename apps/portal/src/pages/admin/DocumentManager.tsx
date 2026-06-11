@@ -3,7 +3,7 @@
  * Upload and manage documents with access tracking
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import FolderIcon from "@mui/icons-material/Folder";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { useDocuments, useDocumentFolders, useDeleteDocument } from "@/hooks/queries/useDocumentsAlumni";
+import { useDocuments, useDocumentFolders, useDeleteDocument, useUploadDocument } from "@/hooks/queries/useDocumentsAlumni";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -27,10 +27,25 @@ interface Folder { id: string; name: string; document_count?: number; }
 
 export default function DocumentManager() {
   const [selectedFolder, setSelectedFolder] = useState<string | undefined>();
-  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const { data: documents, isLoading, error, } = useDocuments({ folder: selectedFolder });
   const { data: folders, } = useDocumentFolders();
   const deleteDocument = useDeleteDocument();
+  const uploadDocument = useUploadDocument();
+
+  const handleFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Reset the input so selecting the same file again re-triggers onChange.
+    e.target.value = "";
+    if (!file) return;
+    uploadDocument.mutate({
+      title: file.name,
+      document_type: "other",
+      file,
+      folder: selectedFolder,
+    });
+  };
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -60,7 +75,20 @@ export default function DocumentManager() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader title="Document Manager" description="Upload and manage documents" />
-        <Button><CloudUploadIcon sx={{ height: 16, width: 16, mr: 1 }} />Upload Document</Button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          hidden
+          onChange={handleFileSelected}
+          aria-hidden="true"
+        />
+        <Button
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploadDocument.isPending}
+        >
+          <CloudUploadIcon sx={{ height: 16, width: 16, mr: 1 }} />
+          {uploadDocument.isPending ? "Uploading..." : "Upload Document"}
+        </Button>
       </Box>
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>

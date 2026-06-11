@@ -38,8 +38,12 @@ export class PaymentsService {
   findPaymentPlans(userId: string, studentId?: string) {
     return this.plans.findPlans(userId, studentId);
   }
-  findByInvoiceIds(userId: string, invoiceIds: string[]) {
-    return this.query.findByInvoiceIds(userId, invoiceIds);
+  findByInvoiceIds(
+    userId: string,
+    invoiceIds: string[],
+    userRoles: string[] = [],
+  ) {
+    return this.query.findByInvoiceIds(userId, invoiceIds, userRoles);
   }
   update(
     userId: string,

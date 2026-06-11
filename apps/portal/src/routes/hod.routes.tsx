@@ -13,6 +13,8 @@ const DepartmentCourses = lazyWithRetry(() => import("@/pages/hod/DepartmentCour
 const DepartmentGrades = lazyWithRetry(() => import("@/pages/hod/DepartmentGrades"), "DepartmentGrades");
 const DepartmentCommunications = lazyWithRetry(() => import("@/pages/hod/DepartmentCommunications"), "DepartmentCommunications");
 const MeanScoresDashboard = lazyWithRetry(() => import("@/pages/hod/MeanScoresDashboard"), "MeanScoresDashboard");
+const DepartmentStaff = lazyWithRetry(() => import("@/pages/hod/DepartmentStaff"), "DepartmentStaff");
+const DepartmentDelegations = lazyWithRetry(() => import("@/pages/hod/DepartmentDelegations"), "DepartmentDelegations");
 
 export const hodRoutes: RouteObject[] = [
   rbacRoute("/hod/dashboard", HODDashboard),
@@ -20,4 +22,6 @@ export const hodRoutes: RouteObject[] = [
   rbacRoute("/hod/department-grades", DepartmentGrades),
   rbacRoute("/hod/department-communications", DepartmentCommunications),
   rbacRoute("/hod/mean-scores", MeanScoresDashboard),
+  rbacRoute("/hod/department-staff", DepartmentStaff),
+  rbacRoute("/hod/delegations", DepartmentDelegations),
 ];

@@ -7,7 +7,7 @@ export const EXTENDED_ROLES: Record<string, RoleCapabilities> = {
     actions: ['add_school', 'assign_principal', 'create_transfer_request', 'view_org_billing', 'manage_org_settings'],
   },
   org_admin: {
-    routes: ['/dashboard', '/org', '/org/dashboard', '/owner/schools', '/owner/analytics', '/settings', '/reports', '/analytics'],
+    routes: ['/dashboard', '/org', '/org/dashboard', '/org/network-analytics', '/owner/schools', '/owner/billing', '/owner/settings', '/owner/analytics', '/admin/users-roles', '/settings', '/reports', '/analytics'],
     features: ['manage_network', 'view_organization_analytics', 'manage_schools'],
     actions: ['add_school', 'view_org_billing', 'manage_org_settings'],
   },

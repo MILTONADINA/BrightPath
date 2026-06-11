@@ -77,7 +77,7 @@ describe("Payment Providers", () => {
       expect(result.transactionId).toBe("test-checkout-id");
       expect(result.provider).toBe("mpesa");
       expect(mockPost).toHaveBeenCalledWith(
-        "/payments/mpesa/initiate",
+        "/finance/mpesa/initiate",
         expect.objectContaining({
           phone_number: "254712345678",
           amount: 1000,
@@ -183,16 +183,13 @@ describe("Payment Providers", () => {
   describe("CardProvider", () => {
     const provider = new CardProvider();
 
-    it("should initiate card payment successfully", async () => {
-      mockPost.mockResolvedValue({
-        data: {
-          paymentIntentId: "pi_test123",
-          clientSecret: "pi_test123_secret",
-          success: true,
-        },
-        status: 200,
-      });
-
+    it("is gated: card initiation fails fast and never calls a payments route", async () => {
+      // The generic CardProvider.initiate is intentionally gated. The live card
+      // flow runs through POST /finance/stripe/create-intent (StripeGateway),
+      // which takes { invoiceId, amount } — not this provider's
+      // { reference, email, currency } shape. There is no /payments/card/initiate
+      // backend route, so this returns a structured failure instead of firing a
+      // doomed 404.
       const result = await provider.initiate({
         amount: 5000,
         currency: "USD",
@@ -200,9 +197,10 @@ describe("Payment Providers", () => {
         reference: "INV-003",
       });
 
-      expect(result.success).toBe(true);
-      expect(result.transactionId).toBe("pi_test123");
-      expect(result.checkoutUrl).toBe("pi_test123_secret");
+      expect(result.success).toBe(false);
+      expect(result.provider).toBe("card");
+      expect(result.error).toContain("finance gateway");
+      expect(mockPost).not.toHaveBeenCalled();
     });
 
     it("should verify Stripe webhook", async () => {

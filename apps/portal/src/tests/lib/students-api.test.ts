@@ -267,7 +267,7 @@ describe('Students API', () => {
     it('should fetch counseling sessions with studentId', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'cs1' }] } as never);
       const result = await fetchCounselingSessions('s1', 'c1');
-      expect(mockGet).toHaveBeenCalledWith('/students/counseling/sessions', {
+      expect(mockGet).toHaveBeenCalledWith('/students/counseling-sessions', {
         params: { studentId: 's1', counselorId: 'c1' },
       });
       expect(result).toEqual([{ id: 'cs1' }]);
@@ -279,7 +279,7 @@ describe('Students API', () => {
       const input = { student_id: 's1', counselor_id: 'c1', session_date: '2024-01-01' };
       mockPost.mockResolvedValue({ data: { id: 'cs1', ...input } } as never);
       const result = await createCounselingSession(input);
-      expect(mockPost).toHaveBeenCalledWith('/students/counseling/sessions', input);
+      expect(mockPost).toHaveBeenCalledWith('/students/counseling-sessions', input);
       expect(result).toEqual({ id: 'cs1', ...input });
     });
   });
@@ -318,7 +318,7 @@ describe('Students API', () => {
       const profile = { id: 's1', admission_number: 'A1' };
       mockGet.mockResolvedValue({ data: profile } as never);
       const result = await fetchStudentProfile('p1');
-      expect(mockGet).toHaveBeenCalledWith('/students/profile/p1');
+      expect(mockGet).toHaveBeenCalledWith('/students/by-profile/p1');
       expect(result).toEqual(profile);
     });
   });
@@ -413,7 +413,7 @@ describe('Students API', () => {
     it('should fetch attendance summary', async () => {
       mockGet.mockResolvedValue({ data: { present: 20, absent: 5 } } as never);
       const result = await fetchStudentAttendanceSummary('s1');
-      expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1/summary');
+      expect(mockGet).toHaveBeenCalledWith('/attendance/stats/student/s1');
       expect(result).toEqual({ present: 20, absent: 5 });
     });
   });
@@ -486,7 +486,7 @@ describe('Students API', () => {
     it('should fetch profile with enrollments', async () => {
       mockGet.mockResolvedValue({ data: { id: 's1', student_enrollments: [] } } as never);
       const result = await fetchStudentProfileWithEnrollments('p1');
-      expect(mockGet).toHaveBeenCalledWith('/students/profile/p1/enrollments');
+      expect(mockGet).toHaveBeenCalledWith('/students/by-profile/p1/with-enrollments');
       expect(result).toEqual({ id: 's1', student_enrollments: [] });
     });
   });
@@ -595,7 +595,7 @@ describe('Students API', () => {
     it('should fetch timetable by class', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'tt1' }] } as never);
       const result = await fetchStudentTimetableByClass('c1');
-      expect(mockGet).toHaveBeenCalledWith('/timetable/class/c1');
+      expect(mockGet).toHaveBeenCalledWith('/timetables/class/c1/schedule');
       expect(result).toEqual([{ id: 'tt1' }]);
     });
   });
@@ -623,7 +623,7 @@ describe('Students API', () => {
     it('should fetch assignments for class and student', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'as1' }] } as never);
       const result = await fetchStudentAssignmentsWithStatus('s1', 'c1');
-      expect(mockGet).toHaveBeenCalledWith('/assignments/class/c1', { params: { studentId: 's1' } });
+      expect(mockGet).toHaveBeenCalledWith('/assignments', { params: { classId: 'c1', studentId: 's1' } });
       expect(result).toEqual([{ id: 'as1' }]);
     });
   });
@@ -650,7 +650,7 @@ describe('Students API', () => {
     it('should fetch detailed book loans', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'bl1' }] } as never);
       const result = await fetchStudentBookLoansDetailed('s1');
-      expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1');
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings', { params: { borrowerId: 's1' } });
       expect(result).toEqual([{ id: 'bl1' }]);
     });
   });
@@ -659,7 +659,7 @@ describe('Students API', () => {
     it('should fetch learning materials for class', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'lm1' }] } as never);
       const result = await fetchStudentLearningMaterials('c1');
-      expect(mockGet).toHaveBeenCalledWith('/academic/materials', { params: { classId: 'c1' } });
+      expect(mockGet).toHaveBeenCalledWith('/lms/materials/detailed', { params: { classId: 'c1' } });
       expect(result).toEqual([{ id: 'lm1' }]);
     });
   });
@@ -715,7 +715,7 @@ describe('Students API', () => {
     it('should fetch borrowed books with details', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'bb1' }] } as never);
       const result = await fetchBorrowedBooksWithDetails('s1');
-      expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1/detailed');
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings', { params: { borrowerId: 's1' } });
       expect(result).toEqual([{ id: 'bb1' }]);
     });
   });
@@ -728,7 +728,7 @@ describe('Students API', () => {
     it('should fetch student with enrollments', async () => {
       mockGet.mockResolvedValue({ data: { id: 's1' } } as never);
       const result = await fetchStudentWithEnrollmentsForMaterials('p1');
-      expect(mockGet).toHaveBeenCalledWith('/students/profile/p1/enrollments');
+      expect(mockGet).toHaveBeenCalledWith('/students/by-profile/p1/with-enrollments');
       expect(result).toEqual({ id: 's1' });
     });
   });

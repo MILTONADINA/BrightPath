@@ -138,10 +138,10 @@ describe('api/students', () => {
 
   // ---- Dashboard ----
 
-  it('fetchStudentProfile calls GET /students/profile/:id', async () => {
+  it('fetchStudentProfile calls GET /students/by-profile/:id', async () => {
     mockGet.mockResolvedValue({ data: { id: 's1', admission_number: 'A001' } });
     const result = await fetchStudentProfile('p1');
-    expect(mockGet).toHaveBeenCalledWith('/students/profile/p1');
+    expect(mockGet).toHaveBeenCalledWith('/students/by-profile/p1');
     expect(result?.id).toBe('s1');
   });
 

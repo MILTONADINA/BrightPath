@@ -230,6 +230,24 @@ export async function validateParentChildAccess(
     return; // Staff can access any student
   }
 
+  // A STUDENT may always read their OWN record: the students row whose
+  // id == studentId must be owned by this auth user (profile_id == userId).
+  // Tenant-scoped when present so it cannot leak across tenants. Without this
+  // self-check a legitimate student would be denied (a student is not a
+  // guardian), and self-child endpoints that include the STUDENT role would
+  // be unusable. Mirrors ParentChildGuard.isStudentSelf.
+  const selfStudent = await prisma.students.findFirst({
+    where: {
+      id: studentId,
+      profile_id: userId,
+      ...(tenantId ? { tenant_id: tenantId } : {}),
+    },
+    select: { id: true },
+  });
+  if (selfStudent) {
+    return; // student accessing own record
+  }
+
   const guardian = await prisma.guardians.findFirst({
     where: {
       user_id: userId,

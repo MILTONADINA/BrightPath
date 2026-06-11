@@ -145,7 +145,7 @@ const MarkAttendance = () => {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Button variant="outline" onClick={() => navigate("/attendance")}>
+          <Button variant="outline" onClick={() => navigate("/attendance/tracker")}>
             <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Back
           </Button>
@@ -174,7 +174,7 @@ const MarkAttendance = () => {
         {/* Header */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Button variant="outline" size="icon" onClick={() => navigate("/attendance")} aria-label="Go back to attendance">
+            <Button variant="outline" size="icon" onClick={() => navigate("/attendance/tracker")} aria-label="Go back to attendance">
               <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
             </Button>
             <div>

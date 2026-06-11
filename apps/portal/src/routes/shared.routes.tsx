@@ -35,7 +35,7 @@ import {
   MedicalRecordsPage, ClinicVisitsPage,
   ReportTemplatesManager,
   AlumniDonations, AlumniManager,
-  AssignmentSubmissions, AssignmentsDashboard, DiscussionForums,
+  AssignmentSubmissions, AssignmentsDashboard, DiscussionForums, ForumDetail,
   EventAttendeesPage,
   DormitoryManagement, BoardingDashboard,
   SubjectCatalogManager, CourseMaterialsPage,
@@ -169,7 +169,17 @@ export const sharedRoutes: RouteObject[] = [
   rbacRoute("/notifications", NotificationCenter),
 
   // LMS Routes
-  rbacRoute("/lms/forums", DiscussionForums),
+  {
+    path: "/lms/forums",
+    element: <RoleBasedLayout />,
+    children: [
+      { index: true, element: createRBACRoute("/lms/forums", DiscussionForums) },
+      {
+        path: ":forumId",
+        element: createRBACRoute("/lms/forums/:forumId", ForumDetail),
+      },
+    ],
+  },
   rbacRoute("/lms/submissions", AssignmentSubmissions),
   rbacRoute("/lms/assignments", AssignmentsDashboard),
 

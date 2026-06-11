@@ -255,8 +255,8 @@ export function StudentsTable({
                 <TableCell sx={{ textAlign: 'right' }}>
                   <StudentActionButtons
                     studentId={student.id}
-                    onView={(id) => navigate(`/students/${id}`)}
-                    onEdit={(id) => navigate(`/students/${id}/edit`)}
+                    onView={(id) => navigate(`/students/${id}/details`)}
+                    onEdit={(id) => navigate(`/students/${id}/details`)}
                     onDelete={(id) => deleteStudent(id)}
                     isDeleting={isDeleting}
                   />

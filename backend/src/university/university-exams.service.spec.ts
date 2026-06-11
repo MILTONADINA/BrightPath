@@ -13,14 +13,18 @@ describe('UniversityExamsService', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     semesters: { findFirst: jest.fn() },
-    university_exam_periods: { create: jest.fn(), findFirst: jest.fn() },
+    university_exam_periods: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
     university_exam_registrations: {
       create: jest.fn(),
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
     university_exam_venues: { findFirst: jest.fn() },
-    university_exam_timetable: { create: jest.fn() },
+    university_exam_timetable: { create: jest.fn(), findMany: jest.fn() },
   };
 
   const USER = 'user-1';
@@ -38,6 +42,54 @@ describe('UniversityExamsService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  describe('listPeriods', () => {
+    it('lists periods scoped to the caller tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findMany.mockResolvedValue([{ id: 'p1' }]);
+      const result = await service.listPeriods(USER);
+      expect(result).toEqual([{ id: 'p1' }]);
+      expect(prisma.university_exam_periods.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: TENANT } }),
+      );
+    });
+
+    it('filters by semesterId when provided', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findMany.mockResolvedValue([]);
+      await service.listPeriods(USER, SEM);
+      expect(prisma.university_exam_periods.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: TENANT, semester_id: SEM },
+        }),
+      );
+    });
+  });
+
+  describe('listTimetable', () => {
+    it('lists timetable entries scoped to the caller tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_timetable.findMany.mockResolvedValue([
+        { id: 'tt1' },
+      ]);
+      const result = await service.listTimetable(USER, 'p1');
+      expect(result).toEqual([{ id: 'tt1' }]);
+      expect(prisma.university_exam_timetable.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: TENANT, exam_period_id: 'p1' },
+        }),
+      );
+    });
+
+    it('omits the exam_period_id filter when none is supplied (ternary else arm)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_timetable.findMany.mockResolvedValue([]);
+      await service.listTimetable(USER);
+      expect(prisma.university_exam_timetable.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: TENANT } }),
+      );
+    });
+  });
 
   describe('createPeriod', () => {
     const dto = {
@@ -94,6 +146,34 @@ describe('UniversityExamsService', () => {
         prisma.university_exam_registrations.findMany,
       ).toHaveBeenCalledWith({
         where: { tenant_id: TENANT, exam_period_id: 'p1' },
+        orderBy: { created_at: 'desc' },
+      });
+    });
+
+    it('applies the studentId filter (and not examPeriodId) when only studentId is given', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_registrations.findMany.mockResolvedValue([]);
+
+      await service.listRegistrations(USER, { studentId: 'stu-1' });
+
+      expect(
+        prisma.university_exam_registrations.findMany,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: TENANT, student_id: 'stu-1' },
+        orderBy: { created_at: 'desc' },
+      });
+    });
+
+    it('omits both optional filters when neither is supplied (else arms)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_registrations.findMany.mockResolvedValue([]);
+
+      await service.listRegistrations(USER, {});
+
+      expect(
+        prisma.university_exam_registrations.findMany,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: TENANT },
         orderBy: { created_at: 'desc' },
       });
     });

@@ -133,42 +133,43 @@ describe('createStaffAssignment', () => {
 describe('updateStaffAssignment', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('patches the correct endpoint', async () => {
-    mockPatch.mockResolvedValue({});
+  // The backend's /staff/assignments controller exposes only POST/GET/DELETE —
+  // there is no PATCH /staff/assignments/:id route, and the table the legacy
+  // effective_from/effective_to/is_class_teacher shape targeted was never built.
+  // The implementation is a deliberate not-supported stub: it fires no request
+  // and reports failure rather than sending a doomed PATCH.
+  it('returns not-supported failure without calling the backend', async () => {
     const result = await updateStaffAssignment('sa-1', { is_class_teacher: false });
-    expect(result.success).toBe(true);
-    expect(mockPatch).toHaveBeenCalledWith('/staff/assignments/sa-1', { is_class_teacher: false });
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('not supported by the backend');
+    expect(mockPatch).not.toHaveBeenCalled();
   });
 
-  it('returns failure on error', async () => {
-    mockPatch.mockRejectedValue(new Error('Not found'));
+  it('reports failure for any update payload', async () => {
     const result = await updateStaffAssignment('sa-1', {});
     expect(result.success).toBe(false);
-    expect(result.error).toContain('Not found');
+    expect(result.error).toContain('not supported by the backend');
+    expect(mockPatch).not.toHaveBeenCalled();
   });
 });
 
 describe('endStaffAssignment', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('calls updateStaffAssignment with effective_to', async () => {
-    mockPatch.mockResolvedValue({});
+  // endStaffAssignment delegates to the not-supported updateStaffAssignment stub,
+  // so it likewise fires no request and propagates the not-supported failure.
+  it('delegates to updateStaffAssignment and reports not-supported', async () => {
     const result = await endStaffAssignment('sa-1', '2025-12-31');
-    expect(result.success).toBe(true);
-    expect(mockPatch).toHaveBeenCalledWith(
-      '/staff/assignments/sa-1',
-      expect.objectContaining({ effective_to: '2025-12-31' }),
-    );
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('not supported by the backend');
+    expect(mockPatch).not.toHaveBeenCalled();
   });
 
-  it('uses current ISO time when endDate not provided', async () => {
-    mockPatch.mockResolvedValue({});
-    const before = new Date().toISOString();
-    await endStaffAssignment('sa-1');
-    const after = new Date().toISOString();
-    const callArg = mockPatch.mock.calls[0][1];
-    expect(callArg.effective_to >= before).toBe(true);
-    expect(callArg.effective_to <= after).toBe(true);
+  it('reports not-supported when endDate is omitted', async () => {
+    const result = await endStaffAssignment('sa-1');
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('not supported by the backend');
+    expect(mockPatch).not.toHaveBeenCalled();
   });
 });
 

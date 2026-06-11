@@ -409,12 +409,20 @@ describe('ParentChildGuard', () => {
 // ============ validateParentChildAccess helper ============
 
 describe('validateParentChildAccess', () => {
-  let prisma: { guardians: { findFirst: jest.Mock } };
+  let prisma: {
+    guardians: { findFirst: jest.Mock };
+    students: { findFirst: jest.Mock };
+  };
 
   beforeEach(() => {
     prisma = {
       guardians: {
         findFirst: jest.fn(),
+      },
+      students: {
+        // Default: requester is NOT the student (not self) -> falls through
+        // to the guardian link check, preserving existing parent-flow tests.
+        findFirst: jest.fn().mockResolvedValue(null),
       },
     };
   });
@@ -471,6 +479,65 @@ describe('validateParentChildAccess', () => {
         'tenant-1',
       ),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('should allow a student to access their OWN record (profile_id == userId)', async () => {
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-self-1' });
+
+    await expect(
+      validateParentChildAccess(
+        prisma as unknown as PrismaService,
+        'student-auth-1',
+        'student-self-1',
+        ['student'],
+        'tenant-1',
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'student-self-1',
+        profile_id: 'student-auth-1',
+        tenant_id: 'tenant-1',
+      },
+      select: { id: true },
+    });
+    // Self-ownership resolves first; the guardian link is never consulted.
+    expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("should deny a student requesting a DIFFERENT student's record", async () => {
+    prisma.students.findFirst.mockResolvedValue(null);
+    prisma.guardians.findFirst.mockResolvedValue(null);
+
+    await expect(
+      validateParentChildAccess(
+        prisma as unknown as PrismaService,
+        'student-auth-1',
+        'other-student-9',
+        ['student'],
+        'tenant-1',
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('should self-check a student without tenant_id when tenant is absent', async () => {
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-self-1' });
+
+    await expect(
+      validateParentChildAccess(
+        prisma as unknown as PrismaService,
+        'student-auth-1',
+        'student-self-1',
+        ['student'],
+        undefined as unknown as string,
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: 'student-self-1', profile_id: 'student-auth-1' },
+      select: { id: true },
+    });
   });
 
   it('should skip check for empty roles', async () => {

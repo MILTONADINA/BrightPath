@@ -259,6 +259,7 @@ describe('MiscAuthOtpService', () => {
   let service: MiscAuthOtpService;
   const prisma = {
     public_users: { findUnique: jest.fn(), update: jest.fn() },
+    user_phone_verifications: { create: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -290,6 +291,27 @@ describe('MiscAuthOtpService', () => {
         data: expect.objectContaining({ phone_verified_at: expect.any(Date) }),
       }),
     );
+    // No tenant_id on the user → audit row must NOT be written (else arm).
+    expect(prisma.user_phone_verifications.create).not.toHaveBeenCalled();
+  });
+
+  it('also writes a user_phone_verifications audit row when the user has a tenant_id', async () => {
+    prisma.public_users.findUnique.mockResolvedValueOnce({
+      id: 'u1',
+      tenant_id: 'tenant-1',
+    });
+    prisma.public_users.update.mockResolvedValue({});
+    prisma.user_phone_verifications.create.mockResolvedValue({});
+    const res = await service.markPhoneVerified('u1', '+254711');
+    expect(res).toEqual({ success: true });
+    expect(prisma.user_phone_verifications.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: 'tenant-1',
+        user_id: 'u1',
+        phone: '+254711',
+        verified_at: expect.any(Date),
+      }),
+    });
   });
 
   it('isPhoneVerified reflects stamp presence', async () => {

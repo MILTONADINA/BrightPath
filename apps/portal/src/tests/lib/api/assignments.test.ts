@@ -367,10 +367,14 @@ describe('assignments API', () => {
   });
 
   describe('deleteFileFromStorage', () => {
-    it('should DELETE /storage/delete with url in body', async () => {
+    // No generic /storage/delete proxy exists on the backend — file management is
+    // presigned-URL + GC based via the /files module, and physical cleanup happens
+    // server-side after the file record is removed. The implementation is a
+    // deliberate best-effort no-op that fires no request.
+    it('is a no-op that resolves without calling the backend', async () => {
       mockDelete.mockResolvedValue({});
-      await deleteFileFromStorage('https://example.com/doc.pdf');
-      expect(mockDelete).toHaveBeenCalledWith('/storage/delete', { data: { url: 'https://example.com/doc.pdf' } });
+      await expect(deleteFileFromStorage('https://example.com/doc.pdf')).resolves.toBeUndefined();
+      expect(mockDelete).not.toHaveBeenCalled();
     });
   });
 

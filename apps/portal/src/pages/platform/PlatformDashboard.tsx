@@ -199,7 +199,7 @@ export default function PlatformDashboard() {
                   {tenantsList?.filter(t => t.status === "Active").length || 0}
                 </Box>
               </Box>
-              <Button variant="outline" sx={{ width: '100%' }} onClick={() => navigate("/platform/billing")}>
+              <Button variant="outline" sx={{ width: '100%' }} onClick={() => navigate("/platform-admin/revenue")}>
                 View Billing Overview <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
               </Button>
             </Box>
@@ -226,7 +226,7 @@ export default function PlatformDashboard() {
                     </Box>
                   ))}
                 </Box>
-                <Button variant="outline" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/platform/billing?filter=issues")}>
+                <Button variant="outline" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/platform-admin/revenue?filter=issues")}>
                   View All Payment Issues <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                 </Button>
               </Box>
@@ -272,7 +272,7 @@ export default function PlatformDashboard() {
               </Box>
             </Box>
           </Box>
-          <Button variant="outline" sx={{ width: '100%', mt: 2 }} onClick={() => navigate("/platform/analytics")}>
+          <Button variant="outline" sx={{ width: '100%', mt: 2 }} onClick={() => navigate("/platform-admin/tenant-analytics")}>
             View Detailed Analytics <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
           </Button>
         </CardContent>

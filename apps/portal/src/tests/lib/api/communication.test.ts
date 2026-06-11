@@ -239,7 +239,7 @@ describe('Communication API', () => {
     it('should post to mark notification read', async () => {
       mockPost.mockResolvedValue({ data: undefined });
       await markNotificationRead('n1');
-      expect(mockPost).toHaveBeenCalledWith('/communication/notifications/n1/read');
+      expect(mockPost).toHaveBeenCalledWith('/notifications/n1/read');
     });
   });
 
@@ -247,7 +247,7 @@ describe('Communication API', () => {
     it('should post to mark all read', async () => {
       mockPost.mockResolvedValue({ data: undefined });
       await markAllNotificationsRead('u1');
-      expect(mockPost).toHaveBeenCalledWith('/communication/notifications/read-all', { userId: 'u1' });
+      expect(mockPost).toHaveBeenCalledWith('/notifications/read-all', { userId: 'u1' });
     });
   });
 
@@ -866,20 +866,23 @@ describe('Communication API', () => {
   });
 
   describe('fetchSandboxSettings', () => {
-    it('should get sandbox settings', async () => {
-      const settings = { communication_sandbox_mode: true, sandbox_approved_by: null, sandbox_approved_at: null };
-      mockGet.mockResolvedValue({ data: settings });
+    it('returns a safe default without a network call (gated: no backend sandbox model)', async () => {
+      // Sandbox mode has no backend model/column — it was a dev-only probe.
+      // The helper returns sandbox-off defaults instead of hitting a 404 route.
       const res = await fetchSandboxSettings();
-      expect(mockGet).toHaveBeenCalledWith('/communication/sandbox');
-      expect(res).toEqual(settings);
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(res).toEqual({
+        communication_sandbox_mode: false,
+        sandbox_approved_by: null,
+        sandbox_approved_at: null,
+      });
     });
   });
 
   describe('updateSandboxMode', () => {
-    it('should update sandbox mode', async () => {
-      mockPost.mockResolvedValue({ data: undefined });
-      await updateSandboxMode(true);
-      expect(mockPost).toHaveBeenCalledWith('/communication/sandbox', { enabled: true });
+    it('is a gated no-op without a network call (no backend sandbox column)', async () => {
+      await expect(updateSandboxMode(true)).resolves.toBeUndefined();
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

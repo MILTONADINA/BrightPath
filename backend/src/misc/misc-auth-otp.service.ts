@@ -12,15 +12,29 @@ export class MiscAuthOtpService {
   async markPhoneVerified(userId: string, phone: string) {
     const user = await this.prisma.public_users.findUnique({
       where: { id: userId },
-      select: { id: true },
+      select: { id: true, tenant_id: true },
     });
     if (!user) {
       throw new NotFoundException('User not found');
     }
+    const now = new Date();
     await this.prisma.public_users.update({
       where: { id: userId },
-      data: { phone_verified_at: new Date(), phone, updated_at: new Date() },
+      data: { phone_verified_at: now, phone, updated_at: now },
     });
+    // Persist an audit-trail row for every successful phone OTP challenge so
+    // verification history is queryable (the public_users stamp only keeps the
+    // latest verification). tenant_id is required by the table's RLS policy.
+    if (user.tenant_id) {
+      await this.prisma.user_phone_verifications.create({
+        data: {
+          tenant_id: user.tenant_id,
+          user_id: userId,
+          phone,
+          verified_at: now,
+        },
+      });
+    }
     return { success: true };
   }
 

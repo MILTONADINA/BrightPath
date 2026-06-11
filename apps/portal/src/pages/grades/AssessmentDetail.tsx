@@ -13,14 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchAssessmentWithRelations, fetchAssessmentGradeScores } from "@/lib/api/grades";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { format } from "date-fns";
@@ -31,7 +24,7 @@ export default function AssessmentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const { data: assessment, isLoading, refetch } = useQuery({
+  const { data: assessment, isLoading, error, refetch } = useQuery({
     queryKey: ["assessment-detail", id],
     queryFn: async () => {
       if (!id) throw new Error("No assessment ID");
@@ -76,17 +69,19 @@ export default function AssessmentDetail() {
     );
   }
 
-  if (!assessment) {
+  if (error || !assessment) {
     return (
       <DashboardLayout>
         <Box sx={{ textAlign: 'center', py: 6 }}>
-          <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700, mb: 1 }}>Assessment Not Found</Box>
-          <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
-            The assessment you're looking for doesn't exist.
+          <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700, mb: 1, color: error ? 'error.main' : undefined }}>
+            {error ? "Couldn't load assessment" : "Assessment Not Found"}
           </Box>
-          <Button onClick={() => navigate("/grades")}>
-            <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Back to Grades
+          <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
+            {error ? ((error as Error)?.message || "Something went wrong. Please try again.") : "The assessment you're looking for doesn't exist."}
+          </Box>
+          <Button onClick={() => (error ? refetch() : navigate("/grades/manager"))}>
+            {!error && <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />}
+            {error ? "Retry" : "Back to Grades"}
           </Button>
         </Box>
       </DashboardLayout>
@@ -103,7 +98,7 @@ export default function AssessmentDetail() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate("/grades")}
+            onClick={() => navigate("/grades/manager")}
           >
             <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Back

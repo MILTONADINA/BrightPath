@@ -85,7 +85,7 @@ void main() {
           classId: 'cls-1',
           className: 'Grade 5A',
           studentCount: 30,
-        )),
+        ),),
       );
       // First frame: marking body shows a loading spinner.
       await tester.pump();
@@ -100,7 +100,7 @@ void main() {
   group('MarkAttendanceScreen', () {
     // The screen builds its own Scaffold/AppBar, so wrap it directly in a
     // MaterialApp + ProviderScope rather than the shared Scaffold helper.
-    Widget _screen({
+    Widget screen({
       String classId = 'cls-1',
       String className = 'Grade 5A',
       int studentCount = 30,
@@ -128,7 +128,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(_screen(className: 'Grade 5A'));
+      await tester.pumpWidget(screen(className: 'Grade 5A'));
       // Settle the live Dio request fired in AttendanceMarkingBody.initState
       // (it always fails in the headless test env) so no timer is left pending
       // at teardown. The AppBar title persists across all body states.
@@ -145,7 +145,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(_screen());
+      await tester.pumpWidget(screen());
       await tester.pumpAndSettle(const Duration(seconds: 5));
 
       // When online with no pending sync, the indicator shows cloud_done.
@@ -158,7 +158,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(_screen());
+      await tester.pumpWidget(screen());
       await tester.pump();
       expect(find.byType(AttendanceMarkingBody), findsOneWidget);
 
@@ -170,7 +170,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(_screen(className: 'Biology Lab'));
+      await tester.pumpWidget(screen(className: 'Biology Lab'));
       await tester.pumpAndSettle(const Duration(seconds: 5));
 
       expect(find.text('Biology Lab'), findsOneWidget);

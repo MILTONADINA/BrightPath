@@ -182,7 +182,11 @@ describe('OrganizationSchool', () => {
     prisma.organizations.update.mockResolvedValue({});
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
 
-    await controller.suspendSchool(user('tenant-1') as any, 'school-1', {} as any);
+    await controller.suspendSchool(
+      user('tenant-1') as any,
+      'school-1',
+      {} as any,
+    );
 
     const updateArg = prisma.organizations.update.mock.calls[0][0];
     expect(updateArg.data).not.toHaveProperty('is_active');

@@ -8,6 +8,7 @@ import {
   Request,
   Logger,
   ForbiddenException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -125,11 +126,12 @@ export class AuthController {
       }
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;
+      // SG-29/BDB-12/F-035: a failed tenant lookup is a genuine 500.
       this.logger.error(
         'updateSessionSettings tenant check failed',
         (error as Error)?.message || error,
       );
-      return { success: false, error: 'Failed to validate tenant' };
+      throw new InternalServerErrorException('Failed to validate tenant');
     }
     try {
       await this.prisma.$executeRaw`
@@ -140,11 +142,14 @@ export class AuthController {
       `;
       return { success: true, settings: data };
     } catch (error) {
+      // SG-29/BDB-12/F-035: a failed settings write is a genuine 500.
       this.logger.error(
         'updateSessionSettings failed',
         (error as Error)?.message || error,
       );
-      return { success: false, error: 'Failed to update session settings' };
+      throw new InternalServerErrorException(
+        'Failed to update session settings',
+      );
     }
   }
 }

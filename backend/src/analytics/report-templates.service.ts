@@ -87,6 +87,7 @@ export class ReportTemplatesService {
     const rows = await this.prisma.report_templates.findMany({
       where: { tenant_id: tenantId, is_active: true },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
     return rows.map((r) => this.present(r));
   }

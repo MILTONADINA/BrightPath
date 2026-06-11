@@ -8,6 +8,9 @@ import {
   Req,
   UseGuards,
   ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,7 +22,12 @@ import {
 import { Request } from 'express';
 import { CommunicationsComposeService } from './communications-compose.service';
 import { CommunicationsRecipientsService } from './communications-recipients.service';
-import { CreateDraftDto, AddRecipientsDto } from './dto/communications.dto';
+import {
+  CreateDraftDto,
+  AddRecipientsDto,
+  SendEmailDto,
+} from './dto/communications.dto';
+import { EmailService } from './email/email.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -39,6 +47,7 @@ export class CommunicationsController {
     private readonly compose: CommunicationsComposeService,
     private readonly recipients: CommunicationsRecipientsService,
     private readonly auditService: AuditService,
+    private readonly email: EmailService,
   ) {}
 
   @Get()
@@ -99,5 +108,35 @@ export class CommunicationsController {
     const tenantId = commTenantOrThrow(req);
     auditComm(this.auditService, req, 'UPDATE', 'Communication', 'send', id);
     return this.compose.send(tenantId, id);
+  }
+
+  /**
+   * Server-side email relay (portal F-036). Tenant-scoped + role-gated to
+   * sender staff. Relays via EmailService, which is fail-closed when
+   * RESEND_API_KEY is missing: a non-delivery returns 503, never a fabricated
+   * success.
+   */
+  @Post('email')
+  @HttpCode(HttpStatus.OK)
+  @Roles(...COMM_SENDER_ROLES)
+  @ApiOperation({ summary: 'Relay a transactional email server-side' })
+  async sendEmail(@Body() dto: SendEmailDto, @Req() req: Request) {
+    const tenantId = commTenantOrThrow(req);
+    auditComm(this.auditService, req, 'CREATE', 'Email', 'relay');
+    const result = await this.email.sendEmail({
+      to: dto.to,
+      subject: dto.subject,
+      html: dto.htmlContent,
+      text: dto.textContent,
+      cc: dto.cc,
+      bcc: dto.bcc,
+      replyTo: dto.replyTo,
+    });
+    if (!result.success) {
+      throw new ServiceUnavailableException({
+        code: result.error ?? 'EMAIL_NOT_CONFIGURED',
+      });
+    }
+    return { success: true, messageId: result.messageId };
   }
 }

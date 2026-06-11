@@ -32,18 +32,6 @@ export class UsersNotificationPreferencesService {
       channelUpdate.whatsapp_enabled = whatsappEnabled;
     channelUpdate.updated_at = new Date();
 
-    const prefs = await this.prisma.notification_preferences.upsert({
-      where: { user_id: userId },
-      update: channelUpdate,
-      create: {
-        user_id: userId,
-        tenant_id: tenantId ?? null,
-        email_enabled: emailEnabled ?? true,
-        sms_enabled: smsEnabled ?? false,
-        whatsapp_enabled: whatsappEnabled ?? false,
-      },
-    });
-
     // Merge consent flags (non-channel) into profiles.consents JSON.
     const consentPatch: Record<string, boolean> = {};
     const marketing = dto.marketing_emails ?? dto.marketing_enabled;
@@ -53,26 +41,43 @@ export class UsersNotificationPreferencesService {
     if (dto.data_sharing_consent !== undefined)
       consentPatch.data_sharing_consent = dto.data_sharing_consent;
 
-    if (Object.keys(consentPatch).length > 0) {
-      const profile = await this.prisma.profiles.findUnique({
-        where: { id: userId },
-        select: { consents: true },
-      });
-      const existing =
-        profile?.consents && typeof profile.consents === 'object'
-          ? (profile.consents as Record<string, unknown>)
-          : {};
-      await this.prisma.profiles.update({
-        where: { id: userId },
-        data: {
-          consents: {
-            ...existing,
-            ...consentPatch,
-          } as Prisma.InputJsonValue,
+    // F-040: the channel-prefs upsert and the consents merge are one logical
+    // update of the user's preferences — wrap them so a consent-write failure
+    // cannot leave the channel toggles applied but the consents stale.
+    return this.prisma.$transaction(async (tx) => {
+      const prefs = await tx.notification_preferences.upsert({
+        where: { user_id: userId },
+        update: channelUpdate,
+        create: {
+          user_id: userId,
+          tenant_id: tenantId ?? null,
+          email_enabled: emailEnabled ?? true,
+          sms_enabled: smsEnabled ?? false,
+          whatsapp_enabled: whatsappEnabled ?? false,
         },
       });
-    }
 
-    return prefs;
+      if (Object.keys(consentPatch).length > 0) {
+        const profile = await tx.profiles.findUnique({
+          where: { id: userId },
+          select: { consents: true },
+        });
+        const existing =
+          profile?.consents && typeof profile.consents === 'object'
+            ? (profile.consents as Record<string, unknown>)
+            : {};
+        await tx.profiles.update({
+          where: { id: userId },
+          data: {
+            consents: {
+              ...existing,
+              ...consentPatch,
+            } as Prisma.InputJsonValue,
+          },
+        });
+      }
+
+      return prefs;
+    });
   }
 }

@@ -4,6 +4,7 @@
  * Clicking the overlay skips the tour.
  */
 import { useEffect, useState, useCallback } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import Box from "@mui/material/Box";
 
 interface TourOverlayProps {
@@ -70,8 +71,7 @@ export function TourOverlay({ targetSelector, onClickOverlay, visible }: TourOve
           bgcolor: "rgba(0,0,0,0.55)",
           transition: "opacity 0.3s ease",
           cursor: "pointer",
-        }}
-      />
+        }} role="button" tabIndex={0} onKeyDown={onActivate(() => onClickOverlay())} />
     );
   }
 
@@ -85,8 +85,7 @@ export function TourOverlay({ targetSelector, onClickOverlay, visible }: TourOve
         zIndex: 1299,
         cursor: "pointer",
         transition: "opacity 0.3s ease",
-      }}
-    >
+      }} role="button" tabIndex={0} onKeyDown={onActivate(() => onClickOverlay())}>
       <Box
         component="svg"
         width="100%"

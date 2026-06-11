@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService, type CourseMaterial } from "@/lib/api/student-portal";
 import { StudentMaterialsList } from "./StudentMaterialsList";
@@ -69,7 +70,12 @@ const StudentMaterials = () => {
 
 
   // Get course materials
-  const { data: materials, isLoading: materialsLoading } = useQuery({
+  const {
+    data: materials,
+    isLoading: materialsLoading,
+    error: materialsError,
+    refetch: refetchMaterials,
+  } = useQuery({
     queryKey: ["student-course-materials", enrolledCourses, profile?.tenant_id],
     queryFn: async () => {
       if (!enrolledCourses || enrolledCourses.length === 0 || !profile?.tenant_id) return [];
@@ -128,6 +134,18 @@ const StudentMaterials = () => {
           <Skeleton sx={{ height: 96 }} />
           <Skeleton sx={{ height: 96 }} />
         </Box>
+      </Box>
+    );
+  }
+
+  if (materialsError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader
+          title="My Courses & Materials"
+          description="View and download course resources"
+        />
+        <ErrorState error={materialsError} retry={() => refetchMaterials()} />
       </Box>
     );
   }

@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { RequestUploadUrlDto, ConfirmUploadDto, FileResponseDto } from './dto';
-import { FilesStorageService, FileRecord } from './files-storage.service';
+import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
 
 /**
@@ -68,6 +68,6 @@ export class FilesService {
       );
     }
 
-    return this.storageService.toResponse(record as FileRecord);
+    return this.storageService.toResponse(record);
   }
 }

@@ -39,7 +39,7 @@ void main() {
     test('evicts the OLDEST terminal failed op to admit a new write', () async {
       // 500 terminal (retry-exhausted) failed ops, ascending timestamps.
       await fill(SyncQueueManager.maxQueueSize,
-          status: SyncStatus.failed, retries: SyncQueueManager.maxRetries);
+          status: SyncStatus.failed, retries: SyncQueueManager.maxRetries,);
       expect(manager.failedCount, SyncQueueManager.maxQueueSize);
 
       await manager.enqueue(makeOp(

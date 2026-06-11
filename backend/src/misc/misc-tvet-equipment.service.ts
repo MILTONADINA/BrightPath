@@ -34,6 +34,7 @@ export class MiscTvetEquipmentService {
         ...(workshopId ? { workshop_id: workshopId } : {}),
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 

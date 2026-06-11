@@ -102,30 +102,16 @@ serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     if (!flutterwaveSecretKey) {
-      // Simulation mode
-      const mockTxRef = `card_sim_${Date.now()}`;
-      const mockPaymentLink = `https://checkout.flutterwave.com/simulated/${mockTxRef}`;
-
-      await supabase.from("payments").insert({
-        invoice_id,
-        amount,
-        payment_method: "card",
-        transaction_reference: mockTxRef,
-        status: "pending",
-        tenant_id: userTenantId,
-        metadata: { simulation: true, email },
-      });
-
+      // Fail-closed when the provider is not configured. Never fabricate a
+      // success or insert a fabricated payment row.
+      console.error("[initiate-card-payment] Flutterwave credentials not configured — failing closed");
       return new Response(
         JSON.stringify({
-          success: true,
-          simulation: true,
-          transaction_reference: mockTxRef,
-          payment_link: mockPaymentLink,
-          message: "Card payment simulated",
+          error: "Card payment provider is not configured.",
+          code: "PROVIDER_NOT_CONFIGURED",
         }),
         {
-          status: 200,
+          status: 503,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
@@ -166,20 +152,20 @@ serve(async (req: Request) => {
       throw new Error(data.message || "Payment initialization failed");
     }
 
-    await supabase.from("payments").insert({
+    await supabase.from("subscription_payments").insert({
       invoice_id,
       amount,
+      currency,
       payment_method: "card",
-      transaction_reference: txRef,
+      payment_reference: txRef,
       status: "pending",
       tenant_id: userTenantId,
-      metadata: { email, flutterwave_link: data.data.link },
     });
 
     return new Response(
       JSON.stringify({
         success: true,
-        transaction_reference: txRef,
+        payment_reference: txRef,
         payment_link: data.data.link,
       }),
       {

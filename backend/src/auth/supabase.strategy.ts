@@ -52,6 +52,12 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       secretOrKey: jwtSecret,
       audience: 'authenticated',
       issuer,
+      // F-075 (defense-in-depth): pin the accepted signing algorithm to HS256.
+      // passport-jwt already defaults to HS256 for a string secret, so alg=none
+      // and wrong-secret forgeries are rejected today; making the allowlist
+      // explicit keeps it resilient if the verifying key ever changes (e.g. a
+      // future move to JWKS) which could otherwise silently widen accepted algs.
+      algorithms: ['HS256'],
     });
   }
 

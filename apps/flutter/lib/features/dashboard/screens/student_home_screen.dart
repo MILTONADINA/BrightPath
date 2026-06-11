@@ -74,7 +74,10 @@ class StudentHomeScreen extends ConsumerWidget {
               // caller's own invoices via parentScopeUserId, instead of passing
               // a literal the DB can never match.
               FilledButton.icon(
-                onPressed: () => context.go('/payments/fees/current?name=My%20Fees'),
+                // F-058: push (not go) so FeeBalanceScreen keeps an AppBar back
+                // arrow — go replaces the flat top-level page (canPop=false).
+                onPressed: () =>
+                    context.push('/payments/fees/current?name=My%20Fees'),
                 icon: const Icon(Icons.phone_android),
                 label: const Text('Pay fees'),
                 style: FilledButton.styleFrom(

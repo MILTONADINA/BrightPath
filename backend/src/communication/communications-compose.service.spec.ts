@@ -31,6 +31,7 @@ describe('CommunicationsComposeService', () => {
     };
     communication_recipients: { groupBy: jest.Mock; updateMany: jest.Mock };
     profiles: { findMany: jest.Mock };
+    $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -52,6 +53,8 @@ describe('CommunicationsComposeService', () => {
             { id: 's-1', full_name: 'Ada', avatar_url: null },
           ]),
       },
+      // Array form: resolve each PrismaPromise in the batch.
+      $transaction: jest.fn((ops) => Promise.all(ops)),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -107,6 +110,13 @@ describe('CommunicationsComposeService', () => {
       }),
     );
     expect(res).toEqual({ id: 'c-1' });
+  });
+
+  // F-040: the status flip + recipient fan-out must be one atomic transaction.
+  it('send wraps both writes in a single $transaction', async () => {
+    await service.send(TENANT, 'c-1');
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(2);
   });
 
   it('send throws NotFound for an unknown communication', async () => {

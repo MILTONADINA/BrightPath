@@ -149,7 +149,7 @@ See `docs/architecture/ROUTE_CLASSIFICATION.md` for full inventory.
 pnpm install                         # Install all workspace deps
 pnpm --filter portal dev             # Portal (localhost:8080)
 pnpm --filter marketing dev          # Marketing (localhost:3000)
-pnpm --filter backend dev            # Backend (localhost:3000)
+pnpm --filter backend start:dev      # Backend (localhost:3000)
 
 # Flutter development
 cd apps/flutter && flutter run        # Run on connected device
@@ -162,10 +162,10 @@ pnpm --filter backend test           # Backend tests (Jest)
 cd apps/flutter && flutter test       # Flutter unit/widget tests
 
 # API documentation
-pnpm --filter backend swagger        # Generate OpenAPI spec
+pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.json)
 ```
 
-> **Note:** Until monorepo migration (Phase 1) is complete, use `npm` from root for web. Flutter project is standalone initially.
+> **Note:** The pnpm workspace (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `backend`) is live — `pnpm --filter <project> <script>` works from the repo root for all web surfaces and the backend. The Flutter project is a standalone Dart/pub project (run from `apps/flutter`).
 
 ---
 

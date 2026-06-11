@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { UniversityExamsController } from './university-exams.controller';
+import { UniversityExamVenuesController } from './university-exam-venues.controller';
 import { UniversityExamsService } from './university-exams.service';
 import { UniversityExamVenuesService } from './university-exam-venues.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -11,7 +12,7 @@ import { PrismaModule } from '../prisma/prisma.module';
  */
 @Module({
   imports: [PrismaModule],
-  controllers: [UniversityExamsController],
+  controllers: [UniversityExamsController, UniversityExamVenuesController],
   providers: [UniversityExamsService, UniversityExamVenuesService],
 })
 export class UniversityExamsModule {}

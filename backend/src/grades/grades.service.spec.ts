@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { GradesService } from './grades.service';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesReadsService } from './grades-reads.service';
@@ -962,6 +963,7 @@ describe('GradesService', () => {
   describe('deleteAssessment', () => {
     it('should delete an assessment', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      mockPrismaService.grades.count.mockResolvedValue(0);
       (mockPrismaService.assessments as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
@@ -977,6 +979,34 @@ describe('GradesService', () => {
       await expect(
         service.deleteAssessment('nonexistent', 'tenant-1'),
       ).rejects.toThrow('Assessment nonexistent not found');
+    });
+
+    // F-003: grades module delete path must NOT cascade-destroy grades.
+    it('is blocked (no cascade) when grades exist', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      mockPrismaService.grades.count.mockResolvedValue(7);
+      (mockPrismaService.assessments as any).deleteMany = jest.fn();
+
+      await expect(service.deleteAssessment('a1', 'tenant-1')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(
+        (mockPrismaService.assessments as any).deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('counts ALL grades incl. tombstoned (no deleted_at filter)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      mockPrismaService.grades.count.mockResolvedValue(0);
+      (mockPrismaService.assessments as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.deleteAssessment('a1', 'tenant-1');
+
+      expect(mockPrismaService.grades.count).toHaveBeenCalledWith({
+        where: { assessment_id: 'a1', tenant_id: 'tenant-1' },
+      });
     });
   });
 

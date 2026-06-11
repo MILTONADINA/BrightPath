@@ -16,7 +16,9 @@ const UUID = '11111111-1111-4111-8111-111111111111';
 describe('LinkHouseholdStudentDto', () => {
   it('passes with a valid uuid and rejects a bad one', async () => {
     expect(
-      await validate(plainToInstance(LinkHouseholdStudentDto, { studentId: UUID })),
+      await validate(
+        plainToInstance(LinkHouseholdStudentDto, { studentId: UUID }),
+      ),
     ).toHaveLength(0);
     const bad = plainToInstance(LinkHouseholdStudentDto, { studentId: 'x' });
     expect((await validate(bad)).length).toBeGreaterThan(0);
@@ -103,6 +105,35 @@ describe('ImportCourseUnitsDto', () => {
     });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'units')).toBeDefined();
+  });
+
+  // F-020: units array is bounded 1..500.
+  it('rejects an empty units array (ArrayMinSize)', async () => {
+    const dto = plainToInstance(ImportCourseUnitsDto, { units: [] });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'units')).toBeDefined();
+  });
+
+  it('rejects a units array above the 500 cap (ArrayMaxSize)', async () => {
+    const units = Array.from({ length: 501 }, (_unused, i) => ({
+      course_code: 'CS101',
+      unit_code: `U${i}`,
+      unit_name: 'Intro',
+    }));
+    const dto = plainToInstance(ImportCourseUnitsDto, { units });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'units')).toBeDefined();
+  });
+
+  it('accepts a units array at the boundary (500)', async () => {
+    const units = Array.from({ length: 500 }, (_unused, i) => ({
+      course_code: 'CS101',
+      unit_code: `U${i}`,
+      unit_name: 'Intro',
+    }));
+    const dto = plainToInstance(ImportCourseUnitsDto, { units });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'units')).toBeUndefined();
   });
 });
 

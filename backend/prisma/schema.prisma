@@ -6817,6 +6817,7 @@ model student_subject_enrollments {
   created_at   DateTime  @default(now()) @db.Timestamptz(6)
   updated_at   DateTime  @default(now()) @db.Timestamptz(6)
   deleted_at   DateTime? @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -6875,6 +6876,7 @@ model university_exam_registrations {
   registered_at          DateTime? @db.Timestamptz(6)
   created_at             DateTime  @default(now()) @db.Timestamptz(6)
   updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -6934,6 +6936,7 @@ model exam_timetable_slots {
   deleted_at     DateTime? @db.Timestamptz(6)
   created_at     DateTime  @default(now()) @db.Timestamptz(6)
   updated_at     DateTime  @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -6949,6 +6952,7 @@ model kcse_results {
   points     Int?
   stream     String?
   created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7009,6 +7013,7 @@ model tvet_equipment {
   status      String   @default("operational")
   created_at  DateTime @default(now()) @db.Timestamptz(6)
   updated_at  DateTime @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7037,6 +7042,7 @@ model event_attendees {
   deleted_at      DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
   updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7070,6 +7076,7 @@ model enrollment_history {
   deleted_at             DateTime? @db.Timestamptz(6)
   created_at             DateTime  @default(now()) @db.Timestamptz(6)
   updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7099,6 +7106,7 @@ model user_phone_verifications {
   verified_at DateTime @default(now()) @db.Timestamptz(6)
   created_at  DateTime @default(now()) @db.Timestamptz(6)
   updated_at  DateTime @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7207,6 +7215,7 @@ model assignment_files {
   uploaded_by   String?   @db.Uuid
   created_at    DateTime? @default(now()) @db.Timestamptz(6)
   updated_at    DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7312,6 +7321,7 @@ model email_whitelist {
   is_active     Boolean?  @default(true)
   created_at    DateTime? @default(now()) @db.Timestamptz(6)
   updated_at    DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7328,6 +7338,7 @@ model contract_overrides {
   approved_by    String?   @db.Uuid
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
   updated_at     DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7341,6 +7352,7 @@ model ip_whitelist {
   created_at  DateTime? @default(now()) @db.Timestamptz(6)
   expires_at  DateTime? @db.Timestamptz(6)
   updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7369,6 +7381,7 @@ model sms_templates {
   is_active  Boolean?  @default(true)
   created_at DateTime? @default(now()) @db.Timestamptz(6)
   updated_at DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7384,6 +7397,7 @@ model report_templates {
   created_by       String?   @db.Uuid
   created_at       DateTime? @default(now()) @db.Timestamptz(6)
   updated_at       DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }
@@ -7403,6 +7417,7 @@ model risk_alerts {
   resolved_at     DateTime? @db.Timestamptz(6)
   created_at      DateTime? @default(now()) @db.Timestamptz(6)
   updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
 
   @@schema("public")
 }

@@ -76,27 +76,31 @@ export class PaymentsPlansService {
       const baseAmount = baseCents / 100;
       const lastAmount = lastCents / 100;
 
-      for (let i = 0; i < data.installmentsCount; i++) {
-        const dueDate = new Date(startDate);
-        if (data.frequency === 'monthly') {
-          dueDate.setMonth(dueDate.getMonth() + i);
-        } else if (data.frequency === 'weekly') {
-          dueDate.setDate(dueDate.getDate() + i * 7);
-        } else if (data.frequency === 'termly') {
-          dueDate.setMonth(dueDate.getMonth() + i * 4);
-        }
-
-        const isLast = i === data.installmentsCount - 1;
-        await tx.payment_installments.create({
-          data: {
+      // F-019: build all installment rows up-front and insert them with a single
+      // createMany instead of N per-row creates inside the transaction.
+      const installments = Array.from(
+        { length: data.installmentsCount },
+        (_unused, i) => {
+          const dueDate = new Date(startDate);
+          if (data.frequency === 'monthly') {
+            dueDate.setMonth(dueDate.getMonth() + i);
+          } else if (data.frequency === 'weekly') {
+            dueDate.setDate(dueDate.getDate() + i * 7);
+          } else if (data.frequency === 'termly') {
+            dueDate.setMonth(dueDate.getMonth() + i * 4);
+          }
+          const isLast = i === data.installmentsCount - 1;
+          return {
             payment_plan_id: plan.id,
             installment_number: i + 1,
             amount: isLast ? lastAmount : baseAmount,
             due_date: dueDate,
             status: 'pending',
-          },
-        });
-      }
+          };
+        },
+      );
+
+      await tx.payment_installments.createMany({ data: installments });
 
       return plan;
     });

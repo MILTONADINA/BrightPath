@@ -48,7 +48,9 @@ describe('RiskAlertsController', () => {
 
   it('dismiss delegates with the caller sub and alert id', async () => {
     service.dismiss.mockResolvedValue({ id: 'a1', status: 'dismissed' });
-    expect(await controller.dismiss('a1', { reason: 'false positive' }, user)).toEqual({
+    expect(
+      await controller.dismiss('a1', { reason: 'false positive' }, user),
+    ).toEqual({
       id: 'a1',
       status: 'dismissed',
     });

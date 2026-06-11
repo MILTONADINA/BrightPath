@@ -2,9 +2,11 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   IsUUID,
   IsNumber,
+  IsInt,
   IsString,
   IsDateString,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 
@@ -18,9 +20,17 @@ export class CreatePaymentPlanDto {
   @Min(0)
   totalAmount!: number;
 
-  @ApiProperty({ description: 'Number of installments', minimum: 1 })
-  @IsNumber()
+  // F-019: cap installments at 60 (5 years of monthly) and require an integer.
+  // Without these bounds one request could enqueue an unbounded number of
+  // payment_installments rows inside a single $transaction.
+  @ApiProperty({
+    description: 'Number of installments',
+    minimum: 1,
+    maximum: 60,
+  })
+  @IsInt()
   @Min(1)
+  @Max(60, { message: 'installmentsCount cannot exceed 60' })
   installmentsCount!: number;
 
   @ApiProperty({

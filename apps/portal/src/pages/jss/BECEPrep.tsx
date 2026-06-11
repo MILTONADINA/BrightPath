@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ErrorState } from '@/components/shared/ErrorState';
 import {
   fetchBECEPrepModules,
   fetchActiveStudents,
@@ -49,7 +50,7 @@ const BECEPrep: React.FC = () => {
   });
 
   // Fetch BECE modules using service layer
-  const { data: modules, isLoading } = useQuery({
+  const { data: modules, isLoading, error: modulesError, refetch: refetchModules } = useQuery({
     queryKey: ['bece-modules', tenantId, selectedSubject],
     queryFn: () => fetchBECEPrepModules(
       tenantId!,
@@ -188,6 +189,8 @@ const BECEPrep: React.FC = () => {
         <TabsContent value="modules" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {isLoading ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>Loading modules...</Box>
+          ) : modulesError ? (
+            <ErrorState error={modulesError} retry={() => refetchModules()} />
           ) : modules?.length === 0 ? (
             <Card>
               <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>

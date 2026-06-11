@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import CloseIcon from "@mui/icons-material/Close";
 import SearchIcon from "@mui/icons-material/Search";
 import { Input } from "@/components/ui/input";
@@ -81,8 +82,12 @@ export function StaffTeachingAssignmentSection({
                         setSelectedCourses(prev => [...prev, (course as { id: string }).id]);
                       }
                       setCourseSearch("");
-                    }}
-                  >
+                    }} role="button" tabIndex={0} onKeyDown={onActivate(() => { {
+                      if (!selectedCourses.includes((course as { id: string }).id)) {
+                        setSelectedCourses(prev => [...prev, (course as { id: string }).id]);
+                      }
+                      setCourseSearch("");
+                    } })}>
                     <div>
                       <Box component="p" sx={{ fontWeight: 500 }}>{(course as { name: string }).name}</Box>
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
@@ -142,8 +147,12 @@ export function StaffTeachingAssignmentSection({
                         setSelectedClasses(prev => [...prev, (cls as { id: string }).id]);
                       }
                       setClassSearch("");
-                    }}
-                  >
+                    }} role="button" tabIndex={0} onKeyDown={onActivate(() => { {
+                      if (!selectedClasses.includes((cls as { id: string }).id)) {
+                        setSelectedClasses(prev => [...prev, (cls as { id: string }).id]);
+                      }
+                      setClassSearch("");
+                    } })}>
                     <div>
                       <Box component="p" sx={{ fontWeight: 500 }}>{(cls as { name: string }).name}</Box>
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>

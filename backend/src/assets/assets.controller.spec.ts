@@ -170,9 +170,14 @@ describe('AssetsController', () => {
 
   describe('findAll', () => {
     it('should list assets with query params', async () => {
-      mockAssetsService.findAll.mockResolvedValue({ data: [], meta: {} });
-      const query: any = { page: '2', limit: '10', search: 'desk' };
-      await controller.findAll(req, query);
+      mockAssetsService.findAll.mockResolvedValue({
+        data: [],
+        meta: { total: 0 },
+      });
+      // The ValidationPipe (@Type(() => Number)) transforms the query strings
+      // into numbers before the handler runs, so the controller receives ints.
+      const query: any = { page: 2, limit: 10, search: 'desk' };
+      const result = await controller.findAll(req, query);
       expect(mockAssetsService.findAll).toHaveBeenCalledWith(
         expect.objectContaining({
           userId: 'u1',
@@ -181,14 +186,20 @@ describe('AssetsController', () => {
           search: 'desk',
         }),
       );
+      // F-043: single envelope { success, data: array, meta } — no double-nest.
+      expect(result).toEqual({
+        success: true,
+        data: [],
+        meta: { total: 0 },
+      });
     });
 
-    it('should cap limit at 100', async () => {
+    it('defaults page/limit when omitted', async () => {
       mockAssetsService.findAll.mockResolvedValue({ data: [] });
-      const query: any = { page: '1', limit: '200' };
+      const query: any = {};
       await controller.findAll(req, query);
       expect(mockAssetsService.findAll).toHaveBeenCalledWith(
-        expect.objectContaining({ limit: 100 }),
+        expect.objectContaining({ page: 1, limit: 20 }),
       );
     });
   });

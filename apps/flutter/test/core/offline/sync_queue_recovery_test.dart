@@ -29,7 +29,7 @@ void main() {
       final q2 = SyncQueueManager(storage: storage);
       await q2.init();
       expect(q2.pendingCount, 1,
-          reason: 'stuck syncing op must be recovered, not orphaned');
+          reason: 'stuck syncing op must be recovered, not orphaned',);
       expect(q2.pending.single.id, id);
     });
 

@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/offline/connectivity_monitor.dart';
-import '../../../core/offline/sync_queue.dart';
-import '../../../core/offline/sync_service.dart';
+import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/auth/auth_service.dart';
 import '../models/grade_entry.dart';
+import 'grade_base_versions.dart';
 import 'grade_entry_state.dart';
 import 'grade_save_service.dart';
 
@@ -14,14 +14,21 @@ export 'grade_entry_state.dart' show GradeEntryState;
 
 class GradeEntryNotifier extends Notifier<GradeEntryState> {
   late ApiClient _api;
-  late SyncQueueManager _syncQueue;
+  late StampedEnqueue _enqueue;
   late bool _isOnline;
   late String? _tenantId;
+
+  /// F-023: studentId → server updated_at for the selected assessment's
+  /// existing grades, captured at load so an offline edit can carry a base
+  /// version for 409 stale-write detection.
+  Map<String, String> _baseVersions = const {};
 
   @override
   GradeEntryState build() {
     _api = ref.read(apiClientProvider);
-    _syncQueue = ref.read(syncQueueProvider);
+    // F-008: stamp each offline op with the creating user so the drain fences
+    // per-user on shared devices.
+    _enqueue = ref.read(enqueueSyncProvider);
     _isOnline = ref.read(isOnlineProvider);
     _tenantId = ref.read(authProvider).tenantId;
     return const GradeEntryState();
@@ -98,6 +105,8 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     if (assessment == null || state.selectedClassId == null) return;
     state = state.copyWith(selectedAssessmentId: assessmentId);
     await loadStudents(state.selectedClassId!, assessment.maxMarks);
+    // F-023: capture existing grades' server updated_at for conflict detection.
+    _baseVersions = await fetchGradeBaseVersions(_api, assessmentId);
   }
 
   /// Update marks for a specific student (auto-calculates letter grade).
@@ -143,11 +152,17 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
       classSectionId: assessment?.classSectionId,
       termId: assessment?.termId,
     );
+    // F-023: tag each grade with the base version loaded for that student so a
+    // stale offline replay is rejected (409) instead of overwriting newer marks.
+    for (final g in (payload['grades'] as List).cast<Map<String, dynamic>>()) {
+      final base = _baseVersions[g['student_id']];
+      if (base != null) g['base_updated_at'] = base;
+    }
 
     final service = GradeSaveService.withDeps(
       apiPost: (path, body) async => _api.post<dynamic>(path, data: body),
       isOnline: () => _isOnline,
-      enqueueSync: (op) => _syncQueue.enqueue(op),
+      enqueueSync: _enqueue,
       tenantIdProvider: () => _tenantId,
     );
 

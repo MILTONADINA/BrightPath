@@ -102,9 +102,12 @@ serve(async (req: Request) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    // NOTE: This edge function services OWNER SUBSCRIPTION billing only.
+    // It writes to `subscription_payments` (NOT the student-fee `payments`
+    // table). Student fee payments use the backend /finance/* gateway path.
     const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     const { data: recentPending } = await supabase
-      .from("payments")
+      .from("subscription_payments")
       .select("id")
       .eq("invoice_id", invoice_id)
       .eq("status", "pending")
@@ -135,42 +138,18 @@ serve(async (req: Request) => {
     const callbackUrl = Deno.env.get("MPESA_CALLBACK_URL");
     const environment = Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
 
-    // Check if we're in simulation mode (no credentials)
+    // Fail-closed when the provider is not configured. We never fabricate a
+    // success or insert a fabricated payment row (mirrors the backend
+    // FinancialMpesaService fail-closed posture — MPESA_NOT_CONFIGURED).
     if (!consumerKey || !consumerSecret) {
-      // Simulation mode - return mock success
-      const mockCheckoutId = `sim_${Date.now()}_${Math.random()
-        .toString(36)
-        .substring(7)}`;
-
-      // Store pending transaction
-      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-      const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-      const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-      await supabase.from("payments").insert({
-        invoice_id,
-        amount,
-        payment_method: "mpesa",
-        transaction_reference: mockCheckoutId,
-        status: "pending",
-        tenant_id: userTenantId,
-        metadata: {
-          phone_number: formattedPhone,
-          simulation: true,
-          checkout_request_id: mockCheckoutId,
-        },
-      });
-
+      console.error("[initiate-mpesa-payment] M-Pesa credentials not configured — failing closed");
       return new Response(
         JSON.stringify({
-          success: true,
-          simulation: true,
-          checkout_request_id: mockCheckoutId,
-          message:
-            "M-Pesa STK push simulated. No actual transaction will occur.",
+          error: "M-Pesa payment provider is not configured.",
+          code: "PROVIDER_NOT_CONFIGURED",
         }),
         {
-          status: 200,
+          status: 503,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
@@ -246,18 +225,14 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    await supabase.from("payments").insert({
+    await supabase.from("subscription_payments").insert({
       invoice_id,
       amount,
+      currency: "KES",
       payment_method: "mpesa",
-      transaction_reference: stkData.CheckoutRequestID,
+      payment_reference: stkData.CheckoutRequestID,
       status: "pending",
       tenant_id: userTenantId,
-      metadata: {
-        phone_number: formattedPhone,
-        merchant_request_id: stkData.MerchantRequestID,
-        checkout_request_id: stkData.CheckoutRequestID,
-      },
     });
 
     return new Response(

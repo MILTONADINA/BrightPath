@@ -69,12 +69,16 @@ export class UniversityExamInvigilatorsReadService {
     const [staff, venues] = await Promise.all([
       staffIds.length
         ? this.prisma.staff.findMany({
+            // prisma-scan-allow-unbounded: bounded by the staff_id IN (...) set
+            // derived from the already-capped (take:100) invigilator rows above.
             where: { id: { in: staffIds }, tenant_id: tenantId },
             select: { id: true, profiles: { select: { full_name: true } } },
           })
         : Promise.resolve([]),
       venueIds.length
         ? this.prisma.university_exam_venues.findMany({
+            // prisma-scan-allow-unbounded: bounded by the venue_id IN (...) set
+            // derived from the already-capped (take:100) invigilator rows above.
             where: { id: { in: venueIds }, tenant_id: tenantId },
             select: { id: true, venue_name: true },
           })

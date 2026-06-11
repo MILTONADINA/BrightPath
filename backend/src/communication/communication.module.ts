@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { AnnouncementsService } from './announcements.service';
-import { AnnouncementsController } from './announcements.controller';
 import { MessagesService } from './messages.service';
 import { MessagesThreadService } from './messages-thread.service';
 import { MessagesController } from './messages.controller';
@@ -55,7 +54,6 @@ import { EmailModule } from './email/email.module';
     CommunicationsInboxService,
   ],
   controllers: [
-    AnnouncementsController,
     MessagesController,
     CommunicationController,
     CommunicationMessagesReadController,

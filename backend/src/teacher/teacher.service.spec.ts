@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { TeacherService } from './teacher.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
@@ -793,6 +793,7 @@ describe('TeacherService', () => {
 
   describe('deleteAssessment', () => {
     it('should delete assessment scoped to tenant', async () => {
+      mockPrismaService.grades.count.mockResolvedValue(0);
       mockPrismaService.assessments.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.deleteAssessment('a-1', 'tenant-1');
@@ -800,6 +801,27 @@ describe('TeacherService', () => {
       expect(result.count).toBe(1);
       expect(mockPrismaService.assessments.deleteMany).toHaveBeenCalledWith({
         where: { id: 'a-1', tenant_id: 'tenant-1' },
+      });
+    });
+
+    // F-003: teacher delete path must NOT cascade-destroy grades.
+    it('is blocked (no cascade) when grades exist', async () => {
+      mockPrismaService.grades.count.mockResolvedValue(4);
+
+      await expect(service.deleteAssessment('a-1', 'tenant-1')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockPrismaService.assessments.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('counts ALL grades incl. tombstoned (no deleted_at filter)', async () => {
+      mockPrismaService.grades.count.mockResolvedValue(0);
+      mockPrismaService.assessments.deleteMany.mockResolvedValue({ count: 1 });
+
+      await service.deleteAssessment('a-1', 'tenant-1');
+
+      expect(mockPrismaService.grades.count).toHaveBeenCalledWith({
+        where: { assessment_id: 'a-1', tenant_id: 'tenant-1' },
       });
     });
   });

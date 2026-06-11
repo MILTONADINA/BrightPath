@@ -1,55 +1,15 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { resolveAccessibleStudentIds } from './payments-scope.util';
+import {
+  paymentsByMethod,
+  verifyReceiptUniqueness,
+} from './payments-aggregates.util';
 
 @Injectable()
 export class PaymentsQueryService {
   constructor(private prisma: PrismaService) {}
-
-  /**
-   * IDOR scope helper for by-invoice payment reads.
-   *
-   * Staff (any role with hierarchy level < 80) may read tenant-wide; for them
-   * this returns `null` (no student restriction). Parent/student-ONLY callers
-   * get back the set of student_ids they may legitimately see — their OWN
-   * student row (students.profile_id == userId) plus any children linked via
-   * guardians -> student_guardians. This stops a parent/student from reading
-   * another family's payments by guessing invoice ids within the same tenant.
-   */
-  private async accessibleStudentIds(
-    userId: string,
-    tenantId: string,
-    userRoles: string[],
-  ): Promise<string[] | null> {
-    const isEndUserOnly =
-      userRoles.length > 0 &&
-      userRoles.every((r) => {
-        const level = ROLE_HIERARCHY[r];
-        return level !== undefined && level >= 80; // parent=80, student=100
-      });
-    if (!isEndUserOnly) return null; // staff: no student restriction
-
-    const [selfRows, guardianRows] = await Promise.all([
-      this.prisma.students.findMany({
-        where: { profile_id: userId, tenant_id: tenantId },
-        select: { id: true },
-      }),
-      this.prisma.guardians.findMany({
-        where: { user_id: userId, tenant_id: tenantId },
-        select: { student_guardians: { select: { student_id: true } } },
-      }),
-    ]);
-
-    const ids = new Set<string>();
-    for (const s of selfRows) ids.add(s.id);
-    for (const g of guardianRows) {
-      for (const sg of g.student_guardians) {
-        if (sg.student_id) ids.add(sg.student_id);
-      }
-    }
-    return [...ids];
-  }
 
   async findAll(
     userId: string,
@@ -127,7 +87,8 @@ export class PaymentsQueryService {
 
     // IDOR guard: a parent/student-only caller may only see payments for
     // their own/child students. Staff get the full tenant-scoped set.
-    const studentIds = await this.accessibleStudentIds(
+    const studentIds = await resolveAccessibleStudentIds(
+      this.prisma,
       userId,
       user.tenant_id,
       userRoles,
@@ -224,44 +185,14 @@ export class PaymentsQueryService {
     });
   }
 
-  async getPaymentsByMethod(
-    userId: string,
-    startDate?: string,
-    endDate?: string,
-  ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-
-    const dateFilter: Prisma.DateTimeFilter = {};
-    if (startDate) dateFilter.gte = new Date(startDate);
-    if (endDate) dateFilter.lte = new Date(endDate);
-
-    const payments = await this.prisma.payments.groupBy({
-      by: ['payment_method'],
-      where: {
-        tenant_id: user.tenant_id,
-        created_at: startDate || endDate ? dateFilter : undefined,
-      },
-      _sum: { amount: true },
-    });
-
-    return payments.map((p) => ({
-      method: p.payment_method,
-      amount: Number(p._sum.amount || 0),
-    }));
+  getPaymentsByMethod(userId: string, startDate?: string, endDate?: string) {
+    return paymentsByMethod(this.prisma, userId, startDate, endDate);
   }
 
-  async verifyReceiptUniqueness(
+  verifyReceiptUniqueness(
     receiptNumber: string,
     tenantId: string,
   ): Promise<boolean> {
-    const existing = await this.prisma.payments.findFirst({
-      where: { receipt_number: receiptNumber, tenant_id: tenantId },
-      select: { id: true },
-    });
-    return !existing;
+    return verifyReceiptUniqueness(this.prisma, receiptNumber, tenantId);
   }
 }

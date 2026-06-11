@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
+import { applyPostRpcConfiguration } from './organization-init.steps';
 
 type RpcResult = {
   tenant_id?: string;
@@ -38,16 +39,33 @@ export class OrganizationInitService {
     const countryCode = countryPreset.id;
     const currencyCode = dto.currency || countryPreset.currency || 'KES';
 
+    // F-005 idempotency: resume an existing tenant rather than calling the RPC
+    // again (which creates a second orphaned tenant) on a retry.
     let initData: RpcResult | null = null;
+    const existing = await this.prisma.user_roles.findFirst({
+      where: { user_id: userId, role: { in: ['owner', 'school_admin'] } },
+      select: { tenant_id: true },
+    });
+    if (existing?.tenant_id) {
+      const org = await this.prisma.organizations.findFirst({
+        where: { tenant_id: existing.tenant_id },
+        select: { id: true },
+      });
+      initData = {
+        tenant_id: existing.tenant_id,
+        organization_id: org?.id ?? undefined,
+        message: 'resumed',
+      };
+    }
 
-    if (dto.setupType === SetupType.GROUP) {
+    if (!initData && dto.setupType === SetupType.GROUP) {
       const result = await this.prisma.$queryRaw<RpcResult[]>`
         SELECT * FROM initialize_tenant_for_group_signup(
           ${userId}::uuid, ${dto.orgName}, ${countryCode}, ${currencyCode}, ${fullName}, ${userEmail}
         )
       `;
       initData = result[0];
-    } else {
+    } else if (!initData) {
       try {
         this.logger.log(
           `Calling initialize_tenant_for_signup RPC with: ${JSON.stringify({ orgName: dto.orgName, countryCode, currencyCode, fullName, userEmail })}`,
@@ -74,91 +92,20 @@ export class OrganizationInitService {
     const tenantId = initData.tenant_id;
     const schoolId = initData.organization_id || null;
 
-    await this.prisma.tenants.update({
-      where: { id: tenantId },
-      data: { slug: dto.slug, name: dto.orgName, country_code: countryCode },
-    });
-
-    const orgs = await this.prisma.organizations.findMany({
-      where: { tenant_id: tenantId },
-      take: 1,
-    });
-
-    if (orgs.length > 0) {
-      const orgId = orgs[0].id;
-      const existingSettings =
-        (orgs[0].settings as Record<string, unknown>) || {};
-      const newSettings = {
-        ...existingSettings,
-        curriculum: dto.curriculum,
-        boarding_type: dto.boardingType,
-        gender: dto.gender,
-        capacity: dto.capacity,
-      };
-
-      await this.prisma.organizations.update({
-        where: { id: orgId },
-        data: {
-          name: dto.orgName,
-          address: dto.address,
-          city: dto.city,
-          postal_code: dto.postalCode,
-          phone: dto.phone,
-          email: dto.email,
-          website: dto.website,
-          principal_name: dto.principalName,
-          established_year: dto.establishedYear,
-          settings: newSettings,
-        },
-      });
-    }
-
-    await this.prisma.profiles.upsert({
-      where: { id: userId },
-      create: {
-        id: userId,
-        tenant_id: tenantId,
-        // Dual-write Q-3 transition. school_id is the legacy column
-        // name; organization_id is the canonical going-forward column.
-        school_id: schoolId,
-        organization_id: schoolId,
-        full_name: fullName,
-        email: userEmail,
-      },
-      update: {
-        tenant_id: tenantId,
-        school_id: schoolId,
-        organization_id: schoolId,
-        full_name: fullName,
-        email: userEmail,
-      },
-    });
-
-    const role = dto.setupType === SetupType.GROUP ? 'owner' : 'school_admin';
-    const userRole = await this.prisma.user_roles.findFirst({
-      where: { user_id: userId, tenant_id: tenantId, role },
-    });
-    if (!userRole) {
-      await this.prisma.user_roles.create({
-        data: { user_id: userId, tenant_id: tenantId, role },
-      });
-    }
-
-    if (dto.setupType === SetupType.GROUP) {
-      const schoolCount = await this.prisma.organizations.count({
-        where: { tenant_id: tenantId, type: 'secondary' },
-      });
-      if (schoolCount === 0) {
-        await this.prisma.organizations.create({
-          data: {
-            tenant_id: tenantId,
-            name: dto.orgName,
-            type: 'secondary',
-            is_active: true,
-          },
-        });
-      }
-    }
+    // F-005: ALL post-RPC writes run in ONE transaction so a mid-way failure
+    // cannot leave a tenant half-configured. The body is idempotent, so a
+    // resumed signup repairs state rather than duplicating it.
+    await this.prisma.$transaction((tx) =>
+      applyPostRpcConfiguration(tx, {
+        userId,
+        tenantId,
+        schoolId,
+        countryCode,
+        fullName,
+        userEmail,
+        dto,
+      }),
+    );
 
     const metadata = {
       timezone: dto.timezone,

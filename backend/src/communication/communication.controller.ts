@@ -36,11 +36,15 @@ export class CommunicationController {
   // ============ MESSAGES ============
 
   @Post('messages')
+  // F-017: STUDENT added so the prior @SkipRoles send reachability (any
+  // authenticated user could send via the now-deleted shadow handler) is
+  // preserved deliberately, not silently dropped.
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
     UserRole.TEACHER,
     UserRole.PARENT,
+    UserRole.STUDENT,
     UserRole.HOD,
   )
   @ApiOperation({ summary: 'Send a direct message to another user' })
@@ -82,11 +86,15 @@ export class CommunicationController {
   }
 
   @Delete('messages/:id')
+  // F-017: STUDENT added to preserve the prior @SkipRoles delete reachability
+  // (sender can delete own message). The service still enforces sender_id +
+  // tenant scoping, so a student can only delete a message they authored.
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
     UserRole.TEACHER,
     UserRole.PARENT,
+    UserRole.STUDENT,
     UserRole.HOD,
   )
   @ApiOperation({ summary: 'Delete a message' })

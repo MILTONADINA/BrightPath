@@ -34,10 +34,10 @@ const AttendanceManagement = () => {
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant="outline"
-                onClick={() => navigate("/attendance/calendar")}
+                onClick={() => navigate("/attendance/tracker")}
               >
                 <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                View Calendar
+                View Records
               </Button>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
                 <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />

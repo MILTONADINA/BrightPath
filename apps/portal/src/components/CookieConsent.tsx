@@ -94,7 +94,7 @@ export function CookieConsent() {
                                 You can customize your preferences or accept all cookies.{' '}
                                 <Box
                                     component="a"
-                                    href="/legal/privacy-policy"
+                                    href="/privacy"
                                     sx={{ color: 'info.main', '&:hover': { textDecoration: 'underline' } }}
                                     target="_blank"
                                     rel="noopener noreferrer"

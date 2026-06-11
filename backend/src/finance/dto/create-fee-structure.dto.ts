@@ -5,6 +5,8 @@ import {
   IsNumber,
   IsUUID,
   IsOptional,
+  Min,
+  Max,
 } from 'class-validator';
 
 export class CreateFeeStructureDto {
@@ -23,7 +25,9 @@ export class CreateFeeStructureDto {
 
   @ApiProperty({ description: 'Fee amount', example: 25000 })
   @IsNotEmpty()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01, { message: 'amount must be at least 0.01' })
+  @Max(10_000_000, { message: 'amount cannot exceed 10,000,000' })
   amount!: number;
 
   @ApiProperty({

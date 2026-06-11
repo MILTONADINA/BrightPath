@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudentTimetable } from "@/hooks/useTimetable";
 import { studentPortalService } from "@/lib/api/student-portal";
@@ -45,7 +46,12 @@ const StudentTimetable = () => {
     enabled: !!profile?.id,
   });
 
-  const { data: timetableSlots, isLoading: timetableLoading } = useStudentTimetable(studentData?.id || "");
+  const {
+    data: timetableSlots,
+    isLoading: timetableLoading,
+    error: timetableError,
+    refetch: refetchTimetable,
+  } = useStudentTimetable(studentData?.id || "");
 
   const today = new Date();
   const currentDayOfWeek = today.getDay() === 0 ? 7 : today.getDay();
@@ -94,6 +100,15 @@ const StudentTimetable = () => {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Skeleton sx={{ height: 32, width: 256 }} />
         <Skeleton sx={{ height: 256 }} />
+      </Box>
+    );
+  }
+
+  if (timetableError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="My Timetable" description="Your day and week schedule" />
+        <ErrorState error={timetableError} retry={() => refetchTimetable()} />
       </Box>
     );
   }

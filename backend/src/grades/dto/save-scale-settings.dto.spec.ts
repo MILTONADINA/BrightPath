@@ -26,9 +26,7 @@ describe('SaveScaleSettingsDto', () => {
 
   it('rejects a nested band with a non-numeric min_score', async () => {
     const dto = plainToInstance(SaveScaleSettingsDto, {
-      settings: [
-        { grade: 'A', min_score: 'x', max_score: 100, points: 4 },
-      ],
+      settings: [{ grade: 'A', min_score: 'x', max_score: 100, points: 4 }],
     });
     const errors = await validate(dto);
     expect(errors.length).toBeGreaterThan(0);

@@ -115,7 +115,8 @@
     "fast-uri": "3.1.2",
     "fast-xml-builder": "1.2.0",
     "@hono/node-server": ">=1.19.13",
-    "uuid": "$uuid"
+    "uuid": "$uuid",
+    "joi": "$joi"
   },
   "jest": {
     "moduleFileExtensions": [

@@ -61,8 +61,11 @@ export class AnalyticsEngagementController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
-  async fetchEngagementMetrics() {
-    return this.statsService.fetchEngagementMetrics();
+  async fetchEngagementMetrics(
+    @CurrentUser() user: { userId: string; tenant_id?: string },
+  ) {
+    // Tenant-scoped: per-school engagement, not platform-wide (audit F-014).
+    return this.statsService.fetchEngagementMetrics(user.tenant_id ?? '');
   }
 
   @Post('onboarding/events')

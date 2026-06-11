@@ -147,6 +147,7 @@ describe('UniversityExamsService', () => {
       ).toHaveBeenCalledWith({
         where: { tenant_id: TENANT, exam_period_id: 'p1' },
         orderBy: { created_at: 'desc' },
+        take: 100,
       });
     });
 
@@ -161,6 +162,7 @@ describe('UniversityExamsService', () => {
       ).toHaveBeenCalledWith({
         where: { tenant_id: TENANT, student_id: 'stu-1' },
         orderBy: { created_at: 'desc' },
+        take: 100,
       });
     });
 
@@ -175,6 +177,7 @@ describe('UniversityExamsService', () => {
       ).toHaveBeenCalledWith({
         where: { tenant_id: TENANT },
         orderBy: { created_at: 'desc' },
+        take: 100,
       });
     });
   });

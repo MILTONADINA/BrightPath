@@ -174,16 +174,17 @@ export function RecipientsTab() {
             <Box sx={{ display: 'flex', gap: 2, p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
               <Box sx={{ width: '12rem' }}>
                 <Label htmlFor="status-filter">Status</Label>
-                <select
+                <Box
+                  component="select"
                   id="status-filter"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  style={{ width: '100%', padding: '8px', borderRadius: 4, border: '1px solid #ccc' }}
+                  onChange={(e) => setStatusFilter((e.target as HTMLSelectElement).value)}
+                  sx={{ width: '100%', p: 1, borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
                 >
                   <option value="all">All Statuses</option>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
-                </select>
+                </Box>
               </Box>
             </Box>
           )}

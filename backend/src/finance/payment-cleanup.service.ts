@@ -17,7 +17,7 @@ export class PaymentCleanupService {
     return this.core.handleStalePendingPayments();
   }
 
-  // Delegated for backward compatibility (spec tests call these via (service as any))
+  // Delegated for backward compatibility (spec tests reach these via a cast on the service instance)
   queryProviderStatus(method: string | null, reference: string | null) {
     return this.providerQuery.queryProviderStatus(method, reference);
   }

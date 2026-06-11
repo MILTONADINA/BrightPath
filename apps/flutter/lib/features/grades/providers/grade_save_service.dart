@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads.dart';
 import '../../../core/offline/sync_queue.dart';
-import '../../../core/offline/sync_service.dart';
 import '../models/grade_entry.dart';
 
 /// Result of a grade-save attempt.
@@ -49,7 +49,7 @@ class GradeSaveService {
   GradeSaveService(WidgetRef ref)
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
-        _enqueueSync = ((op) => ref.read(syncQueueProvider).enqueue(op)),
+        _enqueueSync = ref.read(enqueueSyncProvider),
         _tenantIdProvider = (() => ref.read(authProvider).tenantId);
 
   /// Constructs the service with explicit dependencies — used by tests
@@ -82,6 +82,7 @@ class GradeSaveService {
     String? subjectId,
     String? classSectionId,
     String? termId,
+    String? baseUpdatedAt,
   }) {
     return {
       'assessment_id': assessmentId,
@@ -90,6 +91,9 @@ class GradeSaveService {
       'subject_id': subjectId,
       'class_section_id': classSectionId ?? classId,
       'term_id': termId,
+      // F-023: per-student base version for 409 stale-write detection on the
+      // offline replay. Null on a first offline create.
+      if (baseUpdatedAt != null) 'base_updated_at': baseUpdatedAt,
       'grades': filledEntries.map((e) => e.toJson()).toList(),
     };
   }
@@ -148,6 +152,10 @@ class GradeSaveService {
       final tenantId = _tenantIdProvider() ?? '';
       final grades =
           (payload['grades'] as List? ?? const []).cast<Map<String, dynamic>>();
+      // F-023: when the load surfaced the grade row's server updated_at, send
+      // it so the replay can be rejected (409) on a stale write. Per-grade
+      // override (g['base_updated_at']) wins over the assessment-level default.
+      final baseDefault = payload['base_updated_at'] as String?;
       for (final g in grades) {
         await _enqueueSync(
           SyncPayloads.gradeOp(
@@ -162,9 +170,7 @@ class GradeSaveService {
             letterGrade: g['letter_grade'] as String?,
             remarks: g['remarks'] as String?,
             tenantId: tenantId,
-            // TODO(Finding #22): pass baseUpdatedAt once the student-load path
-            // also fetches the existing grade row's server updated_at. On first
-            // offline create there is no base version to send.
+            baseUpdatedAt: (g['base_updated_at'] as String?) ?? baseDefault,
           ),
         );
       }

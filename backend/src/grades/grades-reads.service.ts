@@ -70,7 +70,15 @@ export class GradesReadsService {
     if (termId) where.term_id = termId;
     return this.prisma.grades.findMany({
       where,
-      include: { subjects: true },
+      // Enriched include so the canonical student-grades route also satisfies
+      // the portal Student Details "Academics" tab and the parent grades-for-term
+      // view, which render assessment name/type/max_marks/due_date/is_published
+      // and the assessment's term. (Replaces the dead /grades/student/:id/detailed
+      // alias the portal previously called — see audit F-009.)
+      include: {
+        subjects: true,
+        assessments: { include: { terms: true } },
+      },
       orderBy: [{ entered_at: 'desc' }],
       take: 100,
     });

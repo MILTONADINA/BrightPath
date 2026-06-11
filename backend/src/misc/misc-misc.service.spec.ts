@@ -108,6 +108,7 @@ describe('MiscTvetEquipmentService', () => {
     expect(prisma.tvet_equipment.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 't1', workshop_id: 'w1' },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   });
 
@@ -119,6 +120,7 @@ describe('MiscTvetEquipmentService', () => {
     expect(prisma.tvet_equipment.findMany).toHaveBeenCalledWith({
       where: { tenant_id: 't1' },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   });
 
@@ -187,9 +189,9 @@ describe('MiscCourseUnitsImportService', () => {
 
   it('throws Forbidden when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
-    await expect(
-      service.importUnits('u1', { units: [] }),
-    ).rejects.toThrow(ForbiddenException);
+    await expect(service.importUnits('u1', { units: [] })).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 
   it('reports a failed row when course_code does not resolve', async () => {
@@ -260,6 +262,8 @@ describe('MiscAuthOtpService', () => {
   const prisma = {
     public_users: { findUnique: jest.fn(), update: jest.fn() },
     user_phone_verifications: { create: jest.fn() },
+    // F-040: callback-form $transaction runs the body against the tx client.
+    $transaction: jest.fn((cb: (tx: typeof prisma) => unknown) => cb(prisma)),
   };
 
   beforeEach(async () => {

@@ -6,6 +6,8 @@ import {
   Request,
   Logger,
   BadRequestException,
+  ForbiddenException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -35,10 +37,10 @@ export class AuthDevController {
   ) {
     const env = process.env.NODE_ENV;
     if (env !== 'development' && env !== 'test') {
-      return {
-        success: false,
-        error: 'Not available outside development/test environments',
-      };
+      // SG-29/BDB-12/F-035: env-gate refusal must be a 403, not 200+success:false.
+      throw new ForbiddenException(
+        'Not available outside development/test environments',
+      );
     }
     const userId = req.user.sub;
     const tenantId = req.user.tenant_id || null;
@@ -87,11 +89,13 @@ export class AuthDevController {
         message: `Assigned role: ${role}`,
       };
     } catch (error) {
+      // SG-29/BDB-12/F-035: a failed role write is a genuine 500 — log the
+      // detail server-side instead of leaking String(error) to the client.
       this.logger.error(
         'devAssignRole failed',
         (error as Error)?.message || error,
       );
-      return { success: false, error: String(error) };
+      throw new InternalServerErrorException('Failed to assign role');
     }
   }
 }

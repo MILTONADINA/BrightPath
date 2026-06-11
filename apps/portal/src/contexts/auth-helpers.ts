@@ -189,27 +189,56 @@ function clearSessionStorageCaches(): void {
   }
 }
 
-export async function signOutUser(userId: string | null | undefined): Promise<void> {
-  // Log logout before signing out
-  if (userId) {
-    await logLogout(userId, "User initiated logout");
+/**
+ * Flush ALL client-side session data that must not survive a sign-out, via
+ * EVERY sign-out vector (UI logout, forced suspended/archived, server token
+ * revocation, cross-tab). Exported + invoked from the SIGNED_OUT auth event so
+ * it runs even when signOutUser() is bypassed (audit F-026). Clears:
+ *  - authContext_roles_* + analytics session id (sessionStorage)
+ *  - session_* secureStorage (8h-TTL per-tab state) and plaintext
+ *    onboarding_draft_<user>_<persona> localStorage drafts (audit F-074)
+ *  - the offline mutation queue (queued tenant payloads) + CSRF token
+ */
+export async function flushClientSessionData(): Promise<void> {
+  clearSessionStorageCaches();
+  // session_* (secureStorage) + onboarding_draft_* (plaintext localStorage)
+  try {
+    const { secureStorage } = await import("@/lib/secure-storage");
+    await secureStorage.clear("session_");
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key?.startsWith("onboarding_draft_")) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch (error) {
+    prodConsole.error("Error clearing per-session storage:", error);
   }
-
-  // Clear CSRF token
-  const { clearCSRFToken } = await import("@/lib/csrf");
-  await clearCSRFToken();
-
-  // Flush the offline mutation queue (IndexedDB) so queued tenant payloads
-  // are not readable — or replayed — after this account signs out.
+  // Offline mutation queue (IndexedDB) — queued tenant payloads must not persist
   try {
     const { offlineQueue } = await import("@/lib/offline/offlineQueue");
     await offlineQueue.clearAll();
   } catch (error) {
     prodConsole.error("Error clearing offline queue:", error);
   }
+  // CSRF token
+  try {
+    const { clearCSRFToken } = await import("@/lib/csrf");
+    await clearCSRFToken();
+  } catch (error) {
+    prodConsole.error("Error clearing CSRF token:", error);
+  }
+}
 
-  // Clear per-user sessionStorage caches (roles cache + analytics session id)
-  clearSessionStorageCaches();
+export async function signOutUser(userId: string | null | undefined): Promise<void> {
+  // Log logout before signing out
+  if (userId) {
+    await logLogout(userId, "User initiated logout");
+  }
+
+  // Flush every category of client-side session data (the SIGNED_OUT event
+  // also runs this, so forced/cross-tab/server sign-outs are covered too).
+  await flushClientSessionData();
 
   // Sign out from Supabase
   try {

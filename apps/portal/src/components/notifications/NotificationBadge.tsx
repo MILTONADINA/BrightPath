@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -121,8 +122,10 @@ export const NotificationBadge = React.memo(function NotificationBadge() {
                   onClick={() => {
                     markAsRead(notification.id);
                     setOpen(false);
-                  }}
-                >
+                  }} role="button" tabIndex={0} onKeyDown={onActivate(() => { {
+                    markAsRead(notification.id);
+                    setOpen(false);
+                  } })}>
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                     <Box sx={{ color: getPriorityColor(notification.priority) }}>
                       {getTypeIcon()}

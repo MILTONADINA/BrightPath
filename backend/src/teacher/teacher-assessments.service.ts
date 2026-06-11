@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherGradesService } from './teacher-grades.service';
+import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
 
 @Injectable()
 export class TeacherAssessmentsService {
@@ -50,6 +51,8 @@ export class TeacherAssessmentsService {
   }
 
   async deleteAssessment(assessmentId: string, tenantId: string) {
+    // F-003: block the cascade that would destroy grades (incl. tombstones).
+    await assertAssessmentHasNoGrades(this.prisma, assessmentId, tenantId);
     return this.prisma.assessments.deleteMany({
       where: { id: assessmentId, tenant_id: tenantId },
     });

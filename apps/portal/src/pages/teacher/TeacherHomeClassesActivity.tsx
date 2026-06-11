@@ -4,6 +4,7 @@
  */
 
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import { onActivate } from "@/lib/a11y/activate";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -80,7 +81,7 @@ export function ClassesAndActivity({
           {teacherClasses && teacherClasses.length > 0 ? (
             <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
               {teacherClasses.map((classItem) => (
-                <Card key={classItem.id} sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate(`/teacher/my-classes?class=${classItem.id}`)}>
+                <Card key={classItem.id} sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate(`/teacher/my-classes?class=${classItem.id}`)} role="button" tabIndex={0} onKeyDown={onActivate(() => { navigate(`/teacher/my-classes?class=${classItem.id}`) })}>
                   <CardHeader>
                     <CardTitle sx={{ fontSize: '1rem' }}>{classItem.name}</CardTitle>
                     <CardDescription>{classItem.gradeLevel}</CardDescription>
@@ -156,7 +157,7 @@ export function ClassesAndActivity({
             ) : (
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No recent activity</Box>
             )}
-            <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/teacher/activity-log")}>
+            <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/teacher/home")}>
               View All Activity <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
           </CardContent>

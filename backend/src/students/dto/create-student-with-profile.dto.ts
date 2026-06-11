@@ -10,7 +10,9 @@ export class CreateStudentWithProfileDto {
   @ApiProperty() @IsString() p_full_name!: string;
   @ApiProperty() @IsString() p_email!: string;
   @ApiProperty() @IsString() p_phone!: string;
-  @ApiProperty({ nullable: true }) @IsOptional() @IsString()
+  @ApiProperty({ nullable: true })
+  @IsOptional()
+  @IsString()
   p_date_of_birth!: string | null;
   @ApiProperty() @IsString() p_gender!: string;
   @ApiProperty() @IsString() p_admission_number!: string;
@@ -19,6 +21,8 @@ export class CreateStudentWithProfileDto {
   @ApiProperty() @IsString() p_guardian_phone!: string;
   @ApiProperty() @IsString() p_guardian_email!: string;
   @ApiProperty() @IsString() p_guardian_relationship!: string;
-  @ApiProperty({ nullable: true }) @IsOptional() @IsString()
+  @ApiProperty({ nullable: true })
+  @IsOptional()
+  @IsString()
   p_medical_info!: string | null;
 }

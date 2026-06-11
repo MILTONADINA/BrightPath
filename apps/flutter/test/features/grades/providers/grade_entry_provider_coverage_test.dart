@@ -460,7 +460,7 @@ void main() {
   // saveGrades
   // -------------------------------------------------------------------------
   group('GradeEntryNotifier.saveGrades', () {
-    Future<GradeEntryNotifier> _seedSelectionWithMarks(
+    Future<GradeEntryNotifier> seedSelectionWithMarks(
       ProviderContainer container,
       _FakeApiClient api,
     ) async {
@@ -512,7 +512,7 @@ void main() {
     test('online success POSTs to the bulk-upsert endpoint', () async {
       final ctx = await _makeContainer(isOnline: true);
       addTearDown(ctx.container.dispose);
-      await _seedSelectionWithMarks(ctx.container, ctx.api);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
 
       final ok = await _notifier(ctx.container).saveGrades();
 
@@ -539,7 +539,7 @@ void main() {
         () async {
       final ctx = await _makeContainer(isOnline: true);
       addTearDown(ctx.container.dispose);
-      await _seedSelectionWithMarks(ctx.container, ctx.api);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
       ctx.api.postThrows = true;
 
       final ok = await _notifier(ctx.container).saveGrades();
@@ -559,7 +559,7 @@ void main() {
     test('offline path enqueues without hitting the network', () async {
       final ctx = await _makeContainer(isOnline: false);
       addTearDown(ctx.container.dispose);
-      await _seedSelectionWithMarks(ctx.container, ctx.api);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
 
       final ok = await _notifier(ctx.container).saveGrades();
 
@@ -575,7 +575,7 @@ void main() {
         () async {
       final ctx = await _makeContainer(isOnline: false, tenantId: null);
       addTearDown(ctx.container.dispose);
-      await _seedSelectionWithMarks(ctx.container, ctx.api);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
 
       final ok = await _notifier(ctx.container).saveGrades();
 

@@ -1,19 +1,24 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
-// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
 import { prodConsole } from "@/lib/production-logger";
+import {
+  replayRequest,
+  notifyFailed,
+  OFFLINE_SYNC_FAILED_EVENT,
+  type QueuedRequest,
+} from "./offline-replay";
+
+export { OFFLINE_SYNC_FAILED_EVENT };
 
 interface OfflineDB extends DBSchema {
   requests: {
     key: string;
-    value: {
-      id: string;
-      url: string;
-      method: string;
-      headers: Record<string, string>;
-      body: string | null;
-      timestamp: number;
-      retryCount: number;
-    };
+    value: QueuedRequest;
+  };
+  // Dead-letter store: ops that exhausted their retry budget land here instead
+  // of being silently deleted (audit F-037) — surfaced to the user / retryable.
+  deadLetter: {
+    key: string;
+    value: QueuedRequest;
   };
   cache: {
     key: string;
@@ -37,11 +42,15 @@ class OfflineQueueManager {
     // Guard against double-initialization
     if (this.initialized) return;
 
-    this.db = await openDB<OfflineDB>('offline-queue', 1, {
+    this.db = await openDB<OfflineDB>('offline-queue', 2, {
       upgrade(db) {
         // Store for pending requests
         if (!db.objectStoreNames.contains('requests')) {
           db.createObjectStore('requests', { keyPath: 'id' });
+        }
+        // Dead-letter store for permanently-failed ops (audit F-037)
+        if (!db.objectStoreNames.contains('deadLetter')) {
+          db.createObjectStore('deadLetter', { keyPath: 'id' });
         }
         // Store for cached data
         if (!db.objectStoreNames.contains('cache')) {
@@ -110,7 +119,12 @@ class OfflineQueueManager {
   }
 
   /**
-   * Process all pending requests in the queue
+   * Process all pending requests in the queue.
+   *
+   * Auth-aware (F-037): each replay uses a freshly-resolved token, an auth
+   * failure (401/403) triggers ONE refresh-and-retry that does NOT consume the
+   * retry budget, and ops that exhaust their retries are dead-lettered (and
+   * surfaced) — never silently deleted.
    */
   async processQueue(): Promise<void> {
     if (!this.db) await this.init();
@@ -120,40 +134,59 @@ class OfflineQueueManager {
     }
 
     this.processing = true;
+    let newlyDeadLettered = 0;
 
     try {
       const requests = await this.db!.getAll('requests');
-      
-      for (const request of requests) {
-        try {
-          const response = await fetch(request.url, {
-            method: request.method,
-            headers: request.headers,
-            body: request.body,
-          });
 
-          if (response.ok) {
-            // Success - remove from queue
-            await this.db!.delete('requests', request.id);
+      for (const request of requests) {
+        const outcome = await replayRequest(request);
+        if (outcome.kind === 'success') {
+          await this.db!.delete('requests', request.id);
+        } else if (outcome.kind === 'retry') {
+          request.retryCount++;
+          if (request.retryCount < 3) {
+            await this.db!.put('requests', request);
           } else {
-            // Server error - retry with backoff
-            request.retryCount++;
-            if (request.retryCount < 3) {
-              await this.db!.put('requests', request);
-            } else {
-              // Max retries reached - remove from queue
-              await this.db!.delete('requests', request.id);
-              prodConsole.error(`[Offline Queue] Request ${request.id} failed after 3 retries`);
-            }
+            await this.deadLetter(request);
+            newlyDeadLettered++;
           }
-        } catch (error) {
-          prodConsole.error(`[Offline Queue] Error processing request ${request.id}:`, error);
-          // Keep in queue for next processing attempt
         }
+        // 'unauthorized' and 'error' keep the op pending without burning a retry.
       }
     } finally {
       this.processing = false;
+      if (newlyDeadLettered > 0) notifyFailed(newlyDeadLettered);
     }
+  }
+
+  /** Move a permanently-failed op to the dead-letter store (never delete). */
+  private async deadLetter(request: QueuedRequest): Promise<void> {
+    request.failedAt = Date.now();
+    await this.db!.put('deadLetter', request);
+    await this.db!.delete('requests', request.id);
+    prodConsole.error(
+      `[Offline Queue] Request ${request.id} dead-lettered after 3 retries (${request.lastError ?? 'unknown'})`
+    );
+  }
+
+  /** Number of permanently-failed (dead-lettered) ops awaiting attention. */
+  async getDeadLetterCount(): Promise<number> {
+    if (!this.db) await this.init();
+    return (await this.db!.getAll('deadLetter')).length;
+  }
+
+  /** Re-queue all dead-lettered ops for another drain attempt (user retry). */
+  async retryDeadLettered(): Promise<void> {
+    if (!this.db) await this.init();
+    const failed = await this.db!.getAll('deadLetter');
+    for (const op of failed) {
+      op.retryCount = 0;
+      delete op.failedAt;
+      await this.db!.put('requests', op);
+      await this.db!.delete('deadLetter', op.id);
+    }
+    if (failed.length > 0) await this.processQueue();
   }
 
   /**

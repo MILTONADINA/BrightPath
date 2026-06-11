@@ -79,10 +79,15 @@ export async function fetchAssets(filters?: {
   limit?: number;
   offset?: number;
 }): Promise<{ data: Asset[]; total: number }> {
-  const { data } = await backendApi.get<{ data: Asset[]; total: number }>('/assets', {
+  // F-043: backend now returns a single envelope { success, data: Asset[], meta }.
+  // The backendApi response interceptor unwraps it to the bare `data` array, so
+  // `data` here is Asset[]. Re-wrap into the { data, total } shape this
+  // function's callers (AssetInventory/AssetManagement/AssetsDashboard) read.
+  const { data } = await backendApi.get<Asset[]>('/assets', {
     params: filters,
   });
-  return data;
+  const assets = Array.isArray(data) ? data : [];
+  return { data: assets, total: assets.length };
 }
 
 export async function fetchAssetById(id: string): Promise<Asset> {

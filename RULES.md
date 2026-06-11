@@ -30,4 +30,4 @@
 ## Tracking Rules
 
 16. Update `docs/architecture/PREFLIGHT_CHECKLIST.md` status after completing each batch
-17. Reference the master plan at `/Users/milto/.claude/plans/glittery-meandering-dawn.md` for batch sequence
+17. The batch-sequence era is complete (phases 1-19 done). For current tracking use the active audit registers — `docs/audit/VERIFICATION.md` (canonical verification battery), `docs/STACK_GAPS.md`, and `docs/TECH_DEBT.md`.

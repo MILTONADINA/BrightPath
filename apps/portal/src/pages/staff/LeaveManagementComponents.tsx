@@ -3,6 +3,7 @@
  */
 
 import { useState } from 'react';
+import { onActivate } from "@/lib/a11y/activate";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
@@ -97,8 +98,7 @@ export function LeaveRequestsList({
                             requests.map((request) => (
                                 <Box
                                     key={request.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}
-                                    onClick={() => onSelect?.(request)}
-                                >
+                                    onClick={() => onSelect?.(request)} role="button" tabIndex={0} onKeyDown={onActivate(() => { onSelect?.(request) })}>
                                     <Box sx={{ flex: 1 }}>
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                                             <Box component="h4" sx={{ fontWeight: 600 }}>

@@ -11,9 +11,7 @@ describe('BillingSubjectEnrollmentController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [BillingSubjectEnrollmentController],
-      providers: [
-        { provide: BillingSubjectEnrollmentService, useValue: svc },
-      ],
+      providers: [{ provide: BillingSubjectEnrollmentService, useValue: svc }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

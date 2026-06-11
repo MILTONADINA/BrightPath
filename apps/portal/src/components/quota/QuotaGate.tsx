@@ -68,10 +68,19 @@ export function QuotaGate({
   const wrappedChildren =
     isAtLimit && showDialog ? (
       <div
+        role="button"
+        tabIndex={0}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
           handleAction();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            handleAction();
+          }
         }}
       >
         {children}

@@ -50,7 +50,7 @@ void main() {
           onDestinationSelected: (i) => selected = i,
           child: const Text('mobile-content'),
         ),
-      ));
+      ),);
       await tester.pump();
 
       expect(find.byType(NavigationBar), findsOneWidget);
@@ -81,7 +81,7 @@ void main() {
           child: const Text('tablet-content'),
         ),
         textScale: 0.6,
-      ));
+      ),);
       await tester.pump();
 
       expect(find.byType(NavigationRail), findsOneWidget);
@@ -124,7 +124,7 @@ void main() {
         // labels overflow with the wide fixed-box test font at 1.0x; shrink to
         // render the real layout headlessly without a font-metric overflow.
         textScale: 0.6,
-      ));
+      ),);
       await tester.pump();
 
       // Sidebar header brand.
@@ -160,8 +160,8 @@ void main() {
         Builder(builder: (ctx) {
           theme = Theme.of(ctx);
           return SidebarHeader(theme: theme);
-        }),
-      ));
+        },),
+      ),);
       await tester.pump();
 
       expect(find.byIcon(Icons.school), findsOneWidget);
@@ -173,7 +173,7 @@ void main() {
     testWidgets('renders the navigation hint text', (tester) async {
       await tester.pumpWidget(_wrap(
         Builder(builder: (ctx) => ShortcutsHint(theme: Theme.of(ctx))),
-      ));
+      ),);
       await tester.pump();
 
       expect(find.text('Ctrl+1–5 to navigate'), findsOneWidget);

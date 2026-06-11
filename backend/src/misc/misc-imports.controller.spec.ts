@@ -12,9 +12,7 @@ describe('MiscImportsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MiscImportsController],
-      providers: [
-        { provide: MiscCourseUnitsImportService, useValue: service },
-      ],
+      providers: [{ provide: MiscCourseUnitsImportService, useValue: service }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

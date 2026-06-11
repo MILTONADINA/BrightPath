@@ -135,7 +135,7 @@ export class SecurityService {
         'adminUnlockAccount failed',
         (error as Error)?.message || error,
       );
-      // envelope: intentional — internal service result (no controller
+      // justified: envelope intentional — internal service result (no controller
       // exposes this method over HTTP); callers branch on the boolean
       // (SG-29/BDB-12 reviewed).
       return { success: false };

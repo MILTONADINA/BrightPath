@@ -154,7 +154,10 @@ describe('SettingsController', () => {
     it('defaults to empty tenant when user absent (?? branch)', () => {
       const mockReq = { user: {} } as any;
       mockSettingsService.updateAISettingsDetailed.mockResolvedValue({});
-      controller.updateAISettingsDetailed({ ocr_enabled: false } as any, mockReq);
+      controller.updateAISettingsDetailed(
+        { ocr_enabled: false } as any,
+        mockReq,
+      );
       expect(mockSettingsService.updateAISettingsDetailed).toHaveBeenCalledWith(
         '',
         expect.objectContaining({ ocr_enabled: false }),

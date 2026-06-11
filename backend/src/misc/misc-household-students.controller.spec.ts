@@ -12,9 +12,7 @@ describe('MiscHouseholdStudentsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MiscHouseholdStudentsController],
-      providers: [
-        { provide: MiscHouseholdStudentsService, useValue: service },
-      ],
+      providers: [{ provide: MiscHouseholdStudentsService, useValue: service }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

@@ -90,9 +90,9 @@ describe('SignupIntentsService', () => {
 
   it('findByEmail throws NotFound when no intent matches', async () => {
     prisma.signup_intents.findFirst.mockResolvedValue(null);
-    await expect(service.findByEmail('ghost@example.com')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.findByEmail('ghost@example.com'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('sendResume falls back to the default portal URL when unset', async () => {

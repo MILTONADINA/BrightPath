@@ -29,11 +29,10 @@ export const envSchema = z.object({
   VITE_RECAPTCHA_SITE_KEY: z.string().optional(),
   VITE_ENABLE_WEB_VITALS: z.string().optional(),
   VITE_ANALYTICS_ENDPOINT: z.string().optional(),
-
-  // Communication API keys (optional)
-  VITE_AFRICASTALKING_API_KEY: z.string().optional(),
-  VITE_AFRICASTALKING_USERNAME: z.string().optional(),
-  VITE_INFOBIP_API_KEY: z.string().optional(),
+  // NOTE: SMS/email provider secrets (Africa's Talking, Infobip, SendGrid,
+  // Resend) are intentionally absent here. Provider credentials live ONLY on
+  // the backend — a VITE_-prefixed secret is compiled into the public client
+  // bundle and is trivially extractable (audit F-036).
 }).refine(
   (data) => {
     // Enforce encryption key in production

@@ -147,9 +147,7 @@ describe('CommunicationExtendedMessagesService', () => {
       // 2 unique admins -> 2 notifications, recipients createMany has 2 rows.
       expect(notifications.sendNotification).toHaveBeenCalledTimes(2);
       const createArg = prisma.messages.create.mock.calls[0][0];
-      expect(
-        createArg.data.message_recipients.createMany.data,
-      ).toHaveLength(2);
+      expect(createArg.data.message_recipients.createMany.data).toHaveLength(2);
     });
   });
 

@@ -1,27 +1,7 @@
 import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { ExamSlotsQueryDto } from './exam-slots-query.dto';
 import { AdminTablesQueryDto } from './admin-tables-query.dto';
-
-describe('ExamSlotsQueryDto', () => {
-  it('passes with a valid uuid term_id', async () => {
-    const dto = plainToInstance(ExamSlotsQueryDto, {
-      term_id: '11111111-1111-4111-8111-111111111111',
-    });
-    expect(await validate(dto)).toHaveLength(0);
-  });
-
-  it('passes when term_id is omitted', async () => {
-    const dto = plainToInstance(ExamSlotsQueryDto, {});
-    expect(await validate(dto)).toHaveLength(0);
-  });
-
-  it('fails when term_id is not a uuid', async () => {
-    const dto = plainToInstance(ExamSlotsQueryDto, { term_id: 'nope' });
-    expect((await validate(dto)).length).toBeGreaterThan(0);
-  });
-});
 
 describe('AdminTablesQueryDto', () => {
   it('coerces string numbers and passes with valid values', async () => {

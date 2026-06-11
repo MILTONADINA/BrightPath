@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { SmsModule } from '../communication/sms/sms.module';
 
 import { MiscEventsService } from './misc-events.service';
 import { MiscCalendarAttendeesController } from './misc-calendar-attendees.controller';
@@ -34,6 +35,7 @@ import { MiscCourseUnitsImportService } from './misc-course-units-import.service
 import { MiscImportsController } from './misc-imports.controller';
 
 import { MiscAuthOtpService } from './misc-auth-otp.service';
+import { MiscAuthOtpChallengeService } from './misc-auth-otp-challenge.service';
 import { MiscAuthOtpController } from './misc-auth-otp.controller';
 
 /**
@@ -45,7 +47,7 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
  * the caller's JWT (tenant resolved inside each service from profiles).
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, SmsModule],
   controllers: [
     MiscCalendarAttendeesController,
     MiscEventsController,
@@ -74,6 +76,7 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
     MiscTvetEquipmentService,
     MiscCourseUnitsImportService,
     MiscAuthOtpService,
+    MiscAuthOtpChallengeService,
   ],
 })
 export class MiscModule {}

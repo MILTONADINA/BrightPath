@@ -27,7 +27,7 @@ export function useStudentTour() {
       content: "Check your grades and academic progress. Grades are released by your teachers after verification.",
       action: {
         label: "View My Grades",
-        onClick: () => navigate('/grades'),
+        onClick: () => navigate('/student/grades'),
       },
     },
     {
@@ -35,7 +35,7 @@ export function useStudentTour() {
       content: "Monitor your attendance record. Maintain good attendance for academic success!",
       action: {
         label: "View Attendance",
-        onClick: () => navigate('/attendance'),
+        onClick: () => navigate('/student/attendance'),
       },
     },
     {
@@ -43,7 +43,7 @@ export function useStudentTour() {
       content: "View your fee balance and make payments using M-Pesa or other methods.",
       action: {
         label: "View Fees",
-        onClick: () => navigate('/fees'),
+        onClick: () => navigate('/student/fees'),
       },
     },
     {
@@ -72,7 +72,7 @@ export function useParentTour() {
       content: "Monitor your child's grades, attendance, and overall academic performance.",
       action: {
         label: "View Grades",
-        onClick: () => navigate('/child/grades'),
+        onClick: () => navigate('/parent/child-grades'),
       },
     },
     {
@@ -80,7 +80,7 @@ export function useParentTour() {
       content: "View fee statements and make payments directly from the portal. Payment history is always available.",
       action: {
         label: "View Fees",
-        onClick: () => navigate('/fees'),
+        onClick: () => navigate('/parent/child-fees'),
       },
     },
     {

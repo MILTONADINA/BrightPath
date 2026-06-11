@@ -60,7 +60,13 @@ serve(async (req) => {
         });
     }
 
-    // --- Idempotency check ---
+    // This endpoint reconciles BOTH the student-fee `payments` table (created
+    // by the backend /finance gateway path) and the owner-subscription
+    // `subscription_payments` table (created by initiate-mtn-payment). The
+    // provider reference is globally unique, so we check the student-fee table
+    // first and fall back to the subscription table.
+
+    // --- Idempotency check (both tables) ---
     // If this transaction was already processed (completed or failed), return 200 immediately.
     const { data: existingPayment } = await supabase
         .from('payments')
@@ -69,21 +75,48 @@ serve(async (req) => {
         .in('status', ['completed', 'failed'])
         .maybeSingle();
 
-    if (existingPayment) {
-        console.info('[MTN Webhook] Already processed:', referenceId, existingPayment.status);
+    const { data: existingSub } = existingPayment
+        ? { data: null }
+        : await supabase
+            .from('subscription_payments')
+            .select('id, status')
+            .eq('payment_reference', referenceId)
+            .in('status', ['completed', 'failed'])
+            .maybeSingle();
+
+    if (existingPayment || existingSub) {
+        console.info('[MTN Webhook] Already processed:', referenceId, (existingPayment ?? existingSub)?.status);
         return new Response(JSON.stringify({ message: "Already processed" }), {
             status: 200,
             headers: JSON_HEADERS,
         });
     }
 
-    // Find pending payment
+    // Find pending student-fee payment
     const { data: pendingPayment } = await supabase
         .from('payments')
-        .select('id, payment_reference, status, metadata, invoice_id, amount, student_id')
+        .select('id, payment_reference, status, metadata, invoice_id, amount, student_id, tenant_id')
         .eq('payment_reference', referenceId)
         .eq('status', 'pending')
-        .single();
+        .maybeSingle();
+
+    // Fall back to a pending owner-subscription payment.
+    const { data: pendingSub } = pendingPayment
+        ? { data: null }
+        : await supabase
+            .from('subscription_payments')
+            .select('id, payment_reference, status, invoice_id, amount, tenant_id')
+            .eq('payment_reference', referenceId)
+            .eq('status', 'pending')
+            .maybeSingle();
+
+    if (!pendingPayment && pendingSub) {
+        await reconcileSubscription(supabase, pendingSub, status, data.amount, data.reason);
+        return new Response(JSON.stringify({ success: true }), {
+            status: 200,
+            headers: JSON_HEADERS,
+        });
+    }
 
     if (!pendingPayment) {
         // Return 200
@@ -164,26 +197,14 @@ serve(async (req) => {
                      amount: pendingPayment.amount,
                  }).select().maybeSingle();
 
-             // Update invoice amount_paid
-             const { data: invoice } = await supabase
-                 .from('invoices')
-                 .select('amount_paid, total_amount')
-                 .eq('id', pendingPayment.invoice_id)
-                 .single();
-
-             if (invoice) {
-                 const currentAmount = invoice.amount_paid || 0;
-                 const newAmountPaid = currentAmount + pendingPayment.amount;
-                 const newStatus = newAmountPaid >= invoice.total_amount ? 'paid' : 'partially_paid';
-
-                 await supabase
-                     .from('invoices')
-                     .update({
-                         amount_paid: newAmountPaid,
-                         status: newStatus,
-                     })
-                     .eq('id', pendingPayment.invoice_id);
-             }
+             // Atomically credit the invoice (F-031): the DB-side increment in
+             // credit_invoice_amount_paid avoids the read-then-write race where
+             // two concurrent callbacks on the same invoice clobber each other.
+             await supabase.rpc('credit_invoice_amount_paid', {
+                 p_invoice_id: pendingPayment.invoice_id,
+                 p_tenant_id: pendingPayment.tenant_id,
+                 p_amount: pendingPayment.amount,
+             });
          }
 
          // Create notification
@@ -223,3 +244,52 @@ serve(async (req) => {
     });
   }
 });
+
+// Reconcile an owner-subscription payment (subscription_payments). Only real
+// columns are written (no metadata / student_id / payment_allocations on the
+// subscription flow). subscription_invoices is a full-payment model, so the
+// linked invoice is marked paid on success rather than incrementally credited.
+async function reconcileSubscription(
+    supabase: any,
+    pendingSub: { id: string; invoice_id: string | null; amount: number; tenant_id: string },
+    status: string,
+    callbackAmount: number | string | undefined,
+    _reason: string | undefined,
+): Promise<void> {
+    if (status === 'SUCCESSFUL') {
+        // Amount validation (defence-in-depth).
+        if (callbackAmount !== undefined && callbackAmount !== null) {
+            if (Math.abs(Number(callbackAmount) - pendingSub.amount) > 0.01) {
+                console.error('[MTN Webhook] Subscription amount mismatch! Expected:', pendingSub.amount, 'Received:', callbackAmount);
+                await supabase
+                    .from('subscription_payments')
+                    .update({ status: 'failed', processed_at: new Date().toISOString() })
+                    .eq('id', pendingSub.id)
+                    .eq('status', 'pending');
+                return;
+            }
+        }
+
+        // Optimistic lock: only flip if still pending.
+        const { data: updated } = await supabase
+            .from('subscription_payments')
+            .update({ status: 'completed', processed_at: new Date().toISOString() })
+            .eq('id', pendingSub.id)
+            .eq('status', 'pending')
+            .select('id')
+            .maybeSingle();
+
+        if (updated && pendingSub.invoice_id) {
+            await supabase
+                .from('subscription_invoices')
+                .update({ status: 'paid', paid_at: new Date().toISOString() })
+                .eq('id', pendingSub.invoice_id);
+        }
+    } else {
+        await supabase
+            .from('subscription_payments')
+            .update({ status: 'failed', processed_at: new Date().toISOString() })
+            .eq('id', pendingSub.id)
+            .eq('status', 'pending');
+    }
+}

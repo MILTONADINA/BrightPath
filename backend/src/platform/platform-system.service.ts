@@ -6,7 +6,7 @@ import { PlatformTransfersService } from './platform-transfers.service';
 
 @Injectable()
 export class PlatformSystemService {
-  // Expose cache so PlatformService spec can reach it via (service as any).system.cache
+  // Expose cache so PlatformService spec can reach it via a cast on the service instance: .system.cache
   readonly cache: PlatformSettingsService['cache'];
 
   constructor(

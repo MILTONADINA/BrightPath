@@ -1,5 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { ImpersonationService } from './impersonation.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -162,51 +167,36 @@ describe('ImpersonationService', () => {
   // ============ endImpersonation ============
 
   describe('endImpersonation', () => {
-    it('should return not found when session does not belong to admin/tenant', async () => {
+    it('should throw 404 when session does not belong to admin/tenant (F-035)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
 
-      const result = await service.endImpersonation(
-        'session-1',
-        'admin-1',
-        'tenant-1',
-      );
-
-      expect(result.success).toBe(false);
-      expect((result as any).error).toContain('not found');
+      await expect(
+        service.endImpersonation('session-1', 'admin-1', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
       // ownership-scoped SELECT must run; no UPDATE attempted
       expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });
 
-    it('should return error when session already expired', async () => {
+    it('should throw 400 when session already expired (F-035)', async () => {
       const pastDate = new Date(Date.now() - 1000);
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: pastDate, ended_at: null },
       ]);
 
-      const result = await service.endImpersonation(
-        'session-1',
-        'admin-1',
-        'tenant-1',
-      );
-
-      expect(result.success).toBe(false);
-      expect((result as any).error).toContain('expired');
+      await expect(
+        service.endImpersonation('session-1', 'admin-1', 'tenant-1'),
+      ).rejects.toThrow(BadRequestException);
     });
 
-    it('should return error when session already ended', async () => {
+    it('should throw 400 when session already ended (F-035)', async () => {
       const futureDate = new Date(Date.now() + 60000);
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: futureDate, ended_at: new Date() },
       ]);
 
-      const result = await service.endImpersonation(
-        'session-1',
-        'admin-1',
-        'tenant-1',
-      );
-
-      expect(result.success).toBe(false);
-      expect((result as any).error).toContain('already ended');
+      await expect(
+        service.endImpersonation('session-1', 'admin-1', 'tenant-1'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should proceed when expires_at is null (no expiration set)', async () => {
@@ -239,27 +229,20 @@ describe('ImpersonationService', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should return failure on DB error', async () => {
+    it('should throw 500 on DB error (F-035)', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await service.endImpersonation(
-        'session-1',
-        'admin-1',
-        'tenant-1',
-      );
-
-      expect(result.success).toBe(false);
+      await expect(
+        service.endImpersonation('session-1', 'admin-1', 'tenant-1'),
+      ).rejects.toThrow(InternalServerErrorException);
     });
 
-    it('should fall back to raw value when a non-Error is thrown', async () => {
+    it('should throw 500 when a non-Error is thrown (F-035)', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('raw string error');
 
-      const result = await service.endImpersonation(
-        'session-1',
-        'admin-1',
-        'tenant-1',
-      );
-      expect(result.success).toBe(false);
+      await expect(
+        service.endImpersonation('session-1', 'admin-1', 'tenant-1'),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -339,44 +322,31 @@ describe('ImpersonationService', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should return failure on DB error during logging', async () => {
+    it('should throw 500 on DB error during logging (F-035)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: new Date(Date.now() + 60000), ended_at: null },
       ]);
       mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await service.logImpersonationAction(
-        'session-1',
-        'admin-1',
-        'tenant-1',
-        {
+      await expect(
+        service.logImpersonationAction('session-1', 'admin-1', 'tenant-1', {
           action: 'view.profile',
-        },
-      );
-
-      expect(result.success).toBe(false);
-      expect((result as any).error).toContain('Failed to log');
+        }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
 
-    it('should fall back to raw value when a non-Error is thrown', async () => {
+    it('should throw 500 when a non-Error is thrown (F-035)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: new Date(Date.now() + 3600000), ended_at: null },
       ]);
       mockPrisma.$executeRaw.mockRejectedValue('raw string error');
 
-      const result = await service.logImpersonationAction(
-        'session-1',
-        'admin-1',
-        'tenant-1',
-        {
+      await expect(
+        service.logImpersonationAction('session-1', 'admin-1', 'tenant-1', {
           action: 'view',
           details: 'test',
-        },
-      );
-      expect(result).toEqual({
-        success: false,
-        error: 'Failed to log impersonation action',
-      });
+        }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 });

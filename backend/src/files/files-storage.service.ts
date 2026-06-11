@@ -115,7 +115,7 @@ export class FilesStorageService {
       `File registered: ${record.id} (${record.category ?? 'uncategorised'}) by user ${userId} in tenant ${tenantId}`,
     );
 
-    return this.toResponse(record as FileRecord);
+    return this.toResponse(record);
   }
 
   async deleteFile(

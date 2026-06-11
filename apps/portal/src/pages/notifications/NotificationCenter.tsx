@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import { ErrorState } from "@/components/shared/ErrorState";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
@@ -169,8 +170,7 @@ export default function NotificationCenter() {
                 <Card
                   key={notification.id}
                   sx={{ cursor: 'pointer', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 1 }, ...(isUnread ? { borderLeft: '4px solid', borderLeftColor: 'primary.main', bgcolor: 'primary.50' } : {}) }}
-                  onClick={() => isUnread && handleMarkAsRead(notification.id)}
-                >
+                  onClick={() => isUnread && handleMarkAsRead(notification.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { isUnread && handleMarkAsRead(notification.id) })}>
                   <CardContent sx={{ py: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
                       <Box sx={{ p: 1, borderRadius: '50%', bgcolor: isUnread ? 'primary.50' : 'action.hover' }}>

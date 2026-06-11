@@ -40,6 +40,9 @@ export class BillingSubjectEnrollmentService {
 
     const existing = await this.prisma.student_subject_enrollments.findMany({
       where: {
+        // prisma-scan-allow-unbounded: one student's active subject enrollments
+        // are bounded by the subjects they take (tens); a take cap would make
+        // the de-dup `already` set below miss rows and re-create enrollments.
         tenant_id: tenantId,
         student_id: studentId,
         withdrawn_at: null,

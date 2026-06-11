@@ -56,7 +56,7 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
       // Navigate to dashboard or password change
       try {
         if (result.requiresPasswordChange) {
-          navigate("/change-password");
+          navigate("/reset-password");
         } else {
           onSuccess?.();
           navigate("/dashboard");

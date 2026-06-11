@@ -35,6 +35,7 @@ export class UniversityExamVenuesService {
     return this.prisma.university_exam_venues.findMany({
       where: { tenant_id: tenantId },
       orderBy: { venue_name: 'asc' },
+      take: 100,
     });
   }
 

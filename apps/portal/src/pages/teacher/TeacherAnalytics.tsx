@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { teacherPortalService } from "@/lib/api/teacher-portal";
 import {
@@ -54,7 +55,7 @@ const TeacherAnalytics = () => {
     enabled: !!user?.id,
   });
 
-  const { data: performanceData, isLoading: performanceLoading } = useQuery({
+  const { data: performanceData, isLoading: performanceLoading, error: performanceError, refetch: refetchPerformance } = useQuery({
     queryKey: ["teacher-class-performance", user?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!user?.id || !profile?.tenant_id || !teacherClasses) return [];
@@ -146,6 +147,15 @@ const TeacherAnalytics = () => {
           <Skeleton sx={{ height: 128 }} />
           <Skeleton sx={{ height: 128 }} />
         </Box>
+      </Box>
+    );
+  }
+
+  if (performanceError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="My Analytics" description="Lightweight insights for your classes" />
+        <ErrorState error={performanceError} retry={() => refetchPerformance()} />
       </Box>
     );
   }

@@ -64,28 +64,8 @@ describe('RolesController', () => {
   });
 
   // ========== GET ROLES ==========
-
-  describe('getMyRoles', () => {
-    it('should return roles for the current user', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([
-        { role: 'admin' },
-        { role: 'teacher' },
-      ]);
-      const result = await controller.getMyRoles(mockReq);
-      expect(result).toEqual({ roles: ['admin', 'teacher'] });
-      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
-        where: { user_id: 'user-1' },
-        orderBy: { created_at: 'desc' },
-        take: 100,
-      });
-    });
-
-    it('should return empty roles array when user has no roles', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
-      const result = await controller.getMyRoles(mockReq);
-      expect(result).toEqual({ roles: [] });
-    });
-  });
+  // F-017 dedup: getMyRoles (GET /auth/roles) was removed — the canonical
+  // handler is AuthController.getCurrentUserRoles (tenant-scoped, no role gate).
 
   describe('getEffectiveRoles', () => {
     it('returns effective roles scoped to the caller tenant', async () => {

@@ -767,7 +767,10 @@ describe('SmsService', () => {
       expect(results[0].error).toBe('SMS_NOT_CONFIGURED');
       expect(mockPrismaService.broadcast_logs.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ tenant_id: 'tenant-9', sent_count: 0 }),
+          data: expect.objectContaining({
+            tenant_id: 'tenant-9',
+            sent_count: 0,
+          }),
         }),
       );
     });

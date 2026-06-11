@@ -15,9 +15,7 @@ describe('InvitationsController', () => {
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [InvitationsController],
-      providers: [
-        { provide: InvitationsManagementService, useValue: service },
-      ],
+      providers: [{ provide: InvitationsManagementService, useValue: service }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

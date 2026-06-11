@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CloseIcon from "@mui/icons-material/Close";
@@ -73,8 +74,7 @@ export function MobileNav() {
                         bgcolor: isActive ? 'primary.main' : undefined,
                         color: isActive ? 'primary.contrastText' : undefined,
                         boxShadow: isActive ? 3 : undefined,
-                      }}
-                    >
+                      }} role="button" tabIndex={0} onKeyDown={onActivate(() => { setOpen(false) })}>
                       <Icon sx={{ height: 20, width: 20 }} />
                       <Box component="span" sx={{ fontWeight: 500 }}>{item.title}</Box>
                     </Box>

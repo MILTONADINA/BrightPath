@@ -17,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useInbox, useSentMessages, useMarkMessageRead, useDeleteMessage, useUnreadNotificationCount } from "@/hooks/queries/useCommunication";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { EmptyState } from "@/components/common/EmptyState";
+import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -24,6 +26,7 @@ import Box from "@mui/material/Box";
 interface Message { id: string; subject?: string; content: string; sender_id?: string; is_read: boolean; created_at: string; sender?: { first_name?: string; last_name?: string }; recipient?: { first_name?: string; last_name?: string }; }
 
 export default function InboxMessages() {
+  const navigate = useNavigate();
   const { data: inbox, isLoading: inboxLoading, isError: inboxError, refetch: refetchInbox } = useInbox();
   const { data: sent, isError: sentError, refetch: refetchSent } = useSentMessages();
   const { data: unreadCount, isError: unreadError } = useUnreadNotificationCount();
@@ -97,7 +100,15 @@ export default function InboxMessages() {
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><InboxIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No messages</p></Box>)}
+              ) : (
+                <EmptyState
+                  icon={InboxIcon}
+                  title="No messages"
+                  description="Your inbox is empty. Start a conversation with a teacher, parent or colleague."
+                  actionLabel="Compose message"
+                  onAction={() => navigate("/communication")}
+                />
+              )}
             </CardContent>
           </Card>
         </TabsContent>

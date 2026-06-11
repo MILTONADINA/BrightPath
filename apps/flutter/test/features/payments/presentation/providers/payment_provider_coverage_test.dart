@@ -261,7 +261,7 @@ void main() {
         amount: 100,
       );
       expect(container.read(mpesaFlowProvider).status,
-          MpesaFlowStatus.initiating);
+          MpesaFlowStatus.initiating,);
 
       // Let it finish and stop the resulting timer.
       return future.then((_) => notifier.reset());
@@ -311,7 +311,7 @@ void main() {
       final state = container.read(mpesaFlowProvider);
       expect(state.status, MpesaFlowStatus.failed);
       expect(state.error,
-          'A payment is already being processed. Please wait 2 minutes.');
+          'A payment is already being processed. Please wait 2 minutes.',);
     });
 
     test('a failed initiate does NOT start a polling timer', () async {
@@ -360,7 +360,7 @@ void main() {
         amount: 100,
       );
       expect(container.read(mpesaFlowProvider).status,
-          MpesaFlowStatus.waitingForCallback);
+          MpesaFlowStatus.waitingForCallback,);
 
       notifier.reset();
 
@@ -411,7 +411,7 @@ void main() {
         amount: 100,
       );
       expect(container.read(mpesaFlowProvider).status,
-          MpesaFlowStatus.waitingForCallback);
+          MpesaFlowStatus.waitingForCallback,);
 
       // This triggers ref.onDispose -> _pollingTimer.cancel(). If the timer
       // were left dangling, flutter_test would flag a pending timer.

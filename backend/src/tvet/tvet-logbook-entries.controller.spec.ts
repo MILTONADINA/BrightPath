@@ -14,9 +14,7 @@ describe('TvetLogbookEntriesController', () => {
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TvetLogbookEntriesController],
-      providers: [
-        { provide: TvetLogbookEntriesService, useValue: logbook },
-      ],
+      providers: [{ provide: TvetLogbookEntriesService, useValue: logbook }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

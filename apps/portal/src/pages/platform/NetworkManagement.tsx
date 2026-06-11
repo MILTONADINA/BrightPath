@@ -14,12 +14,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { fetchNetworks } from "@/lib/api/platform";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 
 export default function NetworkManagement() {
   const navigate = useNavigate();
 
-  const { data: networks, isLoading } = useQuery({
+  const { data: networks, isLoading, error, refetch } = useQuery({
     queryKey: ["networks"],
     queryFn: () => fetchNetworks(),
   });
@@ -37,7 +38,11 @@ export default function NetworkManagement() {
         </Button>
       </Box>
 
+      {error && <ErrorState error={error} retry={() => refetch()} />}
+
       {/* Networks Grid */}
+      {!error && (
+      <>
       <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
         {networks?.map((network) => (
           <Card key={network.id} sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { borderColor: 'primary.main' } }}>
@@ -91,6 +96,8 @@ export default function NetworkManagement() {
             </Button>
           </CardContent>
         </Card>
+      )}
+      </>
       )}
     </Box>
   );

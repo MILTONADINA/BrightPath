@@ -1,64 +1,44 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'sync_operation.dart';
+import 'sync_queue_persistence.dart';
 
 // Re-export the SyncOperation types so callers importing sync_queue.dart do not
 // need to update their imports to reach them.
 export 'sync_operation.dart'
     show SyncOperation, SyncOperationType, SyncStatus, ConflictStrategy;
+export 'sync_queue_persistence.dart' show SyncQueuePersistence, SyncQueueLoad;
 
 /// Simple queue backed by secure storage (for MVP).
 ///
-/// MIGRATION NOTE: This class should be migrated to the Drift [SyncOperations]
-/// table defined in `lib/core/database/tables.dart`. The Drift-backed
-/// implementation provides:
-///   - Atomic writes (no risk of JSON truncation on crash)
-///   - Indexed queries (fast tenant-scoped lookups)
-///   - Transactional upserts alongside cached entity writes
-///   - No size limits from secure-storage encryption overhead
-///
-/// Migration steps (incremental — both implementations can coexist):
-///   1. Create a `SyncOperationsDao` in `lib/core/database/daos/`.
-///   2. Wire [SyncQueueManager.enqueue] to write to the Drift table.
-///   3. Wire [SyncQueueManager.pending] getter to query the Drift table.
-///   4. Remove the FlutterSecureStorage backing once migration is verified.
-///
-/// See `lib/core/database/app_database.dart` for the database setup.
+/// MIGRATION NOTE: should migrate to the Drift [SyncOperations] table
+/// (`lib/core/database/tables.dart`) for atomic writes, indexed tenant-scoped
+/// queries, transactional upserts, and no secure-storage size limits. Both
+/// backings can coexist during migration. See `app_database.dart`.
 class SyncQueueManager extends ChangeNotifier {
-  static const _storageKey = 'sync_queue';
   static const maxQueueSize = 500;
   static const maxRetries = 5;
 
-  final FlutterSecureStorage _storage;
+  final SyncQueuePersistence _persistence;
   List<SyncOperation> _queue = [];
 
-  SyncQueueManager({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+  SyncQueueManager({FlutterSecureStorage? storage, SyncQueuePersistence? persistence})
+      : _persistence = persistence ??
+            SyncQueuePersistence(
+              storage: storage ?? const FlutterSecureStorage(),
+            );
 
   Future<void> init() async {
-    // FLT-2: a corrupt persisted queue must never crash startup — init() is
-    // awaited before runApp, so an unguarded decode here is a crash LOOP
-    // (every launch re-reads the same bad blob). Reset instead: losing queued
-    // ops is bad, but an unopenable app guarantees losing them anyway.
-    try {
-      final data = await _storage.read(key: _storageKey);
-      if (data != null) {
-        final list = jsonDecode(data) as List;
-        _queue = list
-            .map((e) => SyncOperation.fromJson(e as Map<String, dynamic>))
-            .toList();
-      }
-    } catch (e) {
-      debugPrint('[SyncQueue] corrupt persisted queue — resetting: $e');
-      _queue = [];
-      await _storage.delete(key: _storageKey);
-    }
+    // F-024: decode is per-entry with salvage + quarantine + Sentry capture
+    // (in SyncQueuePersistence.load) so one malformed entry never wipes the
+    // whole queue, and a corrupt blob can never crash-loop startup (init is
+    // awaited before runApp).
+    final load = await _persistence.load();
+    _queue = List<SyncOperation>.of(load.operations); // growable copy
+
     // FLT-1 crash recovery: an op left in `syncing` (app killed between
-    // markSyncing and markCompleted) is invisible to the pending getter and
-    // would be orphaned FOREVER — silent offline data loss. Re-queue it:
-    // server upserts are idempotent on the client-generated id, so replaying
-    // a possibly-already-applied op is safe.
+    // markSyncing and markCompleted) is invisible to [pending] and would be
+    // orphaned FOREVER. Re-queue it — server upserts are idempotent.
     var recovered = false;
     for (final op in _queue) {
       if (op.status == SyncStatus.syncing) {
@@ -66,7 +46,10 @@ class SyncQueueManager extends ChangeNotifier {
         recovered = true;
       }
     }
-    if (recovered) await _persist();
+    // Re-persist on syncing recovery or per-entry salvage; a whole-blob reset
+    // already deleted the key, so don't re-write an empty list.
+    final salvaged = load.corruptCount > 0 && !load.wholeBlobReset;
+    if (recovered || salvaged) await _persist();
   }
 
   List<SyncOperation> get pending =>
@@ -80,8 +63,7 @@ class SyncQueueManager extends ChangeNotifier {
 
   Future<void> enqueue(SyncOperation operation) async {
     // Deduplicate FIRST: an in-place update of an existing pending op never
-    // grows the queue, so it must never trip the capacity guard (and must be
-    // allowed even when the queue is full).
+    // grows the queue, so it must be allowed even when the queue is full.
     final existingIndex = _queue.indexWhere(
       (op) =>
           op.table == operation.table &&
@@ -99,11 +81,8 @@ class SyncQueueManager extends ChangeNotifier {
       return;
     }
 
-    // Capacity guard (Finding #23). Only ever evict TERMINAL ops — failed ops
-    // that have exhausted their retries — oldest-first. NEVER drop a still
-    // pending/syncing/conflicted op: those are unresolved offline writes and
-    // discarding one is silent data loss. If the queue is full of unresolved
-    // ops, surface an error instead of dropping the NEW write.
+    // Capacity guard (Finding #23). Only evict TERMINAL (retry-exhausted)
+    // ops, oldest-first; never drop an unresolved op — surface an error.
     if (_queue.length >= maxQueueSize) {
       _evictOldestTerminal();
       if (_queue.length >= maxQueueSize) {
@@ -119,8 +98,7 @@ class SyncQueueManager extends ChangeNotifier {
     await _persist();
   }
 
-  /// Removes the single oldest terminal (retry-exhausted failed) op to make
-  /// room. Oldest-first by insertion order ([timestamp]).
+  /// Removes the oldest terminal (retry-exhausted failed) op to make room.
   void _evictOldestTerminal() {
     var oldestIndex = -1;
     int? oldestTs;
@@ -155,6 +133,7 @@ class SyncQueueManager extends ChangeNotifier {
     final op = _queue[opIndex];
     op.retries++;
     op.lastError = error;
+    op.lastAttemptAt = DateTime.now().millisecondsSinceEpoch;
     op.status =
         op.retries >= maxRetries ? SyncStatus.failed : SyncStatus.pending;
     await _persist();
@@ -169,6 +148,39 @@ class SyncQueueManager extends ChangeNotifier {
     await _persist();
   }
 
+  /// F-007: record a connectivity-failure attempt that did NOT consume the
+  /// retry budget. Reverts syncing→pending (keeps the op replayable) and
+  /// anchors backoff to now without incrementing retries.
+  Future<void> touchAttempt(String id, [String? note]) async {
+    final opIndex = _queue.indexWhere((o) => o.id == id);
+    if (opIndex == -1) return;
+    final op = _queue[opIndex];
+    if (op.status == SyncStatus.syncing) op.status = SyncStatus.pending;
+    op.lastAttemptAt = DateTime.now().millisecondsSinceEpoch;
+    op.lastError = note ?? op.lastError;
+    await _persist();
+  }
+
+  /// F-007 recovery: resurrect failed ops to pending (clean counter) so the
+  /// banner's "Tap to retry" replays them. Returns the count.
+  Future<int> requeueFailed() async {
+    var count = 0;
+    for (final op in _queue) {
+      if (op.status == SyncStatus.failed) {
+        op.status = SyncStatus.pending;
+        op.retries = 0;
+        op.lastAttemptAt = null;
+        op.lastError = null;
+        count++;
+      }
+    }
+    if (count > 0) await _persist();
+    return count;
+  }
+
+  /// All ops regardless of status — diagnostics / fencing (F-008).
+  List<SyncOperation> get all => List.unmodifiable(_queue);
+
   int get conflictedCount =>
       _queue.where((op) => op.status == SyncStatus.conflicted).length;
 
@@ -178,12 +190,10 @@ class SyncQueueManager extends ChangeNotifier {
   }
 
   Future<void> _persist() async {
-    await _storage.write(
-      key: _storageKey,
-      value: jsonEncode(_queue.map((e) => e.toJson()).toList()),
-    );
-    // FLT-3: every mutation funnels through here — notify so syncStateProvider
-    // (badges, failure banner) tracks the queue live instead of one snapshot.
-    notifyListeners();
+    await _persistence.persist(_queue);
+    notifyListeners(); // FLT-3: badges/banner track the queue live
   }
+
+  /// Diagnostics: the quarantined corrupt payload from the last load, if any.
+  Future<String?> readCorruptQuarantine() => _persistence.readQuarantine();
 }

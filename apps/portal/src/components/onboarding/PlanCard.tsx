@@ -3,6 +3,7 @@
  */
 
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import CheckIcon from "@mui/icons-material/Check";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
@@ -43,8 +44,7 @@ export function PlanCard({ plan, isSelected, onSelect, currency }: PlanCardProps
         transform: isSelected ? 'scale(1.02)' : 'none',
         '&:hover': { boxShadow: 3, transform: isSelected ? 'scale(1.02)' : 'scale(1.01)' },
       }}
-      onClick={onSelect}
-    >
+      onClick={onSelect} role="button" tabIndex={0} onKeyDown={onActivate(() => onSelect())}>
       <CardHeader sx={{ pb: 1.5, flexShrink: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <CardTitle sx={{ fontSize: '1.125rem' }}>{plan.name}</CardTitle>

@@ -54,7 +54,11 @@ describe('CommunicationDeliveryExtendedController', () => {
     service.listRecipients.mockReturnValue([]);
     const req = { user: { tenant_id: 't-3', sub: 'u-3' } } as never;
     controller.listRecipients('m-3', undefined, req);
-    expect(service.listRecipients).toHaveBeenCalledWith('t-3', 'm-3', undefined);
+    expect(service.listRecipients).toHaveBeenCalledWith(
+      't-3',
+      'm-3',
+      undefined,
+    );
   });
 
   it('retry forwards tenant and notification id', () => {

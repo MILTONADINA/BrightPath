@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import CircularProgress from "@mui/material/CircularProgress";
 import CloseIcon from "@mui/icons-material/Close";
 import SearchIcon from "@mui/icons-material/Search";
@@ -125,8 +126,7 @@ export function AssignStudentsDialog({
                   {filteredStudents.map((student) => (
                     <Box
                       key={student.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: '6px', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
-                      onClick={() => handleToggleStudent(student.id)}
-                    >
+                      onClick={() => handleToggleStudent(student.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleToggleStudent(student.id) })}>
                       <Checkbox
                         checked={selectedStudents.includes(student.id)}
                         onCheckedChange={() => handleToggleStudent(student.id)}

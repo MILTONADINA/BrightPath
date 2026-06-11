@@ -1,32 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ExamSlotsController } from './exam-slots.controller';
 import { MessagePrefsController } from './message-prefs.controller';
 import { AdminTablesController } from './admin-tables.controller';
-import { ExamSlotsService } from './exam-slots.service';
 import { AdminTablesService } from './admin-tables.service';
 import { MessageOptInsService } from './message-opt-ins.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+// F-017 dedup: ExamSlotsController was deleted (it shadowed the role-gated
+// ExamTimetableSlotsController) — its tests were removed here. The exam-slots
+// read+write is covered by exams/exam-timetable-slots.controller.spec.ts.
 describe('ExamsMessages controllers', () => {
-  let slots: ExamSlotsController;
   let prefs: MessagePrefsController;
   let admin: AdminTablesController;
 
-  const examSlotsService = { listSlots: jest.fn() };
   const adminTablesService = { getTable: jest.fn() };
   const optInsService = { list: jest.fn(), upsert: jest.fn() };
   const req = { user: { sub: 'user-1' } };
 
   beforeEach(async () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
-      controllers: [
-        ExamSlotsController,
-        MessagePrefsController,
-        AdminTablesController,
-      ],
+      controllers: [MessagePrefsController, AdminTablesController],
       providers: [
-        { provide: ExamSlotsService, useValue: examSlotsService },
         { provide: AdminTablesService, useValue: adminTablesService },
         { provide: MessageOptInsService, useValue: optInsService },
       ],
@@ -37,7 +31,6 @@ describe('ExamsMessages controllers', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    slots = moduleRef.get(ExamSlotsController);
     prefs = moduleRef.get(MessagePrefsController);
     admin = moduleRef.get(AdminTablesController);
     jest.clearAllMocks();
@@ -65,27 +58,6 @@ describe('ExamsMessages controllers', () => {
         'user-9',
         'sms',
         true,
-      );
-    });
-  });
-
-  describe('ExamSlotsController', () => {
-    it('delegates to the service with the caller sub and term', async () => {
-      examSlotsService.listSlots.mockResolvedValue([{ id: 'slot-1' }]);
-      const result = await slots.listSlots({ term_id: 'term-1' }, req);
-      expect(examSlotsService.listSlots).toHaveBeenCalledWith(
-        'user-1',
-        'term-1',
-      );
-      expect(result).toEqual([{ id: 'slot-1' }]);
-    });
-
-    it('passes undefined term when not provided', async () => {
-      examSlotsService.listSlots.mockResolvedValue([]);
-      await slots.listSlots({}, req);
-      expect(examSlotsService.listSlots).toHaveBeenCalledWith(
-        'user-1',
-        undefined,
       );
     });
   });

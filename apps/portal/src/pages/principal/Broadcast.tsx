@@ -9,6 +9,7 @@
  */
 
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -168,8 +169,7 @@ const Broadcast = () => {
                       key={option.value}
                       className={`flex items-center gap-3 p-4 border rounded-lg cursor-pointer transition-colors ${targetAudience === option.value ? "bg-primary/5 border-primary" : "hover:bg-accent/50"
                         }`}
-                      onClick={() => setTargetAudience(option.value)}
-                    >
+                      onClick={() => setTargetAudience(option.value)} role="button" tabIndex={0} onKeyDown={onActivate(() => { setTargetAudience(option.value) })}>
                       <Checkbox checked={targetAudience === option.value} />
                       <Box sx={{ flex: 1 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

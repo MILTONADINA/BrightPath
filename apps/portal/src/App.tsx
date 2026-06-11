@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Provider as ReduxProvider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
-import { ThemeProvider as MuiThemeProvider, CssBaseline, Box, Button } from "@mui/material";
+import { CssBaseline, Box, Button } from "@mui/material";
+import { DirectionProvider } from "@/components/DirectionProvider";
 import * as Sentry from "@sentry/react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
@@ -18,7 +19,6 @@ import { RealtimeToast } from "@/components/common/RealtimeToast";
 import { AppWrapper } from "@/components/AppWrapper";
 import { TourProvider } from "@/components/onboarding/TourProvider";
 import { store } from "@/store";
-import { muiTheme } from "@/theme/muiTheme";
 import "@/i18n/config";
 
 const queryClient = new QueryClient({
@@ -82,7 +82,7 @@ const App = () => {
         </Box>
       )}
     >
-      <MuiThemeProvider theme={muiTheme}>
+      <DirectionProvider>
         <CssBaseline />
         <ReduxProvider store={store}>
           <QueryClientProvider client={queryClient}>
@@ -111,7 +111,7 @@ const App = () => {
             </ThemeProvider>
           </QueryClientProvider>
         </ReduxProvider>
-      </MuiThemeProvider>
+      </DirectionProvider>
     </Sentry.ErrorBoundary>
   );
 };

@@ -71,6 +71,12 @@ describe('OrganizationService', () => {
     }).compile();
 
     service = module.get<OrganizationService>(OrganizationService);
+    // The post-RPC signup writes now run inside prisma.$transaction (audit
+    // F-005); the mock invokes the callback with the same mock so tx.X.* calls
+    // register on mockPrismaService.X.*.
+    mockPrismaService.$transaction.mockImplementation(
+      (cb: (tx: typeof mockPrismaService) => unknown) => cb(mockPrismaService),
+    );
   });
 
   afterEach(() => {

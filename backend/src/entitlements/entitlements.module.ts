@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { EntitlementsController } from './entitlements.controller';
+import { EntitlementsQuotaController } from './entitlements-quota.controller';
 import { EntitlementsSubscriptionController } from './entitlements-subscription.controller';
 import { PlanTemplatesController } from './plan-templates.controller';
 import { EntitlementsService } from './entitlements.service';
@@ -12,6 +13,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   imports: [SupabaseModule, PrismaModule],
   controllers: [
     EntitlementsController,
+    EntitlementsQuotaController,
     EntitlementsSubscriptionController,
     PlanTemplatesController,
   ],

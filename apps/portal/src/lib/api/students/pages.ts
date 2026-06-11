@@ -50,8 +50,10 @@ export async function fetchStudentGradesWithDetails(
   studentId: string,
   termId?: string
 ): Promise<GradeWithFullDetails[]> {
+  // Canonical route: GET /grades/student/:studentId returns the enriched
+  // shape (subjects + assessments{terms}) the Academics tab renders.
   const { data } = await backendApi.get<GradeWithFullDetails[]>(
-    `/grades/student/${studentId}/detailed`,
+    `/grades/student/${studentId}`,
     { params: { termId } }
   );
   return data;
@@ -222,15 +224,22 @@ export interface StudentMessage {
 }
 
 /**
- * Fetch messages for a recipient
+ * Fetch inbox messages for a recipient.
+ *
+ * The backend exposes no dedicated inbox route (an "inbox" suffix would be
+ * captured as the :id param) — it returns every message where the user is OR
+ * recipient from GET /communication/messages and the inbox split is done
+ * client-side. We fetch once and keep the messages addressed to this profile.
  */
 export async function fetchStudentMessages(
   profileId: string,
   _tenantId?: string,
   limit = 50
 ): Promise<StudentMessage[]> {
-  const { data } = await backendApi.get<StudentMessage[]>('/communication/messages/inbox', {
-    params: { recipientId: profileId, limit },
-  });
-  return data;
+  const { data } = await backendApi.get<StudentMessage[] | { data?: StudentMessage[] }>(
+    '/communication/messages',
+    { params: { limit } }
+  );
+  const rows = Array.isArray(data) ? data : (data?.data ?? []);
+  return rows.filter((m) => (m as { sender?: { id?: string } }).sender?.id !== profileId);
 }

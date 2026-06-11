@@ -55,7 +55,7 @@ export const Sidebar = ({ children, className, ...props }: SidebarBaseProps) => 
 export const SidebarTrigger = ({ children, className }: SidebarBaseProps) => {
   const { toggleSidebar } = React.useContext(SidebarContext);
   return (
-    <IconButton onClick={toggleSidebar} className={className}>
+    <IconButton onClick={toggleSidebar} className={className} aria-label="Toggle sidebar">
       {children}
     </IconButton>
   );

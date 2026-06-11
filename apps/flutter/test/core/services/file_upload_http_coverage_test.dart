@@ -90,7 +90,7 @@ void main() {
             'extra': 'kept',
           },
         },
-      });
+      },);
       final http = FileUploadHttp(api);
 
       final payload = await http.requestPresignedUrl(
@@ -109,7 +109,7 @@ void main() {
           'uploadUrl': 'https://storage.example.com/put2',
           'fileId': 'file-456',
         },
-      });
+      },);
       final http = FileUploadHttp(api);
 
       final payload = await http.requestPresignedUrl(
@@ -127,7 +127,7 @@ void main() {
           'uploadUrl': 'u',
           'fileId': 'f',
         },
-      });
+      },);
       final http = FileUploadHttp(api);
 
       await http.requestPresignedUrl(
@@ -147,7 +147,7 @@ void main() {
           'uploadUrl': 'u',
           'fileId': 'f',
         },
-      });
+      },);
       final http = FileUploadHttp(api);
 
       await http.requestPresignedUrl(
@@ -166,7 +166,7 @@ void main() {
     test('throws when response body is null', () async {
       final api = _ConfigurableApiClient(postBodies: {
         '/files/upload-url': null,
-      });
+      },);
       final http = FileUploadHttp(api);
 
       expect(
@@ -184,7 +184,7 @@ void main() {
     test('throws when uploadUrl is missing', () async {
       final api = _ConfigurableApiClient(postBodies: {
         '/files/upload-url': {'fileId': 'f-only'},
-      });
+      },);
       final http = FileUploadHttp(api);
 
       expect(
@@ -202,7 +202,7 @@ void main() {
     test('throws when fileId is missing', () async {
       final api = _ConfigurableApiClient(postBodies: {
         '/files/upload-url': {'uploadUrl': 'u-only'},
-      });
+      },);
       final http = FileUploadHttp(api);
 
       expect(
@@ -214,7 +214,7 @@ void main() {
     test('wraps DioException into FileUploadException', () async {
       final api = _ConfigurableApiClient(postErrors: {
         '/files/upload-url': _dioError('/files/upload-url', message: 'timeout'),
-      });
+      },);
       final http = FileUploadHttp(api);
 
       expect(
@@ -239,7 +239,7 @@ void main() {
         '/files/confirm': {
           'data': {'fileUrl': 'https://cdn.example.com/final.jpg'},
         },
-      });
+      },);
       final http = FileUploadHttp(api);
 
       final url = await http.confirmUpload(fileId: 'file-123');
@@ -252,7 +252,7 @@ void main() {
     test('returns fileUrl from unwrapped top-level body', () async {
       final api = _ConfigurableApiClient(postBodies: {
         '/files/confirm': {'fileUrl': 'https://cdn.example.com/flat.png'},
-      });
+      },);
       final http = FileUploadHttp(api);
 
       final url = await http.confirmUpload(fileId: 'f2');
@@ -265,7 +265,7 @@ void main() {
     test('throws when response body is null', () async {
       final api = _ConfigurableApiClient(postBodies: {
         '/files/confirm': null,
-      });
+      },);
       final http = FileUploadHttp(api);
 
       expect(
@@ -283,7 +283,7 @@ void main() {
     test('throws when fileUrl is missing', () async {
       final api = _ConfigurableApiClient(postBodies: {
         '/files/confirm': {'somethingElse': true},
-      });
+      },);
       final http = FileUploadHttp(api);
 
       expect(
@@ -301,7 +301,7 @@ void main() {
     test('wraps DioException into FileUploadException', () async {
       final api = _ConfigurableApiClient(postErrors: {
         '/files/confirm': _dioError('/files/confirm', message: 'reset'),
-      });
+      },);
       final http = FileUploadHttp(api);
 
       expect(

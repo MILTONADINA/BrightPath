@@ -8,7 +8,7 @@ import type { AuditLogEntry } from "@/types/database";
 import Box from "@mui/material/Box";
 
 export default function AuditLogs() {
-  const { data: logs, isLoading } = useQuery({
+  const { data: logs, isLoading, error, refetch } = useQuery({
     queryKey: ["audit-logs"],
     queryFn: async () => {
       const { data } = await backendApi.get<AuditLogEntry[]>("/audit-logs", {
@@ -48,6 +48,15 @@ export default function AuditLogs() {
               {isLoading ? (
                 <TableRow>
                   <TableCell colSpan={5} sx={{ textAlign: 'center' }}>Loading...</TableCell>
+                </TableRow>
+              ) : error ? (
+                <TableRow>
+                  <TableCell colSpan={5} sx={{ textAlign: 'center', color: 'error.main' }}>
+                    Couldn't load audit logs. {(error as Error)?.message || "Please try again."}{" "}
+                    <Box component="button" type="button" onClick={() => refetch()} sx={{ ml: 1, color: 'primary.main', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>
+                      Retry
+                    </Box>
+                  </TableCell>
                 </TableRow>
               ) : logs?.length === 0 ? (
                 <TableRow>

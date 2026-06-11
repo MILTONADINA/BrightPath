@@ -189,6 +189,30 @@ describe('AssessmentsService', () => {
     });
   });
 
+  // F-003: the delete guard must count ALL grades (no deleted_at filter) so a
+  // hard delete cannot cascade-erase tombstoned grade history.
+  it('delete counts grades INCLUDING tombstoned (no deleted_at filter)', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+    mockPrisma.grades.count.mockResolvedValue(0);
+    mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
+    await service.delete('a1', tenantId);
+    expect(mockPrisma.grades.count).toHaveBeenCalledWith({
+      where: { assessment_id: 'a1', tenant_id: tenantId },
+    });
+    const countArg = mockPrisma.grades.count.mock.calls[0][0];
+    expect(countArg.where).not.toHaveProperty('deleted_at');
+  });
+
+  it('delete is blocked when ONLY tombstoned grades remain', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+    // count() returns >0 because it now includes soft-deleted rows
+    mockPrisma.grades.count.mockResolvedValue(3);
+    await expect(service.delete('a1', tenantId)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(mockPrisma.assessments.deleteMany).not.toHaveBeenCalled();
+  });
+
   // =========================================================================
   // Additional coverage: create, findGrades, updateStatus, update verified
   // =========================================================================

@@ -72,12 +72,18 @@ export class HttpExceptionFilter implements ExceptionFilter {
         code = this.httpStatusToCode(status);
       }
     } else if (exception instanceof Error) {
-      message = exception.message;
+      // F-021: never surface a raw non-HttpException message to the client.
+      // These carry internal detail (e.g. Prisma logs the failing query incl.
+      // the tenant_id and the full query shape). Log the original server-side
+      // for diagnosis, but return a generic message in EVERY environment — the
+      // previous prod-only redaction below leaked internals on dev/preview.
       this.logger.error(
         `Unexpected error: ${exception.message}`,
         exception.stack,
         `${request.method} ${request.url}`,
       );
+      message = 'An unexpected error occurred. Please try again later.';
+      details = null;
     }
 
     // Forward 5xx (unexpected) errors to Sentry for alerting.
@@ -102,6 +108,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       details = null;
     }
 
+    // justified: canonical error-envelope builder — this is the ONE place
+    // success:false is correct, paired with the real HTTP status set below.
     const errorResponse = {
       success: false,
       data: null,

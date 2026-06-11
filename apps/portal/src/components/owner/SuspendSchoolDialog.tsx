@@ -65,7 +65,7 @@ export function SuspendSchoolDialog({
         },
       };
 
-      await backendApi.put(`/schools/${schoolId}`, updateData);
+      await backendApi.put(`/organization/schools/${schoolId}`, updateData);
 
       // Log audit event via API
       if (profile?.tenant_id) {

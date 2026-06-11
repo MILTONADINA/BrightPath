@@ -92,6 +92,6 @@ class MpesaInitiateResponse {
 
   factory MpesaInitiateResponse.fromJson(Map<String, dynamic> json) => MpesaInitiateResponse(
         checkoutRequestId: json['CheckoutRequestID'] as String? ?? json['checkoutRequestId'] as String? ?? '',
-        paymentId: json['payment_id'] as String? ?? json['id'] as String? ?? '',
+        paymentId: json['paymentId'] as String? ?? json['payment_id'] as String? ?? json['id'] as String? ?? '',
       );
 }

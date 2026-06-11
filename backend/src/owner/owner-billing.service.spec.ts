@@ -19,6 +19,9 @@ describe('OwnerBillingService', () => {
       staff: { findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
       students: { count: jest.fn() },
       principal_transfer_requests: { create: jest.fn() },
+      organizations: { findMany: jest.fn() },
+      tenants: { findFirst: jest.fn() },
+      subscription_invoices: { create: jest.fn() },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -60,6 +63,21 @@ describe('OwnerBillingService', () => {
         { id: 'u-2', full_name: '', email: '' },
       ]);
     });
+
+    it('passes undefined organization_id when the school has none (?? undefined branch)', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        organization_id: null,
+      });
+      prisma.staff.findMany.mockResolvedValueOnce([]);
+      const res = await service.getEligiblePrincipals('s-1', T);
+      expect(res).toEqual([]);
+      expect(prisma.staff.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ organization_id: undefined }),
+        }),
+      );
+    });
   });
 
   describe('createPrincipalTransferRequest', () => {
@@ -95,8 +113,8 @@ describe('OwnerBillingService', () => {
         where: { profile_id: 'profile-9', tenant_id: T },
         select: { user_id: true },
       });
-      const data = prisma.principal_transfer_requests.create.mock.calls[0][0]
-        .data;
+      const data =
+        prisma.principal_transfer_requests.create.mock.calls[0][0].data;
       expect(data).toMatchObject({
         tenant_id: T,
         from_principal_id: 'user-9',
@@ -127,8 +145,8 @@ describe('OwnerBillingService', () => {
       );
       // explicit id short-circuits the staff lookup
       expect(prisma.staff.findFirst).not.toHaveBeenCalled();
-      const data = prisma.principal_transfer_requests.create.mock.calls[0][0]
-        .data;
+      const data =
+        prisma.principal_transfer_requests.create.mock.calls[0][0].data;
       expect(data.from_principal_id).toBe('cur-explicit');
       expect(data.reason).toBe('Restructure');
       expect(data.effective_date).toEqual(new Date('2026-09-01'));
@@ -172,6 +190,62 @@ describe('OwnerBillingService', () => {
         staffCount: 7,
         storageUsedMb: 0,
       });
+    });
+  });
+
+  describe('generateOverageInvoice', () => {
+    const items = [
+      { description: 'Extra seats', quantity: 10, unit_price: 2, amount: 20 },
+      {
+        description: 'SMS overage',
+        quantity: 100,
+        unit_price: 0.1,
+        amount: 10,
+      },
+    ];
+
+    it('requires a tenant context', async () => {
+      await expect(
+        service.generateOverageInvoice('', { items } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('bills the owner tenant when no target tenant is given', async () => {
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-1',
+      });
+      await service.generateOverageInvoice(T, { items } as any);
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.tenant_id).toBe(T);
+      expect(data.status).toBe('draft');
+      expect(data.total_amount.toString()).toBe('30');
+      expect(data.invoice_number).toMatch(/^OVG-/);
+    });
+
+    it('bills an in-network sub-tenant', async () => {
+      prisma.organizations.findMany.mockResolvedValueOnce([{ id: 'org-1' }]);
+      prisma.tenants.findFirst.mockResolvedValueOnce({ id: 'sub-1' });
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-2',
+      });
+      await service.generateOverageInvoice(T, {
+        tenantId: 'sub-1',
+        items,
+      } as any);
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.tenant_id).toBe('sub-1');
+    });
+
+    it('404s when the target tenant is outside the owner network', async () => {
+      prisma.organizations.findMany.mockResolvedValueOnce([{ id: 'org-1' }]);
+      prisma.tenants.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.generateOverageInvoice(T, {
+          tenantId: 'foreign',
+          items,
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
     });
   });
 });

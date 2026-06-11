@@ -16,6 +16,7 @@ describe('FinanceGatewayPaymentsController', () => {
   beforeEach(async () => {
     pay = {
       initiateMpesa: jest.fn().mockResolvedValue({ status: 'pending' }),
+      mpesaStatus: jest.fn().mockResolvedValue({ status: 'success' }),
       createStripeIntent: jest.fn().mockResolvedValue({ clientSecret: 'cs' }),
     } as unknown as jest.Mocked<FinanceGatewayPaymentsService>;
     momo = {
@@ -60,6 +61,16 @@ describe('FinanceGatewayPaymentsController', () => {
     expect(momo.initiate).toHaveBeenCalledWith('u-1', 'mtn', dto);
     await controller.airtel(req, dto);
     expect(momo.initiate).toHaveBeenCalledWith('u-1', 'airtel', dto);
+  });
+
+  it('mpesaStatus delegates with the caller sub and checkout id', async () => {
+    await controller.mpesaStatus(req, 'chk-1');
+    expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'chk-1');
+  });
+
+  it('mpesaStatus falls back to empty sub when req.user is undefined (?. branch)', async () => {
+    await controller.mpesaStatus({} as unknown as Request, 'chk-2');
+    expect(pay.mpesaStatus).toHaveBeenCalledWith('', 'chk-2');
   });
 
   it('falls back to empty sub when JWT has none', async () => {

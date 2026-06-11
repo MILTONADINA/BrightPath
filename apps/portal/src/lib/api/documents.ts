@@ -166,15 +166,22 @@ export async function fetchDocumentById(id: string): Promise<Document> {
 }
 
 /**
- * Log document access
+ * Log document access.
+ *
+ * GATED (audit wave C): the backend has no documents controller / audit table,
+ * so this access-telemetry POST 404s and would surface as a console error on
+ * every view/download. Access logging is best-effort telemetry — not a UX
+ * blocker — so we no-op here until a documents audit table exists. The
+ * parameters are kept to preserve the call-site contract.
  */
 export async function logDocumentAccess(
-  documentId: string,
+  _documentId: string,
   _userId: string,
-  action: DocumentAccessLog['action'],
+  _action: DocumentAccessLog['action'],
   _ipAddress?: string
 ): Promise<void> {
-  await backendApi.post(`/documents/${documentId}/log-access`, { action });
+  // Intentionally no network call: endpoint does not exist yet (see audit C).
+  return;
 }
 
 /**

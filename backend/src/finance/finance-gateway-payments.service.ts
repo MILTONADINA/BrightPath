@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 
 type MpesaResult = {
@@ -34,6 +36,36 @@ export class FinanceGatewayPaymentsService {
       select: { tenant_id: true },
     });
     return u?.tenant_id ?? null;
+  }
+
+  /**
+   * Status of an M-Pesa STK push, keyed by the CheckoutRequestID stored as the
+   * pending payment's payment_reference. Tenant-scoped to the caller. Shape
+   * matches the native app's PaymentStatus model (id/status/receipt_number/
+   * metadata). Returns pending if the callback hasn't landed yet.
+   */
+  async mpesaStatus(userId: string, checkoutRequestId: string) {
+    const t = await this.tenant(userId);
+    if (!t)
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No tenant');
+    const pay = await this.prisma.payments.findFirst({
+      where: { tenant_id: t, payment_reference: checkoutRequestId },
+      select: {
+        id: true,
+        status: true,
+        receipt_number: true,
+        metadata: true,
+      },
+      orderBy: { payment_date: 'desc' },
+    });
+    if (!pay) {
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Payment not found',
+        { checkoutRequestId },
+      );
+    }
+    return pay;
   }
 
   /** Create a pending payment row for an in-flight gateway transaction. */

@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { createHash } from 'crypto';
@@ -9,6 +13,56 @@ export class SecurityMfaService {
     private prisma: PrismaService,
     private readonly encryption: EncryptionService,
   ) {}
+
+  /**
+   * Load a user_mfa row by id and confirm its owning user lives in the caller's
+   * tenant. user_mfa carries no tenant_id of its own, so isolation is enforced
+   * via the owner's profile (mirrors SecurityWriteService.assertSameTenant).
+   * Prevents an admin in tenant A from touching tenant B's MFA records by id.
+   */
+  private async findMfaInTenant(callerId: string, mfaId: string) {
+    if (!callerId) throw new ForbiddenException('User context required');
+    const caller = await this.prisma.profiles.findUnique({
+      where: { id: callerId },
+      select: { tenant_id: true },
+    });
+    if (!caller?.tenant_id)
+      throw new ForbiddenException('Tenant context required');
+
+    const mfa = await this.prisma.user_mfa.findUnique({
+      where: { id: mfaId },
+      select: { id: true, user_id: true },
+    });
+    if (!mfa) throw new NotFoundException('MFA method not found');
+
+    const owner = await this.prisma.profiles.findFirst({
+      where: { id: mfa.user_id, tenant_id: caller.tenant_id },
+      select: { id: true },
+    });
+    if (!owner) throw new NotFoundException('MFA method not found');
+    return mfa;
+  }
+
+  /** Mark a specific MFA method (by row id) verified for its owner. */
+  async verifyMfaMethodById(callerId: string, mfaId: string) {
+    await this.findMfaInTenant(callerId, mfaId);
+    await this.prisma.user_mfa.update({
+      where: { id: mfaId },
+      data: {
+        is_enabled: true,
+        verified_at: new Date(),
+        updated_at: new Date(),
+      },
+    });
+    return { success: true };
+  }
+
+  /** Remove a specific MFA method (by row id), tenant-scoped. */
+  async removeMfaMethodById(callerId: string, mfaId: string) {
+    await this.findMfaInTenant(callerId, mfaId);
+    await this.prisma.user_mfa.delete({ where: { id: mfaId } });
+    return { success: true };
+  }
 
   async getMFAStatus(userId: string) {
     const userMfa = await this.prisma.user_mfa.findFirst({

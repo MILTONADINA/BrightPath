@@ -142,7 +142,16 @@ export async function logFrontendError(params: {
   componentStack?: string;
 }): Promise<void> {
   try {
-    await backendApi.post('/errors/frontend', params);
+    // Realigned to the canonical frontend-error sink (POST /logs/errors). The
+    // backend derives tenant_id/user_id from the JWT and persists to error_logs.
+    // componentStack is nested under context so it survives the DTO whitelist.
+    await backendApi.post('/logs/errors', {
+      message: params.message,
+      stack: params.stack,
+      context: params.componentStack
+        ? { componentStack: params.componentStack }
+        : undefined,
+    });
   } catch {
     // Silently fail - we don't want error logging to cause more errors
   }

@@ -18,6 +18,9 @@ describe('OwnerBilling', () => {
     staff: { findMany: jest.Mock; findFirst: jest.Mock; count: jest.Mock };
     students: { count: jest.Mock };
     principal_transfer_requests: { create: jest.Mock };
+    organizations: { findMany: jest.Mock };
+    tenants: { findFirst: jest.Mock };
+    subscription_invoices: { create: jest.Mock };
   };
 
   const req = (tenantId: string | null = 'tenant-1') =>
@@ -29,6 +32,9 @@ describe('OwnerBilling', () => {
       staff: { findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
       students: { count: jest.fn() },
       principal_transfer_requests: { create: jest.fn() },
+      organizations: { findMany: jest.fn() },
+      tenants: { findFirst: jest.fn() },
+      subscription_invoices: { create: jest.fn() },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -170,6 +176,36 @@ describe('OwnerBilling', () => {
     it('forbids when tenant context is missing', async () => {
       await expect(
         controller.getUsageMetrics(req(null) as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('generateOverageInvoice', () => {
+    const items = [
+      { description: 'Extra seats', quantity: 5, unit_price: 4, amount: 20 },
+    ];
+
+    it('generates a draft invoice for the owner tenant from the JWT', async () => {
+      prisma.subscription_invoices.create.mockResolvedValue({ id: 'inv-1' });
+      const res = await controller.generateOverageInvoice(
+        { items } as any,
+        req() as any,
+      );
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.tenant_id).toBe('tenant-1');
+      expect(data.status).toBe('draft');
+      expect(res).toEqual({ id: 'inv-1' });
+    });
+
+    it('forbids when tenant context is missing', async () => {
+      await expect(
+        controller.generateOverageInvoice({ items } as any, req(null) as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('defaults the tenant to empty string when req.user is undefined (?. branch)', async () => {
+      await expect(
+        controller.generateOverageInvoice({ items } as any, {} as any),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });

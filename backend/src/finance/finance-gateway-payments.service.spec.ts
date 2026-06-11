@@ -21,7 +21,10 @@ describe('FinanceGatewayPaymentsService', () => {
       invoices: {
         findFirst: jest.fn().mockResolvedValue({ student_id: 's-1' }),
       },
-      payments: { create: jest.fn().mockResolvedValue({ id: 'pay-1' }) },
+      payments: {
+        create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
     };
     gateways = { get: jest.fn().mockResolvedValue(null) };
     const module: TestingModule = await Test.createTestingModule({
@@ -178,5 +181,33 @@ describe('FinanceGatewayPaymentsService', () => {
     });
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  describe('mpesaStatus', () => {
+    it('returns the payment matched by checkout reference (tenant-scoped)', async () => {
+      prisma.payments.findFirst.mockResolvedValueOnce({
+        id: 'pay-9',
+        status: 'completed',
+        receipt_number: 'RCP1',
+        metadata: null,
+      });
+      const res = await service.mpesaStatus('u-1', 'ws_CO_123');
+      expect(res.status).toBe('completed');
+      expect(prisma.payments.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: T, payment_reference: 'ws_CO_123' },
+        }),
+      );
+    });
+
+    it('throws when no tenant resolves', async () => {
+      prisma.profiles.findUnique.mockResolvedValueOnce(null);
+      await expect(service.mpesaStatus('u-1', 'x')).rejects.toThrow();
+    });
+
+    it('throws when the payment is not found', async () => {
+      prisma.payments.findFirst.mockResolvedValueOnce(null);
+      await expect(service.mpesaStatus('u-1', 'missing')).rejects.toThrow();
+    });
   });
 });

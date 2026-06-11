@@ -78,16 +78,17 @@ export function BankTransferDialog({
 
       const payment = paymentResponse.data;
 
-      // Best-effort finance-team notification. There is no /system-notifications
-      // endpoint (notifications are dispatched server-side when the receipt is
-      // verified), so this side-effect must never fail the payment submission.
+      // Best-effort finance-team notification via the canonical notifications
+      // endpoint (POST /notifications -> NotificationTemplatesController). Tenant
+      // is taken from the caller's JWT server-side; this side-effect must never
+      // fail the payment submission, so it stays wrapped in try/catch.
       if (profile?.tenant_id) {
         try {
-          await backendApi.post('/system-notifications', {
+          await backendApi.post('/notifications', {
             user_id: profile.id,
             title: "Bank Transfer Payment Pending",
             message: `Invoice ${invoiceNumber}: Bank transfer payment of ${formatCurrency(amount)} pending verification. Reference: ${transactionReference}`,
-            notification_type: "payment_pending",
+            type: "payment_pending",
           });
         } catch {
           // Notification is non-critical; the payment was already recorded above.

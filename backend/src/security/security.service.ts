@@ -86,6 +86,12 @@ export class SecurityService {
   verifyBackupCode(userId: string, code: string) {
     return this.mfa.verifyBackupCode(userId, code);
   }
+  verifyMfaMethodById(callerId: string, mfaId: string) {
+    return this.mfa.verifyMfaMethodById(callerId, mfaId);
+  }
+  removeMfaMethodById(callerId: string, mfaId: string) {
+    return this.mfa.removeMfaMethodById(callerId, mfaId);
+  }
 
   // ===== Lockout =====
   async recordLoginAttempt(

@@ -10,6 +10,7 @@ describe('SettingsService', () => {
   const mockPrismaService = {
     ai_settings: {
       findMany: jest.fn(),
+      findUnique: jest.fn(),
       upsert: jest.fn(),
     },
     admission_number_settings: {
@@ -98,6 +99,103 @@ describe('SettingsService', () => {
           where: { tenant_id: 'tenant-1', feature_key: 'grade_suggestions' },
         }),
       );
+    });
+  });
+
+  describe('findAISettingsDetailed', () => {
+    it('returns null when no detailed row exists', async () => {
+      mockPrismaService.ai_settings.findUnique.mockResolvedValue(null);
+      const result = await service.findAISettingsDetailed('tenant-1');
+      expect(result).toBeNull();
+      expect(mockPrismaService.ai_settings.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id_feature_key: {
+              tenant_id: 'tenant-1',
+              feature_key: 'detailed',
+            },
+          },
+        }),
+      );
+    });
+
+    it('flattens the settings JSON onto the row', async () => {
+      mockPrismaService.ai_settings.findUnique.mockResolvedValue({
+        id: 'ai-1',
+        tenant_id: 'tenant-1',
+        settings: { summaries_enabled: true },
+        created_at: 'c',
+        updated_at: 'u',
+      });
+      const result = (await service.findAISettingsDetailed('tenant-1')) as any;
+      expect(result.summaries_enabled).toBe(true);
+      expect(result.tenant_id).toBe('tenant-1');
+    });
+
+    it('falls back to an empty settings object when row.settings is null', async () => {
+      mockPrismaService.ai_settings.findUnique.mockResolvedValue({
+        id: 'ai-2',
+        tenant_id: 'tenant-1',
+        settings: null,
+        created_at: 'c',
+        updated_at: 'u',
+      });
+      const result = (await service.findAISettingsDetailed('tenant-1')) as any;
+      expect(result.id).toBe('ai-2');
+      expect(result.tenant_id).toBe('tenant-1');
+    });
+  });
+
+  describe('updateAISettingsDetailed', () => {
+    it('merges existing settings with the patch and upserts', async () => {
+      mockPrismaService.ai_settings.findUnique.mockResolvedValue({
+        settings: { summaries_enabled: false, ocr_enabled: true },
+      });
+      mockPrismaService.ai_settings.upsert.mockResolvedValue({
+        id: 'ai-1',
+        tenant_id: 'tenant-1',
+        settings: { summaries_enabled: true, ocr_enabled: true },
+        created_at: 'c',
+        updated_at: 'u',
+      });
+      const result = (await service.updateAISettingsDetailed('tenant-1', {
+        summaries_enabled: true,
+      })) as any;
+      expect(result.summaries_enabled).toBe(true);
+      expect(result.ocr_enabled).toBe(true);
+      const upsertArg = mockPrismaService.ai_settings.upsert.mock.calls[0][0];
+      expect(upsertArg.create.settings).toEqual(
+        expect.objectContaining({ summaries_enabled: true, ocr_enabled: true }),
+      );
+    });
+
+    it('handles a first-time write with no prior row', async () => {
+      mockPrismaService.ai_settings.findUnique.mockResolvedValue(null);
+      mockPrismaService.ai_settings.upsert.mockResolvedValue({
+        id: 'ai-1',
+        tenant_id: 'tenant-1',
+        settings: { speech_enabled: true },
+      });
+      const result = (await service.updateAISettingsDetailed('tenant-1', {
+        speech_enabled: true,
+      })) as any;
+      expect(result.speech_enabled).toBe(true);
+    });
+
+    it('falls back to an empty settings object when the upserted row.settings is null', async () => {
+      mockPrismaService.ai_settings.findUnique.mockResolvedValue(null);
+      mockPrismaService.ai_settings.upsert.mockResolvedValue({
+        id: 'ai-3',
+        tenant_id: 'tenant-1',
+        settings: null,
+        created_at: 'c',
+        updated_at: 'u',
+      });
+      const result = (await service.updateAISettingsDetailed('tenant-1', {
+        speech_enabled: true,
+      })) as any;
+      expect(result.id).toBe('ai-3');
+      expect(result.tenant_id).toBe('tenant-1');
     });
   });
 

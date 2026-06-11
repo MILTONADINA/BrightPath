@@ -5,6 +5,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { AuthController } from './auth.controller';
+import { AuthSessionController } from './auth-session.controller';
 import { AuthDevController } from './auth-dev.controller';
 import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
@@ -39,6 +40,7 @@ describe('AuthController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         AuthController,
+        AuthSessionController,
         AuthDevController,
         AuthIdentityController,
         AuthUsernameController,
@@ -58,6 +60,7 @@ describe('AuthController', () => {
 
     const subControllers = [
       module.get(AuthController),
+      module.get(AuthSessionController),
       module.get(AuthDevController),
       module.get(AuthIdentityController),
       module.get(AuthUsernameController),

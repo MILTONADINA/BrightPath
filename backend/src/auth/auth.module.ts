@@ -6,6 +6,7 @@ import { RolesController } from './roles.controller';
 import { RolesPermissionsController } from './roles-permissions.controller';
 import { RolesContextsController } from './roles-contexts.controller';
 import { AuthController } from './auth.controller';
+import { AuthSessionController } from './auth-session.controller';
 import { AuthDevController } from './auth-dev.controller';
 import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
@@ -21,6 +22,7 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
 @Module({
   imports: [PassportModule],
   controllers: [
+    AuthSessionController,
     RolesController,
     RolesPermissionsController,
     RolesContextsController,

@@ -1,0 +1,42 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { MaterialProgressController } from './material-progress.controller';
+import { MaterialProgressService } from './material-progress.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('MaterialProgressController', () => {
+  let controller: MaterialProgressController;
+  const service = { track: jest.fn() };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [MaterialProgressController],
+      providers: [{ provide: MaterialProgressService, useValue: service }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(MaterialProgressController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('delegates track with the dto and JWT subject', async () => {
+    service.track.mockResolvedValue({ id: 'mp1' });
+    const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+    const dto = { progress: 75 };
+
+    const result = await controller.track('m1', dto as any, req);
+
+    expect(service.track).toHaveBeenCalledWith('m1', dto, 'u1');
+    expect(result).toEqual({ id: 'mp1' });
+  });
+
+  it('passes empty user id when JWT user absent', async () => {
+    service.track.mockResolvedValue({});
+    await controller.track('m1', { progress: 10 } as any, {} as any);
+    expect(service.track).toHaveBeenCalledWith('m1', { progress: 10 }, '');
+  });
+});

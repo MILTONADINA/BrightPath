@@ -84,13 +84,10 @@ export async function markAsUnread(id: string): Promise<void> {
   await backendApi.post(`/communication/messages/${id}/unread`);
 }
 
-export async function archiveMessage(_id: string): Promise<void> {
-  // GATED: archiving requires an `archived_at` column on message_recipients
-  // that does not exist yet (would be a guarded migration). Until then this is
-  // a client-side no-op so the archive action does not 404 the UI. Tracked as a
-  // backend gap. When the column lands, restore:
-  //   await backendApi.post(`/communication/messages/${_id}/archive`);
-  return;
+export async function archiveMessage(id: string): Promise<void> {
+  // Stamps archived_at on the caller's message_recipients row (the column +
+  // endpoint landed in the Wave D build-out).
+  await backendApi.post(`/communication/messages/${id}/archive`);
 }
 
 export async function deleteMessage(id: string): Promise<void> {

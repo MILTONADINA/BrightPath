@@ -90,6 +90,15 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
 import { PrincipalModule } from './principal/principal.module';
 import { SecurityOpsModule } from './security-ops/security-ops.module';
+import { ContentModule } from './content/content.module';
+import { BillingModule } from './billing/billing.module';
+import { UniversityExamsModule } from './university/university-exams.module';
+import { ExamTimetableSlotsModule } from './exams/exam-timetable-slots.module';
+import { KcseAnalyticsModule } from './analytics/kcse-analytics.module';
+import { SignupIntentsModule } from './auth/signup-intents.module';
+import { ReportCardEmailModule } from './notifications/report-card-email.module';
+import { AutomationWorkflowsModule } from './communication/automation-workflows.module';
+import { MiscModule } from './misc/misc.module';
 
 @Module({
   imports: [
@@ -231,6 +240,15 @@ import { SecurityOpsModule } from './security-ops/security-ops.module';
     // orphaned HODs) — portal /principal/* 404 gap fills
     PrincipalModule,
     SecurityOpsModule,
+    ContentModule,
+    BillingModule,
+    UniversityExamsModule,
+    ExamTimetableSlotsModule,
+    KcseAnalyticsModule,
+    SignupIntentsModule,
+    ReportCardEmailModule,
+    AutomationWorkflowsModule,
+    MiscModule,
   ],
   controllers: [AppController],
   providers: [

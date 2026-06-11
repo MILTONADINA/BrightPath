@@ -6,6 +6,7 @@ import { MessagePrefsController } from './message-prefs.controller';
 import { AdminTablesController } from './admin-tables.controller';
 import { ExamSlotsService } from './exam-slots.service';
 import { AdminTablesService } from './admin-tables.service';
+import { MessageOptInsService } from './message-opt-ins.service';
 
 /**
  * ExamsMessagesModule — fills the portal-crawl 404 gaps for university exam
@@ -21,6 +22,6 @@ import { AdminTablesService } from './admin-tables.service';
     MessagePrefsController,
     AdminTablesController,
   ],
-  providers: [ExamSlotsService, AdminTablesService],
+  providers: [ExamSlotsService, AdminTablesService, MessageOptInsService],
 })
 export class ExamsMessagesModule {}

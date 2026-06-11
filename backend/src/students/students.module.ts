@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
 import { StudentsService } from './students.service';
+import { StudentsCreateWithProfileService } from './students-create-with-profile.service';
+import { StudentsCreateWithProfileController } from './students-create-with-profile.controller';
+import { GuardiansModule } from '../guardians/guardians.module';
 import { StudentsCoreService } from './students-core.service';
 import { StudentsCreateHelpersService } from './students-create-helpers.service';
 import { StudentsMutationsService } from './students-mutations.service';
@@ -16,8 +19,10 @@ import { StudentsEnrollOpsService } from './students-enroll-ops.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 
 @Module({
+  imports: [GuardiansModule],
   providers: [
     StudentsService,
+    StudentsCreateWithProfileService,
     StudentsCoreService,
     StudentsCreateHelpersService,
     StudentsMutationsService,
@@ -28,6 +33,7 @@ import { MedicalRecordsEncryptionService } from '../medical-records/medical-reco
     MedicalRecordsEncryptionService,
   ],
   controllers: [
+    StudentsCreateWithProfileController,
     StudentsController,
     StudentsProfileController,
     StudentsByProfileController,

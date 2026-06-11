@@ -11,6 +11,7 @@ describe('CommunicationExtendedMessagesService', () => {
     students: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
     messages: { create: jest.Mock };
+    message_recipients: { updateMany: jest.Mock };
   };
   let notifications: { sendNotification: jest.Mock };
   let dispatch: { dispatch: jest.Mock };
@@ -28,6 +29,9 @@ describe('CommunicationExtendedMessagesService', () => {
         findMany: jest.fn().mockResolvedValue([{ user_id: 'admin-1' }]),
       },
       messages: { create: jest.fn().mockResolvedValue({ id: 'msg-1' }) },
+      message_recipients: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
     };
     notifications = {
       sendNotification: jest.fn().mockResolvedValue(undefined),
@@ -111,6 +115,58 @@ describe('CommunicationExtendedMessagesService', () => {
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.messages.create).not.toHaveBeenCalled();
+    });
+
+    it('creates the message without recipients when no admins exist', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([]);
+
+      const res = await service.parentToSchool('t-1', 'parent-1', {
+        studentId: 's-1',
+        body: 'Hello',
+      });
+
+      const createArg = prisma.messages.create.mock.calls[0][0];
+      // falsy adminIds.length arm -> no message_recipients spread.
+      expect(createArg.data.message_recipients).toBeUndefined();
+      expect(notifications.sendNotification).not.toHaveBeenCalled();
+      expect(res).toEqual({ success: true, messageId: 'msg-1' });
+    });
+
+    it('dedupes admin ids before notifying', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([
+        { user_id: 'admin-1' },
+        { user_id: 'admin-1' },
+        { user_id: 'admin-2' },
+      ]);
+
+      await service.parentToSchool('t-1', 'parent-1', {
+        studentId: 's-1',
+        body: 'Hi',
+      });
+
+      // 2 unique admins -> 2 notifications, recipients createMany has 2 rows.
+      expect(notifications.sendNotification).toHaveBeenCalledTimes(2);
+      const createArg = prisma.messages.create.mock.calls[0][0];
+      expect(
+        createArg.data.message_recipients.createMany.data,
+      ).toHaveLength(2);
+    });
+  });
+
+  describe('archiveMessage', () => {
+    it('stamps archived_at for the calling recipient, scoped', async () => {
+      const res = await service.archiveMessage('t-1', 'u-1', 'm-1');
+
+      expect(prisma.message_recipients.updateMany).toHaveBeenCalledWith({
+        where: {
+          message_id: 'm-1',
+          recipient_id: 'u-1',
+          tenant_id: 't-1',
+          archived_at: null,
+        },
+        data: { archived_at: expect.any(Date) },
+      });
+      expect(res).toEqual({ success: true, archived: 1 });
     });
   });
 });

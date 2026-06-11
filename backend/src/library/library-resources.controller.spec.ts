@@ -1,0 +1,61 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { LibraryResourcesController } from './library-resources.controller';
+import { LibraryResourcesService } from './library-resources.service';
+import { ResourceAccessLevel } from './dto/library-resources.dto';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('LibraryResourcesController', () => {
+  let controller: LibraryResourcesController;
+  const service = {
+    publish: jest.fn(),
+    grantPermission: jest.fn(),
+    logUsage: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [LibraryResourcesController],
+      providers: [{ provide: LibraryResourcesService, useValue: service }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(LibraryResourcesController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  it('delegates publish with JWT subject', async () => {
+    service.publish.mockResolvedValue({ id: 'res1' });
+    await controller.publish('res1', req);
+    expect(service.publish).toHaveBeenCalledWith('res1', 'u1');
+  });
+
+  it('delegates grantPermission with the dto and JWT subject', async () => {
+    service.grantPermission.mockResolvedValue({ id: 'p1' });
+    const dto = {
+      resource_id: 'res1',
+      access_level: ResourceAccessLevel.EDIT,
+    };
+    await controller.grantPermission(dto as any, req);
+    expect(service.grantPermission).toHaveBeenCalledWith(dto, 'u1');
+  });
+
+  it('delegates logUsage with the dto and JWT subject', async () => {
+    service.logUsage.mockResolvedValue({ id: 'log1' });
+    const dto = { action: 'view' };
+    await controller.logUsage('res1', dto as any, req);
+    expect(service.logUsage).toHaveBeenCalledWith('res1', dto, 'u1');
+  });
+
+  it('passes empty user id when JWT user absent', async () => {
+    service.publish.mockResolvedValue({});
+    await controller.publish('res1', {} as any);
+    expect(service.publish).toHaveBeenCalledWith('res1', '');
+  });
+});

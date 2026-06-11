@@ -1,0 +1,64 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
+import { BillingBankTransfersController } from './billing-bank-transfers.controller';
+import { BillingBankTransfersService } from './billing-bank-transfers.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('BillingBankTransfersController', () => {
+  let controller: BillingBankTransfersController;
+  const svc = { review: jest.fn(), logPaymentEvent: jest.fn() };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [BillingBankTransfersController],
+      providers: [{ provide: BillingBankTransfersService, useValue: svc }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(BillingBankTransfersController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const req: any = { user: { sub: 'u1' } };
+
+  it('review delegates a valid verify action', () => {
+    svc.review.mockReturnValue({ id: 'r1', status: 'verified' });
+    const dto: any = { note: 'ok' };
+    expect(controller.review(req, 'r1', 'verify', dto)).toEqual({
+      id: 'r1',
+      status: 'verified',
+    });
+    expect(svc.review).toHaveBeenCalledWith('u1', 'r1', 'verify', dto);
+  });
+
+  it('review delegates a valid reject action', () => {
+    svc.review.mockReturnValue({ id: 'r1', status: 'rejected' });
+    controller.review(req, 'r1', 'reject', {} as any);
+    expect(svc.review).toHaveBeenCalledWith('u1', 'r1', 'reject', {});
+  });
+
+  it('review rejects an invalid action', () => {
+    expect(() => controller.review(req, 'r1', 'maybe', {} as any)).toThrow(
+      BadRequestException,
+    );
+    expect(svc.review).not.toHaveBeenCalled();
+  });
+
+  it('logPaymentEvent delegates with the caller sub', () => {
+    svc.logPaymentEvent.mockReturnValue({ id: 'e1' });
+    const dto: any = { event_type: 'charge' };
+    expect(controller.logPaymentEvent(req, dto)).toEqual({ id: 'e1' });
+    expect(svc.logPaymentEvent).toHaveBeenCalledWith('u1', dto);
+  });
+
+  it('falls back to an empty subject when the JWT user is absent', () => {
+    svc.logPaymentEvent.mockReturnValue({});
+    controller.logPaymentEvent({} as any, {} as any);
+    expect(svc.logPaymentEvent).toHaveBeenCalledWith('', {});
+  });
+});

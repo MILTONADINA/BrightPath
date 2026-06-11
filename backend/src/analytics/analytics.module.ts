@@ -5,6 +5,9 @@ import { AnalyticsMetricsController } from './analytics-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { AnalyticsActivityController } from './analytics-activity.controller';
 import { ReportTemplatesController } from './report-templates.controller';
+import { ReportTemplatesService } from './report-templates.service';
+import { RiskAlertsController } from './risk-alerts.controller';
+import { RiskAlertsService } from './risk-alerts.service';
 import { ActivityFeedService } from './activity-feed.service';
 import { StatsService } from './stats.service';
 import { StatsDashboardService } from './stats-dashboard.service';
@@ -32,6 +35,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AnalyticsEngagementController,
     AnalyticsActivityController,
     ReportTemplatesController,
+    RiskAlertsController,
     AdvancedAnalyticsController,
     AnalyticsChartsController,
   ],
@@ -50,6 +54,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     AdvancedEngagementService,
     InsightsService,
     InsightsGeminiService,
+    ReportTemplatesService,
+    RiskAlertsService,
   ],
 })
 export class AnalyticsModule {}

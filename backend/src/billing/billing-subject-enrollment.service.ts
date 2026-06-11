@@ -1,0 +1,72 @@
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Auto-enroll a student into every CORE subject in the tenant's subject
+ * catalog. The student must belong to the caller's tenant (cross-tenant 404).
+ * Enrollment is idempotent: subjects the student already has an active (not
+ * withdrawn, not soft-deleted) enrollment for are skipped. tenant_id is from
+ * the JWT.
+ */
+@Injectable()
+export class BillingSubjectEnrollmentService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async autoEnrollCore(userId: string, studentId: string) {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!u?.tenant_id) {
+      throw new ForbiddenException('User not associated with a tenant');
+    }
+    const tenantId = u.tenant_id;
+
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+
+    const coreSubjects = await this.prisma.subject_catalog.findMany({
+      where: { tenant_id: tenantId, is_core: true },
+      select: { subject_code: true },
+      take: 200,
+    });
+
+    const existing = await this.prisma.student_subject_enrollments.findMany({
+      where: {
+        tenant_id: tenantId,
+        student_id: studentId,
+        withdrawn_at: null,
+        deleted_at: null,
+      },
+      select: { subject_code: true },
+    });
+    const already = new Set(existing.map((e) => e.subject_code));
+
+    const toEnroll = coreSubjects
+      .map((s) => s.subject_code)
+      .filter((code) => !already.has(code));
+
+    if (toEnroll.length > 0) {
+      await this.prisma.student_subject_enrollments.createMany({
+        data: toEnroll.map((subject_code) => ({
+          tenant_id: tenantId,
+          student_id: studentId,
+          subject_code,
+        })),
+      });
+    }
+
+    return {
+      success: true,
+      enrolled: toEnroll.length,
+      skipped: coreSubjects.length - toEnroll.length,
+    };
+  }
+}

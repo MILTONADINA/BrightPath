@@ -6,6 +6,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Param,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -56,5 +57,24 @@ export class CommunicationExtendedMessagesController {
     const tenantId = commTenantOrThrow(req);
     const parentId = req.user?.sub ?? '';
     return this.service.parentToSchool(tenantId, parentId, dto);
+  }
+
+  @Post(':id/archive')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+  )
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Archive a message for the current recipient' })
+  archive(@Param('id') id: string, @Req() req: Request) {
+    return this.service.archiveMessage(
+      commTenantOrThrow(req),
+      req.user?.sub ?? '',
+      id,
+    );
   }
 }

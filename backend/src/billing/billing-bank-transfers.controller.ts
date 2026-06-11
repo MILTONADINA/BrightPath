@@ -1,0 +1,77 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { BillingBankTransfersService } from './billing-bank-transfers.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  CreatePaymentEventDto,
+  VerifyBankTransferDto,
+} from './dto/bank-transfer.dto';
+
+const FIN_ROLES = [
+  UserRole.ADMIN,
+  UserRole.FINANCE,
+  UserRole.BURSAR,
+  UserRole.OWNER,
+];
+
+/**
+ * Bank-transfer verification + payment-event audit log. tenant_id and the
+ * reviewer/creator are always derived from the JWT.
+ */
+@ApiTags('Finance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('finance')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class BillingBankTransfersController {
+  constructor(private readonly svc: BillingBankTransfersService) {}
+
+  private sub(req: Request): string {
+    return req.user?.sub ?? '';
+  }
+
+  @Patch('bank-transfers/:requestId/:action')
+  @HttpCode(HttpStatus.OK)
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Verify or reject a bank-transfer request' })
+  @ApiParam({ name: 'requestId', format: 'uuid' })
+  @ApiParam({ name: 'action', enum: ['verify', 'reject'] })
+  review(
+    @Req() req: Request,
+    @Param('requestId', ParseUUIDPipe) requestId: string,
+    @Param('action') action: string,
+    @Body() dto: VerifyBankTransferDto,
+  ) {
+    if (action !== 'verify' && action !== 'reject') {
+      throw new BadRequestException('action must be verify or reject');
+    }
+    return this.svc.review(this.sub(req), requestId, action, dto);
+  }
+
+  @Post('payment-events')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(...FIN_ROLES)
+  @ApiOperation({ summary: 'Append a payment-event audit row' })
+  logPaymentEvent(@Req() req: Request, @Body() dto: CreatePaymentEventDto) {
+    return this.svc.logPaymentEvent(this.sub(req), dto);
+  }
+}

@@ -1,7 +1,19 @@
-import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
+  ApiParam,
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
@@ -40,5 +52,26 @@ export class RubricsController {
   ) {
     const tenantId = req.user.tenant_id || '';
     return this.rubricsService.listRubrics(tenantId, query.activeOnly);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.HOD,
+    UserRole.EXAM_OFFICER,
+  )
+  @ApiOperation({ summary: 'Delete a grading rubric (cascades children)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Grading rubric deleted' })
+  @ApiResponse({ status: 404, description: 'Grading rubric not found' })
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<{ id: string; deleted: true }> {
+    return this.rubricsService.remove(id, req.user?.sub ?? '');
   }
 }

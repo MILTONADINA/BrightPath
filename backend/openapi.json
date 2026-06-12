@@ -1590,7 +1590,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Look up user identity by username",
+        "summary": "Look up user identity by username (own tenant)",
         "tags": [
           "Auth - Roles"
         ]
@@ -1619,7 +1619,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get user identity by user ID",
+        "summary": "Get user identity by user ID (own tenant)",
         "tags": [
           "Auth - Roles"
         ]
@@ -1842,7 +1842,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get identity by user ID",
+        "summary": "Get identity by user ID (own tenant only)",
         "tags": [
           "Auth"
         ]
@@ -1871,7 +1871,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get identity by username",
+        "summary": "Get identity by username (own tenant only)",
         "tags": [
           "Auth"
         ]
@@ -1930,7 +1930,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Trigger re-authentication for a user",
+        "summary": "Record a fresh re-authentication for the caller",
         "tags": [
           "Auth"
         ]
@@ -44352,7 +44352,7 @@
         "type": "object",
         "properties": {
           "recipients": {
-            "description": "List of SMS recipients",
+            "description": "List of SMS recipients (max 100)",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SmsRecipientDto"
@@ -44360,7 +44360,7 @@
           },
           "message": {
             "type": "string",
-            "description": "SMS message content"
+            "description": "SMS message content (max 1600 chars)"
           },
           "senderId": {
             "type": "string",
@@ -46518,6 +46518,14 @@
           "status": {
             "type": "string",
             "description": "New verification status",
+            "enum": [
+              "verified",
+              "rejected",
+              "flagged",
+              "pending",
+              "completed",
+              "failed"
+            ],
             "example": "verified"
           },
           "notes": {
@@ -48367,7 +48375,18 @@
       },
       "BulkImportStudentsDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "students": {
+            "description": "Array of student records to import (max 100)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateStudentDto"
+            }
+          }
+        },
+        "required": [
+          "students"
+        ]
       },
       "ImportStudentRecordDto": {
         "type": "object",
@@ -49180,7 +49199,7 @@
             "example": "2026-03-20"
           },
           "studentIds": {
-            "description": "Array of student IDs to mark",
+            "description": "Array of student IDs to mark (max 100)",
             "example": [
               "uuid-1",
               "uuid-2"
@@ -54871,7 +54890,7 @@
         "type": "object",
         "properties": {
           "grades": {
-            "description": "List of student grade entries",
+            "description": "List of student grade entries (max 100)",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GradeEntryDto"

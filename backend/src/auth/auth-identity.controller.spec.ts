@@ -1,0 +1,148 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { InternalServerErrorException } from '@nestjs/common';
+import { AuthIdentityController } from './auth-identity.controller';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseGuard } from './supabase.guard';
+import { RolesGuard } from './roles.guard';
+
+/**
+ * Regression coverage for R4-15 (tenant-scoped identity lookups) and R4-25
+ * (server-side re-auth persistence). The helpers use Prisma TAGGED-TEMPLATE raw
+ * SQL, so a mocked $queryRaw/$executeRaw receives args as
+ * (TemplateStringsArray, ...boundValues). We read the static SQL from call[0]
+ * and the bound params from call.slice(1) to prove the caller's tenant_id (and
+ * userId) are interpolated into every query.
+ */
+type RawCall = [TemplateStringsArray, ...unknown[]];
+const sqlText = (call: RawCall): string => Array.from(call[0]).join(' ');
+const boundValues = (call: RawCall): unknown[] => call.slice(1);
+
+describe('AuthIdentityController', () => {
+  let controller: AuthIdentityController;
+
+  const prisma = {
+    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
+  };
+
+  // tenant comes from the signed JWT, never the client.
+  const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as never;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AuthIdentityController],
+      providers: [{ provide: PrismaService, useValue: prisma }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get(AuthIdentityController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('getIdentityById (R4-15)', () => {
+    it('binds BOTH the userId and the caller tenant_id into the lookup', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { id: 'i-1', username: 'jdoe', last_reauth_at: null },
+      ]);
+
+      const result = await controller.getIdentityById(req, 'target-user');
+
+      expect(result).toEqual({
+        id: 'i-1',
+        username: 'jdoe',
+        last_reauth_at: null,
+      });
+      const call = prisma.$queryRaw.mock.calls[0] as RawCall;
+      // Without the tenant_id bound, this is a cross-tenant enumeration.
+      expect(boundValues(call)).toContain('target-user');
+      expect(boundValues(call)).toContain('t-1');
+    });
+
+    it('refuses (returns null, no DB hit) when the caller has no tenant', async () => {
+      const noTenant = { user: { sub: 'u-1' } } as never;
+
+      const result = await controller.getIdentityById(noTenant, 'x');
+
+      expect(result).toBeNull();
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it('selects last_reauth_at so the portal 15-min window can persist (R4-25)', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { id: 'i-1', username: 'jdoe', last_reauth_at: new Date() },
+      ]);
+
+      await controller.getIdentityById(req, 'u-1');
+
+      const call = prisma.$queryRaw.mock.calls[0] as RawCall;
+      expect(sqlText(call)).toContain('last_reauth_at');
+    });
+  });
+
+  describe('getIdentityByUsername (R4-15)', () => {
+    it('binds the caller tenant_id and returns null for an omitted username', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { id: 'i-1', user_id: 'u-9', username: 'jdoe' },
+      ]);
+
+      await controller.getIdentityByUsername(req, 'jdoe');
+      const call = prisma.$queryRaw.mock.calls[0] as RawCall;
+      expect(boundValues(call)).toContain('jdoe');
+      expect(boundValues(call)).toContain('t-1');
+
+      // omitted username no longer 500s nor reaches the DB
+      prisma.$queryRaw.mockClear();
+      const missing = await controller.getIdentityByUsername(
+        req,
+        undefined as never,
+      );
+      expect(missing).toBeNull();
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('triggerReauth (R4-25)', () => {
+    it('persists last_reauth_at for the CALLER (req.user.sub), tenant-scoped', async () => {
+      prisma.$executeRaw.mockResolvedValue(1);
+
+      // path :userId is a foreign id — it must be ignored for the write target
+      const res = await controller.triggerReauth(req, 'someone-else');
+
+      expect(res).toEqual({
+        success: true,
+        message: 'Re-authentication recorded',
+      });
+      const call = prisma.$executeRaw.mock.calls[0] as RawCall;
+      expect(sqlText(call)).toContain('last_reauth_at');
+      // self (u-1) + tenant (t-1) bound; the spoofed path id is NOT used
+      expect(boundValues(call)).toContain('u-1');
+      expect(boundValues(call)).toContain('t-1');
+      expect(boundValues(call)).not.toContain('someone-else');
+    });
+
+    it('does not write and reports failure when tenant context is missing', async () => {
+      const noTenant = { user: { sub: 'u-1' } } as never;
+
+      const res = await controller.triggerReauth(noTenant, 'u-1');
+
+      expect(res).toEqual({
+        success: false,
+        message: 'Re-authentication required',
+      });
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('surfaces a DB failure as a 500', async () => {
+      prisma.$executeRaw.mockRejectedValue(new Error('db down'));
+
+      await expect(controller.triggerReauth(req, 'u-1')).rejects.toBeInstanceOf(
+        InternalServerErrorException,
+      );
+    });
+  });
+});

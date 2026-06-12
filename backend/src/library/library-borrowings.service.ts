@@ -85,32 +85,39 @@ export class LibraryBorrowingsService {
       fineAmount = daysOverdue * 50;
     }
 
-    const [updatedBorrowing] = await this.prisma.$transaction([
-      this.prisma.library_borrowings.update({
+    // The return (mark returned + bump available_copies) AND the matching
+    // overdue fine must commit atomically — otherwise a failure on the fine
+    // create after a committed return permanently loses collectible revenue
+    // (R4-20). Use the interactive transaction so all writes share one tx.
+    const updatedBorrowing = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.library_borrowings.update({
         where: { id: borrowingId },
         data: {
           returned_date: returnedAt,
           fine_amount: fineAmount > 0 ? fineAmount : null,
         },
-      }),
-      this.prisma.library_books.update({
+      });
+
+      await tx.library_books.update({
         where: { id: borrowing.book_id },
         data: { available_copies: { increment: 1 } },
-      }),
-    ]);
-
-    if (fineAmount > 0 && borrowing.borrower_type === 'student') {
-      await this.prisma.library_fines.create({
-        data: {
-          borrowing_id: borrowingId,
-          student_id: borrowing.borrower_id,
-          fine_type: 'overdue',
-          amount: fineAmount,
-          status: 'pending',
-          tenant_id: tenantId,
-        },
       });
-    }
+
+      if (fineAmount > 0 && borrowing.borrower_type === 'student') {
+        await tx.library_fines.create({
+          data: {
+            borrowing_id: borrowingId,
+            student_id: borrowing.borrower_id,
+            fine_type: 'overdue',
+            amount: fineAmount,
+            status: 'pending',
+            tenant_id: tenantId,
+          },
+        });
+      }
+
+      return updated;
+    });
 
     return { ...updatedBorrowing, fineAmount };
   }

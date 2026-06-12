@@ -18,8 +18,8 @@ export class StaffAssignmentsService {
     isClassTeacher?: boolean;
     tenantId: string;
   }) {
-    const staff = await this.prisma.staff.findUnique({
-      where: { id: data.staffId },
+    const staff = await this.prisma.staff.findFirst({
+      where: { id: data.staffId, tenant_id: data.tenantId },
       select: { user_id: true },
     });
 

@@ -330,19 +330,24 @@ describe('RolesController', () => {
   // ========== IDENTITY LOOKUP — now in RolesPermissionsController ==========
 
   describe('getIdentityByUsername', () => {
-    it('should look up user by email or full_name', async () => {
+    it('scopes the lookup to the caller tenant (R4-16, no cross-tenant leak)', async () => {
       const profile = {
         id: 'u-1',
         email: 'john@example.com',
         full_name: 'John',
-        tenant_id: 't-1',
+        tenant_id: 'tenant-1',
       };
       mockPrismaService.profiles.findFirst.mockResolvedValue(profile);
-      const result =
-        await permissionsController.getIdentityByUsername('john@example.com');
+      const result = await permissionsController.getIdentityByUsername(
+        mockReq,
+        'john@example.com',
+      );
       expect(result).toEqual(profile);
+      // The where MUST carry the caller's tenant_id alongside the OR clause —
+      // without it an admin of tenant A could read any user in any tenant.
       expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
         where: {
+          tenant_id: 'tenant-1',
           OR: [
             { email: 'john@example.com' },
             { full_name: 'john@example.com' },
@@ -354,44 +359,77 @@ describe('RolesController', () => {
 
     it('should lowercase the email for lookup', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
-      await permissionsController.getIdentityByUsername('John@Example.COM');
+      await permissionsController.getIdentityByUsername(
+        mockReq,
+        'John@Example.COM',
+      );
       expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
+            tenant_id: 'tenant-1',
             OR: expect.arrayContaining([{ email: 'john@example.com' }]),
           }),
         }),
       );
     });
 
+    it('throws 400 (not a 500) when username is omitted (R4-16)', async () => {
+      await expect(
+        permissionsController.getIdentityByUsername(
+          mockReq,
+          undefined as never,
+        ),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('returns null without querying when the caller has no tenant', async () => {
+      const noTenant = { user: { sub: 'u-1' } } as never;
+      const result = await permissionsController.getIdentityByUsername(
+        noTenant,
+        'john',
+      );
+      expect(result).toBeNull();
+      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
+    });
+
     it('should return null when user not found', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
-      const result =
-        await permissionsController.getIdentityByUsername('nobody');
+      const result = await permissionsController.getIdentityByUsername(
+        mockReq,
+        'nobody',
+      );
       expect(result).toBeNull();
     });
   });
 
   describe('getIdentity', () => {
-    it('should return user identity by userId', async () => {
+    it('scopes the by-id lookup to the caller tenant (R4-16)', async () => {
       const profile = {
         id: 'u-1',
         email: 'john@e.com',
         full_name: 'John',
-        tenant_id: 't-1',
+        tenant_id: 'tenant-1',
       };
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profile);
-      const result = await permissionsController.getIdentity('u-1');
+      mockPrismaService.profiles.findFirst.mockResolvedValue(profile);
+      const result = await permissionsController.getIdentity(mockReq, 'u-1');
       expect(result).toEqual(profile);
-      expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
-        where: { id: 'u-1' },
+      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'u-1', tenant_id: 'tenant-1' },
         select: { id: true, email: true, full_name: true, tenant_id: true },
       });
     });
 
-    it('should return null when user not found', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
-      const result = await permissionsController.getIdentity('bad-id');
+    it('returns null without querying when the caller has no tenant', async () => {
+      const noTenant = { user: { sub: 'u-1' } } as never;
+      const result = await permissionsController.getIdentity(noTenant, 'u-1');
+      expect(result).toBeNull();
+      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('should return null when user not found (cross-tenant id 404s)', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValue(null);
+      const result = await permissionsController.getIdentity(mockReq, 'bad-id');
       expect(result).toBeNull();
     });
   });

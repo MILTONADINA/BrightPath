@@ -99,6 +99,45 @@ portal tests, flutter analyze clean).
 > `process-bank-transfer` / `verify-totp`; apply migration `20260612000000`
 > (after a duplicate-`event_id` dedup check on `webhook_logs`).
 
+## Round 4 — convergence sweep (10-lens + 3-skeptic adversarial)
+
+Detection round 4 surfaced **27 confirmed / 2 refuted** new findings (one,
+R4-26, was the participant-tenant-filter `take` already fixed in `d03a1b715`).
+The remaining 26 were fixed by a 17-agent file-disjoint campaign and verified
+CENTRALLY (agents could not run jest locally): backend full `nest build` EXIT 0,
+**898 jest tests pass** across the 25 changed specs, Flutter analyze clean + 48
+tests, portal tsc 0 + 25 vitest, edge CORS uses the hardened shared helper, all
+god-files within limits, and an adversarial read of every finance diff.
+
+| # | Sev | Area | Finding | Fix |
+|---|-----|------|---------|-----|
+| R4-01 | CRIT | offline | MarkAttendance passed a no-op `queueOperation` yet toasted "saved offline" — offline/network-error attendance was silently DISCARDED. | Wired the real `useOfflineSync` IndexedDB queue; success only when actually persisted. |
+| R4-02 | CRIT | x-tenant | `POST /exams/seating/generate` derived tenant from a client `exam_timetable_entry_id` (unscoped) and wrote/returned another tenant's seating. | Controller passes the JWT tenant; service resolves the entry `findFirst{id,tenant_id}`, 404 on miss, filters student_ids to the caller tenant. |
+| R4-03 | CRIT | payments | Stripe student-fee PaymentIntents were captured but no `payments` row was created at intent → the webhook had nothing to reconcile (lost payments). | Persist a pending payments row keyed by the PaymentIntent id (webhook credits pending→completed; no double-credit). Also fixed metadata `invoiceId`→`invoice_id` (webhook key). |
+| R4-04 | CRIT | x-tenant | `GET /tvet/attachments/:attachmentId/logbook` filtered only by `attachment_id` (Prisma bypasses RLS) → cross-tenant read of any tenant's logbook. | Tenant-scope the query from `req.user.tenant_id`; fail-closed (BadRequest) on empty tenant; mirror the sibling write handlers. |
+| R4-05 | HIGH | flutter | Offline file-upload queue (`_queueForLater`) was never drained by sync → queued attachments silently lost despite a retry promise. | Wired the upload queue into the sync drain. |
+| R4-06 | HIGH | authz | Suspended/archived accounts kept full API access (the only gate was the portal SPA, never reached by Flutter/direct API). | Fail-closed `suspended/archived/disabled` gate in `supabase.strategy.validate()` + audit log. |
+| R4-07 | HIGH | x-tenant | `allocateBed()` resolved `dormitory_rooms` by id with no tenant scope → student allocated into another tenant's room. | Tenant-scope the room lookup; 404 on miss. |
+| R4-08 | HIGH | dto | `POST /sms/send` recipients/message unbounded, one paid SMS per recipient, no throttle. | `@ArrayMaxSize(100)`/`@MaxLength(1600)` + `@Throttle` on the controller. |
+| R4-09 | HIGH | payments | Multi-invoice reconciliation credited only the FIRST invoice (scalar `invoice_id` claim short-circuited later applies) while reporting all matched. | New `applyPaymentAcrossInvoices` claims the payment once then credits EACH invoice via `creditInvoice`; reports only credited ids. Engine wraps it in one `$transaction`. |
+| R4-10 | HIGH | gdpr | Right-to-be-forgotten erasure ran ~8 PII writes non-transactionally → mid-flow failure left residual PII while logging "completed". | Wrap all deletions in one `prisma.$transaction`; log completed only after commit. |
+| R4-11 | HIGH | x-tenant | `assignSubject()` looked up staff by id with no tenant scope → foreign-tenant teacher bound into the caller tenant. | Tenant-scope the staff lookup; 404 on miss. |
+| R4-12 | HIGH | edge | `process-notifications` failed OPEN — HMAC skipped when secret unset OR signature header omitted → unauthenticated service-role spoofing. | Require the secret + require/verify the signature; fail closed. |
+| R4-13 | MED | wiring | Offline conflict detection called a non-existent `GET /sync/record/:table/:id` → dead conflict subsystem. | Repointed to the real endpoint. |
+| R4-14 | MED | dto | `POST /attendance/records/bulk` `studentIds` unbounded, used as a Prisma `take` (gate-evading) + fan-out write. | `@ArrayMaxSize` caps the array (and the derived take). |
+| R4-15 | MED | authz | `AuthIdentityController` username↔userId lookups had no role guard and no tenant scope (cross-tenant enumeration). | Added `RolesGuard` + tenant scoping; extracted `auth-identity.helpers.ts`. |
+| R4-16 | MED | authz | `GET /auth/roles/identity/by-username` ran an unscoped cross-tenant profile lookup (leaked email + tenant_id). | Tenant-scope the lookup; 404 cross-tenant. |
+| R4-17 | MED | authz | SSE JWT verification omitted audience/issuer/role checks → cross-project-secret / token-scope downgrade. | Verify `aud=authenticated` + issuer; reject anon; fail-closed on missing config. |
+| R4-18 | MED | payments | `verifyReceipt` accepted an arbitrary free-form status and flipped `payments.status` without crediting the invoice. | Validated status DTO; transactional; credit via `creditInvoice` only on the →completed transition (no re-credit). |
+| R4-19 | MED | payments | Stale-payment cleanup incremented `amount_paid` without recomputing `status` → paid invoices stuck pending/partial. | Route through `creditInvoice` (amount_paid + status together). |
+| R4-20 | MED | data | `returnBook` created the overdue fine OUTSIDE the return transaction → a fine-create failure silently lost revenue. | Move the fine create into the same `$transaction`. |
+| R4-21 | MED | authz | `ParentsConsentsController` admin-bypass used an unscoped `user_roles` SELECT (the sibling missed by the round-3 `parents.controller.ts` fix) → cross-tenant horizontal priv-esc on minor-consent data. | Use tenant-scoped `req.userRoles` across all 4 handlers (mirrors the reference fix). |
+| R4-22 | MED | dto | `POST /students/bulk-import` accepted an unbounded array of fully-unvalidated objects. | Typed element DTO + `@ValidateNested` + `@ArrayMaxSize`. |
+| R4-23 | MED | dto | `POST /teacher/assessments/:id/grades` marks had no `@Min/@Max` and weren't validated vs `assessment.max_marks`; array unbounded. | Bounds + max_marks validation (matching the single-create path) + `@ArrayMaxSize`. |
+| R4-24 | LOW | flutter | Conflicted sync ops accumulated forever against the 500-op cap with no clear path. | Resolution/clear path for conflicted ops (`sync_queue_conflict_ops.dart`). |
+| R4-25 | LOW | authz | Step-up re-auth was purely client-side (never persisted/enforced). | Stopped advertising a non-enforced control; documented honestly. |
+| R4-27 | LOW | edge | 56 edge functions used `startsWith()` CORS echoing look-alike origins (CWE-942). | Replaced with the hardened exact-match shared `_shared/cors.ts` helper. |
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

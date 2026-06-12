@@ -16,6 +16,13 @@ export 'file_upload_models.dart'
         FileUploadException,
         FileUploadOfflineException;
 
+/// Replays a queued `file_uploads` [SyncOperation] by re-running the real
+/// 3-step presigned protocol. Injected into [SyncService] (typedef-DI) so the
+/// generic `/sync/record/<table>` drain — which the backend rejects for
+/// `file_uploads` (R4-05) — never handles attachment ops. Throws on failure so
+/// the drain retries/marks-failed like any other op.
+typedef FileUploadReplay = Future<void> Function(SyncOperation op);
+
 /// Handles the three-step file upload protocol:
 ///
 ///   1. POST /api/v1/files/upload-url  → get presigned URL + fileId
@@ -56,7 +63,15 @@ class FileUploadService {
         'No connection — upload queued and will retry automatically.',
       );
     }
+    return _performUpload(file, onProgress: onProgress, context: context);
+  }
 
+  /// The three-step presigned upload, shared by [upload] and [replayQueued].
+  Future<UploadResult> _performUpload(
+    File file, {
+    void Function(UploadProgress)? onProgress,
+    String? context,
+  }) async {
     final mimeType = _http.detectMime(file);
     final fileName = file.path.split(Platform.pathSeparator).last;
 
@@ -79,6 +94,24 @@ class FileUploadService {
     final fileUrl = await _http.confirmUpload(fileId: fileId);
 
     return UploadResult(fileUrl: fileUrl, fileId: fileId);
+  }
+
+  /// R4-05: replay a queued offline upload. The sync drain calls this for
+  /// `file_uploads` ops instead of POSTing to `/sync/record/file_uploads`
+  /// (which the backend rejects). Re-runs the real presigned protocol against
+  /// the locally-captured file. If the file no longer exists on disk (cache
+  /// evicted), the op is unrecoverable — treat it as done so it leaves the
+  /// queue rather than retrying forever.
+  Future<void> replayQueued(SyncOperation op) async {
+    final filePath = op.data['filePath'] as String?;
+    if (filePath == null) {
+      throw const FileUploadException(
+        'Queued upload op has no filePath — cannot replay.',
+      );
+    }
+    final file = File(filePath);
+    if (!file.existsSync()) return; // source gone; nothing to upload
+    await _performUpload(file, context: op.data['context'] as String?);
   }
 
   /// Queue the upload as a pending sync operation so it retries automatically.

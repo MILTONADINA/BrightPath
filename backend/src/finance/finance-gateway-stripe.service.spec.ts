@@ -26,6 +26,7 @@ describe('FinanceGatewayStripeService', () => {
           currency: 'KES',
         }),
       },
+      payments: { create: jest.fn().mockResolvedValue({ id: 'pay-1' }) },
     };
     gateways = { get: jest.fn().mockResolvedValue(null) };
     const module: TestingModule = await Test.createTestingModule({
@@ -54,6 +55,44 @@ describe('FinanceGatewayStripeService', () => {
     expect(body).toContain('amount=5000'); // cents
     expect(body).toContain('currency=kes'); // from the invoice, not usd
     expect(body).not.toContain('currency=usd');
+    // R4-03: the Stripe metadata invoice key the webhook reconciles on is
+    // snake_case (metadata.invoice_id), NOT camelCase, or the invoice-paid
+    // update silently no-ops.
+    expect(decodeURIComponent(body)).toContain('metadata[invoice_id]=inv-1');
+    expect(body).not.toContain('invoiceId');
+  });
+
+  it('R4-03: persists a pending payments row keyed by the PaymentIntent id (webhook has a row to credit), and does NOT credit it', async () => {
+    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_123', id: 'pi_abc' },
+    } as any);
+    await service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 });
+    expect(prisma.payments.create).toHaveBeenCalledTimes(1);
+    const arg = prisma.payments.create.mock.calls[0][0];
+    expect(arg.data).toMatchObject({
+      tenant_id: T,
+      invoice_id: 'inv-1',
+      student_id: 's-1',
+      amount: 50,
+      payment_method: 'stripe',
+      // payment_reference MUST be the PaymentIntent id — the key the
+      // stripe-webhook's reconcileFeePayment(.eq('payment_reference', id)) and
+      // logTenantId lookup both match on.
+      payment_reference: 'pi_abc',
+      // status MUST be 'pending' — the webhook transitions pending -> completed.
+      // Crediting (completed) here would let the webhook double-credit.
+      status: 'pending',
+    });
+  });
+
+  it('R4-03: does NOT persist a payments row when Stripe returns no PaymentIntent id', async () => {
+    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_123' },
+    } as any);
+    await service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 });
+    expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
   it('returns empty when not configured / on a provider error', async () => {

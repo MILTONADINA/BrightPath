@@ -19,6 +19,7 @@ import {
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { TvetService } from './tvet.service';
+import { TvetAttachmentsService } from './tvet-attachments.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -36,6 +37,7 @@ import { CreateLogbookEntryDto, UpdateLogbookEntryDto } from './dto/tvet.dto';
 export class TvetLogbookController {
   constructor(
     private readonly tvetService: TvetService,
+    private readonly attachments: TvetAttachmentsService,
     private readonly industry: TvetIndustryFacade,
   ) {}
 
@@ -64,8 +66,11 @@ export class TvetLogbookController {
   @ApiParam({ name: 'attachmentId', format: 'uuid' })
   findLogbookEntries(
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Req() req: Request,
   ) {
-    return this.tvetService.findLogbookEntries(attachmentId);
+    const tenantId = req.user?.tenant_id ?? '';
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    return this.attachments.findLogbookEntries(attachmentId, tenantId);
   }
 
   @Patch('logbook/:id')

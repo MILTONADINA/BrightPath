@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * TeacherGradesService — grade/assessment entry operations split from TeacherAssessmentsService.
@@ -92,6 +94,22 @@ export class TeacherGradesService {
     const subjectId = assessment.subject_id;
     const termId = assessment.term_id;
     const classSectionId = assessment.class_section_id;
+
+    // Mirror the single-create guard (grades/grades-crud.service.ts): no entry
+    // may exceed the assessment's max_marks. DTO already enforces marks >= 0.
+    for (const g of grades) {
+      if (g.marks > assessment.max_marks) {
+        throw new DomainException(
+          ErrorCode.GRADE_OUT_OF_RANGE,
+          `Marks obtained (${g.marks}) cannot exceed assessment max marks (${assessment.max_marks})`,
+          {
+            studentId: g.student_id,
+            marks: g.marks,
+            maxMarks: assessment.max_marks,
+          },
+        );
+      }
+    }
 
     await this.prisma.$transaction(
       grades.map((g) =>

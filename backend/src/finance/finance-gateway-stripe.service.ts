@@ -43,7 +43,9 @@ export class FinanceGatewayStripeService {
       const body = new URLSearchParams({
         amount: String(Math.round(dto.amount * 100)),
         currency: ctx.currency,
-        'metadata[invoiceId]': dto.invoiceId,
+        // snake_case key: the stripe-webhook reads metadata.invoice_id to mark
+        // the invoice paid. camelCase 'invoiceId' would silently no-op there.
+        'metadata[invoice_id]': dto.invoiceId,
       });
       const res = await axios.post(
         'https://api.stripe.com/v1/payment_intents',
@@ -57,12 +59,49 @@ export class FinanceGatewayStripeService {
         },
       );
       const data = res.data as { client_secret?: string; id?: string };
-      return {
-        clientSecret: data.client_secret ?? '',
-        paymentIntentId: data.id ?? '',
-      };
+      const paymentIntentId = data.id ?? '';
+      const clientSecret = data.client_secret ?? '';
+      // Persist a pending payments row keyed by payment_reference = the Stripe
+      // PaymentIntent id (the key the webhook's reconcileFeePayment matches on)
+      // so payment_intent.succeeded has a row to credit. The webhook does the
+      // credit (status pending -> completed); we MUST NOT credit here, or the
+      // invoice would be double-credited. Mirrors initiateMpesa()/pendingPayment.
+      if (paymentIntentId) {
+        await this.pendingPayment(
+          t,
+          dto.invoiceId,
+          ctx.studentId,
+          dto.amount,
+          paymentIntentId,
+        );
+      }
+      return { clientSecret, paymentIntentId };
     } catch {
       return empty;
     }
+  }
+
+  /** Create a pending payment row for an in-flight Stripe PaymentIntent. */
+  private async pendingPayment(
+    tenantId: string,
+    invoiceId: string,
+    studentId: string,
+    amount: number,
+    reference: string,
+  ): Promise<void> {
+    await this.prisma.payments.create({
+      data: {
+        tenant_id: tenantId,
+        invoice_id: invoiceId,
+        student_id: studentId,
+        amount,
+        payment_method: 'stripe',
+        payment_reference: reference,
+        receipt_number: reference,
+        payment_date: new Date(),
+        status: 'pending',
+      },
+      select: { id: true },
+    });
   }
 }

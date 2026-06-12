@@ -21,6 +21,7 @@ describe('BoardingService', () => {
     dormitory_rooms: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
@@ -327,7 +328,7 @@ describe('BoardingService', () => {
 
     it('should allocate bed successfully', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null); // no existing
-      mockPrismaService.dormitory_rooms.findUnique.mockResolvedValue({
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
         id: 'r1',
         dormitory_id: 'd1',
         capacity: 4,
@@ -354,6 +355,48 @@ describe('BoardingService', () => {
       );
     });
 
+    it('should resolve the room scoped to the caller tenant (R4-07)', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+        _count: { bed_allocations: 2 },
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'ba1' });
+
+      await service.allocateBed(bedData);
+
+      // The room lookup MUST be tenant-scoped (via the parent dormitory),
+      // otherwise a foreign tenant's roomId could be allocated cross-tenant.
+      expect(
+        mockPrismaService.dormitory_rooms.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'r1',
+            dormitories: { tenant_id: 'tenant-1' },
+          }),
+        }),
+      );
+    });
+
+    it('should 404 (no existence leak) when roomId belongs to another tenant (R4-07)', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      // A foreign-tenant room is filtered out by the tenant-scoped where,
+      // so the scoped findFirst resolves to null.
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(null);
+
+      await expect(service.allocateBed(bedData)).rejects.toThrow(
+        'Room not found',
+      );
+      // Critically: no allocation row is created against the foreign room.
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
     it('should throw BadRequestException when student already has allocation', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
         id: 'existing',
@@ -366,7 +409,7 @@ describe('BoardingService', () => {
 
     it('should throw NotFoundException when room not found', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
-      mockPrismaService.dormitory_rooms.findUnique.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(null);
 
       await expect(service.allocateBed(bedData)).rejects.toThrow(
         'Room not found',
@@ -375,7 +418,7 @@ describe('BoardingService', () => {
 
     it('should throw BadRequestException when room is at capacity', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
-      mockPrismaService.dormitory_rooms.findUnique.mockResolvedValue({
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
         id: 'r1',
         capacity: 2,
         _count: { bed_allocations: 2 },
@@ -388,7 +431,7 @@ describe('BoardingService', () => {
 
     it('should throw BadRequestException when no academic year found', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
-      mockPrismaService.dormitory_rooms.findUnique.mockResolvedValue({
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
         id: 'r1',
         dormitory_id: 'd1',
         capacity: 4,
@@ -952,7 +995,7 @@ describe('BoardingService', () => {
   describe('allocateBed branch: null capacity', () => {
     it('should treat null capacity as 0 via ?? fallback', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
-      mockPrismaService.dormitory_rooms.findUnique.mockResolvedValue({
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
         id: 'r1',
         capacity: null,
         tenant_id: 't1',

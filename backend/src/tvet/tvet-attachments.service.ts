@@ -141,9 +141,13 @@ export class TvetAttachmentsService {
     return this.prisma.attachment_logbooks.create({ data });
   }
 
-  async findLogbookEntries(attachmentId: string) {
+  async findLogbookEntries(attachmentId: string, tenantId = '') {
+    // Fail-closed tenant scope (R4-04): always filter by tenant_id so a caller
+    // in tenant A cannot read tenant B's logbook by passing a foreign
+    // attachmentId. An empty tenant context matches no rows (no leak) rather
+    // than returning every tenant's entries.
     return this.prisma.attachment_logbooks.findMany({
-      where: { attachment_id: attachmentId },
+      where: { attachment_id: attachmentId, tenant_id: tenantId },
       orderBy: { entry_date: 'desc' },
       take: 100,
     });

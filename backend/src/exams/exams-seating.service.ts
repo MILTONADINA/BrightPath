@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -23,20 +23,42 @@ export class ExamsSeatingService {
     });
   }
 
-  async generateSeating(input: {
-    exam_timetable_entry_id: string;
-    student_ids: string[];
-    rooms: Array<{
-      name: string;
-      capacity: number;
-      rows: number;
-      columns: number;
-    }>;
-  }) {
-    const entry = await this.prisma.exam_timetable_entries.findUnique({
-      where: { id: input.exam_timetable_entry_id },
+  async generateSeating(
+    input: {
+      exam_timetable_entry_id: string;
+      student_ids: string[];
+      rooms: Array<{
+        name: string;
+        capacity: number;
+        rows: number;
+        columns: number;
+      }>;
+    },
+    tenantId?: string,
+  ) {
+    // Fail closed: the caller tenant must be supplied. Without it we cannot
+    // scope the entry/student lookups, so refuse rather than fall back to the
+    // (foreign) entry's tenant_id — the original cross-tenant write+read hole.
+    if (!tenantId) throw new NotFoundException('Entry not found');
+
+    // Scope the timetable entry to the caller's tenant. Using findFirst with a
+    // tenant_id filter prevents deriving tenant from a foreign entry id; a miss
+    // 404s without leaking whether the id exists in another tenant.
+    const entry = await this.prisma.exam_timetable_entries.findFirst({
+      where: { id: input.exam_timetable_entry_id, tenant_id: tenantId },
     });
-    if (!entry) throw new BadRequestException('Entry not found');
+    if (!entry) throw new NotFoundException('Entry not found');
+
+    // Only seat students that belong to the caller's tenant — never write rows
+    // referencing another tenant's students supplied in the request body.
+    const ownStudents = await this.prisma.students.findMany({
+      where: { id: { in: input.student_ids }, tenant_id: tenantId },
+      select: { id: true },
+    });
+    const allowedStudentIds = new Set(ownStudents.map((s) => s.id));
+    const studentIds = input.student_ids.filter((id) =>
+      allowedStudentIds.has(id),
+    );
 
     const seatingPlan: Array<{
       exam_timetable_entry_id: string;
@@ -53,10 +75,10 @@ export class ExamsSeatingService {
       let seatNumber = 1;
       for (let row = 1; row <= room.rows; row++) {
         for (let col = 1; col <= room.columns; col++) {
-          if (studentIndex >= input.student_ids.length) break;
+          if (studentIndex >= studentIds.length) break;
           seatingPlan.push({
             exam_timetable_entry_id: input.exam_timetable_entry_id,
-            student_id: input.student_ids[studentIndex],
+            student_id: studentIds[studentIndex],
             tenant_id: entry.tenant_id,
             room: room.name,
             seat_number: seatNumber.toString(),
@@ -66,9 +88,9 @@ export class ExamsSeatingService {
           seatNumber++;
           studentIndex++;
         }
-        if (studentIndex >= input.student_ids.length) break;
+        if (studentIndex >= studentIds.length) break;
       }
-      if (studentIndex >= input.student_ids.length) break;
+      if (studentIndex >= studentIds.length) break;
     }
 
     await this.prisma.exam_seating.createMany({ data: seatingPlan });

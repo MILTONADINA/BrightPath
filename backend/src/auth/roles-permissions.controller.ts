@@ -5,13 +5,16 @@ import {
   Body,
   Param,
   Query,
+  Request,
   UseGuards,
+  BadRequestException,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
+import { AuthenticatedRequest } from './authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckRolePermissionDto } from './dto/check-role-permission.dto';
 
@@ -89,11 +92,24 @@ export class RolesPermissionsController {
    * Get identity by username
    */
   @Get('identity/by-username')
-  @ApiOperation({ summary: 'Look up user identity by username' })
+  @ApiOperation({ summary: 'Look up user identity by username (own tenant)' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getIdentityByUsername(@Query('username') username: string) {
+  async getIdentityByUsername(
+    @Request() req: AuthenticatedRequest,
+    @Query('username') username: string,
+  ) {
+    // R4-16: validate the raw query param (omitted -> 400, not a 500 from
+    // .toLowerCase() on undefined) and SCOPE to the caller's tenant. The
+    // service-role Prisma client bypasses RLS, so without tenant_id here an
+    // admin of tenant A could resolve {email,tenant_id} of any user anywhere.
+    if (typeof username !== 'string' || username.trim().length === 0) {
+      throw new BadRequestException('username is required');
+    }
+    const tenantId = req.tenantId ?? req.user?.tenant_id;
+    if (!tenantId) return null;
     return this.prisma.profiles.findFirst({
       where: {
+        tenant_id: tenantId,
         OR: [{ email: username.toLowerCase() }, { full_name: username }],
       },
       select: { id: true, email: true, full_name: true, tenant_id: true },
@@ -104,11 +120,18 @@ export class RolesPermissionsController {
    * Get identity by user ID
    */
   @Get('identity/:userId')
-  @ApiOperation({ summary: 'Get user identity by user ID' })
+  @ApiOperation({ summary: 'Get user identity by user ID (own tenant)' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getIdentity(@Param('userId', ParseUUIDPipe) userId: string) {
-    return this.prisma.profiles.findUnique({
-      where: { id: userId },
+  async getIdentity(
+    @Request() req: AuthenticatedRequest,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    // R4-16: scope to the caller's tenant so a cross-tenant id 404s (returns
+    // null) instead of leaking {email,full_name,tenant_id} of any user.
+    const tenantId = req.tenantId ?? req.user?.tenant_id;
+    if (!tenantId) return null;
+    return this.prisma.profiles.findFirst({
+      where: { id: userId, tenant_id: tenantId },
       select: { id: true, email: true, full_name: true, tenant_id: true },
     });
   }

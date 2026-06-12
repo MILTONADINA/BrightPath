@@ -118,8 +118,28 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
           data: { status: 'active' },
         });
       }
+
+      // R4-06: enforce account de-provisioning server-side. A suspended or
+      // archived (or otherwise disabled) account keeps a valid Supabase JWT
+      // until it expires; the only existing suspended/archived gate lived in
+      // the portal SPA (useProfileManager), which never runs for the Flutter
+      // app or any direct API caller. Fail closed here so a terminated
+      // employee, revoked guardian, or compromised account holding a still-
+      // valid Bearer token cannot reach ANY authenticated endpoint.
+      const DISABLED_STATUSES = ['suspended', 'archived', 'disabled'];
+      if (
+        typeof profile?.status === 'string' &&
+        DISABLED_STATUSES.includes(profile.status)
+      ) {
+        this.logger.warn(
+          `Disabled account attempted API access: userId=${userId} status=${profile.status}`,
+        );
+        throw new UnauthorizedException(
+          'Account is not active. Please contact your administrator.',
+        );
+      }
     } catch (error) {
-      // Re-throw UnauthorizedException (account locked)
+      // Re-throw UnauthorizedException (account locked / suspended / archived)
       if (error instanceof UnauthorizedException) {
         throw error;
       }

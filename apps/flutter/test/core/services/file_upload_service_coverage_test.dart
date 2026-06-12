@@ -196,6 +196,45 @@ void main() {
     });
   });
 
+  group('FileUploadService.replayQueued — R4-05', () {
+    test('throws when the queued op has no filePath (cannot replay)', () async {
+      final ctx = await buildService(online: true);
+      final op = SyncOperation(
+        id: 'upload_bad',
+        type: SyncOperationType.create,
+        table: 'file_uploads',
+        entityId: 'x',
+        tenantId: '',
+        data: const {'context': 'message'}, // no filePath
+      );
+
+      await expectLater(
+        ctx.service.replayQueued(op),
+        throwsA(isA<FileUploadException>()),
+      );
+      // Never reached the network — the guard fires first.
+      expect(ctx.api.calls, isEmpty);
+    });
+
+    test('returns silently (no network) when the source file is gone',
+        () async {
+      final ctx = await buildService(online: true);
+      final op = SyncOperation(
+        id: 'upload_missing',
+        type: SyncOperationType.create,
+        table: 'file_uploads',
+        entityId: '/does/not/exist.jpg',
+        tenantId: '',
+        data: const {'filePath': '/does/not/exist.jpg', 'context': 'message'},
+      );
+
+      // File missing → unrecoverable → completes without throwing or POSTing,
+      // so the drain marks it done and it leaves the queue (no infinite retry).
+      await ctx.service.replayQueued(op);
+      expect(ctx.api.calls, isEmpty);
+    });
+  });
+
   group('fileUploadServiceProvider', () {
     test('builds a FileUploadService from its dependency providers', () {
       final api = _RecordingApiClient();

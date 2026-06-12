@@ -17,6 +17,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
+import { ExamsSeatingService } from './exams-seating.service';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -32,7 +33,10 @@ import {
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamsController {
-  constructor(private readonly examsService: ExamsService) {}
+  constructor(
+    private readonly examsService: ExamsService,
+    private readonly seatingService: ExamsSeatingService,
+  ) {}
 
   // ============ TIMETABLE ============
 
@@ -72,8 +76,10 @@ export class ExamsController {
   @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Auto-generate seating arrangement for an exam' })
   @ApiResponse({ status: 201, description: 'Seating plan generated' })
-  generateSeating(@Body() dto: GenerateSeatingDto) {
-    return this.examsService.generateSeating(dto);
+  generateSeating(@Body() dto: GenerateSeatingDto, @Req() req: Request) {
+    // Pass the CALLER's tenant so the entry + students are resolved tenant-scoped
+    // (the entry's own tenant_id is never trusted to derive scope). See R4-02.
+    return this.seatingService.generateSeating(dto, req.user?.tenant_id ?? '');
   }
 
   @Get('timetable/:id/seating')

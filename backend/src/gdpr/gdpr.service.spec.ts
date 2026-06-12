@@ -75,6 +75,14 @@ describe('GdprService', () => {
               deleteMany: jest.fn(),
             },
             security_audit_events: { create: jest.fn() },
+            // R4-10: erasure now runs all PII writes inside a single
+            // interactive transaction. Default mock invokes the callback with
+            // the prisma mock itself so the same table mocks are used as `tx`.
+            $transaction: jest.fn((arg: any) =>
+              typeof arg === 'function'
+                ? arg(prisma)
+                : Promise.resolve(arg),
+            ),
           },
         },
       ],
@@ -255,8 +263,11 @@ describe('GdprService', () => {
     });
   });
 
-  describe('requestDataErasure — consent revocation transaction (L152-168)', () => {
-    it('opens a $transaction to revoke each consent setting when present', async () => {
+  describe('requestDataErasure — atomic transaction (R4-10)', () => {
+    // The whole erasure now runs inside ONE interactive $transaction so the
+    // ~8 PII writes are all-or-nothing. tenant_settings consents are revoked
+    // inside that same transaction (no longer a separate $transaction).
+    it('revokes each consent setting inside the single erasure transaction', async () => {
       prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
       prisma.profiles.update.mockResolvedValue({});
       prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
@@ -266,7 +277,7 @@ describe('GdprService', () => {
         { id: 'c1', settings: { granted: true } },
         { id: 'c2', settings: { granted: true } },
       ]);
-      (prisma as any).$transaction = jest.fn().mockResolvedValue([{}, {}]);
+      prisma.tenant_settings.update.mockResolvedValue({});
       prisma.security_audit_events.create.mockResolvedValue({});
 
       const result = await service.requestDataErasure(
@@ -275,24 +286,48 @@ describe('GdprService', () => {
         mockTenantId,
       );
 
-      expect((prisma as any).$transaction).toHaveBeenCalled();
+      expect((prisma as any).$transaction).toHaveBeenCalledTimes(1);
+      // Each consent row is updated (granted=false) inside the transaction.
+      expect(prisma.tenant_settings.update).toHaveBeenCalledTimes(2);
       expect(result.counts.consentsRevoked).toBe(2);
     });
 
-    it('skips $transaction when no consents exist', async () => {
+    it('still opens the erasure transaction even when no consents exist', async () => {
       prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
       prisma.profiles.update.mockResolvedValue({});
       prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
       prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
       prisma.student_medical_records.deleteMany.mockResolvedValue({ count: 0 });
       prisma.tenant_settings.findMany.mockResolvedValue([]);
-      (prisma as any).$transaction = jest.fn();
       prisma.security_audit_events.create.mockResolvedValue({});
 
       const result = await service.requestDataErasure('u1', null, mockTenantId);
 
-      expect((prisma as any).$transaction).not.toHaveBeenCalled();
+      expect((prisma as any).$transaction).toHaveBeenCalledTimes(1);
       expect(result.counts.consentsRevoked).toBe(0);
+    });
+
+    it('does NOT log "completed" and surfaces the error when a mid-flow PII write fails (rollback)', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      prisma.profiles.update.mockResolvedValue({});
+      prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
+      prisma.grades.updateMany.mockResolvedValue({ count: 0 });
+      prisma.attendance_entries.deleteMany.mockResolvedValue({ count: 0 });
+      prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
+      // The encrypted medical PII delete fails partway through the erasure.
+      prisma.student_medical_records.deleteMany.mockRejectedValue(
+        new Error('db connection reset'),
+      );
+      prisma.tenant_settings.findMany.mockResolvedValue([]);
+      prisma.security_audit_events.create.mockResolvedValue({});
+
+      await expect(
+        service.requestDataErasure('u1', 'gdpr', mockTenantId),
+      ).rejects.toThrow('db connection reset');
+
+      // Critical regression guard: a partial erasure must never be recorded as
+      // 'data_erasure_completed' — the completion log lives AFTER the commit.
+      expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
     });
   });
 

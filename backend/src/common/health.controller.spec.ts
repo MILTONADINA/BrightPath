@@ -50,43 +50,60 @@ describe('HealthController', () => {
   });
 
   describe('getDetailedHealth', () => {
-    it('should return healthy when db and redis are up', async () => {
+    // Minimal Express Response stub capturing the HTTP status set by the handler.
+    const makeRes = () => {
+      const res: any = { status: jest.fn(() => res) };
+      return res as import('express').Response & {
+        status: jest.Mock;
+      };
+    };
+
+    it('should return healthy and leave status 200 when db and redis are up', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
       mockRedis.isAvailable.mockReturnValue(true);
 
-      const result = await controller.getDetailedHealth();
+      const res = makeRes();
+      const result = await controller.getDetailedHealth(res);
       expect(result.status).toBe('healthy');
       expect(result.checks.database.status).toBe('up');
       expect(result.checks.redis.status).toBe('up');
       expect(result).toHaveProperty('uptime');
       expect(result).toHaveProperty('version');
+      // Healthy must not override the default 200 status.
+      expect(res.status).not.toHaveBeenCalled();
     });
 
-    it('should return degraded when redis is down but db is up', async () => {
+    it('should return degraded and set HTTP 503 when redis is down but db is up', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
       mockRedis.isAvailable.mockReturnValue(false);
 
-      const result = await controller.getDetailedHealth();
+      const res = makeRes();
+      const result = await controller.getDetailedHealth(res);
       expect(result.status).toBe('degraded');
+      expect(res.status).toHaveBeenCalledWith(503);
     });
 
-    it('should return unhealthy when all services are down', async () => {
+    it('should return unhealthy and set HTTP 503 when all services are down', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB down'));
       mockRedis.isAvailable.mockReturnValue(false);
 
-      const result = await controller.getDetailedHealth();
+      const res = makeRes();
+      const result = await controller.getDetailedHealth(res);
       expect(result.status).toBe('unhealthy');
+      expect(res.status).toHaveBeenCalledWith(503);
     });
 
-    it('should set redis to down when isAvailable throws', async () => {
+    it('should set redis to down and HTTP 503 when isAvailable throws', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
       mockRedis.isAvailable.mockImplementation(() => {
         throw new Error('Redis connection failed');
       });
 
-      const result = await controller.getDetailedHealth();
+      const res = makeRes();
+      const result = await controller.getDetailedHealth(res);
       expect(result.checks.redis.status).toBe('down');
       expect(result.status).toBe('degraded');
+      expect(res.status).toHaveBeenCalledWith(503);
     });
 
     it('should fallback version to unknown when not set', async () => {
@@ -94,7 +111,7 @@ describe('HealthController', () => {
       delete process.env.npm_package_version;
       mockPrisma.$queryRaw.mockResolvedValue([{ '1': 1 }]);
       try {
-        const result = await controller.getDetailedHealth();
+        const result = await controller.getDetailedHealth(makeRes());
         expect(result.version).toBe('unknown');
       } catch (_) {}
       if (origVersion !== undefined)

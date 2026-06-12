@@ -15,7 +15,12 @@ describe('HttpExceptionFilter', () => {
   let filter: HttpExceptionFilter;
   let mockSentryService: Partial<SentryService>;
   let mockResponse: { status: jest.Mock; json: jest.Mock };
-  let mockRequest: { url: string; method: string };
+  let mockRequest: {
+    url: string;
+    method: string;
+    headers?: Record<string, string>;
+    requestId?: string;
+  };
   let mockHost: any;
 
   beforeEach(() => {
@@ -289,6 +294,39 @@ describe('HttpExceptionFilter', () => {
       expect(() =>
         filterWithoutSentry.catch(new Error('crash'), mockHost),
       ).not.toThrow();
+    });
+
+    it('should forward requestId from request.requestId into Sentry extras', () => {
+      mockRequest.requestId = 'req-abc-123';
+
+      filter.catch(new Error('crash'), mockHost);
+
+      expect(mockSentryService.captureException).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          requestId: 'req-abc-123',
+          statusCode: 500,
+        }),
+      );
+    });
+
+    it('should fall back to the x-request-id header when requestId is unset', () => {
+      mockRequest.headers = { 'x-request-id': 'header-req-456' };
+
+      filter.catch(new Error('crash'), mockHost);
+
+      expect(mockSentryService.captureException).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({ requestId: 'header-req-456' }),
+      );
+    });
+
+    it('should omit requestId when neither field nor header is present', () => {
+      filter.catch(new InternalServerErrorException('DB down'), mockHost);
+
+      const extras = (mockSentryService.captureException as jest.Mock).mock
+        .calls[0][1];
+      expect(extras).not.toHaveProperty('requestId');
     });
   });
 

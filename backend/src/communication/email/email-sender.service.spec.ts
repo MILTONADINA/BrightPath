@@ -201,6 +201,92 @@ describe('EmailSenderService', () => {
       expect(result).toEqual({ success: false, error: 'rate-limited' });
     });
 
+    describe('transient retry', () => {
+      beforeEach(() => {
+        jest.useFakeTimers();
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      // Drive the send through its awaited backoff sleeps to completion.
+      const runWithTimers = async (): Promise<any> => {
+        const promise = svc.sendEmail({
+          to: 'p@x.com',
+          subject: 's',
+          html: '<p>x</p>',
+        });
+        await jest.runAllTimersAsync();
+        return promise;
+      };
+
+      it('retries a transient returned error (rate_limit_exceeded) then succeeds', async () => {
+        resendSendMock
+          .mockResolvedValueOnce({
+            data: null,
+            error: { name: 'rate_limit_exceeded', message: 'slow down' },
+          })
+          .mockResolvedValueOnce({ data: { id: 'retried-1' }, error: null });
+        const result = await runWithTimers();
+        expect(resendSendMock).toHaveBeenCalledTimes(2);
+        expect(result).toEqual({ success: true, messageId: 'retried-1' });
+      });
+
+      it('retries a transient 5xx returned error then succeeds', async () => {
+        resendSendMock
+          .mockResolvedValueOnce({
+            data: null,
+            error: { name: 'internal_server_error', message: 'boom' },
+          })
+          .mockResolvedValueOnce({ data: { id: 'ok-2' }, error: null });
+        const result = await runWithTimers();
+        expect(resendSendMock).toHaveBeenCalledTimes(2);
+        expect(result.success).toBe(true);
+      });
+
+      it('retries a transient thrown error (timeout) then succeeds', async () => {
+        resendSendMock
+          .mockRejectedValueOnce(new Error('Connection timeout'))
+          .mockResolvedValueOnce({ data: { id: 'ok-3' }, error: null });
+        const result = await runWithTimers();
+        expect(resendSendMock).toHaveBeenCalledTimes(2);
+        expect(result.success).toBe(true);
+      });
+
+      it('gives up after 3 attempts on a persistent transient error', async () => {
+        resendSendMock.mockResolvedValue({
+          data: null,
+          error: { name: 'rate_limit_exceeded', message: 'still slow' },
+        });
+        const result = await runWithTimers();
+        expect(resendSendMock).toHaveBeenCalledTimes(3);
+        expect(result).toEqual({ success: false, error: 'still slow' });
+      });
+
+      it('does NOT retry a permanent returned error (validation_error)', async () => {
+        resendSendMock.mockResolvedValue({
+          data: null,
+          error: { name: 'validation_error', message: 'invalid recipient' },
+        });
+        const result = await runWithTimers();
+        expect(resendSendMock).toHaveBeenCalledTimes(1);
+        expect(result).toEqual({
+          success: false,
+          error: 'invalid recipient',
+        });
+      });
+
+      it('does NOT retry a permanent thrown error', async () => {
+        resendSendMock.mockRejectedValue(new Error('invalid from address'));
+        const result = await runWithTimers();
+        expect(resendSendMock).toHaveBeenCalledTimes(1);
+        expect(result).toEqual({
+          success: false,
+          error: 'invalid from address',
+        });
+      });
+    });
+
     it('caches a fallback messageId when Resend response lacks data.id', async () => {
       resendSendMock.mockResolvedValue({ data: null, error: null });
       const result = await svc.sendEmail({

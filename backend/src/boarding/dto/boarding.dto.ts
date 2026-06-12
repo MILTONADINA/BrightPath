@@ -10,6 +10,7 @@ import {
   MaxLength,
   IsNotEmpty,
   Min,
+  Max,
 } from 'class-validator';
 
 // ============ DORMITORIES ============
@@ -439,12 +440,16 @@ export class CreateMessBillDto {
   meal_plan_type?: string;
 
   @ApiProperty({ description: 'Total bill amount', example: 15000.0 })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   total_amount!: number;
 
   @ApiPropertyOptional({ description: 'Amount already paid', default: 0 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   amount_paid?: number;
 
   @ApiPropertyOptional({
@@ -483,12 +488,16 @@ export class UpdateMessBillDto {
 
   @ApiPropertyOptional({ description: 'Total bill amount' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   total_amount?: number;
 
   @ApiPropertyOptional({ description: 'Amount already paid' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   amount_paid?: number;
 
   @ApiPropertyOptional({ description: 'Payment status', maxLength: 50 })

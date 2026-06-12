@@ -1,6 +1,7 @@
-import { Controller, Get, Logger, UseGuards } from '@nestjs/common';
+import { Controller, Get, Logger, Res, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { SkipSubscription } from './decorators/skip-subscription.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -34,7 +35,7 @@ export class HealthController {
   @ApiOperation({ summary: 'Detailed health check for monitoring' })
   @ApiResponse({ status: 200, description: 'All services healthy' })
   @ApiResponse({ status: 503, description: 'One or more services degraded' })
-  async getDetailedHealth() {
+  async getDetailedHealth(@Res({ passthrough: true }) res: Response) {
     const checks: Record<string, { status: 'up' | 'down' }> = {};
 
     try {
@@ -54,9 +55,10 @@ export class HealthController {
 
     const allUp = Object.values(checks).every((c) => c.status === 'up');
     const allDown = Object.values(checks).every((c) => c.status === 'down');
-
+    const status = allDown ? 'unhealthy' : allUp ? 'healthy' : 'degraded';
+    if (status !== 'healthy') res.status(503); // 503-on-degraded contract
     return {
-      status: allDown ? 'unhealthy' : allUp ? 'healthy' : 'degraded',
+      status,
       version: process.env.npm_package_version || 'unknown',
       uptime: Math.floor(process.uptime()),
       checks,

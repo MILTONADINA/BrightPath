@@ -11,6 +11,7 @@ import {
   MaxLength,
   IsNotEmpty,
   Min,
+  Max,
 } from 'class-validator';
 
 // ============ BOOKS ============
@@ -131,7 +132,9 @@ export class CreateBookDto {
 
   @ApiPropertyOptional({ description: 'Purchase price' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   purchase_price?: number;
 
   @ApiPropertyOptional({
@@ -244,7 +247,9 @@ export class UpdateBookDto {
 
   @ApiPropertyOptional({ description: 'Purchase price' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   purchase_price?: number;
 
   @ApiPropertyOptional({ description: 'Whether the book is active' })

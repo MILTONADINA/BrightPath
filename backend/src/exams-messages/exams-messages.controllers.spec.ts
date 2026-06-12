@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { MessagePrefsController } from './message-prefs.controller';
 import { AdminTablesController } from './admin-tables.controller';
 import { AdminTablesService } from './admin-tables.service';
@@ -40,25 +41,41 @@ describe('ExamsMessages controllers', () => {
     it('returns empty channels', () => {
       expect(prefs.listChannels()).toEqual([]);
     });
-    it('delegates opt-in list to the service', async () => {
+    it('delegates opt-in list to the service for the caller’s own id', async () => {
       optInsService.list.mockResolvedValue([{ channel_type: 'sms' }]);
-      const res = await prefs.listOptIns('user-9', { sub: 'user-1' });
-      expect(optInsService.list).toHaveBeenCalledWith('user-1', 'user-9');
+      const res = await prefs.listOptIns('user-1', { sub: 'user-1' });
+      expect(optInsService.list).toHaveBeenCalledWith('user-1', 'user-1');
       expect(res).toEqual([{ channel_type: 'sms' }]);
     });
-    it('delegates opt-in upsert to the service', async () => {
+    it('rejects listing a peer’s opt-ins (IDOR)', () => {
+      expect(() => prefs.listOptIns('user-9', { sub: 'user-1' })).toThrow(
+        ForbiddenException,
+      );
+      expect(optInsService.list).not.toHaveBeenCalled();
+    });
+    it('delegates opt-in upsert to the service for the caller’s own id', async () => {
       optInsService.upsert.mockResolvedValue({ channel_type: 'sms' });
       await prefs.upsertOptIn(
-        'user-9',
+        'user-1',
         { channelType: 'sms', optedIn: true },
         { sub: 'user-1' },
       );
       expect(optInsService.upsert).toHaveBeenCalledWith(
         'user-1',
-        'user-9',
+        'user-1',
         'sms',
         true,
       );
+    });
+    it('rejects upserting a peer’s opt-ins (IDOR)', () => {
+      expect(() =>
+        prefs.upsertOptIn(
+          'user-9',
+          { channelType: 'sms', optedIn: true },
+          { sub: 'user-1' },
+        ),
+      ).toThrow(ForbiddenException);
+      expect(optInsService.upsert).not.toHaveBeenCalled();
     });
   });
 

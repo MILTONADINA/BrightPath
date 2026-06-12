@@ -6,6 +6,7 @@ import { HealthController } from './health.controller';
 import { HealthAdminController } from './health-admin.controller';
 import { HealthAdminChecksController } from './health-admin-checks.controller';
 import { SentryService } from './monitoring/sentry.service';
+import { SentryContextInterceptor } from './monitoring/sentry-context.interceptor';
 import { EncryptionService } from './encryption.service';
 
 @Global()
@@ -21,6 +22,12 @@ import { EncryptionService } from './encryption.service';
     {
       provide: APP_INTERCEPTOR,
       useClass: ResponseInterceptor,
+    },
+    {
+      // Sets the Sentry user/tenant scope per authenticated request so 500s
+      // forwarded by HttpExceptionFilter are attributable, not anonymous.
+      provide: APP_INTERCEPTOR,
+      useClass: SentryContextInterceptor,
     },
     {
       provide: APP_FILTER,

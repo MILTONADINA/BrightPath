@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
 # BrightPath — Post-Deploy Verification Script
-# Usage: ./scripts/verify-deployment.sh https://brightpath-1-8lx7.onrender.com
+# Usage: ./scripts/verify-deployment.sh https://brightpath-backend-delta.vercel.app
 # Exit code 0 = all tests pass, 1 = at least one failure
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
@@ -13,7 +13,7 @@ NC='\033[0m' # No Color
 
 if [ -z "${1:-}" ]; then
   echo "Usage: $0 <API_BASE_URL>"
-  echo "Example: $0 https://brightpath-1-8lx7.onrender.com"
+  echo "Example: $0 https://brightpath-backend-delta.vercel.app"
   exit 1
 fi
 

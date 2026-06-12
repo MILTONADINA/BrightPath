@@ -2,7 +2,7 @@
 """Sprint 4 Business Logic Verification"""
 import json, subprocess, os, time
 
-B = "https://brightpath-1-8lx7.onrender.com/api/v1"
+B = "https://brightpath-backend-delta.vercel.app/api/v1"
 JWT = os.environ.get("JWT", "")
 T = "5a2275bd-7158-4cc3-a3fd-5b6822eec642"
 AY = "7177c4b4-5d9f-43e2-8605-6c2ca53d5820"

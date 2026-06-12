@@ -6,7 +6,7 @@
 #
 # Usage:
 #   ./scripts/run-load-tests.sh
-#   BASE_URL=https://brightpath-1-8lx7.onrender.com/api/v1 ./scripts/run-load-tests.sh
+#   BASE_URL=https://brightpath-backend-delta.vercel.app/api/v1 ./scripts/run-load-tests.sh
 #   SKIP_FULL=1 ./scripts/run-load-tests.sh   # skip the long full-load test
 # ---------------------------------------------------------------------------
 

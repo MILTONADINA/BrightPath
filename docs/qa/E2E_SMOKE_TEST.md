@@ -21,7 +21,7 @@
 | Item | Value |
 |------|-------|
 | Portal URL | `https://bright-path-ten.vercel.app` (or `http://localhost:8080` for local) |
-| API URL | `https://brightpath-1-8lx7.onrender.com` (or `http://localhost:3000`) |
+| API URL | `https://brightpath-backend-delta.vercel.app` (or `http://localhost:3000`) |
 | Test tenant | `smoke-test-school` |
 | Admin email | See `docs/qa/TEST_DATA.md` |
 | Admin password | See `docs/qa/TEST_DATA.md` |

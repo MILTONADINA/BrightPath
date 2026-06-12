@@ -34,7 +34,7 @@ apps/portal/        → Vite React SPA    → bright-path-ten.vercel.app (portal
 apps/flutter/       → Flutter native    → App Store / Play Store / Desktop
 packages/shared/    → TypeScript        → shared types, API client, roles, validation, tokens
 packages/dart-sdk/  → Dart             → shared API client, types, roles for Flutter
-backend/            → NestJS            → brightpath-1-8lx7.onrender.com
+backend/            → NestJS            → brightpath-backend-delta.vercel.app
 supabase/           → PostgreSQL        → DB, Auth, Edge Functions, Migrations
 ```
 

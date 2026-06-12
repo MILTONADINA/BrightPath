@@ -258,7 +258,7 @@ const GradeRelease = () => {
                     key={assessment.id}
                     className={`flex items-center gap-4 p-4 border rounded-lg transition-colors ${isSelected ? "bg-primary/5 border-primary" : ""
                       } ${assessment.is_published ? "opacity-60" : "cursor-pointer hover:bg-accent/50"}`}
-                    onClick={() => !assessment.is_published && toggleAssessment(assessment.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { !assessment.is_published && toggleAssessment(assessment.id) })}>
+                    onClick={() => !assessment.is_published && toggleAssessment(assessment.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { if (!assessment.is_published) toggleAssessment(assessment.id); })}>
                     <Checkbox
                       checked={isSelected}
                       onCheckedChange={() => !assessment.is_published && toggleAssessment(assessment.id)}

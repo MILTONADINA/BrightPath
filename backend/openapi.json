@@ -13046,6 +13046,176 @@
         ]
       }
     },
+    "/api/v1/classes/grade-levels": {
+      "get": {
+        "operationId": "ClassesGradeLevelsController_findAllGradeLevels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Grade levels returned successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List all grade levels",
+        "tags": [
+          "Classes"
+        ]
+      },
+      "post": {
+        "operationId": "ClassesGradeLevelsController_createGradeLevel",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGradeLevelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Grade level created successfully"
+          },
+          "400": {
+            "description": "Bad request - invalid data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - admin only"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a new grade level",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
+    "/api/v1/classes/sections": {
+      "get": {
+        "operationId": "ClassesGradeLevelsController_findAllSections",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Class sections returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the tenant class sections for dropdowns",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
+    "/api/v1/classes/grade-levels/{id}": {
+      "patch": {
+        "operationId": "ClassesGradeLevelsController_updateGradeLevel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGradeLevelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Grade level updated successfully"
+          },
+          "400": {
+            "description": "Bad request - invalid data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - admin only"
+          },
+          "404": {
+            "description": "Grade level not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a grade level",
+        "tags": [
+          "Classes"
+        ]
+      },
+      "delete": {
+        "operationId": "ClassesGradeLevelsController_removeGradeLevel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grade level deleted successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - admin only"
+          },
+          "404": {
+            "description": "Grade level not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delete a grade level",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
     "/api/v1/classes": {
       "post": {
         "operationId": "ClassesController_create",
@@ -13361,176 +13531,6 @@
           }
         ],
         "summary": "Get timetable for a class",
-        "tags": [
-          "Classes"
-        ]
-      }
-    },
-    "/api/v1/classes/grade-levels": {
-      "get": {
-        "operationId": "ClassesGradeLevelsController_findAllGradeLevels",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Grade levels returned successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List all grade levels",
-        "tags": [
-          "Classes"
-        ]
-      },
-      "post": {
-        "operationId": "ClassesGradeLevelsController_createGradeLevel",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateGradeLevelDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Grade level created successfully"
-          },
-          "400": {
-            "description": "Bad request - invalid data"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - admin only"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a new grade level",
-        "tags": [
-          "Classes"
-        ]
-      }
-    },
-    "/api/v1/classes/sections": {
-      "get": {
-        "operationId": "ClassesGradeLevelsController_findAllSections",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Class sections returned"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List the tenant class sections for dropdowns",
-        "tags": [
-          "Classes"
-        ]
-      }
-    },
-    "/api/v1/classes/grade-levels/{id}": {
-      "patch": {
-        "operationId": "ClassesGradeLevelsController_updateGradeLevel",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateGradeLevelDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Grade level updated successfully"
-          },
-          "400": {
-            "description": "Bad request - invalid data"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - admin only"
-          },
-          "404": {
-            "description": "Grade level not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update a grade level",
-        "tags": [
-          "Classes"
-        ]
-      },
-      "delete": {
-        "operationId": "ClassesGradeLevelsController_removeGradeLevel",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Grade level deleted successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - admin only"
-          },
-          "404": {
-            "description": "Grade level not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Delete a grade level",
         "tags": [
           "Classes"
         ]
@@ -47439,7 +47439,8 @@
           "amount": {
             "type": "number",
             "description": "Amount to reconcile",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 1000000000
           }
         },
         "required": [

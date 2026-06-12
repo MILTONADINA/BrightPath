@@ -40,4 +40,29 @@ describe('BulkCreateDepartmentsDto', () => {
     const errors = await validate(dto);
     expect(errors.length).toBeGreaterThan(0);
   });
+
+  describe('budget_allocated bounds (unbounded-numeric finding)', () => {
+    async function hasError(value: unknown) {
+      const dto = plainToInstance(BulkCreateDepartmentsDto, {
+        departments: [{ name: 'Arts', budget_allocated: value }],
+      });
+      return (await validate(dto)).length > 0;
+    }
+
+    it('rejects a negative budget_allocated', async () => {
+      expect(await hasError(-1)).toBe(true);
+    });
+
+    it('rejects a budget_allocated above the 1B cap', async () => {
+      expect(await hasError(1_000_000_001)).toBe(true);
+    });
+
+    it('rejects 3-decimal-place precision', async () => {
+      expect(await hasError(100.123)).toBe(true);
+    });
+
+    it('accepts a valid 2dp budget_allocated', async () => {
+      expect(await hasError(250000.5)).toBe(false);
+    });
+  });
 });

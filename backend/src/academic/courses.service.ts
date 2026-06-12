@@ -37,6 +37,14 @@ export class CoursesService {
     };
 
     if (program_id) {
+      const program = await this.prisma.programs.findFirst({
+        where: { id: program_id, tenant_id: user.tenant_id },
+        select: { id: true },
+      });
+      if (!program) {
+        throw new NotFoundException('Program not found');
+      }
+
       createInput.program_courses = {
         create: {
           program_id: program_id,
@@ -132,19 +140,36 @@ export class CoursesService {
     const { program_id, ...courseData } = data;
 
     if (program_id) {
-      // Delete existing program links for this course (assuming 1-to-1 enforcement for legacy UI)
-      await this.prisma.program_courses.deleteMany({
-        where: { course_id: id },
+      const program = await this.prisma.programs.findFirst({
+        where: { id: program_id, tenant_id: tenantId },
+        select: { id: true },
       });
+      if (!program) {
+        throw new NotFoundException('Program not found');
+      }
 
-      // Create new link
-      await this.prisma.program_courses.create({
-        data: {
-          course_id: id,
-          program_id: program_id,
-          year_level: 1,
-          semester: 1,
-        },
+      // Replace the course→program link atomically so a failed create
+      // can't leave the course with its prior link deleted and no replacement.
+      return this.prisma.$transaction(async (tx) => {
+        // Delete existing program links for this course (assuming 1-to-1 enforcement for legacy UI)
+        await tx.program_courses.deleteMany({
+          where: { course_id: id },
+        });
+
+        // Create new link
+        await tx.program_courses.create({
+          data: {
+            course_id: id,
+            program_id: program_id,
+            year_level: 1,
+            semester: 1,
+          },
+        });
+
+        return tx.courses.update({
+          where: { id },
+          data: courseData,
+        });
       });
     }
 

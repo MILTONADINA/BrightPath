@@ -4,6 +4,8 @@ import {
   IsUUID,
   IsBoolean,
   IsNumber,
+  Min,
+  Max,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -34,7 +36,9 @@ export class CreateDepartmentDto {
 
   @ApiPropertyOptional({ description: 'Budget allocated to the department' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1_000_000_000)
   budget_allocated?: number;
 
   @ApiPropertyOptional({

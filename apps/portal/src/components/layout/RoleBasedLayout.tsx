@@ -11,6 +11,7 @@ import { Outlet } from "react-router-dom";
 import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt";
 import { BottomNav } from "@/components/mobile/BottomNav";
 import { SkipToContent } from "@/components/accessibility/SkipToContent";
+import { HelpReportFAB } from "@/components/common/HelpReportFAB";
 
 export function RoleBasedLayout() {
   return (
@@ -31,6 +32,7 @@ export function RoleBasedLayout() {
       {/* PWA & Mobile Features */}
       <PWAInstallPrompt />
       <BottomNav />
+      <HelpReportFAB />
     </Box>
   );
 }

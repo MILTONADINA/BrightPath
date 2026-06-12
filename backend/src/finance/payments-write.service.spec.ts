@@ -82,6 +82,75 @@ describe('PaymentsWriteService', () => {
       expect(auditLog).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'CREATE', resourceType: 'Payment' }),
       );
+      // No invoice_id ⇒ no invoice credit.
+      expect(mockPrisma.invoices.update).not.toHaveBeenCalled();
+    });
+
+    it('credits the invoice when a completed payment targets an invoice_id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      // Outstanding-balance precheck (deleted_at: null filter).
+      mockPrisma.invoices.findFirst.mockResolvedValueOnce({
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 10000,
+        deleted_at: null,
+      });
+      mockPrisma.payments.findFirst.mockResolvedValue(null);
+      mockPrisma.payments.create.mockResolvedValue({
+        id: 'p1',
+        tenant_id: tenantId,
+        amount: 4000,
+        status: 'completed',
+      });
+      // Credit-step read of the invoice (amount_paid/total_amount).
+      mockPrisma.invoices.findFirst.mockResolvedValueOnce({
+        amount_paid: 0,
+        total_amount: 10000,
+      });
+      mockPrisma.invoices.update.mockResolvedValue({});
+
+      await service.create(userId, {
+        invoice_id: 'inv-1',
+        amount: 4000,
+        payment_method: 'cash',
+        status: 'completed',
+      } as any);
+
+      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'inv-1' },
+          data: expect.objectContaining({
+            amount_paid: { increment: 4000 },
+            status: 'partial',
+          }),
+        }),
+      );
+    });
+
+    it('does NOT credit the invoice for a non-completed payment', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.invoices.findFirst.mockResolvedValueOnce({
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 10000,
+        deleted_at: null,
+      });
+      mockPrisma.payments.findFirst.mockResolvedValue(null);
+      mockPrisma.payments.create.mockResolvedValue({
+        id: 'p1',
+        tenant_id: tenantId,
+        amount: 4000,
+        status: 'pending',
+      });
+
+      await service.create(userId, {
+        invoice_id: 'inv-1',
+        amount: 4000,
+        payment_method: 'cash',
+        status: 'pending',
+      } as any);
+
+      expect(mockPrisma.invoices.update).not.toHaveBeenCalled();
     });
 
     it('rejects overpayment when amount exceeds outstanding balance', async () => {
@@ -205,6 +274,10 @@ describe('PaymentsWriteService', () => {
         amount: 5000,
         invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
       });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 0,
+        total_amount: 10000,
+      });
       mockPrisma.payments.update.mockResolvedValue({});
       mockPrisma.invoices.update.mockResolvedValue({});
       const result = await service.reconcile(userId, 'p1', 'REC-001');
@@ -232,6 +305,10 @@ describe('PaymentsWriteService', () => {
         amount: 10000,
         invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
       });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 0,
+        total_amount: 10000,
+      });
       mockPrisma.payments.update.mockResolvedValue({});
       mockPrisma.invoices.update.mockResolvedValue({});
       const result = await service.reconcile(userId, 'p1', 'REC-001');
@@ -256,6 +333,12 @@ describe('PaymentsWriteService', () => {
         status: 'pending',
         amount: null,
         invoices: { id: 'inv1', amount_paid: null, total_amount: null },
+      });
+      // creditInvoice re-reads the invoice; null amounts → 0,0 → 'paid'
+      // (a $0-balance invoice settles as paid per invoiceStatusForPaid).
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: null,
+        total_amount: null,
       });
       mockPrisma.payments.update.mockResolvedValue({});
       mockPrisma.invoices.update.mockResolvedValue({});

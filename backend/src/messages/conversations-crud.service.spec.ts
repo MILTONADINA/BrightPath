@@ -21,6 +21,7 @@ describe('ConversationsCrudService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
+    profiles: { findMany: jest.Mock };
   };
   let conversations: {
     verifyParticipant: jest.Mock;
@@ -47,6 +48,10 @@ describe('ConversationsCrudService', () => {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn(),
         update: jest.fn(),
+      },
+      // By default every requested participant resolves to an in-tenant profile.
+      profiles: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'u-2' }]),
       },
     };
     conversations = {
@@ -95,6 +100,31 @@ describe('ConversationsCrudService', () => {
       );
       expect(memberIds).toEqual(expect.arrayContaining(['u-1', 'u-2']));
       expect(res).toEqual({ id: 'c-1', type: 'group', title: 'Team' });
+    });
+
+    it('drops foreign-tenant participant ids but always keeps the creator (IDOR guard)', async () => {
+      // Only 'u-2' is in the caller tenant; 'foreign' must be filtered out.
+      prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'u-2' }]);
+      await service.createConversation(
+        {
+          type: ConversationType.GROUP,
+          name: 'Team',
+          participant_ids: ['u-2', 'foreign'],
+        },
+        'u-1',
+        't-1',
+      );
+      expect(prisma.profiles.findMany).toHaveBeenCalledWith({
+        where: { id: { in: ['u-2', 'foreign'] }, tenant_id: 't-1' },
+        select: { id: true },
+      });
+      const createManyArg =
+        prisma.conversation_participants.createMany.mock.calls[0][0];
+      const memberIds = createManyArg.data.map(
+        (d: { user_id: string }) => d.user_id,
+      );
+      expect(memberIds).toEqual(['u-1', 'u-2']);
+      expect(memberIds).not.toContain('foreign');
     });
 
     it('defaults a missing name to null and a null type to "direct"', async () => {

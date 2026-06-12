@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Box from "@mui/material/Box";
 
 import PeopleIcon from "@mui/icons-material/People";
@@ -141,14 +141,15 @@ const AssignPrincipals = () => {
   };
 
   // Auto-open dialog if school ID is in query params
-  useState(() => {
+  useEffect(() => {
     if (schoolIdFromQuery && schoolsList) {
       const school = schoolsList.find(s => s.id === schoolIdFromQuery);
       if (school) {
         openAssignDialog(school);
       }
     }
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schoolIdFromQuery, schoolsList]);
 
   // Define table columns
   const schoolColumns = [

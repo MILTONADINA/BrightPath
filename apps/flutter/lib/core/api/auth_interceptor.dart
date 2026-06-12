@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../monitoring/sentry_service.dart';
@@ -10,6 +11,13 @@ import '../monitoring/sentry_service.dart';
 class AuthInterceptor extends Interceptor {
   final FlutterSecureStorage _storage;
   final Dio _dio;
+
+  /// Single in-flight refresh shared by all concurrent 401s. Supabase rotates
+  /// refresh tokens, so firing N parallel refreshes would invalidate all but
+  /// one — the losers would null out and clear the user's session. By holding
+  /// one shared Future, concurrent 401s await the same refresh and reuse its
+  /// result instead of racing.
+  Future<String?>? _refreshing;
 
   AuthInterceptor(this._storage, this._dio);
 
@@ -31,7 +39,7 @@ class AuthInterceptor extends Interceptor {
     // The 'retried' flag in requestOptions.extra prevents infinite retry loops.
     if (err.response?.statusCode == 401 &&
         !err.requestOptions.extra.containsKey('retried')) {
-      final newToken = await _refreshAccessToken();
+      final newToken = await _coalescedRefresh();
       if (newToken != null) {
         // Attach the new token and mark the request as a retry so that a
         // second 401 (e.g. server-side token revocation) does not loop.
@@ -76,6 +84,16 @@ class AuthInterceptor extends Interceptor {
     handler.next(err);
   }
 
+  /// Serialize refresh across concurrent 401s. The first caller installs the
+  /// shared in-flight Future; every other caller awaits and reuses its result.
+  /// We clear `_refreshing` once it settles so a *later* (genuinely new) 401
+  /// can refresh again — but only after the current rotation has fully resolved.
+  Future<String?> _coalescedRefresh() {
+    return _refreshing ??= refreshAccessToken().whenComplete(() {
+      _refreshing = null;
+    });
+  }
+
   /// Refresh the access token, persisting the rotated tokens. Returns the new
   /// access token, or null if refresh is impossible.
   ///
@@ -85,7 +103,12 @@ class AuthInterceptor extends Interceptor {
   /// SDK call throws — we then fall back to a raw HTTP refresh that needs no
   /// SDK, so an expired token can still be refreshed while the app is killed
   /// instead of burning the offline op's retry budget (audit MED-8).
-  Future<String?> _refreshAccessToken() async {
+  ///
+  /// Always invoked through [_coalescedRefresh], so it never runs concurrently
+  /// with itself. `@visibleForTesting` so a subclass can count invocations.
+  @protected
+  @visibleForTesting
+  Future<String?> refreshAccessToken() async {
     try {
       final res = await Supabase.instance.client.auth.refreshSession();
       final token = res.session?.accessToken;

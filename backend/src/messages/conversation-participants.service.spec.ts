@@ -7,6 +7,7 @@ describe('ConversationParticipantsService', () => {
   let service: ConversationParticipantsService;
   let prisma: {
     conversation_participants: { createMany: jest.Mock; updateMany: jest.Mock };
+    profiles: { findMany: jest.Mock };
   };
   let conversations: { verifyParticipant: jest.Mock };
 
@@ -15,6 +16,10 @@ describe('ConversationParticipantsService', () => {
       conversation_participants: {
         createMany: jest.fn().mockResolvedValue({ count: 2 }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      // By default every requested id resolves to an in-tenant profile.
+      profiles: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'u-2' }, { id: 'u-3' }]),
       },
     };
     conversations = {
@@ -45,6 +50,11 @@ describe('ConversationParticipantsService', () => {
       'u-1',
       't-1',
     );
+    // The ids are validated against profiles in the caller's tenant.
+    expect(prisma.profiles.findMany).toHaveBeenCalledWith({
+      where: { id: { in: ['u-2', 'u-3'] }, tenant_id: 't-1' },
+      select: { id: true },
+    });
     const data =
       prisma.conversation_participants.createMany.mock.calls[0][0].data;
     expect(data.map((d: { user_id: string }) => d.user_id)).toEqual([
@@ -55,6 +65,38 @@ describe('ConversationParticipantsService', () => {
       data.every((d: { tenant_id: string }) => d.tenant_id === 't-1'),
     ).toBe(true);
     expect(res).toEqual({ success: true, added: 2 });
+  });
+
+  it('drops user ids that belong to another tenant (IDOR guard)', async () => {
+    // 'foreign' is requested but not returned by the tenant-scoped lookup.
+    prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'u-2' }]);
+    prisma.conversation_participants.createMany.mockResolvedValueOnce({
+      count: 1,
+    });
+    const res = await service.addParticipants(
+      'c-1',
+      ['u-2', 'foreign'],
+      'u-1',
+      't-1',
+    );
+    const data =
+      prisma.conversation_participants.createMany.mock.calls[0][0].data;
+    expect(data.map((d: { user_id: string }) => d.user_id)).toEqual(['u-2']);
+    expect(res).toEqual({ success: true, added: 1 });
+  });
+
+  it('writes nothing when no requested id is in the caller tenant', async () => {
+    prisma.profiles.findMany.mockResolvedValueOnce([]);
+    const res = await service.addParticipants(
+      'c-1',
+      ['foreign-1', 'foreign-2'],
+      'u-1',
+      't-1',
+    );
+    expect(
+      prisma.conversation_participants.createMany,
+    ).not.toHaveBeenCalled();
+    expect(res).toEqual({ success: true, added: 0 });
   });
 
   it('soft-removes a participant (sets left_at), tenant-scoped', async () => {

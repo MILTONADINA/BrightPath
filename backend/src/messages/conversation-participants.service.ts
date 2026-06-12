@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MessagesConversationsService } from './messages-conversations.service';
+import { filterParticipantsToTenant } from './participant-tenant-filter';
 
 /**
  * Add/remove conversation participants for the `/conversations/:id/participants`
@@ -26,9 +27,19 @@ export class ConversationParticipantsService {
       callerId,
       tenantId,
     );
-    const unique = [...new Set(userIds)];
+    // IDOR guard: only add ids that resolve to a profile in the caller's
+    // tenant. Foreign / non-existent ids are silently dropped so we never
+    // stamp another tenant's user into this conversation.
+    const scoped = await filterParticipantsToTenant(
+      this.prisma,
+      userIds,
+      tenantId,
+    );
+    if (scoped.length === 0) {
+      return { success: true, added: 0 };
+    }
     const result = await this.prisma.conversation_participants.createMany({
-      data: unique.map((userId) => ({
+      data: scoped.map((userId) => ({
         tenant_id: tenantId,
         conversation_id: conversationId,
         user_id: userId,

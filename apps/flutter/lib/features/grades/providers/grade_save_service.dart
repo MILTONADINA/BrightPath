@@ -152,19 +152,31 @@ class GradeSaveService {
       final tenantId = _tenantIdProvider() ?? '';
       final grades =
           (payload['grades'] as List? ?? const []).cast<Map<String, dynamic>>();
-      // F-023: when the load surfaced the grade row's server updated_at, send
-      // it so the replay can be rejected (409) on a stale write. Per-grade
-      // override (g['base_updated_at']) wins over the assessment-level default.
+      final subjectId = payload['subject_id'] as String?;
+      final termId = payload['term_id'] as String?;
+      final classSectionId =
+          (payload['class_section_id'] ?? payload['class_id']) as String?;
+      // Hard-validate FK ids BEFORE enqueueing: empty subject/term/class_section
+      // would 400 forever on every replay (poison op). F-023: replay updated_at.
+      if (grades.isNotEmpty &&
+          ((subjectId?.isEmpty ?? true) ||
+              (termId?.isEmpty ?? true) ||
+              (classSectionId?.isEmpty ?? true))) {
+        return const GradeSaveResult(
+          success: false,
+          errorMessage: 'Cannot save grades offline — assessment missing '
+              'subject/term. Reconnect and retry.',
+        );
+      }
       final baseDefault = payload['base_updated_at'] as String?;
       for (final g in grades) {
         await _enqueueSync(
           SyncPayloads.gradeOp(
             studentId: g['student_id'] as String,
-            subjectId: payload['subject_id'] as String? ?? '',
+            subjectId: subjectId!,
             assessmentId: payload['assessment_id'] as String,
-            classSectionId:
-                (payload['class_section_id'] ?? payload['class_id']) as String,
-            termId: payload['term_id'] as String? ?? '',
+            classSectionId: classSectionId!,
+            termId: termId!,
             marksObtained: g['marks_obtained'] as num,
             maxMarks: g['max_marks'] as num,
             letterGrade: g['letter_grade'] as String?,

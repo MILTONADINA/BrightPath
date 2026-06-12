@@ -66,6 +66,32 @@ describe('api/backend-api-client', () => {
     it('has a defaults.headers object', () => {
       expect(backendApi.defaults.headers).toBeDefined();
     });
+
+    it('request interceptor adds a per-request X-Request-Id header', async () => {
+      // Invoke the registered request interceptor directly.
+      const handler = (backendApi.interceptors.request as any).handlers.find(
+        (h: unknown) => h,
+      );
+      const config = { headers: {} as Record<string, unknown>, url: '/test' };
+      const result = await handler.fulfilled(config);
+
+      expect(result.headers['X-Request-Id']).toBeDefined();
+      expect(typeof result.headers['X-Request-Id']).toBe('string');
+      expect((result.headers['X-Request-Id'] as string).length).toBeGreaterThan(0);
+    });
+
+    it('does not overwrite an explicitly provided X-Request-Id', async () => {
+      const handler = (backendApi.interceptors.request as any).handlers.find(
+        (h: unknown) => h,
+      );
+      const config = {
+        headers: { 'X-Request-Id': 'caller-supplied-id' } as Record<string, unknown>,
+        url: '/test',
+      };
+      const result = await handler.fulfilled(config);
+
+      expect(result.headers['X-Request-Id']).toBe('caller-supplied-id');
+    });
   });
 
   describe('checkBackendHealth', () => {

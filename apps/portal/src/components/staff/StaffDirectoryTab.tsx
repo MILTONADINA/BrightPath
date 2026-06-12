@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
@@ -54,9 +54,9 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
   const deleteMutation = useDeleteStaff();
 
   // Update local filter when prop changes
-  useState(() => {
+  useEffect(() => {
     setRoleFilter(initialRoleFilter);
-  });
+  }, [initialRoleFilter]);
 
   const staff = allStaff?.filter((member) => {
     const matchesSearch = searchQuery === "" ||

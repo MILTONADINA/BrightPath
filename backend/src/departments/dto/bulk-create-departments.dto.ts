@@ -7,6 +7,8 @@ import {
   IsUUID,
   ValidateNested,
   ArrayMinSize,
+  Min,
+  Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -42,7 +44,9 @@ export class BulkDepartmentItemDto {
 
   @ApiPropertyOptional({ description: 'Budget allocated to the department' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1_000_000_000)
   budget_allocated?: number;
 
   @ApiPropertyOptional({ description: 'Whether the department is active' })

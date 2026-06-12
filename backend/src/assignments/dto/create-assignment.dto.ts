@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNumber } from 'class-validator';
+import { IsString, IsOptional, IsNumber, Min, Max } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateAssignmentDto {
@@ -44,7 +44,9 @@ export class CreateAssignmentDto {
   due_date!: string;
 
   @ApiProperty({ description: 'Total points (mapped to max_score)' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(1, { message: 'total_points must be greater than 0 (used as a score divisor)' })
+  @Max(1000)
   total_points!: number; // Mapped to max_score
 
   @ApiPropertyOptional({

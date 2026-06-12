@@ -10,6 +10,8 @@ import {
   IsUUID,
   IsNumber,
   IsBoolean,
+  Min,
+  Max,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -32,7 +34,9 @@ export class CreateActivityAssessmentDto {
   notes?: string;
 
   @ApiPropertyOptional({ description: 'Assessment score' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000)
   @IsOptional()
   score?: number;
 
@@ -281,12 +285,16 @@ export class RecordReadingAssessmentDto {
   reading_level!: string;
 
   @ApiPropertyOptional({ description: 'Fluency score' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000)
   @IsOptional()
   fluency_score?: number;
 
   @ApiPropertyOptional({ description: 'Comprehension score' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000)
   @IsOptional()
   comprehension_score?: number;
 
@@ -320,7 +328,9 @@ export class CreatePracticalAssessmentDto {
   description?: string;
 
   @ApiPropertyOptional({ description: 'Maximum score' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(1, { message: 'max_score must be greater than 0 (used as a score divisor)' })
+  @Max(1000)
   @IsOptional()
   max_score?: number;
 
@@ -340,7 +350,9 @@ export class RecordPracticalScoreDto {
   student_id!: string;
 
   @ApiProperty({ description: 'Score achieved' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000)
   score!: number;
 
   @ApiPropertyOptional({ description: 'Feedback for the student' })

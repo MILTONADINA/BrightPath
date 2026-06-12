@@ -37,6 +37,19 @@ void main() {
     test('returns empty list for empty roles array', () {
       expect(parseRoles({'roles': <String>[]}), isEmpty);
     });
+
+    test('unwraps the backend {success,data,meta} envelope (regression)', () {
+      // The global ResponseInterceptor wraps /auth/roles; before the fix this
+      // read top-level ['roles'] and resolved EVERY user to zero roles.
+      final result = parseRoles({
+        'success': true,
+        'data': {
+          'roles': ['teacher', 'nurse'],
+        },
+        'meta': {'timestamp': '2026-06-12T00:00:00Z'},
+      });
+      expect(result, ['teacher', 'nurse']);
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -67,6 +80,17 @@ void main() {
 
     test('returns null when tenant_id is null', () {
       expect(parseTenantId({'tenant_id': null}), isNull);
+    });
+
+    test('unwraps the backend {success,data,meta} envelope (regression)', () {
+      expect(
+        parseTenantId({
+          'success': true,
+          'data': {'id': 'u-1', 'tenant_id': 'tenant-42'},
+          'meta': {'timestamp': '2026-06-12T00:00:00Z'},
+        }),
+        'tenant-42',
+      );
     });
   });
 

@@ -8,6 +8,8 @@ import { SmsProcessor } from './processors/sms.processor';
 import { ReportProcessor } from './processors/report.processor';
 import { ImportProcessor } from './processors/import.processor';
 import { JobReaperService } from './job-reaper.service';
+import { SentryService } from '../common/monitoring/sentry.service';
+import { reportPermanentFailure } from './job-failure-reporter';
 import { nextRunAfter } from './job-backoff';
 
 /** A claimed job_queue row (subset of columns the drain needs). */
@@ -18,6 +20,7 @@ interface ClaimedJob {
   payload: unknown;
   attempts: number;
   max_attempts: number;
+  tenant_id: string | null;
 }
 
 /** Outcome summary returned by drain(). */
@@ -44,6 +47,7 @@ export class JobDrainService {
     private readonly smsProcessor: SmsProcessor,
     private readonly reportProcessor: ReportProcessor,
     private readonly importProcessor: ImportProcessor,
+    private readonly sentry: SentryService,
   ) {}
 
   private static readonly CONCURRENCY = 6;
@@ -84,9 +88,8 @@ export class JobDrainService {
       where: { status: 'pending', run_after: { lte: new Date() } },
     });
     if (total > 0) {
-      this.logger.log(
-        `Drain complete: ${processed} processed, ${failed} failed, ${remaining} remaining`,
-      );
+      const msg = `${processed} processed, ${failed} failed, ${remaining} remaining`;
+      this.logger.log(`Drain complete: ${msg}`);
     }
     return { processed, failed, remaining };
   }
@@ -110,14 +113,13 @@ export class JobDrainService {
   private async claim(limit: number): Promise<ClaimedJob[]> {
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<ClaimedJob[]>(Prisma.sql`
-        SELECT id, queue, name, payload, attempts, max_attempts
+        SELECT id, queue, name, payload, attempts, max_attempts, tenant_id
         FROM public.job_queue
         WHERE status = 'pending' AND run_after <= now()
         ORDER BY run_after ASC
         LIMIT ${limit}
         FOR UPDATE SKIP LOCKED
       `);
-
       if (rows.length === 0) return [];
 
       const ids = rows.map((r) => r.id);
@@ -192,9 +194,7 @@ export class JobDrainService {
       where: { id: job.id },
       data: { status: 'failed', last_error: error, updated_at: new Date() },
     });
-    this.logger.error(
-      `Job ${job.id} (${job.queue}) permanently failed after ${job.attempts} attempts: ${error}`,
-    );
+    reportPermanentFailure(this.logger, this.sentry, job, error);
     return true;
   }
 }

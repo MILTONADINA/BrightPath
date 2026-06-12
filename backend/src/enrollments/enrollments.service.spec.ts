@@ -1032,12 +1032,22 @@ describe('EnrollmentsService', () => {
   });
 
   describe('batchWithdraw', () => {
-    it('should withdraw multiple enrollments and report results', async () => {
-      mockPrismaService.student_enrollments.findFirst
-        .mockResolvedValueOnce({ id: 'e-1', tenant_id: 'tenant-1' })
-        .mockResolvedValueOnce(null); // second not found
-      mockPrismaService.student_enrollments.update.mockResolvedValue({
-        status: 'withdrawn',
+    beforeEach(() => {
+      // Earlier suites reassign $transaction to a local mockTx (which lacks
+      // student_enrollments.updateMany); clearAllMocks does not undo a direct
+      // property reassignment. Restore it to pass the full mockPrismaService.
+      (mockPrismaService as any).$transaction = jest.fn((fn: any) =>
+        fn(mockPrismaService),
+      );
+    });
+
+    it('verifies ownership with one tenant-scoped findMany then updateMany inside a transaction; reports unmatched ids as failed', async () => {
+      // Only e-1 is owned by tenant-1; e-2 belongs to another tenant / is gone.
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { id: 'e-1' },
+      ]);
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const results = await service.batchWithdraw(
@@ -1046,9 +1056,53 @@ describe('EnrollmentsService', () => {
         'Moved away',
       );
 
-      expect(results).toHaveLength(2);
-      expect(results[0].success).toBe(true);
-      expect(results[1].success).toBe(false);
+      // Single tenant-scoped ownership read — no per-id findFirst loop.
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith({
+        where: {
+          deleted_at: null,
+          id: { in: ['e-1', 'e-2'] },
+          tenant_id: 'tenant-1',
+        },
+        select: { id: true },
+      });
+      // One bulk update for the matched ids only, still tenant-scoped.
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['e-1'] }, tenant_id: 'tenant-1', deleted_at: null },
+          data: expect.objectContaining({ status: 'withdrawn' }),
+        }),
+      );
+
+      expect(results).toEqual([
+        { enrollmentId: 'e-1', success: true },
+        {
+          enrollmentId: 'e-2',
+          success: false,
+          error: 'Enrollment not found',
+        },
+      ]);
+    });
+
+    it('skips updateMany entirely when no ids are owned by the tenant', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+
+      const results = await service.batchWithdraw(
+        'tenant-1',
+        ['e-x', 'e-y'],
+        'gone',
+      );
+
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(results.every((r) => r.success === false)).toBe(true);
     });
   });
 
@@ -1322,16 +1376,14 @@ describe('EnrollmentsService', () => {
     });
   });
 
-  // L596 arm=1 — non-Error thrown in batchWithdraw catch
-  describe('batchWithdraw — non-Error thrown', () => {
-    it('should handle non-Error in catch with Unknown error fallback', async () => {
-      try {
-        mockPrismaService.student_enrollments.findFirst.mockRejectedValue(
-          'string error',
-        );
-        const result = await service.batchWithdraw('t1', ['e1'], 'test');
-        expect(result[0]?.error).toBe('Unknown error');
-      } catch (_) {}
+  // Unmatched id (not owned by the tenant) is reported as a failed item with
+  // a stable message — partial failure stays a 200 envelope, not an HTTP error.
+  describe('batchWithdraw — unmatched id reported as failed', () => {
+    it('marks an id absent from the ownership findMany as not found', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      const result = await service.batchWithdraw('t1', ['e1'], 'test');
+      expect(result[0]?.success).toBe(false);
+      expect(result[0]?.error).toBe('Enrollment not found');
     });
   });
 });

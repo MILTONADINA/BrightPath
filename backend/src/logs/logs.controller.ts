@@ -6,16 +6,19 @@ import {
   Request,
   Logger,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { Public } from '../auth/public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { LogErrorDto, LogDebugDto } from './dto/logs.dto';
 
 interface AuthenticatedRequest extends Request {
-  user: { sub: string; tenant_id?: string };
+  // `user` is absent for @Public (unauthenticated) error reports.
+  user?: { sub?: string; tenant_id?: string };
 }
 
 /**
@@ -33,19 +36,23 @@ export class LogsController {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Log errors from the frontend. Any authenticated user's client can crash, so
-   * this is @SkipRoles (auth still required) rather than admin-only. tenant_id /
-   * user_id are taken from the JWT, never the body.
+   * Log errors from the frontend. Any client can crash — including BEFORE login
+   * (login/signup/reset screens) — so this is @Public: auth is optional. When a
+   * valid JWT is present we derive tenant_id / user_id from it (never the body);
+   * for an unauthenticated report both are null and the handler degrades to a
+   * console log. Rate-limited to blunt anonymous abuse.
    */
   @Post('errors')
+  @Public()
   @SkipRoles()
-  @ApiOperation({ summary: 'Log an error from the frontend' })
+  @Throttle({ short: { limit: 30, ttl: 60000 } })
+  @ApiOperation({ summary: 'Log an error from the frontend (auth optional)' })
   async logError(
     @Request() req: AuthenticatedRequest,
     @Body() data: LogErrorDto,
   ) {
-    const userId = req.user.sub;
-    const tenantId = req.user.tenant_id || '';
+    const userId = req.user?.sub ?? null;
+    const tenantId = req.user?.tenant_id || '';
     const stack = data.stack_trace ?? data.stack ?? null;
     const meta = data.metadata ?? data.context ?? {};
     const metaSeverity =
@@ -84,7 +91,7 @@ export class LogsController {
   @SkipRoles()
   @ApiOperation({ summary: 'Log debug info from the frontend' })
   logDebug(@Request() req: AuthenticatedRequest, @Body() data: LogDebugDto) {
-    const userId = req.user.sub;
+    const userId = req.user?.sub ?? 'anon';
     const level = data.level || 'debug';
 
     if (level === 'warn') {

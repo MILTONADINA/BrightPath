@@ -107,6 +107,7 @@ describe('JssService', () => {
   it('joinClub creates membership scoped to tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
     mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
     mockPrisma.club_memberships.create.mockResolvedValue({ id: 'mem-1' });
     await service.joinClub(userId, {
@@ -281,6 +282,8 @@ describe('JssService', () => {
   describe('joinClub — error paths', () => {
     it('throws ConflictException when already a member', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrisma.club_memberships.findFirst.mockResolvedValue({
         id: 'existing-mem',
       });
@@ -295,6 +298,8 @@ describe('JssService', () => {
 
     it('defaults student_id to userId when not provided', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      mockPrisma.students.findFirst.mockResolvedValue({ id: userId });
       mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
       mockPrisma.club_memberships.create.mockResolvedValue({ id: 'mem-new' });
 
@@ -302,6 +307,64 @@ describe('JssService', () => {
 
       expect(mockPrisma.club_memberships.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ student_id: userId }),
+      });
+    });
+
+    it('rejects a club_id from another tenant (IDOR)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // foreign club → tenant-scoped findFirst returns null
+      mockPrisma.student_clubs.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.joinClub(userId, {
+          club_id: 'foreign-club',
+          student_id: 'stu-1',
+        } as any),
+      ).rejects.toThrow('Club not found');
+
+      expect(mockPrisma.student_clubs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-club', tenant_id: tenantId },
+      });
+      expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a student_id from another tenant (IDOR)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      // foreign student → tenant-scoped findFirst returns null
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.joinClub(userId, {
+          club_id: 'club-1',
+          student_id: 'foreign-student',
+        } as any),
+      ).rejects.toThrow('Student not found');
+
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-student', tenant_id: tenantId },
+      });
+      expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
+    });
+
+    it('dedupe check is tenant-scoped', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+      mockPrisma.club_memberships.create.mockResolvedValue({ id: 'mem-x' });
+
+      await service.joinClub(userId, {
+        club_id: 'club-1',
+        student_id: 'stu-1',
+      } as any);
+
+      expect(mockPrisma.club_memberships.findFirst).toHaveBeenCalledWith({
+        where: {
+          club_id: 'club-1',
+          student_id: 'stu-1',
+          tenant_id: tenantId,
+        },
       });
     });
   });

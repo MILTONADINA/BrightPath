@@ -184,6 +184,21 @@
         ]
       }
     },
+    "/api/v1/queues/status": {
+      "get": {
+        "operationId": "QueueStatusController_getStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Queue health: pending/failed counts + last errors",
+        "tags": [
+          "Queues"
+        ]
+      }
+    },
     "/api/v1/sms/send": {
       "post": {
         "operationId": "SmsController_sendSms",
@@ -38555,7 +38570,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Log an error from the frontend",
+        "summary": "Log an error from the frontend (auth optional)",
         "tags": [
           "Logs"
         ]
@@ -44256,7 +44271,7 @@
       "description": "Local development"
     },
     {
-      "url": "https://brightpath-1-8lx7.onrender.com",
+      "url": "https://brightpath-backend-delta.vercel.app",
       "description": "Production"
     }
   ],
@@ -56851,6 +56866,7 @@
         "properties": {
           "enrollmentIds": {
             "description": "List of enrollment IDs to withdraw",
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string",

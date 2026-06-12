@@ -17,7 +17,7 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 
 const SWAGGER_PROD_SERVER =
   process.env.API_PUBLIC_URL?.replace(/\/+$/, '') ||
-  'https://brightpath-1-8lx7.onrender.com';
+  'https://brightpath-backend-delta.vercel.app';
 
 /** Apply every global pipe/interceptor/middleware to a created Nest app. */
 export function configureApp(

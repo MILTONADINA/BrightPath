@@ -164,6 +164,22 @@ describe('EventsGateway', () => {
       );
     });
 
+    it('should verify the JWT with the HS256 algorithm allow-list pinned', async () => {
+      mockConfigService.get.mockReturnValue('secret-key');
+      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockEventsService.subscribe.mockReturnValue(of());
+
+      const req = createMockRequest();
+      await gateway.stream('valid-token', req);
+
+      expect(jwt.verify).toHaveBeenCalledWith('valid-token', 'secret-key', {
+        algorithms: ['HS256'],
+      });
+    });
+
     it('should register close handler that calls unsubscribe', async () => {
       mockConfigService.get.mockReturnValue('secret-key');
       (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });

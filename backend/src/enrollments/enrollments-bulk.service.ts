@@ -1,19 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 
 // Bulk enrollment + bulk withdraw operations extracted from
 // EnrollmentsMutationsService for Q-10. bulkEnroll and bulkEnrollStudents
-// hit the DB directly via createMany; batchWithdraw delegates to the
-// single-row withdraw on EnrollmentsMutationsService so the ownership
-// check + transfer_details metadata stay consistent.
+// hit the DB directly via createMany; batchWithdraw verifies ownership with a
+// single tenant-scoped findMany then updateMany's the matched rows inside one
+// transaction (bounded fan-out — the DTO caps enrollmentIds at 100).
 
 @Injectable()
 export class EnrollmentsBulkService {
-  constructor(
-    private prisma: PrismaService,
-    private mutations: EnrollmentsMutationsService,
-  ) {}
+  constructor(private prisma: PrismaService) {}
 
   async bulkEnroll(
     enrollments: {
@@ -79,25 +75,42 @@ export class EnrollmentsBulkService {
     enrollmentIds: string[],
     reason: string,
   ) {
-    const results: {
-      enrollmentId: string;
-      success: boolean;
-      error?: string;
-    }[] = [];
-    for (const id of enrollmentIds) {
-      try {
-        await this.mutations.withdraw(tenantId, id, reason);
-        results.push({ enrollmentId: id, success: true });
-      } catch (err) {
-        // envelope: intentional 200 — per-item outcome inside a batch
-        // result; partial failure is data, not an HTTP error.
-        results.push({
-          enrollmentId: id,
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
+    // Bounded fan-out (DTO caps at 100): one tenant-scoped findMany verifies
+    // ownership, then a single updateMany inside one transaction withdraws the
+    // matched rows. Unmatched ids (wrong tenant / soft-deleted / missing) are
+    // reported as failed — envelope stays a 200; partial failure is data.
+    return this.prisma.$transaction(async (tx) => {
+      const owned = await tx.student_enrollments.findMany({
+        where: {
+          deleted_at: null,
+          id: { in: enrollmentIds },
+          tenant_id: tenantId,
+        },
+        select: { id: true },
+      });
+      const matchedIds = owned.map((e) => e.id);
+      if (matchedIds.length > 0) {
+        await tx.student_enrollments.updateMany({
+          where: {
+            id: { in: matchedIds },
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
+          data: {
+            status: 'withdrawn',
+            transfer_details: {
+              withdrawal_reason: reason,
+              withdrawn_at: new Date().toISOString(),
+            },
+          },
         });
       }
-    }
-    return results;
+      const matched = new Set(matchedIds);
+      return enrollmentIds.map((id) =>
+        matched.has(id)
+          ? { enrollmentId: id, success: true }
+          : { enrollmentId: id, success: false, error: 'Enrollment not found' },
+      );
+    });
   }
 }

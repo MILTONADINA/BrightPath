@@ -92,10 +92,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
     // otherwise flag it as an unsafe enum/number comparison.
     // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison
     if (status >= 500 && this.sentryService) {
+      // Carry the per-request correlation id into Sentry so a 500 can be tied
+      // back to the structured HTTP log line (LoggingInterceptor sets both
+      // request.requestId and the X-Request-Id header).
+      const requestId =
+        (request as Request & { requestId?: string }).requestId ??
+        (request.headers?.['x-request-id'] as string | undefined);
       this.sentryService.captureException(exception, {
         url: request.url,
         method: request.method,
         statusCode: status,
+        ...(requestId && { requestId }),
       });
     }
 

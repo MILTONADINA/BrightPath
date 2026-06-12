@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -47,6 +48,16 @@ class UpdateOptInDto {
 export class MessagePrefsController {
   constructor(private readonly optIns: MessageOptInsService) {}
 
+  /**
+   * Messaging consent is self-service: a user may only read/write their own
+   * opt-ins. Reject any attempt to act on a peer's :userId (IDOR guard).
+   */
+  private assertSelf(pathUserId: string, callerId: string): void {
+    if (pathUserId !== callerId) {
+      throw new ForbiddenException('Cannot access another user’s opt-ins');
+    }
+  }
+
   @Get('channels')
   @ApiOperation({ summary: 'List messaging channels for the tenant' })
   @ApiResponse({ status: 200, description: 'Channels (empty until backed)' })
@@ -61,6 +72,7 @@ export class MessagePrefsController {
     @Param('userId', ParseUUIDPipe) userId: string,
     @CurrentUser() user: { sub: string },
   ) {
+    this.assertSelf(userId, user.sub);
     return this.optIns.list(user.sub, userId);
   }
 
@@ -73,6 +85,7 @@ export class MessagePrefsController {
     @Body() dto: UpdateOptInDto,
     @CurrentUser() user: { sub: string },
   ) {
+    this.assertSelf(userId, user.sub);
     return this.optIns.upsert(
       user.sub,
       userId,

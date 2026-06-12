@@ -81,7 +81,9 @@ export class EventsGateway {
 
     let payload: Record<string, unknown>;
     try {
-      payload = jwt.verify(token, secret) as Record<string, unknown>;
+      payload = jwt.verify(token, secret, {
+        algorithms: ['HS256'],
+      }) as Record<string, unknown>;
     } catch {
       throw new UnauthorizedException('Invalid or expired token');
     }

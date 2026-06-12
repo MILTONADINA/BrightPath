@@ -74,8 +74,22 @@ export class JssClubsService {
     const clubId = data.club_id;
     const studentId = data.student_id ?? userId;
 
+    const club = await this.prisma.student_clubs.findFirst({
+      where: { id: clubId, tenant_id: profile.tenant_id },
+    });
+    if (!club) throw new NotFoundException('Club not found');
+
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: profile.tenant_id },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+
     const existing = await this.prisma.club_memberships.findFirst({
-      where: { club_id: clubId, student_id: studentId },
+      where: {
+        club_id: clubId,
+        student_id: studentId,
+        tenant_id: profile.tenant_id,
+      },
     });
     if (existing) throw new ConflictException('Already a member');
 

@@ -148,7 +148,6 @@ const AssignPrincipals = () => {
         openAssignDialog(school);
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schoolIdFromQuery, schoolsList]);
 
   // Define table columns

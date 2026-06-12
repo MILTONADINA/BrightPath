@@ -18,13 +18,22 @@ jobs:
         with:
           fetch-depth: 0
       - name: Controllers changed ⇒ spec must change too
+        # NOTE: no `pipefail` here — `printf | grep -q` legitimately closes the
+        # pipe early on a match, sending SIGPIPE to printf; with pipefail that
+        # turned into a spurious non-zero pipeline status. `set -eu` still aborts
+        # on real failures (git fetch / diff) but ignores the benign SIGPIPE.
         run: |
-          set -euo pipefail
+          set -eu
           BASE="origin/${{ github.base_ref }}"
-          git fetch origin "${{ github.base_ref }}" --depth=1
-          CHANGED=$(git diff --name-only "$BASE"...HEAD)
-          if echo "$CHANGED" | grep -qE '^backend/src/.*(controller|\.dto)\.ts$'; then
-            if ! echo "$CHANGED" | grep -q '^backend/openapi.json$'; then
+          # checkout above used fetch-depth: 0 (full history). Do NOT re-fetch the
+          # base ref with --depth=1: shallowing origin/<base> corrupts the
+          # three-dot merge-base and makes this gate flaky (it would randomly
+          # drop files such as backend/openapi.json from the diff). Fetch the
+          # ref to refresh it, keeping full history.
+          git fetch origin "${{ github.base_ref }}" --no-tags
+          CHANGED="$(git diff --name-only "$BASE"...HEAD)"
+          if printf '%s\n' "$CHANGED" | grep -qE '^backend/src/.*(controller|\.dto)\.ts$'; then
+            if ! printf '%s\n' "$CHANGED" | grep -q '^backend/openapi\.json$'; then
               echo "::error::Controller/DTO files changed but backend/openapi.json was not regenerated. Run: cd backend && npm run swagger:export"
               exit 1
             fi

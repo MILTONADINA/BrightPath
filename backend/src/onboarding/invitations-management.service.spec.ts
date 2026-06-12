@@ -16,6 +16,7 @@ describe('InvitationsManagementService', () => {
     },
     profiles: {
       upsert: jest.fn(),
+      findUnique: jest.fn(),
     },
   };
   const mockEmail = { sendEmail: jest.fn() };
@@ -104,6 +105,7 @@ describe('InvitationsManagementService', () => {
     });
 
     it('forces the JWT tenant onto the upserted profile', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(null);
       mockPrisma.profiles.upsert.mockResolvedValue({ id: 'u1' });
       await service.createInvitationProfile('tenant-1', {
         id: 'u1',
@@ -116,6 +118,29 @@ describe('InvitationsManagementService', () => {
       expect(arg.where).toEqual({ id: 'u1' });
       expect(arg.create.tenant_id).toBe('tenant-1');
       expect(arg.create.organization_id).toBe('org-1');
+    });
+
+    it('updates an existing same-tenant profile (own-tenant id)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.profiles.upsert.mockResolvedValue({ id: 'u1' });
+      await service.createInvitationProfile('tenant-1', {
+        id: 'u1',
+        full_name: 'A',
+        email: 'a@b.com',
+      });
+      expect(mockPrisma.profiles.upsert).toHaveBeenCalled();
+    });
+
+    it('rejects when the target id belongs to another tenant (cross-tenant takeover)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-2' });
+      await expect(
+        service.createInvitationProfile('tenant-1', {
+          id: 'victim-id',
+          full_name: 'Mallory',
+          email: 'm@evil.com',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.profiles.upsert).not.toHaveBeenCalled();
     });
   });
 });

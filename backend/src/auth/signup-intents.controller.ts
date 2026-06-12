@@ -6,7 +6,6 @@ import {
   HttpStatus,
   Param,
   Post,
-  Query,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -18,10 +17,7 @@ import {
   SignupIntentsService,
   SignupIntentResponse,
 } from './signup-intents.service';
-import {
-  FindSignupIntentQueryDto,
-  SendResumeSignupDto,
-} from './dto/signup-intent.dto';
+import { SendResumeSignupDto } from './dto/signup-intent.dto';
 
 /**
  * Pre-tenant signup-intent endpoints. All routes are @Public() (no tenant /
@@ -42,6 +38,12 @@ export class SignupIntentsController {
     return this.service.sendResume(dto.email);
   }
 
+  // NOTE: there is deliberately NO lookup-by-email route. The response
+  // includes the resume token, so a public by-email lookup would hand any
+  // caller who knows an email that user's resume credential (onboarding
+  // hijack) and would enumerate which emails have started signup. The only
+  // email-keyed action is send-resume above, which emails the link to the
+  // address owner and anti-enumerates by always returning success.
   @Get(':token')
   @Public()
   @Throttle({ short: { limit: 20, ttl: 60000 } })
@@ -49,15 +51,5 @@ export class SignupIntentsController {
   @ApiParam({ name: 'token', description: 'Resume token' })
   findByToken(@Param('token') token: string): Promise<SignupIntentResponse> {
     return this.service.findByToken(token);
-  }
-
-  @Get()
-  @Public()
-  @Throttle({ short: { limit: 10, ttl: 60000 } })
-  @ApiOperation({ summary: 'Look up a pending signup intent by email' })
-  findByEmail(
-    @Query() query: FindSignupIntentQueryDto,
-  ): Promise<SignupIntentResponse> {
-    return this.service.findByEmail(query.email, query.status);
   }
 }

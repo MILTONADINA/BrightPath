@@ -5,7 +5,6 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -22,14 +21,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import {
-  TerminateOtherSessionsDto,
-  LogSecurityEventDto,
-} from './dto/security.dto';
-
-// Clamp a client limit to [1, 100] (default d) to bound the Prisma `take`.
-const clamp = (limit: number | undefined, d: number) =>
-  Math.min(Math.max(1, Number(limit) || d), 100);
+import { TerminateOtherSessionsDto } from './dto/security.dto';
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
@@ -110,41 +102,5 @@ export class SecurityController {
   async terminateAllMySessions(@Req() req: Request) {
     const userId = (req.user as { sub?: string })?.sub ?? '';
     return this.securityService.terminateAllSessions(userId);
-  }
-
-  @Get('events/:userId')
-  @ApiOperation({ summary: 'Get security events for a user' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getSecurityEvents(
-    @Param('userId', ParseUUIDPipe) userId: string,
-    @Query('limit') limit?: number,
-  ) {
-    return this.securityService.fetchSecurityEvents(userId, clamp(limit, 50));
-  }
-
-  @Post('events')
-  @ApiOperation({ summary: 'Log a security event' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async logEvent(@Body() dto: LogSecurityEventDto, @Req() req: Request) {
-    // tenant_id/user_id come from the authenticated caller, never the body.
-    const caller = req.user as { sub?: string; tenant_id?: string };
-    return this.securityService.logSecurityEvent({
-      tenant_id: caller?.tenant_id ?? '',
-      user_id: dto.user_id ?? caller?.sub,
-      event_type: dto.event_type,
-      severity: dto.severity ?? 'medium',
-      description: dto.description,
-      ip_address: dto.ip_address,
-    });
-  }
-
-  @Get('audit-logs')
-  @ApiOperation({ summary: 'Get recent audit logs' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getAuditLogs(@Req() req: Request, @Query('limit') limit?: number) {
-    return this.securityService.fetchAuditLogs(
-      req.user?.tenant_id ?? '',
-      clamp(limit, 5),
-    );
   }
 }

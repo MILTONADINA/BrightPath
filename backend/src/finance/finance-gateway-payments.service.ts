@@ -39,23 +39,23 @@ export class FinanceGatewayPaymentsService {
   }
 
   /**
-   * Status of an M-Pesa STK push, keyed by the CheckoutRequestID stored as the
-   * pending payment's payment_reference. Tenant-scoped to the caller. Shape
-   * matches the native app's PaymentStatus model (id/status/receipt_number/
-   * metadata). Returns pending if the callback hasn't landed yet.
+   * Tenant-scoped M-Pesa STK status (native PaymentStatus shape). The row's
+   * payment_reference keeps the CheckoutRequestID for life (the receipt goes
+   * to receipt_number); the receipt_number arm matches legacy swapped rows.
    */
   async mpesaStatus(userId: string, checkoutRequestId: string) {
     const t = await this.tenant(userId);
     if (!t)
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No tenant');
     const pay = await this.prisma.payments.findFirst({
-      where: { tenant_id: t, payment_reference: checkoutRequestId },
-      select: {
-        id: true,
-        status: true,
-        receipt_number: true,
-        metadata: true,
+      where: {
+        tenant_id: t,
+        OR: [
+          { payment_reference: checkoutRequestId },
+          { receipt_number: checkoutRequestId },
+        ],
       },
+      select: { id: true, status: true, receipt_number: true, metadata: true },
       orderBy: { payment_date: 'desc' },
     });
     if (!pay) {

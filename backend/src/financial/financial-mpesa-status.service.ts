@@ -3,17 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { invoiceStatusForPaid } from '../finance/invoice-status';
 
-// M-Pesa STK status read/reconcile path extracted from
-// FinancialMpesaService for Q-10. checkMpesaStatus queries Daraja for
-// the final result of a pending STK push and reconciles the linked
-// invoice balance — the read side of the M-Pesa flow, distinct from
-// the write/initiation (STK push) path that stays in the parent.
-//
-// The Daraja auth helpers (credentials presence, OAuth token,
-// password/timestamp) are pure functions of ConfigService-derived env
-// vars with no cross-method instance state, so they are duplicated
-// here rather than shared via an awkward back-reference to the parent.
-// Behaviour is identical — both services read the same env vars.
+// M-Pesa STK status read/reconcile path extracted from FinancialMpesaService
+// (Q-10): queries Daraja for a pending push's result and reconciles the
+// linked invoice — the read side, distinct from the initiation path in the
+// parent. The Daraja auth helpers are pure functions of ConfigService env
+// vars, so they are duplicated here rather than back-referenced (identical
+// behaviour, same env vars).
 @Injectable()
 export class FinancialMpesaStatusService {
   private readonly logger = new Logger(FinancialMpesaStatusService.name);
@@ -34,8 +29,7 @@ export class FinancialMpesaStatusService {
     this.mpesaShortcode =
       this.config.get<string>('MPESA_SHORTCODE') || '174379';
     this.mpesaBaseUrl =
-      (this.config.get<string>('MPESA_ENVIRONMENT') || 'sandbox') ===
-      'production'
+      this.config.get<string>('MPESA_ENVIRONMENT') === 'production'
         ? 'https://api.safaricom.co.ke'
         : 'https://sandbox.safaricom.co.ke';
   }
@@ -83,7 +77,13 @@ export class FinancialMpesaStatusService {
 
   async checkMpesaStatus(tenantId: string, checkoutRequestId: string) {
     const payment = await this.prisma.payments.findFirst({
-      where: { payment_reference: checkoutRequestId, tenant_id: tenantId },
+      where: {
+        tenant_id: tenantId,
+        OR: [
+          { payment_reference: checkoutRequestId },
+          { receipt_number: checkoutRequestId },
+        ],
+      },
       select: {
         id: true,
         status: true,

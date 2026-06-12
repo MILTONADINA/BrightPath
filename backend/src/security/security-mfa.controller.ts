@@ -19,6 +19,7 @@ import { SecurityService } from './security.service';
 import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   EnableMfaDto,
@@ -31,7 +32,9 @@ import {
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
-@UseGuards(SupabaseGuard, RolesGuard)
+// SameTenantUserGuard blocks cross-tenant MFA takeover: every route is keyed by
+// :userId and the MFA/device tables have no tenant_id (see the guard).
+@UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
 export class SecurityMfaController {
   constructor(
     private readonly securityService: SecurityService,

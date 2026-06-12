@@ -28,12 +28,27 @@ type ThrottlerStorageRecord = {
  * At very high request rates this writes one row per request — acceptable for a
  * school-SaaS workload, and for true edge-scale the Vercel Pro Firewall should
  * front coarse IP rate-limiting at the edge (no DB write), leaving this for the
- * app-layer per-route/per-identifier limits. Fail-OPEN on any DB error so a
- * limiter hiccup can never take down the request path.
+ * app-layer per-route/per-identifier limits.
+ *
+ * Error policy is per-bucket. Most buckets fail OPEN so a limiter hiccup can't
+ * take down bulk read traffic. Security-sensitive buckets (SENSITIVE_THROTTLERS
+ * — the strict `short` burst limiter that fronts auth/OTP/login, plus an `auth`
+ * bucket reserved for it) fail CLOSED, so a DB error cannot silently disable
+ * brute-force protection. The downside (a transient rate_limit-table error
+ * returns 429) is bounded: that table lives in the same Postgres the app reads
+ * users/roles from, so a storage error already means auth is degraded anyway.
  */
 @Injectable()
 export class PostgresThrottlerStorage implements ThrottlerStorage {
   private readonly logger = new Logger(PostgresThrottlerStorage.name);
+
+  // Buckets that fail CLOSED on a storage error (override via env, comma-sep).
+  private readonly sensitiveThrottlers = new Set(
+    (process.env.THROTTLE_FAIL_CLOSED ?? 'short,auth')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -76,9 +91,19 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
         : 0;
       return { totalHits, timeToExpire, isBlocked, timeToBlockExpire };
     } catch (error) {
+      const failClosed = this.sensitiveThrottlers.has(throttlerName);
       this.logger.warn(
-        `Postgres throttler increment failed (fail-open): ${String(error)}`,
+        `Postgres throttler increment failed (fail-${failClosed ? 'closed' : 'open'} for '${throttlerName}'): ${String(error)}`,
       );
+      if (failClosed) {
+        // Block: report the request as over-limit so the guard returns 429.
+        return {
+          totalHits: limit + 1,
+          timeToExpire: ttlSec,
+          isBlocked: true,
+          timeToBlockExpire: Math.ceil(blockMs / 1000),
+        };
+      }
       return {
         totalHits: 0,
         timeToExpire: ttlSec,

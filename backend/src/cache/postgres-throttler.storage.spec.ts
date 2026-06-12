@@ -38,11 +38,18 @@ describe('PostgresThrottlerStorage', () => {
     expect(rec.timeToBlockExpire).toBeGreaterThanOrEqual(30);
   });
 
-  it('fails OPEN (not blocked) when the DB query throws', async () => {
+  it('fails OPEN (not blocked) for a non-sensitive bucket when the DB throws', async () => {
     queryRaw.mockRejectedValue(new Error('db down'));
     const rec = await storage.increment('k', 60000, 120, 0, 'long');
     expect(rec.isBlocked).toBe(false);
     expect(rec.totalHits).toBe(0);
+  });
+
+  it('fails CLOSED (blocked) for the sensitive `short` bucket when the DB throws', async () => {
+    queryRaw.mockRejectedValue(new Error('db down'));
+    const rec = await storage.increment('k', 1000, 5, 0, 'short');
+    expect(rec.isBlocked).toBe(true);
+    expect(rec.totalHits).toBeGreaterThan(5);
   });
 
   it('isolates counters per throttler tier (name in the identifier)', async () => {

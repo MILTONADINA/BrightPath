@@ -32,8 +32,8 @@ export class SecurityService {
   }
 
   // ===== Security Events =====
-  fetchSecurityEvents(userId: string, limit = 50) {
-    return this.sessions.fetchSecurityEvents(userId, limit);
+  fetchSecurityEvents(userId: string, tenantId: string, limit = 50) {
+    return this.sessions.fetchSecurityEvents(userId, tenantId, limit);
   }
   async logSecurityEvent(
     data: Prisma.security_audit_eventsUncheckedCreateInput,

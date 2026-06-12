@@ -184,7 +184,11 @@ describe('FinanceGatewayPaymentsService', () => {
   });
 
   describe('mpesaStatus', () => {
-    it('returns the payment matched by checkout reference (tenant-scoped)', async () => {
+    it('matches by checkout id in payment_reference OR receipt_number (tenant-scoped)', async () => {
+      // payment_reference holds the CheckoutRequestID for the row's lifetime;
+      // the receipt_number arm covers legacy rows settled by the old webhook,
+      // which swapped the receipt into payment_reference (PR #161 P2) — so
+      // polling by checkout id keeps working after the payment completes.
       prisma.payments.findFirst.mockResolvedValueOnce({
         id: 'pay-9',
         status: 'completed',
@@ -195,7 +199,13 @@ describe('FinanceGatewayPaymentsService', () => {
       expect(res.status).toBe('completed');
       expect(prisma.payments.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: T, payment_reference: 'ws_CO_123' },
+          where: {
+            tenant_id: T,
+            OR: [
+              { payment_reference: 'ws_CO_123' },
+              { receipt_number: 'ws_CO_123' },
+            ],
+          },
         }),
       );
     });

@@ -98,7 +98,7 @@ export async function createEvent(
   input: CreateEventInput,
   _createdBy?: string
 ): Promise<Event> {
-  const { data } = await backendApi.post<Event>('/events', input);
+  const { data } = await backendApi.post<Event>('/calendar/events', input);
   return data;
 }
 
@@ -106,7 +106,7 @@ export async function createEvent(
  * Update event
  */
 export async function updateEvent(id: string, input: UpdateEventInput): Promise<Event> {
-  const { data } = await backendApi.patch<Event>(`/events/${id}`, input);
+  const { data } = await backendApi.put<Event>(`/calendar/events/${id}`, input);
   return data;
 }
 
@@ -121,7 +121,7 @@ export async function deleteEvent(id: string): Promise<void> {
  * Fetch events with filters
  */
 export async function fetchEvents(params: EventListParams = {}): Promise<Event[]> {
-  const { data } = await backendApi.get<Event[]>('/events', { params });
+  const { data } = await backendApi.get<Event[]>('/calendar/events', { params });
   return data;
 }
 
@@ -129,7 +129,7 @@ export async function fetchEvents(params: EventListParams = {}): Promise<Event[]
  * Fetch event by ID
  */
 export async function fetchEventById(id: string): Promise<Event | null> {
-  const { data } = await backendApi.get<Event | null>(`/events/${id}`);
+  const { data } = await backendApi.get<Event | null>(`/calendar/events/${id}`);
   return data;
 }
 
@@ -204,7 +204,7 @@ export async function fetchUpcomingEvents(
   organizationId?: string,
   limit = 10
 ): Promise<Event[]> {
-  const { data } = await backendApi.get<Event[]>('/events/upcoming', {
+  const { data } = await backendApi.get<Event[]>('/calendar/events/upcoming', {
     params: { organizationId, limit },
   });
   return data;

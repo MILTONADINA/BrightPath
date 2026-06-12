@@ -136,7 +136,7 @@ describe('FeeInvoicesTable', () => {
     const rows = screen.getAllByRole('row');
     // first row is header, second is data
     fireEvent.click(rows[1]);
-    expect(mockNavigate).toHaveBeenCalledWith('/fees/invoice/inv-1');
+    expect(mockNavigate).toHaveBeenCalledWith('/invoice/inv-1');
   });
 
   it('shows KES amounts in table cells', () => {

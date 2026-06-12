@@ -28,7 +28,6 @@ vi.mock('@/integrations/supabase/client', () => ({
 
 import { supabase } from '@/integrations/supabase/client';
 import {
-  signOut,
   signInWithOAuth,
   resetPasswordForEmail,
   updatePassword,
@@ -53,19 +52,9 @@ describe('authService', () => {
     });
   });
 
-  // ========== signOut ==========
-  describe('signOut', () => {
-    it('calls supabase signOut', async () => {
-      auth.signOut.mockResolvedValueOnce({ error: null });
-      await signOut();
-      expect(auth.signOut).toHaveBeenCalled();
-    });
-
-    it('throws on error', async () => {
-      auth.signOut.mockResolvedValueOnce({ error: new Error('Sign out failed') });
-      await expect(signOut()).rejects.toThrow('Sign out failed');
-    });
-  });
+  // signOut removed from this module by audit F-063 (dead-code duplicate that
+  // bypassed the centralized logout flush); canonical path is signOutUser in
+  // contexts/auth-helpers.ts. No test here — the export no longer exists.
 
   // ========== signInWithOAuth ==========
   describe('signInWithOAuth', () => {

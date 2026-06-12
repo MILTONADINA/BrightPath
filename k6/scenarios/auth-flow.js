@@ -7,7 +7,7 @@
  *
  * Run:
  *   k6 run k6/scenarios/auth-flow.js
- *   k6 run -e BASE_URL=https://brightpath-1-8lx7.onrender.com/api/v1 \
+ *   k6 run -e BASE_URL=https://brightpath-backend-delta.vercel.app/api/v1 \
  *          -e SUPABASE_URL=https://xyz.supabase.co \
  *          -e SUPABASE_ANON_KEY=eyJ... \
  *          k6/scenarios/auth-flow.js

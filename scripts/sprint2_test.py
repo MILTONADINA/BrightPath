@@ -2,7 +2,7 @@
 """Sprint 2 Functional Verification — BrightPath"""
 import json, subprocess, os, sys
 
-BASE = "https://brightpath-1-8lx7.onrender.com/api/v1"
+BASE = "https://brightpath-backend-delta.vercel.app/api/v1"
 JWT = os.environ.get("JWT_TOKEN", "")
 TENANT = "5a2275bd-7158-4cc3-a3fd-5b6822eec642"
 ORG = "49aefc24-dfb0-4857-a094-eb56d6e6aeb6"

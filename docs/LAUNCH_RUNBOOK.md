@@ -71,14 +71,14 @@ Watch the deploy in the Render dashboard. The build should:
 
 ```bash
 # From a machine that can reach the public URL:
-curl -fsS https://brightpath-1-8lx7.onrender.com/health
+curl -fsS https://brightpath-backend-delta.vercel.app/health
 # expected: {"status":"ok","db":"ok","cache":"ok"}  (exact shape per HealthController)
 
-bash scripts/verify-deployment.sh https://brightpath-1-8lx7.onrender.com
+bash scripts/verify-deployment.sh https://brightpath-backend-delta.vercel.app
 # expected: 0 failures
 ```
 
-If `/health` returns 5xx, check Render logs — typically a missing env var or a Prisma engine binary mismatch with the Alpine container. Roll back to the previous green deploy via the Render dashboard (Deploys → previous → "Redeploy").
+If `/health` returns 5xx, check the Vercel function logs — typically a missing env var or a Prisma engine binary mismatch with the serverless runtime. Roll back to the previous green deploy via the Vercel dashboard (Deployments → previous → "Promote to Production").
 
 ---
 
@@ -174,9 +174,9 @@ git add backend/prisma/schema.prisma
 git commit -m "refactor(schema): drop legacy school_id from profiles/invitations/departments (Q-3 step 7)"
 git push origin main
 
-# After Render reports green deploy:
-curl -fsS https://brightpath-1-8lx7.onrender.com/health
-curl -fsS https://brightpath-1-8lx7.onrender.com/owner/dashboard/schools \
+# After Vercel reports green deploy:
+curl -fsS https://brightpath-backend-delta.vercel.app/health
+curl -fsS https://brightpath-backend-delta.vercel.app/owner/dashboard/schools \
   -H "Authorization: Bearer $TEST_JWT"
 # expected: 200 with school list (was the workaround site that originally caught the rename bug)
 ```
@@ -348,8 +348,8 @@ pnpm add next-intl
 After §1 confirms backend is up:
 
 ```bash
-gh workflow run nuclei-scan.yml -f target=https://brightpath-1-8lx7.onrender.com
-gh workflow run zap-scan.yml -f target=https://brightpath-1-8lx7.onrender.com
+gh workflow run nuclei-scan.yml -f target=https://brightpath-backend-delta.vercel.app
+gh workflow run zap-scan.yml -f target=https://brightpath-backend-delta.vercel.app
 gh workflow run security-scan.yml
 ```
 

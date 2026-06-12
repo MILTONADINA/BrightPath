@@ -346,7 +346,7 @@ See `.env.example`, `.env.payment.example`, and `.env.vercel.example` for comple
 
 ### P3 — Marketing & Growth (ongoing)
 1. Deploy marketing site to Vercel as separate project
-2. Set up custom domains (marketing-plum-sigma.vercel.app, bright-path-ten.vercel.app, brightpath-1-8lx7.onrender.com)
+2. Set up custom domains (marketing-plum-sigma.vercel.app, bright-path-ten.vercel.app, brightpath-backend-delta.vercel.app)
 3. SEO optimization, Google Analytics
 4. Content: case studies, testimonials, blog
 

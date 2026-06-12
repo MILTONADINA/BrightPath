@@ -7,8 +7,8 @@
 #   ./scripts/extract-cert-pin.sh [domain]
 #
 # Examples:
-#   ./scripts/extract-cert-pin.sh                        # defaults to brightpath-1-8lx7.onrender.com
-#   ./scripts/extract-cert-pin.sh brightpath-1-8lx7.onrender.com
+#   ./scripts/extract-cert-pin.sh                        # defaults to brightpath-backend-delta.vercel.app
+#   ./scripts/extract-cert-pin.sh brightpath-backend-delta.vercel.app
 #   ./scripts/extract-cert-pin.sh staging.example.com
 #
 # Output:
@@ -38,7 +38,7 @@
 
 set -euo pipefail
 
-DOMAIN="${1:-brightpath-1-8lx7.onrender.com}"
+DOMAIN="${1:-brightpath-backend-delta.vercel.app}"
 PORT="${2:-443}"
 
 # Terminal colours (disabled when not a TTY, e.g. CI pipelines)

@@ -68,14 +68,14 @@ k6 run k6/scenarios/finance-dashboard.js
 ### Against production / staging
 
 ```bash
-k6 run -e BASE_URL=https://brightpath-1-8lx7.onrender.com/api/v1 k6/scenarios/health.js
+k6 run -e BASE_URL=https://brightpath-backend-delta.vercel.app/api/v1 k6/scenarios/health.js
 ```
 
 ### With Supabase Auth (required for authenticated scenarios in production)
 
 ```bash
 k6 run \
-  -e BASE_URL=https://brightpath-1-8lx7.onrender.com/api/v1 \
+  -e BASE_URL=https://brightpath-backend-delta.vercel.app/api/v1 \
   -e SUPABASE_URL=https://your-project.supabase.co \
   -e SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIs... \
   -e TEACHER_EMAIL=teacher@test.example.com \
@@ -118,7 +118,7 @@ Outputs are saved to `k6/results/` with timestamps.
 Override the base URL:
 
 ```bash
-BASE_URL=https://brightpath-1-8lx7.onrender.com/api/v1 ./scripts/run-load-tests.sh
+BASE_URL=https://brightpath-backend-delta.vercel.app/api/v1 ./scripts/run-load-tests.sh
 ```
 
 ## Saving Results to JSON

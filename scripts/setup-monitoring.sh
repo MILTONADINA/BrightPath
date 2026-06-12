@@ -26,8 +26,8 @@ BASE_URL="https://api.uptimerobot.com/v2"
 # Monitor definitions: name|url|type|keyword
 # type 1 = HTTP(s), type 2 = keyword
 MONITORS=(
-  "BrightPath API Health|https://brightpath-1-8lx7.onrender.com/api/v1/health|2|ok"
-  "BrightPath API Detailed|https://brightpath-1-8lx7.onrender.com/api/v1/health/detailed|2|healthy"
+  "BrightPath API Health|https://brightpath-backend-delta.vercel.app/api/v1/health|2|ok"
+  "BrightPath API Detailed|https://brightpath-backend-delta.vercel.app/api/v1/health/detailed|2|healthy"
   "BrightPath Portal|https://bright-path-ten.vercel.app|1|"
   "BrightPath Marketing|https://marketing-plum-sigma.vercel.app|1|"
 )

@@ -75,6 +75,30 @@ platform-admin** (they were readable — incl. resume tokens — by any authenti
 user via PostgREST), and added 5 covering FK indexes. Post-apply: **0 WARN**.
 Baseline ratcheted to `WARN=0`.
 
+## Round 3 — deeper convergence sweep (commit 37afc97f5)
+
+A third detection round (10 read-only lenses + adversarial verify) plus the two
+finance/route escalations found while fixing. All fixed and verified
+(nest build EXIT 0, 146 finance tests, ClassesModule route spec, 48 changed
+portal tests, flutter analyze clean).
+
+| # | Sev | Area | Finding | Fix |
+|---|-----|------|---------|-----|
+| R3-0 | HIGH | data-integrity | Invoice crediting on reconciliation was a non-atomic read-then-write and lacked over-credit/over-refund bounds. | `creditInvoice(tx,…)` does a tenant-scoped read + `{increment}` write; `validateReconcileAmount()` rejects non-positive, amount>payment, amount>invoice-balance. |
+| R3-1 | HIGH | routing/authz | `ClassesController` `@Get(':id')` (ParseUUIDPipe) was registered before the literal `grade-levels`/`sections` routes → Express matched `:id` first and 400'd them, silently emptying the attendance / QuickActions / GradePublishing class dropdowns. | Reordered `ClassesModule.controllers` (literal controller first); added a real ClassesModule route-resolution integration spec as the regression guard. |
+| R3-2 | HIGH | authz | `validateParentAccess` read roles via an **unscoped** `user_roles` SELECT. | Use the tenant-scoped `req.userRoles` (`AppRole[]`) the guard already resolves. |
+| R3-3 | MED | payments | `mpesa-webhook` error path lost the event (no durable log) and credited without an amount-mismatch guard. | Durable `webhook_logs` on the error path + `Math.abs(details.amount − pending.amount) > 0.01` guard. |
+| R3-4 | MED | payments | `stripe-webhook` / `process-bank-transfer` had no idempotency key → a replayed provider event could double-credit. | Partial UNIQUE INDEX `(provider,event_id) WHERE event_id IS NOT NULL` (migration `20260612000000`) + state-scoped UPDATEs. |
+| R3-5 | MED | wiring | The Help/Report FAB was a dead button (no submit path). | Wired to the real `createITTicket()` with success/failure/missing-field toasts; billing → `high` priority. |
+| R3-6 | MED | data/tenant | `messages` participant lookups had an N+1 and an unscoped participant filter. | `participant-tenant-filter` helper + batched reads; null-fallback hardening. |
+| R3-7 | LOW | validation | Several DTOs (assignments/departments/institution) lacked numeric/length bounds. | Added `class-validator` bounds + DTO-bounds specs. |
+| R3-8 | LOW | flutter | `auth_interceptor` / `connectivity_monitor` / `grade_save_service` edge cases (false-offline, save-race) under flaky 3G. | Hardened with regression specs. |
+| R3-9 | LOW | observability | Logging interceptor didn't propagate a trace id. | Trace-id propagation on the request lifecycle. |
+
+> Owner-only carry-over: deploy `mpesa-webhook` / `stripe-webhook` /
+> `process-bank-transfer` / `verify-totp`; apply migration `20260612000000`
+> (after a duplicate-`event_id` dedup check on `webhook_logs`).
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

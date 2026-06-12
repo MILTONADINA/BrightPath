@@ -67,7 +67,6 @@ import {
   fetchRoleDescriptions,
   fetchCountryPresetById,
   fetchSignupIntentByToken,
-  fetchSignupIntentByEmail,
   sendResumeSignupEmail,
   fetchIncompleteOnboardingState,
   fetchTeachersList,
@@ -639,16 +638,8 @@ describe('Settings API', () => {
     });
   });
 
-  describe('fetchSignupIntentByEmail', () => {
-    it('should get intent by email', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'si1', email: 'test@test.com' } });
-      const res = await fetchSignupIntentByEmail('test@test.com');
-      expect(mockGet).toHaveBeenCalledWith('/auth/signup-intents', {
-        params: { email: 'test@test.com', status: 'pending' },
-      });
-      expect(res?.email).toBe('test@test.com');
-    });
-  });
+  // fetchSignupIntentByEmail removed with the backend route (PR #161 P1):
+  // resume tokens must not be fetchable by email; send-resume is the path.
 
   describe('sendResumeSignupEmail', () => {
     it('should send resume email', async () => {

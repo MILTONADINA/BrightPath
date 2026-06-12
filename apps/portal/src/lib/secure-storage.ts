@@ -1,7 +1,17 @@
 /**
- * Secure storage utility with AES-GCM encryption for sensitive data
- * Replaces direct localStorage usage to prevent XSS attacks
- * Uses Web Crypto API for production-grade encryption
+ * At-rest storage obfuscation with AES-GCM (Web Crypto API).
+ *
+ * THREAT MODEL (be honest — audit LOW-10): the AES key is derived from
+ * VITE_STORAGE_ENCRYPTION_KEY, a BUILD-TIME env var that is compiled into the
+ * public JS bundle. Anyone who can read the bundle — or run JavaScript in the
+ * page (XSS) — can recover the key and decrypt. So this is NOT a defense
+ * against XSS or against an attacker who has the bundle; it raises the bar
+ * against casual localStorage inspection and other-origin/extension snooping.
+ *
+ * Therefore: do NOT persist anything here whose disclosure to a bundle/XSS
+ * reader is unacceptable. Data needing real confidentiality must not live
+ * client-side; for true at-rest secrecy the key would have to come from a
+ * non-bundle source (e.g. a per-session value handed back by the backend).
  */
 
 import { prodConsole } from './production-logger';

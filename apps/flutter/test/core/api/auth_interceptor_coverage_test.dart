@@ -231,6 +231,26 @@ void main() {
       expect(handler.resolvedResponse, isNull);
     });
 
+    test('bare 401 with no refresh token clears local auth and forwards (MED-8)',
+        () async {
+      // Background-isolate safe path: the SDK refresh throws (Supabase not
+      // initialized), then the raw-HTTP refresh returns null early because no
+      // refresh_token is stored (NO network call). The interceptor then clears
+      // the stored tokens and forwards the error.
+      final storage = FakeSecureStorage();
+      storage.seed('access_token', 'expired-jwt');
+      final interceptor = AuthInterceptor(storage, Dio());
+
+      final err = _dioError(path: '/secure', statusCode: 401);
+      final handler = _SpyErrorHandler();
+
+      interceptor.onError(err, handler);
+      await handler.future.then<void>((_) {}, onError: (_) {});
+
+      expect(handler.nextError, same(err));
+      expect(await storage.read(key: 'access_token'), isNull);
+    });
+
     test('exactly-500 boundary still triggers Sentry capture branch', () async {
       final storage = FakeSecureStorage();
       final interceptor = AuthInterceptor(storage, Dio());

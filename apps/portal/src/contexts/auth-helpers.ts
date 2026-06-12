@@ -194,6 +194,9 @@ function clearSessionStorageCaches(): void {
  * EVERY sign-out vector (UI logout, forced suspended/archived, server token
  * revocation, cross-tab). Exported + invoked from the SIGNED_OUT auth event so
  * it runs even when signOutUser() is bypassed (audit F-026). Clears:
+ *  - the React Query in-memory cache (any tenant data fetched this session)
+ *  - impersonation_* sessionStorage (so a stale impersonation can't leak into
+ *    the next user in the same tab)
  *  - authContext_roles_* + analytics session id (sessionStorage)
  *  - session_* secureStorage (8h-TTL per-tab state) and plaintext
  *    onboarding_draft_<user>_<persona> localStorage drafts (audit F-074)
@@ -201,6 +204,23 @@ function clearSessionStorageCaches(): void {
  */
 export async function flushClientSessionData(): Promise<void> {
   clearSessionStorageCaches();
+  // React Query in-memory cache — previously purged only on the UI logout
+  // button (AuthContext.signOut), so forced/cross-tab/server sign-outs left a
+  // prior user's tenant data in the cache on a shared device.
+  try {
+    const { queryClient } = await import("@/lib/queryClient");
+    queryClient.clear();
+  } catch (error) {
+    prodConsole.error("Error clearing query cache:", error);
+  }
+  // Impersonation session state (sessionStorage) — must not survive sign-out.
+  try {
+    sessionStorage.removeItem("impersonation_token");
+    sessionStorage.removeItem("impersonation_session_id");
+    sessionStorage.removeItem("original_user_id");
+  } catch (error) {
+    prodConsole.error("Error clearing impersonation state:", error);
+  }
   // session_* (secureStorage) + onboarding_draft_* (plaintext localStorage)
   try {
     const { secureStorage } = await import("@/lib/secure-storage");

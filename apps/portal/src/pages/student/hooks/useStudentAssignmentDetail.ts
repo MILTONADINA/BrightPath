@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { isPast } from "date-fns";
@@ -56,12 +56,12 @@ export function useStudentAssignmentDetail() {
   const isLoading = studentLoading || assignmentLoading || submissionLoading;
 
   // Load existing submission content
-  useState(() => {
+  useEffect(() => {
     if (submission) {
       setTextContent(submission.text_content || "");
       setSubmissionNotes(submission.submission_notes || "");
     }
-  });
+  }, [submission]);
 
   function canSubmit(): boolean {
     if (!assignment) return false;

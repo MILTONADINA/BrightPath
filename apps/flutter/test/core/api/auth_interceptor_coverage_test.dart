@@ -24,6 +24,25 @@ import 'package:brightpath/core/api/auth_interceptor.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
+/// Subclass that overrides the refresh worker so we can count how many times an
+/// actual refresh fires and introduce a delay so concurrent 401s overlap.
+/// Returning null keeps the test Supabase-/network-free: the interceptor then
+/// runs the local-clear branch (signOut throws and is swallowed).
+class _CountingAuthInterceptor extends AuthInterceptor {
+  _CountingAuthInterceptor(super.storage, super.dio);
+
+  int refreshCount = 0;
+
+  @override
+  Future<String?> refreshAccessToken() async {
+    refreshCount++;
+    // Hold the in-flight Future open long enough for a second 401 to arrive
+    // and coalesce onto it instead of starting its own refresh.
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    return null;
+  }
+}
+
 /// Captures which terminal method the interceptor invoked on the request
 /// handler, so assertions can verify control flow deterministically.
 class _SpyRequestHandler extends RequestInterceptorHandler {
@@ -276,6 +295,62 @@ void main() {
       await handler.future.then<void>((_) {}, onError: (_) {});
 
       expect(handler.nextError, same(err));
+    });
+  });
+
+  group('AuthInterceptor.onError — concurrent refresh mutex', () {
+    test('two concurrent 401s trigger exactly one refresh', () async {
+      final storage = FakeSecureStorage();
+      storage.seed('access_token', 'expired-jwt');
+      storage.seed('refresh_token', 'rotating-refresh');
+      final interceptor = _CountingAuthInterceptor(storage, Dio());
+
+      final errA = _dioError(path: '/secure-a', statusCode: 401);
+      final errB = _dioError(path: '/secure-b', statusCode: 401);
+      final handlerA = _SpyErrorHandler();
+      final handlerB = _SpyErrorHandler();
+
+      // Fire both 401s without awaiting the first, so the second arrives while
+      // the first refresh is still in flight.
+      interceptor.onError(errA, handlerA);
+      interceptor.onError(errB, handlerB);
+
+      await Future.wait<void>([
+        handlerA.future.then<void>((_) {}, onError: (_) {}),
+        handlerB.future.then<void>((_) {}, onError: (_) {}),
+      ]);
+
+      // The shared in-flight Future means only ONE real refresh fired even
+      // though two requests hit 401 — preventing rotating-refresh-token churn
+      // that would otherwise log the user out.
+      expect(interceptor.refreshCount, 1);
+      // Both errors are still forwarded (refresh returned null -> local clear).
+      expect(handlerA.nextError, same(errA));
+      expect(handlerB.nextError, same(errB));
+    });
+
+    test('a later 401 after the first refresh settles can refresh again',
+        () async {
+      final storage = FakeSecureStorage();
+      storage.seed('access_token', 'expired-jwt');
+      storage.seed('refresh_token', 'rotating-refresh');
+      final interceptor = _CountingAuthInterceptor(storage, Dio());
+
+      // First 401 — completes fully before the second is issued.
+      final errA = _dioError(path: '/secure-a', statusCode: 401);
+      final handlerA = _SpyErrorHandler();
+      interceptor.onError(errA, handlerA);
+      await handlerA.future.then<void>((_) {}, onError: (_) {});
+
+      // Re-seed (first refresh cleared tokens) and fire a fresh, non-overlapping
+      // 401: because the shared Future was cleared on completion, this refreshes.
+      storage.seed('refresh_token', 'rotating-refresh-2');
+      final errB = _dioError(path: '/secure-b', statusCode: 401);
+      final handlerB = _SpyErrorHandler();
+      interceptor.onError(errB, handlerB);
+      await handlerB.future.then<void>((_) {}, onError: (_) {});
+
+      expect(interceptor.refreshCount, 2);
     });
   });
 

@@ -19,6 +19,32 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { VirtualizedList } from "@/components/shared/VirtualizedList";
 import { useStudents, useDeleteStudent } from "@/hooks/useStudents";
 import { StudentActionButtons } from "./StudentActionButtons";
+import type { Student } from "@/types/models";
+
+/**
+ * Shape of a single row as actually returned by the students list endpoint
+ * (GET /students, unwrapped from the { success, data, meta } envelope by the
+ * backendApi response interceptor).
+ *
+ * The base camelCase `Student` model (firstName/lastName/admissionNumber/…) is
+ * extended with the snake_case + relational fields the backend eager-loads and
+ * the table/card actually render: the contact fields surfaced from the linked
+ * profile (`email`/`phone`), the display `status`, the raw snake_case name
+ * fields used for the row aria-label, and the nested enrollment → class
+ * relation. All render-only fields are optional/nullable because the list
+ * payload does not guarantee them, which is why the `|| '-'` / `|| 'active'`
+ * fallbacks below are required.
+ */
+type StudentRow = Student & {
+  first_name?: string;
+  last_name?: string;
+  email?: string | null;
+  phone?: string | null;
+  status?: string | null;
+  student_enrollments?: Array<{
+    classes?: { name?: string | null } | null;
+  }> | null;
+};
 
 interface StudentsTableProps {
   searchQuery: string;
@@ -38,7 +64,9 @@ export function StudentsTable({
   const [localSelected, setLocalSelected] = useState<string[]>(selectedStudents);
 
   const { data: studentsResult, isLoading, error } = useStudents();
-  const students = Array.isArray(studentsResult) ? studentsResult : [];
+  const students: StudentRow[] = Array.isArray(studentsResult)
+    ? (studentsResult as StudentRow[])
+    : [];
   const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
 
   // Filter locally for now as useStudents fetches all.
@@ -240,18 +268,15 @@ export function StudentsTable({
                     {student.firstName} {student.lastName}
                 </TableCell>
                 <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: { md: '0.875rem' } }}>
-                  {/* @ts-expect-error - email missing on type */}
                   {student.email || '-'}
                 </TableCell>
                 <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, fontSize: { md: '0.875rem' } }}>
-                  {/* @ts-expect-error - phone missing on type */}
                   {student.phone || '-'}
                 </TableCell>
                 <TableCell sx={{ fontSize: { md: '0.875rem' } }}>
-                  {/* @ts-expect-error - enrollments missing on type */}
                   {student.student_enrollments?.[0]?.classes?.name || "N/A"}
                 </TableCell>
-                <TableCell>{getStatusBadge((student as unknown as { status: string }).status || 'active')}</TableCell>
+                <TableCell>{getStatusBadge(student.status || 'active')}</TableCell>
                 <TableCell sx={{ textAlign: 'right' }}>
                   <StudentActionButtons
                     studentId={student.id}

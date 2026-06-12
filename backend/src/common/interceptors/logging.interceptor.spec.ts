@@ -15,6 +15,7 @@ describe('LoggingInterceptor', () => {
       route?: { path?: string };
       user?: { tenant_id?: string; sub?: string };
       ip?: string;
+      headers?: Record<string, string | string[]>;
     } = {},
   ): ExecutionContext => {
     const url = overrides.url ?? '/api/test';
@@ -26,6 +27,7 @@ describe('LoggingInterceptor', () => {
       route: overrides.route,
       user: overrides.user,
       ip: overrides.ip ?? '127.0.0.1',
+      headers: overrides.headers ?? {},
     };
     const response = {
       statusCode: 200,
@@ -88,6 +90,46 @@ describe('LoggingInterceptor', () => {
         'X-Request-Id',
         expect.any(String),
       );
+    });
+
+    it('should honor an inbound X-Request-Id header (trace propagation)', async () => {
+      const ctx = mockExecutionContext({
+        headers: { 'x-request-id': 'trace-abc-123' },
+      });
+      const response = ctx.switchToHttp().getResponse() as any;
+      const request = ctx.switchToHttp().getRequest() as any;
+      const handler: CallHandler = { handle: () => of('ok') };
+
+      await lastValueFrom(interceptor.intercept(ctx, handler));
+
+      expect(request.requestId).toBe('trace-abc-123');
+      expect(JSON.parse(logSpy.mock.calls[0][0]).requestId).toBe('trace-abc-123');
+      expect(response.setHeader).toHaveBeenCalledWith(
+        'X-Request-Id',
+        'trace-abc-123',
+      );
+    });
+
+    it('should use the first value when X-Request-Id arrives as an array', async () => {
+      const ctx = mockExecutionContext({
+        headers: { 'x-request-id': ['first-id', 'second-id'] },
+      });
+      const handler: CallHandler = { handle: () => of('ok') };
+
+      await lastValueFrom(interceptor.intercept(ctx, handler));
+
+      expect(JSON.parse(logSpy.mock.calls[0][0]).requestId).toBe('first-id');
+    });
+
+    it('should mint a fresh UUID when the inbound X-Request-Id is blank', async () => {
+      const ctx = mockExecutionContext({ headers: { 'x-request-id': '  ' } });
+      const handler: CallHandler = { handle: () => of('ok') };
+
+      await lastValueFrom(interceptor.intercept(ctx, handler));
+
+      const logged = JSON.parse(logSpy.mock.calls[0][0]);
+      expect(typeof logged.requestId).toBe('string');
+      expect(logged.requestId.trim()).not.toBe('');
     });
 
     it('should attach requestId to request object', async () => {

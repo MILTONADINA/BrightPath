@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -238,7 +242,7 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('marks invoice as paid when totals match within tolerance', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
         amount_paid: 0,
@@ -256,7 +260,7 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('is idempotent: skips the invoice credit when the payment was already applied', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
         amount_paid: 0,
@@ -269,7 +273,7 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('marks invoice as partial when totals do not match', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 50 });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
         amount_paid: 0,
@@ -283,7 +287,7 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('treats null amount_paid as 0', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
         amount_paid: null,
@@ -294,6 +298,47 @@ describe('ReconciliationMatchingService', () => {
         where: { id: 'i1', tenant_id: 't1' },
         data: { amount_paid: { increment: 100 }, status: 'paid' },
       });
+    });
+
+    it('rejects a client amount larger than the payment (no over-credit)', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: 0,
+        total_amount: 5000,
+      });
+      await expect(
+        service.applyPaymentToInvoice('p1', 'i1', 5000, 't1'),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.payments.updateMany).not.toHaveBeenCalled();
+      expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects an amount larger than the invoice open balance', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: 80,
+        total_amount: 100,
+      });
+      // balance is 20; a 100 payment may not over-credit a near-settled invoice.
+      await expect(
+        service.applyPaymentToInvoice('p1', 'i1', 100, 't1'),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a non-positive amount', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: 0,
+        total_amount: 100,
+      });
+      await expect(
+        service.applyPaymentToInvoice('p1', 'i1', 0, 't1'),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
     });
   });
 

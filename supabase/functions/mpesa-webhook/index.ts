@@ -157,11 +157,22 @@ serve(async (req) => {
         )
     }
 
+    // Hoisted above the try so the top-level catch can still persist a durable
+    // webhook_logs record even when processing fails mid-way.
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, supabaseKey)
+
+    // Capture the raw body up-front so it is available for error logging even
+    // if a later step throws.
+    let rawForErrorLog: unknown = null
+
     try {
         // --- Parse and structurally validate the payload --------------------
         let rawBody: unknown
         try {
             rawBody = await req.json()
+            rawForErrorLog = rawBody
         } catch {
             console.warn(`[M-Pesa Webhook] Invalid JSON body from IP: ${clientIP}`)
             return new Response(
@@ -190,11 +201,6 @@ serve(async (req) => {
             resultCode: ResultCode,
             sourceIP: clientIP,
         })
-
-        // --- Initialise Supabase client -------------------------------------
-        const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-        const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-        const supabase = createClient(supabaseUrl, supabaseKey)
 
         // --- Idempotency check ----------------------------------------------
         // If a payment for this CheckoutRequestID already exists in a
@@ -243,9 +249,17 @@ serve(async (req) => {
     } catch (error) {
         console.error('[M-Pesa Webhook] Unhandled error:', error)
 
+        // Safaricom STOPS retrying once we return ResultCode 0, so a callback
+        // that fails here would otherwise be lost forever (money received, the
+        // invoice never credited, unrecoverable). Persist the raw callback to
+        // webhook_logs with status 'error' BEFORE returning so it is always
+        // recoverable for manual reconciliation — matching the MTN/Airtel
+        // webhooks' durable-record guarantee.
+        await logError(supabase, rawForErrorLog, clientIP, error)
+
         // Return success to M-Pesa so it does not schedule further retries for
-        // errors that are on our side (e.g. DB temporarily unavailable).
-        // The callback is logged for manual reconciliation.
+        // errors that are on our side (e.g. DB temporarily unavailable). The
+        // durable webhook_logs row above is the recovery path, not a retry.
         return new Response(
             JSON.stringify({ ResultCode: 0, ResultDesc: 'Accepted' }),
             { status: 200, headers: JSON_HEADERS }
@@ -278,6 +292,35 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
 
     if (pendingPayment) {
         // --- Student-fee flow -------------------------------------------------
+        // --- Amount validation (defence-in-depth) ----------------------------
+        // The callback reports its own amount; never trust it to credit the
+        // invoice. Verify it matches the stored pending amount (within 0.01
+        // tolerance) exactly like the MTN/Airtel webhooks. On mismatch, mark
+        // the payment 'failed' and do NOT credit anything.
+        if (
+            status === 'completed' &&
+            details &&
+            details.amount !== undefined && details.amount !== null &&
+            Math.abs(Number(details.amount) - Number(pendingPayment.amount)) > 0.01
+        ) {
+            console.error(
+                '[M-Pesa Webhook] Amount mismatch! Expected:',
+                pendingPayment.amount,
+                'Received:',
+                details.amount,
+                'CheckoutRequestID:',
+                CheckoutRequestID,
+            )
+            await supabase
+                .from('payments')
+                .update({ status: 'failed', updated_at: new Date().toISOString() })
+                .eq('id', pendingPayment.id)
+                .eq('status', 'pending')
+
+            await logCallback(supabase, callback, sourceIP)
+            return
+        }
+
         // payment_reference stays the CheckoutRequestID for the row's lifetime:
         // it is the key the backend status endpoints poll
         // (/finance/mpesa/status/:id) and the key this webhook's own duplicate
@@ -300,10 +343,12 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
             // DB-side increment RPC as the MTN/Airtel webhooks instead of a
             // read-then-write, which races when two callbacks for the same
             // invoice arrive concurrently. Tenant-scoped inside the RPC.
+            // Credit the VALIDATED STORED amount, never the callback-reported
+            // amount — the mismatch guard above has already proven they agree.
             await supabase.rpc('credit_invoice_amount_paid', {
                 p_invoice_id: pendingPayment.invoice_id,
                 p_tenant_id: pendingPayment.tenant_id,
-                p_amount: details.amount,
+                p_amount: pendingPayment.amount,
             })
         }
 
@@ -427,4 +472,64 @@ async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: str
         status: 'received',
         processed_at: new Date().toISOString(),
     })
+}
+
+// Durable error record. Called from the top-level catch to guarantee a
+// recoverable webhook_logs row on EVERY failure path — without this the
+// callback is silently dropped (money received, invoice never credited) once
+// we return ResultCode 0 and Safaricom stops retrying.
+//
+// event_id is left null here to avoid colliding with the unique
+// (provider, event_id) index when a success-path row may already exist; the
+// CheckoutRequestID is still preserved in error_message and payload._meta so
+// the row remains findable for reconciliation. Wrapped in its own try/catch so
+// a logging failure can never escape the caller's catch.
+async function logError(
+    supabase: any,
+    rawBody: unknown,
+    sourceIP: string,
+    error: unknown,
+): Promise<void> {
+    try {
+        let checkoutRequestId: string | null = null
+        if (isValidMpesaCallback(rawBody)) {
+            checkoutRequestId = rawBody.Body.stkCallback.CheckoutRequestID
+        }
+
+        // Best-effort tenant resolution; tenant_id is nullable on webhook_logs
+        // so an unresolved tenant must NOT block the durable record.
+        let tenantId: string | null = null
+        if (checkoutRequestId) {
+            const { data: payment } = await supabase
+                .from('payments')
+                .select('tenant_id')
+                .eq('payment_reference', checkoutRequestId)
+                .maybeSingle()
+            tenantId = payment?.tenant_id ?? null
+            if (!tenantId) {
+                const { data: subPayment } = await supabase
+                    .from('subscription_payments')
+                    .select('tenant_id')
+                    .eq('payment_reference', checkoutRequestId)
+                    .maybeSingle()
+                tenantId = subPayment?.tenant_id ?? null
+            }
+        }
+
+        const errorMessage = error instanceof Error ? error.message : String(error)
+
+        await supabase.from('webhook_logs').insert({
+            tenant_id: tenantId,
+            provider: 'mpesa',
+            event_type: 'stk_callback',
+            event_id: null,
+            payload: { raw: rawBody ?? null, _meta: { sourceIP, checkoutRequestId } },
+            status: 'error',
+            error_message: errorMessage,
+            processed_at: new Date().toISOString(),
+        })
+    } catch (logErr) {
+        // Last-resort: never let logging failure mask the original error.
+        console.error('[M-Pesa Webhook] FAILED to persist error webhook_log:', logErr)
+    }
 }

@@ -15,6 +15,19 @@ void main() {
       expect(primaryHomeRole(['security_officer']), HomeRole.security);
     });
 
+    test('pins the canonical backend role strings (not just aliases)', () {
+      // The backend canonical for the guard role is 'security'; the portal
+      // historically assigns the 'security_officer' alias. Both must map to
+      // the security home so neither surface drifts.
+      expect(primaryHomeRole(['security']), HomeRole.security);
+      expect(primaryHomeRole(['security_officer']), HomeRole.security);
+      // Other front-line canonical strings, pinned alongside.
+      expect(primaryHomeRole(['teacher']), HomeRole.teacher);
+      expect(primaryHomeRole(['nurse']), HomeRole.nurse);
+      expect(primaryHomeRole(['parent']), HomeRole.parent);
+      expect(primaryHomeRole(['student']), HomeRole.student);
+    });
+
     test('maps management roles to the management dashboard', () {
       for (final r in [
         'admin',

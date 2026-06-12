@@ -168,6 +168,11 @@ describe('PaymentsService', () => {
       amount: 5000,
       invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
     });
+    // creditInvoice() re-reads the invoice (fresher than the nested copy).
+    mockPrisma.invoices.findFirst.mockResolvedValue({
+      amount_paid: 0,
+      total_amount: 10000,
+    });
     mockPrisma.payments.update.mockResolvedValue({});
     mockPrisma.invoices.update.mockResolvedValue({});
     const result = await service.reconcile(userId, 'p1', 'REC-001');
@@ -212,6 +217,10 @@ describe('PaymentsService', () => {
         amount: 10000,
         invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
       });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 0,
+        total_amount: 10000,
+      });
       mockPrisma.payments.update.mockResolvedValue({});
       mockPrisma.invoices.update.mockResolvedValue({});
 
@@ -235,6 +244,10 @@ describe('PaymentsService', () => {
         status: 'pending',
         amount: 3000,
         invoices: { id: 'inv-1', amount_paid: 2000, total_amount: 10000 },
+      });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 2000,
+        total_amount: 10000,
       });
       mockPrisma.payments.update.mockResolvedValue({});
       mockPrisma.invoices.update.mockResolvedValue({});

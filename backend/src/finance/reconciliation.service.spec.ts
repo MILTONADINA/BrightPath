@@ -134,7 +134,11 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValueOnce({ id: 'pay-1', tenant_id: 'tenant-1' }) // applyPaymentToInvoice
+        .mockResolvedValueOnce({
+          id: 'pay-1',
+          tenant_id: 'tenant-1',
+          amount: 100,
+        }) // applyPaymentToInvoice
         .mockResolvedValueOnce({
           id: 'pay-2',
           amount: 50,
@@ -213,7 +217,11 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValueOnce({ id: 'pay-1', tenant_id: 'tenant-1' });
+        .mockResolvedValueOnce({
+          id: 'pay-1',
+          amount: 200,
+          tenant_id: 'tenant-1',
+        });
 
       mockPrismaService.invoices.findMany.mockResolvedValue([
         { id: 'inv-1', total_amount: 200, currency: 'KES' },
@@ -474,7 +482,7 @@ describe('ReconciliationService', () => {
           tenant_id: 'tenant-1',
         })
         // applyPaymentToInvoice calls (x2)
-        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1', amount: 150 });
 
       mockPrismaService.invoices.findMany.mockResolvedValue([
         { id: 'inv-1', total_amount: 100, currency: 'USD' },
@@ -535,7 +543,7 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1', amount: 500 });
 
       // Candidate invoices that don't match exactly, and payment > all
       mockPrismaService.invoices.findMany.mockResolvedValue([
@@ -596,7 +604,7 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1', amount: 50 });
 
       mockPrismaService.invoices.findMany.mockResolvedValue([
         { id: 'inv-1', total_amount: 200, currency: 'USD' },
@@ -699,7 +707,7 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1', amount: 50 });
 
       // Candidate invoice is larger than payment, no exact match (different currency or amount)
       mockPrismaService.invoices.findMany.mockResolvedValue([
@@ -737,7 +745,7 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1' });
+        .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1', amount: 100 });
 
       // Sum of invoices (20 + 15 = 35) < payment (100)
       // multi-match: consumes 20+15=35, remaining=65 (>0.01) → null
@@ -884,6 +892,7 @@ describe('ReconciliationService', () => {
       mockPrismaService.payments.findFirst.mockResolvedValue({
         id: 'pay-1',
         tenant_id: 'tenant-1',
+        amount: 50,
       });
       mockPrismaService.invoices.findFirst.mockResolvedValue({
         id: 'inv-1',
@@ -967,7 +976,11 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValueOnce({ id: 'pay-partial', tenant_id: 'tenant-1' });
+        .mockResolvedValueOnce({
+          id: 'pay-partial',
+          amount: 50,
+          tenant_id: 'tenant-1',
+        });
 
       // No exact match, no multi-match, but partial match exists
       mockPrismaService.invoices.findMany.mockResolvedValue([
@@ -1024,8 +1037,16 @@ describe('ReconciliationService', () => {
           student_id: 's1',
           tenant_id: 'tenant-1',
         })
-        .mockResolvedValueOnce({ id: 'pay-multi', tenant_id: 'tenant-1' })
-        .mockResolvedValueOnce({ id: 'pay-multi', tenant_id: 'tenant-1' });
+        .mockResolvedValueOnce({
+          id: 'pay-multi',
+          amount: 150,
+          tenant_id: 'tenant-1',
+        })
+        .mockResolvedValueOnce({
+          id: 'pay-multi',
+          amount: 150,
+          tenant_id: 'tenant-1',
+        });
 
       mockPrismaService.invoices.findMany.mockResolvedValue([
         { id: 'inv-1', total_amount: 50, currency: 'USD' },

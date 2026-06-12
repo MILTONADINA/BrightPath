@@ -255,6 +255,78 @@ void main() {
       expect(result.savedOffline, isTrue);
       expect(queue.calls, isEmpty);
     });
+
+    // F-023b: an assessment row with null subject_id/term_id would enqueue a
+    // poison op (subject_id/term_id '') that 400s on every offline replay.
+    // Validate BEFORE enqueueing and surface actionable guidance instead.
+    test('refuses to enqueue when subject_id is missing', () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _build(api: api, queue: queue, isOnline: false);
+
+      final result = await service.save({
+        'assessment_id': 'a1',
+        'class_id': 'c1',
+        'class_section_id': 'sec-1',
+        'subject_id': null,
+        'term_id': 'term-1',
+        'grades': const [
+          {'student_id': 's1', 'marks_obtained': 80, 'max_marks': 100},
+        ],
+      });
+
+      expect(result.success, isFalse);
+      expect(result.savedOffline, isFalse);
+      expect(
+        result.errorMessage,
+        'Cannot save grades offline — assessment missing subject/term. '
+        'Reconnect and retry.',
+      );
+      expect(queue.calls, isEmpty);
+    });
+
+    test('refuses to enqueue when term_id is empty', () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _build(api: api, queue: queue, isOnline: false);
+
+      final result = await service.save({
+        'assessment_id': 'a1',
+        'class_id': 'c1',
+        'class_section_id': 'sec-1',
+        'subject_id': 'subj-1',
+        'term_id': '',
+        'grades': const [
+          {'student_id': 's1', 'marks_obtained': 80, 'max_marks': 100},
+        ],
+      });
+
+      expect(result.success, isFalse);
+      expect(
+        result.errorMessage,
+        contains('assessment missing subject/term'),
+      );
+      expect(queue.calls, isEmpty);
+    });
+
+    test('refuses to enqueue when no real class_section_id resolves', () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _build(api: api, queue: queue, isOnline: false);
+
+      // Neither class_section_id nor class_id present → no valid section FK.
+      final result = await service.save({
+        'assessment_id': 'a1',
+        'subject_id': 'subj-1',
+        'term_id': 'term-1',
+        'grades': const [
+          {'student_id': 's1', 'marks_obtained': 80, 'max_marks': 100},
+        ],
+      });
+
+      expect(result.success, isFalse);
+      expect(queue.calls, isEmpty);
+    });
   });
 
   // ---------------------------------------------------------------------------

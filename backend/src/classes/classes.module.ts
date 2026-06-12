@@ -7,9 +7,14 @@ import { ClassesSubjectsController } from './classes-subjects.controller';
 
 @Module({
   providers: [ClassesService, ClassesGradeLevelsService],
+  // ORDER MATTERS: NestJS registers routes in controller-array order and
+  // Express matches first-registered-first. ClassesGradeLevelsController owns
+  // the LITERAL routes GET /classes/grade-levels and /classes/sections — it
+  // MUST come before ClassesController, whose @Get(':id') (ParseUUIDPipe) would
+  // otherwise capture "sections"/"grade-levels" as an id and 400 (audit R3).
   controllers: [
-    ClassesController,
     ClassesGradeLevelsController,
+    ClassesController,
     ClassesSubjectsController,
   ],
   exports: [ClassesService],

@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('CoursesService', () => {
   let service: CoursesService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     courses: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -17,9 +17,17 @@ describe('CoursesService', () => {
     profiles: {
       findUnique: jest.fn(),
     },
+    programs: {
+      findFirst: jest.fn(),
+    },
     program_courses: {
       findMany: jest.fn(),
+      deleteMany: jest.fn(),
+      create: jest.fn(),
     },
+    // Run the callback against the prisma mock itself so tx.* resolves to the
+    // same jest mocks; surface a thrown create so the link replacement is atomic.
+    $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
   };
 
   beforeEach(async () => {
@@ -82,6 +90,7 @@ describe('CoursesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
       mockPrismaService.courses.create.mockResolvedValue({ id: 'c-1' });
 
       await service.create('user-1', {
@@ -90,6 +99,10 @@ describe('CoursesService', () => {
         program_id: 'prog-1',
       } as any);
 
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'prog-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(mockPrismaService.courses.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -99,6 +112,24 @@ describe('CoursesService', () => {
           }),
         }),
       );
+    });
+
+    it('should reject a program_id from another tenant (IDOR)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      // Program belongs to another tenant → scoped lookup returns null
+      mockPrismaService.programs.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create('user-1', {
+          course_code: 'CS101',
+          course_name: 'Intro',
+          program_id: 'prog-other-tenant',
+        } as any),
+      ).rejects.toThrow('Program not found');
+
+      expect(mockPrismaService.courses.create).not.toHaveBeenCalled();
     });
   });
 
@@ -181,10 +212,9 @@ describe('CoursesService', () => {
   describe('update', () => {
     it('should update course with new program_id', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      mockPrismaService.program_courses = {
-        deleteMany: jest.fn().mockResolvedValue({}),
-        create: jest.fn().mockResolvedValue({}),
-      };
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-2' });
+      mockPrismaService.program_courses.deleteMany.mockResolvedValue({});
+      mockPrismaService.program_courses.create.mockResolvedValue({});
       mockPrismaService.courses.update.mockResolvedValue({
         id: 'c-1',
         course_name: 'Updated',
@@ -196,10 +226,56 @@ describe('CoursesService', () => {
       } as any);
 
       expect(result.course_name).toBe('Updated');
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'prog-2', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      // The three writes run inside one transaction.
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
       expect(mockPrismaService.program_courses.deleteMany).toHaveBeenCalledWith(
         { where: { course_id: 'c-1' } },
       );
       expect(mockPrismaService.program_courses.create).toHaveBeenCalled();
+    });
+
+    it('should reject a program_id from another tenant (IDOR)', async () => {
+      mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
+      mockPrismaService.programs.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update('c-1', 'tenant-1', {
+          course_name: 'Updated',
+          program_id: 'prog-other-tenant',
+        } as any),
+      ).rejects.toThrow('Program not found');
+
+      // No link mutation and no $transaction when the program is invalid.
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.program_courses.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should keep the link atomic: a failed create rolls back the delete', async () => {
+      mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-2' });
+      mockPrismaService.program_courses.deleteMany.mockResolvedValue({});
+      // The new-link create fails mid-transaction.
+      mockPrismaService.program_courses.create.mockRejectedValue(
+        new Error('db write failed'),
+      );
+
+      await expect(
+        service.update('c-1', 'tenant-1', {
+          course_name: 'Updated',
+          program_id: 'prog-2',
+        } as any),
+      ).rejects.toThrow('db write failed');
+
+      // The error propagates out of $transaction (which would roll back the
+      // deleteMany in a real DB), so the course update never runs.
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.courses.update).not.toHaveBeenCalled();
     });
 
     it('should update course without program_id change', async () => {
@@ -214,6 +290,8 @@ describe('CoursesService', () => {
       } as any);
 
       expect(result.course_name).toBe('Updated');
+      // No program link work and no transaction when program_id is absent.
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
     });
   });
 

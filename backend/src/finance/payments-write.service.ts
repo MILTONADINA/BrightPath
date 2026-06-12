@@ -7,7 +7,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { invoiceStatusForPaid } from './invoice-status';
+import { creditInvoice } from './credit-invoice';
 import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 
@@ -84,7 +84,17 @@ export class PaymentsWriteService {
         }
       }
 
-      return tx.payments.create({ data: { ...data, tenant_id: tenantId } });
+      const created = await tx.payments.create({
+        data: { ...data, tenant_id: tenantId },
+      });
+
+      // A completed payment recorded against an invoice must credit it, or the
+      // invoice's amount_paid/status silently drift from the money received.
+      if (data.invoice_id && created.status === 'completed') {
+        await creditInvoice(tx, tenantId, data.invoice_id, created.amount);
+      }
+
+      return created;
     });
 
     this.auditService.log({
@@ -132,23 +142,12 @@ export class PaymentsWriteService {
         },
       });
 
-      const invoice = payment.invoices;
-      const paymentAmount =
-        Math.round((Number(payment.amount) || 0) * 100) / 100;
-      const newPaidAmount =
-        Math.round(((Number(invoice.amount_paid) || 0) + paymentAmount) * 100) /
-        100;
-      const newStatus = invoiceStatusForPaid(
-        newPaidAmount,
-        Number(invoice.total_amount) || 0,
+      const newStatus = await creditInvoice(
+        tx,
+        tenantId,
+        payment.invoices.id,
+        payment.amount,
       );
-
-      // Atomic increment avoids lost updates when multiple payments reconcile
-      // to the same invoice concurrently (read-modify-write could drop one).
-      await tx.invoices.update({
-        where: { id: invoice.id },
-        data: { amount_paid: { increment: paymentAmount }, status: newStatus },
-      });
 
       this.auditService.log({
         tenantId,

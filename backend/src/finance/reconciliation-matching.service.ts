@@ -9,6 +9,7 @@ import {
   OUTSTANDING_INVOICE_STATUSES,
 } from './invoice-status';
 import { sameCurrencyWhere } from './reconciliation-currency';
+import { validateReconcileAmount } from './reconciliation-amount';
 import { Prisma } from '@prisma/client';
 
 export interface ReconciliationResult {
@@ -146,13 +147,16 @@ export class ReconciliationMatchingService {
       if (!invoiceRecord)
         throw new NotFoundException(`Invoice ${invoiceId} not found`);
 
+      // Never trust the caller's amount: it cannot exceed what was actually
+      // paid (the tenant-scoped payment row) nor the invoice's open balance.
+      const amt = validateReconcileAmount(amount, payment, invoiceRecord);
+
       // Idempotency: claim the payment only if not yet applied → no double-credit.
       const claimed = await tx.payments.updateMany({
         where: { id: paymentId, tenant_id: tenantId, invoice_id: null },
         data: { invoice_id: invoiceId },
       });
       if (claimed.count === 0) return;
-      const amt = Math.round(Number(amount) * 100) / 100;
       const totalPaid =
         Math.round(((Number(invoiceRecord.amount_paid) || 0) + amt) * 100) /
         100;

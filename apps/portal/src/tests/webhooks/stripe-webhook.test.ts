@@ -1,4 +1,21 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+// Resolve the Deno edge-function source + its idempotency migration from the
+// repo root so the contract tests below assert against the real deployed code
+// (the edge function uses https:// imports and cannot be imported by vitest).
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(here, '../../../../..');
+const edgeSource = readFileSync(
+  resolve(repoRoot, 'supabase/functions/stripe-webhook/index.ts'),
+  'utf8',
+);
+const dedupMigration = readFileSync(
+  resolve(repoRoot, 'supabase/migrations/20260612000000_webhook_logs_event_id_unique.sql'),
+  'utf8',
+);
 
 /**
  * Stripe Webhook Signature Verification Tests
@@ -68,18 +85,56 @@ describe('Stripe Webhook Security', () => {
     });
   });
 
-  describe('Idempotency', () => {
-    it('should process new webhook events', async () => {
-      // Test requires valid Stripe signature
-      // Use Stripe CLI to generate test events:
-      // stripe trigger payment_intent.succeeded
+  // The edge function runs on Deno and cannot be imported here, so these are
+  // source-contract tests: they assert the idempotency + monotonicity
+  // invariants that prevent re-delivered Stripe events from double-crediting an
+  // invoice (HIGH payments finding). They fail loudly if a future edit removes
+  // a guard, which a live network test against an undeployed function cannot.
+  describe('Idempotency (fee settlement)', () => {
+    it('persists the Stripe event.id to a UNIQUE webhook_logs key', () => {
+      // Migration creates the unique (provider, event_id) key the handler
+      // races a single INSERT against to detect replays.
+      expect(dedupMigration).toMatch(/CREATE UNIQUE INDEX[\s\S]*webhook_logs[\s\S]*\(provider, event_id\)/i);
     });
 
-    it('should reject duplicate event IDs', async () => {
-      // 1. Send valid webhook event
-      // 2. Send same event ID again
-      // 3. Verify second request returns already_processed status
-      // 4. Verify only one payment record was created
+    it('inserts the dedup log row BEFORE any settlement mutation', () => {
+      const dedupIdx = edgeSource.indexOf('.from("webhook_logs")');
+      const switchIdx = edgeSource.indexOf('switch (event.type)');
+      expect(dedupIdx).toBeGreaterThan(-1);
+      expect(switchIdx).toBeGreaterThan(-1);
+      // The webhook_logs insert (dedup gate) must come before the settlement switch.
+      expect(dedupIdx).toBeLessThan(switchIdx);
+    });
+
+    it('drops a replayed event on unique violation (23505) without mutating', () => {
+      expect(edgeSource).toContain('"23505"');
+      expect(edgeSource).toMatch(/duplicate:\s*true/);
+    });
+
+    it('scopes every fee-path settlement UPDATE by source status (monotonic)', () => {
+      // succeeded / payment_failed only transition from pending.
+      expect(edgeSource).toContain('reconcileFeePayment(paymentIntent.id, "pending"');
+      // refund only transitions from completed -> refunded.
+      expect(edgeSource).toContain('reconcileFeePayment(intentId, "completed"');
+      // reconcileFeePayment adds the .eq("status", fromStatus) guard.
+      expect(edgeSource).toMatch(/reconcileFeePayment[\s\S]*?\.eq\("status", fromStatus\)/);
+    });
+
+    it('never allows refunded -> completed (succeeded guarded on pending)', () => {
+      // A re-delivered succeeded after a refund matches 0 rows because the row
+      // is no longer pending — the completed transition is unreachable post-refund.
+      const succeededBlock = edgeSource.slice(
+        edgeSource.indexOf('case "payment_intent.succeeded"'),
+        edgeSource.indexOf('case "payment_intent.payment_failed"'),
+      );
+      expect(succeededBlock).toContain('"pending"');
+      expect(succeededBlock).not.toContain('"refunded"');
+    });
+
+    it('only falls back to the subscription flow when no fee row exists', () => {
+      expect(edgeSource).toContain('feePaymentExists');
+      // The subscription reconcile is gated on the fee row being absent.
+      expect(edgeSource).toMatch(/!\(await feePaymentExists\([^)]*\)\)\)?\s*\)?\s*\{?[\s\S]*?reconcileSubscriptionPayment/);
     });
   });
 

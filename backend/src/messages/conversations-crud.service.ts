@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertOwnConversationMessage } from './conversation-message-guard';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesSendService } from './messages-send.service';
+import { filterParticipantsToTenant } from './participant-tenant-filter';
 import { CreateMessageDto, ContentType } from './dto/create-message.dto';
 import { MessageResponseDto } from './dto/message-response.dto';
 import {
@@ -35,7 +36,15 @@ export class ConversationsCrudService {
     userId: string,
     tenantId: string,
   ): Promise<{ id: string; type: string; title: string | null }> {
-    const memberIds = [...new Set([userId, ...dto.participant_ids])];
+    // IDOR guard: drop any supplied participant id that doesn't belong to the
+    // caller's tenant, then always include the creator. We never stamp a
+    // foreign-tenant user into a conversation we mark with the caller's tenant.
+    const others = await filterParticipantsToTenant(
+      this.prisma,
+      dto.participant_ids.filter((id) => id !== userId),
+      tenantId,
+    );
+    const memberIds = [...new Set([userId, ...others])];
     const conv = await this.prisma.$transaction(async (tx) => {
       const created = await tx.conversations.create({
         data: {

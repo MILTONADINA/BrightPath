@@ -26,7 +26,10 @@ function getCorsHeaders(origin: string | null): Record<string, string> {
 
 interface TOTPRequest {
   code: string;
-  secret?: string; // Optional: pass secret directly from user_mfa table
+  // NOTE: the TOTP secret is NEVER accepted from the client. It is always
+  // derived server-side from the authenticated user's stored MFA record,
+  // keyed by the JWT user.id. Trusting a client-supplied secret would let any
+  // caller forge a matching code and bypass MFA entirely.
 }
 
 serve(async (req: Request) => {
@@ -51,9 +54,10 @@ serve(async (req: Request) => {
       );
     }
 
-    // Parse request
+    // Parse request — only the code is read from the body; the secret is
+    // resolved server-side below (any client-supplied secret is ignored).
     const body: TOTPRequest = await req.json();
-    const { code, secret: providedSecret } = body;
+    const { code } = body;
 
     if (!code || code.length !== 6 || !/^\d{6}$/.test(code)) {
       return new Response(
@@ -84,9 +88,27 @@ serve(async (req: Request) => {
       );
     }
 
-    let secretToVerify: string | null = providedSecret || null;
+    // Always derive the secret server-side from the authenticated user's
+    // stored MFA record. The secret is NEVER taken from the request body.
+    let secretToVerify: string | null = null;
 
-    // If no secret provided, check profiles table (legacy support)
+    // Canonical source: user_mfa, keyed by the JWT user.id. Only an enabled
+    // TOTP method is trusted. secret_encrypted may hold a base32 plaintext
+    // secret (legacy) usable directly here; backend-encrypted ciphertext is
+    // not base32-decodable in this runtime, so verifyTOTPAsync will reject it.
+    const { data: mfa } = await supabase
+      .from("user_mfa")
+      .select("secret_encrypted")
+      .eq("user_id", user.id)
+      .eq("method", "totp")
+      .eq("is_enabled", true)
+      .maybeSingle();
+
+    if (mfa?.secret_encrypted) {
+      secretToVerify = mfa.secret_encrypted;
+    }
+
+    // Legacy fallback: profiles table (pre-user_mfa installs).
     if (!secretToVerify) {
       const { data: profile } = await supabase
         .from("profiles")

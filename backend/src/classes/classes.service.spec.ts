@@ -237,6 +237,44 @@ describe('ClassesService', () => {
   });
 
   // =========================================================================
+  // findAllSections (class section dropdowns)
+  // =========================================================================
+  describe('findAllSections', () => {
+    beforeEach(() => {
+      (mockPrismaService as any).profiles = { findUnique: jest.fn() };
+      (mockPrismaService as any).class_sections = { findMany: jest.fn() };
+    });
+
+    it('returns tenant-scoped active sections (id + name)', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const rows = [{ id: 's1', name: 'Stream A' }];
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue(rows);
+
+      const result = await service.findAllSections('user-1');
+
+      expect(
+        (mockPrismaService as any).class_sections.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', is_active: true },
+          select: { id: true, name: true },
+        }),
+      );
+      expect(result).toBe(rows);
+    });
+
+    it('throws ForbiddenException when the user has no tenant', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(null);
+
+      await expect(service.findAllSections('bad-user')).rejects.toThrow(
+        'Tenant not found',
+      );
+    });
+  });
+
+  // =========================================================================
   // update (updateClass)
   // =========================================================================
   describe('update', () => {

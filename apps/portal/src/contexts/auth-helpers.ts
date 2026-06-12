@@ -152,8 +152,20 @@ export async function signInUser(
         // on the auth user; reintroduce only if a profiles.last_reauth column is
         // added via migration and a consumer needs it.
 
-        // Log successful login
-        await logLoginSuccess(user.id);
+        // Record the login server-side: POST /auth/session/login writes the
+        // login_attempts row (anchors the failed-login lockout window) AND the
+        // SG-2 'auth' security_audit_events row, derived from the JWT. This
+        // self-service route is open to every role, unlike logLoginSuccess()
+        // which posts to the admin-gated /security/events and 403'd for
+        // non-admins (so the audit was dead for most users).
+        try {
+          await backendApi.post("/auth/session/login");
+        } catch (recordErr) {
+          // Best-effort: a logging failure must never block sign-in. Fall back
+          // to the legacy audit logger so admins still get an event row.
+          prodConsole.debug("Login audit record skipped", recordErr);
+          await logLoginSuccess(user.id);
+        }
       }
     } catch {
       prodConsole.debug("Post-login update skipped");

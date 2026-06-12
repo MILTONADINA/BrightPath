@@ -1429,6 +1429,26 @@
         ]
       }
     },
+    "/api/v1/auth/session/login": {
+      "post": {
+        "operationId": "AuthSessionController_recordLogin",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a successful login for the current user",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/session-settings": {
       "patch": {
         "operationId": "AuthSessionController_updateSessionSettings",
@@ -13401,6 +13421,29 @@
           }
         ],
         "summary": "Create a new grade level",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
+    "/api/v1/classes/sections": {
+      "get": {
+        "operationId": "ClassesGradeLevelsController_findAllSections",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Class sections returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the tenant class sections for dropdowns",
         "tags": [
           "Classes"
         ]

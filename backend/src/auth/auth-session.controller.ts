@@ -1,6 +1,8 @@
 import {
   Controller,
   Patch,
+  Post,
+  HttpCode,
   Body,
   UseGuards,
   Request,
@@ -12,10 +14,25 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { SecurityService } from '../security/security.service';
 import { UpdateSessionSettingsDto } from './dto/auth.dto';
+import type { Request as ExpressRequest } from 'express';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
+}
+
+/** First non-empty client IP from x-forwarded-for / x-real-ip, else socket. */
+function clientIp(req: ExpressRequest): string {
+  const fwd = req.headers['x-forwarded-for'];
+  const first = Array.isArray(fwd) ? fwd[0] : fwd?.split(',')[0];
+  const real = req.headers['x-real-ip'];
+  return (
+    first?.trim() ||
+    (Array.isArray(real) ? real[0] : real)?.trim() ||
+    req.socket?.remoteAddress ||
+    'unknown'
+  );
 }
 
 /**
@@ -30,7 +47,49 @@ interface AuthenticatedRequest extends Request {
 @UseGuards(SupabaseGuard)
 export class AuthSessionController {
   private readonly logger = new Logger(AuthSessionController.name);
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly security: SecurityService,
+  ) {}
+
+  /**
+   * Self-service login audit hook (F-… observability): the portal calls this
+   * once right after a successful Supabase sign-in. Unlike POST /security/events
+   * and POST /security/login-attempts (both admin-gated), every authenticated
+   * user may record their own login, so the lockout window is anchored and the
+   * SG-2 'auth' critical action is captured for ALL roles — not just admins.
+   *
+   * user_id/tenant_id come ONLY from the validated JWT (never the body), so a
+   * caller cannot forge an audit row for another user. Best-effort: a logging
+   * failure is swallowed so it never blocks the user from proceeding.
+   */
+  @Post('session/login')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Record a successful login for the current user' })
+  async recordLogin(@Request() req: AuthenticatedRequest): Promise<void> {
+    const userId = req.user.sub;
+    const tenantId = req.user.tenant_id || '';
+    const ip = clientIp(req as unknown as ExpressRequest);
+    // login_attempts row — anchors the failed-login lockout window and gives the
+    // security console a row for this successful login.
+    await this.security.recordLoginAttempt(userId, ip, true);
+    // security_audit_events 'auth' critical-action row (SG-2). Swallow any error
+    // so a logging hiccup never blocks the session.
+    try {
+      await this.security.logSecurityEvent({
+        tenant_id: tenantId,
+        user_id: userId,
+        event_type: 'login_success',
+        severity: 'low',
+        description: 'User logged in successfully',
+        ip_address: ip,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `recordLogin audit event failed for ${userId}: ${(error as Error)?.message || error}`,
+      );
+    }
+  }
 
   @Patch('session-settings')
   @ApiOperation({ summary: 'Update session settings for tenant' })

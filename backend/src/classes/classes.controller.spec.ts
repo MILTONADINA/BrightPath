@@ -70,6 +70,7 @@ describe('ClassesController', () => {
       remove: jest.fn().mockResolvedValue({ count: 1 }),
       getStudentCount: jest.fn().mockResolvedValue({ count: 30 }),
       getTimetable: jest.fn().mockResolvedValue([]),
+      findAllSections: jest.fn().mockResolvedValue([]),
       findAllGradeLevels: jest.fn().mockResolvedValue([]),
       createGradeLevel: jest.fn().mockResolvedValue({ id: 'gl1' }),
       updateGradeLevel: jest.fn().mockResolvedValue({ id: 'gl1' }),
@@ -140,6 +141,11 @@ describe('ClassesController', () => {
     it('getTimetable should delegate with id and tenant_id', () => {
       ctrl.getTimetable('c1', req);
       expect(mockSvc.getTimetable).toHaveBeenCalledWith('c1', 't1');
+    });
+
+    it('findAllSections should delegate with userId', () => {
+      ctrl.findAllSections(req);
+      expect(mockSvc.findAllSections).toHaveBeenCalledWith('u1');
     });
 
     it('findAllGradeLevels should delegate with userId', () => {

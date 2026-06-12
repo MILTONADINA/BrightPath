@@ -73,7 +73,13 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
       final response =
           await api.get<dynamic>('/enrollments/class/${widget.classId}');
       final data = response.data;
-      final list = data is List ? data : <dynamic>[];
+      // Unwrap the backend {success,data,meta} envelope; without this the
+      // roster was always empty (data is the wrapper Map, never a List).
+      final list = data is List
+          ? data
+          : (data is Map && data['data'] is List
+              ? data['data'] as List
+              : <dynamic>[]);
       _students = list.map((e) {
         final m = e as Map<String, dynamic>;
         final s = m['students'] as Map<String, dynamic>? ?? {};

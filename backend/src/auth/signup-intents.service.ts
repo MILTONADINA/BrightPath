@@ -17,8 +17,10 @@ export interface SignupIntentResponse {
 /**
  * Pre-tenant signup-intent flow. A signup_intent row is created when a visitor
  * starts onboarding; these endpoints let them resume it. There is NO tenant
- * here — this runs before a tenant exists — so lookups key off the unique email
- * / token only. Public + throttled at the controller layer.
+ * here — this runs before a tenant exists. The intent (with its resume token)
+ * is only retrievable by the token itself; email is never a lookup key for the
+ * intent payload (sendResume emails the link to the address owner instead).
+ * Public + throttled at the controller layer.
  */
 @Injectable()
 export class SignupIntentsService {
@@ -31,21 +33,6 @@ export class SignupIntentsService {
   async findByToken(token: string): Promise<SignupIntentResponse> {
     const row = await this.prisma.signup_intents.findUnique({
       where: { token },
-    });
-    if (!row) throw new NotFoundException('Signup intent not found');
-    return this.toResponse(row);
-  }
-
-  async findByEmail(
-    email: string,
-    status?: string,
-  ): Promise<SignupIntentResponse> {
-    const row = await this.prisma.signup_intents.findFirst({
-      where: {
-        email: email.toLowerCase(),
-        ...(status ? { status } : {}),
-      },
-      orderBy: { created_at: 'desc' },
     });
     if (!row) throw new NotFoundException('Signup intent not found');
     return this.toResponse(row);

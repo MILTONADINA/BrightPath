@@ -34,8 +34,16 @@ export class InvitationsManagementService {
    * Create (or upsert) a profile row during invitation acceptance.
    *
    * The portal posts the new user's profile fields after they sign up via the
-   * invitation link. tenant_id is forced to the caller's JWT tenant so a profile
-   * can only ever be created inside the inviter's tenant.
+   * invitation link, always with a freshly generated id (create path).
+   * tenant_id is forced to the caller's JWT tenant.
+   *
+   * SECURITY: the upsert is keyed by a client-supplied `id`. Without a tenant
+   * guard, an attacker could post a *victim's* existing profile id and have the
+   * update branch overwrite that profile's fields — including relocating it into
+   * the attacker's tenant (cross-tenant takeover, since the request tenant is
+   * derived from profiles.tenant_id). So we reject up front if `id` already
+   * belongs to a different tenant; new ids (the legitimate flow) and the
+   * caller's own-tenant ids proceed.
    */
   async createInvitationProfile(
     tenantId: string | undefined,
@@ -49,6 +57,13 @@ export class InvitationsManagementService {
     },
   ) {
     const tenant = this.assertTenant(tenantId);
+    const existing = await this.prisma.profiles.findUnique({
+      where: { id: data.id },
+      select: { tenant_id: true },
+    });
+    if (existing && existing.tenant_id !== tenant) {
+      throw new ForbiddenException('Profile belongs to another tenant');
+    }
     const profileData = {
       tenant_id: tenant,
       school_id: data.school_id ?? null,

@@ -4,7 +4,6 @@ describe('SignupIntentsController', () => {
   let service: {
     sendResume: jest.Mock;
     findByToken: jest.Mock;
-    findByEmail: jest.Mock;
   };
   let controller: SignupIntentsController;
 
@@ -12,7 +11,6 @@ describe('SignupIntentsController', () => {
     service = {
       sendResume: jest.fn().mockResolvedValue({ success: true }),
       findByToken: jest.fn().mockResolvedValue({ id: 'i1' }),
-      findByEmail: jest.fn().mockResolvedValue({ id: 'i1' }),
     };
     controller = new SignupIntentsController(service as never);
   });
@@ -27,14 +25,9 @@ describe('SignupIntentsController', () => {
     expect(service.findByToken).toHaveBeenCalledWith('tok');
   });
 
-  it('findByEmail forwards email + status', async () => {
-    await controller.findByEmail({
-      email: 'jane@example.com',
-      status: 'pending',
-    });
-    expect(service.findByEmail).toHaveBeenCalledWith(
-      'jane@example.com',
-      'pending',
-    );
+  it('exposes no lookup-by-email route (resume tokens must not be fetchable by email)', () => {
+    expect(
+      (controller as unknown as Record<string, unknown>)['findByEmail'],
+    ).toBeUndefined();
   });
 });

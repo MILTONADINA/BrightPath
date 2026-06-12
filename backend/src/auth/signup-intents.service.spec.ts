@@ -52,14 +52,13 @@ describe('SignupIntentsService', () => {
     );
   });
 
-  it('findByEmail lowercases and applies the status filter', async () => {
-    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
-    await service.findByEmail('JANE@EXAMPLE.COM', 'pending');
-    expect(prisma.signup_intents.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { email: 'jane@example.com', status: 'pending' },
-      }),
-    );
+  it('exposes no findByEmail (intent payload must not be fetchable by email)', () => {
+    // Removed with the public lookup-by-email route (PR #161 review, P1):
+    // the response includes the resume token, so an email-keyed read would
+    // hand out resume credentials. sendResume is the only email-keyed action.
+    expect(
+      (service as unknown as Record<string, unknown>)['findByEmail'],
+    ).toBeUndefined();
   });
 
   it('sendResume emails the resume link for a pending intent', async () => {
@@ -76,23 +75,6 @@ describe('SignupIntentsService', () => {
     const res = await service.sendResume('nobody@example.com');
     expect(res.success).toBe(true);
     expect(email.sendEmail).not.toHaveBeenCalled();
-  });
-
-  it('findByEmail omits the status filter when none is supplied', async () => {
-    prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
-    await service.findByEmail('Jane@Example.com');
-    expect(prisma.signup_intents.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { email: 'jane@example.com' },
-      }),
-    );
-  });
-
-  it('findByEmail throws NotFound when no intent matches', async () => {
-    prisma.signup_intents.findFirst.mockResolvedValue(null);
-    await expect(
-      service.findByEmail('ghost@example.com'),
-    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('sendResume falls back to the default portal URL when unset', async () => {

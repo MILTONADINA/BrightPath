@@ -63,9 +63,14 @@ export class SecuritySessionsService {
     });
   }
 
-  async fetchSecurityEvents(userId: string, limit = 50) {
+  async fetchSecurityEvents(userId: string, tenantId: string, limit = 50) {
+    // security_audit_events carries tenant_id; scope by the caller's tenant so a
+    // privileged user cannot read another tenant's events for an arbitrary
+    // userId (the sibling session route guards the same way). Empty tenant => no
+    // rows (fail closed).
+    if (!tenantId) return [];
     return this.prisma.security_audit_events.findMany({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       take: limit,
     });

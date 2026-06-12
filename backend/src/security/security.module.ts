@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { SecurityController } from './security.controller';
+import { SecurityEventsController } from './security-events.controller';
 import { SecurityMfaController } from './security-mfa.controller';
 import { SecurityMfaMethodsController } from './security-mfa-methods.controller';
 import { SecurityOnpremController } from './security-onprem.controller';
@@ -14,11 +15,13 @@ import { SecurityLockoutService } from './security-lockout.service';
 import { SecurityOnpremService } from './security-onprem.service';
 import { SecurityApiKeysService } from './security-apikeys.service';
 import { SecuritySettingsService } from './security-settings.service';
+import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
   controllers: [
     SecurityController,
+    SecurityEventsController,
     SecurityMfaController,
     SecurityMfaMethodsController,
     SecurityOnpremController,
@@ -35,6 +38,7 @@ import { PrismaService } from '../prisma/prisma.service';
     SecurityOnpremService,
     SecurityApiKeysService,
     SecuritySettingsService,
+    SameTenantUserGuard,
     PrismaService,
   ],
   exports: [SecurityService],

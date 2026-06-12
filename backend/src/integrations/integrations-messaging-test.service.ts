@@ -78,8 +78,9 @@ export class IntegrationsMessagingTestService {
     if (!smtpHost || !smtpPort || !smtpUsername) {
       return { success: false, error: 'Missing SMTP configuration fields' };
     }
+    let safeAddress: string;
     try {
-      await this.assertSafeSmtpHost(smtpHost);
+      safeAddress = await this.resolveSafeSmtpAddress(smtpHost);
     } catch (err: unknown) {
       this.logger.warn(
         `SMTP host rejected (SSRF guard): ${(err as Error).message}`,
@@ -87,10 +88,15 @@ export class IntegrationsMessagingTestService {
       return { success: false, error: 'Connection failed: invalid SMTP host' };
     }
     try {
+      // Connect to the VALIDATED address so nodemailer cannot re-resolve DNS at
+      // connect time (closes the rebinding TOCTOU bypass); name/servername keep
+      // the original host for SNI + certificate validation.
       const transporter = nodemailer.createTransport({
-        host: smtpHost,
+        host: safeAddress,
         port: Number(smtpPort),
         secure: Number(smtpPort) === 465,
+        name: smtpHost,
+        tls: { servername: smtpHost },
         auth: { user: smtpUsername, pass: smtpPassword },
         connectionTimeout: SMTP_CONNECTION_TIMEOUT_MS,
         greetingTimeout: SMTP_CONNECTION_TIMEOUT_MS,
@@ -106,32 +112,26 @@ export class IntegrationsMessagingTestService {
     }
   }
 
-  /**
-   * SSRF guard for user-supplied SMTP hosts. Resolves the hostname and rejects
-   * any address that maps to loopback, RFC1918 private space, link-local, or
-   * cloud metadata ranges, preventing the connection-test endpoint from being
-   * used to probe internal infrastructure. Throws when the host is unsafe.
-   */
-  private async assertSafeSmtpHost(host: string): Promise<void> {
-    const literal = isIP(host);
-    if (literal) {
+  /** SSRF guard: resolves the host once and returns a vetted IP literal to connect to (blocking loopback/RFC1918/link-local/metadata). Throws when all resolved addresses are unsafe. */
+  private async resolveSafeSmtpAddress(host: string): Promise<string> {
+    if (isIP(host)) {
       if (this.isBlockedAddress(host)) {
         throw new Error(`blocked IP literal: ${host}`);
       }
-      return;
+      return host;
     }
     let addresses: { address: string }[];
     try {
       addresses = await dns.lookup(host, { all: true });
     } catch {
-      // Unresolvable host — let the transporter surface a generic failure.
-      return;
+      return host; // Unresolvable — transport surfaces a generic failure.
     }
     for (const { address } of addresses) {
       if (this.isBlockedAddress(address)) {
         throw new Error(`host ${host} resolves to blocked address ${address}`);
       }
     }
+    return addresses[0]?.address ?? host; // Pin connection to a vetted address.
   }
 
   /** Returns true for loopback / private / link-local / metadata addresses. */

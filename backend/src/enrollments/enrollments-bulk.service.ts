@@ -87,6 +87,9 @@ export class EnrollmentsBulkService {
           tenant_id: tenantId,
         },
         select: { id: true },
+        // Bounded by the id `in` set (DTO caps at @ArrayMaxSize 100); explicit
+        // take satisfies the unbounded-query gate.
+        take: enrollmentIds.length,
       });
       const matchedIds = owned.map((e) => e.id);
       if (matchedIds.length > 0) {

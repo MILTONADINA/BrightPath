@@ -47,6 +47,18 @@ export class ClassesGradeLevelsController {
     return this.classesService.findAllGradeLevels(req.user!.sub);
   }
 
+  // Static segment: lives here (alongside grade-levels) so it resolves ahead
+  // of ClassesController's @Get(':id') param route — backs the attendance,
+  // QuickActions and GradePublishing class-section dropdowns.
+  @Get('sections')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List the tenant class sections for dropdowns' })
+  @ApiResponse({ status: 200, description: 'Class sections returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  findAllSections(@Req() req: Request) {
+    return this.classesService.findAllSections(req.user!.sub);
+  }
+
   @Post('grade-levels')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new grade level' })

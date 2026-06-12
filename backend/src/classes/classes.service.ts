@@ -79,6 +79,21 @@ export class ClassesService {
     };
   }
 
+  /** List the tenant's active class sections for dropdowns. */
+  async findAllSections(userId: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
+    return this.prisma.class_sections.findMany({
+      where: { tenant_id: user.tenant_id, is_active: true },
+      select: { id: true, name: true },
+      take: 100,
+      orderBy: { name: 'asc' },
+    });
+  }
+
   async getTimetable(classId: string, tenantId: string) {
     return this.prisma.timetable_entries.findMany({
       where: { class_section_id: classId, tenant_id: tenantId },

@@ -115,6 +115,44 @@ describe('IntegrationsMessagingTestService', () => {
       expect(createTransportMock).not.toHaveBeenCalled();
     });
 
+    it('rejects at connect time when the host resolves to a blocked IP, and pins to the vetted IP when allowed (TOCTOU / DNS-rebinding)', async () => {
+      // First resolution returns a blocked metadata IP — must be rejected and
+      // the transport never constructed (the resolved address is the boundary).
+      jest
+        .spyOn(dns, 'lookup')
+        // @ts-expect-error — { all: true } overload returns an array.
+        .mockResolvedValueOnce([{ address: '169.254.169.254', family: 4 }]);
+
+      const blocked = await service.testEmail({
+        smtpHost: 'rebind.attacker.example',
+        smtpPort: 25,
+        smtpUsername: 'user@test.com',
+      });
+      expect(blocked.success).toBe(false);
+      expect(blocked.error).toBe('Connection failed: invalid SMTP host');
+      expect(createTransportMock).not.toHaveBeenCalled();
+
+      // When the resolution is public, the connection is pinned to that exact
+      // IP literal (not the hostname) so nodemailer cannot re-resolve.
+      (dns.lookup as unknown as jest.Mock).mockResolvedValueOnce([
+        { address: '93.184.216.34', family: 4 },
+      ]);
+      createTransportMock.mockReturnValue({
+        verify: jest.fn().mockResolvedValue(true),
+      });
+
+      const allowed = await service.testEmail({
+        smtpHost: 'rebind.attacker.example',
+        smtpPort: 25,
+        smtpUsername: 'user@test.com',
+      });
+      expect(allowed.success).toBe(true);
+      expect(createTransportMock.mock.calls[0][0].host).toBe('93.184.216.34');
+      expect(createTransportMock.mock.calls[0][0].name).toBe(
+        'rebind.attacker.example',
+      );
+    });
+
     it('rejects when any resolved address is private (mixed result set)', async () => {
       jest.spyOn(dns, 'lookup').mockResolvedValue([
         // @ts-expect-error — { all: true } overload returns an array.
@@ -148,10 +186,13 @@ describe('IntegrationsMessagingTestService', () => {
       });
 
       expect(createTransportMock).toHaveBeenCalledTimes(1);
-      // A short connection timeout is configured on the transport.
+      // Connects to the VALIDATED IP (not the hostname) so nodemailer cannot
+      // re-resolve DNS at connect time; the hostname is preserved for SNI/cert.
       expect(createTransportMock.mock.calls[0][0]).toMatchObject({
-        host: 'smtp.example.com',
+        host: '93.184.216.34',
         port: 587,
+        name: 'smtp.example.com',
+        tls: { servername: 'smtp.example.com' },
         connectionTimeout: expect.any(Number),
         greetingTimeout: expect.any(Number),
       });

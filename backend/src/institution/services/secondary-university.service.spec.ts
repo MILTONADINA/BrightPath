@@ -1,0 +1,184 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { SecondaryUniversityService } from './secondary-university.service';
+import { PrismaService } from '../../prisma/prisma.service';
+
+describe('SecondaryUniversityService', () => {
+  let service: SecondaryUniversityService;
+  const tenantId = 'tenant-1';
+  const userId = 'user-1';
+  const profileWithTenant = { id: userId, tenant_id: tenantId };
+
+  const mockPrisma = {
+    profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    students: { findFirst: jest.fn() },
+    guardians: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn() },
+    university_applications: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+    },
+    career_assessments: { findMany: jest.fn() },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SecondaryUniversityService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+    service = module.get<SecondaryUniversityService>(SecondaryUniversityService);
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  // R5-02 — cross-tenant write IDOR on the bare-id update.
+  describe('updateUniversityApplication (R5-02)', () => {
+    it('resolves the application tenant-scoped before updating', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findFirst.mockResolvedValue({
+        id: 'app-1',
+        tenant_id: tenantId,
+      });
+      mockPrisma.university_applications.update.mockResolvedValue({
+        id: 'app-1',
+        status: 'accepted',
+      });
+
+      await service.updateUniversityApplication(userId, 'app-1', {
+        status: 'accepted',
+        notes: 'ok',
+      });
+
+      expect(
+        mockPrisma.university_applications.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'app-1', tenant_id: tenantId },
+      });
+      expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
+        where: { id: 'app-1' },
+        data: { status: 'accepted', notes: 'ok' },
+      });
+    });
+
+    it('throws NotFound and never updates a foreign-tenant application (IDOR)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // Cross-tenant row: tenant-scoped findFirst returns null.
+      mockPrisma.university_applications.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateUniversityApplication(userId, 'foreign-app', {
+          status: 'rejected',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrisma.university_applications.update).not.toHaveBeenCalled();
+    });
+
+    it('throws Forbidden when the caller has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: userId,
+        tenant_id: null,
+      });
+
+      await expect(
+        service.updateUniversityApplication(userId, 'app-1', {
+          status: 'accepted',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        mockPrisma.university_applications.findFirst,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  // R5-18 — in-tenant horizontal IDOR for STUDENT/PARENT callers.
+  describe('getUniversityApplications (R5-18)', () => {
+    it('forbids a STUDENT caller who supplies a non-owned studentId', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      // Not their own students row, and no guardian link.
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.getUniversityApplications(userId, 'other-student'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.university_applications.findMany).not.toHaveBeenCalled();
+    });
+
+    it('forbids a STUDENT/PARENT caller who supplies no studentId (would leak all)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'parent' }]);
+
+      await expect(
+        service.getUniversityApplications(userId, undefined),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.university_applications.findMany).not.toHaveBeenCalled();
+    });
+
+    it('allows a STUDENT reading their own applications', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      // students.findFirst by {id, profile_id} resolves -> self.
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-student' });
+      mockPrisma.university_applications.findMany.mockResolvedValue([]);
+
+      await service.getUniversityApplications(userId, 'self-student');
+
+      expect(mockPrisma.university_applications.findMany).toHaveBeenCalled();
+    });
+
+    it('lets staff (admin) read tenant-wide without a studentId', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.university_applications.findMany.mockResolvedValue([]);
+
+      await service.getUniversityApplications(userId);
+
+      // Staff are not forced to supply a studentId; the parent-child guard is a
+      // no-op for them.
+      expect(mockPrisma.university_applications.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: tenantId } }),
+      );
+    });
+  });
+
+  describe('getCareerAssessments (R5-18)', () => {
+    it('forbids a STUDENT reading another student assessments', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.getCareerAssessments(userId, 'other-student'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.career_assessments.findMany).not.toHaveBeenCalled();
+    });
+
+    it('allows a PARENT reading their linked child assessments', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'parent' }]);
+      // not self...
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      // ...but linked guardian.
+      mockPrisma.guardians.findFirst.mockResolvedValue({ id: 'guardian-1' });
+      mockPrisma.career_assessments.findMany.mockResolvedValue([]);
+
+      await service.getCareerAssessments(userId, 'my-child');
+
+      expect(mockPrisma.career_assessments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: tenantId, student_id: 'my-child' },
+        }),
+      );
+    });
+  });
+});

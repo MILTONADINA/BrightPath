@@ -1,0 +1,132 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Request,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { AssetsStoresService } from './assets-stores.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  CreateStoreTransactionDto,
+  UpdateStoreItemDto,
+  ProcessRequisitionDto,
+} from './dto/stores.dto';
+
+/**
+ * AssetsStoresController — Storekeeper Dashboard endpoints (R5-04), wired to the
+ * store_items / store_transactions / store_requisitions tables. tenant_id is
+ * resolved from the JWT only. Registered BEFORE AssetsController so /assets/
+ * stores/* is not shadowed by AssetsController's /assets/:id route.
+ */
+@ApiTags('Assets')
+@ApiBearerAuth('supabase-jwt')
+@Controller('assets')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class AssetsStoresController {
+  constructor(private readonly service: AssetsStoresService) {}
+
+  @Get('stores/stats')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Storekeeper dashboard summary stats' })
+  @ApiResponse({ status: 200, description: 'Stores stats' })
+  getStats(@Request() req: { user: { sub: string } }) {
+    return this.service.getStats(req.user.sub);
+  }
+
+  @Get('stores/items')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List store items' })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  listItems(
+    @Request() req: { user: { sub: string } },
+    @Query('search') search?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.service.listItems(
+      req.user.sub,
+      search,
+      limit ? Number(limit) : undefined,
+    );
+  }
+
+  @Patch('stores/items/:id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Update a store item on-hand quantity' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  updateItem(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateStoreItemDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.service.updateItemQuantity(
+      req.user.sub,
+      id,
+      data.current_quantity,
+    );
+  }
+
+  @Get('stores/transactions')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List recent store transactions' })
+  @ApiQuery({ name: 'limit', required: false })
+  listTransactions(
+    @Request() req: { user: { sub: string } },
+    @Query('limit') limit?: string,
+  ) {
+    return this.service.listTransactions(
+      req.user.sub,
+      limit ? Number(limit) : undefined,
+    );
+  }
+
+  @Post('stores/transactions')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Record a store stock movement' })
+  @ApiResponse({ status: 201, description: 'Transaction recorded' })
+  createTransaction(
+    @Body() data: CreateStoreTransactionDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.service.createTransaction(req.user.sub, data);
+  }
+
+  @Get('stores/requisitions')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List store requisitions' })
+  @ApiQuery({ name: 'status', required: false })
+  listRequisitions(
+    @Request() req: { user: { sub: string } },
+    @Query('status') status?: string,
+  ) {
+    return this.service.listRequisitions(req.user.sub, status);
+  }
+
+  @Patch('stores/requisitions/:id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Approve / reject a store requisition' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  processRequisition(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: ProcessRequisitionDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.service.processRequisition(req.user.sub, id, data.status);
+  }
+}

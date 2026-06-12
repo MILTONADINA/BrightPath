@@ -1,4 +1,8 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RecordMilestoneProgressDto } from '../dto/institution.dto';
 
@@ -47,12 +51,22 @@ export class PrePrimaryMilestonesService {
     });
     const staffId = staff?.id || userId;
 
-    const existing = await this.prisma.child_milestone_progress.findUnique({
+    // Canonical student-ownership validation (grades-tenant-guard rule): the
+    // body student_id is attacker-controlled, so confirm it belongs to the
+    // caller's tenant before any write. Otherwise a foreign (student_id,
+    // milestone_id) pair would upsert another tenant's progress row. 404 on miss
+    // (no existence leak).
+    const student = await this.prisma.students.findFirst({
+      where: { id: data.student_id, tenant_id: profile.tenant_id },
+      select: { id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+
+    const existing = await this.prisma.child_milestone_progress.findFirst({
       where: {
-        student_id_milestone_id: {
-          student_id: data.student_id,
-          milestone_id: data.milestone_id,
-        },
+        student_id: data.student_id,
+        milestone_id: data.milestone_id,
+        tenant_id: profile.tenant_id,
       },
     });
 

@@ -64,60 +64,87 @@ export class LibraryBorrowingsService {
   }
 
   async returnBook(borrowingId: string, tenantId: string) {
-    const borrowing = await this.prisma.library_borrowings.findFirst({
-      where: { id: borrowingId, tenant_id: tenantId },
-      include: { library_books: true },
-    });
+    // The borrowing read, the already-returned guard, the mark-returned write,
+    // the stock bump AND the matching overdue fine must ALL commit atomically.
+    //
+    // R5-19: reading the borrowing OUTSIDE the tx and incrementing
+    // available_copies unconditionally let two concurrent returns of the same
+    // record both pass the pre-tx `returned_date == null` check and each run
+    // the unconditional increment — bumping stock by 2 for one physical
+    // return. The fix mirrors borrowBook's compare-and-set: do the read inside
+    // the tx and transition the row with a conditional updateMany keyed on
+    // `returned_date: null`; only the winner gets count===1 and is allowed to
+    // increment stock, so a loser/duplicate return is rejected and never
+    // touches inventory.
+    //
+    // R4-20: the overdue fine is created on the same tx handle so a fine-create
+    // failure rolls back the return rather than losing collectible revenue.
+    const { updatedBorrowing, fineAmount } = await this.prisma.$transaction(
+      async (tx) => {
+        const borrowing = await tx.library_borrowings.findFirst({
+          where: { id: borrowingId, tenant_id: tenantId },
+          include: { library_books: true },
+        });
 
-    if (!borrowing) throw new NotFoundException('Borrowing record not found');
-    if (borrowing.returned_date)
-      throw new BadRequestException('Book already returned');
+        if (!borrowing)
+          throw new NotFoundException('Borrowing record not found');
+        if (borrowing.returned_date)
+          throw new BadRequestException('Book already returned');
 
-    const returnedAt = new Date();
-    const isOverdue = returnedAt > (borrowing.due_date ?? new Date());
-    let fineAmount = 0;
+        const returnedAt = new Date();
+        const isOverdue = returnedAt > (borrowing.due_date ?? new Date());
+        let fine = 0;
 
-    if (isOverdue && borrowing.due_date) {
-      const daysOverdue = Math.ceil(
-        (returnedAt.getTime() - borrowing.due_date.getTime()) /
-          (1000 * 60 * 60 * 24),
-      );
-      fineAmount = daysOverdue * 50;
-    }
+        if (isOverdue && borrowing.due_date) {
+          const daysOverdue = Math.ceil(
+            (returnedAt.getTime() - borrowing.due_date.getTime()) /
+              (1000 * 60 * 60 * 24),
+          );
+          fine = daysOverdue * 50;
+        }
 
-    // The return (mark returned + bump available_copies) AND the matching
-    // overdue fine must commit atomically — otherwise a failure on the fine
-    // create after a committed return permanently loses collectible revenue
-    // (R4-20). Use the interactive transaction so all writes share one tx.
-    const updatedBorrowing = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.library_borrowings.update({
-        where: { id: borrowingId },
-        data: {
-          returned_date: returnedAt,
-          fine_amount: fineAmount > 0 ? fineAmount : null,
-        },
-      });
-
-      await tx.library_books.update({
-        where: { id: borrowing.book_id },
-        data: { available_copies: { increment: 1 } },
-      });
-
-      if (fineAmount > 0 && borrowing.borrower_type === 'student') {
-        await tx.library_fines.create({
+        // Compare-and-set: only transition a row that is still un-returned.
+        // A concurrent return that already won leaves count === 0 here, so we
+        // bail WITHOUT incrementing stock (prevents the double-increment race).
+        const transitioned = await tx.library_borrowings.updateMany({
+          where: { id: borrowingId, tenant_id: tenantId, returned_date: null },
           data: {
-            borrowing_id: borrowingId,
-            student_id: borrowing.borrower_id,
-            fine_type: 'overdue',
-            amount: fineAmount,
-            status: 'pending',
-            tenant_id: tenantId,
+            returned_date: returnedAt,
+            fine_amount: fine > 0 ? fine : null,
           },
         });
-      }
 
-      return updated;
-    });
+        if (transitioned.count === 0)
+          throw new BadRequestException('Book already returned');
+
+        await tx.library_books.update({
+          where: { id: borrowing.book_id },
+          data: { available_copies: { increment: 1 } },
+        });
+
+        if (fine > 0 && borrowing.borrower_type === 'student') {
+          await tx.library_fines.create({
+            data: {
+              borrowing_id: borrowingId,
+              student_id: borrowing.borrower_id,
+              fine_type: 'overdue',
+              amount: fine,
+              status: 'pending',
+              tenant_id: tenantId,
+            },
+          });
+        }
+
+        return {
+          updatedBorrowing: {
+            ...borrowing,
+            returned_date: returnedAt,
+            fine_amount: fine > 0 ? fine : null,
+          },
+          fineAmount: fine,
+        };
+      },
+    );
 
     return { ...updatedBorrowing, fineAmount };
   }

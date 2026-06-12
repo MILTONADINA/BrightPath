@@ -4,9 +4,14 @@ import { EventsService } from './events.service';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { UnauthorizedException } from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { of } from 'rxjs';
 import * as jwt from 'jsonwebtoken';
 import { Request } from 'express';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { IS_PUBLIC_KEY } from '../auth/public.decorator';
 
 jest.mock('jsonwebtoken');
 
@@ -322,6 +327,37 @@ describe('EventsGateway', () => {
       const result = gateway.getStats();
 
       expect(result).toEqual({ connectedClients: 0 });
+    });
+
+    // R5-17: SupabaseGuard + RolesGuard are NOT global on this controller and
+    // the sibling `stream` route is @Public(), so the @Roles(...) decorator on
+    // getStats was inert metadata that nothing enforced — leaving an
+    // "admin only" route open to anonymous callers. The endpoint MUST bind the
+    // guards explicitly so RolesGuard actually executes. These tests fail
+    // without the @UseGuards(SupabaseGuard, RolesGuard) fix (guards array is
+    // undefined) and pass with it.
+    it('binds SupabaseGuard and RolesGuard to getStats so @Roles is enforced (R5-17)', () => {
+      const guards: unknown[] =
+        Reflect.getMetadata(GUARDS_METADATA, gateway.getStats) ?? [];
+
+      expect(guards).toContain(SupabaseGuard);
+      expect(guards).toContain(RolesGuard);
+    });
+
+    it('declares ADMIN + PLATFORM_ADMIN as the required roles on getStats (R5-17)', () => {
+      const roles: unknown[] =
+        Reflect.getMetadata(ROLES_KEY, gateway.getStats) ?? [];
+
+      expect(roles).toEqual(
+        expect.arrayContaining([UserRole.ADMIN, UserRole.PLATFORM_ADMIN]),
+      );
+    });
+
+    it('getStats is NOT @Public — auth must be required (R5-17)', () => {
+      // Guard against a regression that re-opens the route via @Public().
+      const isPublic = Reflect.getMetadata(IS_PUBLIC_KEY, gateway.getStats);
+
+      expect(isPublic).toBeFalsy();
     });
   });
 

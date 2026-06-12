@@ -138,6 +138,36 @@ god-files within limits, and an adversarial read of every finance diff.
 | R4-25 | LOW | authz | Step-up re-auth was purely client-side (never persisted/enforced). | Stopped advertising a non-enforced control; documented honestly. |
 | R4-27 | LOW | edge | 56 edge functions used `startsWith()` CORS echoing look-alike origins (CWE-942). | Replaced with the hardened exact-match shared `_shared/cors.ts` helper. |
 
+## Round 5 — convergence sweep (deduped vs rounds 1-4)
+
+Detection round 5 surfaced **23 confirmed / 1 refuted**. A 16-agent file-disjoint
+campaign fixed all 23, verified CENTRALLY: backend `nest build` EXIT 0, **330 jest
+across 23 changed specs** (incl. 3 sibling specs realigned where the IDOR fixes
+legitimately changed behaviour), Flutter analyze clean, portal tsc 0 + 9 dashboard
+vitest, deno clean, adversarial review of the finance/sync/IDOR diffs.
+
+| # | Sev | Area | Finding | Fix |
+|---|-----|------|---------|-----|
+| R5-01 | CRIT | native-sync | `SYNC_WRITE_ROLES` excluded NURSE/SECURITY, so offline clinic visits + patrol rounds could NEVER replay via `/sync/record` (permanently lost). | Add NURSE + SECURITY (matches the online clinic/security controllers; STUDENT/PARENT still excluded). |
+| R5-02 | CRIT | x-tenant | `updateUniversityApplication` updated by bare `{id}` (STUDENT-reachable) → cross-tenant write. | Tenant-scoped `findFirst{id,tenant_id}` 404-on-miss before the update. |
+| R5-03/04/05 | HIGH | api-drift | Catering/Stores/Warden dashboards called endpoints the backend lacked → 404. | New tenant-scoped paginated controllers (boarding-catering, boarding-warden, assets-stores) + portal graceful empty-state; backing tables in 3 OWNER-applied migrations (`2026061201/02/03`). Until applied, endpoints return empty/zero (no crash). |
+| R5-06/07 | HIGH | x-tenant | subjects-enrollments: cross-tenant hard DELETE + read of any student's enrollments by id. | Tenant-scope the delete + read; self-scope the student read. |
+| R5-08 | HIGH | data | Boarding bed-allocation capacity guard counted `status:active` but allocations were created with another status → guard dead (over-allocation). | Align the create/count status so capacity is enforced. |
+| R5-09 | HIGH | payments | MTN/Airtel MoMo initiation trusted client amount, no invoice anchor, no pending row. | Anchor to the tenant-scoped invoice balance (reject cross-tenant/zero/overcharge) + persist a pending payment. |
+| R5-10 | HIGH | validation | `PATCH /guardians/link/:linkId` bound `Partial<DTO>` (a TS type) → ValidationPipe inert. | Real `PartialType(LinkGuardianToStudentDto)` class DTO. |
+| R5-11 | HIGH | x-tenant | `removePrefect` deactivated any tenant's prefect by bare `{id}`. | Tenant-scoped `findFirst` 404-on-miss before update. |
+| R5-12 | HIGH | data | Staff `remove` hard-deleted a soft-delete model + cascade-wiped HR/payroll. | Soft delete (`deleted_at`); reads filter `deleted_at:null`. |
+| R5-13 | MED | api-drift | Communication Templates "Create" POSTed to a non-existent endpoint. | Added tenant-scoped DTO-validated `POST /communication/templates` (table+service existed). |
+| R5-14 | MED | api-drift | Career Counseling fetched missing list/stats endpoints (career_assessments table EXISTS). | Extended institution with tenant-scoped career-list endpoints. |
+| R5-15/16 | MED | x-tenant | `checkPermission` + `POST /auth/roles/permissions/check` read `user_roles` cross-tenant. | Scope to the caller tenant; reject cross-tenant body userId. |
+| R5-17 | MED | authz | `GET /events/stats` had inert `@Roles` (no guard applied on the gateway). | Enforce the admin role. |
+| R5-18 | MED | authz | STUDENT/PARENT could read any student's university apps + career assessments. | Self/guardian ownership check (`validateParentChildAccess`). |
+| R5-19 | MED | data | Library `returnBook` read the borrowing OUTSIDE the tx → double-return double-increments stock. | Read + guard inside the `$transaction` (conditional updateMany). |
+| R5-20 | MED | data | EmailProcessor marked failed sends `completed`, defeating the durable retry. | Fail the job on a send failure so the queue retries. |
+| R5-21 | MED | edge | `process-fee-reminders` wrote `sent` logs + counts regardless of delivery. | Log/count only on a real successful delivery; record failures distinctly. |
+| R5-22 | LOW | x-tenant | `recordMilestoneProgress` upserted an unvalidated body `student_id`. | Validate the student is in the caller tenant before any write; tenant-scoped existing-row lookup. |
+| R5-23 | LOW | authz | `/security/mfa/:userId/verify` was tenant- but not self-scoped → cross-user backup-code brute-force. | Restrict verify to the caller self (or elevated admin). |
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

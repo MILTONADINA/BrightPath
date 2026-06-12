@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsUUID,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 
@@ -39,6 +40,11 @@ export class StripeIntentDto {
 }
 
 export class MobileMoneyInitiateDto {
+  @ApiProperty()
+  @IsNotEmpty()
+  @IsUUID()
+  invoiceId!: string;
+
   @ApiProperty({ example: '256772123456' })
   @IsNotEmpty()
   @IsString()
@@ -48,6 +54,7 @@ export class MobileMoneyInitiateDto {
   @ApiProperty({ example: 5000 })
   @IsNumber()
   @Min(1)
+  @Max(100_000_000)
   amount!: number;
 
   @ApiProperty()

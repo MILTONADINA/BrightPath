@@ -6,6 +6,11 @@ import {
 } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  aggregateInvoiceStatus,
+  deliveryOutcomeFromInvoke,
+  type DeliveryOutcome,
+} from "./delivery-result.ts";
 
 interface ProcessRequest {
   tenant_id?: string;
@@ -53,6 +58,8 @@ serve(async (req: Request) => {
     const results = {
       processed: 0,
       reminders_sent: 0,
+      reminders_failed: 0,
+      reminders_skipped: 0,
       errors: [] as string[],
     };
 
@@ -107,38 +114,65 @@ serve(async (req: Request) => {
             continue;
           }
 
-          // Send reminder via configured channels
-          for (const channel of rule.channel || ["sms"]) {
+          // Send reminder via configured channels, tracking the REAL outcome
+          // of each attempt. A channel that threw or whose provider reported
+          // failure must NOT be recorded as a delivered reminder (R5-21).
+          const channels = rule.channel || ["sms"];
+          const outcomes: DeliveryOutcome[] = [];
+          for (const channel of channels) {
             try {
-              await sendReminder(supabase, {
-                channel,
-                invoice,
-                rule,
-                tenant_id: rule.tenant_id,
-              });
-              results.reminders_sent++;
+              outcomes.push(
+                await sendReminder(supabase, {
+                  channel,
+                  invoice,
+                  rule,
+                  tenant_id: rule.tenant_id,
+                })
+              );
             } catch (err) {
+              outcomes.push("failed");
               results.errors.push(
-                `Failed to send ${channel} for invoice ${invoice.id}: ${err.message}`
+                `Failed to send ${channel} for invoice ${invoice.id}: ${err instanceof Error ? err.message : String(err)}`
               );
             }
           }
 
-          // Log the reminder
-          await supabase.from("fee_reminder_logs").insert({
-            tenant_id: rule.tenant_id,
-            rule_id: rule.id,
-            invoice_id: invoice.id,
-            student_id: invoice.student_id,
-            channel: rule.channel?.[0] || "sms",
-            status: "sent",
-            created_at: new Date().toISOString(),
-          });
+          // Persist + count ONLY on a real delivery; record failures/skips
+          // distinctly so compliance records reflect what actually happened.
+          const { status, counts } = aggregateInvoiceStatus(outcomes);
+          const now = new Date().toISOString();
+          if (counts) {
+            results.reminders_sent++;
+          } else if (status === "failed") {
+            results.reminders_failed++;
+            results.errors.push(
+              `No channel delivered the reminder for invoice ${invoice.id}`
+            );
+          } else {
+            results.reminders_skipped++;
+          }
+
+          // Skipped invoices had no send attempted (no contact on file); do
+          // not fabricate a fee_reminder_logs row for them.
+          if (status !== "skipped") {
+            await supabase.from("fee_reminder_logs").insert({
+              tenant_id: rule.tenant_id,
+              rule_id: rule.id,
+              invoice_id: invoice.id,
+              student_id: invoice.student_id,
+              channel: channels[0] || "sms",
+              status,
+              sent_at: status === "sent" ? now : null,
+              created_at: now,
+            });
+          }
         }
 
         results.processed++;
       } catch (err) {
-        results.errors.push(`Rule ${rule.id} failed: ${err.message}`);
+        results.errors.push(
+          `Rule ${rule.id} failed: ${err instanceof Error ? err.message : String(err)}`
+        );
       }
     }
 
@@ -157,6 +191,8 @@ serve(async (req: Request) => {
         dry_run,
         rules_processed: results.processed,
         reminders_sent: results.reminders_sent,
+        reminders_failed: results.reminders_failed,
+        reminders_skipped: results.reminders_skipped,
         errors: results.errors,
       }),
       {
@@ -196,6 +232,10 @@ interface ReminderRule {
   min_amount_due?: number;
 }
 
+// Returns the real delivery outcome for ONE channel. "skipped" means no
+// send was attempted (no phone/email on file). "failed"/"delivered" reflect
+// what the downstream send-sms/send-email function actually reported — we do
+// NOT assume success just because invoke() resolved.
 async function sendReminder(
   supabase: SupabaseClient,
   params: {
@@ -204,7 +244,7 @@ async function sendReminder(
     rule: ReminderRule;
     tenant_id: string;
   }
-) {
+): Promise<DeliveryOutcome> {
   const { channel, invoice, rule } = params;
   const studentName = `${invoice.student?.first_name || ""} ${
     invoice.student?.last_name || ""
@@ -217,21 +257,22 @@ async function sendReminder(
 
   if (channel === "sms") {
     const phone = invoice.student?.profile?.phone;
-    if (phone) {
-      await supabase.functions.invoke("send-sms", {
-        body: { phone_number: phone, message, tenant_id: params.tenant_id },
-      });
-    }
+    if (!phone) return "skipped";
+    const result = await supabase.functions.invoke("send-sms", {
+      body: { phone_number: phone, message, tenant_id: params.tenant_id },
+    });
+    return deliveryOutcomeFromInvoke(result);
   } else if (channel === "email") {
     const email = invoice.student?.profile?.email;
-    if (email) {
-      await supabase.functions.invoke("send-email", {
-        body: {
-          to: email,
-          subject: "Fee Reminder",
-          text: message,
-        },
-      });
-    }
+    if (!email) return "skipped";
+    const result = await supabase.functions.invoke("send-email", {
+      body: {
+        to: email,
+        subject: "Fee Reminder",
+        text: message,
+      },
+    });
+    return deliveryOutcomeFromInvoke(result);
   }
+  return "skipped";
 }

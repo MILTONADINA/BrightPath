@@ -24,6 +24,7 @@ import { JssClubsService } from './services/jss-clubs.service';
 import { SecondaryService } from './services/secondary.service';
 import { SecondaryPrefectService } from './services/secondary-prefect.service';
 import { SecondaryUniversityService } from './services/secondary-university.service';
+import { SecondaryCareerListService } from './services/secondary-career-list.service';
 import { SecondarySubjectCombinationService } from './services/secondary-subject-combination.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -57,6 +58,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     SecondaryService,
     SecondaryPrefectService,
     SecondaryUniversityService,
+    SecondaryCareerListService,
     SecondarySubjectCombinationService,
   ],
   exports: [PrePrimaryService, PrimaryService, JssService, SecondaryService],

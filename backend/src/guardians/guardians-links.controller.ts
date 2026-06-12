@@ -20,6 +20,7 @@ import {
 import { Request } from 'express';
 import { GuardiansService } from './guardians.service';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
+import { UpdateGuardianLinkDto } from './dto/update-guardian-link.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -114,7 +115,7 @@ export class GuardiansLinksController {
   @ApiResponse({ status: 404, description: 'Link not found' })
   updateLink(
     @Param('linkId', ParseUUIDPipe) linkId: string,
-    @Body() updateData: Partial<LinkGuardianToStudentDto>,
+    @Body() updateData: UpdateGuardianLinkDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';

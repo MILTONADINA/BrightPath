@@ -28,17 +28,31 @@ serve(async (req: Request) => {
   }
 
   try {
-    // --- Rate limiting via Supabase: check recent OTP requests from this IP ---
-    const clientIp = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown";
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const rateLimitClient = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Allow max 5 OTP requests per IP per 15 minutes
+    const { email } = await req.json();
+
+    if (!email) {
+      return new Response(JSON.stringify({ error: "Missing email" }), {
+        status: 400,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+    const normalizedEmail = email.toLowerCase();
+
+    // --- Rate limiting: max 5 OTP requests PER RECIPIENT per 15 minutes. ---
+    // Scoping the count to this email is critical: the previous query counted
+    // EVERY OTP platform-wide, so any 5 requests locked out all users (a global
+    // DoS), and the per-IP intent was broken (clientIp was computed but never
+    // used). Per-recipient scoping both caps inbox spam and removes the global
+    // lockout.
     const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
     const { count } = await rateLimitClient
       .from("email_otps")
       .select("*", { count: "exact", head: true })
+      .eq("email", normalizedEmail)
       .gte("created_at", fifteenMinutesAgo);
 
     if (count !== null && count >= 5) {
@@ -49,15 +63,6 @@ serve(async (req: Request) => {
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
-    }
-
-    const { email } = await req.json();
-
-    if (!email) {
-      return new Response(JSON.stringify({ error: "Missing email" }), {
-        status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
     }
 
     // Generate 6-digit OTP
@@ -75,7 +80,7 @@ serve(async (req: Request) => {
 
     // Store hashed OTP (not plaintext)
     await supabase.from("email_otps").insert({
-      email: email.toLowerCase(),
+      email: normalizedEmail,
       otp: otpHash,
       expires_at: expiresAt.toISOString(),
     });

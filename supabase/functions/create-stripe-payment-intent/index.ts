@@ -79,18 +79,13 @@ serve(async (req: Request) => {
     // table). The stripe-webhook reconciles the matching subscription_payments
     // row by payment_reference (the Stripe PaymentIntent id).
     const body: PaymentIntentRequest = await req.json();
-    const {
-      amount,
-      currency = "kes",
-      invoice_id,
-      customer_email,
-      metadata,
-    } = body;
+    // A client-supplied `amount` is deliberately ignored — derived below.
+    const { currency = "kes", invoice_id, customer_email, metadata } = body;
 
-    if (!amount || !invoice_id) {
+    if (!invoice_id) {
       return new Response(
         JSON.stringify({
-          error: "Missing required fields: amount, invoice_id",
+          error: "Missing required fields: invoice_id",
         }),
         {
           status: 400,
@@ -103,6 +98,23 @@ serve(async (req: Request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Derive the amount from the tenant-scoped invoice — never trust the
+    // client-supplied amount (a tenant could otherwise mark a subscription
+    // invoice paid for any smaller amount), and reject cross-tenant ids (404).
+    const { data: invoice } = await supabase
+      .from("subscription_invoices")
+      .select("total_amount")
+      .eq("id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
+      .maybeSingle();
+    if (!invoice) {
+      return new Response(JSON.stringify({ error: "Invoice not found" }), {
+        status: 404,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+    const amount = Number(invoice.total_amount);
 
     if (!stripeSecretKey) {
       // Fail-closed when the provider is not configured. Never fabricate a

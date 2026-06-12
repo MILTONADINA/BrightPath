@@ -4,6 +4,32 @@ import { backendApi } from "@/lib/api/backendApi";
 import { normalizeRoles } from "./auth-utils";
 import type { UserRole } from "./auth-types";
 
+// Client role cache freshness. Kept short so a role change (e.g. an admin
+// demoting the current user) is reflected in the RBAC UI within this window
+// even if no explicit invalidation fired. The backend enforces RBAC on every
+// request regardless — this cache is a UI convenience only (audit LOW-15).
+const ROLES_CACHE_TTL_MS = 2 * 60 * 1000;
+
+/**
+ * Invalidate the cached roles for a user (or all users when no id is given).
+ * Call this after a role-mutation so the change is reflected immediately rather
+ * than after the TTL elapses.
+ */
+export function clearRolesCache(userId?: string): void {
+  try {
+    if (userId) {
+      sessionStorage.removeItem(`authContext_roles_${userId}`);
+      return;
+    }
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k?.startsWith("authContext_roles_")) sessionStorage.removeItem(k);
+    }
+  } catch {
+    /* sessionStorage unavailable — non-fatal */
+  }
+}
+
 /**
  * Fetches user roles from the backend API with retry logic and caching.
  *
@@ -35,7 +61,7 @@ export async function fetchRolesWithRetry(
     try { cached = JSON.parse(cachedRoles); } catch { cached = null; }
     if (cached) {
       const cacheAge = Date.now() - cached.timestamp;
-      if (cacheAge < 5 * 60 * 1000) {
+      if (cacheAge < ROLES_CACHE_TTL_MS) {
         prodConsole.log('[AuthContext] Using cached roles:', cached.roles);
         return { data: cached.roles, error: null };
       }

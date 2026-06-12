@@ -171,9 +171,15 @@ export function useProfileManager({
             sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [], timestamp: Date.now() }));
           }
         } else {
-          // If normalized roles are empty, fall back to metadata
+          // If normalized roles are empty, fall back to metadata — but ONLY
+          // when the captured `user` ref is actually the user we're fetching
+          // for. Without this guard a session switch (where userRef.current
+          // lags behind userId) would cache the PREVIOUS user's metadata role
+          // under this userId (cross-user poisoning) — the same guard the
+          // error path above already applies.
           if (fetchedRoles.length === 0) {
-            const metadataRole = user?.user_metadata?.role;
+            const metadataRole =
+              user?.id === userId ? user?.user_metadata?.role : undefined;
             if (metadataRole) {
               prodConsole.warn('[AuthContext] Empty roles from DB, using fallback from user metadata:', metadataRole);
               fetchedRoles.push({ role: metadataRole });

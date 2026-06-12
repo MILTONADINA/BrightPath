@@ -19,7 +19,12 @@ describe('FinanceGatewayPaymentsService', () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       invoices: {
-        findFirst: jest.fn().mockResolvedValue({ student_id: 's-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          student_id: 's-1',
+          total_amount: 1000,
+          amount_paid: 0,
+          currency: 'KES',
+        }),
       },
       payments: {
         create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
@@ -94,10 +99,8 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(res.status).toBe('failed');
   });
 
-  it('initiateMpesa uses the production base + reference fallback, null payment id', async () => {
+  it('initiateMpesa uses the production base + reference fallback', async () => {
     gateways.get.mockResolvedValueOnce({ ...mpesaCfg, is_sandbox: false });
-    // invoice not found → pendingPayment returns null → paymentId '' fallback
-    prisma.invoices.findFirst.mockResolvedValueOnce(null);
     mockedAxios.get.mockResolvedValueOnce({
       data: { access_token: 'tok' },
     } as any);
@@ -105,17 +108,43 @@ describe('FinanceGatewayPaymentsService', () => {
     mockedAxios.post.mockResolvedValueOnce({ data: {} } as any);
     const res = await service.initiateMpesa(
       U,
+      { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 },
+      1_700_000_000_000,
+    );
+    expect(res.status).toBe('pending');
+    expect(res.checkoutRequestId).toBe('');
+    // production host used for the token request
+    expect(mockedAxios.get.mock.calls[0][0]).toContain('api.safaricom.co.ke');
+  });
+
+  it('initiateMpesa rejects an amount over the invoice balance (no charge)', async () => {
+    gateways.get.mockResolvedValueOnce(mpesaCfg);
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: 100,
+      amount_paid: 80,
+      currency: 'KES',
+    });
+    const res = await service.initiateMpesa(
+      U,
+      { invoiceId: 'inv-1', phoneNumber: '254700', amount: 500 },
+      1_700_000_000_000,
+    );
+    expect(res.status).toBe('failed');
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('initiateMpesa returns failed when the invoice is not in the tenant', async () => {
+    gateways.get.mockResolvedValueOnce(mpesaCfg);
+    prisma.invoices.findFirst.mockResolvedValueOnce(null);
+    const res = await service.initiateMpesa(
+      U,
       { invoiceId: 'inv-x', phoneNumber: '254700', amount: 100 },
       1_700_000_000_000,
     );
-    expect(res).toEqual({
-      paymentId: '',
-      checkoutRequestId: '',
-      status: 'pending',
-    });
-    // production host used for the token request
-    expect(mockedAxios.get.mock.calls[0][0]).toContain('api.safaricom.co.ke');
-    // pendingPayment never created a row (invoice missing)
+    expect(res.status).toBe('failed');
+    expect(mockedAxios.get).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
@@ -130,58 +159,6 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 
-  it('createStripeIntent returns the client secret on success', async () => {
-    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
-    mockedAxios.post.mockResolvedValueOnce({
-      data: { client_secret: 'cs_123', id: 'pi_123' },
-    } as any);
-    const res = await service.createStripeIntent(U, {
-      invoiceId: 'inv-1',
-      amount: 50,
-    });
-    expect(res).toEqual({ clientSecret: 'cs_123', paymentIntentId: 'pi_123' });
-    // amount converted to cents
-    expect(mockedAxios.post.mock.calls[0][1] as string).toContain(
-      'amount=5000',
-    );
-  });
-
-  it('createStripeIntent returns empty when not configured / on error', async () => {
-    expect(
-      await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
-    ).toEqual({
-      clientSecret: '',
-      paymentIntentId: '',
-    });
-    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
-    mockedAxios.post.mockRejectedValueOnce(new Error('bad key'));
-    expect(
-      await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
-    ).toEqual({
-      clientSecret: '',
-      paymentIntentId: '',
-    });
-  });
-
-  it('createStripeIntent blanks missing client_secret/id fields', async () => {
-    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
-    mockedAxios.post.mockResolvedValueOnce({ data: {} } as any);
-    const res = await service.createStripeIntent(U, {
-      invoiceId: 'inv-1',
-      amount: 50,
-    });
-    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
-  });
-
-  it('createStripeIntent returns empty when the gateway is disabled', async () => {
-    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: false });
-    const res = await service.createStripeIntent(U, {
-      invoiceId: 'inv-1',
-      amount: 50,
-    });
-    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
-    expect(mockedAxios.post).not.toHaveBeenCalled();
-  });
 
   describe('mpesaStatus', () => {
     it('matches by checkout id in payment_reference OR receipt_number (tenant-scoped)', async () => {

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Request } from 'express';
 import { FinanceGatewayPaymentsController } from './finance-gateway-payments.controller';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
+import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -11,14 +12,17 @@ const req = { user: { sub: 'u-1' } } as unknown as Request;
 describe('FinanceGatewayPaymentsController', () => {
   let controller: FinanceGatewayPaymentsController;
   let pay: jest.Mocked<FinanceGatewayPaymentsService>;
+  let stripeSvc: jest.Mocked<FinanceGatewayStripeService>;
   let momo: jest.Mocked<FinanceMomoService>;
 
   beforeEach(async () => {
     pay = {
       initiateMpesa: jest.fn().mockResolvedValue({ status: 'pending' }),
       mpesaStatus: jest.fn().mockResolvedValue({ status: 'success' }),
-      createStripeIntent: jest.fn().mockResolvedValue({ clientSecret: 'cs' }),
     } as unknown as jest.Mocked<FinanceGatewayPaymentsService>;
+    stripeSvc = {
+      createStripeIntent: jest.fn().mockResolvedValue({ clientSecret: 'cs' }),
+    } as unknown as jest.Mocked<FinanceGatewayStripeService>;
     momo = {
       initiate: jest.fn().mockResolvedValue({ success: true }),
     } as unknown as jest.Mocked<FinanceMomoService>;
@@ -26,6 +30,7 @@ describe('FinanceGatewayPaymentsController', () => {
       controllers: [FinanceGatewayPaymentsController],
       providers: [
         { provide: FinanceGatewayPaymentsService, useValue: pay },
+        { provide: FinanceGatewayStripeService, useValue: stripeSvc },
         { provide: FinanceMomoService, useValue: momo },
       ],
     })
@@ -52,7 +57,7 @@ describe('FinanceGatewayPaymentsController', () => {
   it('stripe delegates', async () => {
     const dto = { invoiceId: 'inv-1', amount: 50 };
     await controller.stripe(req, dto);
-    expect(pay.createStripeIntent).toHaveBeenCalledWith('u-1', dto);
+    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith('u-1', dto);
   });
 
   it('mtn + airtel delegate with the gateway key', async () => {
@@ -78,7 +83,7 @@ describe('FinanceGatewayPaymentsController', () => {
       invoiceId: 'i',
       amount: 1,
     });
-    expect(pay.createStripeIntent).toHaveBeenCalledWith('', {
+    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith('', {
       invoiceId: 'i',
       amount: 1,
     });

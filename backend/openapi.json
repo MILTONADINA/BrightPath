@@ -3060,7 +3060,7 @@
     },
     "/api/v1/security/events/{userId}": {
       "get": {
-        "operationId": "SecurityController_getSecurityEvents",
+        "operationId": "SecurityEventsController_getSecurityEvents",
         "parameters": [
           {
             "name": "userId",
@@ -3097,7 +3097,7 @@
     },
     "/api/v1/security/events": {
       "post": {
-        "operationId": "SecurityController_logEvent",
+        "operationId": "SecurityEventsController_logEvent",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -3127,7 +3127,7 @@
     },
     "/api/v1/security/audit-logs": {
       "get": {
-        "operationId": "SecurityController_getAuditLogs",
+        "operationId": "SecurityEventsController_getAuditLogs",
         "parameters": [
           {
             "name": "limit",

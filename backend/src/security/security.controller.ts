@@ -19,6 +19,7 @@ import {
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { TerminateOtherSessionsDto } from './dto/security.dto';
@@ -26,7 +27,10 @@ import { TerminateOtherSessionsDto } from './dto/security.dto';
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
-@UseGuards(SupabaseGuard, RolesGuard)
+// SameTenantUserGuard: the :userId session routes (e.g. terminate-others) act
+// on the target user; user_sessions has no tenant_id, so the guard verifies the
+// target is in the caller's tenant (blocks cross-tenant forced-logout).
+@UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
 export class SecurityController {
   constructor(private readonly securityService: SecurityService) {}
 

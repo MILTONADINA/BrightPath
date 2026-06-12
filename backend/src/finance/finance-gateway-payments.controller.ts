@@ -15,6 +15,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
+import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
 import {
   MpesaInitiateDto,
@@ -39,6 +40,7 @@ const PAY_ROLES = [
 export class FinanceGatewayPaymentsController {
   constructor(
     private readonly pay: FinanceGatewayPaymentsService,
+    private readonly stripeSvc: FinanceGatewayStripeService,
     private readonly momo: FinanceMomoService,
   ) {}
 
@@ -68,7 +70,7 @@ export class FinanceGatewayPaymentsController {
   @Roles(...PAY_ROLES)
   @ApiOperation({ summary: 'Create a Stripe payment intent' })
   stripe(@Req() req: Request, @Body() dto: StripeIntentDto) {
-    return this.pay.createStripeIntent(this.sub(req), dto);
+    return this.stripeSvc.createStripeIntent(this.sub(req), dto);
   }
 
   @Post('payments/mtn/initiate')

@@ -529,6 +529,43 @@ describe('AdvancedAnalyticsService', () => {
       (mockPrismaService as any).class_sections = {
         findMany: jest.fn(),
       };
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+    });
+
+    it('returns [] and does not query when the caller has no tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValueOnce({
+        tenant_id: null,
+      });
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
+
+      const result = await service.getClassPerformanceComparison('u', 'ay-1');
+
+      expect(result).toEqual([]);
+      expect(
+        (mockPrismaService as any).class_sections.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('scopes both queries to the caller tenant (no cross-tenant leak)', async () => {
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await service.getClassPerformanceComparison('user-1', 'ay-9');
+
+      expect(
+        (mockPrismaService as any).class_sections.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { academic_year_id: 'ay-9', tenant_id: 'tenant-1' },
+        }),
+      );
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
+      );
     });
 
     it('should return empty array when no class sections exist', async () => {

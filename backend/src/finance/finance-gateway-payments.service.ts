@@ -4,6 +4,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import {
+  resolveChargeContext,
+  isValidChargeAmount,
+} from './finance-gateway-invoice.helper';
 
 type MpesaResult = {
   paymentId: string;
@@ -72,20 +76,16 @@ export class FinanceGatewayPaymentsService {
   private async pendingPayment(
     tenantId: string,
     invoiceId: string,
+    studentId: string,
     amount: number,
     method: string,
     reference: string,
-  ): Promise<string | null> {
-    const inv = await this.prisma.invoices.findFirst({
-      where: { id: invoiceId, tenant_id: tenantId },
-      select: { student_id: true },
-    });
-    if (!inv) return null;
+  ): Promise<string> {
     const pay = await this.prisma.payments.create({
       data: {
         tenant_id: tenantId,
         invoice_id: invoiceId,
-        student_id: inv.student_id,
+        student_id: studentId,
         amount,
         payment_method: method,
         payment_reference: reference,
@@ -111,6 +111,10 @@ export class FinanceGatewayPaymentsService {
     const t = await this.tenant(userId);
     const cfg = await this.gateways.get(userId, 'mpesa');
     if (!t || !cfg || !cfg.is_enabled) return failed;
+    // Validate the amount against the tenant-scoped invoice balance: block
+    // zero/negative and overcharging beyond what is owed.
+    const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
+    if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return failed;
     try {
       const base = cfg.is_sandbox
         ? 'https://sandbox.safaricom.co.ke'
@@ -150,6 +154,7 @@ export class FinanceGatewayPaymentsService {
       const paymentId = await this.pendingPayment(
         t,
         dto.invoiceId,
+        ctx.studentId,
         dto.amount,
         'mpesa',
         checkoutRequestId || `mpesa-${nowMs}`,
@@ -164,37 +169,4 @@ export class FinanceGatewayPaymentsService {
     }
   }
 
-  async createStripeIntent(
-    userId: string,
-    dto: { invoiceId: string; amount: number },
-  ): Promise<{ clientSecret: string; paymentIntentId: string }> {
-    const cfg = await this.gateways.get(userId, 'stripe');
-    const empty = { clientSecret: '', paymentIntentId: '' };
-    if (!cfg || !cfg.is_enabled) return empty;
-    try {
-      const body = new URLSearchParams({
-        amount: String(Math.round(dto.amount * 100)),
-        currency: 'usd',
-        'metadata[invoiceId]': dto.invoiceId,
-      });
-      const res = await axios.post(
-        'https://api.stripe.com/v1/payment_intents',
-        body.toString(),
-        {
-          headers: {
-            Authorization: `Bearer ${cfg.secret_key as string}`,
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          timeout: 15000,
-        },
-      );
-      const data = res.data as { client_secret?: string; id?: string };
-      return {
-        clientSecret: data.client_secret ?? '',
-        paymentIntentId: data.id ?? '',
-      };
-    } catch {
-      return empty;
-    }
-  }
 }

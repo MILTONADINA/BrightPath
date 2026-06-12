@@ -1,6 +1,7 @@
 // Edge Function: Compute Usage Snapshot
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 
 const ALLOWED_ORIGINS = [
   "https://bright-path-ten.vercel.app",
@@ -28,21 +29,15 @@ serve(async (req: Request) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Missing authorization" }), {
-        status: 401,
+    // Derive the tenant from the authenticated JWT — never from the body.
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
-
-    const { tenantId } = await req.json();
-    if (!tenantId) {
-      return new Response(JSON.stringify({ error: "Missing tenantId" }), {
-        status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
-    }
+    const tenantId = caller.tenantId;
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -75,11 +70,12 @@ serve(async (req: Request) => {
       },
     };
 
-    // Store snapshot
-    await supabase
-      .from("usage_snapshots")
-      .insert(snapshot)
-      .catch(() => {});
+    // Store snapshot (best-effort — ignore insert failures).
+    try {
+      await supabase.from("usage_snapshots").insert(snapshot);
+    } catch {
+      // ignore
+    }
 
     return new Response(JSON.stringify({ success: true, snapshot }), {
       status: 200,

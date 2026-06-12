@@ -75,19 +75,13 @@ serve(async (req: Request) => {
     const userTenantId = userProfile?.tenant_id;
 
     const body: CardPaymentRequest = await req.json();
-    const {
-      amount,
-      currency = "KES",
-      invoice_id,
-      email,
-      name,
-      redirect_url,
-    } = body;
+    // A client-supplied `amount` is deliberately ignored — derived below.
+    const { currency = "KES", invoice_id, email, name, redirect_url } = body;
 
-    if (!amount || !invoice_id || !email) {
+    if (!invoice_id || !email) {
       return new Response(
         JSON.stringify({
-          error: "Missing required fields: amount, invoice_id, email",
+          error: "Missing required fields: invoice_id, email",
         }),
         {
           status: 400,
@@ -100,6 +94,23 @@ serve(async (req: Request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Derive the amount from the tenant-scoped invoice — never trust the
+    // client-supplied amount (a tenant could otherwise mark a subscription
+    // invoice paid for any smaller amount), and reject cross-tenant ids (404).
+    const { data: invoice } = await supabase
+      .from("subscription_invoices")
+      .select("total_amount")
+      .eq("id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
+      .maybeSingle();
+    if (!invoice) {
+      return new Response(JSON.stringify({ error: "Invoice not found" }), {
+        status: 404,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+    const amount = Number(invoice.total_amount);
 
     if (!flutterwaveSecretKey) {
       // Fail-closed when the provider is not configured. Never fabricate a

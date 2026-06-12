@@ -278,17 +278,33 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
 
     if (pendingPayment) {
         // --- Student-fee flow -------------------------------------------------
+        // payment_reference stays the CheckoutRequestID for the row's lifetime:
+        // it is the key the backend status endpoints poll
+        // (/finance/mpesa/status/:id) and the key this webhook's own duplicate
+        // guard looks up. The M-Pesa receipt goes to receipt_number instead
+        // (PR #161 review P2 — the old reference rewrite made completed
+        // payments unfindable by their checkout id).
         await supabase
             .from('payments')
             .update({
                 status,
-                payment_reference: details?.mpesaReceiptNumber || CheckoutRequestID,
+                ...(details?.mpesaReceiptNumber
+                    ? { receipt_number: details.mpesaReceiptNumber }
+                    : {}),
                 updated_at: new Date().toISOString(),
             })
             .eq('id', pendingPayment.id)
 
         if (status === 'completed' && pendingPayment.invoice_id && details) {
-            await updateInvoice(supabase, pendingPayment.invoice_id, details.amount)
+            // Atomically credit the invoice (F-031 residual): use the same
+            // DB-side increment RPC as the MTN/Airtel webhooks instead of a
+            // read-then-write, which races when two callbacks for the same
+            // invoice arrive concurrently. Tenant-scoped inside the RPC.
+            await supabase.rpc('credit_invoice_amount_paid', {
+                p_invoice_id: pendingPayment.invoice_id,
+                p_tenant_id: pendingPayment.tenant_id,
+                p_amount: details.amount,
+            })
         }
 
         await logCallback(supabase, callback, sourceIP)
@@ -365,30 +381,6 @@ function extractMetadata(callback: MpesaCallback) {
         transactionDate: getValue('TransactionDate') as string,
         phoneNumber: getValue('PhoneNumber') as string,
     }
-}
-
-async function updateInvoice(supabase: any, invoiceId: string, paymentAmount: number) {
-    const { data: invoice } = await supabase
-        .from('invoices')
-        .select('total_amount, amount_paid')
-        .eq('id', invoiceId)
-        .single()
-
-    if (!invoice) return
-
-    const newAmountPaid = (invoice.amount_paid || 0) + paymentAmount
-    const newBalance = invoice.total_amount - newAmountPaid
-    const newStatus = newBalance <= 0 ? 'paid' : newAmountPaid > 0 ? 'partially_paid' : 'issued'
-
-    await supabase
-        .from('invoices')
-        .update({
-            amount_paid: newAmountPaid,
-            balance: newBalance,
-            status: newStatus,
-            updated_at: new Date().toISOString(),
-        })
-        .eq('id', invoiceId)
 }
 
 async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {

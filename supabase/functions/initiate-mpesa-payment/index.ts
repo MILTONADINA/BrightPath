@@ -78,15 +78,15 @@ serve(async (req: Request) => {
 
     const userTenantId = userProfile?.tenant_id;
 
-    // Parse request body
+    // Parse request body. NOTE: a client-supplied `amount` is deliberately
+    // ignored — the charge is derived from the invoice server-side (below).
     const body: MpesaRequest = await req.json();
-    const { phone_number, amount, invoice_id, account_reference, description } =
-      body;
+    const { phone_number, invoice_id, account_reference, description } = body;
 
-    if (!phone_number || !amount || !invoice_id) {
+    if (!phone_number || !invoice_id) {
       return new Response(
         JSON.stringify({
-          error: "Missing required fields: phone_number, amount, invoice_id",
+          error: "Missing required fields: phone_number, invoice_id",
         }),
         {
           status: 400,
@@ -94,6 +94,25 @@ serve(async (req: Request) => {
         }
       );
     }
+
+    // Resolve the invoice scoped to the caller's tenant and derive the amount
+    // from it. Trusting the client-supplied amount would let a tenant mark a
+    // subscription invoice 'paid' by paying any smaller amount; scoping by
+    // tenant also rejects cross-tenant invoice ids (404).
+    const { data: invoice } = await supabaseClient
+      .from("subscription_invoices")
+      .select("total_amount, currency, status")
+      .eq("id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
+      .maybeSingle();
+
+    if (!invoice) {
+      return new Response(JSON.stringify({ error: "Invoice not found" }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const amount = Number(invoice.total_amount);
 
     // --- Double-tap prevention ---
     // Block duplicate STK Push for the same invoice within 2 minutes.
@@ -220,11 +239,9 @@ serve(async (req: Request) => {
       throw new Error(stkData.ResponseDescription || "STK Push failed");
     }
 
-    // Store pending transaction
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
+    // Store pending transaction (reuse the service-role client from the
+    // double-tap guard above — re-declaring supabase/supabaseUrl in the same
+    // scope was a redeclaration error).
     await supabase.from("subscription_payments").insert({
       invoice_id,
       amount,

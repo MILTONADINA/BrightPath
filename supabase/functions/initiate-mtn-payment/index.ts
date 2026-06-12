@@ -73,9 +73,10 @@ serve(async (req: Request) => {
     const userTenantId = userProfile?.tenant_id;
 
     const body: MtnRequest = await req.json();
-    const { phone_number, amount, invoice_id, reference } = body;
+    // A client-supplied `amount` is deliberately ignored — derived below.
+    const { phone_number, invoice_id, reference } = body;
 
-    if (!phone_number || !amount || !invoice_id) {
+    if (!phone_number || !invoice_id) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
         {
@@ -84,6 +85,23 @@ serve(async (req: Request) => {
         }
       );
     }
+
+    // Derive the amount from the tenant-scoped invoice — never trust the
+    // client-supplied amount (a tenant could otherwise mark a subscription
+    // invoice paid for any smaller amount), and reject cross-tenant ids (404).
+    const { data: invoice } = await supabaseClient
+      .from("subscription_invoices")
+      .select("total_amount")
+      .eq("id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
+      .maybeSingle();
+    if (!invoice) {
+      return new Response(JSON.stringify({ error: "Invoice not found" }), {
+        status: 404,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+    const amount = Number(invoice.total_amount);
 
     // --- 2-minute cooldown: prevent duplicate payment initiation ---
     const cooldownClient = createClient(

@@ -32,6 +32,15 @@ set(CMAKE_CXX_FLAGS_PROFILE "${CMAKE_CXX_FLAGS_RELEASE}")
 # Use Unicode for all projects.
 add_definitions(-DUNICODE -D_UNICODE)
 
+# Newer MSVC toolchains (VS 2022 17.12+/VS 18, MSVC 14.51+) turn the
+# <experimental/coroutine> deprecation (STL1011) into a hard compile error.
+# The flutter_local_notifications_windows plugin still includes that legacy
+# header, so its build fails on up-to-date GitHub Windows runners. Microsoft's
+# documented interim fix is to define this macro until the plugin migrates to
+# the C++20 <coroutine> header. Directory-scoped so it propagates to the plugin
+# subdirectories added below via generated_plugins.cmake.
+add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+
 # Compilation settings that should be applied to most targets.
 #
 # Be cautious about adding new options here, as plugins use this function by

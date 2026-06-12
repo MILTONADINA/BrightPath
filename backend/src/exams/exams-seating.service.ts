@@ -54,6 +54,10 @@ export class ExamsSeatingService {
     const ownStudents = await this.prisma.students.findMany({
       where: { id: { in: input.student_ids }, tenant_id: tenantId },
       select: { id: true },
+      // Bounded by construction: the `in` set is the request's student_ids, so
+      // the result can never exceed it. Explicit take satisfies the
+      // unbounded-findMany CI guard.
+      take: input.student_ids.length,
     });
     const allowedStudentIds = new Set(ownStudents.map((s) => s.id));
     const studentIds = input.student_ids.filter((id) =>

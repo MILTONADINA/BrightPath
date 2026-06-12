@@ -1,0 +1,117 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import axios from 'axios';
+import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
+import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+jest.mock('axios');
+const mockedAxios = axios as jest.Mocked<typeof axios>;
+
+const U = 'user-1';
+const T = 'tenant-1';
+
+describe('FinanceGatewayStripeService', () => {
+  let service: FinanceGatewayStripeService;
+  let prisma: any;
+  let gateways: { get: jest.Mock };
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          student_id: 's-1',
+          total_amount: 1000,
+          amount_paid: 0,
+          currency: 'KES',
+        }),
+      },
+    };
+    gateways = { get: jest.fn().mockResolvedValue(null) };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        FinanceGatewayStripeService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: FinanceGatewaySettingsService, useValue: gateways },
+      ],
+    }).compile();
+    service = module.get(FinanceGatewayStripeService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('charges in the invoice currency (NOT hardcoded usd) on success', async () => {
+    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_123', id: 'pi_123' },
+    } as any);
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: 'cs_123', paymentIntentId: 'pi_123' });
+    const body = mockedAxios.post.mock.calls[0][1] as string;
+    expect(body).toContain('amount=5000'); // cents
+    expect(body).toContain('currency=kes'); // from the invoice, not usd
+    expect(body).not.toContain('currency=usd');
+  });
+
+  it('returns empty when not configured / on a provider error', async () => {
+    expect(
+      await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
+    ).toEqual({ clientSecret: '', paymentIntentId: '' });
+
+    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
+    mockedAxios.post.mockRejectedValueOnce(new Error('bad key'));
+    expect(
+      await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
+    ).toEqual({ clientSecret: '', paymentIntentId: '' });
+  });
+
+  it('blanks missing client_secret/id fields', async () => {
+    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
+    mockedAxios.post.mockResolvedValueOnce({ data: {} } as any);
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+  });
+
+  it('returns empty when the gateway is disabled (no charge)', async () => {
+    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: false });
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  it('rejects an amount over the invoice balance (no charge)', async () => {
+    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: 100,
+      amount_paid: 80,
+      currency: 'KES',
+    });
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 500,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  it('returns empty when the invoice is not in the caller tenant', async () => {
+    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
+    prisma.invoices.findFirst.mockResolvedValueOnce(null);
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'foreign',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+});

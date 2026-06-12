@@ -15,18 +15,13 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { IsArray } from 'class-validator';
 import { CreateCounselingSessionDto } from './dto/create-counseling-session.dto';
+import { BulkImportStudentsDto } from './dto/bulk-import-students.dto';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-
-class BulkImportStudentsDto {
-  @IsArray()
-  students!: unknown[];
-}
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')

@@ -5,6 +5,7 @@ import {
   IsArray,
   IsEnum,
   ArrayMinSize,
+  ArrayMaxSize,
 } from 'class-validator';
 
 export class BulkMarkAttendanceDto {
@@ -16,13 +17,17 @@ export class BulkMarkAttendanceDto {
   @IsDateString()
   date!: string;
 
+  // Capped: studentIds.length is used directly as the Prisma `take` for the
+  // enrollment lookup AND fans out into the bulk write — bounding the array
+  // bounds both the read and the amplified write (max one class roster).
   @ApiProperty({
-    description: 'Array of student IDs to mark',
+    description: 'Array of student IDs to mark (max 100)',
     type: [String],
     example: ['uuid-1', 'uuid-2'],
   })
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayMaxSize(100)
   @IsUUID('4', { each: true })
   studentIds!: string[];
 

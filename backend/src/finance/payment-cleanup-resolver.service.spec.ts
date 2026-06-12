@@ -11,6 +11,7 @@ describe('PaymentCleanupResolverService', () => {
       update: jest.fn(),
     },
     invoices: {
+      findFirst: jest.fn(),
       update: jest.fn(),
     },
   };
@@ -46,6 +47,11 @@ describe('PaymentCleanupResolverService', () => {
 
     mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
     mockTx.payments.update.mockResolvedValue({});
+    // creditInvoice() reads the invoice (tenant-scoped) before recomputing.
+    mockTx.invoices.findFirst.mockResolvedValue({
+      amount_paid: 0,
+      total_amount: 500,
+    });
     mockTx.invoices.update.mockResolvedValue({});
   });
 
@@ -79,18 +85,43 @@ describe('PaymentCleanupResolverService', () => {
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
-      expect(mockTx.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'inv-1' },
-          data: { amount_paid: { increment: 500 } },
-        }),
-      );
+      // R4-19: the credit must recompute invoice.status, not just bump
+      // amount_paid. A 500 payment fully covers the 500 invoice → 'paid'.
+      // Tenant-scoped read first (creditInvoice).
+      expect(mockTx.invoices.findFirst).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        select: { amount_paid: true, total_amount: true },
+      });
+      expect(mockTx.invoices.update).toHaveBeenCalledWith({
+        where: { id: 'inv-1' },
+        data: { amount_paid: { increment: 500 }, status: 'paid' },
+      });
       // logResolution runs after the transaction
       expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ new_status: 'completed' }),
         }),
       );
+    });
+
+    it('R4-19: leaves a partly-paid invoice as partial (status recomputed, not stuck)', async () => {
+      mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
+      // invoice already has 100 of 500 paid; a 200 cleanup credit → 300/500 → partial
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 100,
+        total_amount: 500,
+      });
+
+      await service.applyResolutions(
+        [{ payment: makePayment({ amount: 200 }), metadata: {}, retryCount: 0 }],
+        [],
+        [],
+      );
+
+      expect(mockTx.invoices.update).toHaveBeenCalledWith({
+        where: { id: 'inv-1' },
+        data: { amount_paid: { increment: 200 }, status: 'partial' },
+      });
     });
 
     it('skips invoice increment when payment was already processed (count=0)', async () => {

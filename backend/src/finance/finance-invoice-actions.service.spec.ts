@@ -10,9 +10,14 @@ describe('FinanceInvoiceActionsService', () => {
   let service: FinanceInvoiceActionsService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    invoices: { updateMany: jest.Mock; findFirst: jest.Mock };
+    invoices: {
+      updateMany: jest.Mock;
+      findFirst: jest.Mock;
+      update: jest.Mock;
+    };
     fee_reminder_logs: { create: jest.Mock };
-    payments: { updateMany: jest.Mock };
+    payments: { updateMany: jest.Mock; findFirst: jest.Mock; update: jest.Mock };
+    $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -23,11 +28,22 @@ describe('FinanceInvoiceActionsService', () => {
         findFirst: jest
           .fn()
           .mockResolvedValue({ id: 'inv-1', student_id: 's-1' }),
+        update: jest.fn().mockResolvedValue({}),
       },
       fee_reminder_logs: {
         create: jest.fn().mockResolvedValue({ id: 'log-1' }),
       },
-      payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      payments: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({
+          invoice_id: 'inv-1',
+          status: 'pending',
+          amount: 100,
+        }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      // Interactive transaction passes the same mock client through as tx.
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -83,15 +99,65 @@ describe('FinanceInvoiceActionsService', () => {
       notes: 'ok',
     });
     expect(res).toEqual({ success: true, id: 'pay-1', status: 'verified' });
-    expect(prisma.payments.updateMany.mock.calls[0][0].where).toEqual({
+    // read is tenant + soft-delete scoped
+    expect(prisma.payments.findFirst.mock.calls[0][0].where).toEqual({
       id: 'pay-1',
       tenant_id: T,
       deleted_at: null,
     });
-    prisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect(prisma.payments.update).toHaveBeenCalledWith({
+      where: { id: 'pay-1' },
+      data: expect.objectContaining({ status: 'verified', notes: 'ok' }),
+    });
+    // a non-money status (verified) must NOT credit the invoice
+    expect(prisma.invoices.update).not.toHaveBeenCalled();
+  });
+
+  it('verifyReceipt 404s when the receipt is out of tenant / deleted', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce(null);
     await expect(
       service.verifyReceipt(U, 'pay-x', { status: 'verified' }),
     ).rejects.toThrow(NotFoundException);
+    expect(prisma.payments.update).not.toHaveBeenCalled();
+  });
+
+  it('R4-18: marking a receipt completed credits the linked invoice exactly once', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'pending',
+      amount: 250,
+    });
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      amount_paid: 0,
+      total_amount: 250,
+    });
+    const res = await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
+    expect(res.status).toBe('completed');
+    // creditInvoice ran: amount_paid bumped AND status recomputed to 'paid'
+    expect(prisma.invoices.update).toHaveBeenCalledWith({
+      where: { id: 'inv-1' },
+      data: { amount_paid: { increment: 250 }, status: 'paid' },
+    });
+  });
+
+  it('R4-18: re-verifying an already-completed receipt does not double-credit', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'completed',
+      amount: 250,
+    });
+    await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
+    expect(prisma.invoices.update).not.toHaveBeenCalled();
+  });
+
+  it('R4-18: completing a receipt with no linked invoice credits nothing', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: null,
+      status: 'pending',
+      amount: 250,
+    });
+    await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
+    expect(prisma.invoices.update).not.toHaveBeenCalled();
   });
 
   it('every action forbids a user without a tenant', async () => {

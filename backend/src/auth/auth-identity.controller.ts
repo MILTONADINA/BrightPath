@@ -13,8 +13,15 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
+import { RolesGuard } from './roles.guard';
+import { SkipRoles } from './skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SetUsernameDto } from './dto/auth.dto';
+import {
+  findIdentityById,
+  findIdentityByUsername,
+  recordReauth,
+} from './auth-identity.helpers';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -24,22 +31,30 @@ interface AuthenticatedRequest extends Request {
 @ApiBearerAuth('supabase-jwt')
 @Controller('auth')
 @SkipSubscription()
-@UseGuards(SupabaseGuard)
+// SECURITY (R4-15): RolesGuard must be listed here (it is not a global
+// APP_GUARD) so the fail-closed policy applies and the identity lookups below
+// are no longer auth-only cross-tenant enumeration of user_id<->username.
+@UseGuards(SupabaseGuard, RolesGuard)
 export class AuthIdentityController {
   private readonly logger = new Logger(AuthIdentityController.name);
 
   constructor(private readonly prisma: PrismaService) {}
 
   @Get('identity/:userId')
-  @ApiOperation({ summary: 'Get identity by user ID' })
-  async getIdentityById(@Param('userId') userId: string) {
+  @ApiOperation({ summary: 'Get identity by user ID (own tenant only)' })
+  // @SkipRoles: any authed user may look up identities, but ONLY within their
+  // own tenant (the helper scopes the query to req.user.tenant_id).
+  @SkipRoles()
+  async getIdentityById(
+    @Request() req: AuthenticatedRequest,
+    @Param('userId') userId: string,
+  ) {
+    const tenantId = req.user?.tenant_id;
+    // Fail closed: without a tenant context we cannot scope the lookup, so we
+    // refuse rather than fall back to a cross-tenant query.
+    if (!tenantId) return null;
     try {
-      const result = await this.prisma.$queryRaw<
-        Array<{ id: string; username: string }>
-      >`
-        SELECT id, username FROM user_identity WHERE user_id = ${userId} LIMIT 1
-      `;
-      return result?.[0] || null;
+      return await findIdentityById(this.prisma, tenantId, userId);
     } catch (error) {
       this.logger.error(
         'getIdentityById failed',
@@ -50,15 +65,20 @@ export class AuthIdentityController {
   }
 
   @Get('identity/by-username')
-  @ApiOperation({ summary: 'Get identity by username' })
-  async getIdentityByUsername(@Query('username') username: string) {
+  @ApiOperation({ summary: 'Get identity by username (own tenant only)' })
+  @SkipRoles()
+  async getIdentityByUsername(
+    @Request() req: AuthenticatedRequest,
+    @Query('username') username: string,
+  ) {
+    const tenantId = req.user?.tenant_id;
+    // Validate the raw query param and require a tenant context. An omitted
+    // username previously reached the DB; now it returns null instead.
+    if (!tenantId || typeof username !== 'string' || username.length === 0) {
+      return null;
+    }
     try {
-      const result = await this.prisma.$queryRaw<
-        Array<{ id: string; user_id: string; username: string }>
-      >`
-        SELECT id, user_id, username FROM user_identity WHERE username = ${username} LIMIT 1
-      `;
-      return result?.[0] || null;
+      return await findIdentityByUsername(this.prisma, tenantId, username);
     } catch (error) {
       this.logger.error(
         'getIdentityByUsername failed',
@@ -70,6 +90,9 @@ export class AuthIdentityController {
 
   @Post('identity/set-username')
   @ApiOperation({ summary: 'Set username for a user' })
+  // Self-only by construction (keys on req.user.sub); no role gate needed, but
+  // RolesGuard now requires an explicit policy decorator on every route.
+  @SkipRoles()
   async setUsername(
     @Request() req: AuthenticatedRequest,
     @Body() data: SetUsernameDto,
@@ -99,8 +122,29 @@ export class AuthIdentityController {
   }
 
   @Post('identity/:userId/reauth')
-  @ApiOperation({ summary: 'Trigger re-authentication for a user' })
-  triggerReauth(@Param('userId') _userId: string) {
-    return { success: true, message: 'Re-authentication required' };
+  @ApiOperation({ summary: 'Record a fresh re-authentication for the caller' })
+  // SECURITY (R4-25): this MUST persist the timestamp, else the "verified for
+  // 15 min" control never holds server-side and isReauthRequired() is always
+  // true. Target is ALWAYS the caller (req.user.sub), never the path :userId.
+  @SkipRoles()
+  async triggerReauth(
+    @Request() req: AuthenticatedRequest,
+    @Param('userId') _userId: string,
+  ) {
+    const userId = req.user?.sub;
+    const tenantId = req.user?.tenant_id;
+    if (!userId || !tenantId) {
+      return { success: false, message: 'Re-authentication required' };
+    }
+    try {
+      await recordReauth(this.prisma, tenantId, userId);
+      return { success: true, message: 'Re-authentication recorded' };
+    } catch (error) {
+      this.logger.error(
+        'triggerReauth failed',
+        (error as Error)?.message || error,
+      );
+      throw new InternalServerErrorException('Failed to record re-auth');
+    }
   }
 }

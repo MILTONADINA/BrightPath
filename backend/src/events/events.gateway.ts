@@ -79,10 +79,30 @@ export class EventsGateway {
       );
     }
 
+    // R4-17: this @Public() endpoint verifies the JWT by hand, so it must
+    // mirror EVERY claim check the canonical SupabaseStrategy enforces — not
+    // just the signature. Supabase access tokens carry audience "authenticated"
+    // and issuer "<project-url>/auth/v1"; verifying both rejects tokens minted
+    // for a different audience or a DIFFERENT Supabase project that happens to
+    // share the same HS256 secret (the SEC-5 cross-project-secret hole). The
+    // issuer URL is a hard requirement — fail closed if it is missing rather
+    // than silently dropping the check on a live tenant-scoped event feed.
+    const supabaseUrl =
+      this.configService.get<string>('SUPABASE_URL') ||
+      this.configService.get<string>('VITE_SUPABASE_URL');
+    if (!supabaseUrl) {
+      throw new UnauthorizedException(
+        'Server misconfigured: missing Supabase URL (JWT issuer)',
+      );
+    }
+    const issuer = `${supabaseUrl.replace(/\/$/, '')}/auth/v1`;
+
     let payload: Record<string, unknown>;
     try {
       payload = jwt.verify(token, secret, {
         algorithms: ['HS256'],
+        audience: 'authenticated',
+        issuer,
       }) as Record<string, unknown>;
     } catch {
       throw new UnauthorizedException('Invalid or expired token');
@@ -91,6 +111,14 @@ export class EventsGateway {
     const userId = payload.sub as string;
     if (!userId) {
       throw new UnauthorizedException('Token missing sub claim');
+    }
+
+    // Only fully-authenticated users may open a stream. Anonymous Supabase
+    // tokens carry role "anon" and must be rejected here, mirroring
+    // SupabaseStrategy.validate so the @Public() path cannot accept a
+    // weaker-scoped token than the rest of the API.
+    if (payload.role !== 'authenticated') {
+      throw new UnauthorizedException('Token is not authenticated');
     }
 
     // Look up tenant_id from profiles

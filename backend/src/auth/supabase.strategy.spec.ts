@@ -209,6 +209,48 @@ describe('SupabaseStrategy', () => {
     });
   });
 
+  // =========================================================================
+  // R4-06: suspended/archived/disabled accounts must be rejected server-side.
+  // An existing valid Supabase JWT must NOT retain API access once the account
+  // is de-provisioned (the suspended/archived gate previously lived ONLY in the
+  // portal SPA, which never runs for Flutter or direct API callers).
+  // =========================================================================
+  describe('R4-06: disabled account enforcement', () => {
+    it.each(['suspended', 'archived', 'disabled'])(
+      'rejects a %s account holding a valid token',
+      async (status) => {
+        mockPrisma.profiles.findUnique.mockResolvedValue({
+          tenant_id: 'tenant-1',
+          status,
+        });
+
+        await expect(
+          strategy.validate({
+            sub: 'user-123',
+            email: 'test@example.com',
+            role: 'authenticated',
+          }),
+        ).rejects.toThrow('Account is not active');
+      },
+    );
+
+    it('still allows an active account through', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        status: 'active',
+      });
+
+      const result = await strategy.validate({
+        sub: 'user-123',
+        email: 'test@example.com',
+        role: 'authenticated',
+      });
+
+      expect(result.userId).toBe('user-123');
+      expect(result.tenant_id).toBe('tenant-1');
+    });
+  });
+
   // L67 arm=1 — lockTime is falsy (profile.updated_at missing)
   describe('validate — locked account without updated_at', () => {
     it('should handle locked profile without updated_at (minutesSinceLock=0)', async () => {

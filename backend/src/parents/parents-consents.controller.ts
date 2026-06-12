@@ -11,12 +11,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { Request } from 'express';
 import { ParentsService } from './parents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import type { AppRole } from '../auth/app-roles';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { RespondToConsentDto } from './dto/respond-to-consent.dto';
 import { GrantConsentDto } from './dto/grant-consent.dto';
 
@@ -42,16 +43,19 @@ export class ParentsConsentsController {
     private readonly prisma: PrismaService,
   ) {}
 
-  private async validateParentAccess(
+  /**
+   * SECURITY (IDOR): the admin bypass MUST be evaluated against the caller's
+   * CURRENT-TENANT roles only. We consume the tenant-scoped `req.userRoles`
+   * RolesGuard attaches instead of re-querying user_roles unscoped — the
+   * latter let an admin role held in ANOTHER tenant trip the bypass and
+   * read/mutate any parentId's minor-consent records in the current tenant.
+   */
+  private validateParentAccess(
     userId: string,
     parentId: string,
-  ): Promise<void> {
-    const userRoles = await this.prisma.$queryRaw<Array<{ role: string }>>`
-      SELECT role FROM user_roles WHERE user_id = ${userId}
-    `;
-    const roles = userRoles.map((r) => r.role);
-
-    const isAdmin = roles.some((r) => ADMIN_BYPASS_ROLES.includes(r));
+    tenantRoles: readonly AppRole[],
+  ): void {
+    const isAdmin = tenantRoles.some((r) => ADMIN_BYPASS_ROLES.includes(r));
     if (isAdmin) return;
 
     if (parentId !== userId) {
@@ -63,10 +67,14 @@ export class ParentsConsentsController {
   @ApiOperation({ summary: 'Get parental consents' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
   async getConsents(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    await this.validateParentAccess(req.user?.sub ?? '', parentId);
+    this.validateParentAccess(
+      req.user?.sub ?? '',
+      parentId,
+      req.userRoles ?? [],
+    );
     const tenantId = req.user?.tenant_id ?? '';
     return this.parentsService.getParentalConsents(tenantId, parentId);
   }
@@ -75,7 +83,7 @@ export class ParentsConsentsController {
   @ApiOperation({ summary: 'Respond to a consent request' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
   async respondToConsent(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('consentId', ParseUUIDPipe) consentId: string,
     @Body() dto: RespondToConsentDto,
   ) {
@@ -87,9 +95,10 @@ export class ParentsConsentsController {
     if (!consent) {
       throw new NotFoundException('Consent record not found');
     }
-    await this.validateParentAccess(
+    this.validateParentAccess(
       req.user?.sub ?? '',
       consent.parent_id ?? '',
+      req.userRoles ?? [],
     );
     return this.parentsService.respondToConsent(
       tenantId,
@@ -102,10 +111,14 @@ export class ParentsConsentsController {
   @ApiOperation({ summary: 'Get consent records for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
   async getConsentRecords(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    await this.validateParentAccess(req.user?.sub ?? '', parentId);
+    this.validateParentAccess(
+      req.user?.sub ?? '',
+      parentId,
+      req.userRoles ?? [],
+    );
     const tenantId = req.user?.tenant_id ?? '';
     return this.parentsService.getConsentRecords(tenantId, parentId);
   }
@@ -114,11 +127,15 @@ export class ParentsConsentsController {
   @ApiOperation({ summary: 'Grant consent for a child' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
   async grantConsent(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
     @Body() dto: GrantConsentDto,
   ) {
-    await this.validateParentAccess(req.user?.sub ?? '', parentId);
+    this.validateParentAccess(
+      req.user?.sub ?? '',
+      parentId,
+      req.userRoles ?? [],
+    );
     const tenantId = req.user?.tenant_id ?? '';
     return this.parentsService.grantConsent(
       tenantId,

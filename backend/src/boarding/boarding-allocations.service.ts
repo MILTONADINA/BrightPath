@@ -30,8 +30,11 @@ export class BoardingAllocationsService {
         'Student already has an active bed allocation',
       );
 
-    const room = await this.prisma.dormitory_rooms.findUnique({
-      where: { id: data.roomId },
+    const room = await this.prisma.dormitory_rooms.findFirst({
+      where: {
+        id: data.roomId,
+        dormitories: { tenant_id: data.tenantId },
+      },
       include: {
         _count: {
           select: { bed_allocations: { where: { status: 'active' } } },

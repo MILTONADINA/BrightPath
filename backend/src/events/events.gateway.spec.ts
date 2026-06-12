@@ -26,6 +26,25 @@ describe('EventsGateway', () => {
     get: jest.fn(),
   };
 
+  // Default keyed config: both the JWT secret AND the Supabase URL (issuer)
+  // are present so the happy path passes. Individual tests override as needed.
+  const setConfig = (overrides: Record<string, string | undefined> = {}) => {
+    const values: Record<string, string | undefined> = {
+      SUPABASE_JWT_SECRET: 'secret-key',
+      SUPABASE_URL: 'https://proj.supabase.co',
+      VITE_SUPABASE_URL: 'https://proj.supabase.co',
+      ...overrides,
+    };
+    mockConfigService.get.mockImplementation((key: string) => values[key]);
+  };
+
+  // A fully-authenticated Supabase token payload (passes the role gate).
+  const authedPayload = (extra: Record<string, unknown> = {}) => ({
+    sub: 'user-1',
+    role: 'authenticated',
+    ...extra,
+  });
+
   const mockPrisma = {
     profiles: {
       findUnique: jest.fn(),
@@ -83,7 +102,7 @@ describe('EventsGateway', () => {
     });
 
     it('should throw UnauthorizedException when JWT secret is not configured', async () => {
-      mockConfigService.get.mockReturnValue(undefined);
+      setConfig({ SUPABASE_JWT_SECRET: undefined });
       const req = createMockRequest();
 
       await expect(gateway.stream('some-token', req)).rejects.toThrow(
@@ -91,8 +110,19 @@ describe('EventsGateway', () => {
       );
     });
 
+    it('should throw UnauthorizedException when Supabase URL (issuer) is not configured', async () => {
+      // R4-17: the issuer is a hard requirement — fail closed when it is
+      // absent rather than silently verifying without the iss claim.
+      setConfig({ SUPABASE_URL: undefined, VITE_SUPABASE_URL: undefined });
+      const req = createMockRequest();
+
+      await expect(gateway.stream('some-token', req)).rejects.toThrow(
+        'Server misconfigured: missing Supabase URL (JWT issuer)',
+      );
+    });
+
     it('should throw UnauthorizedException when token is invalid', async () => {
-      mockConfigService.get.mockReturnValue('secret-key');
+      setConfig();
       (jwt.verify as jest.Mock).mockImplementation(() => {
         throw new Error('invalid token');
       });
@@ -104,9 +134,57 @@ describe('EventsGateway', () => {
       );
     });
 
+    it('should reject a token whose role is not "authenticated" (anon token)', async () => {
+      // R4-17: anon / non-authenticated tokens that share the JWT secret must
+      // not be allowed to open the tenant-scoped event stream, mirroring
+      // SupabaseStrategy.validate.
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1', role: 'anon' });
+
+      const req = createMockRequest();
+
+      await expect(gateway.stream('anon-token', req)).rejects.toThrow(
+        'Token is not authenticated',
+      );
+      // Must reject BEFORE any tenant/profile resolution.
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('should reject a token with a missing role claim', async () => {
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
+
+      const req = createMockRequest();
+
+      await expect(gateway.stream('no-role-token', req)).rejects.toThrow(
+        'Token is not authenticated',
+      );
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('should verify the JWT with the audience and issuer claim checks', async () => {
+      // R4-17: jwt.verify must enforce audience "authenticated" and the
+      // project-scoped issuer, mirroring SupabaseStrategy — not signature only.
+      setConfig({ SUPABASE_URL: 'https://proj.supabase.co/' });
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockEventsService.subscribe.mockReturnValue(of());
+
+      const req = createMockRequest();
+      await gateway.stream('valid-token', req);
+
+      expect(jwt.verify).toHaveBeenCalledWith('valid-token', 'secret-key', {
+        algorithms: ['HS256'],
+        audience: 'authenticated',
+        issuer: 'https://proj.supabase.co/auth/v1',
+      });
+    });
+
     it('should throw UnauthorizedException when token has no sub claim', async () => {
-      mockConfigService.get.mockReturnValue('secret-key');
-      (jwt.verify as jest.Mock).mockReturnValue({});
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue({ role: 'authenticated' });
 
       const req = createMockRequest();
 
@@ -116,8 +194,8 @@ describe('EventsGateway', () => {
     });
 
     it('should throw UnauthorizedException when user has no tenant', async () => {
-      mockConfigService.get.mockReturnValue('secret-key');
-      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
 
       const req = createMockRequest();
@@ -128,8 +206,8 @@ describe('EventsGateway', () => {
     });
 
     it('should throw UnauthorizedException when profile lookup fails', async () => {
-      mockConfigService.get.mockReturnValue('secret-key');
-      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
       mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB error'));
 
       const req = createMockRequest();
@@ -140,8 +218,8 @@ describe('EventsGateway', () => {
     });
 
     it('should return a merged observable on successful auth', async () => {
-      mockConfigService.get.mockReturnValue('secret-key');
-      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -165,8 +243,8 @@ describe('EventsGateway', () => {
     });
 
     it('should verify the JWT with the HS256 algorithm allow-list pinned', async () => {
-      mockConfigService.get.mockReturnValue('secret-key');
-      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
+      setConfig({ SUPABASE_URL: 'https://proj.supabase.co' });
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -177,12 +255,14 @@ describe('EventsGateway', () => {
 
       expect(jwt.verify).toHaveBeenCalledWith('valid-token', 'secret-key', {
         algorithms: ['HS256'],
+        audience: 'authenticated',
+        issuer: 'https://proj.supabase.co/auth/v1',
       });
     });
 
     it('should register close handler that calls unsubscribe', async () => {
-      mockConfigService.get.mockReturnValue('secret-key');
-      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -208,8 +288,10 @@ describe('EventsGateway', () => {
     });
 
     it('should look up profile with correct userId', async () => {
-      mockConfigService.get.mockReturnValue('secret-key');
-      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'specific-user-id' });
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue(
+        authedPayload({ sub: 'specific-user-id' }),
+      );
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -263,8 +345,8 @@ describe('EventsGateway', () => {
 
     it('actually emits heartbeat MessageEvents from the merged observable', (done) => {
       jest.useFakeTimers();
-      mockConfigService.get.mockReturnValue('secret-key');
-      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1' });
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -308,15 +390,16 @@ describe('EventsGateway', () => {
 
   // === Branch coverage: 1 uncovered arms ===
   describe('branch coverage — null/fallback arms', () => {
-    // Method: stream — branches: L97a1
+    // Method: stream — branches: L97a1 (non-Error rejection -> String(error))
     it('stream error non-Error fallback (L97)', async () => {
-      if ((mockPrisma as any)?.profiles?.findUnique) {
-        (mockPrisma as any).profiles.findUnique.mockRejectedValueOnce(
-          'string-error',
-        );
-      }
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
+      (mockPrisma as any).profiles.findUnique.mockRejectedValueOnce(
+        'string-error',
+      );
+      const req = createMockRequest();
       try {
-        await gateway.stream('t1');
+        await gateway.stream('t1', req);
       } catch (_) {}
       expect(true).toBe(true);
     });

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../auth/auth_service.dart';
+import '../services/file_upload_service.dart' show FileUploadReplay, fileUploadServiceProvider;
 import 'sync_queue.dart';
 import 'sync_retry_policy.dart';
 
@@ -16,22 +17,21 @@ typedef CurrentUserIdProvider = String? Function();
 /// Sync service — processes the offline queue when connectivity is available.
 /// Follows the sync protocol from API_DESIGN_SPEC.md Section 4.
 ///
-/// Trigger: Timer.periodic (30s) + connectivity listener (immediate drain on
-/// offline→online). Backoff is exponential (0/30s/2m/10m/30m cap), anchored to
-/// the LAST ATTEMPT time so persistent failures stop hammering the server.
-/// Pure connectivity failures do NOT consume the retry budget (F-007). After
-/// [SyncQueueManager.maxRetries] (5) real failures an op → [SyncStatus.failed]
-/// (surfaced via [SyncState.failedCount]; recoverable via requeueFailed). A 409
-/// marks the op [SyncStatus.conflicted] (server value kept). The drain is fenced
-/// to the current user (F-008).
+/// Trigger: Timer.periodic (30s) + connectivity listener. Backoff is exponential
+/// anchored to the LAST ATTEMPT (F-007); pure connectivity failures don't burn a
+/// retry. After [SyncQueueManager.maxRetries] (5) real failures an op →
+/// [SyncStatus.failed] (recoverable via requeueFailed); a 409 →
+/// [SyncStatus.conflicted]. The drain is fenced to the current user (F-008).
+/// R4-05: `file_uploads` ops are NOT POSTed to `/sync/record/` (the backend
+/// rejects them) — they replay the real presigned protocol via [_uploadReplay].
 class SyncService {
   final ApiClient _api;
   final SyncQueueManager _queue;
 
-  /// When null, per-user fencing is disabled (legacy/test/desktop-tray
-  /// instances that do not wire auth) and the drain behaves as before. When
-  /// supplied, the drain pauses while signed out and skips foreign-user ops.
+  /// When null, per-user fencing is disabled (legacy/test/tray instances);
+  /// when supplied, the drain pauses while signed out + skips foreign-user ops.
   final CurrentUserIdProvider? _currentUserId;
+  final FileUploadReplay? _uploadReplay; // R4-05: replays queued file uploads
   Timer? _periodicSync;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   bool _isSyncing = false;
@@ -41,9 +41,11 @@ class SyncService {
     required ApiClient api,
     required SyncQueueManager queue,
     CurrentUserIdProvider? currentUserId,
+    FileUploadReplay? uploadReplay,
   })  : _api = api,
         _queue = queue,
-        _currentUserId = currentUserId;
+        _currentUserId = currentUserId,
+        _uploadReplay = uploadReplay;
 
   /// Start periodic sync (every 30 seconds) + connectivity listener.
   /// When device transitions from offline → online, triggers immediate sync.
@@ -129,6 +131,7 @@ class SyncService {
   }
 
   Future<void> _executeOperation(SyncOperation op) async {
+    if (op.table == 'file_uploads') return _uploadReplay!(op); // R4-05
     switch (op.type) {
       case SyncOperationType.create:
         await _api.post<void>('/sync/record/${op.table}', data: op.data);
@@ -161,9 +164,9 @@ final syncServiceProvider = Provider<SyncService>((ref) {
   final service = SyncService(
     api: api,
     queue: queue,
-    // F-008: fence the drain to the signed-in user so a shared device never
-    // replays the previous user's ops under the new user's JWT.
+    // F-008: fence the drain to the signed-in user (shared-device safety).
     currentUserId: () => ref.read(authProvider).user?.id,
+    uploadReplay: ref.read(fileUploadServiceProvider).replayQueued, // R4-05
   );
   ref.onDispose(() => service.dispose());
   return service;

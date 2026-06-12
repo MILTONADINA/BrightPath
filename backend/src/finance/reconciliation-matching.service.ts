@@ -8,6 +8,7 @@ import {
   invoiceStatusForPaid,
   OUTSTANDING_INVOICE_STATUSES,
 } from './invoice-status';
+import { applyPaymentAcrossInvoices } from './reconciliation-multi-apply';
 import { sameCurrencyWhere } from './reconciliation-currency';
 import { validateReconcileAmount } from './reconciliation-amount';
 import { Prisma } from '@prisma/client';
@@ -53,46 +54,41 @@ export class ReconciliationMatchingService {
   }
 
   async tryMultipleInvoiceMatch(
+    tx: Prisma.TransactionClient,
     payment: { id: string; amount: Prisma.Decimal; currency: string | null },
     candidates: InvoiceCandidate[],
     tenantId: string,
-    applyFn: (
-      paymentId: string,
-      invoiceId: string,
-      amount: number,
-      tenantId: string,
-    ) => Promise<void>,
   ): Promise<ReconciliationResult | null> {
-    const remainingAmount = Number(payment.amount);
-    const matchedInvoices: string[] = [];
-
-    let tempRemaining = remainingAmount;
-    const toMatch: { invoice: InvoiceCandidate; amountToApply: number }[] = [];
+    let tempRemaining = Number(payment.amount);
+    const toMatch: { invoiceId: string; amount: number }[] = [];
 
     for (const invoice of candidates) {
       if (tempRemaining <= 0) break;
-      const invAmount = Number(invoice.total_amount);
-      const amountToApply = Math.min(tempRemaining, invAmount);
-      toMatch.push({ invoice, amountToApply });
-      tempRemaining -= amountToApply;
+      const amount = Math.min(tempRemaining, Number(invoice.total_amount));
+      toMatch.push({ invoiceId: invoice.id, amount });
+      tempRemaining -= amount;
     }
 
-    if (Math.abs(tempRemaining) < 0.01) {
-      for (const { invoice, amountToApply } of toMatch) {
-        await applyFn(payment.id, invoice.id, amountToApply, tenantId);
-        matchedInvoices.push(invoice.id);
-      }
+    if (Math.abs(tempRemaining) >= 0.01) return null;
 
-      return {
-        payment_id: payment.id,
-        matched_invoices: matchedInvoices,
-        status: 'matched',
-        confidence: 95,
-        notes: `Payment matched across ${matchedInvoices.length} invoices`,
-      };
-    }
+    // Credit EACH matched invoice (the prior loop reused the single-invoice
+    // scalar-claim path, which only credited the first — R4-09). Report only the
+    // invoices actually credited so the result can never overstate the match.
+    const matchedInvoices = await applyPaymentAcrossInvoices(
+      tx,
+      payment.id,
+      tenantId,
+      toMatch,
+    );
+    if (matchedInvoices.length === 0) return null;
 
-    return null;
+    return {
+      payment_id: payment.id,
+      matched_invoices: matchedInvoices,
+      status: 'matched',
+      confidence: 95,
+      notes: `Payment matched across ${matchedInvoices.length} invoices`,
+    };
   }
 
   async tryPartialMatch(

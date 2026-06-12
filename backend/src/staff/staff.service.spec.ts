@@ -464,7 +464,7 @@ describe('StaffService', () => {
 
   describe('assignSubject', () => {
     it('should create subject assignment using staff user_id', async () => {
-      mockPrismaService.staff.findUnique.mockResolvedValue({
+      mockPrismaService.staff.findFirst.mockResolvedValue({
         user_id: 'user-123',
       });
       mockPrismaService.subject_assignments.create.mockResolvedValue({
@@ -493,8 +493,50 @@ describe('StaffService', () => {
       );
     });
 
+    it('scopes the staff lookup by tenant_id (R4-11 cross-tenant guard)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.subject_assignments.create.mockResolvedValue({
+        id: 'assign-1',
+      });
+
+      await service.assignSubject({
+        staffId: 'staff-1',
+        subjectId: 'sub-1',
+        classId: 'class-1',
+        academicYearId: 'ay-1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 'tenant-1' },
+        select: { user_id: true },
+      });
+    });
+
+    it('throws NotFoundException for a foreign-tenant staffId without binding it (R4-11)', async () => {
+      // staff exists in tenant B, but the caller is tenant-1: the
+      // tenant-scoped findFirst returns null, so no assignment is created.
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignSubject({
+          staffId: 'tenant-b-staff',
+          subjectId: 'sub-1',
+          classId: 'class-1',
+          academicYearId: 'ay-1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Staff not found');
+
+      expect(
+        mockPrismaService.subject_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+
     it('should throw NotFoundException when staff not found', async () => {
-      mockPrismaService.staff.findUnique.mockResolvedValue(null);
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
         service.assignSubject({

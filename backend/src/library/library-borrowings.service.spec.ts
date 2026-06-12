@@ -207,6 +207,28 @@ describe('LibraryBorrowingsService', () => {
   });
 
   describe('returnBook', () => {
+    // returnBook now runs an interactive ($transaction(cb)) transaction so the
+    // return AND the overdue fine commit atomically (R4-20). This helper drives
+    // the callback with a tx mock and records the fine-create tx handle.
+    function mockReturnTransaction(updatedBorrowing: any) {
+      const txFineCreate = jest.fn().mockResolvedValue({ id: 'f-1' });
+      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+        const txMock = {
+          library_borrowings: {
+            update: jest.fn().mockResolvedValue(updatedBorrowing),
+          },
+          library_books: {
+            update: jest.fn().mockResolvedValue({}),
+          },
+          library_fines: {
+            create: txFineCreate,
+          },
+        };
+        return cb(txMock);
+      });
+      return { txFineCreate };
+    }
+
     it('should return a book and increment available copies (not overdue)', async () => {
       const borrowing = {
         id: 'bor-1',
@@ -221,7 +243,7 @@ describe('LibraryBorrowingsService', () => {
         borrowing,
       );
       const updatedBorrowing = { ...borrowing, returned_date: new Date() };
-      mockPrismaService.$transaction.mockResolvedValue([updatedBorrowing, {}]);
+      mockReturnTransaction(updatedBorrowing);
 
       const result = await service.returnBook('bor-1', 'tenant-1');
 
@@ -268,13 +290,92 @@ describe('LibraryBorrowingsService', () => {
         returned_date: new Date(),
         fine_amount: 50,
       };
-      mockPrismaService.$transaction.mockResolvedValue([updatedBorrowing, {}]);
-      mockPrismaService.library_fines.create.mockResolvedValue({ id: 'f-1' });
+      const { txFineCreate } = mockReturnTransaction(updatedBorrowing);
 
       const result = await service.returnBook('bor-1', 'tenant-1');
 
       expect(result.fineAmount).toBeGreaterThan(0);
-      expect(mockPrismaService.library_fines.create).toHaveBeenCalled();
+      expect(txFineCreate).toHaveBeenCalled();
+    });
+
+    // R4-20 regression: the overdue fine MUST be created on the same tx handle
+    // passed to $transaction(cb) — never on the root prisma client outside the
+    // transaction. Before the fix the fine was created after/outside the
+    // atomic return, so a fine-create failure silently lost revenue. This test
+    // fails if the fine is ever moved back onto the non-transactional client.
+    it('should create the overdue fine INSIDE the same transaction (atomic)', async () => {
+      const pastDue = new Date('2026-01-01');
+      const borrowing = {
+        id: 'bor-1',
+        book_id: 'b-1',
+        borrower_id: 'student-1',
+        borrower_type: 'student',
+        returned_date: null,
+        due_date: pastDue,
+        library_books: { id: 'b-1' },
+      };
+      mockPrismaService.library_borrowings.findFirst.mockResolvedValue(
+        borrowing,
+      );
+      const { txFineCreate } = mockReturnTransaction({
+        ...borrowing,
+        returned_date: new Date(),
+        fine_amount: 50,
+      });
+
+      await service.returnBook('bor-1', 'tenant-1');
+
+      // Fine created via the tx-scoped handle...
+      expect(txFineCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            borrowing_id: 'bor-1',
+            student_id: 'student-1',
+            fine_type: 'overdue',
+            status: 'pending',
+            tenant_id: 'tenant-1',
+          }),
+        }),
+      );
+      // ...and NEVER via the non-transactional root prisma client.
+      expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
+    });
+
+    it('should roll back the return when the fine create fails (no lost revenue)', async () => {
+      const pastDue = new Date('2026-01-01');
+      const borrowing = {
+        id: 'bor-1',
+        book_id: 'b-1',
+        borrower_id: 'student-1',
+        borrower_type: 'student',
+        returned_date: null,
+        due_date: pastDue,
+        library_books: { id: 'b-1' },
+      };
+      mockPrismaService.library_borrowings.findFirst.mockResolvedValue(
+        borrowing,
+      );
+      // The fine create throws inside the tx; because it shares the transaction,
+      // the whole return must reject (and thus roll back) rather than commit a
+      // returned book with an uncollectible fine.
+      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+        const txMock = {
+          library_borrowings: {
+            update: jest.fn().mockResolvedValue({}),
+          },
+          library_books: {
+            update: jest.fn().mockResolvedValue({}),
+          },
+          library_fines: {
+            create: jest.fn().mockRejectedValue(new Error('constraint')),
+          },
+        };
+        return cb(txMock);
+      });
+
+      await expect(service.returnBook('bor-1', 'tenant-1')).rejects.toThrow(
+        'constraint',
+      );
     });
 
     it('should handle null due_date when checking overdue (?? arm)', async () => {
@@ -290,14 +391,15 @@ describe('LibraryBorrowingsService', () => {
       mockPrismaService.library_borrowings.findFirst.mockResolvedValue(
         borrowing,
       );
-      mockPrismaService.$transaction.mockResolvedValue([
-        { ...borrowing, returned_date: new Date() },
-        {},
-      ]);
+      const { txFineCreate } = mockReturnTransaction({
+        ...borrowing,
+        returned_date: new Date(),
+      });
 
       const result = await service.returnBook('bor-1', 'tenant-1');
 
       expect(result.fineAmount).toBe(0);
+      expect(txFineCreate).not.toHaveBeenCalled();
       expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
     });
   });

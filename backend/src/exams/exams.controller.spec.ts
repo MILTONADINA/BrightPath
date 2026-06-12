@@ -5,6 +5,7 @@ import { ExamsSessionsController } from './exams-sessions.controller';
 import { ExamsCompletenessController } from './exams-completeness.controller';
 import { ExamsOperationsController } from './exams-operations.controller';
 import { ExamsService } from './exams.service';
+import { ExamsSeatingService } from './exams-seating.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -38,6 +39,12 @@ describe('ExamsController', () => {
     generatePdfReport: jest.fn(),
   };
 
+  const mockSeatingService = {
+    generateSeating: jest.fn(),
+    getSeating: jest.fn(),
+    getStudentSeating: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
@@ -46,7 +53,10 @@ describe('ExamsController', () => {
         ExamsCompletenessController,
         ExamsOperationsController,
       ],
-      providers: [{ provide: ExamsService, useValue: mockExamsService }],
+      providers: [
+        { provide: ExamsService, useValue: mockExamsService },
+        { provide: ExamsSeatingService, useValue: mockSeatingService },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -187,10 +197,31 @@ describe('ExamsController', () => {
   });
 
   describe('generateSeating', () => {
-    it('should delegate to examsService.generateSeating', () => {
-      mockExamsService.generateSeating.mockResolvedValue({ seats: [] });
-      controller.generateSeating({ exam_timetable_entry_id: 'tt-1' } as any);
-      expect(mockExamsService.generateSeating).toHaveBeenCalled();
+    it('should delegate to seatingService.generateSeating with the JWT tenant_id', () => {
+      mockSeatingService.generateSeating.mockResolvedValue({ seats: [] });
+      controller.generateSeating(
+        { exam_timetable_entry_id: 'tt-1' } as any,
+        mockReq,
+      );
+      // R4-02: the CALLER tenant from the JWT is passed, not derived from the body.
+      expect(mockSeatingService.generateSeating).toHaveBeenCalledWith(
+        { exam_timetable_entry_id: 'tt-1' },
+        'tenant-1',
+      );
+      // The unscoped facade path must no longer be used for this route.
+      expect(mockExamsService.generateSeating).not.toHaveBeenCalled();
+    });
+
+    it('passes empty tenant when the JWT carries none (service fails closed)', () => {
+      mockSeatingService.generateSeating.mockResolvedValue({ seats: [] });
+      controller.generateSeating(
+        { exam_timetable_entry_id: 'tt-1' } as any,
+        { user: { sub: 'u1' } } as any,
+      );
+      expect(mockSeatingService.generateSeating).toHaveBeenCalledWith(
+        { exam_timetable_entry_id: 'tt-1' },
+        '',
+      );
     });
   });
 
@@ -1255,7 +1286,12 @@ describe('ExamsController', () => {
   });
   it('generateSeating null', async () => {
     try {
-      await controller.generateSeating({} as any);
+      await controller.generateSeating({} as any, {} as any);
+    } catch {}
+  });
+  it('generateSeating user-empty', async () => {
+    try {
+      await controller.generateSeating({} as any, { user: {} } as any);
     } catch {}
   });
   it('getSeating null', async () => {

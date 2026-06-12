@@ -6,6 +6,7 @@ import { TvetAttachmentsController } from './tvet-attachments.controller';
 import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
 import { TvetService } from './tvet.service';
+import { TvetAttachmentsService } from './tvet-attachments.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -44,6 +45,12 @@ describe('TvetController', () => {
     updateLogbookEntry: jest.fn(),
     approveLogbookEntry: jest.fn(),
     getStudentCompetencyProgress: jest.fn(),
+  };
+
+  // TvetAttachmentsService is injected directly by the logbook controller for
+  // the tenant-scoped findLogbookEntries read (R4-04).
+  const mockAttachmentsService = {
+    findLogbookEntries: jest.fn(),
   };
 
   // TvetIndustryFacade methods: trades, partners, stats, and reporting.
@@ -91,6 +98,10 @@ describe('TvetController', () => {
       ],
       providers: [
         { provide: TvetService, useValue: mockTvetService },
+        {
+          provide: TvetAttachmentsService,
+          useValue: mockAttachmentsService,
+        },
         { provide: TvetIndustryFacade, useValue: mockIndustryFacade },
       ],
     })
@@ -403,9 +414,23 @@ describe('TvetController', () => {
   });
 
   describe('findLogbookEntries', () => {
-    it('should call service with attachmentId', () => {
-      controller.findLogbookEntries('att1');
-      expect(mockTvetService.findLogbookEntries).toHaveBeenCalledWith('att1');
+    it('should scope the read by the caller tenant_id (R4-04 IDOR)', () => {
+      controller.findLogbookEntries('att1', mockReq());
+      expect(
+        mockAttachmentsService.findLogbookEntries,
+      ).toHaveBeenCalledWith('att1', 'tenant-1');
+      // Must NOT route through the unscoped single-arg delegation.
+      expect(mockTvetService.findLogbookEntries).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', () => {
+      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
+      expect(() => controller.findLogbookEntries('att1', req)).toThrow(
+        BadRequestException,
+      );
+      expect(
+        mockAttachmentsService.findLogbookEntries,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -2487,7 +2512,7 @@ describe('TvetController', () => {
     });
     it('findLogbookEntries with no user', async () => {
       try {
-        await controller.findLogbookEntries('id');
+        await controller.findLogbookEntries('id', {} as any);
       } catch {}
     });
     it('updateLogbookEntry with no user', async () => {

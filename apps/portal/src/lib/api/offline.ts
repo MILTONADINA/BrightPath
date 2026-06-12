@@ -116,17 +116,44 @@ export async function logPWAInstallation(
 // ============================================================================
 
 /**
- * Fetch a record from a table by ID.
- * Used for conflict detection in offline sync.
+ * Tables whose current server state is exposed by POST /sync/offline-pack.
+ * These mirror ALLOWED_READ_TABLES in backend/src/sync/sync-offline.controller.ts.
+ * Any other table has no server read route, so conflict detection cannot run
+ * for it and must be treated as "no conflict" rather than firing a guaranteed
+ * 404 against a non-existent GET endpoint.
+ */
+const CONFLICT_READABLE_TABLES = new Set([
+  'students',
+  'classes',
+  'subjects',
+  'staff',
+]);
+
+/**
+ * Fetch a record from a table by ID for offline-sync conflict detection.
+ *
+ * The backend sync module exposes NO `GET /sync/record/:table/:id` route — only
+ * POST/PATCH/DELETE record routes plus the `POST /sync/offline-pack` read route
+ * (sync-offline.controller.ts). The previous GET call therefore 404'd on every
+ * queued op, so detectConflict() always swallowed it as "no conflict" and the
+ * conflict-resolution subsystem was dead (R4-13).
+ *
+ * This now reads the real offline-pack endpoint and resolves the single record
+ * client-side. For tables the pack route does not serve, it returns null (no
+ * server copy available → treat as no conflict) instead of a doomed request.
  */
 export async function fetchRecordById(
   table: string,
   recordId: string
 ): Promise<Record<string, unknown> | null> {
-  const { data } = await backendApi.get<Record<string, unknown> | null>(
-    `/sync/record/${table}/${recordId}`
-  );
-  return data;
+  if (!CONFLICT_READABLE_TABLES.has(table)) {
+    return null;
+  }
+  const { data } = await backendApi.post<{
+    data?: Record<string, Array<Record<string, unknown>>>;
+  }>('/sync/offline-pack', { tables: [table] });
+  const rows = data?.data?.[table] ?? [];
+  return rows.find((row) => row.id === recordId) ?? null;
 }
 
 /**

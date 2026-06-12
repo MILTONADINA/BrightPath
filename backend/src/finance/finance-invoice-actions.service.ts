@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
 import { VoidInvoiceDto } from './dto/void-invoice.dto';
 import { VerifyReceiptStatusDto } from './dto/verify-receipt-status.dto';
+import { creditInvoice } from './credit-invoice';
 
 /**
  * Per-invoice / per-receipt lifecycle actions that the portal hits as discrete
@@ -104,15 +105,35 @@ export class FinanceInvoiceActionsService {
   ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const { count } = await this.prisma.payments.updateMany({
-      where: { id: receiptId, tenant_id: t, deleted_at: null },
-      data: {
-        status: dto.status,
-        ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-        updated_at: new Date(),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      // Read the prior state so a transition INTO 'completed' (the only
+      // money-received status) credits the linked invoice exactly once — never
+      // flipping the payment to paid while the invoice stays pending/partial
+      // (R4-18). Re-verifying an already-completed receipt must not re-credit.
+      const receipt = await tx.payments.findFirst({
+        where: { id: receiptId, tenant_id: t, deleted_at: null },
+        select: { invoice_id: true, status: true, amount: true },
+      });
+      if (!receipt) throw new NotFoundException('Receipt not found');
+
+      await tx.payments.update({
+        where: { id: receiptId },
+        data: {
+          status: dto.status,
+          ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+          updated_at: new Date(),
+        },
+      });
+
+      if (
+        dto.status === 'completed' &&
+        receipt.status !== 'completed' &&
+        receipt.invoice_id
+      ) {
+        await creditInvoice(tx, t, receipt.invoice_id, receipt.amount);
+      }
+
+      return { success: true, id: receiptId, status: dto.status };
     });
-    if (count === 0) throw new NotFoundException('Receipt not found');
-    return { success: true, id: receiptId, status: dto.status };
   }
 }

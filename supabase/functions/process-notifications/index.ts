@@ -1,7 +1,12 @@
-// Edge Function: Process Notifications (HMAC authenticated)
+// Edge Function: Process Notifications (HMAC authenticated, fail-closed)
+//
+// SECURITY: verify_jwt=false + service-role DB writes => HMAC is the ONLY auth
+// boundary. Auth fails CLOSED: 503 when WEBHOOK_HMAC_SECRET is unset, 401 when
+// the x-signature / x-timestamp headers are missing, invalid, or replayed.
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { createSupabaseClient } from "../_shared/supabase-client.ts";
+import { verifyHmacAuth } from "./hmac-auth.ts";
 
 // process-notifications uses an extended CORS header set to allow HMAC auth
 // headers. Build per-request so the origin allowlist is respected.
@@ -18,53 +23,35 @@ serve(async (req: Request) => {
   }
 
   try {
-    // Verify HMAC signature if configured
-    const hmacSecret = Deno.env.get("WEBHOOK_HMAC_SECRET");
-    const signature = req.headers.get("x-signature");
-    const timestamp = req.headers.get("x-timestamp");
-
+    // --- HMAC authentication (FAIL CLOSED) ---------------------------------
+    // This function uses a service-role (RLS-exempt) client to insert into the
+    // notifications table and to dispatch emails, so it MUST authenticate every
+    // request. It has verify_jwt=false, so HMAC is the ONLY auth boundary.
+    //
+    // Mirrors the mpesa/mtn/airtel/stripe webhooks: if the shared secret is
+    // unset we refuse ALL requests (503) rather than silently skipping auth,
+    // and we require a presented signature + timestamp on every request (401)
+    // instead of treating their absence as "no auth needed". Previously the
+    // verify block was gated on `hmacSecret && signature` with no else-reject,
+    // which let any request that simply omitted x-signature (or any request at
+    // all when the secret was unconfigured) spoof service-role notifications.
     const body = await req.text();
-
-    if (hmacSecret && signature) {
-      const payload = `${timestamp}.${body}`;
-      const encoder = new TextEncoder();
-      const key = await crypto.subtle.importKey(
-        "raw",
-        encoder.encode(hmacSecret),
-        { name: "HMAC", hash: "SHA-256" },
-        false,
-        ["verify"]
-      );
-
-      const signatureBytes = Uint8Array.from(atob(signature), (c) =>
-        c.charCodeAt(0)
-      );
-      const valid = await crypto.subtle.verify(
-        "HMAC",
-        key,
-        signatureBytes,
-        encoder.encode(payload)
-      );
-
-      if (!valid) {
-        return new Response(JSON.stringify({ error: "Invalid signature" }), {
-          status: 401,
-          headers: { ...extendedCorsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        });
+    const auth = await verifyHmacAuth(
+      Deno.env.get("WEBHOOK_HMAC_SECRET"),
+      req.headers.get("x-signature"),
+      req.headers.get("x-timestamp"),
+      body
+    );
+    if (!auth.ok) {
+      if (auth.status === 503) {
+        console.error(
+          "[process-notifications] WEBHOOK_HMAC_SECRET not configured — rejecting all requests"
+        );
       }
-
-      // Check timestamp (prevent replay attacks)
-      if (timestamp) {
-        const requestTime = parseInt(timestamp);
-        const now = Math.floor(Date.now() / 1000);
-        if (Math.abs(now - requestTime) > 300) {
-          // 5 minute window
-          return new Response(JSON.stringify({ error: "Request expired" }), {
-            status: 401,
-            headers: { ...extendedCorsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-          });
-        }
-      }
+      return new Response(JSON.stringify({ error: auth.error }), {
+        status: auth.status,
+        headers: { ...extendedCorsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
     }
 
     const data = JSON.parse(body);

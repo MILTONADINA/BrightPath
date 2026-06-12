@@ -98,14 +98,15 @@ class SyncQueueManager extends ChangeNotifier {
     await _persist();
   }
 
-  /// Removes the oldest terminal (retry-exhausted failed) op to make room.
+  /// Removes the oldest terminal op to make room (R4-24: conflicted ops are
+  /// server-wins-resolved + never otherwise drained, so they are evictable too).
   void _evictOldestTerminal() {
     var oldestIndex = -1;
     int? oldestTs;
     for (var i = 0; i < _queue.length; i++) {
       final op = _queue[i];
-      final terminal =
-          op.status == SyncStatus.failed && op.retries >= maxRetries;
+      final terminal = op.status == SyncStatus.conflicted ||
+          (op.status == SyncStatus.failed && op.retries >= maxRetries);
       if (!terminal) continue;
       if (oldestTs == null || op.timestamp < oldestTs) {
         oldestTs = op.timestamp;

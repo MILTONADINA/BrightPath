@@ -25,8 +25,11 @@ export class SameTenantUserGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
+    // Express types a route param as string | string[]; narrow to a non-empty
+    // string. A missing/malformed param passes through (the route's
+    // ParseUUIDPipe rejects a bad id with 400 at the handler).
     const userId = req.params?.userId;
-    if (!userId) return true;
+    if (typeof userId !== 'string' || userId.length === 0) return true;
 
     const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new NotFoundException('User not found');

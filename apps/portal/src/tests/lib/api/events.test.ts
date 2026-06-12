@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 const mockGet = vi.fn();
 const mockPost = vi.fn();
 const mockPatch = vi.fn();
+const mockPut = vi.fn();
 const mockDelete = vi.fn();
 
 vi.mock('@/lib/api/backendApi', () => ({
@@ -10,6 +11,7 @@ vi.mock('@/lib/api/backendApi', () => ({
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
     patch: (...args: unknown[]) => mockPatch(...args),
+    put: (...args: unknown[]) => mockPut(...args),
     delete: (...args: unknown[]) => mockDelete(...args),
   },
 }));
@@ -33,18 +35,19 @@ describe('api/events', () => {
     mockGet.mockResolvedValue({ data: [] });
     mockPost.mockResolvedValue({ data: { id: 'e1' } });
     mockPatch.mockResolvedValue({ data: { id: 'e1' } });
+    mockPut.mockResolvedValue({ data: { id: 'e1' } });
     mockDelete.mockResolvedValue({ data: undefined });
   });
 
   describe('fetchEvents', () => {
-    it('calls GET /events', async () => {
+    it('calls GET /calendar/events', async () => {
       await fetchEvents();
-      expect(mockGet).toHaveBeenCalledWith('/events', { params: {} });
+      expect(mockGet).toHaveBeenCalledWith('/calendar/events', { params: {} });
     });
 
     it('passes filter params', async () => {
       await fetchEvents({ eventType: 'academic', isPublished: true });
-      expect(mockGet).toHaveBeenCalledWith('/events', {
+      expect(mockGet).toHaveBeenCalledWith('/calendar/events', {
         params: { eventType: 'academic', isPublished: true },
       });
     });
@@ -57,16 +60,16 @@ describe('api/events', () => {
   });
 
   describe('fetchEventById', () => {
-    it('calls GET /events/:id', async () => {
+    it('calls GET /calendar/events/:id', async () => {
       mockGet.mockResolvedValue({ data: { id: 'e1' } });
       const result = await fetchEventById('e1');
-      expect(mockGet).toHaveBeenCalledWith('/events/e1');
+      expect(mockGet).toHaveBeenCalledWith('/calendar/events/e1');
       expect(result).toEqual({ id: 'e1' });
     });
   });
 
   describe('createEvent', () => {
-    it('calls POST /events with input', async () => {
+    it('calls POST /calendar/events with input', async () => {
       const input = {
         organization_id: 'org1',
         title: 'Annual Day',
@@ -75,7 +78,7 @@ describe('api/events', () => {
         end_date: '2026-05-01',
       };
       await createEvent(input);
-      expect(mockPost).toHaveBeenCalledWith('/events', input);
+      expect(mockPost).toHaveBeenCalledWith('/calendar/events', input);
     });
 
     it('returns created event', async () => {
@@ -92,10 +95,10 @@ describe('api/events', () => {
   });
 
   describe('updateEvent', () => {
-    it('calls PATCH /events/:id', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'e1', title: 'Updated' } });
+    it('calls PUT /calendar/events/:id', async () => {
+      mockPut.mockResolvedValue({ data: { id: 'e1', title: 'Updated' } });
       await updateEvent('e1', { title: 'Updated' });
-      expect(mockPatch).toHaveBeenCalledWith('/events/e1', { title: 'Updated' });
+      expect(mockPut).toHaveBeenCalledWith('/calendar/events/e1', { title: 'Updated' });
     });
   });
 
@@ -131,9 +134,9 @@ describe('api/events', () => {
   });
 
   describe('fetchUpcomingEvents', () => {
-    it('calls GET /events/upcoming with params', async () => {
+    it('calls GET /calendar/events/upcoming with params', async () => {
       await fetchUpcomingEvents('org1', 5);
-      expect(mockGet).toHaveBeenCalledWith('/events/upcoming', {
+      expect(mockGet).toHaveBeenCalledWith('/calendar/events/upcoming', {
         params: { organizationId: 'org1', limit: 5 },
       });
     });

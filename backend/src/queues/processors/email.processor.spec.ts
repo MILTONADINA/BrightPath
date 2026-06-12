@@ -195,9 +195,10 @@ describe('EmailProcessor', () => {
       expect(mockPrisma.broadcast_logs.create).not.toHaveBeenCalled();
     });
 
-    it('should NOT log to broadcast_logs when email fails', async () => {
+    it('should throw and NOT log to broadcast_logs when email fails', async () => {
       mockEmailService.sendEmail.mockResolvedValue({
         success: false,
+        error: 'Resend unreachable',
       });
 
       const job = createMockJob('send-email', {
@@ -207,8 +208,27 @@ describe('EmailProcessor', () => {
         tenantId: 'tenant-1',
       });
 
-      await processor.process(job);
+      // R5-20: a non-throwing failure made JobDrainService mark the durable
+      // row 'completed' and never retry — the processor must throw so the
+      // queue reschedules with backoff.
+      await expect(processor.process(job)).rejects.toThrow(
+        /Email delivery failed: Resend unreachable/,
+      );
+      expect(mockPrisma.broadcast_logs.create).not.toHaveBeenCalled();
+    });
 
+    it('should throw on send failure even without a tenantId', async () => {
+      mockEmailService.sendEmail.mockResolvedValue({ success: false });
+
+      const job = createMockJob('send-email', {
+        to: 'test@example.com',
+        subject: 'Failed no tenant',
+        html: '<p>Hi</p>',
+      });
+
+      await expect(processor.process(job)).rejects.toThrow(
+        /Email delivery failed/,
+      );
       expect(mockPrisma.broadcast_logs.create).not.toHaveBeenCalled();
     });
   });
@@ -244,9 +264,10 @@ describe('EmailProcessor', () => {
       );
     });
 
-    it('should handle template email failure', async () => {
+    it('should throw on template email failure so the job retries', async () => {
       mockEmailService.sendTemplateEmail.mockResolvedValue({
         success: false,
+        error: 'template provider down',
       });
 
       const job = createMockJob('send-template-email', {
@@ -256,13 +277,11 @@ describe('EmailProcessor', () => {
         subject: 'Reset',
       });
 
-      const result = (await processor.process(job)) as {
-        success: boolean;
-        messageId?: string;
-      };
-
-      expect(result.success).toBe(false);
-      expect(result.messageId).toBeUndefined();
+      // R5-20: must throw (not return {success:false}) so JobDrainService
+      // reschedules instead of marking the row 'completed'.
+      await expect(processor.process(job)).rejects.toThrow(
+        /Template email delivery failed: template provider down/,
+      );
     });
   });
 
@@ -326,6 +345,50 @@ describe('EmailProcessor', () => {
 
       expect(result.sent).toBe(1);
       expect(result.failed).toBe(2);
+    });
+
+    it('should throw when every bulk recipient fails so the job retries', async () => {
+      mockEmailService.sendBulkEmail.mockResolvedValue({
+        sent: 0,
+        failed: 3,
+      });
+
+      const job = createMockJob('send-bulk-email', {
+        recipients: [
+          { email: 'a@test.com' },
+          { email: 'b@test.com' },
+          { email: 'c@test.com' },
+        ],
+        subject: 'Bulk',
+        html: '<p>Hi</p>',
+      });
+
+      // R5-20: a totally-failed batch must throw so the durable job retries,
+      // not be silently marked 'completed'.
+      await expect(processor.process(job)).rejects.toThrow(
+        /Bulk email delivery failed for all 3 recipient\(s\)/,
+      );
+    });
+
+    it('should NOT throw for an empty recipient batch (sent=0, failed=0)', async () => {
+      mockEmailService.sendBulkEmail.mockResolvedValue({
+        sent: 0,
+        failed: 0,
+      });
+
+      const job = createMockJob('send-bulk-email', {
+        recipients: [],
+        subject: 'Empty',
+        html: '<p>Hi</p>',
+      });
+
+      const result = (await processor.process(job)) as {
+        sent: number;
+        failed: number;
+      };
+
+      expect(result.sent).toBe(0);
+      expect(result.failed).toBe(0);
     });
   });
 

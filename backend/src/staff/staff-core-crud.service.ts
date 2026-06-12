@@ -10,7 +10,10 @@ export class StaffCoreCrudService {
   constructor(private prisma: PrismaService) {}
 
   async getStats(tenantId: string) {
-    const where: Prisma.staffWhereInput = { tenant_id: tenantId };
+    const where: Prisma.staffWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+    };
 
     const [total, active, onLeave, teaching, fullTime, partTime, contract] =
       await Promise.all([
@@ -68,7 +71,10 @@ export class StaffCoreCrudService {
       page = 1,
       limit = 50,
     } = params;
-    const where: Prisma.staffWhereInput = { tenant_id: tenantId };
+    const where: Prisma.staffWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+    };
 
     if (organizationId) where.organization_id = organizationId;
     if (employmentType) where.employee_type = employmentType;
@@ -99,24 +105,38 @@ export class StaffCoreCrudService {
 
   async findOne(id: string, tenantId: string) {
     return this.prisma.staff.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, deleted_at: null },
       include: { users: true, profiles: true },
     });
   }
 
   async update(id: string, tenantId: string, data: Prisma.staffUpdateInput) {
     const existing = await this.prisma.staff.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, deleted_at: null },
     });
     if (!existing) throw new BadRequestException('Staff member not found');
     return this.prisma.staff.update({ where: { id }, data });
   }
 
+  /**
+   * Soft-delete a staff member by tombstoning the row (set deleted_at).
+   *
+   * The staff model carries onDelete: Cascade FKs to subject assignments, leave
+   * records, and other HR/payroll history — a hard delete would irreversibly
+   * wipe that dependent data. We tombstone instead so employment/audit records
+   * are preserved; all reads filter deleted_at: null so the row disappears from
+   * lists/stats/detail. The tenant-scoped findFirst (deleted_at: null) both
+   * enforces tenant isolation and makes the operation idempotent (a 404 on an
+   * already-deleted row, no existence leak).
+   */
   async remove(id: string, tenantId: string) {
     const existing = await this.prisma.staff.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, deleted_at: null },
     });
     if (!existing) throw new BadRequestException('Staff member not found');
-    return this.prisma.staff.deleteMany({ where: { id, tenant_id: tenantId } });
+    return this.prisma.staff.updateMany({
+      where: { id, tenant_id: tenantId, deleted_at: null },
+      data: { deleted_at: new Date() },
+    });
   }
 }

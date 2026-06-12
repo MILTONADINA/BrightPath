@@ -326,8 +326,14 @@ describe('PrePrimaryService', () => {
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       };
+      // R5-22: recordMilestoneProgress now validates the body student_id is in
+      // the caller's tenant before any write, and reads the existing row via
+      // tenant-scoped findFirst (was the composite-key findUnique).
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+      };
       (mockPrismaService as any).child_milestone_progress = {
-        findUnique: jest.fn().mockResolvedValue({ id: 'mp1' }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'mp1' }),
         update: jest.fn().mockResolvedValue({ id: 'mp1', status: 'achieved' }),
         create: jest.fn(),
         findMany: jest.fn(),
@@ -356,8 +362,12 @@ describe('PrePrimaryService', () => {
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue(null), // no staff found, fallback to userId
       };
+      // R5-22: student-ownership validation + tenant-scoped findFirst lookup.
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+      };
       (mockPrismaService as any).child_milestone_progress = {
-        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest
           .fn()
           .mockResolvedValue({ id: 'mp-new', status: 'emerging' }),

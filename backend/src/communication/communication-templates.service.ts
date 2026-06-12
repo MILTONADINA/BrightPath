@@ -1,7 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { SetupDefaultTemplatesDto } from './dto/comm-templates.dto';
+import {
+  CreateCommunicationTemplateDto,
+  SetupDefaultTemplatesDto,
+} from './dto/comm-templates.dto';
 
 /**
  * Seeds default communication templates during onboarding. Idempotent: a
@@ -45,5 +48,38 @@ export class CommunicationTemplatesService {
       created: toCreate.length,
       skipped: dto.templates.length - toCreate.length,
     };
+  }
+
+  /**
+   * Creates a single template for the caller's tenant. tenant_id and created_by
+   * come from the JWT (never the client). Rejects a duplicate template_name
+   * within the tenant so the list keeps stable names.
+   */
+  async create(
+    tenantId: string,
+    userId: string,
+    dto: CreateCommunicationTemplateDto,
+  ) {
+    const clash = await this.prisma.communication_templates.findFirst({
+      where: { tenant_id: tenantId, template_name: dto.template_name },
+      select: { id: true },
+    });
+    if (clash) {
+      throw new ConflictException('A template with this name already exists');
+    }
+
+    const data: Prisma.communication_templatesUncheckedCreateInput = {
+      tenant_id: tenantId,
+      template_name: dto.template_name,
+      template_type: dto.template_type,
+      subject_template: dto.subject_template ?? null,
+      body_template: dto.body_template,
+      variables: dto.variables ?? [],
+      default_channels: dto.default_channels,
+      requires_approval: dto.requires_approval ?? false,
+      is_active: dto.is_active ?? true,
+      created_by: userId || null,
+    };
+    return this.prisma.communication_templates.create({ data });
   }
 }

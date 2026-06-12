@@ -143,6 +143,14 @@ export class SecondaryPrefectService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // Tenant-scope the target before mutating (was a bare-id update → cross-tenant
+    // write IDOR). findFirst returns null for another tenant's row, so we 404
+    // without leaking existence — mirrors jss-clubs.service.ts deleteClub.
+    const prefect = await this.prisma.prefect_board.findFirst({
+      where: { id, tenant_id: profile.tenant_id },
+    });
+    if (!prefect) throw new NotFoundException('Prefect not found');
+
     return this.prisma.prefect_board.update({
       where: { id },
       data: { is_active: false, end_date: new Date() },

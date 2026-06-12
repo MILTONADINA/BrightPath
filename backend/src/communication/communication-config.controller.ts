@@ -20,7 +20,10 @@ import { Request } from 'express';
 import { CommunicationTemplatesService } from './communication-templates.service';
 import { CommunicationDeliveryService } from './communication-delivery.service';
 import { CommunicationRolePermissionsService } from './communication-role-permissions.service';
-import { SetupDefaultTemplatesDto } from './dto/comm-templates.dto';
+import {
+  CreateCommunicationTemplateDto,
+  SetupDefaultTemplatesDto,
+} from './dto/comm-templates.dto';
 import { TrackDeliveryDto, UpdateBroadcastDto } from './dto/comm-delivery.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -60,6 +63,30 @@ export class CommunicationConfigController {
       'defaults',
     );
     return this.templates.setupDefaults(tenantId, req.user?.sub ?? '', dto);
+  }
+
+  @Post('templates')
+  @Roles(...COMM_ADMIN_ROLES)
+  @ApiOperation({ summary: 'Create a single communication template' })
+  async createTemplate(
+    @Body() dto: CreateCommunicationTemplateDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = commTenantOrThrow(req);
+    const created = await this.templates.create(
+      tenantId,
+      req.user?.sub ?? '',
+      dto,
+    );
+    auditComm(
+      this.auditService,
+      req,
+      'CREATE',
+      'CommunicationTemplate',
+      dto.template_name,
+      created.id,
+    );
+    return created;
   }
 
   @Get('allowed-recipients')

@@ -35,9 +35,21 @@ export class RolesPermissionsController {
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check if a user has a specific permission' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async checkPermission(@Body() data: CheckRolePermissionDto) {
+  async checkPermission(
+    @Request() req: AuthenticatedRequest,
+    @Body() data: CheckRolePermissionDto,
+  ) {
+    // R5-15/R5-16: evaluate the body userId ONLY in the caller's tenant. Prisma
+    // bypasses RLS, so an unscoped findMany lets a tenant-A admin read any
+    // tenant-B user's cross-tenant roles as a permission oracle. Out-of-tenant
+    // target -> zero rows -> deny, no existence leak. (tenant_id IS NULL = global.)
+    const tenantId = req.tenantId ?? req.user?.tenant_id;
+    if (!tenantId) return { allowed: false, reason: 'Permission denied' };
     const roles = await this.prisma.user_roles.findMany({
-      where: { user_id: data.userId },
+      where: {
+        user_id: data.userId,
+        OR: [{ tenant_id: tenantId }, { tenant_id: null }],
+      },
       select: { role: true },
       take: 100,
     });

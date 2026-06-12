@@ -7,6 +7,22 @@
 
 import { backendApi } from './backendApi';
 
+/**
+ * Read-only GETs degrade gracefully: if the stores endpoints are unreachable
+ * (e.g. the owner has not yet applied the stores-dashboard migration, or the
+ * tenant has no store data yet) we return an empty result instead of letting
+ * the query throw (R5-04). The dashboard renders empty states for zero/empty
+ * data; writes (stock adjustments, requisition processing) still surface errors.
+ */
+async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T> {
+  try {
+    const { data } = await backendApi.get<T>(url, config);
+    return data ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // ============================================
 // Types
 // ============================================
@@ -68,8 +84,12 @@ export interface StoresStats {
 // ============================================
 
 export async function fetchStoresStats(_tenantId?: string): Promise<StoresStats> {
-  const { data } = await backendApi.get<StoresStats>('/assets/stores/stats');
-  return data;
+  return safeGet<StoresStats>('/assets/stores/stats', {
+    totalItems: 0,
+    lowStock: 0,
+    outOfStock: 0,
+    pendingRequests: 0,
+  });
 }
 
 // ============================================
@@ -81,10 +101,9 @@ export async function fetchStoreItems(
   searchTerm?: string,
   limit: number = 50
 ): Promise<StoreItem[]> {
-  const { data } = await backendApi.get<StoreItem[]>('/assets/stores/items', {
+  return safeGet<StoreItem[]>('/assets/stores/items', [], {
     params: { search: searchTerm, limit: String(limit) },
   });
-  return data || [];
 }
 
 export async function fetchStoreItem(itemId: string): Promise<StoreItem> {
@@ -110,10 +129,9 @@ export async function fetchStoreTransactions(
   _tenantId?: string,
   limit: number = 20
 ): Promise<StoreTransaction[]> {
-  const { data } = await backendApi.get<StoreTransaction[]>('/assets/stores/transactions', {
+  return safeGet<StoreTransaction[]>('/assets/stores/transactions', [], {
     params: { limit: String(limit) },
   });
-  return data || [];
 }
 
 export interface CreateTransactionInput {
@@ -168,10 +186,9 @@ export async function fetchStoreRequisitions(
   _tenantId?: string,
   status?: StoreRequisition['status']
 ): Promise<StoreRequisition[]> {
-  const { data } = await backendApi.get<StoreRequisition[]>('/assets/stores/requisitions', {
+  return safeGet<StoreRequisition[]>('/assets/stores/requisitions', [], {
     params: status ? { status } : undefined,
   });
-  return data || [];
 }
 
 export async function processRequisition(

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsOptional,
@@ -49,4 +50,40 @@ export class SetupDefaultTemplatesDto {
   @ValidateNested({ each: true })
   @Type(() => SetupTemplateDto)
   templates!: SetupTemplateDto[];
+}
+
+/**
+ * Body for POST /communication/templates (admin creates a single template from
+ * the portal Communication Templates page). tenant_id / created_by are taken
+ * from the JWT, never the client.
+ */
+export class CreateCommunicationTemplateDto {
+  @ApiProperty() @IsString() @MaxLength(200) template_name!: string;
+  @ApiProperty() @IsString() @MaxLength(100) template_type!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  subject_template?: string | null;
+
+  @ApiProperty() @IsString() @MaxLength(20000) body_template!: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  variables?: string[];
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(50, { each: true })
+  default_channels!: string[];
+
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() requires_approval?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() is_active?: boolean;
 }

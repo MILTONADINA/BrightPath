@@ -21,7 +21,7 @@ export class BoardingAllocationsService {
     const existing = await this.prisma.bed_allocations.findFirst({
       where: {
         student_id: data.studentId,
-        status: 'active',
+        status: 'occupied',
         tenant_id: data.tenantId,
       },
     });
@@ -37,7 +37,7 @@ export class BoardingAllocationsService {
       },
       include: {
         _count: {
-          select: { bed_allocations: { where: { status: 'active' } } },
+          select: { bed_allocations: { where: { status: 'occupied' } } },
         },
       },
     });

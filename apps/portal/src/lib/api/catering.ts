@@ -7,6 +7,22 @@
 
 import { backendApi } from './backendApi';
 
+/**
+ * Read-only GETs degrade gracefully: if the catering endpoints are unreachable
+ * (e.g. the owner has not yet applied the catering-dashboard migration, or the
+ * tenant has no catering data yet) we return an empty result instead of letting
+ * the query throw (R5-03). The dashboard already renders empty states for
+ * zero/empty data; writes still surface their errors.
+ */
+async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T> {
+  try {
+    const { data } = await backendApi.get<T>(url, config);
+    return data ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // ============================================
 // Types
 // ============================================
@@ -60,8 +76,12 @@ export interface CateringStats {
 // ============================================
 
 export async function fetchCateringStats(_tenantId?: string): Promise<CateringStats> {
-  const { data } = await backendApi.get<CateringStats>('/boarding/catering/stats');
-  return data;
+  return safeGet<CateringStats>('/boarding/catering/stats', {
+    dailyMeals: 0,
+    scheduledMeals: 0,
+    lowStock: 0,
+    pendingOrders: 0,
+  });
 }
 
 // ============================================
@@ -72,10 +92,9 @@ export async function fetchMealPlans(
   _tenantId?: string,
   limit: number = 14
 ): Promise<MealPlan[]> {
-  const { data } = await backendApi.get<MealPlan[]>('/boarding/catering/meal-plans', {
+  return safeGet<MealPlan[]>('/boarding/catering/meal-plans', [], {
     params: { limit: String(limit) },
   });
-  return data || [];
 }
 
 export interface CreateMealPlanInput {
@@ -99,6 +118,5 @@ export async function createMealPlan(
 // ============================================
 
 export async function fetchKitchenInventory(_tenantId?: string): Promise<KitchenInventory[]> {
-  const { data } = await backendApi.get<KitchenInventory[]>('/boarding/catering/inventory');
-  return data || [];
+  return safeGet<KitchenInventory[]>('/boarding/catering/inventory', []);
 }

@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import axios from 'axios';
+import { PrismaService } from '../prisma/prisma.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import {
+  resolveChargeContext,
+  isValidChargeAmount,
+} from './finance-gateway-invoice.helper';
 
 type MoMoResult = {
   success: boolean;
@@ -16,12 +21,23 @@ type MoMoResult = {
  */
 @Injectable()
 export class FinanceMomoService {
-  constructor(private readonly gateways: FinanceGatewaySettingsService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly gateways: FinanceGatewaySettingsService,
+  ) {}
+
+  private async tenant(userId: string): Promise<string | null> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return u?.tenant_id ?? null;
+  }
 
   async initiate(
     userId: string,
     gateway: 'mtn' | 'airtel',
-    dto: { phone: string; amount: number; reference: string },
+    dto: { invoiceId: string; phone: string; amount: number; reference: string },
   ): Promise<MoMoResult> {
     const cfg = await this.gateways.get(userId, gateway);
     // envelope: intentional 200 — payment-initiation outcome is a domain
@@ -33,6 +49,17 @@ export class FinanceMomoService {
         status: 'failed',
         error_message: 'Gateway not configured',
       };
+    }
+    // Anchor the charged amount to the tenant-scoped invoice balance — never
+    // trust the client-supplied amount. Blocks cross-tenant invoices, zero/
+    // negative amounts, and overcharging beyond what is owed.
+    const t = await this.tenant(userId);
+    if (!t) {
+      return { success: false, status: 'failed', error_message: 'No tenant' };
+    }
+    const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
+    if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) {
+      return { success: false, status: 'failed', error_message: 'Invalid amount' };
     }
     try {
       const res = await axios.post(
@@ -54,6 +81,26 @@ export class FinanceMomoService {
         },
       );
       const data = res.data as { transactionId?: string; reference?: string };
+      // Persist a pending payments row keyed by payment_reference = dto.reference
+      // (the externalId we send the provider, which the mtn/airtel-webhook reads
+      // back as referenceId). Without this row the webhook's amount-mismatch
+      // guard + credit_invoice_amount_paid never engage and a paid fee never
+      // credits the invoice. The webhook does the credit (pending -> completed),
+      // so we MUST NOT credit here. Mirrors initiateMpesa()/createStripeIntent().
+      await this.prisma.payments.create({
+        data: {
+          tenant_id: t,
+          invoice_id: dto.invoiceId,
+          student_id: ctx.studentId,
+          amount: dto.amount,
+          payment_method: gateway,
+          payment_reference: dto.reference,
+          receipt_number: dto.reference,
+          payment_date: new Date(),
+          status: 'pending',
+        },
+        select: { id: true },
+      });
       return {
         success: true,
         status: 'pending',

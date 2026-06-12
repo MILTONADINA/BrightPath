@@ -3258,7 +3258,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Enable MFA for a user — returns QR code and backup codes",
+        "summary": "Enable MFA — returns QR code and backup codes",
         "tags": [
           "Security"
         ]
@@ -3304,7 +3304,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Verify an MFA code — accepts a TOTP code or a backup recovery code",
+        "summary": "Verify an MFA code (TOTP or recovery code)",
         "tags": [
           "Security"
         ]
@@ -3340,7 +3340,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Regenerate MFA backup codes — invalidates all existing codes and returns a fresh single-use set (shown once)",
+        "summary": "Regenerate MFA backup codes (single-use)",
         "tags": [
           "Security"
         ]
@@ -5113,6 +5113,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — not your own / linked student"
           },
           "404": {
             "description": "Student not found"
@@ -10631,6 +10634,54 @@
         ]
       }
     },
+    "/api/v1/communication/templates": {
+      "post": {
+        "operationId": "CommunicationConfigController_createTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommunicationTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a single communication template",
+        "tags": [
+          "Communication"
+        ]
+      },
+      "get": {
+        "operationId": "CommunicationTemplatesReadController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Communication template list"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List communication templates for the caller",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/allowed-recipients": {
       "get": {
         "operationId": "CommunicationConfigController_allowedRecipients",
@@ -11203,26 +11254,6 @@
           }
         ],
         "summary": "Relay a transactional email server-side",
-        "tags": [
-          "Communication"
-        ]
-      }
-    },
-    "/api/v1/communication/templates": {
-      "get": {
-        "operationId": "CommunicationTemplatesReadController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Communication template list"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List communication templates for the caller",
         "tags": [
           "Communication"
         ]
@@ -12454,6 +12485,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGuardianLinkDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Guardian-student link updated"
@@ -21050,6 +21091,200 @@
         ]
       }
     },
+    "/api/v1/boarding/catering/stats": {
+      "get": {
+        "operationId": "BoardingCateringController_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Catering stats"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Catering dashboard summary stats",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/catering/meal-plans": {
+      "get": {
+        "operationId": "BoardingCateringController_listMealPlans",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Meal plans"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List planned meals",
+        "tags": [
+          "Boarding"
+        ]
+      },
+      "post": {
+        "operationId": "BoardingCateringController_createMealPlan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMealPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Meal plan created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a planned meal",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/catering/inventory": {
+      "get": {
+        "operationId": "BoardingCateringController_listInventory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Kitchen inventory"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List kitchen inventory",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/warden/stats": {
+      "get": {
+        "operationId": "BoardingWardenController_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Warden stats"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Warden dashboard summary stats",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/houses": {
+      "get": {
+        "operationId": "BoardingWardenController_listHouses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Boarding houses"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List boarding houses with occupancy",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/attendance": {
+      "get": {
+        "operationId": "BoardingWardenController_listAttendance",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hostel attendance records"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List recent hostel attendance",
+        "tags": [
+          "Boarding"
+        ]
+      },
+      "post": {
+        "operationId": "BoardingWardenController_markAttendance",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkHostelAttendanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Attendance recorded"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark hostel attendance",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
     "/api/v1/disciplinary/incidents": {
       "post": {
         "operationId": "DisciplinaryController_createIncident",
@@ -24743,6 +24978,229 @@
         ]
       }
     },
+    "/api/v1/assets/stores/stats": {
+      "get": {
+        "operationId": "AssetsStoresController_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Stores stats"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Storekeeper dashboard summary stats",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/items": {
+      "get": {
+        "operationId": "AssetsStoresController_listItems",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List store items",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/items/{id}": {
+      "patch": {
+        "operationId": "AssetsStoresController_updateItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStoreItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a store item on-hand quantity",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/transactions": {
+      "get": {
+        "operationId": "AssetsStoresController_listTransactions",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List recent store transactions",
+        "tags": [
+          "Assets"
+        ]
+      },
+      "post": {
+        "operationId": "AssetsStoresController_createTransaction",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStoreTransactionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Transaction recorded"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a store stock movement",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/requisitions": {
+      "get": {
+        "operationId": "AssetsStoresController_listRequisitions",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List store requisitions",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/requisitions/{id}": {
+      "patch": {
+        "operationId": "AssetsStoresController_processRequisition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessRequisitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve / reject a store requisition",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
     "/api/v1/assets": {
       "get": {
         "operationId": "AssetsController_findAll",
@@ -26690,14 +27148,14 @@
         ]
       }
     },
-    "/api/v1/institution/secondary/students/{studentId}/career-assessments": {
+    "/api/v1/institution/secondary/career-assessments": {
       "get": {
-        "operationId": "InstitutionSecondaryUniController_getCareerAssessments",
+        "operationId": "InstitutionSecondaryUniController_listCareerAssessments",
         "parameters": [
           {
-            "name": "studentId",
+            "name": "limit",
             "required": true,
-            "in": "path",
+            "in": "query",
             "schema": {
               "type": "string"
             }
@@ -26705,10 +27163,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Career assessments returned successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
+            "description": "Career assessments returned"
           }
         },
         "security": [
@@ -26716,13 +27171,11 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get career assessments for a student",
+        "summary": "List all career assessments for the tenant",
         "tags": [
           "Institution"
         ]
-      }
-    },
-    "/api/v1/institution/secondary/career-assessments": {
+      },
       "post": {
         "operationId": "InstitutionSecondaryUniController_createCareerAssessment",
         "parameters": [],
@@ -26753,6 +27206,58 @@
           }
         ],
         "summary": "Create a career assessment",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/institution/secondary/career-assessments/stats": {
+      "get": {
+        "operationId": "InstitutionSecondaryUniController_getCareerStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Career counseling stats returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Career-counseling summary stats for the tenant",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/institution/secondary/students/{studentId}/career-assessments": {
+      "get": {
+        "operationId": "InstitutionSecondaryUniController_getCareerAssessments",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Career assessments returned successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get career assessments for a student",
         "tags": [
           "Institution"
         ]
@@ -47242,6 +47747,9 @@
       "MobileMoneyInitiateDto": {
         "type": "object",
         "properties": {
+          "invoiceId": {
+            "type": "string"
+          },
           "phone": {
             "type": "string",
             "example": "256772123456"
@@ -47255,6 +47763,7 @@
           }
         },
         "required": [
+          "invoiceId",
           "phone",
           "amount",
           "reference"
@@ -47804,6 +48313,47 @@
         },
         "required": [
           "templates"
+        ]
+      },
+      "CreateCommunicationTemplateDto": {
+        "type": "object",
+        "properties": {
+          "template_name": {
+            "type": "string"
+          },
+          "template_type": {
+            "type": "string"
+          },
+          "subject_template": {
+            "type": "object"
+          },
+          "body_template": {
+            "type": "string"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requires_approval": {
+            "type": "boolean"
+          },
+          "is_active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "template_name",
+          "template_type",
+          "body_template",
+          "default_channels"
         ]
       },
       "TrackDeliveryDto": {
@@ -48836,6 +49386,60 @@
           "guardian_id",
           "relationship"
         ]
+      },
+      "UpdateGuardianLinkDto": {
+        "type": "object",
+        "properties": {
+          "relationship": {
+            "type": "string",
+            "description": "Relationship to the student",
+            "enum": [
+              "mother",
+              "father",
+              "guardian",
+              "grandmother",
+              "grandfather",
+              "aunt",
+              "uncle",
+              "sibling",
+              "other"
+            ],
+            "example": "father"
+          },
+          "is_primary_contact": {
+            "type": "boolean",
+            "description": "Whether this guardian is the primary contact",
+            "example": false,
+            "default": false
+          },
+          "is_emergency_contact": {
+            "type": "boolean",
+            "description": "Whether this guardian is an emergency contact",
+            "example": true,
+            "default": true
+          },
+          "can_pickup": {
+            "type": "boolean",
+            "description": "Whether this guardian can pick up the student",
+            "example": true,
+            "default": true
+          },
+          "custody_rights": {
+            "type": "string",
+            "description": "Custody rights level",
+            "enum": [
+              "full",
+              "partial",
+              "none"
+            ],
+            "example": "full"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Additional notes",
+            "example": "Lives abroad, available by phone"
+          }
+        }
       },
       "CreateStaffDto": {
         "type": "object",
@@ -51940,6 +52544,78 @@
           "endDate"
         ]
       },
+      "CreateMealPlanDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Meal date",
+            "example": "2026-06-12"
+          },
+          "meal_type": {
+            "type": "string",
+            "description": "Meal type",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "example": "lunch"
+          },
+          "main_course": {
+            "type": "string",
+            "description": "Main course",
+            "maxLength": 255
+          },
+          "sides": {
+            "type": "string",
+            "description": "Side dishes",
+            "maxLength": 255
+          },
+          "dessert": {
+            "type": "string",
+            "description": "Dessert",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "date",
+          "meal_type",
+          "main_course"
+        ]
+      },
+      "MarkHostelAttendanceDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "description": "Student ID",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "Attendance date",
+            "example": "2026-06-12"
+          },
+          "status": {
+            "type": "string",
+            "description": "Attendance status",
+            "enum": [
+              "present",
+              "absent",
+              "late",
+              "excused"
+            ],
+            "example": "present"
+          }
+        },
+        "required": [
+          "student_id",
+          "date",
+          "status"
+        ]
+      },
       "CreateIncidentDto": {
         "type": "object",
         "properties": {
@@ -53199,6 +53875,75 @@
             "description": "Supplier"
           }
         }
+      },
+      "UpdateStoreItemDto": {
+        "type": "object",
+        "properties": {
+          "current_quantity": {
+            "type": "number",
+            "description": "New on-hand quantity",
+            "example": 25
+          }
+        },
+        "required": [
+          "current_quantity"
+        ]
+      },
+      "CreateStoreTransactionDto": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "description": "Store item ID",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "description": "Transaction type",
+            "enum": [
+              "stock_in",
+              "stock_out",
+              "adjustment"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Quantity moved",
+            "example": 10
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason",
+            "maxLength": 255
+          },
+          "reference": {
+            "type": "string",
+            "description": "Reference",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "item_id",
+          "type",
+          "quantity"
+        ]
+      },
+      "ProcessRequisitionDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "New requisition status",
+            "enum": [
+              "approved",
+              "rejected",
+              "fulfilled"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
       },
       "CreateAssetDto": {
         "type": "object",

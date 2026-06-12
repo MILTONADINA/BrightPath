@@ -6,6 +6,7 @@ import {
   getRoleLevel,
   hasAuthorityOver,
   ROLE_HIERARCHY,
+  SYNC_WRITE_ROLES,
 } from './app-roles';
 
 describe('app-roles', () => {
@@ -171,6 +172,41 @@ describe('app-roles', () => {
       } catch (_) {
         /* guard */
       }
+    });
+  });
+
+  // ── R5-01: offline FIELD workflows must be syncable ─────────────────
+  // SYNC_WRITE_ROLES gates POST/PATCH/DELETE /sync/record (the Flutter offline
+  // drain). The NURSE (clinic_visits) and SECURITY (security_rounds) roles do
+  // the two primary offline-first FIELD workflows; if either is missing, their
+  // offline writes 403 on replay → markFailed → 5 retries → permanently lost.
+  // Their ONLINE controllers (clinic-visits CLINIC_ROLES, security-ops rounds)
+  // already grant these roles, so the sync gate must match.
+  describe('SYNC_WRITE_ROLES — offline replay role gate', () => {
+    it('includes NURSE so offline clinic_visits can sync (R5-01)', () => {
+      expect(SYNC_WRITE_ROLES).toContain(APP_ROLES.NURSE);
+    });
+
+    it('includes SECURITY so offline security_rounds can sync (R5-01)', () => {
+      expect(SYNC_WRITE_ROLES).toContain(APP_ROLES.SECURITY);
+    });
+
+    it('still includes the core academic-staff roles', () => {
+      expect(SYNC_WRITE_ROLES).toContain(APP_ROLES.TEACHER);
+      expect(SYNC_WRITE_ROLES).toContain(APP_ROLES.ADMIN);
+      expect(SYNC_WRITE_ROLES).toContain(APP_ROLES.PRINCIPAL);
+    });
+
+    it('still EXCLUDES end users (STUDENT, PARENT) — no grade forgery', () => {
+      expect(SYNC_WRITE_ROLES).not.toContain(APP_ROLES.STUDENT);
+      expect(SYNC_WRITE_ROLES).not.toContain(APP_ROLES.PARENT);
+    });
+
+    it('contains only valid roles with no duplicates', () => {
+      for (const role of SYNC_WRITE_ROLES) {
+        expect(isValidRole(role)).toBe(true);
+      }
+      expect(new Set(SYNC_WRITE_ROLES).size).toBe(SYNC_WRITE_ROLES.length);
     });
   });
 });

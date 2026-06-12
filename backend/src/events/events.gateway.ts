@@ -4,6 +4,7 @@ import {
   Query,
   Sse,
   UnauthorizedException,
+  UseGuards,
   Logger,
   Req,
 } from '@nestjs/common';
@@ -17,6 +18,8 @@ import { EventsService } from './events.service';
 import { Public } from '../auth/public.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
 import {
   ApiTags,
   ApiOperation,
@@ -172,7 +175,17 @@ export class EventsGateway {
   /**
    * Health/stats endpoint for the SSE service.
    * Restricted to ADMIN and PLATFORM_ADMIN roles.
+   *
+   * R5-17: SupabaseGuard + RolesGuard are NOT global on this controller
+   * (app.module only registers ThrottlerGuard + SubscriptionGuard as
+   * APP_GUARD), and the sibling `stream` route is @Public(). Without an
+   * explicit @UseGuards here, the @Roles(...) below is pure metadata that
+   * nothing reads, leaving this "admin only" route reachable with no auth and
+   * no role check (fail-open BFLA). Bind the guards at the method level so
+   * SupabaseGuard authenticates the bearer token and RolesGuard enforces the
+   * declared roles — without disturbing the @Public() SSE `stream` path above.
    */
+  @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
   @SkipSubscription()
   @Get('stats')

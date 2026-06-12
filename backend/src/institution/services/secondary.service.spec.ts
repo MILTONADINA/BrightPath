@@ -3,6 +3,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { SecondaryService } from './secondary.service';
 import { SecondaryPrefectService } from './secondary-prefect.service';
 import { SecondaryUniversityService } from './secondary-university.service';
+import { SecondaryCareerListService } from './secondary-career-list.service';
 import { SecondarySubjectCombinationService } from './secondary-subject-combination.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -40,6 +41,9 @@ describe('SecondaryService', () => {
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     class_sections: { findMany: jest.fn() },
+    // R5-18 IDOR guard resolves the caller's roles from user_roles; an empty
+    // result means non-restricted (staff/internal) so tenant scoping is unchanged.
+    user_roles: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -48,12 +52,16 @@ describe('SecondaryService', () => {
         SecondaryService,
         SecondaryPrefectService,
         SecondaryUniversityService,
+        SecondaryCareerListService,
         SecondarySubjectCombinationService,
         { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();
     service = module.get<SecondaryService>(SecondaryService);
     jest.clearAllMocks();
+    // Default: caller has no restrictive roles → R5-18 horizontal-IDOR guard
+    // no-ops, so these facade tests exercise the unchanged tenant-scoped reads.
+    mockPrisma.user_roles.findMany.mockResolvedValue([]);
   });
 
   it('should be defined', () => {
@@ -168,6 +176,7 @@ describe('SecondaryService', () => {
 
   it('removePrefect deactivates the prefect record', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.prefect_board.findFirst.mockResolvedValue({ id: 'pb-1' });
     mockPrisma.prefect_board.update.mockResolvedValue({
       id: 'pb-1',
       is_active: false,
@@ -347,6 +356,7 @@ describe('SecondaryService', () => {
   describe('removePrefect', () => {
     it('sets is_active to false and sets end_date', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_board.findFirst.mockResolvedValue({ id: 'pb-1' });
       mockPrisma.prefect_board.update.mockResolvedValue({
         id: 'pb-1',
         is_active: false,
@@ -529,6 +539,9 @@ describe('SecondaryService', () => {
   describe('updateUniversityApplication', () => {
     it('updates status and notes', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findFirst.mockResolvedValue({
+        id: 'ua-1',
+      });
       mockPrisma.university_applications.update.mockResolvedValue({
         id: 'ua-1',
         status: 'accepted',

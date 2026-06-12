@@ -7,6 +7,23 @@
 
 import { backendApi } from './backendApi';
 
+/**
+ * Read-only GETs degrade gracefully: if the warden endpoints are unreachable
+ * (e.g. the owner has not yet applied the boarding-warden migration, or the
+ * tenant has no boarding data yet) we return an empty result instead of letting
+ * the query throw. WardenDashboard renders a full-page ErrorState on ANY read
+ * error (R5-05), so a transient/absent endpoint must not blank the whole page —
+ * the empty states handle "no data". Writes still surface their errors.
+ */
+async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T> {
+  try {
+    const { data } = await backendApi.get<T>(url, config);
+    return data ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // ============================================================================
 // TYPES
 // ============================================================================
@@ -69,8 +86,12 @@ export interface CreateAllocationInput {
  * Fetch warden stats.
  */
 export async function fetchWardenStats(): Promise<WardenStats> {
-  const { data } = await backendApi.get<WardenStats>('/boarding/warden/stats');
-  return data;
+  return safeGet<WardenStats>('/boarding/warden/stats', {
+    hostels: 0,
+    capacity: 0,
+    occupancy: 0,
+    pendingRequests: 0,
+  });
 }
 
 // ============================================================================
@@ -81,8 +102,7 @@ export async function fetchWardenStats(): Promise<WardenStats> {
  * Fetch boarding houses.
  */
 export async function fetchBoardingHouses(): Promise<BoardingHouse[]> {
-  const { data } = await backendApi.get<BoardingHouse[]>('/boarding/houses');
-  return data;
+  return safeGet<BoardingHouse[]>('/boarding/houses', []);
 }
 
 // ============================================================================
@@ -93,11 +113,9 @@ export async function fetchBoardingHouses(): Promise<BoardingHouse[]> {
  * Fetch pending allocations.
  */
 export async function fetchPendingAllocations(): Promise<BoardingAllocation[]> {
-  const { data } = await backendApi.get<BoardingAllocation[]>(
-    '/boarding/allocations',
-    { params: { status: 'pending' } }
-  );
-  return data;
+  return safeGet<BoardingAllocation[]>('/boarding/allocations', [], {
+    params: { status: 'pending' },
+  });
 }
 
 /**
@@ -142,11 +160,9 @@ export async function createAllocation(
 export async function fetchHostelAttendance(
   limit = 20
 ): Promise<AttendanceRecord[]> {
-  const { data } = await backendApi.get<AttendanceRecord[]>(
-    '/boarding/attendance',
-    { params: { limit } }
-  );
-  return data;
+  return safeGet<AttendanceRecord[]>('/boarding/attendance', [], {
+    params: { limit },
+  });
 }
 
 /**

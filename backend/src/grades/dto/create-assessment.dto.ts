@@ -3,6 +3,7 @@ import {
   IsString,
   IsOptional,
   IsNumber,
+  IsInt,
   IsDateString,
   IsUUID,
   IsIn,
@@ -58,8 +59,16 @@ export class CreateAssessmentDto {
   @IsOptional()
   weight?: number;
 
+  // R14-08: `assessments.max_marks` is a Prisma `Int` column (schema.prisma:586)
+  // and BOTH grade-write DTOs enforce `@IsInt()` on max_marks (the matching
+  // `grades.max_marks` column is also `Int`). Accepting a fractional max here
+  // (@IsNumber) let an assessment be created with e.g. 7.5, which then 400s on
+  // every online AND offline grade write — and on the offline replay that 400
+  // is a non-connectivity error, so the sync op exhausts its retry budget and
+  // the teacher's marks are silently lost (poison op). Enforce integer at
+  // creation so the assessment DTO agrees with the schema and the grade DTOs.
   @ApiPropertyOptional({ description: 'Maximum possible marks', example: 100 })
-  @IsNumber()
+  @IsInt()
   @Min(1)
   @Max(1000, { message: 'max_marks cannot exceed 1000' })
   @IsOptional()

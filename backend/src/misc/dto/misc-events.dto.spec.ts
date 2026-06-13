@@ -39,6 +39,33 @@ describe('AddEventAttendeesDto', () => {
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'attendees')).toBeDefined();
   });
+
+  // R14-04: each element fans out one concurrent INSERT; the array is bounded
+  // 1..100 so one request cannot fire thousands of concurrent writes.
+  const makeAttendees = (n: number) =>
+    Array.from({ length: n }, () => ({ attendee_type: 'staff' }));
+
+  it('rejects an empty attendees array (ArrayMinSize)', async () => {
+    const dto = plainToInstance(AddEventAttendeesDto, { attendees: [] });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'attendees')).toBeDefined();
+  });
+
+  it('rejects an attendees array above the 100 cap (ArrayMaxSize)', async () => {
+    const dto = plainToInstance(AddEventAttendeesDto, {
+      attendees: makeAttendees(101),
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'attendees')).toBeDefined();
+  });
+
+  it('accepts an attendees array at the boundary (100)', async () => {
+    const dto = plainToInstance(AddEventAttendeesDto, {
+      attendees: makeAttendees(100),
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'attendees')).toBeUndefined();
+  });
 });
 
 describe('EventAttendeeItemDto', () => {

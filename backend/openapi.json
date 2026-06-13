@@ -51820,7 +51820,9 @@
         "type": "object",
         "properties": {
           "stops": {
-            "description": "Array of stop order updates",
+            "description": "Array of stop order updates (1..100)",
+            "minItems": 1,
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StopOrderItemDto"
@@ -57114,7 +57116,9 @@
         "type": "object",
         "properties": {
           "gradeIds": {
-            "description": "List of grade IDs to verify",
+            "description": "List of grade IDs to verify (1..500)",
+            "minItems": 1,
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string"
@@ -58193,7 +58197,9 @@
         "type": "object",
         "properties": {
           "userIds": {
-            "description": "List of user IDs to check",
+            "description": "List of user IDs to check (1..500)",
+            "minItems": 1,
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string"
@@ -59667,7 +59673,9 @@
         "type": "object",
         "properties": {
           "attendees": {
-            "description": "Attendees to add to the event",
+            "description": "Attendees to add to the event (1..100)",
+            "minItems": 1,
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EventAttendeeItemDto"

@@ -1,6 +1,7 @@
 import {
   IsString,
   IsNumber,
+  IsInt,
   IsOptional,
   IsUUID,
   IsEnum,
@@ -63,7 +64,9 @@ export class CreateAssessmentDto {
     minimum: 1,
     maximum: 1000,
   })
-  @IsNumber()
+  // R14-08 (sibling): maps to assessments.max_marks (Int column). @IsInt rejects
+  // a fractional max that the Int column + the @IsInt grade-write path reject.
+  @IsInt()
   @Min(1)
   @Max(1000)
   total_marks!: number;

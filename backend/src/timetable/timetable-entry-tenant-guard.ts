@@ -20,9 +20,14 @@ import { PrismaService } from '../prisma/prisma.service';
  * NB: class_sections / subjects / timetables have no deleted_at column, so only
  * staff (teacher_id) carries the soft-delete predicate.
  */
-type EntryFks = Pick<
-  Prisma.timetable_entriesUncheckedCreateInput,
-  'timetable_id' | 'class_section_id' | 'subject_id' | 'teacher_id'
+// Partial: the create paths pass the full FK set, while updateEntry (R14-01)
+// passes only the FK fields PRESENT in the patch body. The guard tolerates
+// missing FKs (uniq filters non-strings), so accepting a partial set is correct.
+type EntryFks = Partial<
+  Pick<
+    Prisma.timetable_entriesUncheckedCreateInput,
+    'timetable_id' | 'class_section_id' | 'subject_id' | 'teacher_id'
+  >
 >;
 
 const uniq = (ids: (string | null | undefined)[]): string[] => [

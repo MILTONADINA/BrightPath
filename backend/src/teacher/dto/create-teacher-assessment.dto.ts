@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNumber } from 'class-validator';
+import { IsString, IsOptional, IsInt } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -26,7 +26,9 @@ export class CreateTeacherAssessmentDto {
 
   @ApiPropertyOptional({ description: 'Maximum marks for this assessment' })
   @IsOptional()
-  @IsNumber()
+  // R14-08 (sibling): maps to assessments.max_marks (Int column). @IsInt rejects
+  // a fractional max that the Int column + the @IsInt grade-write path reject.
+  @IsInt()
   @Type(() => Number)
   max_marks?: number;
 

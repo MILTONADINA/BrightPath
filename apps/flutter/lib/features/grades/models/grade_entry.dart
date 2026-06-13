@@ -28,7 +28,10 @@ class AssessmentInfo {
   factory AssessmentInfo.fromJson(Map<String, dynamic> json) => AssessmentInfo(
         id: json['id'] as String? ?? '',
         name: json['name'] as String? ?? '',
-        maxMarks: (json['max_marks'] as num?)?.toDouble() ?? 100,
+        // R14-08: assessments.max_marks is a Prisma `Int` column; round any
+        // stray fractional value so the in-memory model can never carry a max
+        // the integer grade-write DTOs would reject.
+        maxMarks: ((json['max_marks'] as num?)?.round() ?? 100).toDouble(),
         type: json['type'] as String?,
         subjectName: json['subject_name'] as String?,
         subjectId: json['subject_id'] as String?,
@@ -39,7 +42,10 @@ class AssessmentInfo {
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
-        'max_marks': maxMarks,
+        // R14-08: serialize the `Int` schema column as an integer so a grade
+        // payload built from this model never carries a fractional max_marks
+        // that the @IsInt() grade-write DTOs would 400.
+        'max_marks': maxMarks.round(),
         'type': type,
         'subject_name': subjectName,
         'subject_id': subjectId,
@@ -119,8 +125,14 @@ class GradeEntryModel {
 
   Map<String, dynamic> toJson() => {
         'student_id': studentId,
+        // marks_obtained → grades.marks_obtained is Decimal(6,2): keep fractional.
         'marks_obtained': marksObtained,
-        'max_marks': maxMarks,
+        // R14-08: grades.max_marks is a Prisma `Int` column and the online
+        // (CreateGradeDto) + offline (SyncPushGradeDto) writes both enforce
+        // @IsInt(). Emit an integer so this entry can never seed a fractional
+        // max into a grade write that 400s (online) or becomes a silent-loss
+        // poison op on offline replay.
+        'max_marks': maxMarks.round(),
         'letter_grade': letterGrade,
         'remarks': remarks,
       };

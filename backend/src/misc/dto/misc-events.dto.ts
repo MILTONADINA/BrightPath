@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -42,11 +44,18 @@ export class EventAttendeeItemDto {
 }
 
 export class AddEventAttendeesDto {
+  // R14-04: each element fans out one concurrent event_attendees.create() via
+  // Promise.all, so an unbounded array would fire N concurrent INSERTs against
+  // the pool. Bound 1..100, mirroring TransferAssetsDto.transfers (F-020).
   @ApiProperty({
-    description: 'Attendees to add to the event',
+    description: 'Attendees to add to the event (1..100)',
     type: [EventAttendeeItemDto],
+    minItems: 1,
+    maxItems: 100,
   })
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100, { message: 'attendees cannot exceed 100 items' })
   @ValidateNested({ each: true })
   @Type(() => EventAttendeeItemDto)
   attendees!: EventAttendeeItemDto[];

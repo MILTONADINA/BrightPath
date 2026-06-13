@@ -14,6 +14,25 @@ import { PrismaService } from '../prisma/prisma.service';
 export class UniversityDepartmentsMutationsService {
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * R14-02: assert a client-supplied chair_id (a global users FK) belongs to
+   * the caller's tenant. A null/undefined chair is allowed (no chair). Throws
+   * NotFoundException on a foreign or missing id so a re-pointed chair can never
+   * leak a foreign tenant's user PII through the eager chair read-join.
+   */
+  private async assertChairInTenant(
+    tenantId: string,
+    chairId?: string | null,
+  ): Promise<void> {
+    if (!chairId) return;
+    const chair = await this.prisma.public_users.findFirst({
+      where: { id: chairId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!chair)
+      throw new NotFoundException(`Chair with ID ${chairId} not found`);
+  }
+
   async createDepartment(
     tenantId: string,
     data: {
@@ -31,6 +50,13 @@ export class UniversityDepartmentsMutationsService {
       throw new NotFoundException(
         `Faculty with ID ${data.faculty_id} not found`,
       );
+    // R14-02: validate the client-supplied chair_id FK belongs to the caller's
+    // tenant before the write. chair_id targets the global users table (which
+    // Prisma reads with the DB role that bypasses RLS), so an unvalidated value
+    // pointed at a foreign tenant's user would leak that user's first/last name
+    // via the eager users_academic_departments_chair_idTousers join in
+    // getDepartments/getDepartmentById.
+    await this.assertChairInTenant(tenantId, data.chair_id);
     const existing = await this.prisma.academic_departments.findFirst({
       where: { tenant_id: tenantId, code: data.code.toUpperCase() },
     });
@@ -93,6 +119,11 @@ export class UniversityDepartmentsMutationsService {
           `Faculty with ID ${data.faculty_id} not found`,
         );
     }
+    // R14-02: a chair_id re-point on update must validate the NEW value belongs
+    // to the caller's tenant — verifying only the department row's own tenant is
+    // insufficient. A null clears the chair and needs no lookup.
+    if (data.chair_id != null)
+      await this.assertChairInTenant(tenantId, data.chair_id);
     if (data.code && data.code.toUpperCase() !== existing.code) {
       const duplicate = await this.prisma.academic_departments.findFirst({
         where: {

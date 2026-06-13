@@ -109,6 +109,28 @@ export class TimetableEntriesService {
     data: Prisma.timetable_entriesUncheckedUpdateInput,
   ) {
     await this.findEntryById(id, tenantId);
+    // R14-01: verifying only the entry row's own tenant is insufficient — an
+    // update that re-points a CLIENT-supplied FK (timetable_id / section /
+    // subject / teacher) could aim it at a foreign tenant's row, which the
+    // include join below would then leak (subject name/code, section name,
+    // teacher staff+profiles PII). Re-run the create-path FK guard on the FK
+    // fields PRESENT in this update body before the write. Only plain-string
+    // values are validatable; nested update operators are not re-pointed FKs.
+    const fkFields = [
+      'timetable_id',
+      'class_section_id',
+      'subject_id',
+      'teacher_id',
+    ] as const;
+    const presentFks: Partial<Record<(typeof fkFields)[number], string>> = {};
+    for (const field of fkFields) {
+      const value = data[field];
+      if (typeof value === 'string') presentFks[field] = value;
+    }
+    if (Object.keys(presentFks).length > 0)
+      await assertTimetableEntryFksInTenant(this.prisma, tenantId, [
+        presentFks,
+      ]);
     return this.prisma.timetable_entries.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

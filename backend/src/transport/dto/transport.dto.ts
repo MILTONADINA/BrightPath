@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
   IsString,
   IsUUID,
   IsOptional,
@@ -416,11 +418,18 @@ export class StopOrderItemDto {
 }
 
 export class ReorderStopsDto {
+  // R14-05: each element becomes a separate route_stops.updateMany packed into
+  // one $transaction, so an unbounded array holds many statements + row locks
+  // for a long time. Bound 1..100, mirroring TransferAssetsDto.transfers (F-020).
   @ApiProperty({
-    description: 'Array of stop order updates',
+    description: 'Array of stop order updates (1..100)',
     type: [StopOrderItemDto],
+    minItems: 1,
+    maxItems: 100,
   })
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100, { message: 'stops cannot exceed 100 items' })
   @ValidateNested({ each: true })
   @Type(() => StopOrderItemDto)
   stops!: StopOrderItemDto[];

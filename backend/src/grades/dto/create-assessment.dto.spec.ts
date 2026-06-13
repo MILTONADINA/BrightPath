@@ -88,6 +88,26 @@ describe('grades CreateAssessmentDto validation (R8-31)', () => {
     it('accepts a normal max_marks', async () => {
       expect(await fieldErrors('max_marks', 100)).toBe(false);
     });
+
+    // R14-08: `assessments.max_marks` is a Prisma `Int` column and BOTH
+    // grade-write DTOs enforce @IsInt() on max_marks. Previously this DTO used
+    // @IsNumber, so a fractional max (e.g. 7.5) was accepted at create time —
+    // then every grade write 400'd on @IsInt, and on the OFFLINE path that 400
+    // became a silent-loss poison op. The assessment DTO must reject fractional
+    // max so it agrees with the schema + grade DTOs.
+    it('rejects a fractional max_marks (Int column / @IsInt grade write)', async () => {
+      expect(await fieldErrors('max_marks', 7.5)).toBe(true);
+    });
+
+    it('accepts an integer max_marks at the lower bound', async () => {
+      expect(await fieldErrors('max_marks', 1)).toBe(false);
+    });
+
+    // `assessments.weight` IS a Decimal(5,2) column, so fractional weight must
+    // STILL be accepted — only max_marks tightened to integer.
+    it('still accepts a fractional weight (Decimal column)', async () => {
+      expect(await fieldErrors('weight', 12.5)).toBe(false);
+    });
   });
 
   describe('name (@MaxLength)', () => {

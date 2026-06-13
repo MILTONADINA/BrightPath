@@ -14,7 +14,7 @@ describe('UniversityService', () => {
 
   const mockPrismaService = {
     students: { count: jest.fn(), findMany: jest.fn() },
-    staff: { count: jest.fn(), findMany: jest.fn() },
+    staff: { count: jest.fn(), findMany: jest.fn(), findFirst: jest.fn() },
     faculties: {
       count: jest.fn(),
       findMany: jest.fn(),
@@ -45,6 +45,9 @@ describe('UniversityService', () => {
     academic_programs: { count: jest.fn() },
     university_courses: { count: jest.fn() },
     profiles: { findUnique: jest.fn() },
+    // R14-02: chair_id is validated against the global users table scoped by
+    // tenant before a department create/update writes it.
+    public_users: { findFirst: jest.fn() },
   };
 
   const TENANT = 'tenant-1';
@@ -65,6 +68,12 @@ describe('UniversityService', () => {
     }).compile();
 
     service = module.get<UniversityService>(UniversityService);
+    // R14-02 default: a supplied chair_id resolves to an in-tenant user.
+    // Cross-tenant reject tests override this to return null.
+    mockPrismaService.public_users.findFirst.mockResolvedValue({ id: 'c1' });
+    // R14-02 (sibling) default: a supplied dean_id resolves to an in-tenant
+    // staff member. Cross-tenant reject tests override this to return null.
+    mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'dean-1' });
   });
 
   afterEach(() => {
@@ -214,6 +223,49 @@ describe('UniversityService', () => {
       expect(result.dean_id).toBeNull();
       expect(result.description).toBeNull();
     });
+
+    // R14-02 (sibling): a cross-tenant dean_id must be rejected before the write
+    // so a re-pointed dean can never leak a foreign tenant's staff/user PII via
+    // the eager staff.users read-join.
+    it('rejects a cross-tenant dean_id (404, no write)', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      // dean_id resolves to no in-tenant staff row -> foreign / unknown id
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(service.createFaculty(TENANT, dto)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'dean-1', tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(mockPrismaService.faculties.create).not.toHaveBeenCalled();
+    });
+
+    it('skips the dean lookup when no dean_id is supplied', async () => {
+      const minDto = { faculty_name: 'Law', faculty_code: 'LAW' };
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.faculties.findFirst.mockResolvedValue(null);
+      mockPrismaService.faculties.create.mockResolvedValue({
+        id: 'new-3',
+        faculty_name: 'Law',
+        faculty_code: 'LAW',
+        is_active: true,
+        dean_id: null,
+        description: null,
+        established_year: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await service.createFaculty(TENANT, minDto as any);
+
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================
@@ -315,6 +367,48 @@ describe('UniversityService', () => {
 
       // findFirst called only once (for existence), not twice (no dup check)
       expect(mockPrismaService.faculties.findFirst).toHaveBeenCalledTimes(1);
+    });
+
+    // R14-02 (sibling): a dean_id re-point on update must validate the NEW value
+    // is in-tenant — verifying only the faculty row's own tenant is insufficient.
+    it('rejects a cross-tenant dean_id re-point (404, no write)', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue(existingFaculty);
+      // the re-pointed dean is not an in-tenant staff row
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateFaculty(TENANT, ID, { dean_id: 'foreign-dean' }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-dean', tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(mockPrismaService.faculties.update).not.toHaveBeenCalled();
+    });
+
+    it('skips the dean lookup when dean_id is explicitly null (clears dean)', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue(existingFaculty);
+      mockPrismaService.faculties.update.mockResolvedValue({
+        id: ID,
+        faculty_name: 'Engineering',
+        faculty_code: 'ENG',
+        is_active: true,
+        dean_id: null,
+        description: null,
+        established_year: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+        staff: null,
+      });
+
+      await service.updateFaculty(TENANT, ID, { dean_id: null });
+
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.faculties.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ dean_id: null }),
+        }),
+      );
     });
   });
 
@@ -473,6 +567,51 @@ describe('UniversityService', () => {
         ConflictException,
       );
     });
+
+    // R14-02: a chair_id pointing at a user outside the caller's tenant must
+    // 404 before the write — otherwise the eager chair read-join later leaks
+    // the foreign tenant's user first/last name.
+    it('should reject a cross-tenant chair_id and skip the create', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'f1' });
+      mockPrismaService.public_users.findFirst.mockResolvedValue(null);
+
+      await expect(service.createDepartment(TENANT, deptData)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockPrismaService.public_users.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'c1', tenant_id: TENANT },
+        }),
+      );
+      expect(
+        mockPrismaService.academic_departments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should skip the chair lookup when no chair_id is supplied', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue({ id: 'f1' });
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(null);
+      mockPrismaService.academic_departments.create.mockResolvedValue({
+        id: 'd2',
+        name: 'No Chair',
+        code: 'NC',
+        description: null,
+        faculty_id: 'f1',
+        chair_id: null,
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: { faculty_name: 'Engineering' },
+      });
+
+      await service.createDepartment(TENANT, {
+        name: 'No Chair',
+        code: 'nc',
+        faculty_id: 'f1',
+      });
+
+      expect(mockPrismaService.public_users.findFirst).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================
@@ -525,6 +664,51 @@ describe('UniversityService', () => {
       await expect(
         service.updateDepartment(TENANT, ID, { faculty_id: 'bad-f' }),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    // R14-02: a chair_id RE-POINT on update must validate the NEW value belongs
+    // to the caller's tenant before the write.
+    it('should reject a cross-tenant chair_id re-point and skip the update', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(
+        existing,
+      );
+      mockPrismaService.public_users.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateDepartment(TENANT, ID, { chair_id: 'foreign-chair' }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.public_users.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'foreign-chair', tenant_id: TENANT },
+        }),
+      );
+      expect(
+        mockPrismaService.academic_departments.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should allow clearing the chair with null without a lookup', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(
+        existing,
+      );
+      mockPrismaService.academic_departments.update.mockResolvedValue({
+        ...existing,
+        name: 'CS',
+        description: null,
+        faculty_id: 'f1',
+        chair_id: null,
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+        faculties: { faculty_name: 'Engineering' },
+        users_academic_departments_chair_idTousers: null,
+      });
+
+      await service.updateDepartment(TENANT, ID, { chair_id: null });
+
+      // null clears the chair; no foreign-tenant lookup is needed.
+      expect(mockPrismaService.public_users.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.academic_departments.update).toHaveBeenCalled();
     });
 
     it('should throw ConflictException for duplicate code on update', async () => {

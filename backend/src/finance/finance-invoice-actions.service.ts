@@ -94,9 +94,12 @@ export class FinanceInvoiceActionsService {
   }
 
   /**
-   * Mark a payment receipt (a payments row) as verified / rejected. Tenant- and
-   * soft-delete-scoped via updateMany so an out-of-tenant or deleted receipt
-   * 404s rather than being mutated.
+   * Mark a payment receipt (a payments row) as verified / rejected. The read is
+   * tenant- and soft-delete-scoped so an out-of-tenant or deleted receipt 404s
+   * rather than being mutated. The money-received transition (→ 'completed') is
+   * claimed with a status-guarded updateMany compare-and-set and credits the
+   * linked invoice exactly once on the winning claim (R14-03); all other
+   * statuses never credit, so a plain scoped update suffices.
    */
   async verifyReceipt(
     userId: string,
@@ -116,23 +119,41 @@ export class FinanceInvoiceActionsService {
       });
       if (!receipt) throw new NotFoundException('Receipt not found');
 
-      await tx.payments.update({
-        where: { id: receiptId },
-        data: {
-          status: dto.status,
-          ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-          updated_at: new Date(),
-        },
-      });
+      const notesPatch = dto.notes !== undefined ? { notes: dto.notes } : {};
 
-      if (
-        dto.status === 'completed' &&
-        receipt.status !== 'completed' &&
-        receipt.invoice_id
-      ) {
-        await creditInvoice(tx, t, receipt.invoice_id, receipt.amount);
+      if (dto.status === 'completed') {
+        // R14-03: the in-memory `receipt.status !== 'completed'` read above is a
+        // stale-read guard, NOT a claim. Under Read-Committed (Prisma default)
+        // two concurrent verify-completed calls for the same pending receipt both
+        // read status !== 'completed' and would each call the additive
+        // creditInvoice() → permanent double-credit of amount_paid. Claim the
+        // →completed transition with a status-guarded updateMany (compare-and-set,
+        // still tenant + soft-delete scoped) and credit ONLY on the winning claim
+        // (claimed.count > 0) — exactly-once, mirroring payments-write.service.ts
+        // reconcile (R9-08) and reconciliation-matching.service.ts.
+        const claimed = await tx.payments.updateMany({
+          where: {
+            id: receiptId,
+            tenant_id: t,
+            deleted_at: null,
+            status: { not: 'completed' },
+          },
+          data: { status: 'completed', ...notesPatch, updated_at: new Date() },
+        });
+        if (claimed.count > 0 && receipt.invoice_id) {
+          await creditInvoice(tx, t, receipt.invoice_id, receipt.amount);
+        }
+        return { success: true, id: receiptId, status: 'completed' };
       }
 
+      // Non-money statuses (verified / rejected / flagged / pending / failed)
+      // never credit, so there is no double-credit window — a plain scoped
+      // update is sufficient (the read above already enforced tenant +
+      // soft-delete scope).
+      await tx.payments.update({
+        where: { id: receiptId },
+        data: { status: dto.status, ...notesPatch, updated_at: new Date() },
+      });
       return { success: true, id: receiptId, status: dto.status };
     });
   }

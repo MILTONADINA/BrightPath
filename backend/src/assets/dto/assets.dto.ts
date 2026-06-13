@@ -84,14 +84,20 @@ export class CreateAssetDto {
   @IsDateString()
   purchase_date?: string;
 
+  // R14-07 (sweep): purchase_price/current_value are non-negative money; a
+  // negative value corrupts asset-value rollups. Bound them with @Min(0)/@Max.
   @ApiPropertyOptional({ description: 'Purchase price', example: 25000 })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   purchase_price?: number;
 
   @ApiPropertyOptional({ description: 'Current value', example: 20000 })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   current_value?: number;
 
   @ApiPropertyOptional({ description: 'Location', example: 'Room 201' })
@@ -157,14 +163,19 @@ export class UpdateAssetDto {
   @IsDateString()
   purchase_date?: string;
 
+  // R14-07 (sweep): mirror CreateAssetDto money bounds on update.
   @ApiPropertyOptional({ description: 'Purchase price' })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   purchase_price?: number;
 
   @ApiPropertyOptional({ description: 'Current value' })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   current_value?: number;
 
   @ApiPropertyOptional({ description: 'Location' })
@@ -253,9 +264,14 @@ export class CreateInventoryItemDto {
   @MaxLength(255)
   category?: string;
 
+  // R14-07: quantity/reorder_level are stock counts (whole, non-negative) and
+  // unit_price is non-negative money; a negative value corrupts stock-level math
+  // and unit_price*quantity rollups. Bound them with @Min(0)/@IsInt/@Max.
   @ApiPropertyOptional({ description: 'Quantity on hand', example: 50 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit of measure', example: 'reams' })
@@ -266,11 +282,15 @@ export class CreateInventoryItemDto {
   @ApiPropertyOptional({ description: 'Unit price', example: 450 })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   unit_price?: number;
 
   @ApiPropertyOptional({ description: 'Reorder level', example: 10 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
   reorder_level?: number;
 
   @ApiPropertyOptional({
@@ -307,9 +327,13 @@ export class UpdateInventoryItemDto {
   @MaxLength(255)
   category?: string;
 
+  // R14-07: mirror CreateInventoryItemDto bounds so an update cannot persist a
+  // negative quantity/unit_price/reorder_level.
   @ApiPropertyOptional({ description: 'Quantity on hand' })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit of measure' })
@@ -320,11 +344,15 @@ export class UpdateInventoryItemDto {
   @ApiPropertyOptional({ description: 'Unit price' })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   unit_price?: number;
 
   @ApiPropertyOptional({ description: 'Reorder level' })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
   reorder_level?: number;
 
   @ApiPropertyOptional({ description: 'Storage location' })

@@ -732,6 +732,77 @@ describe('TimetableService', () => {
         } as any),
       ).rejects.toThrow(NotFoundException);
     });
+
+    // R14-01: an update that re-points a client FK must validate the NEW FK
+    // belongs to the caller's tenant before the write — verifying only the
+    // entry row's own tenant is insufficient and leaks foreign PII via include.
+    it('should reject a cross-tenant subject_id re-point and skip the update', async () => {
+      const existing = { id: 'entry-1', tenant_id: 'tenant-1' };
+      mockPrismaService.timetable_entries.findFirst.mockResolvedValue(existing);
+      // subject id resolves to NO in-tenant row → foreign re-point.
+      mockPrismaService.subjects.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.updateEntry('entry-1', 'tenant-1', {
+          subject_id: 'foreign-subject',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.timetable_entries.update).not.toHaveBeenCalled();
+    });
+
+    it('should reject a cross-tenant teacher_id re-point and skip the update', async () => {
+      const existing = { id: 'entry-1', tenant_id: 'tenant-1' };
+      mockPrismaService.timetable_entries.findFirst.mockResolvedValue(existing);
+      mockPrismaService.staff.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.updateEntry('entry-1', 'tenant-1', {
+          teacher_id: 'foreign-teacher',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.timetable_entries.update).not.toHaveBeenCalled();
+    });
+
+    it('should validate an in-tenant FK re-point and then update', async () => {
+      const existing = { id: 'entry-1', tenant_id: 'tenant-1' };
+      mockPrismaService.timetable_entries.findFirst.mockResolvedValue(existing);
+      // echoEntryFks default → the supplied subject resolves in-tenant.
+      mockPrismaService.timetable_entries.update.mockResolvedValue({
+        ...existing,
+        subject_id: 'subject-1',
+      });
+
+      const result = await service.updateEntry('entry-1', 'tenant-1', {
+        subject_id: 'subject-1',
+      } as any);
+
+      expect(mockPrismaService.subjects.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
+      );
+      expect(result.subject_id).toBe('subject-1');
+      expect(mockPrismaService.timetable_entries.update).toHaveBeenCalled();
+    });
+
+    it('should skip the FK guard when no FK field is present in the body', async () => {
+      const existing = { id: 'entry-1', tenant_id: 'tenant-1' };
+      mockPrismaService.timetable_entries.findFirst.mockResolvedValue(existing);
+      mockPrismaService.timetable_entries.update.mockResolvedValue({
+        ...existing,
+        day_of_week: 'tuesday',
+      });
+
+      await service.updateEntry('entry-1', 'tenant-1', {
+        day_of_week: 'tuesday',
+      } as any);
+
+      // No FK field → none of the FK-table findMany lookups run.
+      expect(mockPrismaService.subjects.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.class_sections.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.timetables.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.timetable_entries.update).toHaveBeenCalled();
+    });
   });
 
   // ====================================================================

@@ -353,6 +353,23 @@ analyze + offline suite clean, lint clean, `openapi.json` regenerated.
 
 > Owner-only carry-over: regenerate the Dart SDK (R13-01 changes the POST /tvet/assessments contract).
 
+## Round 14 — convergence sweep (deduped vs rounds 1-13)
+
+Detection round 14 surfaced **9 confirmed / 0 refuted** — a fresh FK-on-UPDATE
+sub-class (the create-sweeps left some update paths unguarded) plus a HIGH portal
+arg-shift and assorted validation gaps. A 5-agent campaign + a 2-cluster sibling fix
+closed all of them. Verified CENTRALLY: nest build EXIT 0, **test:cov 716 suites /
+12555 tests / branches 81.23% / functions 99.26%** (gate green), **full portal vitest
+2236 files / 19895 tests**, Flutter analyze + grades/offline suites clean, lint clean,
+`openapi.json` regenerated.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `TimetableEntriesService.updateEntry` re-pointed a client `subject_id`/`teacher_id` with no tenant check (only the entry row's own tenant was verified), leaking the foreign tenant's subject + teacher-profile PII via the update's `include:{}` join. | Call the existing `assertTimetableEntryFksInTenant` guard on the FK fields present in the update body (mirrors the R10-05 assessments.update fix). |
+| HIGH | Portal `useAutomationWorkflows` passed a stale leading `tenant_id` arg to every CRUD call, shifting all real arguments by one position (the backend derives tenant from the JWT) — proven by TS2554. | Drop the stale `tenant_id` arg so the real args land correctly. |
+| MED | University department/faculty wrote a client `chair_id`/`dean_id` (FK to `users`/`staff`) with no tenant check on create AND update, leaking foreign staff/user names via the eager read-joins; `verifyReceipt` credited the invoice without an atomic compare-and-set claim (concurrent verifications double-credited); flutter accepted a fractional assessment `max_marks` that the Int column + grade-write path reject. | `findFirst({id, tenant_id})` guards on chair/dean (new `university-fk-guards`); status-guarded `updateMany` claim crediting only on the winning claim; align the marks DTOs to the Int schema column (`@IsInt`). |
+| MED/LOW | Unbounded `attendees`/`stops`/IN-list arrays drove per-row write fan-outs; inventory `quantity`/`unit_price`/`reorder_level` accepted negatives. | `@ArrayMaxSize`/`@ArrayMinSize` on the arrays; `@Min(0)`/`@IsInt` on the numerics. |
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

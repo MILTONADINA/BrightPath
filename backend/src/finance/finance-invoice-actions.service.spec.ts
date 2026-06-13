@@ -167,6 +167,10 @@ describe('FinanceInvoiceActionsService', () => {
       status: 'pending',
       amount: 250,
     });
+    // R14-03: the →completed transition is a status-guarded compare-and-set
+    // claim (updateMany), still tenant + soft-delete scoped. The winning claim
+    // (count > 0) is what authorises the credit.
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
     // creditInvoice re-reads the POST-increment total to derive status (R10-09
     // sibling): 0 + 250 = 250 of 250 → paid.
     prisma.invoices.findFirst.mockResolvedValueOnce({
@@ -177,6 +181,17 @@ describe('FinanceInvoiceActionsService', () => {
       status: 'completed',
     });
     expect(res.status).toBe('completed');
+    // The claim is a compare-and-set: only flips a row that is NOT already
+    // completed, scoped to tenant + soft-delete + this receipt id.
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'pay-1',
+        tenant_id: T,
+        deleted_at: null,
+        status: { not: 'completed' },
+      },
+      data: expect.objectContaining({ status: 'completed' }),
+    });
     // creditInvoice ran: atomic increment, THEN status recomputed from the
     // post-increment re-read (never a stale read alongside the increment).
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
@@ -189,13 +204,59 @@ describe('FinanceInvoiceActionsService', () => {
     });
   });
 
+  it('R14-03: a concurrent second verify-completed is a no-op claim and does NOT double-credit', async () => {
+    // Both requests read the same pending receipt (the stale-read window). The
+    // FIRST verify wins the compare-and-set claim; the SECOND loses it
+    // (updateMany matches 0 rows because the status is already 'completed') and
+    // must therefore credit nothing — exactly-once crediting under concurrency.
+    prisma.payments.findFirst.mockResolvedValue({
+      invoice_id: 'inv-1',
+      status: 'pending',
+      amount: 250,
+    });
+    prisma.invoices.findFirst.mockResolvedValue({
+      amount_paid: 250,
+      total_amount: 250,
+    });
+    // 1st claim wins (count 1), 2nd claim loses (count 0).
+    prisma.payments.updateMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+
+    const first = await service.verifyReceipt(U, 'pay-1', {
+      status: 'completed',
+    });
+    const second = await service.verifyReceipt(U, 'pay-1', {
+      status: 'completed',
+    });
+
+    // Both calls report success/completed to the caller (idempotent verb)...
+    expect(first).toEqual({ success: true, id: 'pay-1', status: 'completed' });
+    expect(second).toEqual({ success: true, id: 'pay-1', status: 'completed' });
+    // ...but the invoice was credited EXACTLY ONCE: only the winning claim ran
+    // creditInvoice, so a single increment landed (not two).
+    const increments = prisma.invoices.updateMany.mock.calls.filter(
+      (c) => c[0]?.data?.amount_paid?.increment !== undefined,
+    );
+    expect(increments).toHaveLength(1);
+    expect(increments[0][0]).toEqual({
+      where: { id: 'inv-1', tenant_id: T },
+      data: { amount_paid: { increment: 250 } },
+    });
+  });
+
   it('R4-18: re-verifying an already-completed receipt does not double-credit', async () => {
     prisma.payments.findFirst.mockResolvedValueOnce({
       invoice_id: 'inv-1',
       status: 'completed',
       amount: 250,
     });
-    await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
+    // The compare-and-set claim matches 0 rows (already completed) → no credit.
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
+    const res = await service.verifyReceipt(U, 'pay-1', {
+      status: 'completed',
+    });
+    expect(res).toEqual({ success: true, id: 'pay-1', status: 'completed' });
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
@@ -205,6 +266,8 @@ describe('FinanceInvoiceActionsService', () => {
       status: 'pending',
       amount: 250,
     });
+    // Claim wins, but there is no invoice to credit.
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
     await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });

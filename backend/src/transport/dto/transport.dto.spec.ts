@@ -72,4 +72,31 @@ describe('ReorderStopsDto', () => {
     expect(() => new ReorderStopsDto()).not.toThrow();
     expect(() => new StopOrderItemDto()).not.toThrow();
   });
+
+  // R14-05: each element becomes a separate updateMany inside one $transaction;
+  // the array is bounded 1..100 so one request cannot hold thousands of locked
+  // write statements.
+  const makeStops = (n: number) =>
+    Array.from({ length: n }, (_unused, i) => ({
+      stopId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      order: i + 1,
+    }));
+
+  it('rejects an empty stops array (ArrayMinSize)', async () => {
+    const dto = plainToInstance(ReorderStopsDto, { stops: [] });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'stops')).toBe(true);
+  });
+
+  it('rejects a stops array above the 100 cap (ArrayMaxSize)', async () => {
+    const dto = plainToInstance(ReorderStopsDto, { stops: makeStops(101) });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'stops')).toBe(true);
+  });
+
+  it('accepts a stops array at the boundary (100)', async () => {
+    const dto = plainToInstance(ReorderStopsDto, { stops: makeStops(100) });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'stops')).toBe(false);
+  });
 });

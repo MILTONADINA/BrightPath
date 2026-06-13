@@ -36,6 +36,7 @@ vi.mock('@/hooks/useMaintenance', () => ({
   }),
   useCreateMaintenanceRequest: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateMaintenanceRequestStatus: () => ({ mutate: vi.fn(), isPending: false }),
+  MAINTENANCE_WRITE_AVAILABLE: false,
 }));
 
 vi.mock('@/pages/support/maintenance/WorkOrderDialog', () => ({
@@ -114,6 +115,15 @@ describe('MaintenanceDashboard', () => {
   it('renders New Work Order button', () => {
     const { getByText } = wrap(<MaintenanceDashboard />);
     expect(getByText('New Work Order')).toBeTruthy();
+  });
+
+  // R17-09: the maintenance backend (controller/service/tables) does not exist yet,
+  // so the "New Work Order" control is disabled honestly until the write route lands.
+  it('disables "New Work Order" while the backend write route is absent', () => {
+    const { getByText } = wrap(<MaintenanceDashboard />);
+    const btn = getByText('New Work Order').closest('button');
+    expect(btn).toBeTruthy();
+    expect(btn).toBeDisabled();
   });
 
   it('does not show urgent alert when urgent is 0', () => {

@@ -12,12 +12,13 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 
 // Re-export types from API
-export type { 
-  MaintenanceRequest, 
+export type {
+  MaintenanceRequest,
   Facility,
   MaintenanceStats,
   CreateMaintenanceRequestInput
 } from "@/lib/api/maintenance";
+export { MAINTENANCE_WRITE_AVAILABLE } from "@/lib/api/maintenance";
 
 // ============================================
 // Maintenance Stats Hooks

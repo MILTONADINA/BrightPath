@@ -28,6 +28,7 @@ import {
   VisitorLog,
   GatePass,
   CheckInVisitorInput,
+  VISITOR_WRITE_AVAILABLE,
 } from "@/hooks/useSecurity";
 
 import Box from "@mui/material/Box";
@@ -55,6 +56,9 @@ export default function SecurityDashboard() {
   const checkOutMutation = useCheckOutVisitor();
   const processPassMutation = useProcessGatePass();
 
+  // Visitor check-in/out backend write routes don't exist yet — disable honestly.
+  const writeDisabledProps = VISITOR_WRITE_AVAILABLE ? {} : { disabled: true, title: "Visitor check-in/out coming soon" };
+
   const handleCheckIn = () => {
     checkInMutation.mutate(newVisitor, {
       onSuccess: () => {
@@ -65,9 +69,7 @@ export default function SecurityDashboard() {
   };
 
   // Filter visitors by search
-  const filteredVisitors = visitors?.filter((v) =>
-    searchTerm ? v.visitor_name.toLowerCase().includes(searchTerm.toLowerCase()) : true
-  );
+  const filteredVisitors = visitors?.filter((v) => (searchTerm ? v.visitor_name.toLowerCase().includes(searchTerm.toLowerCase()) : true));
 
   const statCards = [
     { label: "Today's Check-ins", value: stats?.todayCheckIns || 0, icon: LoginIcon, color: "info.main" },
@@ -89,7 +91,7 @@ export default function SecurityDashboard() {
             <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Reports
           </Button>
-          <Button onClick={() => setIsCheckInDialogOpen(true)}>
+          <Button onClick={() => setIsCheckInDialogOpen(true)} {...writeDisabledProps}>
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Check In Visitor
           </Button>
@@ -162,7 +164,7 @@ export default function SecurityDashboard() {
                           </Box>
                         </div>
                       </Box>
-                      <Button size="sm" variant="outline" onClick={() => checkOutMutation.mutate(visitor.id)}>
+                      <Button size="sm" variant="outline" onClick={() => checkOutMutation.mutate(visitor.id)} {...writeDisabledProps}>
                         <LogoutIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Check Out
                       </Button>

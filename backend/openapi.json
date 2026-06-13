@@ -55824,7 +55824,7 @@
         "type": "object",
         "properties": {
           "departments": {
-            "description": "Departments",
+            "description": "Departments (1–100)",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BulkDepartmentItemDto"
@@ -56058,14 +56058,14 @@
             "format": "uuid"
           },
           "student_ids": {
-            "description": "Student IDs to seat",
+            "description": "Student IDs to seat (1–2000)",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "rooms": {
-            "description": "Rooms to allocate students to",
+            "description": "Rooms to allocate students to (1–500)",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RoomDto"

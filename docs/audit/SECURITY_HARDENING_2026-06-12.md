@@ -407,6 +407,22 @@ branches 81.26% / functions 99.26%** (gate green), **full portal vitest 2237 fil
 | MED | The whole client-`student_id` FK-on-write class (12 sites — see above); parent-reachable finance gateway initiators (M-Pesa/MoMo/Stripe) verified the invoice was in-tenant but not that the PARENT caller is linked to the invoice's student (cross-family payment IDOR + balance disclosure); `sendReminder` recorded `sent` before the provider delivered (false-success); flutter security-incident online create omitted the client id (lost-response double-insert); pre-primary daycare endpoints (5 methods) wrote an unvalidated `student_id`. | `assertStudentInTenant` before every write; family-link assertion on the gateway initiators; record `queued` then flip to `sent` on real delivery; include the client id in the incident create. |
 | LOW | Unbounded `records[]` on bulk enrollment; portal PostHog product-funnel events were never fired (only `$pageview`/`identify`); JSX `{!flags \|\| flags.length === 0 && <Empty/>}` operator-precedence hid the empty-state. | `@ArrayMaxSize`; wire the funnel events at their action sites; parenthesize the precedence. |
 
+## Round 17 — convergence sweep (deduped vs rounds 1-16)
+
+Detection round 17 surfaced **9 confirmed / 1 refuted**. Most valuably it caught the
+`finance/` FK-write gap that round-16's "exhaustive" sweep had **excluded** (finance was
+owned by a different agent that fixed only specific findings, not a sweep) — an honest
+flaw in the campaign design, now closed. A 3-agent campaign fixed all 9. Verified
+CENTRALLY: nest build EXIT 0, **test:cov 717 suites / 12625 tests / branches 81.27% /
+functions 99.26%** (gate green), **full portal vitest 2237 files / 19925 tests**, lint
+clean, `openapi.json` regenerated (array-bounds delta).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `POST /finance/payments` (`payments-write.create`) wrote a client `student_id` with no tenant check (the finance module the round-16 sweep skipped) → cross-tenant student-PII leak via the payment→students join. A re-sweep of ALL of `finance/` confirmed this was the only unguarded site (the gateway initiators derive `student_id` from the tenant-scoped invoice). | `assertStudentInTenant` before the create + require `student_id === invoice.student_id` when an `invoice_id` is present. |
+| HIGH | `POST /grades/bulk` used a naive `createMany` (no `skipDuplicates`/upsert) on a `@@unique` + soft-delete table → 500'd the whole batch on any teacher re-save and collided with soft-delete tombstones (the idempotent `bulkUpsert` existed but was unwired). | Route through the idempotent per-row upsert that revives `deleted_at` tombstones (mirrors the round-13/16 sync fixes). |
+| MED/LOW | Exam-seating + bulk-department arrays were unbounded; `academic_years` had no single-current invariant; `enrollments.bulkEnroll` `createMany` wasn't idempotent; push notifications recorded `sent` before the channel delivered; the Security ("Check In/Out Visitor") + Maintenance ("Create Work Order") dashboards posted to non-routed endpoints. | `@ArrayMaxSize`/`@ArrayMinSize`/`@Max`; single-current `$transaction`; `skipDuplicates`; record `queued`→`sent` on real delivery; wire the dashboards behind honest feature flags (backend visitor/maintenance write-routes are unbuilt — flip the flag when they land). |
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

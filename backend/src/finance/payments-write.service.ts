@@ -9,6 +9,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { creditInvoice } from './credit-invoice';
 import { AuditService } from '../audit/audit.service';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
@@ -28,6 +29,14 @@ export class PaymentsWriteService {
 
     const tenantId = user.tenant_id;
 
+    // R17-01: student_id is a REQUIRED, client-supplied UUID (CreatePaymentDto).
+    // The Prisma DB role bypasses RLS, so the FK alone only proves the student
+    // exists in SOME tenant — a FINANCE/ADMIN in tenant A could otherwise stamp
+    // a payment with tenant B's student_id, leaking B's PII through the
+    // payments→students join on later reads. Assert tenant membership (404 on
+    // miss, uniform for missing/foreign) before the write.
+    await assertStudentInTenant(this.prisma, tenantId, data.student_id);
+
     const payment = await this.prisma.$transaction(async (tx) => {
       if (data.invoice_id) {
         const invoice = await tx.invoices.findFirst({
@@ -39,6 +48,14 @@ export class PaymentsWriteService {
         });
         if (!invoice)
           throw new NotFoundException('Invoice not found or has been deleted');
+        // When an invoice is linked, the payment's student MUST match the
+        // invoice's student — otherwise a mismatched pair pollutes the ledger
+        // and the student/invoice relations disagree.
+        if (data.student_id !== invoice.student_id) {
+          throw new BadRequestException(
+            'Payment student_id does not match the invoice student',
+          );
+        }
         const totalPaid =
           Math.round(Number(invoice.amount_paid ?? 0) * 100) / 100;
         const totalAmount =

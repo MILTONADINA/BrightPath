@@ -8,7 +8,10 @@ import {
   IsDateString,
   IsNotEmpty,
   Min,
+  Max,
   MaxLength,
+  ArrayMinSize,
+  ArrayMaxSize,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -123,16 +126,19 @@ export class RoomDto {
   @ApiProperty({ description: 'Room capacity', example: 40 })
   @IsInt()
   @Min(1)
+  @Max(100_000)
   capacity!: number;
 
   @ApiProperty({ description: 'Number of rows', example: 8 })
   @IsInt()
   @Min(1)
+  @Max(1000)
   rows!: number;
 
   @ApiProperty({ description: 'Number of columns', example: 5 })
   @IsInt()
   @Min(1)
+  @Max(1000)
   columns!: number;
 }
 
@@ -141,16 +147,30 @@ export class GenerateSeatingDto {
   @IsUUID()
   exam_timetable_entry_id!: string;
 
-  @ApiProperty({ description: 'Student IDs to seat', type: [String] })
+  @ApiProperty({
+    description: 'Student IDs to seat (1–2000)',
+    type: [String],
+  })
   @IsArray()
+  // R17-05: bound the array so it cannot be fed unbounded into the Prisma
+  // `id: { in: [...] }` lookup / `take: student_ids.length` in
+  // exams-seating.service — mirrors the @ArrayMaxSize caps applied to the
+  // sibling unbounded arrays (broadcast filter_ids, calendar attendees, event
+  // attendees, transport stops) in prior rounds. 2000 covers the largest
+  // realistic single-sitting cohort.
+  @ArrayMinSize(1)
+  @ArrayMaxSize(2000)
   @IsUUID('4', { each: true })
   student_ids!: string[];
 
   @ApiProperty({
-    description: 'Rooms to allocate students to',
+    description: 'Rooms to allocate students to (1–500)',
     type: [RoomDto],
   })
   @IsArray()
+  // R17-05: bound the per-room validation/allocation fan-out as well.
+  @ArrayMinSize(1)
+  @ArrayMaxSize(500)
   @ValidateNested({ each: true })
   @Type(() => RoomDto)
   rooms!: RoomDto[];

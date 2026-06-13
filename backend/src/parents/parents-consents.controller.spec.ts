@@ -260,7 +260,7 @@ describe('ParentsConsentsController', () => {
     });
 
     // REGRESSION (R4-21)
-    it("IDOR: cross-tenant admin cannot grant consent for another parent", async () => {
+    it('IDOR: cross-tenant admin cannot grant consent for another parent', async () => {
       prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]); // cross-tenant
       await expect(
         controller.grantConsent(req('parent-1', ['parent']), 'parent-2', {

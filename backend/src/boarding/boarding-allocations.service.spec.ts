@@ -36,7 +36,9 @@ describe('BoardingAllocationsService', () => {
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();
-    service = module.get<BoardingAllocationsService>(BoardingAllocationsService);
+    service = module.get<BoardingAllocationsService>(
+      BoardingAllocationsService,
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -50,7 +52,9 @@ describe('BoardingAllocationsService', () => {
         capacity: 4,
         _count: { bed_allocations: 1 },
       });
-      mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'y1' });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
       mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
 
       await service.allocateBed(allocInput);
@@ -59,11 +63,12 @@ describe('BoardingAllocationsService', () => {
       // value, otherwise the guard is dead and reads always report 0 occupied.
       const countArg =
         mockPrismaService.dormitory_rooms.findFirst.mock.calls[0][0];
-      expect(
-        countArg.include._count.select.bed_allocations.where.status,
-      ).toBe('occupied');
+      expect(countArg.include._count.select.bed_allocations.where.status).toBe(
+        'occupied',
+      );
 
-      const createArg = mockPrismaService.bed_allocations.create.mock.calls[0][0];
+      const createArg =
+        mockPrismaService.bed_allocations.create.mock.calls[0][0];
       expect(createArg.data.status).toBe('occupied');
       expect(createArg.data.status).toBe(
         countArg.include._count.select.bed_allocations.where.status,
@@ -93,7 +98,9 @@ describe('BoardingAllocationsService', () => {
         capacity: 4,
         _count: { bed_allocations: 3 },
       });
-      mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'y1' });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
       mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
 
       await expect(service.allocateBed(allocInput)).resolves.toEqual({
@@ -111,7 +118,8 @@ describe('BoardingAllocationsService', () => {
         BadRequestException,
       );
       // The duplicate-check filter must use the canonical "occupied" status.
-      const dupArg = mockPrismaService.bed_allocations.findFirst.mock.calls[0][0];
+      const dupArg =
+        mockPrismaService.bed_allocations.findFirst.mock.calls[0][0];
       expect(dupArg.where.status).toBe('occupied');
       expect(dupArg.where.tenant_id).toBe('tenant-1');
     });
@@ -145,7 +153,8 @@ describe('BoardingAllocationsService', () => {
       expect(mockPrismaService.bed_allocations.findFirst).toHaveBeenCalledWith({
         where: { id: 'a1', tenant_id: 'tenant-1' },
       });
-      const updateArg = mockPrismaService.bed_allocations.update.mock.calls[0][0];
+      const updateArg =
+        mockPrismaService.bed_allocations.update.mock.calls[0][0];
       expect(updateArg.data.status).toBe('vacated');
       expect(updateArg.data.deallocation_date).toBe(end);
     });

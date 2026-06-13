@@ -45,7 +45,10 @@ describe('MiscAuthOtpController', () => {
     const dto: any = { userId: 'attacker-target', phone: '+254700' };
     const req: any = { user: { sub: 'caller-1' } };
     expect(controller.markPhoneVerified(dto, req)).toEqual({ success: true });
-    expect(service.markPhoneVerified).toHaveBeenCalledWith('caller-1', '+254700');
+    expect(service.markPhoneVerified).toHaveBeenCalledWith(
+      'caller-1',
+      '+254700',
+    );
   });
 
   it('isPhoneVerified uses the authenticated caller id (F-072)', () => {

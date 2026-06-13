@@ -35,7 +35,9 @@ describe('MiscAuthOtpChallengeService', () => {
       __tx: tx,
     };
     sms = {
-      sendSms: jest.fn().mockResolvedValue([{ success: true, messageId: 'm1' }]),
+      sendSms: jest
+        .fn()
+        .mockResolvedValue([{ success: true, messageId: 'm1' }]),
     };
     rateLimit = {
       check: jest

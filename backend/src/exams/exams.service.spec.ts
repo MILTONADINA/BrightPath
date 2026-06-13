@@ -345,7 +345,9 @@ describe('ExamsService', () => {
       );
 
     it('should throw NotFoundException when entry not found for tenant', async () => {
-      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue(null);
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue(
+        null,
+      );
       mockAllStudentsOwned(['s1']);
 
       await expect(
@@ -367,7 +369,9 @@ describe('ExamsService', () => {
     it('R4-02: rejects a foreign-tenant exam_timetable_entry_id (no cross-tenant write)', async () => {
       // findFirst is filtered by tenant_id; a foreign entry returns null even
       // though it exists in the victim tenant.
-      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue(null);
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue(
+        null,
+      );
 
       await expect(
         seatingService.generateSeating(

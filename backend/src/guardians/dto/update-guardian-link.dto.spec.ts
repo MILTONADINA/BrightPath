@@ -1,10 +1,7 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { UpdateGuardianLinkDto } from './update-guardian-link.dto';
-import {
-  CustodyRights,
-  GuardianRelationship,
-} from './link-guardian.dto';
+import { CustodyRights, GuardianRelationship } from './link-guardian.dto';
 
 describe('UpdateGuardianLinkDto', () => {
   it('is a validatable class (not a TS type) so ValidationPipe runs', () => {

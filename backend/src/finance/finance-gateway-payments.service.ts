@@ -168,5 +168,4 @@ export class FinanceGatewayPaymentsService {
       return failed;
     }
   }
-
 }

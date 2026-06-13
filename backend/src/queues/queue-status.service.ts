@@ -31,10 +31,7 @@ export interface QueueStatus {
 export class QueueStatusService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getStatus(
-    tenantId?: string,
-    failureLimit = 20,
-  ): Promise<QueueStatus> {
+  async getStatus(tenantId?: string, failureLimit = 20): Promise<QueueStatus> {
     const scope = tenantId ? { tenant_id: tenantId } : {};
 
     const [pending, processing, failed, recent] = await Promise.all([

@@ -368,7 +368,10 @@ describe('AuthController', () => {
         { id: 'id-1', username: 'alice', last_reauth_at: null },
       ]);
 
-      const result = await controller.getIdentityById(mockReq() as any, 'user-1');
+      const result = await controller.getIdentityById(
+        mockReq() as any,
+        'user-1',
+      );
 
       expect(result).toEqual({
         id: 'id-1',
@@ -393,7 +396,10 @@ describe('AuthController', () => {
     it('should return null when not found', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
 
-      const result = await controller.getIdentityById(mockReq() as any, 'user-1');
+      const result = await controller.getIdentityById(
+        mockReq() as any,
+        'user-1',
+      );
 
       expect(result).toBeNull();
     });
@@ -401,7 +407,10 @@ describe('AuthController', () => {
     it('should return null on error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.getIdentityById(mockReq() as any, 'user-1');
+      const result = await controller.getIdentityById(
+        mockReq() as any,
+        'user-1',
+      );
 
       expect(result).toBeNull();
     });

@@ -372,9 +372,7 @@ describe('BoardingService', () => {
 
       // The room lookup MUST be tenant-scoped (via the parent dormitory),
       // otherwise a foreign tenant's roomId could be allocated cross-tenant.
-      expect(
-        mockPrismaService.dormitory_rooms.findFirst,
-      ).toHaveBeenCalledWith(
+      expect(mockPrismaService.dormitory_rooms.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             id: 'r1',

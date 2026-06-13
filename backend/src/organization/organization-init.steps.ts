@@ -20,7 +20,15 @@ export interface PostRpcParams {
  */
 export async function applyPostRpcConfiguration(
   tx: Prisma.TransactionClient,
-  { userId, tenantId, schoolId, countryCode, fullName, userEmail, dto }: PostRpcParams,
+  {
+    userId,
+    tenantId,
+    schoolId,
+    countryCode,
+    fullName,
+    userEmail,
+    dto,
+  }: PostRpcParams,
 ): Promise<void> {
   await tx.tenants.update({
     where: { id: tenantId },
@@ -34,7 +42,8 @@ export async function applyPostRpcConfiguration(
 
   if (orgs.length > 0) {
     const orgId = orgs[0].id;
-    const existingSettings = (orgs[0].settings as Record<string, unknown>) || {};
+    const existingSettings =
+      (orgs[0].settings as Record<string, unknown>) || {};
     const newSettings = {
       ...existingSettings,
       curriculum: dto.curriculum,

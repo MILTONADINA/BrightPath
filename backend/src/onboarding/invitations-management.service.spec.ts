@@ -121,7 +121,9 @@ describe('InvitationsManagementService', () => {
     });
 
     it('updates an existing same-tenant profile (own-tenant id)', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
       mockPrisma.profiles.upsert.mockResolvedValue({ id: 'u1' });
       await service.createInvitationProfile('tenant-1', {
         id: 'u1',
@@ -132,7 +134,9 @@ describe('InvitationsManagementService', () => {
     });
 
     it('rejects when the target id belongs to another tenant (cross-tenant takeover)', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-2' });
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-2',
+      });
       await expect(
         service.createInvitationProfile('tenant-1', {
           id: 'victim-id',

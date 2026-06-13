@@ -79,9 +79,7 @@ describe('GdprService', () => {
             // interactive transaction. Default mock invokes the callback with
             // the prisma mock itself so the same table mocks are used as `tx`.
             $transaction: jest.fn((arg: any) =>
-              typeof arg === 'function'
-                ? arg(prisma)
-                : Promise.resolve(arg),
+              typeof arg === 'function' ? arg(prisma) : Promise.resolve(arg),
             ),
           },
         },

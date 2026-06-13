@@ -28,8 +28,9 @@ export async function resolveChargeContext(
   });
   if (!inv) return null;
   const balance =
-    Math.round((Number(inv.total_amount) - (Number(inv.amount_paid) || 0)) * 100) /
-    100;
+    Math.round(
+      (Number(inv.total_amount) - (Number(inv.amount_paid) || 0)) * 100,
+    ) / 100;
   return {
     studentId: inv.student_id,
     balance: Math.max(0, balance),

@@ -45,7 +45,9 @@ export class CreateAssignmentDto {
 
   @ApiProperty({ description: 'Total points (mapped to max_score)' })
   @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(1, { message: 'total_points must be greater than 0 (used as a score divisor)' })
+  @Min(1, {
+    message: 'total_points must be greater than 0 (used as a score divisor)',
+  })
   @Max(1000)
   total_points!: number; // Mapped to max_score
 

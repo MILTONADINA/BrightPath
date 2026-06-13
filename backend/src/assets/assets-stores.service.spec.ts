@@ -41,7 +41,12 @@ describe('AssetsStoresService (R5-04)', () => {
 
   it('getStats resolves tenant from the JWT user and binds it', async () => {
     queryRaw.mockResolvedValue([
-      { total_items: 10n, low_stock: 2n, out_of_stock: 1n, pending_requests: 3n },
+      {
+        total_items: 10n,
+        low_stock: 2n,
+        out_of_stock: 1n,
+        pending_requests: 3n,
+      },
     ]);
     const result = await service.getStats('user-1');
     expect(findUnique).toHaveBeenCalledWith({

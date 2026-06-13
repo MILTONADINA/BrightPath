@@ -7,6 +7,8 @@ import React from 'react';
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
+  // R6-17: FinanceInvoices now reads ?action=create via useSearchParams.
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
   Link: (p: any) => <a {...p} />,
 }));
 

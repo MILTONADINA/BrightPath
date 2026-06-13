@@ -51,7 +51,8 @@ export class SecondaryCareerListService {
         .catch(() => 0),
     ]);
 
-    const studentsCounseled = new Set(assessments.map((a) => a.student_id)).size;
+    const studentsCounseled = new Set(assessments.map((a) => a.student_id))
+      .size;
     const pendingReviews = assessments.filter(
       (a) => a.follow_up_date != null && a.follow_up_date >= new Date(),
     ).length;

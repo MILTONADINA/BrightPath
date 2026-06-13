@@ -99,10 +99,13 @@ describe('LogsController', () => {
       // @Public route: anonymous crash reports (login/signup/reset screens)
       // arrive with no JWT, so req.user is undefined. Must not throw and must
       // degrade to a console log (null tenant/user) instead of persisting.
-      const result = await controller.logError({} as any, {
-        message: 'crash on /login before auth',
-        error_type: 'TypeError',
-      } as any);
+      const result = await controller.logError(
+        {} as any,
+        {
+          message: 'crash on /login before auth',
+          error_type: 'TypeError',
+        } as any,
+      );
       expect(result).toEqual({
         success: true,
         note: 'No tenant context; logged to console',

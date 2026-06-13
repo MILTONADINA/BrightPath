@@ -121,7 +121,7 @@ export class CommunicationsController {
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({ summary: 'Relay a transactional email server-side' })
   async sendEmail(@Body() dto: SendEmailDto, @Req() req: Request) {
-    const tenantId = commTenantOrThrow(req);
+    commTenantOrThrow(req); // auth/tenant guard; relay itself is tenant-agnostic
     auditComm(this.auditService, req, 'CREATE', 'Email', 'relay');
     const result = await this.email.sendEmail({
       to: dto.to,

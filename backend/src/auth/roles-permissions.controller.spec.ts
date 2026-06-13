@@ -25,7 +25,9 @@ describe('RolesPermissionsController', () => {
   // tenant comes from the signed JWT, never the client body.
   const req = { user: { sub: 'admin-A', tenant_id: 't-A' } } as never;
 
-  const dto = (over: Partial<CheckRolePermissionDto> = {}): CheckRolePermissionDto => ({
+  const dto = (
+    over: Partial<CheckRolePermissionDto> = {},
+  ): CheckRolePermissionDto => ({
     userId: 'target-user',
     action: 'read',
     entityType: 'students',
@@ -77,7 +79,9 @@ describe('RolesPermissionsController', () => {
     });
 
     it('still allows platform_admin when it is a tenant-global row in scope', async () => {
-      prisma.user_roles.findMany.mockResolvedValue([{ role: 'platform_admin' }]);
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'platform_admin' },
+      ]);
 
       const result = await controller.checkPermission(req, dto());
 
@@ -129,9 +133,9 @@ describe('RolesPermissionsController', () => {
       const where = prisma.profiles.findFirst.mock.calls[0][0].where;
       expect(where.tenant_id).toBe('t-A');
 
-      await expect(controller.getIdentityByUsername(req, '   ')).rejects.toThrow(
-        'username is required',
-      );
+      await expect(
+        controller.getIdentityByUsername(req, '   '),
+      ).rejects.toThrow('username is required');
     });
   });
 

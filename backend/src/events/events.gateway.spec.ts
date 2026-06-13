@@ -144,7 +144,10 @@ describe('EventsGateway', () => {
       // not be allowed to open the tenant-scoped event stream, mirroring
       // SupabaseStrategy.validate.
       setConfig();
-      (jwt.verify as jest.Mock).mockReturnValue({ sub: 'user-1', role: 'anon' });
+      (jwt.verify as jest.Mock).mockReturnValue({
+        sub: 'user-1',
+        role: 'anon',
+      });
 
       const req = createMockRequest();
 

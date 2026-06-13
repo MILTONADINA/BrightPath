@@ -52,9 +52,9 @@ describe('PrePrimaryMilestonesService', () => {
       // Student does not belong to the caller's tenant -> scoped findFirst null.
       mockPrisma.students.findFirst.mockResolvedValue(null);
 
-      await expect(service.recordMilestoneProgress(userId, dto)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.recordMilestoneProgress(userId, dto),
+      ).rejects.toThrow(NotFoundException);
 
       expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
         where: { id: dto.student_id, tenant_id: tenantId },
@@ -124,9 +124,9 @@ describe('PrePrimaryMilestonesService', () => {
         tenant_id: null,
       });
 
-      await expect(service.recordMilestoneProgress(userId, dto)).rejects.toThrow(
-        ForbiddenException,
-      );
+      await expect(
+        service.recordMilestoneProgress(userId, dto),
+      ).rejects.toThrow(ForbiddenException);
       expect(mockPrisma.students.findFirst).not.toHaveBeenCalled();
     });
   });

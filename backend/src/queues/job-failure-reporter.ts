@@ -57,7 +57,9 @@ export function reportPermanentFailure(
     JSON.stringify(context),
   );
   sentry.captureException(
-    new Error(`Job permanently failed (${job.queue}/${job.name}): ${lastError}`),
+    new Error(
+      `Job permanently failed (${job.queue}/${job.name}): ${lastError}`,
+    ),
     context,
   );
 }

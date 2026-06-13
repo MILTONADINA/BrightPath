@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { isValidRole } from '../auth/app-roles';
+import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
 
 /**
  * Tenant-scoped role-mutation helpers for the admin user/role management UI.
@@ -13,6 +14,14 @@ import { isValidRole } from '../auth/app-roles';
  * ONLY tenant ever written, and is required on the `where` of every mutation so
  * an admin can never assign or read another tenant's role rows by guessing a
  * UUID. Role strings are validated against the canonical APP_ROLES list.
+ *
+ * R20-05: every WRITE also enforces the role ceiling via assertInviterCanGrant
+ * (the same guard the invitation path uses, R18-11). The @Roles gate only
+ * decides who may CALL these endpoints, not which role they may GRANT — without
+ * this an ADMIN/PRINCIPAL could insert an `owner`/`platform_admin` user_roles
+ * row directly (vertical privilege escalation). The actor's own roles are
+ * resolved tenant-scoped from `actorUserId`; the Prisma DB role bypasses RLS so
+ * there is no DB-layer backstop.
  */
 @Injectable()
 export class UsersRolesAdminService {
@@ -47,9 +56,16 @@ export class UsersRolesAdminService {
    * Assign a single role (idempotent — duplicate (user,tenant,org,role) is a
    * no-op thanks to the unique constraint, so a re-import never errors).
    */
-  async assignRole(userId: string, role: string, tenantId?: string) {
+  async assignRole(
+    userId: string,
+    role: string,
+    tenantId?: string,
+    actorUserId?: string,
+  ) {
     const tenant = this.assertTenant(tenantId);
     const normalized = this.assertValidRole(role);
+    // R20-05: the actor may not grant a role more privileged than their own.
+    await assertInviterCanGrant(this.prisma, tenant, actorUserId ?? '', role);
 
     const existing = await this.prisma.user_roles.findFirst({
       where: {
@@ -74,11 +90,21 @@ export class UsersRolesAdminService {
    * Replace the full set of a user's roles within the caller's tenant.
    * Inserts roles that are newly desired and removes ones no longer present.
    */
-  async setRoles(userId: string, roles: string[], tenantId?: string) {
+  async setRoles(
+    userId: string,
+    roles: string[],
+    tenantId?: string,
+    actorUserId?: string,
+  ) {
     const tenant = this.assertTenant(tenantId);
     const desired = Array.from(
       new Set(roles.map((r) => this.assertValidRole(r))),
     );
+    // R20-05: the actor may not grant ANY role in the desired set that is more
+    // privileged than their own — enforce the ceiling per element (fail closed).
+    for (const role of desired) {
+      await assertInviterCanGrant(this.prisma, tenant, actorUserId ?? '', role);
+    }
 
     const current = await this.prisma.user_roles.findMany({
       // prisma-scan-allow-unbounded: one user's role rows are inherently bounded

@@ -7,6 +7,7 @@ import {
   assertAssignmentMutator,
   assertAssignmentRefsInTenant,
 } from './assignment-tenant-guard';
+import { assertAssignmentHasNoSubmissions } from './assignment-delete-guard';
 
 @Injectable()
 export class AssignmentsService {
@@ -181,6 +182,10 @@ export class AssignmentsService {
     roles?: string[],
   ) {
     await this.verifyOwnership(id, tenantId, userId, roles);
+    // R20-02: lms_assignments hard-deletes and cascade-wipes
+    // assignment_submissions (onDelete: Cascade, no deleted_at). Block the
+    // delete when submitted/graded student work would be destroyed.
+    await assertAssignmentHasNoSubmissions(this.prisma, id, tenantId);
     return this.prisma.lms_assignments.deleteMany({
       where: { id, tenant_id: tenantId },
     });

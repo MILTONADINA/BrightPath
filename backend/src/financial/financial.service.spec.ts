@@ -558,6 +558,8 @@ describe('FinancialService', () => {
         invoices: { findFirst: jest.fn(), update: jest.fn() },
       };
       mockPrismaService.invoices.findFirst = jest.fn();
+      // R20-01: an invoice-less payment now tenant-validates the DTO student_id.
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
         cb(mockTx),
       );
@@ -665,6 +667,8 @@ describe('FinancialService', () => {
           updateMany: jest.fn(),
         },
       };
+      // R20-01: invoice not found -> falls back to validating the DTO student_id.
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
         cb(mockTx),
       );
@@ -680,7 +684,7 @@ describe('FinancialService', () => {
       expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
-    it('rejects a duplicate payment_reference (idempotency)', async () => {
+    it('rejects a duplicate transaction_reference (idempotency)', async () => {
       const mockTx = {
         payments: {
           create: jest.fn(),
@@ -698,7 +702,10 @@ describe('FinancialService', () => {
           amount: 1000,
           payment_method: 'mpesa',
           payment_date: '2026-04-01',
-          payment_reference: 'REF-DUP',
+          // R20-01: the idempotency key is the DTO field transaction_reference
+          // (persisted to payments.payment_reference); the dedup fires before
+          // student resolution, so no students mock is needed here.
+          transaction_reference: 'REF-DUP',
         }),
       ).rejects.toThrow('Duplicate payment');
       expect(mockTx.payments.create).not.toHaveBeenCalled();

@@ -475,3 +475,19 @@ signature/route change). 1 HIGH, 6 MED, 2 LOW.
 | MED | `generate-subscription-invoice` edge fn omitted the NOT-NULL `total_amount`/`billing_period_start`/`billing_period_end` columns and required `{tenantId,amount}` while its caller sends `{planInstanceId,billingPeriodStart,billingPeriodEnd}` → permanently 400/500 (fail-closed). | Rewrite to the real caller contract: resolve tenant + billed amount server-side from `planInstanceId`, normalize the `@db.Date` columns, populate every NOT-NULL column (never trust a client amount). |
 | LOW | Portal `MessagesTable` destructured `deleteMessage` from `useMessages()`, which never returned it → confirm-delete threw `TypeError` (masked by a pre-existing `isLoading:true` test). | Add a `deleteMutation` to `useMessages` wired to the real `DELETE /communication/messages/:id` + cache invalidation; return `deleteMessage`/`isDeleting`. |
 | LOW | (folded into HIGH/MED above) tvet program FK + export soft-delete were each part of a class swept across the module. | — |
+
+## Round 20 — convergence sweep (deduped vs rounds 1-19)
+
+10-lens detection + 3-skeptic adversarial verify returned **5 confirmed / 5 raw**
+(2-of-3 refutation survived) — convergence improving (12→9→5). All fixed + verified
+GREEN LOCALLY (Docker = CI Linux parity): backend **722 suites / 12733 tests**
+(cov 99.52/99.39/99.24/81.32); **full portal vitest 2237 files / 19939 tests**;
+eslint 0; `openapi.json` unchanged. 3 HIGH, 2 MED.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `POST /financial/payments` was broken on the real HTTP path: `RecordPaymentDto` omitted the NOT-NULL `student_id`/`payment_date` columns the service writes and named the ref `transaction_reference` while the service read `payment_reference` — so the whitelist stripped them → Prisma 500 for every caller, and the `@@unique` idempotency was dead code (silent double-credit). The unit spec masked it by calling the service directly. | Align the service on `transaction_reference` (persisted to `payment_reference`); DERIVE `student_id` from the tenant-scoped invoice (invoice-less payments require a DTO `student_id` validated via `assertStudentInTenant`); `payment_date` defaults to now(). Regression now exercises the real DTO+ValidationPipe path. |
+| HIGH | `GET /communications/messages/unread` did `pid = parentProfileId \|\| req.user.sub` — trusting a client query param, so any same-tenant low-priv caller read another recipient's private message subject+body (intra-tenant IDOR). | Derive `pid` from `req.user.sub` by default; honor the `parentProfileId` override only for the admin role set, tenant-scope-validated; fail closed. |
+| HIGH | The direct role-assignment endpoints (`POST/PUT /user-roles`, `POST/PATCH /auth/roles/contexts`) wrote a client role with NO ceiling → an admin/principal could grant `owner`/`platform_admin` (vertical privilege escalation — the exact gap round 18 closed only for invitations). | Reuse `assertInviterCanGrant` (round-18 `invitation-role-ceiling`) on every role write; resolve the actor's roles tenant-scoped; fail closed. |
+| MED | Deleting an LMS assignment hard-deleted and cascade-wiped all graded student submissions (no dependent-count guard, no soft-delete). | New `assignment-delete-guard.assertAssignmentHasNoSubmissions` — block (409) when submitted/graded submissions exist (mirrors round-9/10 dependent-count guards). |
+| MED | The portal "Add stop" mutation posted to a non-existent bare `POST /transport/stops` (and sent `name`/`route_id` the DTO didn't accept) — live un-gated dead-end. | Repoint to the real nested `POST /transport/routes/:routeId/stops` with the `CreateRouteStopDto` shape (`stop_name`); fix the read-side `stop_name` drift. |

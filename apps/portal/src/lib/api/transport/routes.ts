@@ -72,7 +72,13 @@ export async function deleteTransportRoute(routeId: string): Promise<void> { awa
 // Route Stop Functions
 // ============================================
 
-export async function createRouteStop(input: CreateStopInput, _tenantId?: string): Promise<RouteStop> { const { data } = await backendApi.post<RouteStop>('/transport/stops', input); return data; }
+export async function createRouteStop(input: CreateStopInput, _tenantId?: string): Promise<RouteStop> {
+  // Backend exposes the nested route POST /transport/routes/:routeId/stops (CreateRouteStopDto).
+  // routeId is a PATH param; the body carries only the stop fields the DTO declares.
+  const { route_id, ...stop } = input;
+  const { data } = await backendApi.post<RouteStop>(`/transport/routes/${route_id}/stops`, stop);
+  return data;
+}
 export async function updateRouteStop(id: string, updates: Partial<RouteStop>): Promise<RouteStop> { const { data } = await backendApi.patch<RouteStop>(`/transport/stops/${id}`, updates); return data; }
 export async function deleteRouteStop(stopId: string): Promise<void> { await backendApi.delete(`/transport/stops/${stopId}`); }
 

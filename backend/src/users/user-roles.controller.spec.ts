@@ -30,16 +30,19 @@ describe('UserRolesController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('POST passes the caller tenant (not the body) to the service', () => {
+  it('POST passes the caller tenant + actor sub (not the body) to the service', () => {
     controller.assignRole(caller, {
       user_id: 'u1',
       role: 'teacher',
       tenant_id: 'EVIL-other-tenant',
     });
+    // R20-05: the actor's sub is threaded so the service can enforce the role
+    // ceiling against the caller's own roles.
     expect(mockService.assignRole).toHaveBeenCalledWith(
       'u1',
       'teacher',
       'tenant-1',
+      'admin-1',
     );
   });
 
@@ -48,12 +51,13 @@ describe('UserRolesController', () => {
     expect(mockService.listRoles).toHaveBeenCalledWith('u1', 'tenant-1');
   });
 
-  it('PUT replaces roles scoped to the caller tenant', () => {
+  it('PUT replaces roles scoped to the caller tenant + actor sub', () => {
     controller.setRoles(caller, 'u1', { roles: ['teacher', 'hod'] });
     expect(mockService.setRoles).toHaveBeenCalledWith(
       'u1',
       ['teacher', 'hod'],
       'tenant-1',
+      'admin-1',
     );
   });
 });

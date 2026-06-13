@@ -87,7 +87,7 @@ export default function SessionManagementPage() {
 
       {other.length > 0 && (
         <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Button variant="destructive" onClick={() => revokeAllOtherSessions.mutate()}><LogoutIcon sx={{ height: 16, width: 16, mr: 1 }} />Logout All Other Devices</Button>
+          <Button variant="destructive" onClick={() => revokeAllOtherSessions.mutate({ keepCurrent: true })}><LogoutIcon sx={{ height: 16, width: 16, mr: 1 }} />Logout All Other Devices</Button>
         </Box>
       )}
 

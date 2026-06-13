@@ -370,6 +370,20 @@ closed all of them. Verified CENTRALLY: nest build EXIT 0, **test:cov 716 suites
 | MED | University department/faculty wrote a client `chair_id`/`dean_id` (FK to `users`/`staff`) with no tenant check on create AND update, leaking foreign staff/user names via the eager read-joins; `verifyReceipt` credited the invoice without an atomic compare-and-set claim (concurrent verifications double-credited); flutter accepted a fractional assessment `max_marks` that the Int column + grade-write path reject. | `findFirst({id, tenant_id})` guards on chair/dean (new `university-fk-guards`); status-guarded `updateMany` claim crediting only on the winning claim; align the marks DTOs to the Int schema column (`@IsInt`). |
 | MED/LOW | Unbounded `attendees`/`stops`/IN-list arrays drove per-row write fan-outs; inventory `quantity`/`unit_price`/`reorder_level` accepted negatives. | `@ArrayMaxSize`/`@ArrayMinSize` on the arrays; `@Min(0)`/`@IsInt` on the numerics. |
 
+## Round 15 — convergence sweep (deduped vs rounds 1-14)
+
+Detection round 15 surfaced **13 confirmed / 0 refuted**. A 4-agent campaign fixed all
+13. Verified CENTRALLY: nest build EXIT 0, **test:cov 716 suites / 12566 tests /
+branches 81.23% / functions 99.26%** (gate green, no stale specs), **full portal vitest
+green**, lint clean (no controller/DTO change → no openapi regen).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | **Subscription-paywall bypass:** the global `SubscriptionGuard` runs BEFORE the controller-scoped `SupabaseGuard`, so it resolved the tenant from a client-controlled `X-Tenant-ID`/`?tenant_id`/body — an expired/cancelled/suspended tenant could send an active tenant's UUID and defeat the 402 paywall. | Resolve the subscription-decision tenant ONLY from the authenticated principal: verify the bearer JWT in-guard (HS256 + secret + aud/iss, mirroring the SSE gateway) and read the tenant from the principal's profile; removed the header/query/body fallbacks. |
+| HIGH | **Session revocation no-ops:** "Revoke All Other Sessions" was a silent success — the untyped mutation coerced the JWT string into the `keepCurrent` boolean; self-service revocation controls hit admin-only `sign-out-all` / mis-parameterized routes so a non-admin couldn't terminate their own sessions. | Type the mutation + point at the real self-service `/security/sessions/me/terminate-others` (keepCurrent) and `/me/terminate-all` (@SkipRoles) routes. |
+| HIGH | **Portal academic-page API drift (7 pages):** JSS/Secondary/Primary pages (practical assessments, career exploration, BECE prep, subject streaming, secondary subject combinations, prefect duty-roster, primary prefect roster/appoint) called non-existent `/institution/*` routes (wrong segment `junior-secondary` vs `jss`, wrong path shape/body) → every call 404'd. | Repoint each api client to the real backend route/shape; for the two genuinely-unbuilt endpoints (JSS BECE-prep, primary prefects) degrade honestly to empty-state (owner to implement the backend later). |
+| MED/LOW | FK-on-write stragglers in un-swept modules: `principal-hod.assignHod` wrote a client `hod_id` (global `auth_users` FK) with no tenant-membership check; `departments` create/bulk/update wrote `head_of_department_id`/`school_id` (no Prisma relation, no guard). Offline grade-sync replay collided with a soft-deleted grade tombstone (`P2002` → 500, mark lost). | Tenant-membership guard on the HOD user (new `principal-hod-tenant-guard`); staff/org FK guards on departments (new `department-fk-guard`); the grade dedup lookup now sees soft-deleted rows and revives the tombstone (mirrors the clinic runner). |
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

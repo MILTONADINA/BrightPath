@@ -342,6 +342,52 @@ describe('SyncUpsertService', () => {
     expect(data).not.toHaveProperty('percentage'); // computed column, never set
   });
 
+  it('idempotent grade replay updates the existing grade (no duplicate create)', async () => {
+    tx.grades.findFirst.mockResolvedValueOnce({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+    });
+    const res = await service.upsert('grades', gradeRaw(), USER, TENANT);
+    expect(res.created).toBe(false);
+    expect(tx.grades.update).toHaveBeenCalled();
+    expect(tx.grades.create).not.toHaveBeenCalled();
+  });
+
+  // BDB-3/BDB-5 regression: the grades unique index
+  // (student, subject, assessment, term) is NOT partial, so a soft-deleted
+  // tombstone still occupies the slot. The dedup lookups must therefore see
+  // soft-deleted rows — filtering `deleted_at: null` would miss the tombstone,
+  // fall through to create, and hit P2002 (→ 500 → the offline mark self-evicts
+  // and is silently lost). A replay over a tombstone must update it instead.
+  it('revives a soft-deleted grade tombstone on replay instead of colliding on the unique index', async () => {
+    // Natural-key dedup (the second lookup) returns the soft-deleted row.
+    tx.grades.findFirst
+      .mockResolvedValueOnce(null) // id lookup: this replay uses a fresh client id
+      .mockResolvedValueOnce({
+        id: 'tombstone-grade-id',
+        updated_at: new Date('2026-05-01T00:00:00Z'),
+        deleted_at: new Date('2026-05-15T00:00:00Z'),
+      });
+    const res = await service.upsert('grades', gradeRaw(), USER, TENANT);
+    expect(res.created).toBe(false);
+    // Updates the tombstone — never creates a duplicate that would hit P2002.
+    expect(tx.grades.create).not.toHaveBeenCalled();
+    expect(tx.grades.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'tombstone-grade-id' } }),
+    );
+    // The update never clears deleted_at, so the soft-delete still wins.
+    const updateData = tx.grades.update.mock.calls[0][0].data;
+    expect(updateData).not.toHaveProperty('deleted_at');
+  });
+
+  it('dedup lookups do NOT filter out soft-deleted rows (tombstone visible)', async () => {
+    await service.upsert('grades', gradeRaw(), USER, TENANT);
+    // Both the id-based and natural-key lookups must omit a deleted_at filter.
+    for (const call of tx.grades.findFirst.mock.calls) {
+      expect(call[0].where).not.toHaveProperty('deleted_at');
+    }
+  });
+
   // ---- clinic visits (offline nurse log) ----
   const clinicRaw = () => ({
     id: U.id,

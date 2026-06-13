@@ -1,62 +1,74 @@
-# Security Audit — Round 10 (session-lifecycle lens)
+# Security Audit — Round 15 (session-lifecycle lens)
 
-Scope: backend/src/auth, apps/portal/src auth contexts/lib, supabase/functions auth fns.
-Read-only analysis. Verification-gatekeeper re-verifies; nothing marked resolved.
+Scope: session & auth lifecycle (logout/forced-signout cache flush, role/permission
+cache staleness, impersonation/token leakage, refresh-token handling, MFA/TOTP/WebAuthn,
+password reset, invitation/onboarding token reuse). Read-only analysis.
 
-## Findings
+NOTE: Do NOT mark anything resolved — verification-gatekeeper re-verifies.
 
-### SL10-01 — Portal trusts client-writable `user_metadata.role` as a role fallback (UI-only escalation)
+---
 
-- id: SL10-01
-- severity: LOW
-- owasp_or_asvs: A01:2021 Broken Access Control / ASVS V4.1.3 (least privilege), V1.4.4
-- file: apps/portal/src/contexts/useProfileManager.ts:160-167, 180-186
-- evidence_command: `sed -n '155,189p' apps/portal/src/contexts/useProfileManager.ts`
-- evidence_output:
-  ```
-  const metadataRole = user?.id === userId ? user?.user_metadata?.role : undefined;
-  if (metadataRole) {
-    setRoles([{ role: metadataRole }] as UserRole[]);
-    sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [{ role: metadataRole }], timestamp: Date.now() }));
-  }
-  ...
-  if (fetchedRoles.length === 0) {
-    const metadataRole = user?.id === userId ? user?.user_metadata?.role : undefined;
-    if (metadataRole) { fetchedRoles.push({ role: metadataRole }); }
-  }
-  ```
-- root_cause: When the backend `/auth/roles` returns empty (or errors), the portal falls back to
-  `supabase user.user_metadata.role`. Unlike `app_metadata`, `user_metadata` is writable by the user
-  themselves via `supabase.auth.updateUser({ data: { role: 'admin' } })`. A user with no `user_roles`
-  rows could self-set `user_metadata.role` and the portal would render the corresponding role's UI
-  (e.g. admin dashboards). The cross-user guard (`user?.id === userId`) only prevents stale-session
-  poisoning, not self-set values.
-- impact bound: The backend `RolesGuard` re-queries `public.user_roles` (fresh, tenant-scoped,
-  fail-closed) on EVERY request, so no privileged API call or data read succeeds — the escalation is
-  purely cosmetic client-side UI. A self-escalated user also has no `user_roles`, so no tenant data is
-  ever loaded to expose. This is why it is LOW, not a data-access break.
-- proposed_fix: Drop the `user_metadata.role` fallback entirely (the backend is the single source of
-  truth for roles per CLAUDE.md Rule 10). If a fallback is needed for offline UX, read only the
-  server-issued, non-user-writable `app_metadata.role` and never `user_metadata`.
+## R15-01 (HIGH) — "Revoke All Other Sessions" is a silent no-op that falsely reports success
 
-## Notes — paths walked and found clean (no finding)
+- owasp_or_asvs: A07:2021 Identification & Authentication Failures / ASVS 3.3 (session termination)
+- file:line: apps/portal/src/hooks/useSessionManagement.ts:240-263 ; apps/portal/src/components/settings/SessionManagement.tsx:79-81
+- root_cause: `useLogoutAllDevices().mutationFn` only terminates sessions when
+  `keepCurrent` is falsy (`if (!keepCurrent) await sessionsApi.signOutGlobally(...)`).
+  The "Revoke All Other Sessions" button calls `revokeAllOtherSessions.mutate(currentToken)`
+  where `currentToken = session?.access_token || ''` — a truthy JWT string — so
+  `keepCurrent` is truthy, the termination call is skipped entirely, and NO
+  `terminate-others`/`terminate-all` API is ever invoked. `onSuccess` then runs
+  `toast.success("All other devices logged out")`. The backend exposes the correct
+  self-service route `POST /security/sessions/me/terminate-others`
+  (security.controller.ts:77) which is never called.
+- evidence:
+    useSessionManagement.ts:
+      mutationFn: async (keepCurrent = false) => {
+        ...
+        if (!keepCurrent) { await sessionsApi.signOutGlobally(user.id); }   // skipped when truthy
+        ...
+      },
+      onSuccess: (_, keepCurrent) => { ... if (keepCurrent) { toast.success("All other devices logged out"); } }
+    SessionManagement.tsx:
+      const currentToken = session?.access_token || '';
+      revokeAllOtherSessions.mutate(currentToken);   // truthy string => keepCurrent truthy
+- impact: A user who suspects account compromise clicks "Revoke All Other Sessions"
+  and is told it succeeded, but the attacker's session/refresh token remains fully
+  valid. Account-takeover recovery is defeated with a false sense of safety.
+- proposed_fix: In the keepCurrent branch, actually call the self-service
+  terminate-others endpoint (e.g. `sessionsApi.terminateAllOtherSessions(user.id, currentSessionId)`
+  → `POST /security/sessions/:userId/terminate-others` or `.../me/terminate-others`)
+  before logging/toasting. Do not toast success unless a termination call resolved.
+  Consider typing the mutation (`useMutation<void, Error, boolean>`) so a JWT string
+  can never be coerced into the `keepCurrent` flag.
 
-- Sign-out flush (`auth-helpers.flushClientSessionData` + `useSessionManager` SIGNED_OUT) clears
-  React-Query cache, impersonation_*/roles_*/analytics sessionStorage, secureStorage session_*,
-  onboarding drafts, offline queue, CSRF — on every sign-out vector. Solid.
-- Flutter `auth_service` signOut + `wipeOfflineData` wipes drift DB + sync queue, nulls user/tenant
-  via `signedOut()`/`clearTenant`, drops fencing identity. Solid.
-- `supabase.strategy` validates aud/iss/HS256, fails closed on locked/suspended/archived/profile-miss.
-- `RolesGuard` fail-closed on missing @Roles; JWT-only tenant derivation; spoof detection.
-- Role cache: 2-min TTL, cross-user sweep on SIGNED_IN + token-match-before-fetch (no poisoning).
-- Impersonation: tenant-scoped start (level guard) / end / log; token is audit-only (never attached
-  to requests, never swaps backend context) — no token-leak/privilege-grant vector.
-- TOTP/MFA verify (`POST /security/mfa/:userId/verify`): self-or-admin scoped, otplib verify,
-  single-use SHA-256 backup codes, FOR UPDATE SKIP LOCKED consume; brute force bounded by the global
-  Postgres-backed ThrottlerGuard (120/min). Not exploitable.
-- OTP (phone): 60s resend cooldown + 5-try per-challenge lockout + cross-user identifier rejection.
-- Edge verify-email-otp: per-identifier failed-attempt rate limit + single-use. verify-totp edge fn
-  is dead (portal routes TOTP verify to the backend). accept-invitation requires JWT/password proof
-  before re-homing an existing account. create-invitation role-gates + forces inviter tenant.
-- webauthn-verify-auth: full assertion signature verify, challenge/origin/rpIdHash/UP/signCount,
-  compare-and-set counter, single-use challenge. Solid.
+---
+
+## R15-02 (MED) — Self-service session-revocation controls hit admin-only / mis-parameterized routes
+
+- owasp_or_asvs: A07:2021 Identification & Authentication Failures / ASVS 3.3 (session termination)
+- file:line: apps/portal/src/hooks/useSessionManagement.ts:245-247 (signOutGlobally) ;
+  apps/portal/src/hooks/useUserSessions.ts:54 ; apps/portal/src/lib/api/sessions/extended.ts:206-208
+- root_cause:
+  (a) The `!keepCurrent` ("Logout All Devices") path calls
+  `sessionsApi.signOutGlobally(user.id)` → `POST /security/sessions/:userId/sign-out-all`,
+  which is gated `@Roles(...ADMINS)` (security-write.controller.ts:85-91). A non-admin
+  user invoking their own self-service "Logout All Devices" gets a 403 instead of using
+  the self-service route `POST /security/sessions/me/terminate-all` (security.controller.ts:99).
+  (b) `useUserSessions.revokeAllSessions` (useUserSessions.ts:54) calls
+  `sessionsApi.revokeAllUserSessions()` with NO argument, but the function signature is
+  `revokeAllUserSessions(userId: string)` building `/security/sessions/${userId}/revoke-all`.
+  With `userId === undefined` the URL is `/security/sessions/undefined/revoke-all`, which
+  the backend `@Uuid('userId')` (ParseUUIDPipe) rejects with 400.
+- evidence:
+    useSessionManagement.ts: if (!keepCurrent) { await sessionsApi.signOutGlobally(user.id); }
+    security-write.controller.ts: @Post('sessions/:userId/sign-out-all') @Roles(...ADMINS)
+    useUserSessions.ts: const result = await sessionsApi.revokeAllUserSessions();   // no userId
+    extended.ts: export async function revokeAllUserSessions(userId: string): ... `/security/sessions/${userId}/revoke-all`
+- impact: Non-admin users cannot reliably terminate all their own sessions from these
+  controls (403 / 400). The "Revoke All Sessions" control on the security UserSessionsPage
+  always errors. Unlike R15-01 this surfaces an error toast (no false success), so it is a
+  broken-control / availability-of-control defect rather than a silent security failure.
+- proposed_fix: Route self-service logout-all to `POST /security/sessions/me/terminate-all`
+  (no admin role, no userId path param). Pass `user.id` to `revokeAllUserSessions(user.id)`
+  or switch to the self-service endpoint. Guard against undefined-id URL construction.

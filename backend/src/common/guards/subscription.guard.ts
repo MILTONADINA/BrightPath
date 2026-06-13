@@ -11,6 +11,7 @@ import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CacheService } from '../../cache/cache.service';
+import { resolveAuthenticatedTenantId } from './subscription-tenant-resolver';
 
 /**
  * Cached subscription status stored in the in-process cache or in-memory.
@@ -24,8 +25,13 @@ interface CachedSubscriptionStatus {
 /**
  * SubscriptionGuard — enforces that the tenant has an active (or trialing) subscription.
  *
- * Must run AFTER SupabaseGuard + RolesGuard so that `request.tenantId` or
- * `request.user.tenant_id` is already populated.
+ * Registered as a GLOBAL APP_GUARD, so it runs BEFORE the controller-scoped
+ * SupabaseGuard/RolesGuard. At guard time `request.user` and `request.tenantId`
+ * are therefore still undefined, so the paywall tenant is resolved by VERIFYING
+ * the bearer JWT in-guard and reading the tenant from the principal's profile
+ * (R15-03). The tenant is NEVER taken from a client-controlled source
+ * (X-Tenant-ID header / ?tenant_id / body) — that would let an expired tenant
+ * defeat the 402 by presenting another tenant's id.
  *
  * Behaviour:
  * - `active` / `trial` → allow
@@ -75,16 +81,14 @@ export class SubscriptionGuard implements CanActivate {
     );
     if (skipSubscription) return true;
 
-    // 3. Extract tenant ID from request
+    // 3. Resolve tenant ID strictly from the AUTHENTICATED principal.
     const request = context.switchToHttp().getRequest<{
       tenantId?: string;
       user?: { sub?: string; tenant_id?: string };
       headers?: Record<string, string | string[] | undefined>;
-      query?: Record<string, string | string[] | undefined>;
-      body?: Record<string, unknown>;
     }>();
 
-    const tenantId = this.resolveTenantId(request);
+    const tenantId = await this.resolveTenantId(request);
 
     // If no tenant ID is available, skip subscription check.
     // This covers super-admin / platform endpoints that aren't tenant-scoped.
@@ -113,40 +117,37 @@ export class SubscriptionGuard implements CanActivate {
   }
 
   /**
-   * Resolve tenant ID from various request sources.
-   * Priority: RolesGuard-attached > JWT claim > header > query > body
+   * Resolve tenant ID from the AUTHENTICATED principal ONLY.
+   *
+   * Priority:
+   *   1. `request.tenantId` (RolesGuard-attached) — JWT-derived, set only if an
+   *      upstream auth guard already ran for this request.
+   *   2. `request.user.tenant_id` — populated by SupabaseGuard from the verified
+   *      JWT, again only if auth already ran.
+   *   3. Verify the bearer JWT here and read the tenant from the principal's
+   *      profile — the path that actually executes for the global guard, since
+   *      (1) and (2) are still undefined before the controller guards run.
+   *
+   * The X-Tenant-ID header / query / body are NEVER consulted: those are
+   * client-controlled and would let an expired tenant spoof an active one to
+   * bypass the 402 paywall (R15-03).
    */
-  private resolveTenantId(request: {
+  private async resolveTenantId(request: {
     tenantId?: string;
     user?: { sub?: string; tenant_id?: string };
     headers?: Record<string, string | string[] | undefined>;
-    query?: Record<string, string | string[] | undefined>;
-    body?: Record<string, unknown>;
-  }): string | undefined {
-    // Already resolved by RolesGuard
+  }): Promise<string | undefined> {
+    // Already resolved by an upstream auth guard (JWT-derived).
     if (request.tenantId) return request.tenantId;
-
-    // From JWT payload
     if (request.user?.tenant_id) return request.user.tenant_id;
 
-    // From X-Tenant-ID header
-    const headerTenant = request.headers?.['x-tenant-id'];
-    if (typeof headerTenant === 'string') return headerTenant;
-
-    // From query params
-    const queryTenant =
-      (request.query?.tenant_id as string | undefined) ??
-      (request.query?.tenantId as string | undefined);
-    if (queryTenant) return queryTenant;
-
-    // From body
-    const body = request.body;
-    const bodyTenant =
-      (body?.tenant_id as string | undefined) ??
-      (body?.tenantId as string | undefined);
-    if (bodyTenant) return bodyTenant;
-
-    return undefined;
+    // Global-guard path: verify the bearer JWT and resolve the tenant from the
+    // principal's profile. Never trusts a client-supplied tenant.
+    const authHeader = request.headers?.['authorization'];
+    return resolveAuthenticatedTenantId(
+      this.prisma,
+      typeof authHeader === 'string' ? authHeader : undefined,
+    );
   }
 
   /**

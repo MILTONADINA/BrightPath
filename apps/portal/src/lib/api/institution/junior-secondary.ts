@@ -140,9 +140,12 @@ export interface BECEPrepModule {
 // API FUNCTIONS — Junior Secondary Core
 // ============================================================================
 
-export async function fetchSubjectPathways(): Promise<SubjectPathway[]> {
+export async function fetchSubjectPathways(
+  _tenantId?: string
+): Promise<SubjectPathway[]> {
+  // Backend route: GET /institution/jss/subject-pathways (InstitutionJssController).
   const { data } = await backendApi.get<SubjectPathway[]>(
-    '/institution/junior-secondary/pathways'
+    '/institution/jss/subject-pathways'
   );
   return data;
 }

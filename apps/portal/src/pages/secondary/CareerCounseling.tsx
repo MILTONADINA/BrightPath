@@ -234,8 +234,8 @@ const CareerCounseling: React.FC = () => {
                             </Box>
                           )}
                           <Box sx={{ mt: 1.5, display: 'flex', gap: 1 }}>
-                            <Button variant="outline" size="sm">View Details</Button>
-                            <Button variant="ghost" size="sm">Schedule Follow-up</Button>
+                            <Button variant="outline" size="sm" disabled title="Session detail view coming soon" aria-label="View Details (coming soon)">View Details</Button>
+                            <Button variant="ghost" size="sm" disabled title="Follow-up scheduling coming soon" aria-label="Schedule Follow-up (coming soon)">Schedule Follow-up</Button>
                           </Box>
                         </Box>
                       ))}

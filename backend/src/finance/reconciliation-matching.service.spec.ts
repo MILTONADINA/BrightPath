@@ -109,8 +109,12 @@ describe('ReconciliationMatchingService', () => {
     // invoice's running paid total per id so the re-read reflects the increment,
     // exactly as a real row would — proving the status is never taken from the
     // stale pre-increment read.
-    const makeTx = (totals: Record<string, number>, claimCount = 1) => {
-      const paid: Record<string, number> = {};
+    const makeTx = (
+      totals: Record<string, number>,
+      claimCount = 1,
+      startPaid: Record<string, number> = {},
+    ) => {
+      const paid: Record<string, number> = { ...startPaid };
       return {
         payments: {
           updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
@@ -144,8 +148,18 @@ describe('ReconciliationMatchingService', () => {
     it('R4-09: credits EVERY invoice (not just the first) when a payment covers multiple', async () => {
       const payment = { id: 'p1', amount: dec(150), currency: 'KES' };
       const candidates = [
-        { id: 'i1', total_amount: dec(100), currency: 'KES' },
-        { id: 'i2', total_amount: dec(50), currency: 'KES' },
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+        {
+          id: 'i2',
+          total_amount: dec(50),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
       ];
       const tx = makeTx({ i1: 100, i2: 50 });
       const result = await service.tryMultipleInvoiceMatch(
@@ -188,8 +202,18 @@ describe('ReconciliationMatchingService', () => {
     it('returns null (no over-report) when the batch claim is lost to a concurrent reconcile', async () => {
       const payment = { id: 'p1', amount: dec(150), currency: 'KES' };
       const candidates = [
-        { id: 'i1', total_amount: dec(100), currency: 'KES' },
-        { id: 'i2', total_amount: dec(50), currency: 'KES' },
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+        {
+          id: 'i2',
+          total_amount: dec(50),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
       ];
       // claimCount 0 → payment already reconciled → credit nothing, report nothing.
       const tx = makeTx({ i1: 100, i2: 50 }, 0);
@@ -206,8 +230,18 @@ describe('ReconciliationMatchingService', () => {
     it('matches when payment fully consumes the first invoice', async () => {
       const payment = { id: 'p1', amount: dec(75), currency: 'KES' };
       const candidates = [
-        { id: 'i1', total_amount: dec(100), currency: 'KES' },
-        { id: 'i2', total_amount: dec(50), currency: 'KES' },
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+        {
+          id: 'i2',
+          total_amount: dec(50),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
       ];
       const tx = makeTx({ i1: 100, i2: 50 });
       const result = await service.tryMultipleInvoiceMatch(
@@ -230,9 +264,136 @@ describe('ReconciliationMatchingService', () => {
       });
     });
 
+    it('R13-02: allocates against the REMAINING balance of partial invoices, never their full total', async () => {
+      // Invoice A: total 1000, already paid 800 → balance 200 (status 'partial').
+      // Invoice B: total 300, paid 0 → balance 300.  Summed balance = 500.
+      // The OLD code allocated min(1300,1000)=1000 to A (over-crediting it by
+      // 800 to amount_paid 1800 on a 1000 invoice) and min(300,300)=300 to B.
+      // The fix allocates the balance: 200 to A, 300 to B → 500 applied, 800
+      // unmatched → the combo cannot fully consume the 1300 payment → null.
+      const payment = { id: 'p1', amount: dec(1300), currency: 'KES' };
+      const candidates = [
+        {
+          id: 'A',
+          total_amount: dec(1000),
+          amount_paid: dec(800),
+          currency: 'KES',
+        },
+        {
+          id: 'B',
+          total_amount: dec(300),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+      ];
+      const tx = makeTx({ A: 1000, B: 300 }, 1, { A: 800 });
+      const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
+        payment,
+        candidates,
+        't1',
+      );
+      // 1300 - (200 + 300) = 800 still unallocated → not within 0.01 → null.
+      expect(result).toBeNull();
+      // Nothing is credited, and crucially A is NEVER incremented by 1000.
+      expect(tx.payments.updateMany).not.toHaveBeenCalled();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'A', tenant_id: 't1' },
+          data: { amount_paid: { increment: 1000 } },
+        }),
+      );
+    });
+
+    it('R13-02: a payment that exactly covers both partial balances credits each its balance (no over-credit)', async () => {
+      // A balance 200, B balance 300; a 500 payment exactly clears both balances.
+      const payment = { id: 'p1', amount: dec(500), currency: 'KES' };
+      const candidates = [
+        {
+          id: 'A',
+          total_amount: dec(1000),
+          amount_paid: dec(800),
+          currency: 'KES',
+        },
+        {
+          id: 'B',
+          total_amount: dec(300),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+      ];
+      const tx = makeTx({ A: 1000, B: 300 }, 1, { A: 800 });
+      const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
+        payment,
+        candidates,
+        't1',
+      );
+      expect(result?.status).toBe('matched');
+      expect(result?.matched_invoices).toEqual(['A', 'B']);
+      // A is credited its REMAINING balance (200), driving paid 800→1000 = paid;
+      // never the full 1000 total. B is credited its full 300.
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'A', tenant_id: 't1' },
+        data: { amount_paid: { increment: 200 } },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'A', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'B', tenant_id: 't1' },
+        data: { amount_paid: { increment: 300 } },
+      });
+    });
+
+    it('R13-02: skips a fully-paid (zero-balance) candidate entirely', async () => {
+      // A is already fully paid (balance 0) — it must contribute nothing and be
+      // skipped; only B (balance 100) is allocated.
+      const payment = { id: 'p1', amount: dec(100), currency: 'KES' };
+      const candidates = [
+        {
+          id: 'A',
+          total_amount: dec(500),
+          amount_paid: dec(500),
+          currency: 'KES',
+        },
+        {
+          id: 'B',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+      ];
+      const tx = makeTx({ A: 500, B: 100 }, 1, { A: 500 });
+      const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
+        payment,
+        candidates,
+        't1',
+      );
+      expect(result?.status).toBe('matched');
+      expect(result?.matched_invoices).toEqual(['B']);
+      // A (zero balance) is never credited.
+      expect(tx.invoices.updateMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'A', tenant_id: 't1' } }),
+      );
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'B', tenant_id: 't1' },
+        data: { amount_paid: { increment: 100 } },
+      });
+    });
+
     it('returns null when payment cannot fully consume any invoice combo', async () => {
       const payment = { id: 'p1', amount: dec(200), currency: 'KES' };
-      const candidates = [{ id: 'i1', total_amount: dec(50), currency: 'KES' }];
+      const candidates = [
+        {
+          id: 'i1',
+          total_amount: dec(50),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+      ];
       const tx = makeTx({ i1: 50 });
       const result = await service.tryMultipleInvoiceMatch(
         tx as any,
@@ -264,7 +425,12 @@ describe('ReconciliationMatchingService', () => {
     it('matches when an invoice is larger than the payment', async () => {
       const payment = { id: 'p1', amount: dec(50), currency: 'KES' };
       const candidates = [
-        { id: 'i1', total_amount: dec(100), currency: 'KES' },
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
       ];
       const apply = jest.fn().mockResolvedValue(undefined);
       const result = await service.tryPartialMatch(
@@ -281,7 +447,14 @@ describe('ReconciliationMatchingService', () => {
 
     it('uses USD as fallback currency in notes', async () => {
       const payment = { id: 'p1', amount: dec(50), currency: null };
-      const candidates = [{ id: 'i1', total_amount: dec(100), currency: null }];
+      const candidates = [
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: null,
+        },
+      ];
       const apply = jest.fn().mockResolvedValue(undefined);
       const result = await service.tryPartialMatch(
         payment,
@@ -295,7 +468,12 @@ describe('ReconciliationMatchingService', () => {
     it('returns null when no invoice is larger than the payment', async () => {
       const payment = { id: 'p1', amount: dec(200), currency: 'KES' };
       const candidates = [
-        { id: 'i1', total_amount: dec(100), currency: 'KES' },
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
       ];
       const apply = jest.fn();
       const result = await service.tryPartialMatch(

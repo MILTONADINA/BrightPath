@@ -5,7 +5,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
-import { applyPaymentAcrossInvoices } from './reconciliation-multi-apply';
+// prettier-ignore
+import { applyPaymentAcrossInvoices, invoiceRemainingBalance } from './reconciliation-multi-apply';
 import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import { sameCurrencyWhere } from './reconciliation-currency';
 import { validateReconcileAmount } from './reconciliation-amount';
@@ -22,6 +23,7 @@ export interface ReconciliationResult {
 interface InvoiceCandidate {
   id: string;
   total_amount: Prisma.Decimal;
+  amount_paid: Prisma.Decimal | null;
   currency: string | null;
 }
 
@@ -62,16 +64,20 @@ export class ReconciliationMatchingService {
 
     for (const invoice of candidates) {
       if (tempRemaining <= 0) break;
-      const amount = Math.min(tempRemaining, Number(invoice.total_amount));
+      // Allocate against the REMAINING BALANCE (total - amount_paid), never the
+      // full total: a 'partial' candidate is already partly paid, so crediting
+      // its total would push amount_paid past total (R13-02 over-credit).
+      const balance = invoiceRemainingBalance(invoice);
+      if (balance <= 0) continue;
+      const amount = Math.min(tempRemaining, balance);
       toMatch.push({ invoiceId: invoice.id, amount });
       tempRemaining -= amount;
     }
 
     if (Math.abs(tempRemaining) >= 0.01) return null;
 
-    // Credit EACH matched invoice (the prior loop reused the single-invoice
-    // scalar-claim path, which only credited the first — R4-09). Report only the
-    // invoices actually credited so the result can never overstate the match.
+    // Credit EACH matched invoice (R4-09 — the prior loop only credited the
+    // first). Report only the invoices actually credited (no overstated match).
     const matchedInvoices = await applyPaymentAcrossInvoices(
       tx,
       payment.id,

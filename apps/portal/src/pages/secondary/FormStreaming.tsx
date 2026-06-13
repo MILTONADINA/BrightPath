@@ -200,7 +200,7 @@ const FormStreaming: React.FC = () => {
                         <Box component="span" sx={{ color: 'text.secondary' }}>Capacity: </Box>
                         {stream.max_capacity || 'Unlimited'}
                       </Box>
-                      <Button variant="outline" size="sm" sx={{ width: '100%', mt: 1 }}>
+                      <Button variant="outline" size="sm" disabled title="Per-stream student roster coming soon" aria-label="View Students (coming soon)" sx={{ width: '100%', mt: 1 }}>
                         View Students
                       </Button>
                     </Box>

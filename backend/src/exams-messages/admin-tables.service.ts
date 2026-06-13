@@ -84,9 +84,28 @@ export class AdminTablesService {
     return u?.tenant_id ?? null;
   }
 
+  /**
+   * Columns every whitelisted/self-scoped table is guaranteed to expose. The
+   * sort column is allowlisted against this set so an unknown column produced a
+   * clean 400 here (R13-04) instead of being passed verbatim as a Prisma
+   * `orderBy` key, which throws an unhandled 500 leaking internal field detail.
+   */
+  private static readonly SORTABLE_COLUMNS: ReadonlySet<string> = new Set([
+    'id',
+    'created_at',
+    'updated_at',
+  ]);
+
   private parseSort(sort?: string): Record<string, 'asc' | 'desc'> {
     const [column, dir] = (sort ?? 'created_at:desc').split(':');
     if (!column) return { created_at: 'desc' };
+    if (!AdminTablesService.SORTABLE_COLUMNS.has(column)) {
+      throw new BadRequestException(
+        `Sort column "${column}" is not sortable. Allowed: ${[
+          ...AdminTablesService.SORTABLE_COLUMNS,
+        ].join(', ')}`,
+      );
+    }
     return { [column]: dir === 'asc' ? 'asc' : 'desc' };
   }
 

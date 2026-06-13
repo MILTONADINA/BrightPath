@@ -65,6 +65,9 @@ describe('TvetService', () => {
       count: jest.fn(),
       findFirst: jest.fn(),
     },
+    student_program_enrollments: {
+      findFirst: jest.fn(),
+    },
     staff: {
       count: jest.fn(),
     },
@@ -236,17 +239,38 @@ describe('TvetService', () => {
   // ===== COMPETENCY ASSESSMENTS =====
 
   describe('createCompetencyAssessment', () => {
+    // R13-01: every create exercises three tenant-ownership guards before the
+    // write. Default them to owned so the overall_result branches below run; the
+    // dedicated 404 cases override each guard individually.
+    const seedOwnedFks = () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
+        {
+          id: 'en1',
+        },
+      );
+    };
+
+    const validInput = {
+      tenant_id: 't1',
+      student_id: 's1',
+      unit_id: 'cu1',
+      enrollment_id: 'en1',
+      assessor_id: 'a1',
+    };
+
     it('should set overall_result to competent when both theory and practical are competent', async () => {
+      seedOwnedFks();
       mockPrismaService.competency_assessments.create.mockResolvedValue({
         id: 'ca1',
         overall_result: 'competent',
       });
 
       await service.createCompetencyAssessment({
-        tenant_id: 't1',
-        student_id: 's1',
-        unit_id: 'cu1',
-        assessor_id: 'a1',
+        ...validInput,
         theory_result: 'competent',
         practical_result: 'competent',
       } as any);
@@ -257,16 +281,14 @@ describe('TvetService', () => {
     });
 
     it('should set overall_result to not_yet_competent when theory is not competent', async () => {
+      seedOwnedFks();
       mockPrismaService.competency_assessments.create.mockResolvedValue({
         id: 'ca1',
         overall_result: 'not_yet_competent',
       });
 
       await service.createCompetencyAssessment({
-        tenant_id: 't1',
-        student_id: 's1',
-        unit_id: 'cu1',
-        assessor_id: 'a1',
+        ...validInput,
         theory_result: 'not_yet_competent',
         practical_result: 'competent',
       } as any);
@@ -277,15 +299,13 @@ describe('TvetService', () => {
     });
 
     it('should set overall_result to not_yet_competent when practical is not competent', async () => {
+      seedOwnedFks();
       mockPrismaService.competency_assessments.create.mockResolvedValue({
         id: 'ca1',
       });
 
       await service.createCompetencyAssessment({
-        tenant_id: 't1',
-        student_id: 's1',
-        unit_id: 'cu1',
-        assessor_id: 'a1',
+        ...validInput,
         theory_result: 'competent',
         practical_result: 'not_yet_competent',
       } as any);
@@ -293,6 +313,83 @@ describe('TvetService', () => {
       const call =
         mockPrismaService.competency_assessments.create.mock.calls[0][0];
       expect(call.data.overall_result).toBe('not_yet_competent');
+    });
+
+    // R13-01 cross-tenant FK-on-create guards (mirror createAttachment R8-21).
+    it('rejects a student_id outside the caller tenant (404) and does not create', async () => {
+      seedOwnedFks();
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createCompetencyAssessment(validInput as any),
+      ).rejects.toThrow(/Student .* not found/);
+
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 's1', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.competency_assessments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a unit_id outside the caller tenant (404) and does not create', async () => {
+      seedOwnedFks();
+      mockPrismaService.competency_units.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createCompetencyAssessment(validInput as any),
+      ).rejects.toThrow(/Competency unit .* not found/);
+
+      expect(mockPrismaService.competency_units.findFirst).toHaveBeenCalledWith(
+        {
+          where: { id: 'cu1', tenant_id: 't1' },
+          select: { id: true },
+        },
+      );
+      expect(
+        mockPrismaService.competency_assessments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects an enrollment_id outside the caller tenant (404) and does not create', async () => {
+      seedOwnedFks();
+      mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.createCompetencyAssessment(validInput as any),
+      ).rejects.toThrow(/Enrollment .* not found/);
+
+      expect(
+        mockPrismaService.student_program_enrollments.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'en1', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.competency_assessments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('normalises a YYYY-MM-DD assessment_date string to a Date for the @db.Date column', async () => {
+      seedOwnedFks();
+      mockPrismaService.competency_assessments.create.mockResolvedValue({
+        id: 'ca1',
+      });
+
+      await service.createCompetencyAssessment({
+        ...validInput,
+        assessment_date: '2026-03-15',
+      } as any);
+
+      const call =
+        mockPrismaService.competency_assessments.create.mock.calls[0][0];
+      expect(call.data.assessment_date).toBeInstanceOf(Date);
+      expect((call.data.assessment_date as Date).toISOString()).toBe(
+        '2026-03-15T00:00:00.000Z',
+      );
     });
   });
 

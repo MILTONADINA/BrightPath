@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import {
+  assertStudentInTenant,
+  toDateOnly,
+} from '../counseling/counseling.helpers';
 
 @Injectable()
 export class TvetAssessmentsService {
@@ -13,13 +17,40 @@ export class TvetAssessmentsService {
   async createCompetencyAssessment(
     data: Prisma.competency_assessmentsUncheckedCreateInput,
   ) {
+    // R13-01: student_id, unit_id and enrollment_id are all client-supplied FKs.
+    // The DB role bypasses RLS and each FK only requires the row to exist in
+    // SOME tenant, so without these guards a tenant-A assessor could reference
+    // tenant-B's student/unit/enrollment (row stamped tenant A) — the includes
+    // below then leak tenant-B's records. Mirror createAttachment: 404 on a
+    // missing/foreign id (uniform, no cross-tenant existence oracle).
+    await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
+    const unit = await this.prisma.competency_units.findFirst({
+      where: { id: data.unit_id, tenant_id: data.tenant_id },
+      select: { id: true },
+    });
+    if (!unit)
+      throw new NotFoundException(`Competency unit ${data.unit_id} not found`);
+    const enrollment = await this.prisma.student_program_enrollments.findFirst({
+      where: { id: data.enrollment_id, tenant_id: data.tenant_id },
+      select: { id: true },
+    });
+    if (!enrollment)
+      throw new NotFoundException(`Enrollment ${data.enrollment_id} not found`);
     const theoryResult = data.theory_result;
     const practicalResult = data.practical_result;
     let overallResult = 'not_yet_competent';
     if (theoryResult === 'competent' && practicalResult === 'competent')
       overallResult = 'competent';
     return this.prisma.competency_assessments.create({
-      data: { ...data, overall_result: overallResult },
+      data: {
+        ...data,
+        // assessment_date arrives as a YYYY-MM-DD string from the DTO; the
+        // column is @db.Date, so normalise to a UTC-midnight Date for Prisma.
+        ...(typeof data.assessment_date === 'string' && {
+          assessment_date: toDateOnly(data.assessment_date),
+        }),
+        overall_result: overallResult,
+      },
       include: { competency_units: true, students: true },
     });
   }

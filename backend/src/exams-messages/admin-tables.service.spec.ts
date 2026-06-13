@@ -71,7 +71,7 @@ describe('AdminTablesService', () => {
     await service.getTable('user-1', 'students', {
       page: 3,
       pageSize: 10,
-      sort: 'name:asc',
+      sort: 'updated_at:asc',
     });
 
     expect(mockPrisma.students.findMany).toHaveBeenCalledWith({
@@ -79,8 +79,41 @@ describe('AdminTablesService', () => {
       // 0-indexed: offset = page * pageSize = 3 * 10
       skip: 30,
       take: 10,
-      orderBy: { name: 'asc' },
+      orderBy: { updated_at: 'asc' },
     });
+  });
+
+  // R13-04: the sort column is used verbatim as a Prisma orderBy key. An unknown
+  // column must produce a clean 400 here, never an unhandled Prisma 500 (which
+  // leaks internal field detail) — and the DB must not be touched.
+  it('rejects a sort column outside the sortable allowlist with a 400', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+
+    await expect(
+      service.getTable('user-1', 'students', { sort: 'does_not_exist:asc' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    // The bad column never reaches Prisma.
+    expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
+  });
+
+  it('accepts every allowlisted sort column (id, created_at, updated_at)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    mockPrisma.students.findMany.mockResolvedValue([]);
+    mockPrisma.students.count.mockResolvedValue(0);
+
+    for (const col of ['id', 'created_at', 'updated_at']) {
+      jest.clearAllMocks();
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+      mockPrisma.students.findMany.mockResolvedValue([]);
+      mockPrisma.students.count.mockResolvedValue(0);
+
+      await service.getTable('user-1', 'students', { sort: `${col}:asc` });
+
+      expect(mockPrisma.students.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ orderBy: { [col]: 'asc' } }),
+      );
+    }
   });
 
   it('accepts page=0 as the first page (0-indexed, skip 0)', async () => {

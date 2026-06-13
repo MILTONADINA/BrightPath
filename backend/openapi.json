@@ -45226,7 +45226,14 @@
           },
           "type": {
             "type": "string",
-            "description": "Event type"
+            "description": "Event type",
+            "enum": [
+              "academic",
+              "holiday",
+              "exam",
+              "event",
+              "meeting"
+            ]
           },
           "allDay": {
             "type": "boolean",

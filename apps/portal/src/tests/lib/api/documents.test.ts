@@ -29,7 +29,17 @@ import {
   downloadDocument,
   getDocumentAccessLogs,
   getDocumentFolders,
+  DOCUMENTS_WRITE_AVAILABLE,
 } from '@/lib/api/documents';
+
+// An axios-shaped error carrying an HTTP status, as the backend client rejects with.
+function httpError(status: number): Error & { response: { status: number } } {
+  const err = new Error(`Request failed with status code ${status}`) as Error & {
+    response: { status: number };
+  };
+  err.response = { status };
+  return err;
+}
 
 const sampleDocument = {
   id: 'doc1',
@@ -193,5 +203,53 @@ describe('api/documents', () => {
       params: { organizationId: undefined },
     });
     expect(result).toHaveLength(1);
+  });
+
+  // ---- Graceful 404 degradation (R22-03) ----
+  // The Document-Manager backend CRUD is unbuilt (only DELETE :id exists), so the
+  // read endpoints 404. The reads must NOT throw on 404 — they degrade to empty so
+  // DocumentManager renders its honest empty state instead of a hard "Failed to
+  // load" error screen. A real failure (5xx/network) must still propagate.
+  describe('graceful 404 degradation (unbuilt backend)', () => {
+    it('fetchDocuments returns [] when GET /documents 404s', async () => {
+      mockGet.mockRejectedValueOnce(httpError(404));
+      const result = await fetchDocuments();
+      expect(result).toEqual([]);
+    });
+
+    it('getDocumentFolders returns [] when GET /documents/folders 404s', async () => {
+      mockGet.mockRejectedValueOnce(httpError(404));
+      const result = await getDocumentFolders('org1');
+      expect(result).toEqual([]);
+    });
+
+    it('falls back to [] when GET /documents returns null data', async () => {
+      mockGet.mockResolvedValueOnce({ data: null });
+      const result = await fetchDocuments();
+      expect(result).toEqual([]);
+    });
+
+    it('fetchDocuments RE-THROWS a real 500 so genuine errors still surface', async () => {
+      mockGet.mockRejectedValueOnce(httpError(500));
+      await expect(fetchDocuments()).rejects.toThrow();
+    });
+
+    it('getDocumentFolders RE-THROWS a real 500 so genuine errors still surface', async () => {
+      mockGet.mockRejectedValueOnce(httpError(500));
+      await expect(getDocumentFolders()).rejects.toThrow();
+    });
+
+    it('fetchDocuments RE-THROWS a bare network error (no response) so it still surfaces', async () => {
+      mockGet.mockRejectedValueOnce(new Error('Network Error'));
+      await expect(fetchDocuments()).rejects.toThrow();
+    });
+  });
+
+  // ---- Dead write-path guard (R22-03) ----
+  // No POST /documents or /documents/upload-file handler exists; the dashboard
+  // disables the Upload control via this flag rather than firing a request that
+  // always 404s. Keep false until the backend write routes land.
+  it('DOCUMENTS_WRITE_AVAILABLE is false while the backend write CRUD is absent', () => {
+    expect(DOCUMENTS_WRITE_AVAILABLE).toBe(false);
   });
 });

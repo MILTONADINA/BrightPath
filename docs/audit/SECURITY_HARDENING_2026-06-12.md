@@ -509,3 +509,19 @@ Linux parity): backend **722 suites / 12740 tests** (cov 99.52/99.39/99.24/81.32
 | MED | The library Overdue tab "Remind" button was a false-success no-op (`toast.success` only, no API; no reminder route exists). | Disabled with a "coming soon" tooltip; no success toast. |
 | LOW | `assets.create`/`assignAsset` wrote client `asset_category_id`/`organization_id`/`assigned_to` with no tenant check → foreign category label leaked via `include:{asset_categories}`. | New `asset-fk-guard.assertAssetFksInTenant` on create + assign. |
 | LOW | `renewBorrowing` targeted a non-existent `PATCH /library/borrowings/:id/renew`. | Honest-degrade behind `BORROWING_RENEW_AVAILABLE=false` (no PATCH; renew affordance disabled). |
+
+## Round 22 — convergence sweep (deduped vs rounds 1-21)
+
+10-lens detection + 3-skeptic adversarial verify returned **3 confirmed / 4 raw**
+(1 refuted) — convergence trending down (9→5→9→3), no HIGH this round. All fixed +
+verified GREEN LOCALLY (Docker = CI Linux parity): backend **722 suites / 12746 tests**
+(cov 99.52/99.39/99.24/81.32); **full portal vitest 2237 files / 19955 tests**;
+`deno check` + `deno fmt` clean (2 edge fns); eslint 0; `openapi.json` regenerated
+(calendar enum). 1 MED + 2 LOW + 1 sibling.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | `DocumentManager` (/admin/documents) rendered a hard "Failed to load" error screen because its read endpoints 404 (backend Document-Manager CRUD is genuinely unbuilt) — it didn't degrade like its sibling maintenance/catering dashboards. | `safeReadGet` + `is404()` discriminator: a 404/unbuilt read → honest empty-state; a real 5xx/network error still surfaces. `DOCUMENTS_WRITE_AVAILABLE` flag disables the upload control until the backend ships. |
+| LOW | `UpdateCalendarEventDto` omitted `@MaxLength(5000)` (description) / `@MaxLength(200)` (location) / `@IsEnum([...])` (type) that `CreateCalendarEventDto` enforces — unbounded strings on the update path stored verbatim + emitted into the iCal export. | Mirror the create-DTO bounds exactly on the update DTO. |
+| LOW | `send-resume-email` edge fn "authenticated" only by the public anon-key presence and relayed to a body-controlled recipient with no rate limit — open email relay (Resend cost/reputation abuse). | Verify the `(email, resume_token)` pair against a genuine pending `signup_intents` row (fail-closed) + per-recipient cooldown + HTML-escape the reflected `signup_step`. |
+| LOW (sibling) | `send-verification-email` edge fn was the identical open-relay shape (body-controlled `to` + 6-digit `code`, anon-key presence check, no rate limit) — surfaced by the round-22 sweep. | SHA-256-verify the supplied `code` against a real unexpired unused `email_otps` row for that recipient (fail-closed 404) + per-recipient 5-per-15-min rate limit + HTML-escape + 503 if the service-role key is absent. |

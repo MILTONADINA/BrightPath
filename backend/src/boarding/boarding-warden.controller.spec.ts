@@ -47,7 +47,10 @@ describe('BoardingWardenController', () => {
     await controller.listAttendance(req, '15');
     expect(service.listAttendance).toHaveBeenCalledWith('tenant-1', 15);
     await controller.listAttendance(req);
-    expect(service.listAttendance).toHaveBeenLastCalledWith('tenant-1', undefined);
+    expect(service.listAttendance).toHaveBeenLastCalledWith(
+      'tenant-1',
+      undefined,
+    );
   });
 
   it('markAttendance forwards the dto with the JWT tenant', async () => {

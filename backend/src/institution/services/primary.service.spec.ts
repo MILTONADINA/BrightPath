@@ -20,9 +20,14 @@ describe('PrimaryService', () => {
       count: jest.fn().mockResolvedValue(0),
       create: jest.fn(),
       update: jest.fn(),
+      upsert: jest.fn(),
       aggregate: jest.fn().mockResolvedValue({ _avg: { score: null } }),
     },
-    students: { findMany: jest.fn(), count: jest.fn() },
+    students: {
+      findMany: jest.fn(),
+      count: jest.fn(),
+      findFirst: jest.fn(),
+    },
     reading_levels: { findMany: jest.fn(), create: jest.fn() },
     staff: { findFirst: jest.fn() },
   };
@@ -144,6 +149,7 @@ describe('PrimaryService', () => {
 
   it('recordReadingAssessment scopes to tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
     mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
     mockPrisma.reading_levels.create.mockResolvedValue({ id: 'rl-1' });
     await service.recordReadingAssessment(userId, {
@@ -255,6 +261,7 @@ describe('PrimaryService', () => {
   describe('recordReadingAssessment — fallback staff id', () => {
     it('should use userId when no staff record found', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
       mockPrisma.staff.findFirst.mockResolvedValue(null);
       mockPrisma.reading_levels.create.mockResolvedValue({ id: 'rl-1' });
 
@@ -271,6 +278,37 @@ describe('PrimaryService', () => {
           data: expect.objectContaining({ assessed_by: userId }),
         }),
       );
+    });
+
+    // R16-01 (sweep): the reading-assessment create writes a client-supplied
+    // studentId; getReadingLevels's students include join leaks PII, so a
+    // foreign-tenant id must 404 before the write.
+    it('R16-01: rejects a foreign-tenant studentId and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.recordReadingAssessment(userId, { studentId: 'foreign-s' }),
+      ).rejects.toThrow('not found');
+      expect(mockPrisma.reading_levels.create).not.toHaveBeenCalled();
+    });
+  });
+
+  // R16-01 (sweep): updateProgress upserts on (student_id, module_id); when a
+  // client supplies a foreign studentId it must 404 before the upsert.
+  describe('updateProgress R16-01 FK guard', () => {
+    it('rejects a foreign-tenant studentId and never upserts', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateProgress(userId, {
+          studentId: 'foreign-s',
+          moduleId: 'm1',
+          score: 50,
+        }),
+      ).rejects.toThrow('not found');
+      expect(mockPrisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
     });
   });
 

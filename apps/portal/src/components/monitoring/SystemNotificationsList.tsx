@@ -92,7 +92,7 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
               )}
             </Box>
           ))}
-          {!notifications || notifications.length === 0 && (
+          {(!notifications || notifications.length === 0) && (
             <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
               <NotificationsIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1 }} />
               <p>No notifications</p>

@@ -62,6 +62,10 @@ describe('SecondaryService', () => {
     // Default: caller has no restrictive roles → R5-18 horizontal-IDOR guard
     // no-ops, so these facade tests exercise the unchanged tenant-scoped reads.
     mockPrisma.user_roles.findMany.mockResolvedValue([]);
+    // R16-01: appointPrefect / createUniversityApplication / createCareerAssessment /
+    // registerSubjectCombination now FK-guard the body student_id. Default to an
+    // in-tenant student so the facade write tests reach the create.
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
   });
 
   it('should be defined', () => {

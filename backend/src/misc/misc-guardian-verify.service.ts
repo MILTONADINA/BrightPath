@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import {
   CreateParentVerificationDto,
   SendOtpDto,
@@ -34,6 +35,10 @@ export class MiscGuardianVerifyService {
   /** Create (or reset) a pending verification linking parent to student. */
   async createVerification(userId: string, dto: CreateParentVerificationDto) {
     const tenantId = await this.resolveTenant(userId);
+    // Cross-tenant FK guard: the body student_id is client-supplied and Prisma
+    // bypasses RLS, so confirm it belongs to the caller's tenant before linking a
+    // parent to it (404 on miss) — otherwise a foreign student could be linked.
+    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     const existing = await this.prisma.parent_verifications.findFirst({
       where: {
         tenant_id: tenantId,

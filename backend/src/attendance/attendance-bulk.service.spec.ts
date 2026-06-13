@@ -10,6 +10,20 @@ describe('AttendanceBulkService', () => {
   beforeEach(async () => {
     prisma = {
       student_enrollments: { findMany: jest.fn() },
+      // R16-01 FK guard: bulkUpsertEntries now asserts every referenced record
+      // and student is in-tenant first. Default: all owned (echo back the ids).
+      attendance_records: {
+        findMany: jest.fn().mockImplementation(({ where }: any) => {
+          const ids = where.id?.in ?? [];
+          return Promise.resolve(ids.map((id: string) => ({ id })));
+        }),
+      },
+      students: {
+        findMany: jest.fn().mockImplementation(({ where }: any) => {
+          const ids = where.id?.in ?? [];
+          return Promise.resolve(ids.map((id: string) => ({ id })));
+        }),
+      },
       attendance_entries: {
         findMany: jest.fn(),
         update: jest.fn(),
@@ -237,6 +251,55 @@ describe('AttendanceBulkService', () => {
       expect(prisma.attendance_entries.update).toHaveBeenCalledTimes(1);
       expect(prisma.attendance_entries.upsert).toHaveBeenCalledTimes(1);
       expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
+    });
+  });
+
+  // R16-01: the direct attendance-entry write endpoints carry a client-supplied
+  // attendance_record_id + student_id; foreign refs must be rejected before any
+  // write, otherwise the entry attaches to/leaks another tenant's record/student.
+  describe('assertEntryRefsInTenant (R16-01)', () => {
+    const entry = {
+      attendance_record_id: 'rec-1',
+      student_id: 's1',
+      status: 'present',
+    } as any;
+
+    it('no-ops for empty input', async () => {
+      await expect(
+        service.assertEntryRefsInTenant([], 'tenant-1'),
+      ).resolves.toBeUndefined();
+    });
+
+    it('throws AUTH_TENANT_MISMATCH for a foreign attendance_record_id', async () => {
+      prisma.attendance_records.findMany.mockResolvedValue([]); // not owned
+      await expect(
+        service.assertEntryRefsInTenant([entry], 'tenant-1'),
+      ).rejects.toThrow(DomainException);
+      expect(prisma.students.findMany).not.toHaveBeenCalled();
+    });
+
+    it('throws AUTH_TENANT_MISMATCH for a foreign student_id', async () => {
+      prisma.attendance_records.findMany.mockResolvedValue([{ id: 'rec-1' }]);
+      prisma.students.findMany.mockResolvedValue([]); // not owned
+      await expect(
+        service.assertEntryRefsInTenant([entry], 'tenant-1'),
+      ).rejects.toThrow(DomainException);
+    });
+
+    it('passes when record and student are both in-tenant', async () => {
+      prisma.attendance_records.findMany.mockResolvedValue([{ id: 'rec-1' }]);
+      prisma.students.findMany.mockResolvedValue([{ id: 's1' }]);
+      await expect(
+        service.assertEntryRefsInTenant([entry], 'tenant-1'),
+      ).resolves.toBeUndefined();
+    });
+
+    it('bulkUpsertEntries rejects a foreign student before any write', async () => {
+      prisma.students.findMany.mockResolvedValueOnce([]); // foreign student
+      await expect(
+        service.bulkUpsertEntries([entry], 'tenant-1'),
+      ).rejects.toThrow(DomainException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
 });

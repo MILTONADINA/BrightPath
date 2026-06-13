@@ -66,6 +66,11 @@ describe('SubjectsController', () => {
       grades: { count: jest.fn().mockResolvedValue(0) },
       class_subjects: { count: jest.fn().mockResolvedValue(0) },
       subject_assignments: { count: jest.fn().mockResolvedValue(0) },
+      // R16-01: enrollStudent FK-guards the body studentId. Default to an
+      // in-tenant student so the existing enroll test reaches the create.
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'stu1' }),
+      },
       student_course_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue({ id: 'e1' }),
@@ -178,6 +183,7 @@ describe('SubjectsController', () => {
     });
 
     it('enrollStudent should create enrollment with tenant_id', async () => {
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
       await ctrl.enrollStudent(req, {
         studentId: 'stu1',
         courseId: 'c1',
@@ -191,6 +197,20 @@ describe('SubjectsController', () => {
           }),
         }),
       );
+    });
+
+    // R16-01: a foreign-tenant studentId must 404 before the enrollment write.
+    it('enrollStudent rejects a foreign-tenant studentId', async () => {
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      await expect(
+        ctrl.enrollStudent(req, {
+          studentId: 'foreign',
+          courseId: 'c1',
+        } as any),
+      ).rejects.toThrow('not found');
+      expect(
+        mockPrisma.student_course_enrollments.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('withdrawStudent verifies tenant ownership before deleting by id', async () => {
@@ -228,6 +248,8 @@ describe('SubjectsController', () => {
       grades: { count: jest.fn().mockResolvedValue(0) },
       class_subjects: { count: jest.fn().mockResolvedValue(0) },
       subject_assignments: { count: jest.fn().mockResolvedValue(0) },
+      // R16-01: enrollStudent FK-guards the body studentId before the create.
+      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu1' }) },
       student_course_enrollments: {
         create: jest.fn().mockResolvedValue({ id: 'e1' }),
       },

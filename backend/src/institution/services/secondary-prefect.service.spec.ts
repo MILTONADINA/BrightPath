@@ -11,9 +11,12 @@ describe('SecondaryPrefectService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    students: { findFirst: jest.fn() },
+    academic_years: { findFirst: jest.fn() },
     prefect_board: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      create: jest.fn(),
     },
   };
 
@@ -30,6 +33,43 @@ describe('SecondaryPrefectService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  // R16-01 (sweep): appointPrefect writes a client-supplied student_id;
+  // getPrefectBoard's students include join leaks PII, so a foreign-tenant id
+  // must 404 before the prefect_board row is created.
+  describe('appointPrefect (R16-01)', () => {
+    it('rejects a foreign-tenant student_id and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.appointPrefect(userId, {
+          student_id: 'foreign-stu',
+          position: 'head',
+        } as any),
+      ).rejects.toThrow('not found');
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-stu', tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(mockPrisma.prefect_board.create).not.toHaveBeenCalled();
+    });
+
+    it('creates for an in-tenant student', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.prefect_board.create.mockResolvedValue({ id: 'pb-1' });
+
+      const result = await service.appointPrefect(userId, {
+        student_id: 'stu-1',
+        position: 'head',
+      } as any);
+
+      expect(result.id).toBe('pb-1');
+      expect(mockPrisma.prefect_board.create).toHaveBeenCalled();
+    });
   });
 
   describe('removePrefect', () => {

@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import {
   CreateSubjectCombinationDto,
   AppointPrefectDto,
@@ -116,6 +117,15 @@ export class SecondaryPrefectService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    // Cross-tenant FK guard: the body student_id is client-supplied and Prisma
+    // bypasses RLS, so confirm it is the caller's before appointing — otherwise
+    // getPrefects's include:{students:{profiles}} leaks that tenant's PII.
+    await assertStudentInTenant(
+      this.prisma,
+      profile.tenant_id,
+      data.student_id,
+    );
 
     const activeYear = await this.prisma.academic_years.findFirst({
       where: { tenant_id: profile.tenant_id, is_current: true },

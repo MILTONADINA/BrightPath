@@ -7,6 +7,7 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
 import {
   resolveChargeContext,
   isValidChargeAmount,
+  assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
 
 type MoMoResult = {
@@ -74,6 +75,11 @@ export class FinanceMomoService {
         error_message: 'Invalid amount',
       };
     }
+    // R16-02: a PARENT/STUDENT-only caller must be LINKED to the invoice's
+    // student (derived, never client-supplied) — otherwise a parent could
+    // request-to-pay against / probe another family's same-tenant invoice. Staff
+    // pass through; a non-linked parent gets a 403 (ForbiddenException).
+    await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
     // Phase 1: POST the request-to-pay. A network/auth/timeout failure here
     // raised no charge, so the `failed` envelope (intentional 200 — a failed
     // request-to-pay is a domain result clients poll/display, not an HTTP

@@ -64,6 +64,14 @@ describe('TeacherService', () => {
     guardians: {
       findMany: jest.fn(),
     },
+    // R16-01: saveGrades FK-guards every student_id. Echo the requested ids back
+    // (all owned) so the existing happy-path saveGrades test reaches the upsert.
+    students: {
+      findMany: jest.fn().mockImplementation(({ where }: any) => {
+        const ids = where.id?.in ?? [];
+        return Promise.resolve(ids.map((id: string) => ({ id })));
+      }),
+    },
     $transaction: jest.fn(),
   };
 
@@ -85,6 +93,12 @@ describe('TeacherService', () => {
     }).compile();
 
     service = module.get<TeacherService>(TeacherService);
+    // R16-01: re-establish the saveGrades FK-guard default (cleared in afterEach):
+    // echo the requested student ids back so all are treated as in-tenant.
+    mockPrismaService.students.findMany.mockImplementation(({ where }: any) => {
+      const ids = where.id?.in ?? [];
+      return Promise.resolve(ids.map((id: string) => ({ id })));
+    });
   });
 
   afterEach(() => {

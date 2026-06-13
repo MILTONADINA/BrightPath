@@ -15,7 +15,7 @@ describe('FinanceInvoiceActionsService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
-    fee_reminder_logs: { create: jest.Mock };
+    fee_reminder_logs: { create: jest.Mock; update: jest.Mock };
     payments: {
       updateMany: jest.Mock;
       findFirst: jest.Mock;
@@ -36,6 +36,7 @@ describe('FinanceInvoiceActionsService', () => {
       },
       fee_reminder_logs: {
         create: jest.fn().mockResolvedValue({ id: 'log-1' }),
+        update: jest.fn().mockResolvedValue({ id: 'log-1' }),
       },
       payments: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -114,8 +115,15 @@ describe('FinanceInvoiceActionsService', () => {
   });
 
   it('sendReminder logs to fee_reminder_logs for the invoice', async () => {
+    // sms is delivered by the portal edge function, not this backend, so the
+    // backend records it as 'queued' (logged, provider success it cannot itself
+    // confirm) — NEVER a fabricated 'sent'.
     const res = await service.sendReminder(U, 'inv-1', { channel: 'sms' });
-    expect(res).toEqual({ success: true, log_id: 'log-1' });
+    expect(res).toMatchObject({
+      success: true,
+      log_id: 'log-1',
+      status: 'queued',
+    });
     expect(prisma.fee_reminder_logs.create.mock.calls[0][0].data).toMatchObject(
       { tenant_id: T, invoice_id: 'inv-1', student_id: 's-1', channel: 'sms' },
     );
@@ -129,8 +137,63 @@ describe('FinanceInvoiceActionsService', () => {
     // dto.channel undefined => `?? 'email'`.
     await service.sendReminder(U, 'inv-1', {});
     expect(prisma.fee_reminder_logs.create.mock.calls[0][0].data).toMatchObject(
-      { channel: 'email', status: 'sent' },
+      { channel: 'email' },
     );
+  });
+
+  // --- R16-06 regression: NO fabricated delivery ---
+
+  it('R16-06: records the reminder as queued FIRST (never pre-stamps sent)', async () => {
+    await service.sendReminder(U, 'inv-1', { channel: 'sms' });
+    // Phase 1 write must be 'queued', with no sent_at — the old code wrote
+    // status:'sent' + sent_at:new Date() unconditionally before any send.
+    expect(prisma.fee_reminder_logs.create.mock.calls[0][0].data).toMatchObject(
+      {
+        status: 'queued',
+        sent_at: null,
+      },
+    );
+    expect(
+      prisma.fee_reminder_logs.create.mock.calls[0][0].data.status,
+    ).not.toBe('sent');
+  });
+
+  it('R16-06: an email reminder with NO recipients fails (no fabricated sent) — log flipped to failed, success:false', async () => {
+    // No emails on the dto and no SMTP provider configured → the email channel
+    // cannot deliver, so the endpoint must surface the failure rather than
+    // returning a fabricated success.
+    const prev = process.env.SMTP_HOST;
+    delete process.env.SMTP_HOST;
+    const res = await service.sendReminder(U, 'inv-1', { channel: 'email' });
+    expect(res.success).toBe(false);
+    expect(res.status).toBe('failed');
+    expect(res.message).toBeDefined();
+    // The log row was flipped to the real outcome (failed), with no sent_at.
+    expect(prisma.fee_reminder_logs.update).toHaveBeenCalledWith({
+      where: { id: 'log-1' },
+      data: expect.objectContaining({ status: 'failed', sent_at: null }),
+    });
+    if (prev !== undefined) process.env.SMTP_HOST = prev;
+  });
+
+  it('R16-06: an email reminder that has recipients but no provider also fails (stats never counts it as sent)', async () => {
+    const prev = process.env.SMTP_HOST;
+    delete process.env.SMTP_HOST;
+    const res = await service.sendReminder(U, 'inv-1', {
+      channel: 'email',
+      emails: ['parent@example.com'],
+      subject: 'Reminder',
+      message: 'Pay up',
+    });
+    expect(res.success).toBe(false);
+    expect(res.status).toBe('failed');
+    expect(res.message).toContain('not configured');
+    // Critically: the flip is to 'failed', never 'sent' — so
+    // FinanceFeeRemindersService.stats (which counts 'sent') is not inflated.
+    expect(prisma.fee_reminder_logs.update.mock.calls[0][0].data.status).toBe(
+      'failed',
+    );
+    if (prev !== undefined) process.env.SMTP_HOST = prev;
   });
 
   it('verifyReceipt updates the payment, tenant + soft-delete scoped', async () => {

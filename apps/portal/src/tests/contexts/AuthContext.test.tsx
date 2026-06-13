@@ -76,6 +76,10 @@ vi.mock('@/lib/csrf', () => ({
   clearCSRFToken: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('@/lib/posthog', () => ({
+  trackEvent: vi.fn(),
+}));
+
 const mockOfflineQueueClearAll = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@/lib/offline/offlineQueue', () => ({
   offlineQueue: { clearAll: mockOfflineQueueClearAll },
@@ -86,6 +90,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { backendApi } from '@/lib/api/backendApi';
+import { trackEvent } from '@/lib/posthog';
 
 // ---------- wrapper ----------
 
@@ -165,6 +170,25 @@ describe('AuthContext', () => {
         email: 'a@b.com',
         password: 'Password1!',
       });
+      // R16-05 regression: the SG-8 user_login funnel event fires on a
+      // successful sign-in (not as a dead, never-invoked helper).
+      expect(trackEvent).toHaveBeenCalledWith('user_login', { method: 'password' });
+    });
+
+    it('does NOT fire the user_login event on a failed sign-in', async () => {
+      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
+        data: { user: null, session: null },
+        error: { message: 'Invalid credentials' },
+      } as never);
+
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.signIn('a@b.com', 'wrong');
+      });
+
+      expect(trackEvent).not.toHaveBeenCalledWith('user_login', expect.anything());
     });
 
     it('should resolve username to email before sign in', async () => {
@@ -318,6 +342,27 @@ describe('AuthContext', () => {
       expect(backendApi.post).toHaveBeenCalledWith('/organization/initialize', expect.objectContaining({
         schoolName: 'Test School',
       }));
+      // R16-05 regression: the SG-8 user_signup funnel event fires on a
+      // successful sign-up (not as a dead, never-invoked helper).
+      expect(trackEvent).toHaveBeenCalledWith('user_signup', { method: 'password' });
+    });
+
+    it('does NOT fire the user_signup event when signup fails', async () => {
+      vi.mocked(supabase.auth.signUp).mockResolvedValue({
+        data: { user: null, session: null },
+        error: { message: 'Signup failed' },
+      } as never);
+
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.signUp('a@b.com', 'p', 'John', {
+          schoolName: 'S', countryCode: 'KE', currency: 'KES', schoolType: 'secondary',
+        });
+      });
+
+      expect(trackEvent).not.toHaveBeenCalledWith('user_signup', expect.anything());
     });
 
     it('should return error when signup fails', async () => {

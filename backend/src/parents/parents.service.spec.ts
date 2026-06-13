@@ -13,6 +13,9 @@ describe('ParentsService', () => {
     student_guardians: {
       findMany: jest.fn(),
     },
+    guardians: {
+      findFirst: jest.fn(),
+    },
     parental_consents: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -53,6 +56,10 @@ describe('ParentsService', () => {
     }).compile();
 
     service = module.get<ParentsService>(ParentsService);
+    // R16-01 cross-family/cross-tenant guard: grantConsent now requires a real
+    // guardian->student link in-tenant. Default to a linked guardian so the
+    // existing happy-path consent tests pass; the guard test overrides null.
+    mockPrismaService.guardians.findFirst.mockResolvedValue({ id: 'g-1' });
   });
 
   afterEach(() => {
@@ -349,6 +356,41 @@ describe('ParentsService', () => {
           data: expect.objectContaining({ granted: false, granted_at: null }),
         }),
       );
+    });
+
+    // R16-01 (sweep): a parent must not grant consent for a student they are not
+    // linked to (cross-family IDOR + the consent-records read would leak that
+    // student's name). 404 before any consent write when no guardian link exists.
+    it('R16-01: rejects an unlinked/foreign student and never writes', async () => {
+      mockPrismaService.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.grantConsent(
+          'tenant-1',
+          'parent-1',
+          'other-family-student',
+          'medical',
+          true,
+        ),
+      ).rejects.toThrow('not linked');
+
+      expect(mockPrismaService.guardians.findFirst).toHaveBeenCalledWith({
+        where: {
+          user_id: 'parent-1',
+          tenant_id: 'tenant-1',
+          student_guardians: {
+            some: {
+              student_id: 'other-family-student',
+              tenant_id: 'tenant-1',
+            },
+          },
+        },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.parental_consents.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.parental_consents.create).not.toHaveBeenCalled();
     });
   });
 

@@ -44,6 +44,12 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
+vi.mock('@/lib/posthog', () => ({
+  trackEvent: vi.fn(),
+}));
+
+import { trackEvent } from '@/lib/posthog';
+
 import {
   usePaymentPlans,
   usePayments,
@@ -137,6 +143,25 @@ describe('usePayments hooks', () => {
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(financialApi.recordPayment).toHaveBeenCalled();
+    });
+
+    // R16-05 regression: the SG-8 payment_created funnel event must fire at
+    // the real action site (this mutation's onSuccess), not be a dead helper.
+    it('fires the SG-8 payment_created PostHog event on success', async () => {
+      const { result } = renderHook(() => useRecordPayment(), { wrapper });
+      await act(async () => {
+        result.current.mutate({
+          amount: 500,
+          student_id: 's1',
+          payment_method: 'mpesa',
+        } as Parameters<typeof result.current.mutate>[0]);
+      });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(trackEvent).toHaveBeenCalledWith('payment_created', {
+        amount: 500,
+        currency: 'tenant_default',
+        gateway: 'mpesa',
+      });
     });
   });
 

@@ -10,6 +10,7 @@ describe('SubjectsEnrollmentsController', () => {
   let controller: SubjectsEnrollmentsController;
 
   const mockPrisma = {
+    students: { findFirst: jest.fn() },
     student_course_enrollments: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -100,6 +101,47 @@ describe('SubjectsEnrollmentsController', () => {
       expect(
         mockPrisma.student_course_enrollments.delete,
       ).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---- R16-01: cross-tenant FK-on-create via the body studentId ----
+  describe('enrollStudent (R16-01)', () => {
+    it('rejects a foreign-tenant studentId and never creates the enrollment', async () => {
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        controller.enrollStudent(req, {
+          studentId: 'foreign-stu',
+          courseId: 'c-1',
+        } as never),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-stu', tenant_id: 't-1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrisma.student_course_enrollments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('creates the enrollment for an in-tenant student', async () => {
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+      mockPrisma.student_course_enrollments.create.mockResolvedValue({
+        id: 'enr-1',
+      });
+
+      const result = await controller.enrollStudent(req, {
+        studentId: 's-1',
+        courseId: 'c-1',
+      } as never);
+
+      expect(result).toEqual({ id: 'enr-1' });
+      expect(mockPrisma.student_course_enrollments.create).toHaveBeenCalledWith(
+        {
+          data: { student_id: 's-1', course_id: 'c-1', tenant_id: 't-1' },
+        },
+      );
     });
   });
 });

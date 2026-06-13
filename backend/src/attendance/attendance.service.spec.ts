@@ -38,6 +38,14 @@ describe('AttendanceService', () => {
     class_enrollments: {
       findMany: jest.fn(),
     },
+    // R16-01: the entry-write guard resolves these to confirm the referenced
+    // record + student are in-tenant. Default to all-owned (echo the ids back).
+    students: {
+      findMany: jest.fn().mockImplementation(({ where }: any) => {
+        const ids = where.id?.in ?? [];
+        return Promise.resolve(ids.map((id: string) => ({ id })));
+      }),
+    },
   };
 
   beforeEach(async () => {
@@ -67,6 +75,26 @@ describe('AttendanceService', () => {
   afterEach(() => {
     jest.clearAllMocks();
   });
+
+  // R16-01: the direct entry-write endpoints now FK-guard the referenced
+  // attendance_record + student against the caller tenant before writing.
+  // Helper installs all-owned defaults so a facade upsert test reaches the write
+  // (echoes the requested ids back); dedicated foreign-id coverage lives in
+  // attendance-bulk.service.spec.
+  const allowEntryRefs = () => {
+    (mockPrismaService as any).attendance_records ??= {};
+    (mockPrismaService as any).students ??= {};
+    (mockPrismaService as any).attendance_records.findMany = jest
+      .fn()
+      .mockImplementation(({ where }: any) =>
+        Promise.resolve((where.id?.in ?? []).map((id: string) => ({ id }))),
+      );
+    (mockPrismaService as any).students.findMany = jest
+      .fn()
+      .mockImplementation(({ where }: any) =>
+        Promise.resolve((where.id?.in ?? []).map((id: string) => ({ id }))),
+      );
+  };
 
   it('should be defined', () => {
     expect(service).toBeDefined();
@@ -120,6 +148,7 @@ describe('AttendanceService', () => {
 
   describe('upsertEntry', () => {
     it('should update existing entry', async () => {
+      allowEntryRefs();
       const mockTx = {
         attendance_entries: {
           findFirst: jest.fn().mockResolvedValue({ id: 'entry-1' }),
@@ -149,6 +178,7 @@ describe('AttendanceService', () => {
     });
 
     it('should create new entry when none exists', async () => {
+      allowEntryRefs();
       const mockTx = {
         attendance_entries: {
           findFirst: jest.fn().mockResolvedValue(null),
@@ -223,6 +253,7 @@ describe('AttendanceService', () => {
     });
 
     it('should partition into updates and creates', async () => {
+      allowEntryRefs();
       // R9-11: new entries are written via per-pair upsert on the
       // @@unique([attendance_record_id, student_id]) key (idempotent on a
       // concurrent offline-sync replay), not a single non-idempotent createMany.
@@ -285,6 +316,7 @@ describe('AttendanceService', () => {
     });
 
     it('upserts every new entry idempotently when all pairs are new (replay-safe)', async () => {
+      allowEntryRefs();
       // R9-11 reject/guard branch: when a concurrent replay re-creates a pair
       // that already exists, the unique-key upsert is a no-op update instead of
       // a P2002 that aborts the whole $transaction. Here both pairs are "new"
@@ -730,6 +762,7 @@ describe('AttendanceService', () => {
   describe('markBulkAttendance', () => {
     it('should find or create record and bulk upsert entries', async () => {
       mockUserProfile('tenant-1');
+      allowEntryRefs();
       (mockPrismaService as any).student_enrollments = {
         findMany: jest
           .fn()
@@ -773,6 +806,7 @@ describe('AttendanceService', () => {
 
     it('upserts the record on the (tenant, class, date) key', async () => {
       mockUserProfile('tenant-1');
+      allowEntryRefs();
       (mockPrismaService as any).student_enrollments = {
         findMany: jest.fn().mockResolvedValue([{ student_id: 's1' }]),
       };

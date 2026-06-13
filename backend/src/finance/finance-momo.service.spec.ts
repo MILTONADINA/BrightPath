@@ -20,6 +20,9 @@ describe('FinanceMomoService', () => {
     profiles: { findUnique: jest.Mock };
     invoices: { findFirst: jest.Mock };
     payments: { create: jest.Mock };
+    user_roles: { findMany: jest.Mock };
+    students: { findFirst: jest.Mock; findMany: jest.Mock };
+    guardians: { findFirst: jest.Mock; findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -41,6 +44,20 @@ describe('FinanceMomoService', () => {
       },
       payments: {
         create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
+      },
+      // R16-02: the cross-family guard derives roles from the DB and asserts the
+      // caller is linked to the invoice's student. Default = a STAFF role (admin)
+      // → validateParentChildAccess passes through, preserving legacy behaviour.
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      guardians: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -277,5 +294,38 @@ describe('FinanceMomoService', () => {
     const res = await service.initiate(U, 'mtn', dto);
     expect(res.error_message).toBe('Gateway not configured');
     expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  // --- R16-02 regression: cross-family payment-authorization (IDOR) ---
+
+  it('R16-02: a PARENT-only caller NOT linked to the invoice student is rejected (403) — no provider call, no payments row', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    // Caller is a parent (end-user), and is NOT linked to student-9: not their
+    // own student row and no guardian link → validateParentChildAccess throws.
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce(null);
+
+    await expect(service.initiate(U, 'mtn', dto)).rejects.toThrow(
+      /your own children/i,
+    );
+    // The cross-tenant invoice existed (resolveChargeContext returned a ctx) but
+    // the family guard blocked the charge BEFORE any request-to-pay or row.
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('R16-02: a PARENT linked to the invoice student (guardian) is allowed to initiate', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce({ id: 'guardian-1' });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { transactionId: 'tx-9' },
+    } as any);
+
+    const res = await service.initiate(U, 'mtn', dto);
+    expect(res.success).toBe(true);
+    expect(prisma.payments.create).toHaveBeenCalledTimes(1);
   });
 });

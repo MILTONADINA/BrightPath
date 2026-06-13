@@ -87,6 +87,7 @@ export async function assertAssessmentRefsInTenant(
   refs: {
     subject_id?: string | null;
     class_section_id?: string | null;
+    term_id?: string | null;
   },
 ): Promise<void> {
   await assertRefOwned('subject', refs.subject_id, (id) =>
@@ -97,6 +98,15 @@ export async function assertAssessmentRefsInTenant(
   );
   await assertRefOwned('class section', refs.class_section_id, (id) =>
     prisma.class_sections.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    }),
+  );
+  // R16-03: the grades/ update path also re-points term_id (the assessments/
+  // create path validates term via scopeAssessmentToCaller). Validate it here so
+  // a foreign term_id can't be attached and leaked via the list join's terms:{}.
+  await assertRefOwned('term', refs.term_id, (id) =>
+    prisma.terms.findFirst({
       where: { id, tenant_id: tenantId },
       select: { id: true },
     }),

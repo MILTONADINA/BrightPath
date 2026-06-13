@@ -15,6 +15,7 @@ describe('SecondarySubjectCombinationService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    students: { findFirst: jest.fn() },
     student_subject_combinations: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -88,6 +89,7 @@ describe('SecondarySubjectCombinationService', () => {
   describe('registerSubjectCombination', () => {
     it('registers successfully when no existing registration', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
       mockPrisma.student_subject_combinations.create.mockResolvedValue({
@@ -135,6 +137,27 @@ describe('SecondarySubjectCombinationService', () => {
           data: expect.objectContaining({ academic_year_id: 'custom-ay' }),
         }),
       );
+    });
+
+    // R16-01 (sweep): when a client supplies student_id, a foreign-tenant id
+    // must 404 before the (student_id, combination_id) upsert/create.
+    it('R16-01: rejects a foreign-tenant student_id and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'combo-1',
+          student_id: 'foreign-stu',
+        } as any),
+      ).rejects.toThrow('not found');
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-stu', tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(
+        mockPrisma.student_subject_combinations.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('throws ConflictException when already registered', async () => {

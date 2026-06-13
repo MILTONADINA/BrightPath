@@ -7,6 +7,7 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
 import {
   resolveChargeContext,
   isValidChargeAmount,
+  assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
 
 /**
@@ -43,6 +44,11 @@ export class FinanceGatewayStripeService {
     if (!t || !cfg || !cfg.is_enabled) return empty;
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return empty;
+    // R16-02: a PARENT/STUDENT-only caller must be LINKED to the invoice's
+    // student (derived, never client-supplied) — otherwise a parent could create
+    // a PaymentIntent against / probe another family's same-tenant invoice. Staff
+    // pass through; a non-linked parent gets a 403 (ForbiddenException).
+    await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
 
     // Phase 1: create the PaymentIntent at Stripe. A network/auth/timeout
     // failure here means NO money was moved and NO intent exists, so returning

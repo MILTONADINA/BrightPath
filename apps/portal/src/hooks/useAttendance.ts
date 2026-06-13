@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { trackEvent } from '@/lib/posthog';
 
 export interface AttendanceEntry {
     id: string;
@@ -108,8 +109,14 @@ export function useAttendance(filters?: { classId?: string; date?: string }) {
 
             return response.data;
         },
-        onSuccess: () => {
+        onSuccess: (_result, variables) => {
             queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            // SG-8 product funnel: attendance was marked (bulk entry path).
+            trackEvent('attendance_marked', {
+                class_id: variables[0]?.attendance_record_id ?? null,
+                student_count: variables.length,
+                status: 'bulk',
+            });
         },
         onError: (error: Error) => {
             toast.error(`Failed to save attendance entries: ${error.message}`);

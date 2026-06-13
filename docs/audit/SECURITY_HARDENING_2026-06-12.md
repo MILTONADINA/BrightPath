@@ -384,6 +384,29 @@ green**, lint clean (no controller/DTO change → no openapi regen).
 | HIGH | **Portal academic-page API drift (7 pages):** JSS/Secondary/Primary pages (practical assessments, career exploration, BECE prep, subject streaming, secondary subject combinations, prefect duty-roster, primary prefect roster/appoint) called non-existent `/institution/*` routes (wrong segment `junior-secondary` vs `jss`, wrong path shape/body) → every call 404'd. | Repoint each api client to the real backend route/shape; for the two genuinely-unbuilt endpoints (JSS BECE-prep, primary prefects) degrade honestly to empty-state (owner to implement the backend later). |
 | MED/LOW | FK-on-write stragglers in un-swept modules: `principal-hod.assignHod` wrote a client `hod_id` (global `auth_users` FK) with no tenant-membership check; `departments` create/bulk/update wrote `head_of_department_id`/`school_id` (no Prisma relation, no guard). Offline grade-sync replay collided with a soft-deleted grade tombstone (`P2002` → 500, mark lost). | Tenant-membership guard on the HOD user (new `principal-hod-tenant-guard`); staff/org FK guards on departments (new `department-fk-guard`); the grade dedup lookup now sees soft-deleted rows and revives the tombstone (mirrors the clinic runner). |
 
+## Round 16 — convergence sweep + EXHAUSTIVE FK-write closure (deduped vs rounds 1-15)
+
+Detection round 16 surfaced **9 confirmed / 0 refuted**. Because the client-`student_id`
+FK-on-write class had re-surfaced every round (sampling, not enumeration), the lead fix
+agent did an **exhaustive backend sweep**: beyond the 2 reported sites it found + fixed
+**10 more** un-guarded `student_id`/FK writes — university-exams `createRegistration`,
+the direct attendance-entry endpoints (new `assertEntryRefsInTenant`), `enrollStudent`,
+primary `recordReadingAssessment`/`updateProgress` (also fixing a latent snake_case DTO
+key-mismatch that meant `student_id` was never persisted), secondary-prefect
+`appointPrefect`, secondary-university `createUniversityApplication`/`createCareerAssessment`,
+`registerSubjectCombination`, guardian-verify `createVerification`, teacher `saveGrades`,
+and parent-reachable `parents-consents.grantConsent` (cross-family IDOR). The class is now
+closed. Verified CENTRALLY: nest build EXIT 0, **test:cov 717 suites / 12607 tests /
+branches 81.26% / functions 99.26%** (gate green), **full portal vitest 2237 files /
+19917 tests**, Flutter analyze + lint clean, `openapi.json` unchanged (internal-guard only).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | **Unauthenticated `send-email-ses` edge function:** only checked header presence (open relay + caller-controlled `from` sender-spoof) — the round-9 email/SMS auth sweep missed this third (SES) variant. | Verify the caller JWT via the shared `send-auth` helper, derive tenant, role-gate + rate-limit, pin the sender for non-service callers. |
+| HIGH | **Cross-tenant FK-on-UPDATE:** `grades-assessments.updateAssessment` re-pointed `subject_id`/`class_section_id`/`term_id` with no tenant check (R10-05 was wired into the sibling `assessments/` path only); the shared guard was also extended to validate `term_id`. | Wire `assertAssessmentRefsInTenant` into the grades update path. |
+| MED | The whole client-`student_id` FK-on-write class (12 sites — see above); parent-reachable finance gateway initiators (M-Pesa/MoMo/Stripe) verified the invoice was in-tenant but not that the PARENT caller is linked to the invoice's student (cross-family payment IDOR + balance disclosure); `sendReminder` recorded `sent` before the provider delivered (false-success); flutter security-incident online create omitted the client id (lost-response double-insert); pre-primary daycare endpoints (5 methods) wrote an unvalidated `student_id`. | `assertStudentInTenant` before every write; family-link assertion on the gateway initiators; record `queued` then flip to `sent` on real delivery; include the client id in the incident create. |
+| LOW | Unbounded `records[]` on bulk enrollment; portal PostHog product-funnel events were never fired (only `$pageview`/`identify`); JSX `{!flags \|\| flags.length === 0 && <Empty/>}` operator-precedence hid the empty-state. | `@ArrayMaxSize`; wire the funnel events at their action sites; parenthesize the precedence. |
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

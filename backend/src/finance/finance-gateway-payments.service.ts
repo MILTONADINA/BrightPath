@@ -7,6 +7,7 @@ import { FinanceGatewaySettingsService } from './finance-gateway-settings.servic
 import {
   resolveChargeContext,
   isValidChargeAmount,
+  assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolveCallerRoles } from './payments-roles.util';
@@ -45,8 +46,7 @@ export class FinanceGatewayPaymentsService {
    * Tenant-scoped M-Pesa STK status. R7-26: a PARENT/STUDENT-only caller is ALSO
    * constrained to their accessible student_ids so they can't read another
    * family's status/receipt/metadata by guessing a CheckoutRequestID. Staff keep
-   * the tenant-wide read. receipt_number OR-arm matches legacy swapped rows.
-   */
+   * the tenant-wide read; receipt_number OR-arm matches legacy swapped rows. */
   async mpesaStatus(
     userId: string,
     checkoutRequestId: string,
@@ -125,12 +125,12 @@ export class FinanceGatewayPaymentsService {
     const t = await this.tenant(userId);
     const cfg = await this.gateways.getForCharge(userId, 'mpesa');
     if (!t || !cfg || !cfg.is_enabled) return failed;
-    // Anchor the amount to the tenant-scoped invoice balance (block cross-tenant
-    // invoices, zero/negative + overcharge beyond what is owed).
+    // Anchor the amount to the tenant-scoped invoice balance (block cross-tenant invoices, zero/negative + overcharge beyond what is owed).
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return failed;
-    // Phase 1: raise the STK prompt. A provider failure moved no money, so
-    // `failed` is safe — but log it (the old `catch {}` hid gateway outages).
+    // R16-02: block a parent/student paying against / probing another family's invoice (staff pass; non-linked parent -> 403).
+    await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+    // Phase 1: raise the STK prompt. A provider failure moved no money, so `failed` is safe — but log it (the old `catch {}` hid gateway outages).
     let checkoutRequestId: string;
     try {
       const base = cfg.is_sandbox

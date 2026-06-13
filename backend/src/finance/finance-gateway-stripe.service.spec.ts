@@ -30,6 +30,20 @@ describe('FinanceGatewayStripeService', () => {
         }),
       },
       payments: { create: jest.fn().mockResolvedValue({ id: 'pay-1' }) },
+      // R16-02: the cross-family guard derives roles from the DB and asserts the
+      // caller is linked to the invoice's student. Default = a STAFF role (admin)
+      // → validateParentChildAccess passes through, preserving legacy behaviour.
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      guardians: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     };
     // R7-02: the initiator MUST read the DECRYPTED config via getForCharge(),
     // not the redacted client-facing get() (which strips secret_key et al.).
@@ -184,6 +198,42 @@ describe('FinanceGatewayStripeService', () => {
     });
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  // --- R16-02 regression: cross-family payment-authorization (IDOR) ---
+
+  it('R16-02: rejects a PARENT-only caller not linked to the invoice student (403) — no Stripe intent, no payments row', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).rejects.toThrow(/your own children/i);
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('R16-02: allows a PARENT linked to the invoice student (guardian) — creates the intent', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce({ id: 'g-1' });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_ok', id: 'pi_ok' },
+    } as any);
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: 'cs_ok', paymentIntentId: 'pi_ok' });
+    expect(prisma.payments.create).toHaveBeenCalledTimes(1);
   });
 
   it('returns empty when the invoice is not in the caller tenant', async () => {

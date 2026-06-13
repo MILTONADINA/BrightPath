@@ -1,8 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Mutable mock return so each test drives a distinct hook state. The
+// undefined-data case is the one the R16-09 precedence bug suppresses.
+const errorsState = vi.hoisted(() => ({
+  current: { errors: undefined as unknown, isLoading: true, logError: vi.fn(), resolveError: vi.fn() },
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,7 +20,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useErrorLogs', () => ({
-  useErrorLogs: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useErrorLogs: () => errorsState.current,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -41,8 +47,26 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ErrorLogsTable', () => {
+  beforeEach(() => {
+    errorsState.current = { errors: undefined, isLoading: true, logError: vi.fn(), resolveError: vi.fn() };
+  });
+
   it('renders ErrorLogsTable without crashing', () => {
     const { container } = wrap(<ErrorLogsTable />);
     expect(container).toBeTruthy();
+  });
+
+  // R16-09 regression: empty-state must render when errors is undefined,
+  // not only when it is an explicit empty array.
+  it('renders the empty-state when errors is undefined (not loading)', () => {
+    errorsState.current = { errors: undefined, isLoading: false, logError: vi.fn(), resolveError: vi.fn() };
+    wrap(<ErrorLogsTable />);
+    expect(screen.getByText('No errors logged')).toBeTruthy();
+  });
+
+  it('renders the empty-state when errors is an empty array', () => {
+    errorsState.current = { errors: [], isLoading: false, logError: vi.fn(), resolveError: vi.fn() };
+    wrap(<ErrorLogsTable />);
+    expect(screen.getByText('No errors logged')).toBeTruthy();
   });
 });

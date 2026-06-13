@@ -71,12 +71,10 @@ class ClinicVisitSaveService {
     return (path, body) async => api.post<dynamic>(path, data: body);
   }
 
-  /// Saves a clinic visit.
-  ///
-  /// Online: POSTs to `/clinic-visits` (tenant_id + attended_by are
-  /// server-derived — never sent). On failure (or when offline), generates a
-  /// client UUID and enqueues ONE `clinic_visits` sync op whose `data` matches
-  /// SyncPushClinicVisitDto exactly, so replay round-trips instead of 400-ing.
+  /// Saves a clinic visit. R8-15: ONE client UUID is minted up front and reused
+  /// for BOTH the online POST `id` and the offline op, so a server-committed but
+  /// response-lost write re-queues the SAME id and dedupes (backend keys
+  /// idempotency on it) instead of double-inserting a medical record.
   Future<ClinicVisitSaveResult> save({
     required String studentId,
     required String complaint,
@@ -87,7 +85,9 @@ class ClinicVisitSaveService {
     bool? returnToClass,
     String? status,
   }) async {
+    final visitId = _uuid.v4();
     final body = <String, dynamic>{
+      'id': visitId,
       'student_id': studentId,
       'complaint': complaint,
       if (diagnosis != null && diagnosis.isNotEmpty) 'diagnosis': diagnosis,
@@ -104,6 +104,7 @@ class ClinicVisitSaveService {
         return const ClinicVisitSaveResult(success: true);
       }
       await _queueOffline(
+        visitId: visitId,
         studentId: studentId,
         complaint: complaint,
         diagnosis: diagnosis,
@@ -115,9 +116,10 @@ class ClinicVisitSaveService {
       );
       return const ClinicVisitSaveResult(success: true, savedOffline: true);
     } catch (e) {
-      // Online save failed — fall back to the offline queue.
+      // Online failed — re-queue offline. Reusing the SAME visitId dedupes.
       try {
         await _queueOffline(
+          visitId: visitId,
           studentId: studentId,
           complaint: complaint,
           diagnosis: diagnosis,
@@ -139,6 +141,7 @@ class ClinicVisitSaveService {
   }
 
   Future<void> _queueOffline({
+    required String visitId,
     required String studentId,
     required String complaint,
     String? diagnosis,
@@ -150,17 +153,14 @@ class ClinicVisitSaveService {
   }) async {
     final tenantId = _tenantIdProvider() ?? '';
     // On-device visit time — replay later must keep when it actually happened.
-    final now = DateTime.now();
-    final hh = now.hour.toString().padLeft(2, '0');
-    final mm = now.minute.toString().padLeft(2, '0');
-    final ss = now.second.toString().padLeft(2, '0');
+    final iso = DateTime.now().toIso8601String();
     final op = SyncFieldPayloads.clinicVisitOp(
-      visitId: _uuid.v4(),
+      visitId: visitId,
       studentId: studentId,
       complaint: complaint,
       tenantId: tenantId,
-      visitDate: now.toIso8601String().split('T').first,
-      visitTime: '$hh:$mm:$ss',
+      visitDate: iso.split('T').first,
+      visitTime: iso.split('T').last.substring(0, 8),
       diagnosis: diagnosis,
       treatment: treatment,
       temperature: temperature,

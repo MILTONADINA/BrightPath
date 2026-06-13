@@ -57,6 +57,108 @@ interface MpesaCallback {
 }
 
 // ---------------------------------------------------------------------------
+// Testable settlement seam (R8-14)
+// ---------------------------------------------------------------------------
+// The student-fee settlement must credit the invoice EXACTLY ONCE per real
+// payment even when Safaricom retries / concurrently delivers the same STK
+// result callback. The credit is gated behind an atomic compare-and-set claim
+// (UPDATE ... WHERE id=? AND status='pending' RETURNING id): only the single
+// invocation that flips the still-pending row may credit; a replay that finds
+// the row already transitioned gets zero rows back and MUST NOT credit again.
+// This mirrors mtn/airtel/stripe and is extracted so it can be unit-tested with
+// a fake client (see settle-fee-payment_test.ts).
+
+/** Minimal pending-payment shape needed to claim + credit. */
+export type PendingFeePayment = {
+    id: string
+    status: string
+    tenant_id: string | null
+    invoice_id: string | null
+    amount: number | string | null
+}
+
+/** Narrow client surface the settlement helper depends on (real or fake). */
+export interface FeeSettlementClient {
+    from(table: string): {
+        update(values: Record<string, unknown>): {
+            eq(column: string, value: unknown): {
+                eq(column: string, value: unknown): {
+                    select(columns: string): {
+                        maybeSingle(): Promise<{
+                            data: { id: string } | null
+                            error: unknown
+                        }>
+                    }
+                }
+            }
+        }
+    }
+    rpc(
+        fn: string,
+        args: { p_invoice_id: string; p_tenant_id: string; p_amount: number },
+    ): Promise<unknown>
+}
+
+/** Outcome of a settlement attempt — drives logging + the caller's no-op path. */
+export type SettlementResult = 'claimed-and-credited' | 'claimed' | 'already-processed'
+
+/**
+ * Atomically claim a still-pending fee payment and credit its invoice exactly
+ * once. Returns:
+ *  - 'already-processed' when the compare-and-set claim transitioned no row
+ *    (a concurrent/replayed callback won) — NO credit is issued;
+ *  - 'claimed' when this invocation won the claim but the payment is not a
+ *    creditable completion (non-completed status / no invoice / no metadata);
+ *  - 'claimed-and-credited' when this invocation won the claim AND issued the
+ *    single credit RPC for the validated stored amount.
+ */
+export async function settleFeePayment(
+    client: FeeSettlementClient,
+    pendingPayment: PendingFeePayment,
+    status: string,
+    receiptNumber: string | undefined,
+    isCreditableCompletion: boolean,
+): Promise<SettlementResult> {
+    const { data: claimedPayment, error: claimError } = await client
+        .from('payments')
+        .update({
+            status,
+            ...(receiptNumber ? { receipt_number: receiptNumber } : {}),
+            updated_at: new Date().toISOString(),
+        })
+        .eq('id', pendingPayment.id)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle()
+
+    // No row transitioned -> a concurrent/replayed callback already settled
+    // this payment. Crediting here would double-count the invoice.
+    if (!claimedPayment || claimError) {
+        return 'already-processed'
+    }
+
+    if (
+        status === 'completed' &&
+        isCreditableCompletion &&
+        pendingPayment.invoice_id &&
+        pendingPayment.tenant_id
+    ) {
+        // Credit the VALIDATED STORED amount, never the callback-reported amount
+        // (the caller's mismatch guard has already proven they agree). Tenant
+        // scoping is enforced inside the RPC. Reached only by the claim winner,
+        // so the increment runs exactly once per real payment.
+        await client.rpc('credit_invoice_amount_paid', {
+            p_invoice_id: pendingPayment.invoice_id,
+            p_tenant_id: pendingPayment.tenant_id,
+            p_amount: Number(pendingPayment.amount ?? 0),
+        })
+        return 'claimed-and-credited'
+    }
+
+    return 'claimed'
+}
+
+// ---------------------------------------------------------------------------
 // Payload structural validation
 // ---------------------------------------------------------------------------
 
@@ -327,29 +429,30 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
         // guard looks up. The M-Pesa receipt goes to receipt_number instead
         // (PR #161 review P2 — the old reference rewrite made completed
         // payments unfindable by their checkout id).
-        await supabase
-            .from('payments')
-            .update({
-                status,
-                ...(details?.mpesaReceiptNumber
-                    ? { receipt_number: details.mpesaReceiptNumber }
-                    : {}),
-                updated_at: new Date().toISOString(),
-            })
-            .eq('id', pendingPayment.id)
+        //
+        // R8-14: settle with a compare-and-set claim (optimistic lock) so the
+        // invoice is credited EXACTLY ONCE even when Safaricom retries / delivers
+        // the same STK result callback concurrently. Two invocations for the
+        // same CheckoutRequestID can both clear the non-atomic top-level
+        // idempotency check while the row is pending and both read it above;
+        // without the claim both would run the unconditional `amount_paid +=`
+        // credit RPC and DOUBLE-CREDIT the invoice for a single real payment.
+        // settleFeePayment makes the UPDATE the atomic claim — exactly one
+        // invocation flips the still-pending row and credits; the loser gets
+        // zero rows back and skips the credit. Mirrors MTN/Airtel/Stripe.
+        const settlement = await settleFeePayment(
+            supabase,
+            pendingPayment as PendingFeePayment,
+            status,
+            details?.mpesaReceiptNumber,
+            details !== null,
+        )
 
-        if (status === 'completed' && pendingPayment.invoice_id && details) {
-            // Atomically credit the invoice (F-031 residual): use the same
-            // DB-side increment RPC as the MTN/Airtel webhooks instead of a
-            // read-then-write, which races when two callbacks for the same
-            // invoice arrive concurrently. Tenant-scoped inside the RPC.
-            // Credit the VALIDATED STORED amount, never the callback-reported
-            // amount — the mismatch guard above has already proven they agree.
-            await supabase.rpc('credit_invoice_amount_paid', {
-                p_invoice_id: pendingPayment.invoice_id,
-                p_tenant_id: pendingPayment.tenant_id,
-                p_amount: pendingPayment.amount,
-            })
+        if (settlement === 'already-processed') {
+            console.info(
+                '[M-Pesa Webhook] Concurrent processing detected — payment already claimed:',
+                CheckoutRequestID,
+            )
         }
 
         await logCallback(supabase, callback, sourceIP)

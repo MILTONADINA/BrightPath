@@ -75,17 +75,21 @@ class RoundSaveService {
 
   /// Saves a patrol round.
   ///
-  /// Online: POSTs to `/security-ops/rounds` (tenant_id + officer_id are
-  /// server-derived — never sent). On failure (or when offline), generates a
-  /// client UUID and enqueues ONE `security_rounds` sync op whose `data`
-  /// matches SyncPushSecurityRoundDto exactly, so replay round-trips instead of
-  /// 400-ing.
+  /// R8-16: a SINGLE client UUID is minted up front and used for BOTH the online
+  /// POST `id` and the offline-replay op. The backend keys offline idempotency
+  /// on that id (CreateSecurityRoundDto.id → security-rounds upserts on it), so
+  /// a write the server COMMITTED but whose response was lost re-queues the SAME
+  /// id and dedupes instead of inserting a second round. tenant_id + officer_id
+  /// stay server-derived — never sent. The op `data` matches
+  /// SyncPushSecurityRoundDto exactly, so replay round-trips instead of 400-ing.
   Future<RoundSaveResult> saveRound({
     required String checkpoint,
     String? status,
     String? notes,
   }) async {
+    final roundId = _uuid.v4();
     final body = <String, dynamic>{
+      'id': roundId,
       'checkpoint': checkpoint,
       if (status != null) 'status': status,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
@@ -96,12 +100,19 @@ class RoundSaveService {
         await _apiPost('/security-ops/rounds', body);
         return const RoundSaveResult(success: true);
       }
-      await _queueOffline(checkpoint: checkpoint, status: status, notes: notes);
+      await _queueOffline(
+        roundId: roundId,
+        checkpoint: checkpoint,
+        status: status,
+        notes: notes,
+      );
       return const RoundSaveResult(success: true, savedOffline: true);
     } catch (e) {
-      // Online save failed -- fall through to the offline queue.
+      // Online save failed -- fall through to the offline queue. Reusing the
+      // SAME roundId means a committed-but-lost online write dedupes on replay.
       try {
         await _queueOffline(
+          roundId: roundId,
           checkpoint: checkpoint,
           status: status,
           notes: notes,
@@ -118,13 +129,14 @@ class RoundSaveService {
   }
 
   Future<void> _queueOffline({
+    required String roundId,
     required String checkpoint,
     String? status,
     String? notes,
   }) async {
     final tenantId = _tenantIdProvider() ?? '';
     final op = SyncFieldPayloads.securityRoundOp(
-      roundId: _uuid.v4(),
+      roundId: roundId,
       checkpoint: checkpoint,
       tenantId: tenantId,
       // The on-device patrol time — replay may happen after reconnect and the

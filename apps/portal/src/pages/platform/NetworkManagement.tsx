@@ -32,10 +32,29 @@ export default function NetworkManagement() {
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Network Management</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Manage group networks and institutions</Box>
         </div>
-        <Button onClick={() => navigate("/platform/networks/create")}>
+        <Button
+          onClick={() => navigate("/platform/networks/create")}
+          disabled
+          title="Network creation is not available yet"
+        >
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Network
         </Button>
+      </Box>
+
+      <Box
+        sx={{
+          p: 2,
+          border: 1,
+          borderColor: 'divider',
+          borderRadius: 2,
+          bgcolor: 'action.hover',
+          fontSize: '0.875rem',
+          color: 'text.secondary',
+        }}
+      >
+        Network management (grouping multiple institutions into a district or
+        federation) is coming soon. There are no networks to show yet.
       </Box>
 
       {error && <ErrorState error={error} retry={() => refetch()} />}
@@ -89,8 +108,12 @@ export default function NetworkManagement() {
           <CardContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 6 }}>
             <BusinessIcon sx={{ height: 48, width: 48, color: 'text.secondary', mb: 2 }} />
             <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No networks yet</Box>
-            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>Create your first network to get started</Box>
-            <Button onClick={() => navigate("/platform/networks/create")}>
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>Network creation is coming soon</Box>
+            <Button
+              onClick={() => navigate("/platform/networks/create")}
+              disabled
+              title="Network creation is not available yet"
+            >
               <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Create Network
             </Button>

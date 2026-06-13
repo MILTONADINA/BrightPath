@@ -103,6 +103,10 @@ void main() {
       expect(api.calls, hasLength(1));
       expect(api.calls.single.path, '/clinic-visits');
       final body = api.calls.single.body;
+      // R8-15: the online POST carries a client id so a lost-response retry
+      // dedupes on the backend instead of double-inserting a medical record.
+      expect(body['id'], isNotNull);
+      expect(body['id'], isNotEmpty);
       expect(body['student_id'], 'stu-1');
       expect(body['complaint'], 'Headache');
       expect(body['diagnosis'], 'Migraine');
@@ -215,6 +219,26 @@ void main() {
       expect(queue.calls, hasLength(1));
       expect(queue.calls.single.table, 'clinic_visits');
       expect(queue.calls.single.data['complaint'], 'Headache');
+    });
+
+    test('R8-15: re-queued op reuses the SAME id as the failed online POST',
+        () async {
+      // A server-COMMITTED but response-LOST write must dedupe on replay: the
+      // online body id and the offline op id MUST be identical, otherwise the
+      // /sync/record replay inserts a SECOND clinic visit for one real visit.
+      final api = _ApiPostRecorder()..throwOnCall = StateError('connreset');
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      await service.save(studentId: 'stu-1', complaint: 'Headache');
+
+      final postedId = api.calls.single.body['id'];
+      final queuedId = queue.calls.single.data['id'];
+      expect(postedId, isNotNull);
+      expect(queuedId, isNotNull);
+      expect(queuedId, postedId,
+          reason: 'a committed-but-lost POST must replay under the same id');
+      expect(queue.calls.single.entityId, postedId);
     });
 
     test('returns failure when both API and queue fail', () async {

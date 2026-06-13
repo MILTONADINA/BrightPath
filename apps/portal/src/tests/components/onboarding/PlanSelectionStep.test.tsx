@@ -239,6 +239,24 @@ describe('PlanSelectionStep', () => {
     }
   });
 
+  // Regression for R8-04: `setIsGroup` was mis-destructured as the state VALUE,
+  // so loadPlans() threw "setIsGroup is not a function" on mount. The component
+  // must mount and, when a group_configuration exists, drive the group UI from
+  // the (now correctly wired) isGroup flag.
+  it('shows the volume-pricing group badge when group_configuration is present', async () => {
+    const { getMyOnboardingState } = await import('@/lib/api/onboarding');
+    (getMyOnboardingState as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      metadata: {
+        group_configuration: { numberOfSchools: 3, currency: 'KES', schools: [] },
+      },
+    });
+    wrap(<PlanSelectionStep onNext={vi.fn()} onBack={vi.fn()} />);
+    await waitFor(() => {
+      expect(screen.getByText(/Volume pricing applied/)).toBeTruthy();
+      expect(screen.getByText(/3 schools/)).toBeTruthy();
+    });
+  });
+
   it('uses fallback plans when fetchAllPlans returns empty', async () => {
     const { fetchAllPlans } = await import('@/lib/api/platform');
     (fetchAllPlans as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);

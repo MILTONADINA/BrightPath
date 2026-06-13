@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { deliveryOutcomeFromInvoke } from "../process-fee-reminders/delivery-result.ts";
 
 interface ReminderRequest {
   invoice_id: string;
@@ -169,6 +170,20 @@ serve(async (req: Request) => {
       });
     }
 
+    // R8-33: Determine delivery from the PROVIDER outcome, not just the invoke
+    // transport error. send-sms / send-email return HTTP 200 with
+    // `{ success: false }` when the provider rejects the recipient (unverified
+    // sender, bad number, Africa's Talking status != "Success", Infobip non-OK),
+    // and supabase.functions.invoke() does NOT set `.error` on a 2xx body. The
+    // old `result?.error ? "failed" : "sent"` therefore logged provider
+    // rejections as "sent" — a fabricated delivery/compliance record. Route
+    // through the canonical delivery-result helper instead (same fix as R5-21
+    // process-fee-reminders).
+    const delivered = deliveryOutcomeFromInvoke({
+      data: result?.data ?? null,
+      error: result?.error ?? null,
+    }) === "delivered";
+
     // Log the reminder
     await supabase
       .from("fee_reminder_logs")
@@ -177,7 +192,7 @@ serve(async (req: Request) => {
         invoice_id: invoice.id,
         student_id: invoice.student_id,
         channel,
-        status: result?.error ? "failed" : "sent",
+        status: delivered ? "sent" : "failed",
         message: message.substring(0, 500),
         created_at: new Date().toISOString(),
       })
@@ -185,11 +200,11 @@ serve(async (req: Request) => {
 
     return new Response(
       JSON.stringify({
-        success: !result?.error,
+        success: delivered,
         channel,
-        message: result?.error
-          ? "Failed to send reminder"
-          : "Reminder sent successfully",
+        message: delivered
+          ? "Reminder sent successfully"
+          : "Failed to send reminder",
       }),
       {
         status: 200,

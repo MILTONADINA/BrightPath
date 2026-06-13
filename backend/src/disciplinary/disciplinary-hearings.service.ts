@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import {
+  assertIncidentInTenant,
+  assertHearingInTenant,
+} from './disciplinary.helpers';
 
 @Injectable()
 export class DisciplinaryHearingsService {
@@ -10,6 +15,11 @@ export class DisciplinaryHearingsService {
   async scheduleHearing(
     data: Prisma.disciplinary_hearingsUncheckedCreateInput,
   ) {
+    // R8-10/R8-11: the body incident_id is never trusted — confirm it belongs
+    // to the caller's tenant (the FK alone would accept a cross-tenant incident
+    // id) before creating the hearing, otherwise the later findHearings include
+    // join leaks the foreign incident's student PII.
+    await assertIncidentInTenant(this.prisma, data.tenant_id, data.incident_id);
     return this.prisma.disciplinary_hearings.create({ data });
   }
 
@@ -95,6 +105,15 @@ export class DisciplinaryHearingsService {
   async createSanction(
     data: Prisma.disciplinary_sanctionsUncheckedCreateInput,
   ) {
+    // R8-10: validate every client-supplied FK against the caller's tenant
+    // before the create. Without this a tenant-A admin could stamp a sanction
+    // referencing tenant-B's incident/student/hearing — findSanctions then joins
+    // by FK id and leaks tenant-B's student PII (first/last name, admission no.).
+    await assertIncidentInTenant(this.prisma, data.tenant_id, data.incident_id);
+    await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
+    if (data.hearing_id) {
+      await assertHearingInTenant(this.prisma, data.tenant_id, data.hearing_id);
+    }
     return this.prisma.disciplinary_sanctions.create({ data });
   }
 

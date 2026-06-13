@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
 import { BoardingWardenService } from './boarding-warden.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -57,15 +58,37 @@ describe('BoardingWardenService (R5-05)', () => {
     expect(values).toContain(100);
   });
 
-  it('markAttendance binds the tenant id and student id', async () => {
-    queryRaw.mockResolvedValue([{ id: 'h1' }]);
+  it('markAttendance validates the student tenant then binds the insert (R8-28)', async () => {
+    // First $queryRaw = student tenant-scoping SELECT, second = the INSERT.
+    queryRaw
+      .mockResolvedValueOnce([{ id: 'stu-1' }])
+      .mockResolvedValueOnce([{ id: 'h1' }]);
     await service.markAttendance('tenant-4', {
       student_id: 'stu-1',
       date: '2026-06-12',
       status: 'present',
     });
-    const values = boundValues();
-    expect(values).toContain('tenant-4');
-    expect(values).toContain('stu-1');
+    expect(queryRaw).toHaveBeenCalledTimes(2);
+    // The guard SELECT scopes the student to the caller's tenant.
+    const guardValues = queryRaw.mock.calls[0][0].values as unknown[];
+    expect(guardValues).toContain('tenant-4');
+    expect(guardValues).toContain('stu-1');
+    // The INSERT stamps the JWT tenant and the (now validated) student id.
+    const insertValues = queryRaw.mock.calls[1][0].values as unknown[];
+    expect(insertValues).toContain('tenant-4');
+    expect(insertValues).toContain('stu-1');
+  });
+
+  it('markAttendance rejects a cross-tenant student before inserting (R8-28)', async () => {
+    // Student does not belong to the caller's tenant → 404, no INSERT.
+    queryRaw.mockResolvedValueOnce([]);
+    await expect(
+      service.markAttendance('tenant-A', {
+        student_id: 'foreign-student',
+        date: '2026-06-12',
+        status: 'present',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 });

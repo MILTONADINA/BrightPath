@@ -27,7 +27,7 @@ export default function Setup() {
     const navigate = useNavigate();
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
-    const [setSetupChoice] = useState<'standalone' | 'group' | null>(null);
+    const [setupChoice, setSetupChoice] = useState<'standalone' | 'group' | null>(null);
 
     useEffect(() => {
         const checkUserStatus = async () => {
@@ -97,7 +97,8 @@ export default function Setup() {
 
                     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         <Card
-                            sx={{ cursor: 'pointer', transition: 'all 150ms', border: 2, borderColor: 'divider', '&:hover': { borderColor: 'primary.main', boxShadow: 6 } }}
+                            aria-pressed={setupChoice === 'standalone'}
+                            sx={{ cursor: 'pointer', transition: 'all 150ms', border: 2, borderColor: setupChoice === 'standalone' ? 'primary.main' : 'divider', '&:hover': { borderColor: 'primary.main', boxShadow: 6 } }}
                             onClick={() => handleSetupChoice('standalone')} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleSetupChoice('standalone') })}>
                             <CardContent sx={{ p: 3 }}>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2 }}>
@@ -116,7 +117,8 @@ export default function Setup() {
                         </Card>
 
                         <Card
-                            sx={{ cursor: 'pointer', transition: 'all 150ms', border: 2, borderColor: 'divider', '&:hover': { borderColor: 'primary.main', boxShadow: 6 } }}
+                            aria-pressed={setupChoice === 'group'}
+                            sx={{ cursor: 'pointer', transition: 'all 150ms', border: 2, borderColor: setupChoice === 'group' ? 'primary.main' : 'divider', '&:hover': { borderColor: 'primary.main', boxShadow: 6 } }}
                             onClick={() => handleSetupChoice('group')} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleSetupChoice('group') })}>
                             <CardContent sx={{ p: 3 }}>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2 }}>

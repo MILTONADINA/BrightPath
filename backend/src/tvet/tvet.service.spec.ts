@@ -63,6 +63,7 @@ describe('TvetService', () => {
     },
     students: {
       count: jest.fn(),
+      findFirst: jest.fn(),
     },
     staff: {
       count: jest.fn(),
@@ -414,6 +415,9 @@ describe('TvetService', () => {
 
   describe('createAttachment', () => {
     it('should create an industry attachment', async () => {
+      // R8-21 tenant guard: the body student_id is FK-validated against the
+      // caller tenant before the create, so the student must resolve in-tenant.
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
       mockPrismaService.industry_attachments.create.mockResolvedValue({
         id: 'ia1',
       });
@@ -424,6 +428,24 @@ describe('TvetService', () => {
       } as any);
 
       expect(result.id).toBe('ia1');
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 's1', tenant_id: 't1' },
+        select: { id: true },
+      });
+    });
+
+    it('404s when the student belongs to another tenant', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createAttachment({
+          tenant_id: 't1',
+          student_id: 'foreign',
+        } as any),
+      ).rejects.toThrow(/not found/);
+      expect(
+        mockPrismaService.industry_attachments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

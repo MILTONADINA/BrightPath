@@ -42,7 +42,13 @@ export class AttendanceMarkService {
       user.tenant_id,
     );
 
-    let record = await this.prisma.attendance_records.findUnique({
+    // R8-27: upsert on the @@unique([tenant_id, class_id, date]) key instead of
+    // read-then-create. Daily attendance is the high-frequency native-app
+    // workflow and offline sync can replay the same class+date from several
+    // devices; a plain find-then-create both-read-null and the losing create()
+    // threw P2002 -> 500. The upsert reuses the existing record on a concurrent
+    // submit, so a duplicate replay is idempotent rather than a hard failure.
+    const record = await this.prisma.attendance_records.upsert({
       where: {
         tenant_id_class_id_date: {
           tenant_id: user.tenant_id,
@@ -50,19 +56,16 @@ export class AttendanceMarkService {
           date,
         },
       },
+      create: {
+        tenant_id: user.tenant_id,
+        class_id: classId,
+        date,
+        marked_by: userId,
+        marked_at: new Date(),
+        status: 'completed',
+      },
+      update: {},
     });
-    if (!record) {
-      record = await this.prisma.attendance_records.create({
-        data: {
-          tenant_id: user.tenant_id,
-          class_id: classId,
-          date,
-          marked_by: userId,
-          marked_at: new Date(),
-          status: 'completed',
-        },
-      });
-    }
 
     const entries: Prisma.attendance_entriesUncheckedCreateInput[] =
       studentIds.map((studentId) => ({

@@ -3,6 +3,7 @@
  */
 import { useQuery, useMutation } from "@tanstack/react-query";
 import * as bursarApi from "@/lib/api/bursar";
+import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
@@ -45,8 +46,17 @@ export function useSendPaymentReminder() {
   return useMutation({
     mutationFn: async (invoiceId: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "create", "payment_reminder");
+
+      // Dispatch the reminder through the backend FIRST. The endpoint re-scopes
+      // the invoice to the caller's JWT tenant (404 on miss) and records the
+      // send in fee_reminder_logs. We only claim success / write the audit row
+      // AFTER a real backend send — never on a no-op (R8-17). If the POST
+      // rejects, the mutation errors and no "sent" audit log is fabricated.
+      await backendApi.post(`/finance/invoices/${invoiceId}/send-reminder`, {
+        channel: "email",
+      });
 
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment_reminder.sent", entityType: "invoice", entityId: invoiceId });
       return invoiceId;

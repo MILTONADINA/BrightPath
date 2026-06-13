@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -77,6 +77,22 @@ export class BoardingWardenService {
     tenantId: string,
     data: { student_id: string; date: string; status: string },
   ) {
+    // Tenant-scope the target student before stamping a hostel-attendance row
+    // against it. The DB role bypasses RLS, so a bare client student_id would
+    // otherwise let a warden in tenant A record attendance against a tenant-B
+    // student (cross-tenant write IDOR / referential corruption), mirroring
+    // the assets-stores.createTransaction FK guard.
+    const [student] = await this.prisma.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`
+        SELECT id FROM public.students
+        WHERE id = ${data.student_id}::uuid
+          AND tenant_id = ${tenantId}::uuid
+          AND deleted_at IS NULL
+        LIMIT 1
+      `,
+    );
+    if (!student) throw new NotFoundException('Student not found');
+
     const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
       Prisma.sql`
         INSERT INTO public.hostel_attendance (tenant_id, student_id, date, status)

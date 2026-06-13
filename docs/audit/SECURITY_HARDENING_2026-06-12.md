@@ -224,6 +224,29 @@ Flutter analyze clean, all changed edge functions deno-clean, lint clean.
 > Owner-only carry-over: redeploy the touched edge functions; regenerate the Dart
 > SDK from the updated openapi.json.
 
+## Round 8 — convergence sweep (deduped vs rounds 1-7)
+
+Detection round 8 surfaced **34 confirmed**; a 9-agent campaign fixed all of them.
+Verified CENTRALLY: nest build EXIT 0, **test:cov 12307 tests pass / branches
+81.17% / functions 99.25% / lines 99.49%** (gate green), Flutter analyze clean,
+all changed edge functions deno-clean, **full portal vitest green**, lint clean,
+`openapi.json` regenerated (validation-bound deltas only).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Seven portal pages mis-destructured `const [setX] = useState(...)` — the setter was dropped, so the action (`setLoadError`/`setSetupChoice`/`setSelectedStudentId`/`setViewingIncidentId`/`setNetworkId`/`setIsGroup`/`setSelectedRequest`) threw "setX is not a function" and crashed the component on mount or first click. (R8-01/02/04/06/07/18 + LeaveManagement, grep-found, not in the findings) | Restore the `[value, setValue]` pair and wire the value into the JSX/handler it belongs to (dialog open, selected id, filter). Real-component regression tests added for each. |
+| HIGH | Systemic cross-tenant FK-on-create: assessments + grades-assessments (R8-03/R8-12) trusted body `tenant_id` and/or skipped FK validation; activities enrollStudent, boarding createExeatRequest/markAttendance (R8-08/09/28); disciplinary scheduleHearing/createSanction/counseling, lab create/completeMaintenance, tvet createAttachment (R8-10/11/20/21) all wrote a client `student_id`/`incident_id`/`equipment_id` with no tenant check → cross-tenant write + later `include:{}` PII leak. | Derive `tenant_id` from `req.user` (never body); `findFirst({id, tenant_id})` 404-on-miss for every client FK before the create; scope bare-id updates with `updateMany{id, tenant_id}`. Module-wide sibling sweeps. |
+| HIGH | M-Pesa fee webhook (R8-14) double-credited an invoice on a replayed/concurrent callback; bulk invoice generation (R8-19) billed from soft-deleted/inactive fee structures. | Compare-and-set / receipt-idempotent credit (once per receipt); filter `is_active=true`/`deleted_at:null` fee structures. |
+| HIGH | Edge: handle-principal-transfer (R8-13) did a privileged role transfer with no caller role check + no tenant scope; accept-invitation (R8-22) re-homed an existing user's profile into the inviter tenant (account hijack); verify-email-otp (R8-23/34) claimed but never implemented rate limiting on a 6-digit OTP; send-payment-reminder (R8-33) counted HTTP-200 `success:false` provider rejections as sent. | Role-gate + tenant-scope the caller; guard against re-homing an existing account; real per-identifier OTP attempt limiting; count only true sends. |
+| MED | bulk attendance (R8-27) was a non-atomic read-then-create that 500'd (P2002) on a concurrent offline-sync replay; DTO bounds missing — house points @Max, recipients/notifications @ArrayMaxSize, monetary @Max caps, assessment status/type @IsIn + numeric @Max + free-text @MaxLength (R8-26/29/30/31/32). | Transactional `upsert` on the `@@unique([tenant_id, class_id, date])` key (idempotent replay); add the missing class-validator bounds. |
+| MED | Flutter clinic-visit + security-round ONLINE save (R8-15/16) omitted the client-generated id, so a lost-response retry double-inserted; AuthState.copyWith (R8-24) could not CLEAR tenantId on a direct session replacement (null-coalesce retained the prior tenant after a failed role re-fetch). | Include the client id in the online save DTO so backend idempotency dedupes; add an explicit `clearTenant` so a failed post-switch fetch nulls the prior tenant. |
+| MED/LOW | Portal dead/false-signal controls: platform Networks called non-existent `/platform` endpoints (R8-05); Teams "Sync" was a dead empty-onClick (R8-25); Bursar "Send Reminder" reported success + wrote a false `payment_reminder.sent` audit even when nothing was sent (R8-17). | Point at the real endpoint or degrade gracefully; wire or remove the dead control; claim success + audit only on a real send. |
+
+> Owner-only carry-over: redeploy the touched edge functions (handle-principal-transfer,
+> accept-invitation, verify-email-otp, send-payment-reminder, mpesa-webhook); apply the
+> webhook-idempotency migration if not already applied; regenerate the Dart SDK from the
+> updated `openapi.json`.
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

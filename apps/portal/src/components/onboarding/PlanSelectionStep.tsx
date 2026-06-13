@@ -40,7 +40,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting] = useState(false);
   const [groupConfig, setGroupConfig] = useState<GroupConfig | null>(null);
-  const [setIsGroup] = useState(false);
+  const [isGroup, setIsGroup] = useState(false);
   const { toast } = useToast();
   const { t } = useTranslation('onboarding');
 
@@ -127,10 +127,10 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         </Box>
         <Box component="p" sx={{ color: 'text.secondary', mt: 1, fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' } }}>
           {t('plans_subtitle', "Select a plan that fits your needs. You can upgrade anytime.", {
-            entity: groupConfig ? t('organization', 'organization') : t('school', 'school')
+            entity: isGroup ? t('organization', 'organization') : t('school', 'school')
           })}
         </Box>
-        {groupConfig && (
+        {isGroup && groupConfig && (
           <Box sx={{ mt: 2, display: 'inline-flex', alignItems: 'center', gap: 1, px: 2, py: 1, borderRadius: '9999px', bgcolor: 'action.selected' }}>
             <Badge variant="secondary">
               {groupConfig.numberOfSchools || 0} {t('schools', 'schools')}

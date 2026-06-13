@@ -10,10 +10,17 @@ import {
   IsDateString,
   IsNotEmpty,
   Min,
+  Max,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+
+// Upper bound for a single house-points award/deduct. The @Min(1) author
+// clearly intended a paired cap; without it a teacher can award 1e308 points
+// and corrupt the leaderboard groupBy/sum. 10,000 per award is generous for a
+// single academic/sports/discipline event.
+const HOUSE_POINTS_MAX = 10_000;
 
 // ============ ACTIVITIES ============
 
@@ -42,9 +49,11 @@ export class CreateActivityDto {
   @IsEnum(['active', 'inactive', 'suspended'])
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Max participants' })
+  @ApiPropertyOptional({ description: 'Max participants', minimum: 1 })
   @IsOptional()
   @IsNumber()
+  @Min(1)
+  @Max(100_000, { message: 'max_participants cannot exceed 100,000' })
   max_participants?: number;
 
   @ApiPropertyOptional({ description: 'Patron/Supervisor ID', format: 'uuid' })
@@ -88,9 +97,11 @@ export class UpdateActivityDto {
   @IsString()
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Max participants' })
+  @ApiPropertyOptional({ description: 'Max participants', minimum: 1 })
   @IsOptional()
   @IsNumber()
+  @Min(1)
+  @Max(100_000, { message: 'max_participants cannot exceed 100,000' })
   max_participants?: number;
 }
 
@@ -331,9 +342,17 @@ export class AwardHousePointsDto {
   @IsUUID()
   studentId?: string;
 
-  @ApiProperty({ description: 'Points to award', example: 10, minimum: 1 })
+  @ApiProperty({
+    description: 'Points to award',
+    example: 10,
+    minimum: 1,
+    maximum: HOUSE_POINTS_MAX,
+  })
   @IsNumber()
   @Min(1)
+  @Max(HOUSE_POINTS_MAX, {
+    message: `points cannot exceed ${HOUSE_POINTS_MAX}`,
+  })
   points!: number;
 
   @ApiProperty({ description: 'Reason for awarding points' })

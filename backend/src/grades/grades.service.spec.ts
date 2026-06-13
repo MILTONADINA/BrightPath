@@ -45,6 +45,7 @@ describe('GradesService', () => {
     },
     subjects: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     assessments: {
       findFirst: jest.fn(),
@@ -59,6 +60,7 @@ describe('GradesService', () => {
     },
     class_sections: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     grading_systems: {
       findFirst: jest.fn(),
@@ -959,6 +961,22 @@ describe('GradesService', () => {
   // ===== ASSESSMENTS =====
 
   describe('createAssessment', () => {
+    // R8-12 guard (scopeAssessmentToCaller): caller resolves to tenant-1 (set in
+    // the outer beforeEach) and each referenced FK is owned by it via
+    // findFirst({id, tenant_id}). Echo ownership for that tenant-scoped shape;
+    // individual tests override a single table to null to exercise rejections.
+    beforeEach(() => {
+      const ownFirst = (args: any) =>
+        Promise.resolve(
+          args?.where?.id && args?.where?.tenant_id != null
+            ? { id: args.where.id }
+            : null,
+        );
+      mockPrismaService.subjects.findFirst.mockImplementation(ownFirst);
+      mockPrismaService.class_sections.findFirst.mockImplementation(ownFirst);
+      mockPrismaService.terms.findFirst.mockImplementation(ownFirst);
+    });
+
     it('should create an assessment', async () => {
       const dto = {
         tenant_id: 'tenant-1',
@@ -998,6 +1016,97 @@ describe('GradesService', () => {
       const createCall = (mockPrismaService.assessments as any).create.mock
         .calls[0][0];
       expect(createCall.data.type).toBe('exam');
+    });
+
+    // R8-12: cross-tenant write hardening.
+    it('stamps the caller tenant, never the body tenant_id', async () => {
+      (mockPrismaService.assessments as any).create = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1' });
+
+      await service.createAssessment(
+        { tenant_id: 'tenant-EVIL', name: 'Forged' } as any,
+        'user-1',
+      );
+
+      const createCall = (mockPrismaService.assessments as any).create.mock
+        .calls[0][0];
+      expect(createCall.data.tenant_id).toBe('tenant-1');
+    });
+
+    it('resolves class_section_id from the class_id alias', async () => {
+      (mockPrismaService.assessments as any).create = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1' });
+
+      await service.createAssessment(
+        { name: 'X', class_id: 'legacy-cs' } as any,
+        'user-1',
+      );
+
+      const createCall = (mockPrismaService.assessments as any).create.mock
+        .calls[0][0];
+      expect(createCall.data.class_section_id).toBe('legacy-cs');
+    });
+
+    it('throws when the caller has no tenant context', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
+      (mockPrismaService.assessments as any).create = jest.fn();
+
+      await expect(
+        service.createAssessment(
+          { tenant_id: 'tenant-EVIL', name: 'X' } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow();
+      expect(
+        (mockPrismaService.assessments as any).create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a subject_id outside the caller tenant', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+      (mockPrismaService.assessments as any).create = jest.fn();
+
+      await expect(
+        service.createAssessment(
+          { name: 'X', subject_id: 'subj-tenant-B' } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow();
+      expect(
+        (mockPrismaService.assessments as any).create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a class_section (via class_id) outside the caller tenant', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+      (mockPrismaService.assessments as any).create = jest.fn();
+
+      await expect(
+        service.createAssessment(
+          { name: 'X', class_id: 'cs-tenant-B' } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow();
+      expect(
+        (mockPrismaService.assessments as any).create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a term_id outside the caller tenant', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+      (mockPrismaService.assessments as any).create = jest.fn();
+
+      await expect(
+        service.createAssessment(
+          { name: 'X', term_id: 'term-tenant-B' } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow();
+      expect(
+        (mockPrismaService.assessments as any).create,
+      ).not.toHaveBeenCalled();
     });
   });
 

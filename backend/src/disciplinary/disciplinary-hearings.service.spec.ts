@@ -8,9 +8,18 @@ describe('DisciplinaryHearingsService', () => {
   const mockPrismaService = {
     disciplinary_hearings: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
     },
     disciplinary_sanctions: {
       findMany: jest.fn(),
+      create: jest.fn(),
+    },
+    behavior_incidents: {
+      findFirst: jest.fn(),
+    },
+    students: {
+      findFirst: jest.fn(),
     },
   };
 
@@ -31,6 +40,166 @@ describe('DisciplinaryHearingsService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  // R8-10/R8-11: scheduleHearing/createSanction must validate every
+  // client-supplied FK (incident_id/student_id/hearing_id) against the caller's
+  // tenant BEFORE the create — otherwise a tenant-A admin can attach a child row
+  // to tenant-B's incident/student and the list include join leaks B's PII.
+  describe('scheduleHearing (R8-10/R8-11 cross-tenant FK on create)', () => {
+    it('rejects a hearing referencing an incident outside the tenant', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.scheduleHearing({
+          tenant_id: 'tenant-a',
+          incident_id: 'incident-of-tenant-b',
+        } as never),
+      ).rejects.toThrow('Incident not found');
+
+      // The create must NOT run when the FK fails ownership.
+      expect(
+        mockPrismaService.disciplinary_hearings.create,
+      ).not.toHaveBeenCalled();
+      // The ownership check is tenant-scoped and live-only (deleted_at: null).
+      expect(
+        mockPrismaService.behavior_incidents.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          id: 'incident-of-tenant-b',
+          tenant_id: 'tenant-a',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+    });
+
+    it('creates the hearing once the incident is owned by the tenant', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.disciplinary_hearings.create.mockResolvedValue({
+        id: 'hearing-1',
+      });
+
+      const result = await service.scheduleHearing({
+        tenant_id: 'tenant-a',
+        incident_id: 'incident-1',
+      } as never);
+
+      expect(result).toEqual({ id: 'hearing-1' });
+      expect(mockPrismaService.disciplinary_hearings.create).toHaveBeenCalled();
+    });
+  });
+
+  describe('createSanction (R8-10 cross-tenant FK on create)', () => {
+    it('rejects a sanction referencing an incident outside the tenant', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createSanction({
+          tenant_id: 'tenant-a',
+          incident_id: 'incident-of-tenant-b',
+          student_id: 'student-1',
+        } as never),
+      ).rejects.toThrow('Incident not found');
+
+      expect(
+        mockPrismaService.disciplinary_sanctions.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a sanction referencing a student outside the tenant', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createSanction({
+          tenant_id: 'tenant-a',
+          incident_id: 'incident-1',
+          student_id: 'student-of-tenant-b',
+        } as never),
+      ).rejects.toThrow(/not found/);
+
+      expect(
+        mockPrismaService.disciplinary_sanctions.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a sanction referencing a hearing outside the tenant', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+      });
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createSanction({
+          tenant_id: 'tenant-a',
+          incident_id: 'incident-1',
+          student_id: 'student-1',
+          hearing_id: 'hearing-of-tenant-b',
+        } as never),
+      ).rejects.toThrow('Hearing not found');
+
+      expect(
+        mockPrismaService.disciplinary_sanctions.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('creates the sanction once all FKs are owned by the tenant', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+      });
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({
+        id: 'hearing-1',
+      });
+      mockPrismaService.disciplinary_sanctions.create.mockResolvedValue({
+        id: 'sanction-1',
+      });
+
+      const result = await service.createSanction({
+        tenant_id: 'tenant-a',
+        incident_id: 'incident-1',
+        student_id: 'student-1',
+        hearing_id: 'hearing-1',
+      } as never);
+
+      expect(result).toEqual({ id: 'sanction-1' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.create,
+      ).toHaveBeenCalled();
+    });
+
+    it('skips the hearing check when no hearing_id is supplied', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+      });
+      mockPrismaService.disciplinary_sanctions.create.mockResolvedValue({
+        id: 'sanction-2',
+      });
+
+      const result = await service.createSanction({
+        tenant_id: 'tenant-a',
+        incident_id: 'incident-1',
+        student_id: 'student-1',
+      } as never);
+
+      expect(result).toEqual({ id: 'sanction-2' });
+      expect(
+        mockPrismaService.disciplinary_hearings.findFirst,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   describe('findHearings', () => {

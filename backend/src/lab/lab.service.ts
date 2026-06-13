@@ -78,6 +78,14 @@ export class LabService {
   // ========== LAB MAINTENANCE ==========
 
   async createMaintenance(data: Prisma.lab_maintenanceUncheckedCreateInput) {
+    // R8-20: the body equipment_id is a client-supplied FK — validate it
+    // belongs to the caller's tenant before the create. The DB role bypasses
+    // RLS and the FK only requires the equipment to exist in SOME tenant, so
+    // without this a tenant-A caller could log maintenance against tenant-B's
+    // equipment (row stamped tenant A) and the include/list join would then
+    // leak tenant-B's equipment name/asset_code. findEquipmentById 404s on a
+    // missing/foreign id (no cross-tenant existence oracle).
+    await this.findEquipmentById(data.equipment_id, data.tenant_id);
     return this.prisma.lab_maintenance.create({
       data,
       include: { lab_equipment: true },
@@ -110,6 +118,10 @@ export class LabService {
     const now = new Date();
     // F-040: completing the maintenance record and stamping the equipment's
     // last_maintenance must be atomic so they cannot diverge on a partial fail.
+    // R8-20: scope the equipment write with updateMany {id, tenant_id} (not a
+    // bare-id update). A pre-fix maintenance row could carry a cross-tenant
+    // equipment_id; the tenant predicate makes the stamp a no-op rather than
+    // overwriting another tenant's equipment last_maintenance.
     const [completed] = await this.prisma.$transaction([
       this.prisma.lab_maintenance.update({
         where: { id },
@@ -119,8 +131,8 @@ export class LabService {
           updated_at: now,
         },
       }),
-      this.prisma.lab_equipment.update({
-        where: { id: maintenance.equipment_id },
+      this.prisma.lab_equipment.updateMany({
+        where: { id: maintenance.equipment_id, tenant_id: tenantId },
         data: { last_maintenance: now },
       }),
     ]);

@@ -3,7 +3,12 @@ import { plainToInstance } from 'class-transformer';
 import {
   NotifyGradeReleaseDto,
   BulkNotificationItemDto,
+  CreateBulkNotificationsDto,
+  NotificationsQueryDto,
 } from './notifications.dto';
+
+const TENANT = '550e8400-e29b-41d4-a716-446655440000';
+const USER = '550e8400-e29b-41d4-a716-446655440001';
 
 describe('NotifyGradeReleaseDto', () => {
   it('should pass with valid data', async () => {
@@ -107,5 +112,53 @@ describe('BulkNotificationItemDto', () => {
     const dto = plainToInstance(DtoClass, { title: 'Test', body: 'Test body' });
     const errors = await validate(dto);
     expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
+  });
+});
+
+// R8-32: CreateBulkNotificationsDto.notifications fans one delivery promise per
+// element (Promise.allSettled) — must be bounded to the 100-row bulk-op cap.
+describe('CreateBulkNotificationsDto.notifications bounds (R8-32)', () => {
+  const item = () => ({
+    tenant_id: TENANT,
+    user_id: USER,
+    title: 'T',
+    message: 'M',
+  });
+
+  async function notifErrors(count: number) {
+    const dto = plainToInstance(CreateBulkNotificationsDto, {
+      notifications: Array.from({ length: count }, item),
+    });
+    const errors = await validate(dto);
+    return errors.some((e) => e.property === 'notifications');
+  }
+
+  it('accepts exactly 100 notifications (boundary)', async () => {
+    expect(await notifErrors(100)).toBe(false);
+  });
+
+  it('rejects more than 100 notifications (@ArrayMaxSize)', async () => {
+    expect(await notifErrors(101)).toBe(true);
+  });
+});
+
+// R8-32 sweep: NotificationsQueryDto.limit must carry an upper bound.
+describe('NotificationsQueryDto.limit bounds (R8-32 sweep)', () => {
+  async function limitErrors(value: unknown) {
+    const dto = plainToInstance(NotificationsQueryDto, { limit: value });
+    const errors = await validate(dto);
+    return errors.some((e) => e.property === 'limit');
+  }
+
+  it('accepts a sane limit', async () => {
+    expect(await limitErrors('50')).toBe(false);
+  });
+
+  it('rejects a limit above 200', async () => {
+    expect(await limitErrors('201')).toBe(true);
+  });
+
+  it('rejects a limit below 1', async () => {
+    expect(await limitErrors('0')).toBe(true);
   });
 });

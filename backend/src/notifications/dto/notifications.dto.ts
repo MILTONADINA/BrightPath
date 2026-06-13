@@ -8,7 +8,9 @@ import {
   IsInt,
   IsObject,
   Min,
+  Max,
   MaxLength,
+  ArrayMaxSize,
   ValidateNested,
   IsNotEmpty,
 } from 'class-validator';
@@ -19,10 +21,12 @@ export class NotificationsQueryDto {
   @ApiPropertyOptional({
     description: 'Max notifications to return',
     default: 25,
+    maximum: 200,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(200, { message: 'limit cannot exceed 200' })
   @Transform(({ value }) => parseInt(String(value), 10))
   limit?: number;
 
@@ -79,11 +83,16 @@ export class BulkNotificationItemDto {
 
 // Wrapper for bulk notifications
 export class CreateBulkNotificationsDto {
+  // One delivery promise is allocated per element (Promise.allSettled in
+  // notification-triggers.service.ts); bound the batch to the documented
+  // 100-row bulk-op cap so a single request cannot allocate an enormous fan-out.
   @ApiProperty({
     description: 'Array of notifications to send',
     type: [BulkNotificationItemDto],
+    maxItems: 100,
   })
   @IsArray()
+  @ArrayMaxSize(100, { message: 'notifications cannot exceed 100 per request' })
   @ValidateNested({ each: true })
   @Type(() => BulkNotificationItemDto)
   notifications!: BulkNotificationItemDto[];

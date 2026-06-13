@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import { assertAttachmentInTenant } from './tvet-attachments.helpers';
 
 @Injectable()
 export class TvetAttachmentsService {
@@ -14,6 +16,13 @@ export class TvetAttachmentsService {
   async createAttachment(
     data: Prisma.industry_attachmentsUncheckedCreateInput,
   ) {
+    // R8-21: the body student_id is a client-supplied FK — validate it belongs
+    // to the caller's tenant before the create. The DB role bypasses RLS and
+    // the FK only requires the student to exist in SOME tenant, so without this
+    // a tenant-A caller could place an attachment against tenant-B's student
+    // (row stamped tenant A); findAttachments then joins students by FK id and
+    // leaks tenant-B's full student record. 404s on a missing/foreign id.
+    await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
     return this.prisma.industry_attachments.create({ data });
   }
 
@@ -138,6 +147,13 @@ export class TvetAttachmentsService {
   }
 
   async addLogbookEntry(data: Prisma.attachment_logbooksUncheckedCreateInput) {
+    // R8-21 (sibling): the URL-supplied attachment_id is a client FK — confirm
+    // the parent attachment is in the caller's tenant before the create.
+    await assertAttachmentInTenant(
+      this.prisma,
+      String(data.tenant_id),
+      String(data.attachment_id),
+    );
     return this.prisma.attachment_logbooks.create({ data });
   }
 

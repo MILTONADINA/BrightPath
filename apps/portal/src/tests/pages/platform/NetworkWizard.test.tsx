@@ -1,52 +1,26 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const mockNavigate = vi.fn();
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => mockNavigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/lib/api/platform', () => ({
-  createNetwork: vi.fn()
+  createNetwork: vi.fn().mockResolvedValue({ id: 'net-1', name: 'My Network' }),
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/form', () => ({
-  Form: ({ children, ...props }: any) => <div data-testid="form" {...props}>{children}</div>,
-  FormControl: ({ children, ...props }: any) => <div data-testid="formcontrol" {...props}>{children}</div>,
-  FormField: ({ children, ...props }: any) => <div data-testid="formfield" {...props}>{children}</div>,
-  FormItem: ({ children, ...props }: any) => <div data-testid="formitem" {...props}>{children}</div>,
-  FormLabel: ({ children, ...props }: any) => <div data-testid="formlabel" {...props}>{children}</div>,
-  FormMessage: ({ children, ...props }: any) => <div data-testid="formmessage" {...props}>{children}</div>
-}));
+// Real ui/form + ui/input are used so react-hook-form state updates on typing
+// and the genuine onSubmit (and the success path) runs end-to-end.
 
 import NetworkWizard from '@/pages/platform/NetworkWizard';
 
@@ -56,8 +30,38 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('NetworkWizard', () => {
+  beforeEach(() => {
+    mockNavigate.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<NetworkWizard />);
     expect(container).toBeTruthy();
+  });
+
+  // Regression for R8-18: the success path called a mis-destructured useState
+  // value (`setNetworkId`), throwing after createNetwork resolved so the wizard
+  // showed the error toast instead of advancing. A successful create must now
+  // capture the id (no throw) and advance to step 2 ("Add Institutions").
+  it('advances to step 2 after a successful network create without crashing', async () => {
+    const { getByText, queryByText, getByPlaceholderText } = wrap(<NetworkWizard />);
+
+    // "Add Institutions" is the always-visible step-2 label in the stepper, so
+    // assert on text unique to the step-2 CARD body instead — it appears only
+    // once the wizard actually advances.
+    expect(queryByText('Add schools to your network')).toBeNull();
+
+    fireEvent.change(getByPlaceholderText('My School Network'), {
+      target: { value: 'My Network' },
+    });
+
+    fireEvent.click(getByText('Continue'));
+
+    await waitFor(() => {
+      expect(getByText('Add schools to your network')).toBeTruthy();
+    });
+
+    const { createNetwork } = await import('@/lib/api/platform');
+    expect(createNetwork).toHaveBeenCalled();
   });
 });

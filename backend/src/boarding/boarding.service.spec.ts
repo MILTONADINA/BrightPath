@@ -47,6 +47,12 @@ describe('BoardingService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    students: {
+      findFirst: jest.fn(),
+    },
+    hostel_allocations: {
+      findFirst: jest.fn(),
+    },
     academic_years: {
       findFirst: jest.fn(),
     },
@@ -607,14 +613,35 @@ describe('BoardingService', () => {
         leave_start: new Date(),
       };
       const created = { id: 'exeat-1', ...data };
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
       mockPrismaService.exeat_requests.create.mockResolvedValue(created);
 
       const result = await service.createExeatRequest(data as any);
 
       expect(result).toEqual(created);
+      // FK tenant guard (R8-09) scopes the referenced student to the caller.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
       expect(mockPrismaService.exeat_requests.create).toHaveBeenCalledWith({
         data,
       });
+    });
+
+    it('rejects a cross-tenant student_id before any write (R8-09)', async () => {
+      // Student belongs to another tenant → 404, no exeat row written.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createExeatRequest({
+          student_id: 'foreign-student',
+          tenant_id: 'tenant-1',
+          reason: 'Family',
+          leave_start: new Date(),
+        } as any),
+      ).rejects.toThrow('Student not found');
+      expect(mockPrismaService.exeat_requests.create).not.toHaveBeenCalled();
     });
   });
 
@@ -679,14 +706,38 @@ describe('BoardingService', () => {
         billing_period_start: new Date(),
       };
       const created = { id: 'mb-1', ...data };
+      mockPrismaService.hostel_allocations.findFirst.mockResolvedValue({
+        id: 'ha-1',
+      });
       mockPrismaService.mess_bills.create.mockResolvedValue(created);
 
       const result = await service.createMessBill(data as any);
 
       expect(result).toEqual(created);
+      // FK tenant guard (R8-09 sibling) scopes the allocation to the caller.
+      expect(
+        mockPrismaService.hostel_allocations.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'ha-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(mockPrismaService.mess_bills.create).toHaveBeenCalledWith({
         data,
       });
+    });
+
+    it('rejects a cross-tenant hostel_allocation_id before any write', async () => {
+      mockPrismaService.hostel_allocations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createMessBill({
+          tenant_id: 'tenant-1',
+          hostel_allocation_id: 'foreign-allocation',
+          amount: 5000,
+          billing_period_start: new Date(),
+        } as any),
+      ).rejects.toThrow('Hostel allocation not found');
+      expect(mockPrismaService.mess_bills.create).not.toHaveBeenCalled();
     });
   });
 

@@ -12,6 +12,23 @@ export class BoardingExeatService {
 
   // ========== EXEAT REQUESTS ==========
   async createExeatRequest(data: Prisma.exeat_requestsUncheckedCreateInput) {
+    // Tenant guard: this route is PARENT/TEACHER-callable and Prisma bypasses
+    // RLS, so a tenant-A caller could submit a tenant-B student_id — the row
+    // would be stamped tenant_id=A (from the JWT, set by the controller) yet
+    // reference a foreign student, later leaking tenant-B PII through
+    // findExeatRequests's include:{ students:true }. Confirm the referenced
+    // student belongs to the caller's tenant (404 on miss) before the create,
+    // mirroring disciplinary-incidents/clinic-visits assertStudentInTenant.
+    const student = await this.prisma.students.findFirst({
+      where: {
+        id: data.student_id,
+        tenant_id: data.tenant_id,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+
     return this.prisma.exeat_requests.create({ data });
   }
 
@@ -85,6 +102,14 @@ export class BoardingExeatService {
 
   // ========== MESS BILLS ==========
   async createMessBill(data: Prisma.mess_billsUncheckedCreateInput) {
+    // Tenant guard (sibling of createExeatRequest): hostel_allocation_id is a
+    // client FK; without scoping it a tenant-A caller could bill a tenant-B
+    // allocation, later leaked via findMessBills include:{ hostel_allocations }.
+    const allocation = await this.prisma.hostel_allocations.findFirst({
+      where: { id: data.hostel_allocation_id, tenant_id: data.tenant_id },
+      select: { id: true },
+    });
+    if (!allocation) throw new NotFoundException('Hostel allocation not found');
     return this.prisma.mess_bills.create({ data });
   }
 

@@ -53,8 +53,12 @@ export class AddRecipientsDto {
   @IsUUID()
   communicationId!: string;
 
-  @ApiProperty({ type: [RecipientItemDto] })
+  // Documented bulk-op cap is 100 rows; the messages module
+  // (conversation-crud.dto.ts) already enforces this. Without it one request
+  // fans an unbounded array into communication_recipients.createMany.
+  @ApiProperty({ type: [RecipientItemDto], maxItems: 100 })
   @IsArray()
+  @ArrayMaxSize(100, { message: 'recipients cannot exceed 100 per request' })
   @ValidateNested({ each: true })
   @Type(() => RecipientItemDto)
   recipients!: RecipientItemDto[];

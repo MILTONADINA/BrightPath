@@ -35,6 +35,7 @@ import Box from "@mui/material/Box";
 import { DisciplinaryStats } from './disciplinary/DisciplinaryStats';
 import { IncidentTable } from './disciplinary/IncidentTable';
 import { IncidentForm } from './disciplinary/IncidentForm';
+import { IncidentViewDialog } from './disciplinary/IncidentViewDialog';
 import { type Incident, type IncidentFormData, getDefaultFormData } from './disciplinary/disciplinaryConstants';
 
 export default function DisciplinaryManagement() {
@@ -43,7 +44,7 @@ export default function DisciplinaryManagement() {
     // Dialog states
     const [incidentDialogOpen, setIncidentDialogOpen] = useState(false);
     const [editingIncidentId, setEditingIncidentId] = useState<string | null>(null);
-    const [setViewingIncidentId] = useState<string | null>(null);
+    const [viewingIncidentId, setViewingIncidentId] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [severityFilter, setSeverityFilter] = useState<string>('');
     const [statusFilter, setStatusFilter] = useState<string>('');
@@ -82,6 +83,11 @@ export default function DisciplinaryManagement() {
             );
         });
     }, [incidents, searchQuery]);
+
+    const viewingIncident = useMemo(
+        () => incidents?.find((i) => i.id === viewingIncidentId) ?? null,
+        [incidents, viewingIncidentId],
+    );
 
     // Handlers
     const handleOpenCreateDialog = () => {
@@ -277,6 +283,13 @@ export default function DisciplinaryManagement() {
                 isSubmitting={isSubmitting}
                 isEditing={!!editingIncidentId}
                 students={students}
+            />
+
+            {/* View Incident Dialog */}
+            <IncidentViewDialog
+                open={!!viewingIncidentId}
+                onOpenChange={(open) => { if (!open) setViewingIncidentId(null); }}
+                incident={viewingIncident}
             />
         </Box>
     );

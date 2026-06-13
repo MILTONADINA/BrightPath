@@ -130,6 +130,25 @@ export class TermsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
+    // R9-10: terms has no deleted_at (hard-delete only) and grades.term_id is
+    // onDelete: Cascade, so a bare deleteMany would silently cascade-wipe every
+    // grade/enrollment/invoice for the term — bypassing the grades soft-delete
+    // invariant. Block the delete when dependent academic records exist.
+    const [grades, enrollments, invoices] = await Promise.all([
+      this.prisma.grades.count({ where: { term_id: id, tenant_id: tenantId } }),
+      this.prisma.student_enrollments.count({
+        where: { term_id: id, tenant_id: tenantId },
+      }),
+      this.prisma.invoices.count({
+        where: { term_id: id, tenant_id: tenantId },
+      }),
+    ]);
+    const dependents = grades + enrollments + invoices;
+    if (dependents > 0) {
+      throw new ConflictException(
+        `Cannot delete term: ${dependents} dependent record(s) (grades, enrollments or invoices) reference it. Archive or remove those first.`,
+      );
+    }
     return this.prisma.terms.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 }

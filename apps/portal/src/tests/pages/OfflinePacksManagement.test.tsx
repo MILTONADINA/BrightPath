@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,6 +13,18 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// R9-29: the page must wire the per-pack Download button to the real
+// downloadPack mutation exposed by useOfflinePacks.
+const mockDownload = vi.fn();
+let mockPacks: any[] = [];
+vi.mock('@/hooks/useOfflinePacks', () => ({
+  useOfflinePacksForPage: () => ({ data: mockPacks }),
+  useCoursesForPacks: () => ({ data: [] }),
+  useDepartmentsForPacks: () => ({ data: [] }),
+  useCreatePackForPage: () => ({ mutate: vi.fn(), isPending: false }),
+  useOfflinePacks: () => ({ downloadPack: mockDownload, isDownloading: false }),
+}));
+
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
@@ -21,7 +33,9 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, onClick, disabled }: any) => (
+    <button onClick={onClick} disabled={disabled}>{children}</button>
+  ),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -32,17 +46,9 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogTrigger: ({ children, ...props }: any) => <div data-testid="dialogtrigger" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
-}));
+vi.mock('@/components/ui/input', () => ({ Input: (props: any) => <input data-testid="input" {...props} /> }));
+vi.mock('@/components/ui/label', () => ({ Label: ({ children, ...props }: any) => <label {...props}>{children}</label> }));
+vi.mock('@/components/ui/textarea', () => ({ Textarea: (props: any) => <textarea data-testid="textarea" {...props} /> }));
 
 vi.mock('@/components/ui/select', () => ({
   Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
@@ -64,8 +70,22 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('OfflinePacksManagement', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockPacks = [];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<OfflinePacksManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('wires the per-pack Download button to downloadPack (R9-29)', () => {
+    mockPacks = [{ id: 'pack-1', name: 'Math T1', description: 'd', size_bytes: 1024 }];
+    wrap(<OfflinePacksManagement />);
+    const downloadBtn = screen.getByText('Download').closest('button')!;
+    fireEvent.click(downloadBtn);
+    expect(mockDownload).toHaveBeenCalledTimes(1);
+    expect(mockDownload.mock.calls[0][0]).toMatchObject({ packId: 'pack-1' });
   });
 });

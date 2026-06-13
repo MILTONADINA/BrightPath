@@ -43,6 +43,9 @@ describe('AlumniService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    public_users: {
+      findFirst: jest.fn(),
+    },
     students: {
       findFirst: jest.fn(),
     },
@@ -118,19 +121,40 @@ describe('AlumniService', () => {
   });
 
   describe('createAlumni', () => {
-    it('should create an alumni record', async () => {
+    it('should create an alumni record after validating the student in-tenant', async () => {
       const data = {
         student_id: 'stu-1',
         graduation_year: 2024,
         tenant_id: 'tenant-1',
       };
       const mockAlumni = { id: 'alumni-1', ...data };
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrismaService.alumni.create.mockResolvedValue(mockAlumni);
 
       const result = await service.createAlumni(data as any);
 
       expect(result.id).toBe('alumni-1');
+      // R9-03: the student must be looked up tenant-scoped before the write.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'stu-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
       expect(mockPrismaService.alumni.create).toHaveBeenCalledWith({ data });
+    });
+
+    // R9-03 regression: a cross-tenant student_id must 404 before the write —
+    // otherwise findAlumniById's include:{ students:true } leaks foreign PII.
+    it('rejects a foreign student_id without creating the alumni record', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createAlumni({
+          student_id: 'foreign-student',
+          graduation_year: 2024,
+          tenant_id: 'tenant-1',
+        } as any),
+      ).rejects.toThrow('Student not found');
+      expect(mockPrismaService.alumni.create).not.toHaveBeenCalled();
     });
   });
 
@@ -339,6 +363,49 @@ describe('AlumniService', () => {
         data: eventData,
       });
     });
+
+    // R9-03-sib regression: organizer_id is an optional client-supplied FK into
+    // public_users. A foreign-tenant organizer must 404 before the create.
+    it('404s on a foreign-tenant organizer_id without creating the event', async () => {
+      mockPrismaService.public_users.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createEvent({
+          event_name: 'Reunion',
+          event_date: new Date('2025-12-01'),
+          organizer_id: 'foreign-user',
+          tenant_id: 'tenant-1',
+        } as any),
+      ).rejects.toThrow('Organizer not found');
+      expect(mockPrismaService.public_users.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'foreign-user',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.alumni_events.create).not.toHaveBeenCalled();
+    });
+
+    it('creates the event when an in-tenant organizer_id is supplied', async () => {
+      mockPrismaService.public_users.findFirst.mockResolvedValue({
+        id: 'user-1',
+      });
+      mockPrismaService.alumni_events.create.mockResolvedValue({
+        id: 'event-2',
+      });
+
+      const result = await service.createEvent({
+        event_name: 'Reunion',
+        event_date: new Date('2025-12-01'),
+        organizer_id: 'user-1',
+        tenant_id: 'tenant-1',
+      } as any);
+
+      expect(result.id).toBe('event-2');
+      expect(mockPrismaService.alumni_events.create).toHaveBeenCalled();
+    });
   });
 
   describe('findAllEvents', () => {
@@ -526,6 +593,24 @@ describe('AlumniService', () => {
       await expect(
         service.updateEvent('bad-id', 'tenant-1', { title: 'X' }),
       ).rejects.toThrow('Event not found');
+    });
+
+    // R9-03-sib regression: re-pointing an owned event at a foreign organizer_id
+    // must 404 even though the event row itself is in-tenant.
+    it('404s when the update re-points to a foreign organizer_id', async () => {
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        alumni_event_registrations: [],
+      });
+      mockPrismaService.public_users.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateEvent('ev-1', 'tenant-1', {
+          organizer_id: 'foreign-user',
+        } as any),
+      ).rejects.toThrow('Organizer not found');
+      expect(mockPrismaService.alumni_events.update).not.toHaveBeenCalled();
     });
   });
 

@@ -609,6 +609,51 @@ describe('SettingsService', () => {
   });
 
   // =========================================================================
+  // R9-16: audit-log reads clamp a caller-supplied limit to 1..100
+  // =========================================================================
+  describe('audit-log limit clamping (R9-16)', () => {
+    it('should clamp an oversized security-log limit down to 100', async () => {
+      mockPrismaService.security_audit_log.findMany.mockResolvedValue([]);
+
+      await service.findSecurityAuditLogs('tenant-1', 99999999);
+
+      expect(
+        mockPrismaService.security_audit_log.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 100 }));
+    });
+
+    it('should clamp an oversized audit-log limit down to 100', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+
+      await service.findAuditLogs('tenant-1', 99999999);
+
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+
+    it('should fall back to the default for a non-positive limit', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+
+      await service.findAuditLogs('tenant-1', 0);
+
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+
+    it('should honor a valid in-range limit', async () => {
+      mockPrismaService.audit_logs.findMany.mockResolvedValue([]);
+
+      await service.findAuditLogs('tenant-1', 25);
+
+      expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 25 }),
+      );
+    });
+  });
+
+  // =========================================================================
   // Branch coverage: upsertSmsSettings — update existing with partial fields
   // =========================================================================
   describe('upsertSmsSettings — update existing', () => {

@@ -2,6 +2,7 @@ import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
+import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 
 @Injectable()
 export class EnrollmentsMutationsService {
@@ -19,6 +20,12 @@ export class EnrollmentsMutationsService {
     tenant_id: string;
     enrollment_date?: string;
   }) {
+    await assertEnrollmentTargetsInTenant(this.prisma, data.tenant_id, {
+      studentId: data.student_id,
+      classSectionId: data.class_section_id,
+      gradeLevelId: data.grade_level_id,
+      academicYearId: data.academic_year_id,
+    });
     const enrollment = await this.prisma.student_enrollments.create({
       data: {
         student_id: data.student_id,
@@ -87,6 +94,14 @@ export class EnrollmentsMutationsService {
       id,
       tenantId,
     );
+    // R9-02: the transfer target section/grade are client-supplied — validate
+    // they belong to the caller's tenant before creating the new enrollment
+    // (student_id/academic_year_id are carried over from the verified `existing`
+    // row, so they are already in-tenant).
+    await assertEnrollmentTargetsInTenant(this.prisma, tenantId, {
+      classSectionId: newClassSectionId,
+      gradeLevelId: newGradeLevelId,
+    });
     return this.prisma.$transaction(async (tx) => {
       await tx.student_enrollments.update({
         where: { id },

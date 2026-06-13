@@ -14,6 +14,7 @@ describe('AttendanceBulkService', () => {
         findMany: jest.fn(),
         update: jest.fn(),
         createMany: jest.fn(),
+        upsert: jest.fn(),
       },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
@@ -21,6 +22,7 @@ describe('AttendanceBulkService', () => {
             findMany: prisma.attendance_entries.findMany,
             update: prisma.attendance_entries.update,
             createMany: prisma.attendance_entries.createMany,
+            upsert: prisma.attendance_entries.upsert,
           },
         }),
       ),
@@ -111,11 +113,11 @@ describe('AttendanceBulkService', () => {
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('creates new entries when none exist for the keys', async () => {
+    it('creates new entries via race-safe upsert when none exist for the keys', async () => {
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce([]) // first call inside tx — existing
         .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]); // second — return
-      prisma.attendance_entries.createMany.mockResolvedValue({ count: 2 });
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
 
       const data = [
         {
@@ -133,9 +135,51 @@ describe('AttendanceBulkService', () => {
       ] as any;
       const result = await service.bulkUpsertEntries(data, 'tenant-1');
 
-      expect(prisma.attendance_entries.createMany).toHaveBeenCalled();
+      // R9-11: createMany is not idempotent against @@unique(record,student);
+      // a concurrent replay would throw P2002. We upsert on the composite key.
+      expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.upsert).toHaveBeenCalledTimes(2);
+      expect(prisma.attendance_entries.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            attendance_record_id_student_id: {
+              attendance_record_id: 'r1',
+              student_id: 's1',
+            },
+          },
+        }),
+      );
       expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
       expect(result).toHaveLength(2);
+    });
+
+    it('R9-11: a concurrent/offline replay of the same key upserts (no P2002 500)', async () => {
+      // Both the original and the replay read 'no existing entry' (the loser of
+      // the race). With createMany this throws P2002 and aborts the whole batch;
+      // upsert turns the duplicate into an idempotent no-op update instead.
+      prisma.attendance_entries.findMany
+        .mockResolvedValueOnce([]) // existing lookup sees nothing
+        .mockResolvedValueOnce([{ id: 'e1' }]); // return after upsert
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
+
+      const data = [
+        {
+          attendance_record_id: 'r1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 'tenant-1',
+        },
+      ] as any;
+
+      await expect(
+        service.bulkUpsertEntries(data, 'tenant-1'),
+      ).resolves.toHaveLength(1);
+      expect(prisma.attendance_entries.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({ student_id: 's1' }),
+          update: expect.objectContaining({ status: 'present' }),
+        }),
+      );
     });
 
     it('updates existing entries when found', async () => {
@@ -171,7 +215,7 @@ describe('AttendanceBulkService', () => {
         .mockResolvedValueOnce(existing)
         .mockResolvedValueOnce([]);
       prisma.attendance_entries.update.mockResolvedValue(existing[0]);
-      prisma.attendance_entries.createMany.mockResolvedValue({ count: 1 });
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e2' });
 
       const data = [
         {
@@ -189,8 +233,10 @@ describe('AttendanceBulkService', () => {
       ] as any;
       await service.bulkUpsertEntries(data, 'tenant-1');
 
+      // s1 already exists -> direct update by id; s2 is new -> race-safe upsert.
       expect(prisma.attendance_entries.update).toHaveBeenCalledTimes(1);
-      expect(prisma.attendance_entries.createMany).toHaveBeenCalledTimes(1);
+      expect(prisma.attendance_entries.upsert).toHaveBeenCalledTimes(1);
+      expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
     });
   });
 });

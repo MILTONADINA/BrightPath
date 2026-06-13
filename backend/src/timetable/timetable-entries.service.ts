@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertTimetableEntryFksInTenant } from './timetable-entry-tenant-guard';
 
 @Injectable()
 export class TimetableEntriesService {
@@ -40,6 +41,10 @@ export class TimetableEntriesService {
     tenantId: string,
   ) {
     this.assertValidSlot(data);
+    // R9-01: validate every client FK belongs to the caller's tenant before the
+    // create — otherwise the include join below leaks the foreign tenant's
+    // subject/section names and teacher PII.
+    await assertTimetableEntryFksInTenant(this.prisma, tenantId, [data]);
     return this.prisma.timetable_entries.create({
       data: { ...data, tenant_id: tenantId },
       include: {
@@ -126,6 +131,10 @@ export class TimetableEntriesService {
     entries: Prisma.timetable_entriesUncheckedCreateInput[],
     tenantId: string,
   ) {
+    // R9-01: reject the WHOLE batch if ANY client FK (timetable/section/subject/
+    // teacher) is foreign — a single cross-tenant FK in the batch would later
+    // leak the foreign tenant's data via findEntries' include join.
+    await assertTimetableEntryFksInTenant(this.prisma, tenantId, entries);
     const withTenant = entries.map((e) => ({ ...e, tenant_id: tenantId }));
     return this.prisma.timetable_entries.createMany({
       data: withTenant,

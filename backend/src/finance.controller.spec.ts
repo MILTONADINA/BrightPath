@@ -489,7 +489,15 @@ describe('FinanceController', () => {
         { total_amount: 1000 },
         { total_amount: 500 },
       ]);
-      mockPaymentService.findAll.mockResolvedValue([{ amount: 800 }]);
+      // status-aware mock: display call (no status) vs completed-only call.
+      mockPaymentService.findAll.mockImplementation(
+        (_u: string, _s: string, status?: string) =>
+          Promise.resolve(
+            status === 'completed'
+              ? [{ amount: 800 }]
+              : [{ amount: 800 }, { amount: 200, status: 'pending' }],
+          ),
+      );
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,
@@ -503,11 +511,51 @@ describe('FinanceController', () => {
         'user-1',
         'student-1',
       );
+      // totalPaid is derived from the completed-only fetch, not the display list.
+      expect(mockPaymentService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'student-1',
+        'completed',
+      );
       expect(result.summary).toEqual({
         totalInvoiced: 1500,
         totalPaid: 800,
         balance: 700,
       });
+    });
+
+    // R9-06-sib regression: pending/failed/refunded payments MUST NOT count as
+    // paid. The display list still surfaces them, but totalPaid is sourced from
+    // the status:'completed' fetch only.
+    it('excludes non-completed payments from totalPaid', async () => {
+      mockInvoiceService.findAll.mockResolvedValue([{ total_amount: 1000 }]);
+      mockPaymentService.findAll.mockImplementation(
+        (_u: string, _s: string, status?: string) =>
+          Promise.resolve(
+            status === 'completed'
+              ? [{ amount: 300 }] // only the settled payment
+              : [
+                  { amount: 300, status: 'completed' },
+                  { amount: 500, status: 'pending' },
+                  { amount: 200, status: 'failed' },
+                  { amount: 100, status: 'refunded' },
+                ],
+          ),
+      );
+
+      const result = await controller.getStudentFinancialSummary(
+        mockReq,
+        'student-1',
+      );
+      // Naive row-sum would be 1100 and wrongly show a credit balance; only the
+      // 300 completed payment counts.
+      expect(result.summary).toEqual({
+        totalInvoiced: 1000,
+        totalPaid: 300,
+        balance: 700,
+      });
+      // The user still SEES every payment status in the list (4 rows).
+      expect(result.payments).toHaveLength(4);
     });
   });
 

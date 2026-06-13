@@ -117,6 +117,27 @@ describe('ItSupportService', () => {
       expect(result[0].title).toBe('');
       expect(result[0].status).toBe('open');
     });
+
+    // R9-18: an oversized caller limit must be clamped to 100.
+    it('should clamp an oversized limit down to 100', async () => {
+      mockPrismaService.tenant_settings.findMany.mockResolvedValue([]);
+
+      await service.findTickets('tenant-1', 99999999);
+
+      expect(mockPrismaService.tenant_settings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+
+    it('should fall back to the default for a non-positive limit', async () => {
+      mockPrismaService.tenant_settings.findMany.mockResolvedValue([]);
+
+      await service.findTickets('tenant-1', 0);
+
+      expect(mockPrismaService.tenant_settings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 30 }),
+      );
+    });
   });
 
   describe('createTicket', () => {

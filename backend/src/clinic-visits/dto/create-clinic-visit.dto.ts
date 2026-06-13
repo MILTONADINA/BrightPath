@@ -29,6 +29,18 @@ export enum VisitStatus {
  * forbidNonWhitelisted, so an injected tenant_id would be rejected outright).
  */
 export class CreateClinicVisitDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Client-supplied id (offline idempotency). A device mints one UUID, ' +
+      'reuses it for the online POST and the offline-replay op, so a write ' +
+      'the server committed but whose response was lost dedupes on replay ' +
+      'instead of inserting a second medical record.',
+  })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
   @ApiProperty({ description: 'Student UUID', format: 'uuid' })
   @IsUUID()
   student_id!: string;

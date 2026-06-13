@@ -177,7 +177,7 @@ export class SettingsAiService {
     return this.prisma.security_audit_log.findMany({
       where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
-      take: limit,
+      take: Math.min(100, Math.max(1, Math.trunc(limit) || 100)),
     });
   }
 
@@ -185,7 +185,7 @@ export class SettingsAiService {
     return this.prisma.audit_logs.findMany({
       where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
-      take: limit,
+      take: Math.min(100, Math.max(1, Math.trunc(limit) || 100)),
     });
   }
 

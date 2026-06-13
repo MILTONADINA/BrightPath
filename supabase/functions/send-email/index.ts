@@ -1,6 +1,7 @@
 // Edge Function: Send Email
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
+import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
 
 interface SendEmailRequest {
   to: string | string[];
@@ -16,12 +17,24 @@ serve(async (req: Request) => {
   if (corsResponse) return corsResponse;
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
+    // SECURITY (R9-24): verify the caller's JWT (or service-role token) instead
+    // of merely checking header presence. A bare presence check let any anon-key
+    // holder send real email through the school's Resend/SendGrid account — and,
+    // because `from` was caller-controlled, spoof the school's verified sender
+    // domain for phishing. Below we (a) reject unauthenticated callers and
+    // (b) only honor a caller-supplied `from` for trusted service callers.
+    const auth = await authorizeSendCaller(req);
+    if (auth.kind === "error") {
+      return new Response(JSON.stringify({ error: auth.error }), {
+        status: auth.status,
+        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
+      });
+    }
+    if (auth.kind === "user" && !checkRateLimit(`email:${auth.userId}`)) {
       return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
+        JSON.stringify({ error: "Too many requests. Please try again later." }),
         {
-          status: 401,
+          status: 429,
           headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
         }
       );
@@ -44,8 +57,13 @@ serve(async (req: Request) => {
 
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
     const sendgridApiKey = Deno.env.get("SENDGRID_API_KEY");
+    // SECURITY (R9-24): never let a USER caller choose the From address (sender
+    // spoofing). Only the trusted service-role caller may override the sender;
+    // every other caller is pinned to the server-configured FROM_EMAIL.
     const fromEmail =
-      from || Deno.env.get("FROM_EMAIL") || "noreply@brightpath.edu";
+      (auth.kind === "service" && from) ||
+      Deno.env.get("FROM_EMAIL") ||
+      "noreply@brightpath.edu";
 
     const recipients = Array.isArray(to) ? to : [to];
 
@@ -127,6 +145,17 @@ serve(async (req: Request) => {
         headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
       });
     }
+
+    // Unreachable in practice (the no-provider case returns in simulation mode
+    // above), but makes the handler's return type total — `serve` requires every
+    // path to resolve to a Response, never undefined.
+    return new Response(
+      JSON.stringify({ error: "No email provider configured" }),
+      {
+        status: 500,
+        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
+      }
+    );
   } catch (error) {
     console.error("Send email error:", error);
     return new Response(

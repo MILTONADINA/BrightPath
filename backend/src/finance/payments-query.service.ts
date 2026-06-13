@@ -157,7 +157,7 @@ export class PaymentsQueryService {
 
     return this.prisma.payments.findMany({
       where: { tenant_id: user.tenant_id },
-      take: limit,
+      take: Math.min(Math.max(Number(limit) || 10, 1), 100), // R9-17 clamp 1..100
       orderBy: { created_at: 'desc' },
       include: {
         students: {

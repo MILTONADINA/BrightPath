@@ -70,7 +70,7 @@ export class ItSupportService {
         setting_category: { startsWith: 'it_ticket_' },
       },
       orderBy: { created_at: 'desc' },
-      take: limit,
+      take: Math.min(100, Math.max(1, Math.trunc(limit) || 30)),
     });
 
     return records.map((r) => {

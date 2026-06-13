@@ -27,6 +27,12 @@ describe('GuardiansService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    // R9-14: linkToStudent / updateStudentGuardianLink now wrap demote + write
+    // in $transaction. The mock proxies student_guardians so existing
+    // assertions on create/update/updateMany continue to hold.
+    $transaction: jest.fn((cb: any) =>
+      cb({ student_guardians: mockPrismaService.student_guardians }),
+    ),
   };
 
   beforeEach(async () => {
@@ -353,6 +359,44 @@ describe('GuardiansService', () => {
         data: { is_primary_contact: false },
       });
     });
+
+    it('R9-14: demotes + creates atomically (a failed create rolls back the demote)', async () => {
+      const primaryDto = { ...linkDto, is_primary_contact: true };
+      mockPrismaService.guardians.findFirst.mockResolvedValue({
+        id: 'g-1',
+        tenant_id: 'tenant-1',
+        student_guardians: [],
+        users: null,
+      });
+      (mockPrismaService as any).students = {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
+      (mockPrismaService.student_guardians as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+      mockPrismaService.student_guardians.create = jest
+        .fn()
+        .mockRejectedValue(new Error('FK violation'));
+
+      await expect(service.linkToStudent(primaryDto as any)).rejects.toThrow(
+        'FK violation',
+      );
+
+      // Both writes ran inside the single $transaction callback so the demote
+      // is rolled back rather than committed standalone.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(
+        (mockPrismaService.student_guardians as any).updateMany,
+      ).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.student_guardians.create).toHaveBeenCalledTimes(
+        1,
+      );
+    });
   });
 
   describe('unlinkFromStudent', () => {
@@ -482,6 +526,8 @@ describe('GuardiansService', () => {
         is_primary_contact: true,
       } as any);
 
+      // R9-14: demote + update run inside one $transaction.
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
       expect(
         mockPrismaService.student_guardians.updateMany,
       ).toHaveBeenCalledWith(

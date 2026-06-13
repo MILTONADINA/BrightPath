@@ -18,6 +18,24 @@ export class BoardingAllocationsService {
     startDate: Date;
     tenantId: string;
   }) {
+    // R9-04: Tenant guard on the client-supplied studentId. The DB role bypasses
+    // RLS and the bed_allocations FK only requires the student to exist in SOME
+    // tenant, so a tenant-A admin could allocate a bed referencing a tenant-B
+    // studentId — the row would be stamped tenant_id=A (from the JWT) yet point
+    // at a foreign student, later leaking that student's full PII through
+    // findBedAllocations's include:{ students:true }. Confirm the referenced
+    // student belongs to the caller's tenant (404 on miss) BEFORE the create,
+    // mirroring boarding-exeat.createExeatRequest / boarding-warden.markAttendance.
+    const student = await this.prisma.students.findFirst({
+      where: {
+        id: data.studentId,
+        tenant_id: data.tenantId,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+
     const existing = await this.prisma.bed_allocations.findFirst({
       where: {
         student_id: data.studentId,

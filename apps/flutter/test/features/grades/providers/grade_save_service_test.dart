@@ -1,7 +1,29 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/grades/providers/grade_save_service.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+
+/// A pure connectivity drop (no server response) — the ONLY error class that
+/// legitimately falls back to the offline queue.
+DioException _connectionError() => DioException(
+      requestOptions: RequestOptions(path: '/grades/bulk-upsert'),
+      type: DioExceptionType.connectionError,
+      message: 'no network',
+    );
+
+/// A server HTTP rejection (e.g. forbidNonWhitelisted 400, or a 409 stale
+/// write) — must SURFACE as a real failure, never become a silent "saved
+/// offline" poison op that 400s forever and loses marks.
+DioException _badResponse(int status) => DioException(
+      requestOptions: RequestOptions(path: '/grades/bulk-upsert'),
+      type: DioExceptionType.badResponse,
+      response: Response(
+        statusCode: status,
+        requestOptions: RequestOptions(path: '/grades/bulk-upsert'),
+      ),
+      message: 'property class_section_id should not exist',
+    );
 
 class _RecordingQueue {
   final List<SyncOperation> calls = [];
@@ -330,11 +352,12 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // save() — online failure → offline fallback
+  // save() — connectivity drop → offline fallback (ONLY a true network error)
   // ---------------------------------------------------------------------------
-  group('GradeSaveService.save — online failure → offline fallback', () {
-    test('falls back to queue when API call rejects', () async {
-      final api = _ApiPostRecorder()..throwOnCall = StateError('5xx');
+  group('GradeSaveService.save — connectivity drop → offline fallback', () {
+    test('falls back to queue when the API call is a connectivity error',
+        () async {
+      final api = _ApiPostRecorder()..throwOnCall = _connectionError();
       final queue = _RecordingQueue();
       final service = _build(api: api, queue: queue, isOnline: true);
 
@@ -347,24 +370,24 @@ void main() {
       expect(queue.calls, hasLength(2));
     });
 
-    test('returns failure with original error when API and queue both fail',
+    test('returns failure with original error when conn-drop and queue fail',
         () async {
-      final api = _ApiPostRecorder()..throwOnCall = StateError('5xx');
+      final api = _ApiPostRecorder()..throwOnCall = _connectionError();
       final queue = _RecordingQueue()..throwOnEnqueue = Exception('disk full');
       final service = _build(api: api, queue: queue, isOnline: true);
 
       final result = await service.save(buildSavePayload());
 
       expect(result.success, isFalse);
-      // A non-StateError enqueue failure surfaces the original online error.
-      expect(result.errorMessage, contains('5xx'));
+      // A non-StateError enqueue failure surfaces the original connectivity err.
+      expect(result.errorMessage, contains('no network'));
     });
 
-    test('surfaces the queue-full guidance instead of the online error',
+    test('surfaces the queue-full guidance instead of the connectivity error',
         () async {
       // FLT-7: the queue-full StateError carries the only actionable
-      // guidance — it must win over the swallowed online '5xx'.
-      final api = _ApiPostRecorder()..throwOnCall = StateError('5xx');
+      // guidance — it must win over the swallowed connectivity error.
+      final api = _ApiPostRecorder()..throwOnCall = _connectionError();
       final queue = _RecordingQueue()..throwOnEnqueue = _queueFullError;
       final service = _build(api: api, queue: queue, isOnline: true);
 
@@ -375,7 +398,7 @@ void main() {
         result.errorMessage,
         contains('Reconnect to sync before saving more'),
       );
-      expect(result.errorMessage, isNot(contains('5xx')));
+      expect(result.errorMessage, isNot(contains('no network')));
     });
 
     test('returns generic error when offline queue rejects', () async {
@@ -404,6 +427,66 @@ void main() {
         result.errorMessage,
         contains('Reconnect to sync before saving more'),
       );
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // save() — server rejection (4xx/5xx) → surface a REAL error, never queue.
+  // R9-22: the old code unconditionally fell back to offline on ANY error, so a
+  // backend 400 (forbidNonWhitelisted rejecting a stray key, or a validation
+  // failure) or a 409 stale-write showed "Saved offline" while the grades were
+  // REJECTED — a poison op that 400s forever and silently loses marks. A server
+  // HTTP response must surface as a real failure, never become a queued op.
+  // ---------------------------------------------------------------------------
+  group('GradeSaveService.save — server rejection surfaces, never queues', () {
+    test('a 400 badResponse surfaces a failure and does NOT enqueue', () async {
+      final api = _ApiPostRecorder()..throwOnCall = _badResponse(400);
+      final queue = _RecordingQueue();
+      final service = _build(api: api, queue: queue, isOnline: true);
+
+      final result = await service.save(buildSavePayload());
+
+      expect(
+        result.success,
+        isFalse,
+        reason: 'rejected grades must not report success',
+      );
+      expect(
+        result.savedOffline,
+        isFalse,
+        reason: 'a 400 is NOT "saved offline" — it was rejected',
+      );
+      expect(result.errorMessage, isNotNull);
+      expect(
+        queue.calls,
+        isEmpty,
+        reason: 'a 400 must never become a poison op in the sync queue',
+      );
+    });
+
+    test('a 409 stale-write badResponse surfaces and does NOT enqueue',
+        () async {
+      final api = _ApiPostRecorder()..throwOnCall = _badResponse(409);
+      final queue = _RecordingQueue();
+      final service = _build(api: api, queue: queue, isOnline: true);
+
+      final result = await service.save(buildSavePayload());
+
+      expect(result.success, isFalse);
+      expect(result.savedOffline, isFalse);
+      expect(queue.calls, isEmpty);
+    });
+
+    test('a non-Dio error also surfaces and does NOT enqueue', () async {
+      final api = _ApiPostRecorder()..throwOnCall = StateError('boom');
+      final queue = _RecordingQueue();
+      final service = _build(api: api, queue: queue, isOnline: true);
+
+      final result = await service.save(buildSavePayload());
+
+      expect(result.success, isFalse);
+      expect(result.savedOffline, isFalse);
+      expect(queue.calls, isEmpty);
     });
   });
 }

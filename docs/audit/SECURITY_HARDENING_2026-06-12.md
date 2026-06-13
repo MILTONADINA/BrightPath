@@ -247,6 +247,29 @@ all changed edge functions deno-clean, **full portal vitest green**, lint clean,
 > webhook-idempotency migration if not already applied; regenerate the Dart SDK from the
 > updated `openapi.json`.
 
+## Round 9 — convergence sweep (deduped vs rounds 1-8)
+
+Detection round 9 surfaced **33 confirmed / 0 refuted** (every candidate survived
+2-of-3 adversarial refutation). A 10-agent campaign fixed all 33; a 5-agent + 2-agent
+sibling sweep then closed ~12 cross-file siblings the ownership boundaries had blocked.
+Verified CENTRALLY: nest build EXIT 0, **test:cov 711 suites / 12391 tests / branches
+81.17% / functions 99.25%** (gate green), **full portal vitest 2234 files / 19846 tests**,
+Flutter analyze clean, all changed edge functions deno-clean, lint clean, `openapi.json`
+regenerated (clinic-visit client-id delta only).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Cross-tenant FK-on-create in un-swept modules: timetable createEntry/bulkCreateEntries (+ timetable.service create/update) wrote client class_section_id/subject_id/teacher_id/academic_year_id/term_id; enrollments create + transfer (student/class/grade/year FKs); alumni createAlumni (student_id) + alumni-events createEvent (organizer_id); boarding allocateBed (student/room); library borrowBook (borrower). Prisma bypasses RLS so a tenant-A caller could reference tenant-B rows → cross-tenant write + PII leak via the read-path include join. | `findFirst({id, tenant_id[, deleted_at:null]})` 404-on-miss before the create/upsert; whole-batch rejection on any foreign FK; new `*-tenant-guard.ts` helpers where the service hit the god-file cap. |
+| HIGH | Money correctness: per-student fee statement + getStudentFinancialSummary counted pending/failed/refunded payments as paid; owner revenue/collection dashboards (owner-dashboard + owner-aggregated-report) summed non-completed/cross-tenant payments via a capped `findMany`+JS-reduce; payment-method breakdown unfiltered; manual reconcile credited without idempotency. | Restrict every rollup to `status:'completed'` + tenant scope; replace capped findMany with `groupBy/_sum`/`date_trunc` (no silent truncation); route reconcile through an idempotent compare-and-set (`updateMany` claim) so no double-credit. |
+| HIGH | Edge: send-sms + send-email did NOT verify the caller JWT (open relay — any anon-key holder could send through the school's provider + spoof the verified sender); gdpr-delete-data reported success even when a deletion step failed. | Verify the JWT via the shared `send-auth` helper, derive tenant, role-gate + rate-limit, pin the sender for non-service callers; fail-closed on any erasure step failure. Plus 2 real type bugs the JWT change exposed: `.catch` on a PostgREST builder (no such method → runtime throw) and a non-total handler return type. |
+| HIGH | Flutter: clinic-visit ONLINE save always 400'd then silently fell back to offline (false "saved offline") — the round-8 client-id was rejected by the backend DTO whitelist; the same silent-4xx-masks-failure design existed in attendance/grades/security-round saves. | Accept the client id on `CreateClinicVisitDto` (optional `id?`); fall back offline ONLY on genuine connectivity/5xx, surface 4xx as a real error across all four save services. |
+| MED | Data integrity: enrollment assignToClass (mark-old-transferred + create-new) and guardians linkToStudent (primary-contact demotion) were non-atomic; hard-deleting an academic year/term/grade-level/subject cascade-wiped dependents (subject delete defeated the grades soft-delete invariant); bulk attendance entries used a non-idempotent read-then-createMany (P2002 500 on concurrent replay). | Wrap multi-step mutations in `$transaction`; dependent-count guard (409) before every cascading hard-delete; `upsert` on the unique key for idempotent replay. |
+| MED | Validation: user-controlled `limit` flowed straight into Prisma `take` on audit-log, recent-payments, IT-support, teacher-LMS and sports-events reads (memory-exhaustion). | Clamp `Math.min(Math.max(1, limit ?? default), 100)` + `@Min/@Max` on the query DTOs. |
+| MED/LOW | Portal dead/false-signal controls + drift: ConversationsPage New-Message recipient field, ExamSessionManagement Create-Session, OfflinePacks Download, InvoiceDetail PDF, Students Filters, platform SubscriptionPlans (create/edit); the PT conversation read/write API hit non-routed `/conversations/parent-teacher*` paths (camelCase↔snake_case shape mismatch); exam-session create sent fields rejected by `forbidNonWhitelisted`; portal TOTP MFA enroll/verify + standalone TwoFactorSetup were non-functional for enable; marketing served no CSP. | Wire each control to the real API (or disable honestly); repoint PT reads to the routed generic endpoints with a field mapper; match the exam DTO; fix the MFA verify call; add a CSP via marketing `middleware.ts`. |
+
+> Owner-only carry-over: redeploy the touched edge functions (send-sms, send-email,
+> gdpr-delete-data); regenerate the Dart SDK from the updated `openapi.json`.
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

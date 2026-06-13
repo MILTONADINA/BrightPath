@@ -42,15 +42,24 @@ export class FinanceStudentFinanceController {
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
-    const [invoices, payments] = await Promise.all([
+    // R9-06-sib: totalPaid MUST count only settled money. The payments table
+    // holds 'pending'/'initiated' rows (every M-Pesa/Stripe/MoMo initiation
+    // persists a pending row before settlement) plus 'failed'/'refunded'/'voided'
+    // rows; summing those into totalPaid counts un-settled money as paid and
+    // understates the outstanding balance staff act on. We fetch a tenant-scoped
+    // status:'completed' set for the total (mirrors finance-students.service
+    // getStatement + finance-analytics mrr) while the display list still surfaces
+    // every status to the user.
+    const [invoices, payments, completedPayments] = await Promise.all([
       this.invoiceService.findAll(req.user.sub, studentId),
       this.paymentService.findAll(req.user.sub, studentId),
+      this.paymentService.findAll(req.user.sub, studentId, 'completed'),
     ]);
     const totalInvoiced = invoices.reduce(
       (sum, inv) => sum + Number(inv.total_amount || 0),
       0,
     );
-    const totalPaid = payments.reduce(
+    const totalPaid = completedPayments.reduce(
       (sum, pay) => sum + Number(pay.amount || 0),
       0,
     );

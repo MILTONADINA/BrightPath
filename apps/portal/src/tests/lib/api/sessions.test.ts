@@ -15,6 +15,11 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
+const mockGetCurrentUser = vi.fn();
+vi.mock('@/lib/api/user-context', () => ({
+  getCurrentUser: () => mockGetCurrentUser(),
+}));
+
 import { backendApi } from '@/lib/api/backendApi';
 import {
   fetchUserSessions,
@@ -304,11 +309,22 @@ describe('Sessions API', () => {
   });
 
   describe('verifyTOTPCode', () => {
-    it('should verify TOTP code', async () => {
+    it('verifies via the hardened per-user route, deriving userId from the session (no secret leaves the browser)', async () => {
+      mockGetCurrentUser.mockResolvedValue({ id: 'user-9' });
       mockPost.mockResolvedValue({ data: { valid: true } });
       const res = await verifyTOTPCode('123456', 'secret');
-      expect(mockPost).toHaveBeenCalledWith('/security/mfa/verify-totp', { code: '123456', secret: 'secret' });
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/user-9/verify', { code: '123456' });
+      // The secret must NOT be shipped to the backend anymore.
+      expect(mockPost.mock.calls[0][1]).not.toHaveProperty('secret');
       expect(res.valid).toBe(true);
+    });
+
+    it('returns an explicit invalid result instead of throwing when no user is authenticated', async () => {
+      mockGetCurrentUser.mockResolvedValue(null);
+      const res = await verifyTOTPCode('123456');
+      expect(res.valid).toBe(false);
+      expect(res.message).toBe('Not authenticated');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubjectsController } from './subjects.controller';
 import { SubjectsAdminController } from './subjects-admin.controller';
@@ -62,6 +63,9 @@ describe('SubjectsController', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      grades: { count: jest.fn().mockResolvedValue(0) },
+      class_subjects: { count: jest.fn().mockResolvedValue(0) },
+      subject_assignments: { count: jest.fn().mockResolvedValue(0) },
       student_course_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue({ id: 'e1' }),
@@ -127,9 +131,34 @@ describe('SubjectsController', () => {
 
     it('remove should scope to tenant', async () => {
       await ctrl.remove('s1', req);
+      // R9-10: dependent rows are counted (tenant-scoped) before any delete.
+      expect(mockPrisma.grades.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { subject_id: 's1', tenant_id: 't1' },
+        }),
+      );
+      expect(mockPrisma.class_subjects.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { subject_id: 's1', tenant_id: 't1' },
+        }),
+      );
+      expect(mockPrisma.subject_assignments.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { subject_id: 's1', tenant_id: 't1' },
+        }),
+      );
       expect(mockPrisma.subjects.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
       );
+    });
+
+    it('remove throws ConflictException and does NOT deleteMany when a dependent record exists', async () => {
+      // R9-10 guard branch: a subject with grades/class-subjects/assignments
+      // referencing it must not be hard-deleted (avoids silent cascade wipe of
+      // soft-deletable grades). One dependent count > 0 blocks the delete.
+      mockPrisma.grades.count.mockResolvedValueOnce(2);
+      await expect(ctrl.remove('s1', req)).rejects.toThrow(ConflictException);
+      expect(mockPrisma.subjects.deleteMany).not.toHaveBeenCalled();
     });
 
     it('getStudentEnrollments should query by studentId scoped to tenant', async () => {
@@ -196,6 +225,9 @@ describe('SubjectsController', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
+      grades: { count: jest.fn().mockResolvedValue(0) },
+      class_subjects: { count: jest.fn().mockResolvedValue(0) },
+      subject_assignments: { count: jest.fn().mockResolvedValue(0) },
       student_course_enrollments: {
         create: jest.fn().mockResolvedValue({ id: 'e1' }),
       },

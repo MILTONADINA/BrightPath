@@ -157,38 +157,143 @@ describe('api/conversations', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('fetchPTConversation calls GET /conversations/parent-teacher/:id', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'pt1', status: 'open' } });
+  // R-drift: fetchPTConversation must hit the REAL canonical single-conversation
+  // route (GET /messages/conversations/:id). The parent-teacher/:id route was
+  // never routed → 404. It must also adapt the generic camelCase
+  // ConversationResponseDto into the snake_case shape the detail UI reads.
+  it('fetchPTConversation calls GET /messages/conversations/:id and maps the response', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        id: 'pt1',
+        type: 'direct',
+        title: 'Question about grades',
+        participants: [{ userId: 'u1', role: 'admin', joinedAt: '2026-04-11T09:00:00Z' }],
+        lastMessage: {
+          id: 'm9',
+          conversationId: 'pt1',
+          sender: { id: 'u2', displayName: 'Ms Smith' },
+          content: 'See you Monday',
+          createdAt: '2026-04-11T09:05:00Z',
+        },
+        lastMessageAt: '2026-04-11T09:05:00Z',
+        unreadCount: 2,
+        createdAt: '2026-04-11T09:00:00Z',
+      },
+    });
     const result = await fetchPTConversation('pt1');
-    expect(mockGet).toHaveBeenCalledWith('/conversations/parent-teacher/pt1');
+    expect(mockGet).toHaveBeenCalledWith('/messages/conversations/pt1');
+    // It must NOT hit the non-existent parent-teacher detail route.
+    expect(mockGet).not.toHaveBeenCalledWith('/conversations/parent-teacher/pt1');
+    // Shape the ConversationList UI reads (subject_line, unread_count, status,
+    // last_message.message, last_message_at) must be populated from the DTO.
     expect(result.id).toBe('pt1');
+    expect(result.subject_line).toBe('Question about grades');
+    expect(result.unread_count).toBe(2);
+    expect(result.status).toBe('open');
+    expect(result.last_message_at).toBe('2026-04-11T09:05:00Z');
+    expect(result.last_message?.message).toBe('See you Monday');
+    expect(result.last_message?.sender_id).toBe('u2');
   });
 
-  it('fetchPTConversationMessages calls GET /conversations/parent-teacher/:id/messages', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'ptm1', message: 'Hello teacher' }] });
+  // R-drift: fetchPTConversationMessages must hit the REAL generic messages
+  // route (GET /conversations/:id/messages). The parent-teacher variant was
+  // never routed → 404. Each MessageResponseDto (camelCase) must be adapted to
+  // the PTConversationMessage shape the MessageThread reads (sender_id,
+  // message, created_at) — otherwise the thread renders blank/Invalid Date.
+  it('fetchPTConversationMessages calls GET /conversations/:id/messages and maps each message', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'ptm1',
+          conversationId: 'pt1',
+          sender: { id: 'u2', displayName: 'Ms Smith' },
+          content: 'Hello teacher',
+          createdAt: '2026-04-11T09:00:00Z',
+        },
+        {
+          id: 'ptm2',
+          conversationId: 'pt1',
+          sender: { id: 'u1' },
+          content: 'See attached',
+          attachmentUrl: 'https://files/a.pdf',
+          contentType: 'file',
+          createdAt: '2026-04-11T09:02:00Z',
+        },
+      ],
+    });
     const result = await fetchPTConversationMessages('pt1');
-    expect(mockGet).toHaveBeenCalledWith('/conversations/parent-teacher/pt1/messages');
-    expect(result).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/conversations/pt1/messages');
+    // It must NOT hit the non-existent parent-teacher messages route.
+    expect(mockGet).not.toHaveBeenCalledWith('/conversations/parent-teacher/pt1/messages');
+    expect(result).toHaveLength(2);
+    // Field-by-field mapping the thread UI depends on.
+    expect(result[0].id).toBe('ptm1');
+    expect(result[0].sender_id).toBe('u2');
+    expect(result[0].message).toBe('Hello teacher');
+    expect(result[0].created_at).toBe('2026-04-11T09:00:00Z');
+    expect(result[0].conversation_id).toBe('pt1');
+    // Single attachmentUrl is surfaced as a one-element attachments array.
+    expect(result[1].attachments).toEqual([
+      { name: '', url: 'https://files/a.pdf', type: 'file' },
+    ]);
+    // Field with no source in the generic DTO degrades, never crashes.
+    expect(result[0].is_read).toBe(false);
   });
 
-  it('createPTConversation calls POST /conversations/parent-teacher', async () => {
+  it('fetchPTConversationMessages degrades to [] when the backend returns a non-array', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await fetchPTConversationMessages('pt1');
+    expect(mockGet).toHaveBeenCalledWith('/conversations/pt1/messages');
+    expect(result).toEqual([]);
+  });
+
+  // R9-26-sib: createPTConversation must hit the REAL generic create route
+  // (POST /conversations) with a CreateConversationDto body — the backend never
+  // routed POST /conversations/parent-teacher, so the New-Message dialog never
+  // persisted. Assert the repointed route + exact DTO shape.
+  it('createPTConversation posts to the generic POST /conversations route', async () => {
     mockPost.mockResolvedValue({ data: { id: 'pt2', parent_id: 'p1', teacher_id: 'teacher1' } });
     const result = await createPTConversation('t1', 'p1', 'teacher1', 's1', 'subj1', 'Question about grades');
-    expect(mockPost).toHaveBeenCalledWith(
+    expect(mockPost).toHaveBeenCalledWith('/conversations', {
+      type: 'direct',
+      name: 'Question about grades',
+      participant_ids: ['teacher1'],
+    });
+    // It must NOT post to the non-existent parent-teacher create route.
+    expect(mockPost).not.toHaveBeenCalledWith(
       '/conversations/parent-teacher',
-      expect.objectContaining({ parentId: 'p1', teacherId: 'teacher1' })
+      expect.anything()
     );
     expect(result.id).toBe('pt2');
   });
 
-  it('sendPTMessage calls POST /conversations/parent-teacher/:id/messages', async () => {
+  // R9-27-sib: sendPTMessage must hit POST /conversations/:id/messages with a
+  // SendConversationMessageDto body (conversation_id + content, not the
+  // legacy {message, attachments[]} the backend rejected/404'd).
+  it('sendPTMessage posts to the generic /conversations/:id/messages route', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ptm2', message: 'Thank you' } });
     const result = await sendPTMessage('t1', 'pt1', 'p1', 'Thank you');
-    expect(mockPost).toHaveBeenCalledWith(
+    expect(mockPost).toHaveBeenCalledWith('/conversations/pt1/messages', {
+      conversation_id: 'pt1',
+      content: 'Thank you',
+    });
+    expect(mockPost).not.toHaveBeenCalledWith(
       '/conversations/parent-teacher/pt1/messages',
-      expect.objectContaining({ message: 'Thank you', attachments: [] })
+      expect.anything()
     );
     expect(result.id).toBe('ptm2');
+  });
+
+  it('sendPTMessage forwards the first attachment as attachment_url (DTO shape)', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'ptm3' } });
+    await sendPTMessage('t1', 'pt1', 'p1', 'See file', [
+      { name: 'a.pdf', url: 'https://files/a.pdf', type: 'application/pdf' },
+    ]);
+    expect(mockPost).toHaveBeenCalledWith('/conversations/pt1/messages', {
+      conversation_id: 'pt1',
+      content: 'See file',
+      attachment_url: 'https://files/a.pdf',
+    });
   });
 
   it('markPTMessagesRead calls POST /conversations/parent-teacher/:id/read', async () => {

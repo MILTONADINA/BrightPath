@@ -65,7 +65,7 @@ export class ActivitiesSportsService {
     return this.prisma.sports_events.findMany({
       where,
       orderBy: { event_date: options?.upcoming ? 'asc' : 'desc' },
-      take: options?.limit ?? 15,
+      take: Math.min(100, Math.max(1, Math.trunc(options?.limit ?? 15) || 15)),
     });
   }
 

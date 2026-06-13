@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,7 @@ import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads.dart';
 import '../../../core/offline/sync_queue.dart';
+import '../../../core/offline/sync_retry_policy.dart';
 import 'attendance_models.dart';
 
 /// Result of an attendance save operation.
@@ -104,8 +106,8 @@ class AttendanceSaveService {
       'status': 'absent',
     };
 
-    try {
-      if (_isOnline()) {
+    if (_isOnline()) {
+      try {
         if (presentIds.isNotEmpty) {
           await _apiPost('/attendance/records/bulk', presentPayload);
         }
@@ -113,24 +115,24 @@ class AttendanceSaveService {
           await _apiPost('/attendance/records/bulk', absentPayload);
         }
         return const AttendanceSaveResult(success: true);
-      } else {
-        await _queueOffline(
-            classId, dateStr, presentIds, absentIds, baseUpdatedAt,);
-        return const AttendanceSaveResult(success: true, savedOffline: true);
+      } catch (e) {
+        // R9-22: ONLY a connectivity drop falls to the offline queue. A server
+        // response (400 reject / 409 stale-write) means the write was REJECTED —
+        // queueing it makes a poison op that 400s forever and loses the marks.
+        if (!(e is DioException && SyncRetryPolicy.isConnectivityError(e))) {
+          return AttendanceSaveResult(success: false, errorMessage: '$e');
+        }
       }
-    } catch (e) {
-      // Online save failed -- fall through to offline queue.
-      try {
-        await _queueOffline(
-            classId, dateStr, presentIds, absentIds, baseUpdatedAt,);
-        return const AttendanceSaveResult(success: true, savedOffline: true);
-      } catch (qe) {
-        // Queue-full StateError carries the actionable guidance — surface it.
-        return AttendanceSaveResult(
-          success: false,
-          errorMessage: qe is StateError ? qe.message : e.toString(),
-        );
-      }
+    }
+    try {
+      await _queueOffline(classId, dateStr, presentIds, absentIds, baseUpdatedAt);
+      return const AttendanceSaveResult(success: true, savedOffline: true);
+    } catch (qe) {
+      // Queue-full StateError carries the actionable guidance — surface it.
+      return AttendanceSaveResult(
+        success: false,
+        errorMessage: qe is StateError ? qe.message : '$qe',
+      );
     }
   }
 

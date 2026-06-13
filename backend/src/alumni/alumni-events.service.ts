@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertAlumniEventOrganizerInTenant } from './alumni-events-tenant-guard';
 
 @Injectable()
 export class AlumniEventsService {
@@ -12,10 +13,7 @@ export class AlumniEventsService {
 
   // ========== CONTRIBUTIONS/DONATIONS ==========
   async addContribution(data: Prisma.alumni_contributionsUncheckedCreateInput) {
-    // Verify the referenced alumni belongs to the caller's tenant before
-    // writing — mirrors addEmployment/registerForEvent. Without this an
-    // attacker could create a contribution pointing at a foreign alumni_id
-    // (dangling/cross-tenant reference); 404 on miss closes the gap.
+    // 404 a foreign alumni_id before writing the contribution (cross-tenant FK).
     const alumni = await this.prisma.alumni.findFirst({
       where: { id: data.alumni_id, tenant_id: data.tenant_id },
       select: { id: true },
@@ -55,6 +53,12 @@ export class AlumniEventsService {
 
   // ========== EVENTS ==========
   async createEvent(data: Prisma.alumni_eventsUncheckedCreateInput) {
+    // R9-03-sib: validate the optional client-supplied organizer_id is in-tenant.
+    await assertAlumniEventOrganizerInTenant(
+      this.prisma,
+      data.tenant_id,
+      data.organizer_id,
+    );
     return this.prisma.alumni_events.create({ data });
   }
 
@@ -85,6 +89,12 @@ export class AlumniEventsService {
     data: Prisma.alumni_eventsUncheckedUpdateInput,
   ) {
     await this.findEventById(id, tenantId);
+    // R9-03-sib: a client-supplied organizer_id on update must also be in-tenant.
+    await assertAlumniEventOrganizerInTenant(
+      this.prisma,
+      tenantId,
+      data.organizer_id,
+    );
     return this.prisma.alumni_events.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -109,7 +119,6 @@ export class AlumniEventsService {
       where: { id: eventId, tenant_id: tenantId },
     });
     if (!event) throw new NotFoundException('Event not found');
-
     const existing = await this.prisma.alumni_event_registrations.findFirst({
       where: { alumni_id: alumniId, event_id: eventId },
     });

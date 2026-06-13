@@ -2,7 +2,7 @@
  * Tests for InvoiceDetail page
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 
 const mockNavigate = vi.fn();
@@ -18,6 +18,15 @@ vi.mock('@/hooks/useFees', () => ({
   useInvoice: () => ({ data: mockInvoice, isLoading: mockLoading }),
   usePayments: () => ({ data: [] }),
 }));
+
+// R9-30: Download PDF must call the existing invoice-PDF API and trigger a download.
+const mockGeneratePdf = vi.fn().mockResolvedValue('data:application/pdf;base64,AAA');
+vi.mock('@/lib/api/financial/invoices', () => ({
+  generateInvoicePDFViaEdge: (...a: unknown[]) => mockGeneratePdf(...a),
+}));
+
+const mockToast = vi.fn();
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: mockToast }) }));
 
 vi.mock('@/components/DashboardLayout', () => ({
   DashboardLayout: ({ children }: any) => <div data-testid="dashboard-layout">{children}</div>,
@@ -112,6 +121,37 @@ describe('InvoiceDetail page', () => {
     expect(screen.getByText('Total Amount')).toBeInTheDocument();
     expect(screen.getByText('Amount Paid')).toBeInTheDocument();
     expect(screen.getByText('Balance Due')).toBeInTheDocument();
+  });
+
+  it('wires Download PDF to generate + trigger a download (R9-30)', async () => {
+    mockInvoice = {
+      id: 'inv-123',
+      invoice_number: 'INV-2024-001',
+      status: 'pending',
+      total_amount: 50000,
+      paid_amount: 0,
+      due_date: '2024-06-30',
+      student_id: 'stu-1',
+      students: { profiles: { full_name: 'Jane' }, admission_number: 'A1' },
+      terms: { name: 'Term 1' },
+      invoice_items: [],
+    };
+    const clickSpy = vi.fn();
+    const realCreate = document.createElement.bind(document);
+    const createSpy = vi
+      .spyOn(document, 'createElement')
+      .mockImplementation((tag: string) => {
+        const el = realCreate(tag);
+        if (tag === 'a') el.click = clickSpy;
+        return el;
+      });
+
+    render(<InvoiceDetail />);
+    fireEvent.click(screen.getByText('Download PDF'));
+
+    await waitFor(() => expect(mockGeneratePdf).toHaveBeenCalledWith('inv-123'));
+    await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1));
+    createSpy.mockRestore();
   });
 
   it('shows Record Payment button for pending invoice', () => {

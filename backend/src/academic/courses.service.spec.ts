@@ -25,6 +25,15 @@ describe('CoursesService', () => {
       deleteMany: jest.fn(),
       create: jest.fn(),
     },
+    student_course_enrollments: {
+      count: jest.fn(),
+    },
+    course_offerings: {
+      count: jest.fn(),
+    },
+    lms_assignments: {
+      count: jest.fn(),
+    },
     // Run the callback against the prisma mock itself so tx.* resolves to the
     // same jest mocks; surface a thrown create so the link replacement is atomic.
     $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
@@ -296,8 +305,11 @@ describe('CoursesService', () => {
   });
 
   describe('remove', () => {
-    it('should delete course after verifying it exists', async () => {
+    it('should delete course with no dependents after verifying it exists', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
+      mockPrismaService.student_course_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.course_offerings.count.mockResolvedValue(0);
+      mockPrismaService.lms_assignments.count.mockResolvedValue(0);
       mockPrismaService.courses.deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
@@ -305,6 +317,39 @@ describe('CoursesService', () => {
       const result = await service.remove('c-1', 'tenant-1');
 
       expect(result.count).toBe(1);
+    });
+
+    it('should BLOCK the delete when student enrollments cascade off it (R9-10-sib)', async () => {
+      mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
+      // A bare deleteMany would cascade-wipe these students' grade/credits rows.
+      mockPrismaService.student_course_enrollments.count.mockResolvedValue(5);
+      mockPrismaService.course_offerings.count.mockResolvedValue(0);
+      mockPrismaService.lms_assignments.count.mockResolvedValue(0);
+      mockPrismaService.courses.deleteMany = jest.fn();
+
+      await expect(service.remove('c-1', 'tenant-1')).rejects.toThrow(
+        /Cannot delete course: 5 dependent record/,
+      );
+      expect(mockPrismaService.courses.deleteMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.student_course_enrollments.count,
+      ).toHaveBeenCalledWith({
+        where: { course_id: 'c-1', tenant_id: 'tenant-1' },
+      });
+    });
+
+    it('should BLOCK the delete when offerings/assignments cascade off it (R9-10-sib)', async () => {
+      mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
+      mockPrismaService.student_course_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.course_offerings.count.mockResolvedValue(1);
+      mockPrismaService.lms_assignments.count.mockResolvedValue(2);
+      mockPrismaService.courses.deleteMany = jest.fn();
+
+      // 1 offering + 2 assignments = 3 dependents.
+      await expect(service.remove('c-1', 'tenant-1')).rejects.toThrow(
+        /Cannot delete course: 3 dependent record/,
+      );
+      expect(mockPrismaService.courses.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException if course does not exist', async () => {

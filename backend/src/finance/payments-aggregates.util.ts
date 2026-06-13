@@ -23,10 +23,17 @@ export async function paymentsByMethod(
   if (startDate) dateFilter.gte = new Date(startDate);
   if (endDate) dateFilter.lte = new Date(endDate);
 
+  // R9-12-sib: a payment-method breakdown is a COLLECTED-money rollup, so it
+  // must sum only settled rows. Without status:'completed' the table's
+  // 'pending'/'initiated' rows (persisted on every M-Pesa/Stripe/MoMo
+  // initiation before settlement) plus 'failed'/'refunded'/'voided' rows
+  // inflate each method's total. Mirrors finance-analytics.service
+  // paymentAnalytics/mrr which gate the same aggregate on status:'completed'.
   const payments = await prisma.payments.groupBy({
     by: ['payment_method'],
     where: {
       tenant_id: user.tenant_id,
+      status: 'completed',
       created_at: startDate || endDate ? dateFilter : undefined,
     },
     _sum: { amount: true },

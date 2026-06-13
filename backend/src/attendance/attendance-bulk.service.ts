@@ -93,8 +93,31 @@ export class AttendanceBulkService {
           ),
         );
       }
-      if (toCreate.length > 0)
-        await tx.attendance_entries.createMany({ data: toCreate });
+      // R9-11: createMany on the @@unique([attendance_record_id, student_id])
+      // key is not idempotent — two concurrent offline-sync replays both read
+      // 'no existing entry', both create the same pair, and the loser throws
+      // P2002, aborting the whole $transaction (500). Upsert on the unique key
+      // instead so a duplicate replay is a no-op update, not a hard failure.
+      if (toCreate.length > 0) {
+        await Promise.all(
+          toCreate.map((entry) =>
+            tx.attendance_entries.upsert({
+              where: {
+                attendance_record_id_student_id: {
+                  attendance_record_id: entry.attendance_record_id,
+                  student_id: entry.student_id,
+                },
+              },
+              create: entry,
+              update: {
+                status: entry.status,
+                notes: entry.notes as string | undefined,
+                arrival_time: entry.arrival_time as string | undefined,
+              },
+            }),
+          ),
+        );
+      }
       return tx.attendance_entries.findMany({
         where: {
           attendance_record_id: { in: recordIds },

@@ -56,6 +56,10 @@ describe('LibraryBorrowingsService', () => {
               .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
             updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           },
+          students: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }),
+          },
+          staff: { findFirst: jest.fn() },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(null),
             create: jest.fn().mockResolvedValue({
@@ -158,6 +162,10 @@ describe('LibraryBorrowingsService', () => {
               .fn()
               .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
           },
+          students: {
+            findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+          },
+          staff: { findFirst: jest.fn() },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue({ id: 'existing-bor' }),
           },
@@ -186,6 +194,10 @@ describe('LibraryBorrowingsService', () => {
               .mockResolvedValue({ id: 'b-1', available_copies: 1 }),
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
+          students: {
+            findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+          },
+          staff: { findFirst: jest.fn() },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(null),
           },
@@ -203,6 +215,104 @@ describe('LibraryBorrowingsService', () => {
           issuedBy: 'lib-1',
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    describe('borrower FK tenant guard (R9-05)', () => {
+      it('rejects a student borrowerId that is not in the caller tenant', async () => {
+        // The student belongs to another tenant (or is soft-deleted): the
+        // tenant-scoped lookup returns null, so the borrow must 404 BEFORE the
+        // existing-borrowing read, the stock decrement and the create — closing
+        // the cross-tenant FK-on-create / referential-corruption gap.
+        const txStudentFindFirst = jest.fn().mockResolvedValue(null);
+        const txBorrowingFindFirst = jest.fn();
+        const txBookUpdateMany = jest.fn();
+        const txBorrowingCreate = jest.fn();
+        mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+          const txMock = {
+            library_books: {
+              findFirst: jest
+                .fn()
+                .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+              updateMany: txBookUpdateMany,
+            },
+            students: { findFirst: txStudentFindFirst },
+            staff: { findFirst: jest.fn() },
+            library_borrowings: {
+              findFirst: txBorrowingFindFirst,
+              create: txBorrowingCreate,
+            },
+          };
+          return cb(txMock);
+        });
+
+        await expect(
+          service.borrowBook({
+            bookId: 'b-1',
+            borrowerId: 'foreign-student',
+            borrowerType: 'student',
+            tenantId: 'tenant-1',
+            dueDate: new Date(),
+            issuedBy: 'lib-1',
+          }),
+        ).rejects.toThrow(NotFoundException);
+
+        expect(txStudentFindFirst).toHaveBeenCalledWith({
+          where: {
+            id: 'foreign-student',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
+          select: { id: true },
+        });
+        // The guard short-circuits before any borrowing read / stock / create.
+        expect(txBorrowingFindFirst).not.toHaveBeenCalled();
+        expect(txBookUpdateMany).not.toHaveBeenCalled();
+        expect(txBorrowingCreate).not.toHaveBeenCalled();
+      });
+
+      it('resolves a staff borrowerId against the staff table', async () => {
+        const txStaffFindFirst = jest.fn().mockResolvedValue(null);
+        const txStudentFindFirst = jest.fn();
+        mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+          const txMock = {
+            library_books: {
+              findFirst: jest
+                .fn()
+                .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+              updateMany: jest.fn(),
+            },
+            students: { findFirst: txStudentFindFirst },
+            staff: { findFirst: txStaffFindFirst },
+            library_borrowings: {
+              findFirst: jest.fn(),
+              create: jest.fn(),
+            },
+          };
+          return cb(txMock);
+        });
+
+        await expect(
+          service.borrowBook({
+            bookId: 'b-1',
+            borrowerId: 'foreign-staff',
+            borrowerType: 'staff',
+            tenantId: 'tenant-1',
+            dueDate: new Date(),
+            issuedBy: 'lib-1',
+          }),
+        ).rejects.toThrow(NotFoundException);
+
+        // A 'staff' borrower must be resolved against staff, never students.
+        expect(txStaffFindFirst).toHaveBeenCalledWith({
+          where: {
+            id: 'foreign-staff',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
+          select: { id: true },
+        });
+        expect(txStudentFindFirst).not.toHaveBeenCalled();
+      });
     });
   });
 

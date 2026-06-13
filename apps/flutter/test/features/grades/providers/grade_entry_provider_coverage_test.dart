@@ -90,8 +90,12 @@ class _FakeApiClient extends ApiClient {
   Future<Response<T>> post<T>(String path, {dynamic data}) async {
     posts.add((path: path, data: data));
     if (postThrows) {
+      // R9-22: GradeSaveService now only falls back to offline on a genuine
+      // connectivity drop (a 4xx/5xx badResponse surfaces as a real failure),
+      // so model the "falls back to offline" path with a connectionError.
       throw DioException(
         requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
         message: 'network down',
       );
     }

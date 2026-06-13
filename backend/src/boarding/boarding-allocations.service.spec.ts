@@ -20,6 +20,9 @@ describe('BoardingAllocationsService', () => {
     academic_years: {
       findFirst: jest.fn(),
     },
+    students: {
+      findFirst: jest.fn(),
+    },
     // R7-24: allocateBed wraps the capacity recount + create in an interactive
     // transaction. Run the callback against the same mocked delegates so the
     // recount/create assertions still observe the calls.
@@ -44,6 +47,11 @@ describe('BoardingAllocationsService', () => {
     service = module.get<BoardingAllocationsService>(
       BoardingAllocationsService,
     );
+    // R9-04: allocateBed now tenant-validates the studentId before the create.
+    // Default the guard to a tenant-owned student so the pre-existing happy-path
+    // tests still reach the capacity/create logic; the FK-tenant tests below
+    // override this per-case.
+    mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -185,6 +193,52 @@ describe('BoardingAllocationsService', () => {
       const roomArg =
         mockPrismaService.dormitory_rooms.findFirst.mock.calls[0][0];
       expect(roomArg.where.dormitories.tenant_id).toBe('tenant-1');
+    });
+  });
+
+  describe('allocateBed student FK tenant guard (R9-04)', () => {
+    it('rejects a studentId that is not in the caller tenant (cross-tenant FK)', async () => {
+      // The student belongs to tenant-2 (or is soft-deleted): the tenant-scoped
+      // lookup returns null, so the allocation must 404 BEFORE any duplicate /
+      // room / capacity work and BEFORE the create — closing the FK-on-create
+      // cross-tenant PII leak through findBedAllocations's include:{students}.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      const studentArg = mockPrismaService.students.findFirst.mock.calls[0][0];
+      expect(studentArg.where.id).toBe('s1');
+      expect(studentArg.where.tenant_id).toBe('tenant-1');
+      expect(studentArg.where.deleted_at).toBeNull();
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+      // The guard runs before the duplicate-allocation read and the room lookup.
+      expect(
+        mockPrismaService.dormitory_rooms.findFirst,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('validates the student tenant before allocating for an owned student', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await expect(service.allocateBed(allocInput)).resolves.toEqual({
+        id: 'a1',
+      });
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledTimes(1);
+      const createArg =
+        mockPrismaService.bed_allocations.create.mock.calls[0][0];
+      expect(createArg.data.student_id).toBe('s1');
     });
   });
 

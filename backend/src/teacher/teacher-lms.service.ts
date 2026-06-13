@@ -39,7 +39,7 @@ export class TeacherLmsService {
     return this.prisma.lms_assignments.findMany({
       where: { created_by: userId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
-      take: limit,
+      take: Math.min(100, Math.max(1, Math.trunc(limit) || 5)),
     });
   }
 
@@ -47,7 +47,7 @@ export class TeacherLmsService {
     return this.prisma.assignment_submissions.findMany({
       where: { lms_assignments: { created_by: userId, tenant_id: tenantId } },
       orderBy: { submitted_at: 'desc' },
-      take: limit,
+      take: Math.min(100, Math.max(1, Math.trunc(limit) || 10)),
       include: {
         lms_assignments: { select: { title: true } },
         students: { include: { profiles: { select: { full_name: true } } } },

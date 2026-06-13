@@ -5,6 +5,7 @@ import {
   useConversations,
   useCreateConversation,
   useUnreadMessageCount,
+  useAvailableTeachers,
 } from "@/hooks/useConversations";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
@@ -13,6 +14,13 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -32,7 +40,15 @@ export default function ConversationsPage() {
 
   const { data: conversations, isLoading } = useConversations();
   const { data: unreadCount } = useUnreadMessageCount();
+  const { data: availableRecipients } = useAvailableTeachers();
   const createConversation = useCreateConversation();
+
+  const recipients = (availableRecipients ?? []) as Array<{
+    id: string;
+    first_name?: string;
+    last_name?: string;
+    email?: string;
+  }>;
 
   const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
   const [isNewConversationOpen, setIsNewConversationOpen] = useState(false);
@@ -45,7 +61,12 @@ export default function ConversationsPage() {
   });
 
   const handleStartConversation = () => {
-    if (!newConversation.subject_line || !newConversation.initial_message) return;
+    if (
+      !newConversation.subject_line ||
+      !newConversation.initial_message ||
+      !newConversation.recipient_id
+    )
+      return;
 
     createConversation.mutate(
       {
@@ -101,6 +122,28 @@ export default function ConversationsPage() {
               </DialogHeader>
               <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
                 <Box sx={{ display: 'grid', gap: 1 }}>
+                  <Label>{isParent ? "Teacher" : "Recipient"}</Label>
+                  <Select
+                    value={newConversation.recipient_id}
+                    onValueChange={(value) =>
+                      setNewConversation({ ...newConversation, recipient_id: value })
+                    }
+                  >
+                    <SelectTrigger aria-label="Recipient">
+                      <SelectValue placeholder="Select a recipient" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {recipients.map((r) => (
+                        <SelectItem key={r.id} value={r.id}>
+                          {`${r.first_name ?? ""} ${r.last_name ?? ""}`.trim() ||
+                            r.email ||
+                            r.id}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Box>
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label>Subject</Label>
                   <Input
                     placeholder="What is this about?"
@@ -128,7 +171,12 @@ export default function ConversationsPage() {
                 </Button>
                 <Button
                   onClick={handleStartConversation}
-                  disabled={createConversation.isPending || !newConversation.subject_line}
+                  disabled={
+                    createConversation.isPending ||
+                    !newConversation.subject_line ||
+                    !newConversation.initial_message ||
+                    !newConversation.recipient_id
+                  }
                 >
                   Send
                 </Button>

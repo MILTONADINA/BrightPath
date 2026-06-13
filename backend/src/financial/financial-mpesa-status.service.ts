@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { invoiceStatusForPaid } from '../finance/invoice-status';
+import { classifyMpesaResultCode } from './mpesa-result-code';
 
 // M-Pesa STK status read/reconcile path extracted from FinancialMpesaService
 // (Q-10): queries Daraja for a pending push's result and reconciles the
@@ -125,8 +126,7 @@ export class FinancialMpesaStatusService {
             ResultCode: string;
             ResultDesc: string;
           };
-          const newStatus: string =
-            queryData.ResultCode === '0' ? 'completed' : 'failed';
+          const newStatus = classifyMpesaResultCode(queryData.ResultCode);
 
           if (newStatus !== payment.status) {
             // Atomic compare-and-swap: only the call that flips 'pending' ->

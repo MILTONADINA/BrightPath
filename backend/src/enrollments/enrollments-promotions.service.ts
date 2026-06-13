@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
 
 // Promotion flows extracted from EnrollmentsMutationsService for Q-10.
 // Single-class and batch promotion both move enrollments from one class
@@ -11,25 +12,21 @@ export class EnrollmentsPromotionsService {
   constructor(private prisma: PrismaService) {}
 
   /**
-   * Promotion targets (destination section + grade) must belong to the caller's
-   * tenant — otherwise an admin could promote students INTO another tenant's
-   * class section. Throws NotFound on a cross-tenant/invalid target.
+   * Promotion targets (destination section + grade + academic year, R18-05) must
+   * belong to the caller's tenant. No client student_id here — the source roster
+   * is already tenant-scoped. 404s on a cross-tenant/invalid target.
    */
   private async assertTargetInTenant(
     tenantId: string,
     toClassSectionId: string,
     toGradeLevelId: string,
+    academicYearId: string,
   ) {
-    const section = await this.prisma.class_sections.findFirst({
-      where: { id: toClassSectionId, tenant_id: tenantId },
-      select: { id: true },
+    await assertBulkEnrollmentTargetsInTenant(this.prisma, tenantId, {
+      classSectionIds: [toClassSectionId],
+      gradeLevelIds: [toGradeLevelId],
+      academicYearIds: [academicYearId],
     });
-    if (!section) throw new NotFoundException('Target class section not found');
-    const grade = await this.prisma.grade_levels.findFirst({
-      where: { id: toGradeLevelId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!grade) throw new NotFoundException('Target grade level not found');
   }
 
   async promote(
@@ -39,7 +36,12 @@ export class EnrollmentsPromotionsService {
     toGradeLevelId: string,
     academicYearId: string,
   ) {
-    await this.assertTargetInTenant(tenantId, toClassSectionId, toGradeLevelId);
+    await this.assertTargetInTenant(
+      tenantId,
+      toClassSectionId,
+      toGradeLevelId,
+      academicYearId,
+    );
     const enrollments = await this.prisma.student_enrollments.findMany({
       // prisma-scan-allow-unbounded: bounded by one class section's roster;
       // promotion must process EVERY enrolled student (capping would silently
@@ -110,7 +112,12 @@ export class EnrollmentsPromotionsService {
     academicYearId: string,
   ) {
     if (enrollmentIds.length === 0) return [];
-    await this.assertTargetInTenant(tenantId, toClassSectionId, toGradeLevelId);
+    await this.assertTargetInTenant(
+      tenantId,
+      toClassSectionId,
+      toGradeLevelId,
+      academicYearId,
+    );
     return this.prisma.$transaction(async (tx) => {
       const existingEnrollments = await tx.student_enrollments.findMany({
         // prisma-scan-allow-unbounded: bounded by the caller-supplied id list;

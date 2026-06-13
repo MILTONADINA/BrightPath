@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildInvoiceUpdateData } from './invoice-update.helper';
 
 @Injectable()
 export class FinancialFeesService {
@@ -183,9 +184,17 @@ export class FinancialFeesService {
     id: string,
     data: Record<string, unknown>,
   ) {
+    // R18-03: the paid amount maps to the real `amount_paid` column (Decimal),
+    // not the non-existent `paid_amount`; the helper also recomputes status.
+    const updateData = await buildInvoiceUpdateData(
+      this.prisma,
+      tenantId,
+      id,
+      data,
+    );
     return this.prisma.invoices.updateMany({
       where: { id, tenant_id: tenantId },
-      data: { ...data, updated_at: new Date() },
+      data: updateData,
     });
   }
 }

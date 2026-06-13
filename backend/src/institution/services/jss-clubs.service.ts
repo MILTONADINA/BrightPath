@@ -12,6 +12,7 @@ import {
   LeaveClubDto,
   JoinClubDto,
 } from '../dto/institution.dto';
+import { assertPatronInTenant } from './jss-clubs-fk-guard';
 
 @Injectable()
 export class JssClubsService {
@@ -109,7 +110,8 @@ export class JssClubsService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-
+    // R18-02: client patron_id (→staff) must be in-tenant; getClubs joins staff:true.
+    await assertPatronInTenant(this.prisma, profile.tenant_id, data.patron_id);
     return this.prisma.student_clubs.create({
       data: {
         tenant_id: profile.tenant_id,
@@ -135,7 +137,7 @@ export class JssClubsService {
       where: { id: clubId, tenant_id: profile.tenant_id },
     });
     if (!club) throw new NotFoundException('Club not found');
-
+    await assertPatronInTenant(this.prisma, profile.tenant_id, data.patron_id); // R18-02
     return this.prisma.student_clubs.update({
       where: { id: clubId },
       data: {

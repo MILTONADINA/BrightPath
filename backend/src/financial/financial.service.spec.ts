@@ -466,6 +466,84 @@ describe('FinancialService', () => {
         }),
       });
     });
+
+    // R18-03: the paid amount must persist to the real `amount_paid` column
+    // (the invoices model has NO `paid_amount`). This fails if the field name
+    // is wrong (the prior code spread `paid_amount` → Prisma unknown-argument).
+    it('persists the paid amount to amount_paid (not paid_amount)', async () => {
+      mockPrismaService.invoices.findFirst = jest
+        .fn()
+        .mockResolvedValue({ total_amount: 5000 });
+      mockPrismaService.invoices.updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.updateInvoice('t1', 'inv-1', { amount_paid: 5000 });
+
+      const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
+      expect(data.amount_paid).toBe(5000);
+      expect(data).not.toHaveProperty('paid_amount');
+    });
+
+    // R18-03: a partial paid amount recomputes the canonical status from the
+    // paid total vs total_amount when the caller did not pass an explicit one.
+    it('recomputes status to partial when only part is paid', async () => {
+      mockPrismaService.invoices.findFirst = jest
+        .fn()
+        .mockResolvedValue({ total_amount: 5000 });
+      mockPrismaService.invoices.updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.updateInvoice('t1', 'inv-1', { amount_paid: 1000 });
+
+      const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
+      expect(data.amount_paid).toBe(1000);
+      expect(data.status).toBe('partial');
+    });
+
+    it('marks fully paid amount as paid', async () => {
+      mockPrismaService.invoices.findFirst = jest
+        .fn()
+        .mockResolvedValue({ total_amount: 5000 });
+      mockPrismaService.invoices.updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.updateInvoice('t1', 'inv-1', { amount_paid: 5000 });
+
+      const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
+      expect(data.status).toBe('paid');
+    });
+
+    // A caller-supplied status wins over the derived one.
+    it('honors an explicit status over the derived one', async () => {
+      mockPrismaService.invoices.findFirst = jest
+        .fn()
+        .mockResolvedValue({ total_amount: 5000 });
+      mockPrismaService.invoices.updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.updateInvoice('t1', 'inv-1', {
+        amount_paid: 1000,
+        status: 'cancelled',
+      });
+
+      const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
+      expect(data.status).toBe('cancelled');
+    });
+
+    // Tenant isolation: an invoice in another tenant is not visible → 404.
+    it('throws NotFound when the invoice is not in the tenant', async () => {
+      mockPrismaService.invoices.findFirst = jest.fn().mockResolvedValue(null);
+      mockPrismaService.invoices.updateMany = jest.fn();
+
+      await expect(
+        service.updateInvoice('t1', 'inv-1', { amount_paid: 5000 }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
+    });
   });
 
   // ===========================================================================

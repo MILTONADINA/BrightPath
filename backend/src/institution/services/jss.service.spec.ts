@@ -168,6 +168,8 @@ describe('JssService', () => {
   describe('createClub', () => {
     it('creates a club with all fields', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // R18-02: patron_id is FK-tenant validated before the write.
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrisma.student_clubs.create.mockResolvedValue({ id: 'club-new' });
 
       await service.createClub(userId, {
@@ -224,6 +226,37 @@ describe('JssService', () => {
         service.createClub(userId, { name: 'Test' } as any),
       ).rejects.toThrow(ForbiddenException);
     });
+
+    // R18-02: a cross-tenant patron_id (→staff) must 404 BEFORE the club row is
+    // written — otherwise getClubs' include:{staff:true} leaks the foreign
+    // staff member's full PII to the caller's tenant.
+    it('rejects a cross-tenant patron_id before writing', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.staff.findFirst.mockResolvedValue(null); // foreign staff
+
+      await expect(
+        service.createClub(userId, {
+          name: 'Chess Club',
+          patron_id: 'foreign-staff',
+        } as any),
+      ).rejects.toThrow('Club patron not found');
+
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-staff', tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
+      expect(mockPrisma.student_clubs.create).not.toHaveBeenCalled();
+    });
+
+    it('skips the patron guard when patron_id is omitted', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.create.mockResolvedValue({ id: 'club-x' });
+
+      await service.createClub(userId, { name: 'No Patron Club' } as any);
+
+      expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.student_clubs.create).toHaveBeenCalled();
+    });
   });
 
   describe('updateClub', () => {
@@ -269,6 +302,30 @@ describe('JssService', () => {
       await expect(
         service.updateClub(userId, 'club-1', { name: 'X' } as any),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    // R18-02: re-pointing patron_id at another tenant's staff via update must
+    // 404 before the write — the club row already passed the tenant check, so
+    // without this guard the foreign staff PII would leak via getClubs.
+    it('rejects a cross-tenant patron_id on update before writing', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({
+        id: 'club-1',
+        tenant_id: tenantId,
+      });
+      mockPrisma.staff.findFirst.mockResolvedValue(null); // foreign staff
+
+      await expect(
+        service.updateClub(userId, 'club-1', {
+          patron_id: 'foreign-staff',
+        } as any),
+      ).rejects.toThrow('Club patron not found');
+
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-staff', tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
+      expect(mockPrisma.student_clubs.update).not.toHaveBeenCalled();
     });
   });
 

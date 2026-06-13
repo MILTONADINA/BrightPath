@@ -1,0 +1,149 @@
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  APP_ROLES,
+  getRoleLevel,
+  isValidRole,
+  normalizeRole,
+} from '../auth/app-roles';
+
+/**
+ * R18-11: role-ceiling enforcement for invitation creation.
+ *
+ * POST /onboarding/invitations is gated by @Roles(ADMIN, PRINCIPAL,
+ * PLATFORM_ADMIN), but OnboardingService.createInvitation previously wrote the
+ * client-supplied `role` verbatim into user_invitations_v2 with NO check that
+ * the inviter outranks the target role. On acceptance the same role is granted
+ * verbatim into user_roles — so an ADMIN (hierarchy level 35) or PRINCIPAL
+ * (level 15) could mint an `owner`/`platform_admin` invitation and, once the
+ * attacker-controlled email accepts, acquire owner/platform_admin in the tenant
+ * (vertical privilege escalation). The Prisma DB role bypasses RLS, so there is
+ * no DB-layer backstop. The parallel Supabase edge path already enforces this
+ * via canInviteRole (supabase/functions/_shared/invitation-roles.ts); this is
+ * the NestJS equivalent.
+ *
+ * Lives in its own file so OnboardingService stays under the backend god-file
+ * limit, mirroring department-fk-guard / university-fk-guards.
+ *
+ * Rules (fail CLOSED):
+ *  1. `invitedRole` must be a recognised application role, else BadRequest.
+ *  2. The platform/governance tier — VENDOR, PLATFORM_ADMIN, OWNER,
+ *     SCHOOL_OWNER, ORG_ADMIN — may be granted ONLY by an inviter who themselves
+ *     holds PLATFORM_ADMIN or OWNER/SCHOOL_OWNER, else Forbidden.
+ *  3. Otherwise the inviter may not grant a role MORE privileged than their own
+ *     most-privileged role: require ROLE_HIERARCHY[invitedRole] >= the minimum
+ *     (= most privileged) level across the inviter's roles, else Forbidden.
+ *  4. An inviter with NO recognised role can grant nothing (min level Infinity →
+ *     every comparison fails closed).
+ */
+
+/**
+ * The platform/governance tier. Granting any of these requires the inviter to
+ * hold PLATFORM_ADMIN or OWNER/SCHOOL_OWNER. Compared on the NORMALISED role so
+ * aliases (e.g. school_admin→admin, school_owner→owner) resolve correctly.
+ */
+const GOVERNANCE_TIER: ReadonlySet<string> = new Set<string>([
+  APP_ROLES.VENDOR,
+  APP_ROLES.PLATFORM_ADMIN,
+  APP_ROLES.OWNER,
+  APP_ROLES.SCHOOL_OWNER,
+  APP_ROLES.ORG_ADMIN,
+]);
+
+/**
+ * Roles that are permitted to grant a governance-tier role. PLATFORM_ADMIN and
+ * OWNER (SCHOOL_OWNER normalises to OWNER) are the only ones.
+ */
+const GOVERNANCE_GRANTERS: ReadonlySet<string> = new Set<string>([
+  APP_ROLES.PLATFORM_ADMIN,
+  APP_ROLES.OWNER,
+]);
+
+/**
+ * The most-privileged (lowest) hierarchy level across the inviter's roles.
+ * Returns Infinity when the inviter has no recognised role (fail closed).
+ */
+function minInviterLevel(inviterRoles: readonly string[]): number {
+  let level = Infinity;
+  for (const role of inviterRoles) {
+    const roleLevel = getRoleLevel(role);
+    if (roleLevel < level) level = roleLevel;
+  }
+  return level;
+}
+
+/**
+ * Throw if `inviterRoles` is not permitted to create an invitation that grants
+ * `invitedRole`. Returns void when the grant is allowed.
+ */
+export function assertCanGrantRole(
+  inviterRoles: readonly string[],
+  invitedRole: string,
+): void {
+  // (1) target role must be a known application role.
+  if (!isValidRole(invitedRole)) {
+    throw new BadRequestException(`Unknown role: ${invitedRole}`);
+  }
+
+  const normalizedInvited = normalizeRole(invitedRole);
+  const inviterLevel = minInviterLevel(inviterRoles);
+
+  // An inviter with no recognised role can grant nothing.
+  if (!Number.isFinite(inviterLevel)) {
+    throw new ForbiddenException(
+      'You do not have a recognised role to grant invitations',
+    );
+  }
+
+  // (2) platform/governance tier may only be granted by PLATFORM_ADMIN / OWNER.
+  if (normalizedInvited && GOVERNANCE_TIER.has(normalizedInvited)) {
+    const inviterCanGrantGovernance = inviterRoles.some((role) => {
+      const normalized = normalizeRole(role);
+      return normalized !== null && GOVERNANCE_GRANTERS.has(normalized);
+    });
+    if (!inviterCanGrantGovernance) {
+      throw new ForbiddenException(
+        'Only a platform admin or owner may grant a platform or governance role',
+      );
+    }
+    return;
+  }
+
+  // (3) cannot grant a MORE privileged role than self (lower number = more
+  // privileged). Equal authority is allowed.
+  const invitedLevel = getRoleLevel(invitedRole);
+  if (invitedLevel < inviterLevel) {
+    throw new ForbiddenException(
+      'Cannot grant a role with higher authority than your own',
+    );
+  }
+}
+
+/**
+ * Resolve the inviter's roles (tenant-scoped) and enforce the role ceiling for
+ * `invitedRole`. Kept here (not inline in OnboardingService) so the service
+ * stays under the backend god-file limit. Throws BadRequest/Forbidden on any
+ * violation; returns void when the grant is allowed.
+ */
+export async function assertInviterCanGrant(
+  prisma: PrismaService,
+  tenantId: string,
+  invitedByUserId: string,
+  invitedRole: string,
+): Promise<void> {
+  // Fail closed on a missing inviter / tenant — Prisma treats an `undefined`
+  // filter value as "no filter", which would otherwise resolve roles across
+  // OTHER users in the tenant and silently elevate the ceiling.
+  if (!invitedByUserId || !tenantId) {
+    throw new ForbiddenException('Cannot resolve the inviter to grant a role');
+  }
+  const inviterRoleRows = await prisma.user_roles.findMany({
+    where: { user_id: invitedByUserId, tenant_id: tenantId },
+    select: { role: true },
+    take: 100,
+  });
+  assertCanGrantRole(
+    inviterRoleRows.map((r) => r.role),
+    invitedRole,
+  );
+}

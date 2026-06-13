@@ -32,7 +32,11 @@ describe('OnboardingController', () => {
     ),
   };
 
-  const user = { sub: 'u1', tenant_id: 't1' };
+  // Authenticated user's email matches the happy-path invitation fixtures
+  // ('test@test.com'); the email-mismatch guard (R18-12) now fails closed, so
+  // an absent email would (correctly) reject every accept. The "differs" case
+  // overrides this with a non-matching email to assert the rejection path.
+  const user = { sub: 'u1', tenant_id: 't1', email: 'test@test.com' };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({

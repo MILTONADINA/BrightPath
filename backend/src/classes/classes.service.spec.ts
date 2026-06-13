@@ -25,6 +25,11 @@ describe('ClassesService', () => {
     class_subjects: {
       findMany: jest.fn(),
     },
+    // R18-01: FK-tenant guard reads (assertClassFksInTenant).
+    staff: { findFirst: jest.fn() },
+    academic_years: { findFirst: jest.fn() },
+    grade_levels: { findFirst: jest.fn() },
+    organizations: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -73,6 +78,19 @@ describe('ClassesService', () => {
   // create (createClass)
   // =========================================================================
   describe('create', () => {
+    beforeEach(() => {
+      // FK-tenant guard passes by default; individual tests override to simulate
+      // a cross-tenant FK miss.
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl1' });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org1',
+      });
+    });
+
     it('should create a class and auto-create default section in a transaction', async () => {
       const input = {
         tenant_id: 'tenant-1',
@@ -128,6 +146,97 @@ describe('ClassesService', () => {
           }),
         }),
       );
+    });
+
+    // R18-01: a client-supplied FK pointing at another tenant's row must 404
+    // BEFORE the class row is written — otherwise findOne's include:{staff:true}
+    // would later leak the foreign staff member's PII to the caller.
+    it('rejects a cross-tenant class_teacher_id (staff) before writing', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null); // foreign staff
+      const tx = {
+        classes: { create: jest.fn() },
+        class_sections: { create: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(tx));
+
+      await expect(
+        service.create({
+          tenant_id: 'tenant-1',
+          name: 'Grade 1',
+          academic_year_id: 'ay1',
+          grade_level_id: 'gl1',
+          organization_id: 'org1',
+          class_teacher_id: 'foreign-staff',
+        } as any),
+      ).rejects.toThrow('Class teacher not found');
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'foreign-staff',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(tx.classes.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant academic_year_id before writing', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+      const tx = {
+        classes: { create: jest.fn() },
+        class_sections: { create: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(tx));
+
+      await expect(
+        service.create({
+          tenant_id: 'tenant-1',
+          name: 'Grade 1',
+          academic_year_id: 'foreign-ay',
+          grade_level_id: 'gl1',
+        } as any),
+      ).rejects.toThrow('Academic year not found');
+      expect(tx.classes.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant grade_level_id before writing', async () => {
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
+      const tx = {
+        classes: { create: jest.fn() },
+        class_sections: { create: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(tx));
+
+      await expect(
+        service.create({
+          tenant_id: 'tenant-1',
+          name: 'Grade 1',
+          academic_year_id: 'ay1',
+          grade_level_id: 'foreign-gl',
+        } as any),
+      ).rejects.toThrow('Grade level not found');
+      expect(tx.classes.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant organization_id before writing', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+      const tx = {
+        classes: { create: jest.fn() },
+        class_sections: { create: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(tx));
+
+      await expect(
+        service.create({
+          tenant_id: 'tenant-1',
+          name: 'Grade 1',
+          academic_year_id: 'ay1',
+          grade_level_id: 'gl1',
+          organization_id: 'foreign-org',
+        } as any),
+      ).rejects.toThrow('Organization not found');
+      expect(tx.classes.create).not.toHaveBeenCalled();
     });
   });
 
@@ -301,6 +410,47 @@ describe('ClassesService', () => {
       await expect(
         service.update('bad', 'tenant-1', { name: 'X' }),
       ).rejects.toThrow('Class not found');
+    });
+
+    // R18-01: re-pointing class_teacher_id at another tenant's staff via PATCH
+    // must 404 before the update — the row already passed the tenant check, so
+    // without this guard the foreign staff PII would leak via findOne.
+    it('rejects a cross-tenant class_teacher_id on update before writing', async () => {
+      mockPrismaService.classes.findFirst.mockResolvedValue({
+        id: 'c1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue(null); // foreign staff
+
+      await expect(
+        service.update('c1', 'tenant-1', {
+          class_teacher_id: 'foreign-staff',
+        }),
+      ).rejects.toThrow('Class teacher not found');
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'foreign-staff',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.classes.update).not.toHaveBeenCalled();
+    });
+
+    it('allows a patch with no FK fields (guard makes no lookups)', async () => {
+      mockPrismaService.classes.findFirst.mockResolvedValue({
+        id: 'c1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.classes.update.mockResolvedValue({ id: 'c1' });
+
+      await service.update('c1', 'tenant-1', { name: 'Renamed' });
+
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.academic_years.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.classes.update).toHaveBeenCalled();
     });
   });
 

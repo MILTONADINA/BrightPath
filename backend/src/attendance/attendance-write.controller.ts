@@ -14,6 +14,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateAttendanceRecordDto,
   UpsertAttendanceEntryDto,
+  BulkAttendanceEntriesArrayPipe,
   BulkMarkAttendanceDto,
 } from './dto';
 
@@ -61,7 +62,7 @@ export class AttendanceWriteController {
     summary: 'Bulk upsert attendance entries for multiple students',
   })
   bulkUpsertEntries(
-    @Body() dtos: UpsertAttendanceEntryDto[],
+    @Body(BulkAttendanceEntriesArrayPipe) dtos: UpsertAttendanceEntryDto[],
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';

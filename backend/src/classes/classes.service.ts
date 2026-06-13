@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
+import { assertClassFksInTenant, ClassFkInput } from './class-fk-guard';
 
 @Injectable()
 export class ClassesService {
@@ -18,9 +19,10 @@ export class ClassesService {
   ) {}
 
   async create(data: Prisma.classesUncheckedCreateInput) {
+    // R18-01: every client FK must live in the caller's tenant (Prisma bypasses RLS).
+    await assertClassFksInTenant(this.prisma, data.tenant_id, data);
     return this.prisma.$transaction(async (tx) => {
       const newClass = await tx.classes.create({ data });
-
       await tx.class_sections.create({
         data: {
           tenant_id: data.tenant_id,
@@ -33,7 +35,6 @@ export class ClassesService {
           room_number: data.room_number,
         },
       });
-
       return newClass;
     });
   }
@@ -119,6 +120,7 @@ export class ClassesService {
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Class not found');
+    await assertClassFksInTenant(this.prisma, tenantId, data as ClassFkInput); // R18-01
     return this.prisma.classes.update({ where: { id }, data });
   }
 
@@ -173,7 +175,6 @@ export class ClassesService {
   }
 
   // ── Delegated to ClassesGradeLevelsService ──
-
   findAllGradeLevels(userId: string) {
     return this.gradeLevelsService.findAllGradeLevels(userId);
   }

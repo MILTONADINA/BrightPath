@@ -27,6 +27,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateTimetableEntryDto,
+  BulkTimetableEntriesArrayPipe,
   UpdateTimetableEntryDto,
   TimetableEntriesQueryDto,
 } from './dto/timetable.dto';
@@ -66,7 +67,7 @@ export class TimetableEntriesCrudController {
   @ApiOperation({ summary: 'Bulk create timetable entries' })
   @ApiResponse({ status: 201, description: 'Entries created' })
   bulkCreateEntries(
-    @Body() dtos: CreateTimetableEntryDto[],
+    @Body(BulkTimetableEntriesArrayPipe) dtos: CreateTimetableEntryDto[],
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';

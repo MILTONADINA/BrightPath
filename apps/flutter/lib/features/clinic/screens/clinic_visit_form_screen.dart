@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/clinic_visit.dart';
 import '../providers/clinic_providers.dart';
+import 'clinic_visit_form_validators.dart';
 import 'clinic_visit_save_service.dart';
 
 /// New clinic-visit form. Route: /clinic/visit/new.
@@ -132,6 +133,7 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
                 ),
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
+                validator: validateClinicTemperature,
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(

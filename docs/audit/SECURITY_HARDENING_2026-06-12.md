@@ -430,3 +430,27 @@ clean, `openapi.json` regenerated (array-bounds delta).
 - Backend redeploy picks up the controller/guard/throttler/CORS changes.
 - Portal redeploy picks up the session-flush/role-guard changes.
 - (Optional) wire `clearRolesCache(userId)` into any future client-side role-mutation flow for instant invalidation.
+
+## Round 18 — convergence sweep (deduped vs rounds 1-17)
+
+10-lens read-only detection + 3-skeptic adversarial verify returned **12 confirmed
+/ 12 raw** (2-of-3 refutation survived). All fixed + verified GREEN LOCALLY
+(Docker = CI Linux parity): backend **722 suites / 12702 tests**, coverage
+99.52/99.39/99.24/81.3 (gate 99/99/99/81); flutter analyze clean + 84 clinic/api_client
+tests; eslint 0; `openapi.json` byte-identical (no wire-contract change). Severities
+this round trend MED/LOW — the endemic client-FK-on-write class keeps surfacing only in
+the least-audited modules. 15+ regression tests added.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `enrollments-bulk` (`bulkEnroll`/`bulkEnrollStudents`) wrote a client `student_id` with no tenant check (`assertTargetsInTenant` covered only section/grade) → cross-tenant student-PII leak via `GET /enrollments/:id`. | New `enrollment-bulk-fk-guard.ts` (`assertBulkEnrollmentTargetsInTenant`) batches a `findMany` validating student/section/grade/year in-tenant before every bulk write. |
+| HIGH | `onboarding.createInvitation` wrote the client-supplied `role` verbatim with no ceiling → an ADMIN/PRINCIPAL could mint an `owner`/`platform_admin` invitation (privilege escalation; acceptance grants exactly that role). | New `invitation-role-ceiling.ts` (`assertCanGrantRole`): unknown role → 400; governance tier {vendor,platform_admin,owner,school_owner,org_admin} grantable only by a platform_admin/owner inviter; otherwise invited level ≥ inviter's best level (no granting above self); fail-closed when inviter has no recognised role. |
+| HIGH | M-Pesa user-facing status poll (`financial-mpesa-status`) collapsed ALL non-zero Daraja `ResultCode`s to terminal `failed`, permanently blocking the authoritative async webhook from crediting a still-settling payment. | `mpesa-result-code.ts` `TERMINAL_FAILURE_CODES` set — code 0 = success, terminal codes = failed, any other non-zero stays `pending`/`processing` so the webhook can still credit. |
+| HIGH | Flutter `api_client` `badCertificateCallback`/`onBadCertificate` returned `true` (accept ANY cert) whenever pinning was disabled — but pinning is deferred in prod, so release builds accepted expired/wrong-host/MITM certs. | Gate the blanket-allow on `!kReleaseMode` only; in release `allowed = isPinningEnabled && validate(...)`, so a chain failure is rejected (system trust store authoritative). |
+| MED | `classes.service` create+update passed client `class_teacher_id`(→staff)/`academic_year_id`/`grade_level_id`/`organization_id` into Prisma with no tenant check; `findAll`/`findOne` `include:{staff:true}` then leaked the foreign staff PII. | New `class-fk-guard.ts` (`assertClassFksInTenant`) validates each present FK in-tenant before both create and update. |
+| MED | `jss-clubs` create+update wrote `patron_id`(→staff) unvalidated; `getClubs` `include:{staff:true}` leaked it (wider than sports, which selects only `id`). | New `jss-clubs-fk-guard.ts` (`assertPatronInTenant`) on both paths. |
+| MED | `PATCH /financial/invoices/:id` `UpdateInvoiceDto` whitelisted `paid_amount`, a column that exists only on `payment_installments`; the real `invoices` column is `amount_paid` → Prisma unknown-argument 500, paid amount never set. | Rename to `amount_paid`; new `invoice-update.helper.ts` persists to the real column + recomputes status via the canonical `invoiceStatusForPaid`. |
+| MED | `POST /attendance/entries/bulk` + `POST /timetables/entries/bulk` took an unvalidated top-level array body (global ValidationPipe skips Array metatypes) → no element validation, no whitelist, no size cap, mass-assignment via spread. | `BulkAttendanceEntriesArrayPipe` (cap 500) + `BulkTimetableEntriesArrayPipe` (cap 1000) — `ParseArrayPipe` with the element DTO + `forbidNonWhitelisted` + size cap (mirrors the canonical `BulkGradesArrayPipe`). |
+| MED | Flutter offline clinic-visit temperature had no client-side range guard → an out-of-range value formed a poison sync op that 400s forever and silently lost the medical record. | `clinic_visit_form_validators.dart` clamps temperature to a sane human range before the value can be queued. |
+| LOW | `enrollments-bulk`/`promotions` wrote a client `academic_year_id` unvalidated (foreign-tenant FK reference). | Folded into the same in-tenant FK assertion. |
+| LOW | Invitation-acceptance email-match guard failed OPEN when the caller's JWT carried no `email` claim (`invitationEmail && userEmail && …`). | Fail-closed: reject whenever `invitationEmail` is present and does not strictly equal `userEmail` (including when `userEmail` is absent). |

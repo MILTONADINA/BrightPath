@@ -12,10 +12,14 @@ import 'auth_interceptor.dart';
 ///
 /// Certificate pinning (Batch 11.4):
 ///   - Deferred while the API is on Vercel's managed, auto-rotating Let's
-///     Encrypt certificate (see CertificatePinner). TLS chain validation still
-///     applies. Re-enabled via --dart-define=ENABLE_CERT_PINNING=true on a
-///     stable custom domain.
-///   - Debug/profile builds: pinning is skipped so local dev servers work.
+///     Encrypt certificate (see CertificatePinner). In RELEASE the system
+///     trust store's TLS chain validation is authoritative: the bad-cert
+///     callbacks below NEVER blanket-accept in release, so a chain failure
+///     (expired / wrong host / MITM) is rejected even with pinning deferred.
+///     Re-enabled via --dart-define=ENABLE_CERT_PINNING=true on a stable
+///     custom domain to add SPKI pinning on top of chain validation.
+///   - Debug/profile builds only (!kReleaseMode): the callbacks allow any
+///     cert so local dev servers / proxy tools work.
 class ApiClient {
   late final Dio _dio;
   final FlutterSecureStorage _storage;
@@ -50,8 +54,11 @@ class ApiClient {
 
   /// Configures SSL certificate pinning on the underlying [HttpClient].
   ///
-  /// Pinning is only enforced in release mode (see [CertificatePinner]). In
-  /// debug/profile mode we log but do not reject, so local proxy tools work.
+  /// Pinning is only enforced in release mode AND when explicitly enabled (see
+  /// [CertificatePinner]). In debug/profile mode (!kReleaseMode) we log but do
+  /// not reject, so local proxy tools work. In release the bad-cert callbacks
+  /// never blanket-accept: a system-trust-store rejection stands even when
+  /// pinning is deferred.
   void _configureCertificatePinning() {
     // Only available on dart:io platforms (Android, iOS, Windows, macOS).
     // Web builds do not use Dio's IOHttpClientAdapter.
@@ -61,23 +68,28 @@ class ApiClient {
       final client = HttpClient();
 
       client.badCertificateCallback = (cert, host, port) {
-        if (!CertificatePinner.isPinningEnabled) {
-          // Dev mode — allow all, log for visibility.
+        if (!kReleaseMode) {
+          // Dev/profile only — allow all, log for visibility (local proxy
+          // tools, self-signed dev servers). NEVER in release.
           debugPrint(
             '[ApiClient] Dev mode: allowing cert for $host:$port '
-            '(pinning disabled)',
+            '(non-release build)',
           );
           return true; // true = allow despite "bad" cert
         }
 
-        // In release mode this callback is only hit when the cert fails the
-        // system trust store check (e.g. expired, wrong CA). We still run our
-        // pin check and reject if either validation fails.
-        final allowed = CertificatePinner.validate(cert, host);
+        // RELEASE: this callback is only hit when the cert already FAILED the
+        // system trust store check (expired / wrong host / wrong CA / MITM).
+        // When pinning is disabled (deferred on Vercel) we must NOT blanket-
+        // accept — the system trust store has spoken, so reject. When pinning
+        // is enabled we run the pin check and reject on any validation failure.
+        final allowed = CertificatePinner.isPinningEnabled &&
+            CertificatePinner.validate(cert, host);
         if (!allowed) {
           debugPrint(
             '[ApiClient] REJECTED connection to $host:$port — '
-            'certificate pinning failure',
+            'certificate rejected by system trust store'
+            '${CertificatePinner.isPinningEnabled ? ' / pinning failure' : ''}',
           );
         }
         return allowed;
@@ -90,12 +102,18 @@ class ApiClient {
           proxyHost ?? uri.host,
           proxyPort ?? uri.port,
           onBadCertificate: (cert) {
-            if (!CertificatePinner.isPinningEnabled) return true;
-            final allowed = CertificatePinner.validate(cert, uri.host);
+            // Dev/profile only — allow all so local proxy tools work. In
+            // release, onBadCertificate fires only after the system trust
+            // store rejected the cert: reject unless an enabled pin check
+            // explicitly passes. Never blanket-accept in release.
+            if (!kReleaseMode) return true;
+            final allowed = CertificatePinner.isPinningEnabled &&
+                CertificatePinner.validate(cert, uri.host);
             if (!allowed) {
               debugPrint(
                 '[ApiClient] TLS handshake REJECTED for ${uri.host} — '
-                'certificate pinning failure',
+                'certificate rejected by system trust store'
+                '${CertificatePinner.isPinningEnabled ? ' / pinning failure' : ''}',
               );
             }
             return allowed;

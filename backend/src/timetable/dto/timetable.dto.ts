@@ -1,5 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  BadRequestException,
+  ParseArrayPipe,
+  type ArgumentMetadata,
+} from '@nestjs/common';
+import {
   IsString,
   IsUUID,
   IsOptional,
@@ -156,6 +161,56 @@ export class CreateTimetableEntryDto {
   @IsOptional()
   @IsString()
   room?: string;
+}
+
+/**
+ * Hard cap on the number of timetable entries accepted by the bulk create
+ * endpoint. A full multi-class weekly grid is the largest legitimate batch;
+ * bounding the array bounds the single `createMany` fan-out (write-amplification
+ * DoS up to the 10 MB body limit).
+ */
+export const MAX_BULK_TIMETABLE_ENTRIES = 1000;
+
+/**
+ * Validation pipe for POST /timetables/entries/bulk.
+ *
+ * The body is a top-level array (`@Body() dtos: CreateTimetableEntryDto[]`),
+ * which the global ValidationPipe SKIPS — NestJS treats the `Array` metatype as
+ * a built-in and never runs class-validator on the elements. Without this pipe
+ * the `day_of_week` enum + HH:MM time formats are unenforced, extra columns
+ * (`id`, `created_at`, …) ride through the service's `{ ...e }` spread into
+ * `createMany` (mass-assignment), and the array is uncapped (DoS). This pipe
+ * restores the per-element contract the single-entry sibling already gets:
+ *  - validates every element against {@link CreateTimetableEntryDto}
+ *  - strips/rejects unknown fields (whitelist + forbidNonWhitelisted)
+ *  - bounds the array to {@link MAX_BULK_TIMETABLE_ENTRIES}
+ *
+ * Kept as a top-level array (not wrapped in `{ items: [] }`) so existing portal
+ * callers that POST a raw array stay compatible.
+ */
+export class BulkTimetableEntriesArrayPipe extends ParseArrayPipe {
+  constructor() {
+    super({
+      items: CreateTimetableEntryDto,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+  }
+
+  async transform(
+    value: unknown,
+    metadata: ArgumentMetadata,
+  ): Promise<CreateTimetableEntryDto[]> {
+    if (Array.isArray(value) && value.length > MAX_BULK_TIMETABLE_ENTRIES) {
+      throw new BadRequestException(
+        `Bulk timetable payload exceeds the ${MAX_BULK_TIMETABLE_ENTRIES}-row limit (received ${value.length})`,
+      );
+    }
+    return (await super.transform(
+      value,
+      metadata,
+    )) as CreateTimetableEntryDto[];
+  }
 }
 
 export class UpdateTimetableEntryDto {

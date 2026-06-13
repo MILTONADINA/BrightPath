@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
 
 // Bulk enrollment + bulk withdraw operations extracted from
 // EnrollmentsMutationsService for Q-10. bulkEnroll and bulkEnrollStudents
@@ -10,43 +11,6 @@ import { PrismaService } from '../prisma/prisma.service';
 @Injectable()
 export class EnrollmentsBulkService {
   constructor(private prisma: PrismaService) {}
-
-  /**
-   * R7-25: the class_section_id / grade_level_id the caller supplies must belong
-   * to the caller's tenant before we stamp the tenant's own tenant_id onto the
-   * new enrollment rows — otherwise an admin can create in-tenant enrollments
-   * that point at ANOTHER tenant's section/grade (orphan/desync). Mirrors
-   * EnrollmentsPromotionsService.assertTargetInTenant. Each id set is validated
-   * in one bounded findMany; a miss 404s the whole batch.
-   */
-  private async assertTargetsInTenant(
-    tenantId: string,
-    classSectionIds: string[],
-    gradeLevelIds: string[],
-  ) {
-    const sectionIds = [...new Set(classSectionIds.filter(Boolean))];
-    const gradeIds = [...new Set(gradeLevelIds.filter(Boolean))];
-    if (sectionIds.length > 0) {
-      const found = await this.prisma.class_sections.findMany({
-        where: { id: { in: sectionIds }, tenant_id: tenantId },
-        select: { id: true },
-        take: sectionIds.length,
-      });
-      if (found.length !== sectionIds.length) {
-        throw new NotFoundException('Target class section not found');
-      }
-    }
-    if (gradeIds.length > 0) {
-      const found = await this.prisma.grade_levels.findMany({
-        where: { id: { in: gradeIds }, tenant_id: tenantId },
-        select: { id: true },
-        take: gradeIds.length,
-      });
-      if (found.length !== gradeIds.length) {
-        throw new NotFoundException('Target grade level not found');
-      }
-    }
-  }
 
   async bulkEnroll(
     enrollments: {
@@ -59,13 +23,15 @@ export class EnrollmentsBulkService {
   ) {
     if (enrollments.length === 0) return { count: 0 };
     // All rows carry the caller's tenant_id (stamped by the controller); verify
-    // every referenced section/grade actually belongs to that tenant first.
+    // every referenced student/section/grade/year belongs to that tenant first
+    // (R18-04 student PII leak, R18-05 year desync).
     const tenantId = enrollments[0].tenant_id;
-    await this.assertTargetsInTenant(
-      tenantId,
-      enrollments.map((e) => e.class_section_id),
-      enrollments.map((e) => e.grade_level_id),
-    );
+    await assertBulkEnrollmentTargetsInTenant(this.prisma, tenantId, {
+      studentIds: enrollments.map((e) => e.student_id),
+      classSectionIds: enrollments.map((e) => e.class_section_id),
+      gradeLevelIds: enrollments.map((e) => e.grade_level_id),
+      academicYearIds: enrollments.map((e) => e.academic_year_id),
+    });
     // R17-03: idempotent re-run. The unique key is
     // (student_id, academic_year_id, term_id), but this path never sets
     // term_id (BulkEnrollmentItemDto omits it), so term_id is NULL and Postgres
@@ -91,12 +57,14 @@ export class EnrollmentsBulkService {
     academicYearId: string,
     tenantId: string,
   ) {
-    // R7-25: the destination section/grade must belong to the caller's tenant.
-    await this.assertTargetsInTenant(
-      tenantId,
-      [classSectionId],
-      [gradeLevelId],
-    );
+    // R7-25 / R18-04 / R18-05: students + destination section/grade/year must all
+    // belong to the caller's tenant before the rows are stamped tenant_id.
+    await assertBulkEnrollmentTargetsInTenant(this.prisma, tenantId, {
+      studentIds,
+      classSectionIds: [classSectionId],
+      gradeLevelIds: [gradeLevelId],
+      academicYearIds: [academicYearId],
+    });
     return this.prisma.$transaction(async (tx) => {
       const enrollmentData = studentIds.map((studentId) => ({
         student_id: studentId,

@@ -48,9 +48,14 @@ export class OnboardingInvitationAcceptanceService {
       if (invitation.expires_at < new Date())
         return { success: false, error: 'Invitation has expired' };
 
+      // R18-12: fail CLOSED. When the invitation is bound to an email, reject
+      // unless the caller's JWT carries that exact email. Previously this also
+      // required `userEmail` to be truthy, so a token-bearer whose JWT lacks an
+      // email claim (phone-only / SSO identities) bypassed the binding check
+      // entirely and acquired the invited role+tenant.
       const userEmail = user.email?.toLowerCase();
       const invitationEmail = invitation.email?.toLowerCase();
-      if (invitationEmail && userEmail && invitationEmail !== userEmail) {
+      if (invitationEmail && invitationEmail !== userEmail) {
         return {
           success: false,
           error: 'This invitation was sent to a different email address',

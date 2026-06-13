@@ -42,7 +42,12 @@ export class UpdateInvoiceDto {
   // invoice out of every status-filtered outstanding/reconciliation query
   // (R6-33). Mirrors finance/dto/update-invoice.dto.ts.
   @IsOptional() @IsIn(INVOICE_STATUSES) status?: string;
-  @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) paid_amount?: number;
+  // R18-03: the invoices model column is `amount_paid` (Decimal) — NOT
+  // `paid_amount` (which lives only on the unrelated payment_installments
+  // model). The previous `paid_amount` field was whitelisted into the Prisma
+  // `data` and made the whole PATCH throw PrismaClientValidationError (unknown
+  // argument) → 500, so the bursar/admin invoice update never persisted.
+  @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) amount_paid?: number;
   @IsOptional() @IsString() notes?: string;
 }
 

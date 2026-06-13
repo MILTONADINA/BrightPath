@@ -78,5 +78,62 @@ void main() {
 
       expect(find.text('Under observation'), findsOneWidget);
     });
+
+    // Regression for R18-09: an out-of-range temperature must be rejected at
+    // the form so it can never be queued as a poison offline sync op (the
+    // backend enforces @Min(25) @Max(45); offline the value would 400 forever
+    // and silently lose the medical record). Even with the required fields
+    // filled, an out-of-range temperature blocks save.
+    testWidgets('rejects an out-of-range temperature even when required '
+        'fields are valid', (tester) async {
+      await _pumpTallForm(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Student ID *'),
+        'stu-123',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Complaint *'),
+        'Headache',
+      );
+      // 98.6 is a Fahrenheit reading — outside the 25–45 °C backend bound.
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Temperature (°C)'),
+        '98.6',
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Visit'));
+      await tester.pumpAndSettle();
+
+      // The required-field validators pass, but the temperature guard fires.
+      expect(find.text('Student ID is required'), findsNothing);
+      expect(find.text('Complaint is required'), findsNothing);
+      expect(find.textContaining('between 25 and 45 °C'), findsOneWidget);
+      // Save was blocked: we did not navigate away to the visits list.
+      expect(find.text('Log Clinic Visit'), findsOneWidget);
+    });
+
+    testWidgets('rejects non-numeric temperature', (tester) async {
+      await _pumpTallForm(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Student ID *'),
+        'stu-123',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Complaint *'),
+        'Headache',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Temperature (°C)'),
+        'hot',
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Visit'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter a number (°C)'), findsOneWidget);
+      expect(find.text('Log Clinic Visit'), findsOneWidget);
+    });
   });
 }

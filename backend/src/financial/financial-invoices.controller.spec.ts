@@ -125,7 +125,9 @@ describe('FinancialInvoicesController', () => {
   describe('updateInvoice', () => {
     it('passes user, id, and body', () => {
       financial.updateInvoice.mockReturnValue({ id: 'inv-1', status: 'paid' });
-      const body = { status: 'paid', paid_amount: 5000 } as any;
+      // R18-03: the paid amount field is `amount_paid` (the real invoices
+      // column), not the non-existent `paid_amount`.
+      const body = { status: 'paid', amount_paid: 5000 } as any;
       const result = controller.updateInvoice(req(), 'inv-1', body);
       expect(financial.updateInvoice).toHaveBeenCalledWith(
         'tenant-1',
@@ -167,6 +169,26 @@ describe('FinancialInvoicesController', () => {
         plainToInstance(UpdateInvoiceDto, { notes: 'just a note' }),
       );
       expect(errors).toHaveLength(0);
+    });
+
+    // R18-03: the paid amount field is `amount_paid` (the real invoices
+    // column). plainToInstance with excessProperties stripping would drop
+    // `paid_amount` (the old, non-existent column) — assert the new field is
+    // the one that survives onto the DTO instance.
+    it('accepts amount_paid (the real invoices column)', async () => {
+      const dto = plainToInstance(UpdateInvoiceDto, { amount_paid: 5000 });
+      const errors = await validate(dto);
+      expect(errors).toHaveLength(0);
+      expect(dto.amount_paid).toBe(5000);
+      expect(dto).not.toHaveProperty('paid_amount');
+    });
+
+    it('rejects a negative amount_paid', async () => {
+      const errors = await validate(
+        plainToInstance(UpdateInvoiceDto, { amount_paid: -1 }),
+      );
+      expect(errors).toHaveLength(1);
+      expect(errors[0].constraints).toHaveProperty('min');
     });
   });
 });

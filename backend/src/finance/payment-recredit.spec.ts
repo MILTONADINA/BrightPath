@@ -8,25 +8,74 @@ const T = 'tenant-1';
  * (R6-20): optional-field defaults (invoice_id / amount / status === undefined),
  * the `Number(...) || 0` falls, the re-pointed-invoice tenant validation, and
  * the reverse / re-apply ledger calls.
+ *
+ * creditInvoice now derives the invoice status from the POST-increment total
+ * (R10-09 sibling): it does an atomic `invoices.updateMany {increment}` first
+ * (a missing invoice claims 0 rows → no credit), then re-reads via
+ * `invoices.findFirst` and writes the status with a second `updateMany`. The
+ * mock below tracks each present invoice's running paid total so the re-read
+ * reflects the increment, exactly as a real row would.
  */
 const makeTx = (overrides: {
   existing: unknown;
+  // ids of invoices that exist under the tenant (the increment claims a row);
+  // each maps to its starting {amount_paid,total_amount}. Absent → count 0.
+  invoices?: Record<string, { amount_paid: number; total_amount: number }>;
+  // a re-pointed target invoice's existence check (creditInvoice-independent)
   target?: unknown;
 }): {
   payments: { findFirst: jest.Mock; update: jest.Mock };
-  invoices: { findFirst: jest.Mock; update: jest.Mock };
-} => ({
-  payments: {
-    findFirst: jest.fn().mockResolvedValue(overrides.existing),
-    update: jest.fn().mockResolvedValue({ id: 'p-1', updated: true }),
-  },
-  invoices: {
-    findFirst: jest.fn().mockResolvedValue(overrides.target ?? null),
-    // creditInvoice reads then updates the invoice; return a found invoice so
-    // the {increment} update fires and status is recomputed.
-    update: jest.fn().mockResolvedValue({}),
-  },
-});
+  invoices: { findFirst: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
+} => {
+  const present = overrides.invoices ?? {};
+  const paid: Record<string, number> = Object.fromEntries(
+    Object.entries(present).map(([id, v]) => [id, v.amount_paid]),
+  );
+  return {
+    payments: {
+      findFirst: jest.fn().mockResolvedValue(overrides.existing),
+      update: jest.fn().mockResolvedValue({ id: 'p-1', updated: true }),
+    },
+    invoices: {
+      // Used for the re-pointed-target tenant validation AND for
+      // setInvoiceStatusFromCurrentPaid's post-increment re-read.
+      findFirst: jest.fn(({ where }: { where: { id: string } }) => {
+        const id = where.id;
+        if (present[id]) {
+          return Promise.resolve({
+            amount_paid: paid[id],
+            total_amount: present[id].total_amount,
+          });
+        }
+        // default re-pointed-target lookup falls back to the explicit override
+        return Promise.resolve(overrides.target ?? null);
+      }),
+      update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn(
+        ({
+          where,
+          data,
+        }: {
+          where: { id: string };
+          data: { amount_paid?: { increment: number } };
+        }) => {
+          const id = where.id;
+          if (!present[id]) return Promise.resolve({ count: 0 });
+          if (data.amount_paid?.increment !== undefined) {
+            paid[id] = (paid[id] ?? 0) + data.amount_paid.increment;
+          }
+          return Promise.resolve({ count: 1 });
+        },
+      ),
+    },
+  };
+};
+
+// Helper: the {increment} writes creditInvoice made, in call order.
+const incrementCalls = (updateMany: jest.Mock) =>
+  updateMany.mock.calls
+    .map(([arg]) => arg)
+    .filter((a) => a.data?.amount_paid?.increment !== undefined);
 
 describe('applyPaymentUpdate (R6-20)', () => {
   afterEach(() => jest.clearAllMocks());
@@ -48,27 +97,28 @@ describe('applyPaymentUpdate (R6-20)', () => {
         status: 'completed',
         invoice_id: 'inv-1',
       },
-    });
-    // creditInvoice needs to find the invoice for both the reverse and re-apply.
-    tx.invoices.findFirst.mockResolvedValue({
-      amount_paid: 5000,
-      total_amount: 5000,
+      invoices: { 'inv-1': { amount_paid: 5000, total_amount: 5000 } },
     });
     const updated = await applyPaymentUpdate(tx as never, T, 'p-1', {
       notes: 'corrected note',
     });
     expect(updated).toEqual({ id: 'p-1', updated: true });
     // old contribution reversed (-5000) then new re-applied (+5000) => two
-    // creditInvoice runs => two invoice updates, both on inv-1.
-    expect(tx.invoices.update).toHaveBeenCalledTimes(2);
-    expect(tx.invoices.update.mock.calls[0][0]).toMatchObject({
-      where: { id: 'inv-1' },
+    // creditInvoice runs => two atomic increments, both on inv-1.
+    const incs = incrementCalls(tx.invoices.updateMany);
+    expect(incs).toHaveLength(2);
+    expect(incs[0]).toMatchObject({
+      where: { id: 'inv-1', tenant_id: T },
       data: { amount_paid: { increment: -5000 } },
     });
-    expect(tx.invoices.update.mock.calls[1][0]).toMatchObject({
-      where: { id: 'inv-1' },
+    expect(incs[1]).toMatchObject({
+      where: { id: 'inv-1', tenant_id: T },
       data: { amount_paid: { increment: 5000 } },
     });
+    // no increment write ever carries a status (that would be a stale read).
+    for (const inc of incs) {
+      expect(inc.data.status).toBeUndefined();
+    }
   });
 
   it('treats a null/zero old amount and a non-crediting old status as no reversal', async () => {
@@ -76,10 +126,11 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // oldCredits false, so the reverse block is skipped.
     const tx = makeTx({
       existing: { amount: null, status: 'pending', invoice_id: 'inv-1' },
+      invoices: { 'inv-1': { amount_paid: 0, total_amount: 100 } },
     });
     await applyPaymentUpdate(tx as never, T, 'p-1', { amount: 200 });
     // status still 'pending' (omitted) => newCredits false => no re-apply.
-    expect(tx.invoices.update).not.toHaveBeenCalled();
+    expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
   });
 
   it('takes the explicit-value branch for invoice_id / amount / status', async () => {
@@ -88,13 +139,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // the re-point validation + re-apply.
     const tx = makeTx({
       existing: { amount: 999, status: 'failed', invoice_id: 'inv-old' },
-      target: { id: 'inv-new' },
-    });
-    tx.invoices.findFirst.mockImplementation(({ where }: never) => {
-      const w = where as { id: string };
-      if (w.id === 'inv-new')
-        return Promise.resolve({ amount_paid: 0, total_amount: 1000 });
-      return Promise.resolve(null);
+      invoices: { 'inv-new': { amount_paid: 0, total_amount: 1000 } },
     });
     await applyPaymentUpdate(tx as never, T, 'p-1', {
       invoice_id: 'inv-new',
@@ -102,9 +147,10 @@ describe('applyPaymentUpdate (R6-20)', () => {
       status: 'completed',
     });
     // re-applied on inv-new (+1000); old did not credit so no reversal.
-    expect(tx.invoices.update).toHaveBeenCalledTimes(1);
-    expect(tx.invoices.update.mock.calls[0][0]).toMatchObject({
-      where: { id: 'inv-new' },
+    const incs = incrementCalls(tx.invoices.updateMany);
+    expect(incs).toHaveLength(1);
+    expect(incs[0]).toMatchObject({
+      where: { id: 'inv-new', tenant_id: T },
       data: { amount_paid: { increment: 1000 } },
     });
   });
@@ -113,10 +159,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // data.invoice_id explicitly null => `?? null`; data.amount NaN-ish => `|| 0`.
     const tx = makeTx({
       existing: { amount: 300, status: 'completed', invoice_id: 'inv-1' },
-    });
-    tx.invoices.findFirst.mockResolvedValue({
-      amount_paid: 300,
-      total_amount: 300,
+      invoices: { 'inv-1': { amount_paid: 300, total_amount: 300 } },
     });
     await applyPaymentUpdate(tx as never, T, 'p-1', {
       invoice_id: null,
@@ -124,9 +167,10 @@ describe('applyPaymentUpdate (R6-20)', () => {
       status: 'paid',
     });
     // old credited inv-1 (-300 reverse). new invoice_id null => no re-apply.
-    expect(tx.invoices.update).toHaveBeenCalledTimes(1);
-    expect(tx.invoices.update.mock.calls[0][0]).toMatchObject({
-      where: { id: 'inv-1' },
+    const incs = incrementCalls(tx.invoices.updateMany);
+    expect(incs).toHaveLength(1);
+    expect(incs[0]).toMatchObject({
+      where: { id: 'inv-1', tenant_id: T },
       data: { amount_paid: { increment: -300 } },
     });
   });
@@ -151,14 +195,11 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // circuits, so the target lookup is never performed even though we credit.
     const tx = makeTx({
       existing: { amount: 400, status: 'completed', invoice_id: 'inv-1' },
-    });
-    tx.invoices.findFirst.mockResolvedValue({
-      amount_paid: 400,
-      total_amount: 400,
+      invoices: { 'inv-1': { amount_paid: 400, total_amount: 400 } },
     });
     await applyPaymentUpdate(tx as never, T, 'p-1', { status: 'completed' });
-    // findFirst is only the creditInvoice reads (reverse + re-apply), never the
-    // target-tenant validation (same invoice).
+    // findFirst is only the creditInvoice post-increment re-reads (reverse +
+    // re-apply), never the target-tenant validation (same invoice).
     expect(tx.invoices.findFirst).toHaveBeenCalledTimes(2);
   });
 });

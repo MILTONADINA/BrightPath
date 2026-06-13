@@ -387,6 +387,145 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
+  // MpesaFlowNotifier — forceCheck()  (R10-12 regression)
+  //
+  // The pending screen's "Check Status" button MUST NOT tear down the in-flight
+  // flow. forceCheck() re-queries the backend using the preserved
+  // checkoutRequestId, leaving status==waitingForCallback (and the
+  // checkoutRequestId/paymentId/poll timer) intact while the payment is still
+  // pending, and resolves to completed/failed when the backend reports so.
+  // -------------------------------------------------------------------------
+  group('MpesaFlowNotifier.forceCheck (R10-12)', () {
+    Future<ProviderContainer> waiting(_FakePaymentApi api) async {
+      final container = ProviderContainer(
+        overrides: [paymentApiProvider.overrideWithValue(api)],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(mpesaFlowProvider.notifier);
+      await notifier.initiate(
+        invoiceId: 'inv-fc',
+        phoneNumber: '254712345678',
+        amount: 1500,
+      );
+      expect(container.read(mpesaFlowProvider).status,
+          MpesaFlowStatus.waitingForCallback,);
+      return container;
+    }
+
+    test('preserves the in-flight state when the backend is still pending',
+        () async {
+      // Backend returns 'pending' — forceCheck must NOT reset state to idle and
+      // must NOT discard the checkoutRequestId (the core R10-12 regression).
+      final fakeApi = _FakePaymentApi(
+        initiateResult: const MpesaInitiateResponse(
+          checkoutRequestId: 'ws_CO_keep',
+          paymentId: 'pay-keep',
+        ),
+        statusResult: const PaymentStatus(id: 'pay-keep', status: 'pending'),
+      );
+      final container = await waiting(fakeApi);
+      final notifier = container.read(mpesaFlowProvider.notifier);
+
+      await notifier.forceCheck();
+
+      final state = container.read(mpesaFlowProvider);
+      // Still waiting — NOT stranded on idle.
+      expect(state.status, MpesaFlowStatus.waitingForCallback);
+      // The checkoutRequestId the resume poll needs survives the tap.
+      expect(state.checkoutRequestId, 'ws_CO_keep');
+      expect(state.paymentId, 'pay-keep');
+      // The backend was actually queried with the preserved id.
+      expect(fakeApi.lastCheckoutRequestId, 'ws_CO_keep');
+      expect(fakeApi.statusCalls, greaterThanOrEqualTo(1));
+
+      notifier.reset();
+    });
+
+    test('resolves to completed when the backend reports a paid status',
+        () async {
+      final fakeApi = _FakePaymentApi(
+        initiateResult: const MpesaInitiateResponse(
+          checkoutRequestId: 'ws_CO_done',
+          paymentId: 'pay-done',
+        ),
+        statusResult: const PaymentStatus(
+          id: 'pay-done',
+          status: 'completed',
+          receiptNumber: 'RCP-DONE-1',
+        ),
+      );
+      final container = await waiting(fakeApi);
+      final notifier = container.read(mpesaFlowProvider.notifier);
+
+      await notifier.forceCheck();
+
+      final state = container.read(mpesaFlowProvider);
+      expect(state.status, MpesaFlowStatus.completed);
+      expect(state.receiptNumber, 'RCP-DONE-1');
+    });
+
+    test('resolves to failed when the backend reports a failed status',
+        () async {
+      final fakeApi = _FakePaymentApi(
+        initiateResult: const MpesaInitiateResponse(
+          checkoutRequestId: 'ws_CO_fail',
+          paymentId: 'pay-fail',
+        ),
+        statusResult: const PaymentStatus(
+          id: 'pay-fail',
+          status: 'failed',
+          failureReason: 'Insufficient funds',
+        ),
+      );
+      final container = await waiting(fakeApi);
+      final notifier = container.read(mpesaFlowProvider.notifier);
+
+      await notifier.forceCheck();
+
+      final state = container.read(mpesaFlowProvider);
+      expect(state.status, MpesaFlowStatus.failed);
+      expect(state.error, 'Insufficient funds');
+    });
+
+    test('is a no-op (no API call) when there is no in-flight checkout',
+        () async {
+      // idle flow — forceCheck must short-circuit, not query the backend.
+      final fakeApi = _FakePaymentApi();
+      final container = ProviderContainer(
+        overrides: [paymentApiProvider.overrideWithValue(fakeApi)],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(mpesaFlowProvider.notifier);
+      await notifier.forceCheck();
+
+      expect(container.read(mpesaFlowProvider).status, MpesaFlowStatus.idle);
+      expect(fakeApi.statusCalls, 0);
+    });
+
+    test('a network error during forceCheck keeps the flow waiting', () async {
+      final fakeApi = _FakePaymentApi(
+        initiateResult: const MpesaInitiateResponse(
+          checkoutRequestId: 'ws_CO_net',
+          paymentId: 'pay-net',
+        ),
+        statusThrows: true,
+      );
+      final container = await waiting(fakeApi);
+      final notifier = container.read(mpesaFlowProvider.notifier);
+
+      await notifier.forceCheck();
+
+      // Swallowed — the flow neither fails nor loses its checkout id.
+      final state = container.read(mpesaFlowProvider);
+      expect(state.status, MpesaFlowStatus.waitingForCallback);
+      expect(state.checkoutRequestId, 'ws_CO_net');
+
+      notifier.reset();
+    });
+  });
+
+  // -------------------------------------------------------------------------
   // Disposal — onDispose cancels the polling timer (no pending-timer failure)
   // -------------------------------------------------------------------------
   group('MpesaFlowNotifier disposal', () {

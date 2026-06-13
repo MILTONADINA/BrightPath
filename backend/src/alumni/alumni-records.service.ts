@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertNoAlumniContributionDependents } from './alumni-delete-guard';
 
 @Injectable()
 export class AlumniRecordsService {
@@ -86,6 +87,11 @@ export class AlumniRecordsService {
 
   async deleteAlumni(id: string, tenantId: string) {
     await this.findAlumniById(id, tenantId);
+    // R10-08: alumni is hard-delete only and alumni_contributions (financial
+    // donation records: amount, receipt_number, transaction_reference,
+    // tax_deductible) Cascade — block the wipe when contributions exist instead
+    // of irreversibly destroying financial history.
+    await assertNoAlumniContributionDependents(this.prisma, id, tenantId);
     return this.prisma.alumni.deleteMany({
       where: { id, tenant_id: tenantId },
     });

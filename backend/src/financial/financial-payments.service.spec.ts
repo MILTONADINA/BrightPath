@@ -81,7 +81,12 @@ describe('FinancialPaymentsService', () => {
       const mockTx = {
         payments: { create: jest.fn().mockResolvedValue(paymentResult) },
         invoices: {
-          findFirst: jest.fn().mockResolvedValue(invoice),
+          // First call: the start-of-tx read (overpayment guard). Second call:
+          // the post-increment re-read used to recompute status (R10-09).
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce(invoice)
+            .mockResolvedValueOnce({ amount_paid: 50000, total_amount: 50000 }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -97,9 +102,15 @@ describe('FinancialPaymentsService', () => {
         invoice_id: 'inv-1',
       });
 
-      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+      // The increment is its own atomic statement (no status alongside it).
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 50000 }, status: 'paid' },
+        data: { amount_paid: { increment: 50000 } },
+      });
+      // The status is recomputed from the fresh post-increment read.
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { status: 'paid' },
       });
     });
 
@@ -109,7 +120,10 @@ describe('FinancialPaymentsService', () => {
       const mockTx = {
         payments: { create: jest.fn().mockResolvedValue(paymentResult) },
         invoices: {
-          findFirst: jest.fn().mockResolvedValue(invoice),
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce(invoice)
+            .mockResolvedValueOnce({ amount_paid: 10000, total_amount: 50000 }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -125,9 +139,54 @@ describe('FinancialPaymentsService', () => {
         invoice_id: 'inv-1',
       });
 
-      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 10000 }, status: 'partial' },
+        data: { status: 'partial' },
+      });
+    });
+
+    // R10-09 regression: status must follow the POST-increment amount_paid, not
+    // the stale start-of-tx snapshot. This models a concurrent payment that
+    // committed between the start read and the re-read: the start read shows
+    // amount_paid=60 (this payment alone over a 100 total), but the fresh read
+    // shows 120 (both payments landed) -> status must be 'paid', not 'partial'.
+    it('should recompute status from the fresh post-increment read, not the stale read', async () => {
+      const paymentResult = { id: 'pay-race', amount: 60 };
+      const mockTx = {
+        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        invoices: {
+          findFirst: jest
+            .fn()
+            // Start-of-tx read: another 60 already paid by a concurrent txn is
+            // NOT visible here (this read sees amount_paid=0). Stale newPaid=60.
+            .mockResolvedValueOnce({
+              id: 'inv-1',
+              amount_paid: 0,
+              total_amount: 100,
+            })
+            // Post-increment re-read: the concurrent payment has now landed too,
+            // so the true amount_paid is 120 -> fully paid.
+            .mockResolvedValueOnce({ amount_paid: 120, total_amount: 100 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+
+      await service.recordPayment('t1', 'user-1', {
+        student_id: 'stu-1',
+        amount: 60,
+        payment_method: 'mpesa',
+        payment_date: '2026-04-01',
+        invoice_id: 'inv-1',
+      });
+
+      // Status derived from the fresh 120/100 -> 'paid'. A stale computation
+      // from 60/100 would have wrongly stamped 'partial'.
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { status: 'paid' },
       });
     });
 
@@ -155,6 +214,43 @@ describe('FinancialPaymentsService', () => {
       expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
+    it('should skip the status recompute if the invoice vanished after the increment', async () => {
+      const paymentResult = { id: 'pay-5', amount: 100 };
+      const mockTx = {
+        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        invoices: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce({
+              id: 'inv-1',
+              amount_paid: 0,
+              total_amount: 100,
+            })
+            // Fresh re-read returns null (row gone) -> no second updateMany.
+            .mockResolvedValueOnce(null),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+
+      await service.recordPayment('t1', 'user-1', {
+        student_id: 'stu-1',
+        amount: 100,
+        payment_method: 'cash',
+        payment_date: '2026-04-01',
+        invoice_id: 'inv-1',
+      });
+
+      // Only the increment ran; the status updateMany was skipped.
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledTimes(1);
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 100 } },
+      });
+    });
+
     it('should fall back to 0 when invoice amounts are null', async () => {
       const tx = {
         payments: {
@@ -163,11 +259,15 @@ describe('FinancialPaymentsService', () => {
             .mockResolvedValue({ id: 'p1', amount: 50, invoice_id: 'inv1' }),
         },
         invoices: {
-          findFirst: jest.fn().mockResolvedValue({
-            id: 'inv1',
-            amount_paid: null,
-            total_amount: null,
-          }),
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce({
+              id: 'inv1',
+              amount_paid: null,
+              total_amount: null,
+            })
+            // Fresh re-read: increment applied to a null base -> 50, null total.
+            .mockResolvedValueOnce({ amount_paid: 50, total_amount: null }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -183,11 +283,15 @@ describe('FinancialPaymentsService', () => {
         payment_date: '2024-01-01',
       });
 
-      // null total -> overpayment check skipped; newPaid(50) >= total(0) -> paid
+      // null total -> overpayment check skipped; fresh 50 >= total(0) -> paid.
       expect(result).toBeDefined();
-      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+      expect(tx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
         where: { id: 'inv1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 50 }, status: 'paid' },
+        data: { amount_paid: { increment: 50 } },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
+        where: { id: 'inv1', tenant_id: 't1' },
+        data: { status: 'paid' },
       });
     });
   });
@@ -248,7 +352,7 @@ describe('FinancialPaymentsService', () => {
   // ===========================================================================
 
   describe('getFeeStats', () => {
-    it('should return aggregated fee statistics', async () => {
+    it('should return aggregated fee statistics using canonical statuses', async () => {
       mockPrismaService.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: 100000 },
       });
@@ -257,7 +361,7 @@ describe('FinancialPaymentsService', () => {
       });
       mockPrismaService.invoices.groupBy.mockResolvedValue([
         { status: 'paid', _count: { id: 5 } },
-        { status: 'issued', _count: { id: 3 } },
+        { status: 'pending', _count: { id: 3 } },
         { status: 'overdue', _count: { id: 2 } },
       ]);
 
@@ -272,6 +376,72 @@ describe('FinancialPaymentsService', () => {
         pendingCount: 3,
         overdueCount: 2,
       });
+    });
+
+    // R10-04 regression: cancelled invoices (canonical double-l spelling) must
+    // be excluded from totalInvoiced. The old filter used 'canceled' (single-l)
+    // which never matched, so cancelled totals inflated the figure.
+    it('should exclude cancelled invoices with the canonical double-l spelling', async () => {
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 0 },
+      });
+      mockPrismaService.payments.aggregate.mockResolvedValue({
+        _sum: { amount: 0 },
+      });
+      mockPrismaService.invoices.groupBy.mockResolvedValue([]);
+
+      await service.getFeeStats('t1');
+
+      expect(mockPrismaService.invoices.aggregate).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', status: { not: 'cancelled' } },
+        _sum: { total_amount: true },
+      });
+    });
+
+    // R10-04 regression: pendingCount must sum BOTH 'pending' and 'partial'
+    // (the outstanding-but-not-overdue states) — a single .find() would miss
+    // one group, and the old legacy spellings made it structurally always 0.
+    it('should sum pending and partial invoices into pendingCount', async () => {
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 100000 },
+      });
+      mockPrismaService.payments.aggregate.mockResolvedValue({
+        _sum: { amount: 0 },
+      });
+      mockPrismaService.invoices.groupBy.mockResolvedValue([
+        { status: 'pending', _count: { id: 4 } },
+        { status: 'partial', _count: { id: 3 } },
+        { status: 'paid', _count: { id: 2 } },
+        { status: 'overdue', _count: { id: 1 } },
+        { status: 'draft', _count: { id: 9 } },
+      ]);
+
+      const result = await service.getFeeStats('t1');
+
+      // pending(4) + partial(3) = 7; draft is NOT outstanding so excluded.
+      expect(result.pendingCount).toBe(7);
+      expect(result.paidCount).toBe(2);
+      expect(result.overdueCount).toBe(1);
+      expect(result.totalInvoices).toBe(19);
+    });
+
+    // R10-04 regression: the now-impossible legacy spellings must contribute 0
+    // (they can never be persisted under the invoices_status_check constraint).
+    it('should not count legacy issued/partially_paid spellings as pending', async () => {
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 5000 },
+      });
+      mockPrismaService.payments.aggregate.mockResolvedValue({
+        _sum: { amount: 0 },
+      });
+      mockPrismaService.invoices.groupBy.mockResolvedValue([
+        { status: 'issued', _count: { id: 3 } },
+        { status: 'partially_paid', _count: { id: 2 } },
+      ]);
+
+      const result = await service.getFeeStats('t1');
+
+      expect(result.pendingCount).toBe(0);
     });
 
     it('should handle zero totals', async () => {
@@ -310,7 +480,7 @@ describe('FinancialPaymentsService', () => {
       expect(result.totalPending).toBe(0);
     });
 
-    it('should count partially_paid invoices toward pendingCount and tolerate null status', async () => {
+    it('should count partial invoices toward pendingCount and tolerate null status', async () => {
       mockPrismaService.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: 1000 },
       });
@@ -320,13 +490,14 @@ describe('FinancialPaymentsService', () => {
       mockPrismaService.invoices.groupBy.mockResolvedValue([
         { status: null, _count: { id: 5 } },
         { status: 'paid', _count: { id: 10 } },
-        { status: 'issued', _count: { id: 3 } },
+        { status: 'partial', _count: { id: 3 } },
       ]);
 
       const result = await service.getFeeStats('t1');
 
       expect(result.paidCount).toBe(10);
       expect(result.pendingCount).toBe(3);
+      // null status is tolerated (not outstanding) and still counted in total.
       expect(result.totalInvoices).toBe(18);
     });
   });

@@ -2,6 +2,7 @@
 // Integrates with Safaricom Daraja API for STK Push
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 
 // CORS configuration - allowed origins
 const allowedOrigins = ["http://localhost:5173", "http://localhost:3000", "https://brightpath.app", "https://schoolhub.africa"];
@@ -242,15 +243,47 @@ serve(async (req: Request) => {
     // Store pending transaction (reuse the service-role client from the
     // double-tap guard above — re-declaring supabase/supabaseUrl in the same
     // scope was a redeclaration error).
-    await supabase.from("subscription_payments").insert({
-      invoice_id,
-      amount,
-      currency: "KES",
-      payment_method: "mpesa",
-      payment_reference: stkData.CheckoutRequestID,
-      status: "pending",
-      tenant_id: userTenantId,
+    //
+    // R10-11: the STK push is now LIVE at Safaricom. supabase-js .insert()
+    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
+    // bare unchecked insert would silently lose the pending row while still
+    // returning success — the payer confirms, money is collected, and the
+    // webhook has no row to reconcile against ("No pending payment found").
+    // Mirror the round-7 finance-momo two-phase guard: capture the error,
+    // log the orphaned reference for manual reconciliation, and surface a
+    // failure instead of a false success.
+    const pendingInsert = await supabase
+      .from("subscription_payments")
+      .insert({
+        invoice_id,
+        amount,
+        currency: "KES",
+        payment_method: "mpesa",
+        payment_reference: stkData.CheckoutRequestID,
+        status: "pending",
+        tenant_id: userTenantId,
+      });
+
+    const pendingDecision = interpretPendingInsert(pendingInsert, {
+      provider: "M-Pesa STK push",
+      invoiceId: invoice_id,
+      tenantId: userTenantId,
+      reference: stkData.CheckoutRequestID,
     });
+    if (!pendingDecision.persisted) {
+      console.error(pendingDecision.logMessage);
+      return new Response(
+        JSON.stringify({
+          error:
+            "Payment was initiated but could not be recorded. Please contact support before retrying.",
+          reference: stkData.CheckoutRequestID,
+        }),
+        {
+          status: 502,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
 
     return new Response(
       JSON.stringify({

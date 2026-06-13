@@ -28,8 +28,17 @@ describe('StaffService', () => {
       create: jest.fn(),
       delete: jest.fn(),
     },
+    // R10-07: assignSubject FK-validates subject/class/academic_year against
+    // the caller's tenant before the write.
     classes: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
+    },
+    subjects: {
+      findFirst: jest.fn(),
+    },
+    academic_years: {
+      findFirst: jest.fn(),
     },
   };
 
@@ -64,6 +73,15 @@ describe('StaffService', () => {
     }).compile();
 
     service = module.get<StaffService>(StaffService);
+
+    // R10-07: arm the assignSubject FK-tenant guard happy path — every
+    // referenced subject/class/academic-year is owned by the caller's tenant
+    // by default (echo the queried id).
+    const ownEcho = (args: any) =>
+      Promise.resolve(args?.where?.id ? { id: args.where.id } : null);
+    mockPrismaService.subjects.findFirst.mockImplementation(ownEcho);
+    mockPrismaService.classes.findFirst.mockImplementation(ownEcho);
+    mockPrismaService.academic_years.findFirst.mockImplementation(ownEcho);
   });
 
   afterEach(() => {
@@ -559,6 +577,69 @@ describe('StaffService', () => {
           tenantId: 'tenant-1',
         }),
       ).rejects.toThrow('Staff not found');
+    });
+
+    // R10-07: an in-tenant staff but a foreign subjectId/classId/academicYearId
+    // must be rejected before the write (the later getAssignments include join
+    // would otherwise leak the foreign tenant's subject/class records).
+    it('rejects a cross-tenant subjectId and never creates', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignSubject({
+          staffId: 'staff-1',
+          subjectId: 'foreign-sub',
+          classId: 'class-1',
+          academicYearId: 'ay-1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Subject not found');
+      expect(
+        mockPrismaService.subject_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant classId and never creates', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignSubject({
+          staffId: 'staff-1',
+          subjectId: 'sub-1',
+          classId: 'foreign-class',
+          academicYearId: 'ay-1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Class not found');
+      expect(
+        mockPrismaService.subject_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant academicYearId and never creates', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignSubject({
+          staffId: 'staff-1',
+          subjectId: 'sub-1',
+          classId: 'class-1',
+          academicYearId: 'foreign-ay',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Academic year not found');
+      expect(
+        mockPrismaService.subject_assignments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

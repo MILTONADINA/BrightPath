@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -56,6 +56,7 @@ import {
   useDepartmentsForPacks,
   useCreatePackForPage,
 } from '@/hooks/useOfflinePacks';
+import { createOfflinePack as createPackForPage } from '@/lib/api/offlinePacks';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -126,5 +127,35 @@ describe('useCreatePackForPage', () => {
     );
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('passes the PackFormData object as a single arg (not tenant_id)', async () => {
+    vi.mocked(createPackForPage).mockClear();
+    const closeDialog = vi.fn();
+    const resetForm = vi.fn();
+    const { result } = renderHook(
+      () => useCreatePackForPage(closeDialog, resetForm),
+      { wrapper }
+    );
+
+    const formData = {
+      name: 'Math Grade 7',
+      description: 'Offline maths pack',
+      courseId: 'c1',
+      departmentId: 'd1',
+    };
+
+    await act(async () => {
+      result.current.mutate(formData);
+    });
+
+    await waitFor(() =>
+      expect(createPackForPage).toHaveBeenCalledTimes(1)
+    );
+    // Regression guard: exactly one arg, and it is the form data — a previous
+    // bug called createPackForPage(tenant_id, data), dropping the real payload.
+    expect(vi.mocked(createPackForPage).mock.calls[0]).toHaveLength(1);
+    expect(createPackForPage).toHaveBeenCalledWith(formData);
+    await waitFor(() => expect(closeDialog).toHaveBeenCalled());
   });
 });

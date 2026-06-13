@@ -15,12 +15,16 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 // R9-29: the page must wire the per-pack Download button to the real
 // downloadPack mutation exposed by useOfflinePacks.
+// R10-16: the course/department dropdowns must render the options returned by
+// the (now correctly-wired) reference-data hooks.
 const mockDownload = vi.fn();
 let mockPacks: any[] = [];
+let mockCourses: any[] = [];
+let mockDepartments: any[] = [];
 vi.mock('@/hooks/useOfflinePacks', () => ({
   useOfflinePacksForPage: () => ({ data: mockPacks }),
-  useCoursesForPacks: () => ({ data: [] }),
-  useDepartmentsForPacks: () => ({ data: [] }),
+  useCoursesForPacks: () => ({ data: mockCourses }),
+  useDepartmentsForPacks: () => ({ data: mockDepartments }),
   useCreatePackForPage: () => ({ mutate: vi.fn(), isPending: false }),
   useOfflinePacks: () => ({ downloadPack: mockDownload, isDownloading: false }),
 }));
@@ -73,6 +77,8 @@ describe('OfflinePacksManagement', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPacks = [];
+    mockCourses = [];
+    mockDepartments = [];
   });
 
   it('renders without crashing', () => {
@@ -87,5 +93,22 @@ describe('OfflinePacksManagement', () => {
     fireEvent.click(downloadBtn);
     expect(mockDownload).toHaveBeenCalledTimes(1);
     expect(mockDownload.mock.calls[0][0]).toMatchObject({ packId: 'pack-1' });
+  });
+
+  it('renders course and department dropdown options from the reference hooks (R10-16)', () => {
+    mockCourses = [
+      { id: 'c1', name: 'Mathematics' },
+      { id: 'c2', name: 'Science' },
+    ];
+    mockDepartments = [
+      { id: 'd1', name: 'Sciences' },
+      { id: 'd2', name: 'Humanities' },
+    ];
+    wrap(<OfflinePacksManagement />);
+    // The create dialog is always mounted (mocked Dialog renders children).
+    expect(screen.getByText('Mathematics')).toBeTruthy();
+    expect(screen.getByText('Science')).toBeTruthy();
+    expect(screen.getByText('Sciences')).toBeTruthy();
+    expect(screen.getByText('Humanities')).toBeTruthy();
   });
 });

@@ -1,42 +1,62 @@
-# Security Audit Findings — authz-idor lens (round-9 convergence)
+# Security Audit — Round 10 (session-lifecycle lens)
 
-Branch: audit/launch-final · Date: 2026-06-13 · Scope: backend/src controllers + services
-Lens: Endpoint authorization & multi-tenant IDOR. READ-ONLY analysis vs PROD Supabase
-(Prisma DB role bypasses RLS — tenant isolation MUST be enforced in code).
+Scope: backend/src/auth, apps/portal/src auth contexts/lib, supabase/functions auth fns.
+Read-only analysis. Verification-gatekeeper re-verifies; nothing marked resolved.
 
-| id | severity | owasp_or_asvs | file:line | summary |
-|----|----------|---------------|-----------|---------|
-| IDOR-R9-01 | HIGH | A01:2021 Broken Access Control / ASVS 4.2.1 | backend/src/timetable/timetable-entries.service.ts:38-51,125-134 | Timetable entry create/bulk-create stamp the JWT tenant but never tenant-validate the client-supplied `timetable_id` / `class_section_id` / `subject_id` / `teacher_id` FKs. A tenant-A admin can create an entry referencing tenant-B ids; the tenant-scoped list/detail reads then resolve the cross-tenant `subjects`, `class_sections`, `timetables`, and `staff → profiles` includes — leaking another tenant's subject/class names and teacher PII (name/email). Same vuln class round-7 fixed for `assignTeacher` and round-8 fixed for lab `createMaintenance`; the direct entry-create path was missed. |
+## Findings
 
----
+### SL10-01 — Portal trusts client-writable `user_metadata.role` as a role fallback (UI-only escalation)
 
-## IDOR-R9-01 — Timetable entry create: unvalidated cross-tenant FKs → read-leak via include
-
-- **severity:** HIGH
-- **owasp_or_asvs:** A01:2021 Broken Access Control (IDOR / object-level authorization) — ASVS 4.2.1
-- **file:line:**
-  - `backend/src/timetable/timetable-entries-crud.controller.ts:50-77` (POST /timetables/entries + /entries/bulk — stamps JWT tenant, passes raw DTO)
-  - `backend/src/timetable/timetable-entries.service.ts:38-51` (`createEntry` — stamps `tenant_id` only; no FK tenant check)
-  - `backend/src/timetable/timetable-entries.service.ts:125-134` (`bulkCreateEntries` — same; `createMany`)
-  - `backend/src/timetable/dto/timetable.dto.ts:102-159` (`CreateTimetableEntryDto` accepts `timetable_id`/`class_section_id`/`subject_id`/`teacher_id` as client UUIDs)
-  - Read-leak sinks: `timetable-entries.service.ts:73-84` (`findEntries` include `class_sections/subjects/staff{profiles}/timetables`) and `:86-99` (`findEntryById`)
-- **root_cause:** `createEntry`/`bulkCreateEntries` do `{ ...data, tenant_id: tenantId }` with the JWT tenant but do not assert the referenced FK rows belong to that tenant. The Prisma DB role bypasses RLS and the DB FK only requires the referenced row to exist in *some* tenant, so a foreign `subject_id`/`class_section_id`/`teacher_id`/`timetable_id` is accepted. The created row carries the attacker's tenant, so it passes the tenant-scoped read filter, and Prisma relational `include` follows the FK with no tenant predicate — returning the foreign tenant's related rows (subject name/code, class-section name, teacher staff + `profiles` PII).
-- **evidence_command:** `sed -n '38,51p;125,134p' backend/src/timetable/timetable-entries.service.ts`
-- **evidence_output:**
+- id: SL10-01
+- severity: LOW
+- owasp_or_asvs: A01:2021 Broken Access Control / ASVS V4.1.3 (least privilege), V1.4.4
+- file: apps/portal/src/contexts/useProfileManager.ts:160-167, 180-186
+- evidence_command: `sed -n '155,189p' apps/portal/src/contexts/useProfileManager.ts`
+- evidence_output:
   ```
-  async createEntry(data, tenantId) {
-    this.assertValidSlot(data);
-    return this.prisma.timetable_entries.create({
-      data: { ...data, tenant_id: tenantId },
-      include: { class_sections: true, subjects: true, staff: { include: { profiles: true } } },
-    });
+  const metadataRole = user?.id === userId ? user?.user_metadata?.role : undefined;
+  if (metadataRole) {
+    setRoles([{ role: metadataRole }] as UserRole[]);
+    sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [{ role: metadataRole }], timestamp: Date.now() }));
   }
   ...
-  async bulkCreateEntries(entries, tenantId) {
-    const withTenant = entries.map((e) => ({ ...e, tenant_id: tenantId }));
-    return this.prisma.timetable_entries.createMany({ data: withTenant, skipDuplicates: true });
+  if (fetchedRoles.length === 0) {
+    const metadataRole = user?.id === userId ? user?.user_metadata?.role : undefined;
+    if (metadataRole) { fetchedRoles.push({ role: metadataRole }); }
   }
   ```
-- **contrast (proves intent):** `timetable-schedules.service.ts:143` `assignTeacher` already Promise.all-validates `staff.user_id`/`class_sections.id`/`subjects.id` against the tenant before its upsert, with a comment that Prisma bypasses RLS; lab `createMaintenance` (`lab.service.ts:80-88`) cites the identical include-leak rationale. The entry-create path was not given the same guard.
-- **proposed_fix:** Before the create/createMany, resolve the caller tenant and assert each present FK is in-tenant (`findFirst({ where: { id, tenant_id }, select: { id: true } })` → 404 on miss) for `timetable_id`, `class_section_id`, `subject_id`, and `teacher_id` (the latter against `staff` by id/user_id). Reject the whole batch in `bulkCreateEntries` if any FK is foreign. Mirror the `assignTeacher` guard.
-- **status:** OPEN (verification-gatekeeper re-verifies; not marked resolved).
+- root_cause: When the backend `/auth/roles` returns empty (or errors), the portal falls back to
+  `supabase user.user_metadata.role`. Unlike `app_metadata`, `user_metadata` is writable by the user
+  themselves via `supabase.auth.updateUser({ data: { role: 'admin' } })`. A user with no `user_roles`
+  rows could self-set `user_metadata.role` and the portal would render the corresponding role's UI
+  (e.g. admin dashboards). The cross-user guard (`user?.id === userId`) only prevents stale-session
+  poisoning, not self-set values.
+- impact bound: The backend `RolesGuard` re-queries `public.user_roles` (fresh, tenant-scoped,
+  fail-closed) on EVERY request, so no privileged API call or data read succeeds — the escalation is
+  purely cosmetic client-side UI. A self-escalated user also has no `user_roles`, so no tenant data is
+  ever loaded to expose. This is why it is LOW, not a data-access break.
+- proposed_fix: Drop the `user_metadata.role` fallback entirely (the backend is the single source of
+  truth for roles per CLAUDE.md Rule 10). If a fallback is needed for offline UX, read only the
+  server-issued, non-user-writable `app_metadata.role` and never `user_metadata`.
+
+## Notes — paths walked and found clean (no finding)
+
+- Sign-out flush (`auth-helpers.flushClientSessionData` + `useSessionManager` SIGNED_OUT) clears
+  React-Query cache, impersonation_*/roles_*/analytics sessionStorage, secureStorage session_*,
+  onboarding drafts, offline queue, CSRF — on every sign-out vector. Solid.
+- Flutter `auth_service` signOut + `wipeOfflineData` wipes drift DB + sync queue, nulls user/tenant
+  via `signedOut()`/`clearTenant`, drops fencing identity. Solid.
+- `supabase.strategy` validates aud/iss/HS256, fails closed on locked/suspended/archived/profile-miss.
+- `RolesGuard` fail-closed on missing @Roles; JWT-only tenant derivation; spoof detection.
+- Role cache: 2-min TTL, cross-user sweep on SIGNED_IN + token-match-before-fetch (no poisoning).
+- Impersonation: tenant-scoped start (level guard) / end / log; token is audit-only (never attached
+  to requests, never swaps backend context) — no token-leak/privilege-grant vector.
+- TOTP/MFA verify (`POST /security/mfa/:userId/verify`): self-or-admin scoped, otplib verify,
+  single-use SHA-256 backup codes, FOR UPDATE SKIP LOCKED consume; brute force bounded by the global
+  Postgres-backed ThrottlerGuard (120/min). Not exploitable.
+- OTP (phone): 60s resend cooldown + 5-try per-challenge lockout + cross-user identifier rejection.
+- Edge verify-email-otp: per-identifier failed-attempt rate limit + single-use. verify-totp edge fn
+  is dead (portal routes TOTP verify to the backend). accept-invitation requires JWT/password proof
+  before re-homing an existing account. create-invitation role-gates + forces inviter tenant.
+- webauthn-verify-auth: full assertion signature verify, challenge/origin/rpIdHash/UP/signCount,
+  compare-and-set counter, single-use challenge. Solid.

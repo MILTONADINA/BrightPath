@@ -69,6 +69,40 @@ export async function scopeAssessmentToCaller(
   return { tenantId, classSectionId };
 }
 
+/**
+ * R10-05: Tenant guard for the assessment UPDATE path.
+ *
+ * create() resolves the caller tenant from their profile and FK-validates every
+ * reference via scopeAssessmentToCaller, but update() only re-points an already
+ * tenant-verified assessment row. Re-pointing subject_id/class_section_id at a
+ * foreign tenant's id is the SAME cross-tenant FK hole — the later
+ * include:{subjects,classes} join would render tenant B's subject name/code and
+ * class name. The caller's tenant is already trusted here (the row was confirmed
+ * to belong to it), so validate the incoming FKs against that resolved tenantId
+ * before the write, throwing AUTH_TENANT_MISMATCH (403) on a foreign reference.
+ */
+export async function assertAssessmentRefsInTenant(
+  prisma: PrismaService,
+  tenantId: string,
+  refs: {
+    subject_id?: string | null;
+    class_section_id?: string | null;
+  },
+): Promise<void> {
+  await assertRefOwned('subject', refs.subject_id, (id) =>
+    prisma.subjects.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    }),
+  );
+  await assertRefOwned('class section', refs.class_section_id, (id) =>
+    prisma.class_sections.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    }),
+  );
+}
+
 async function assertRefOwned(
   label: string,
   id: string | null | undefined,

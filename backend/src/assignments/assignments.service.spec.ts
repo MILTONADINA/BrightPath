@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -23,6 +23,21 @@ describe('AssignmentsService', () => {
       update: jest.fn(),
       count: jest.fn(),
     },
+    // R10-06: create/update FK-validate course/class/subject against the
+    // caller tenant via assertAssignmentRefsInTenant.
+    courses: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
+    subjects: { findFirst: jest.fn() },
+  };
+
+  // Re-arm the FK-tenant guard happy path: every referenced FK is owned by the
+  // caller's tenant by default (echo the queried id).
+  const armRefGuard = () => {
+    const ownEcho = (args: any) =>
+      Promise.resolve(args?.where?.id ? { id: args.where.id } : null);
+    mockPrismaService.courses.findFirst.mockImplementation(ownEcho);
+    mockPrismaService.classes.findFirst.mockImplementation(ownEcho);
+    mockPrismaService.subjects.findFirst.mockImplementation(ownEcho);
   };
 
   beforeEach(async () => {
@@ -34,6 +49,7 @@ describe('AssignmentsService', () => {
     }).compile();
 
     service = module.get<AssignmentsService>(AssignmentsService);
+    armRefGuard();
   });
 
   afterEach(() => {
@@ -139,6 +155,61 @@ describe('AssignmentsService', () => {
           }),
         }),
       );
+    });
+
+    // R10-06: a tenant-A caller referencing a tenant-B class must be rejected
+    // BEFORE the write — the later include join would otherwise leak it.
+    it('rejects a cross-tenant class_section_id and never creates', async () => {
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(
+          {
+            course_id: 'course-1',
+            class_section_id: 'foreign-class',
+            subject_id: 'subject-1',
+            title: 'X',
+            due_date: '2025-06-01',
+          } as any,
+          'tenant-1',
+          'user-1',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant subject_id and never creates', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(
+          {
+            course_id: 'course-1',
+            class_section_id: 'class-1',
+            subject_id: 'foreign-subject',
+            title: 'X',
+            due_date: '2025-06-01',
+          } as any,
+          'tenant-1',
+          'user-1',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant course_id and never creates', async () => {
+      mockPrismaService.courses.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(
+          {
+            course_id: 'foreign-course',
+            class_section_id: 'class-1',
+            title: 'X',
+            due_date: '2025-06-01',
+          } as any,
+          'tenant-1',
+          'user-1',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
     });
   });
 
@@ -408,6 +479,22 @@ describe('AssignmentsService', () => {
           }),
         }),
       );
+    });
+
+    // R10-06: re-pointing an owned assignment at a foreign tenant's class is the
+    // same FK hole — reject after ownership check, before the write.
+    it('rejects re-pointing class_section_id at a cross-tenant class', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update('a-1', 'tenant-1', {
+          class_section_id: 'foreign-class',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.update).not.toHaveBeenCalled();
     });
   });
 

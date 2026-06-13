@@ -29,6 +29,7 @@ describe('AlumniService', () => {
       create: jest.fn(),
       update: jest.fn(),
       aggregate: jest.fn(),
+      count: jest.fn(),
     },
     alumni_events: {
       findMany: jest.fn(),
@@ -224,7 +225,7 @@ describe('AlumniService', () => {
   });
 
   describe('deleteAlumni', () => {
-    it('should delete alumni after verifying existence', async () => {
+    it('should delete alumni after verifying existence and no contributions', async () => {
       const mockAlumni = {
         id: 'alumni-1',
         tenant_id: 'tenant-1',
@@ -234,13 +235,50 @@ describe('AlumniService', () => {
         alumni_event_registrations: [],
       };
       mockPrismaService.alumni.findFirst.mockResolvedValue(mockAlumni);
+      // R10-08: no financial dependents -> the cascade guard lets the delete run.
+      mockPrismaService.alumni_contributions.count.mockResolvedValue(0);
       (mockPrismaService.alumni as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
 
       const result = await service.deleteAlumni('alumni-1', 'tenant-1');
 
+      expect(mockPrismaService.alumni_contributions.count).toHaveBeenCalledWith(
+        {
+          where: { alumni_id: 'alumni-1', tenant_id: 'tenant-1' },
+        },
+      );
       expect(result.count).toBe(1);
+    });
+
+    // R10-08: hard-deleting an alumnus Cascade-wipes alumni_contributions
+    // (financial donation records). Block the delete with a 409 instead of
+    // irreversibly destroying financial history — mirrors academic-delete-guard.
+    it('should throw 409 ConflictException when financial contributions exist', async () => {
+      const mockAlumni = {
+        id: 'alumni-1',
+        tenant_id: 'tenant-1',
+        students: {},
+        alumni_employment: [],
+        alumni_contributions: [{ id: 'c-1' }],
+        alumni_event_registrations: [],
+      };
+      mockPrismaService.alumni.findFirst.mockResolvedValue(mockAlumni);
+      mockPrismaService.alumni_contributions.count.mockResolvedValue(3);
+      (mockPrismaService.alumni as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await expect(
+        service.deleteAlumni('alumni-1', 'tenant-1'),
+      ).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringContaining('financial contribution'),
+      });
+      // The cascade-wipe must NOT have run.
+      expect(
+        (mockPrismaService.alumni as any).deleteMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when alumni to delete not found', async () => {

@@ -70,6 +70,12 @@ describe('useProfileManager', () => {
 
   afterEach(() => {
     sessionStorage.clear();
+    // Tests that set a custom supabase.auth.getSession mock (R10-20 role
+    // fallback tests) must not leak it into later tests, which assume no
+    // resolvable session token. Reset to a no-session default.
+    (supabase.auth as any).getSession = vi
+      .fn()
+      .mockResolvedValue({ data: { session: null } });
   });
 
   it('should return fetchUserData function', () => {
@@ -202,10 +208,19 @@ describe('useProfileManager', () => {
       expect(mockSetRoles).toHaveBeenCalledWith([{ role: 'teacher' }]);
     });
 
-    it('should fallback to metadata role when role fetch fails', async () => {
+    // R10-20: the portal must NOT trust client-writable user_metadata.role as a
+    // role source. When the backend returns no roles (here: no matching session
+    // token, so fetchRolesWithRetry returns []), the metadata role 'admin' must
+    // be IGNORED and the client must fail closed to no roles. Otherwise a user
+    // with no user_roles rows could self-set updateUser({ data:{ role:'admin' }})
+    // and render the admin UI. The backend RolesGuard re-checks every request.
+    it('must NOT fall back to user_metadata.role when backend returns no roles', async () => {
+      // No session token resolvable -> fetchRolesWithRetry returns [] (no error).
+      (supabase.auth as any).getSession = vi
+        .fn()
+        .mockResolvedValue({ data: { session: null } });
       vi.mocked(backendApi.get)
-        .mockResolvedValueOnce({ data: { id: 'user1', status: 'active' } } as any) // profile
-        .mockRejectedValueOnce(new Error('Roles fetch failed')); // roles fail
+        .mockResolvedValueOnce({ data: { id: 'user1', status: 'active' } } as any); // profile
 
       const { result } = renderHook(() => useProfileManager(defaultCallbacks));
 
@@ -213,8 +228,33 @@ describe('useProfileManager', () => {
         await result.current.fetchUserData('user1', 'test@test.com');
       });
 
-      // Should fallback to metadata role 'admin'
-      expect(mockSetRoles).toHaveBeenCalledWith([{ role: 'admin' }]);
+      // Fail closed: empty roles, never the self-writable metadata 'admin'.
+      expect(mockSetRoles).toHaveBeenCalledWith([]);
+      expect(mockSetRoles).not.toHaveBeenCalledWith([{ role: 'admin' }]);
+    });
+
+    it('must NOT fall back to user_metadata.role when the roles fetch errors', async () => {
+      // Provide a matching session token so fetchRolesWithRetry reaches the
+      // fetch() call, then make fetch reject — exercising the error path.
+      const sess = {
+        session: { user: { id: 'user1' }, access_token: 'tok' },
+      };
+      (supabase.auth as any).getSession = vi.fn().mockResolvedValue({ data: sess });
+      const fetchSpy = vi
+        .spyOn(global, 'fetch')
+        .mockRejectedValue(new Error('network down'));
+      vi.mocked(backendApi.get)
+        .mockResolvedValueOnce({ data: { id: 'user1', status: 'active' } } as any); // profile
+
+      const { result } = renderHook(() => useProfileManager(defaultCallbacks));
+
+      await act(async () => {
+        await result.current.fetchUserData('user1', 'test@test.com');
+      });
+
+      expect(mockSetRoles).toHaveBeenCalledWith([]);
+      expect(mockSetRoles).not.toHaveBeenCalledWith([{ role: 'admin' }]);
+      fetchSpy.mockRestore();
     });
 
     it('should set isLoading to false even on unexpected errors', async () => {

@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { assertAssessmentHasNoGrades } from './assessment-delete-guard';
+import { assertAssessmentRefsInTenant } from './assessment-tenant-guard';
 
 /**
  * AssessmentsGradesService — update/delete/status/grade methods split from AssessmentsService.
@@ -90,6 +91,16 @@ export class AssessmentsGradesService {
         'Cannot update a released or verified assessment',
       );
     }
+
+    // R10-05: create() FK-validates subject/class_section via
+    // scopeAssessmentToCaller, but update() re-points these client-supplied FKs
+    // with no check — re-pointing at a foreign tenant's id would leak that
+    // tenant's PII through the later include:{subjects,classes} join. Validate
+    // against the already-trusted caller tenant before the write.
+    await assertAssessmentRefsInTenant(this.prisma, tenantId, {
+      subject_id: updateDto.subject_id,
+      class_section_id: updateDto.class_section_id,
+    });
 
     return this.prisma.assessments.update({
       where: { id },

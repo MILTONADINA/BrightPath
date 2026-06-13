@@ -27,6 +27,15 @@ export class StaffAssignmentsService {
       throw new NotFoundException('Staff not found');
     }
 
+    // R10-07: assignSubject previously validated only staffId. The Prisma DB
+    // role bypasses RLS, so the client-supplied subjectId/classId/academicYearId
+    // FKs only need to exist in SOME tenant — an admin of tenant A could
+    // otherwise attach tenant B's subject/class to their own staff and the later
+    // getAssignments include:{subjects,classes} join would leak that tenant's
+    // PII. Confirm every referenced FK belongs to the caller's tenant before the
+    // write (404 on miss), mirroring assessment-tenant-guard.
+    await this.assertRefsInTenant(data);
+
     return this.prisma.subject_assignments.create({
       data: {
         teacher_user_id: staff.user_id,
@@ -36,6 +45,33 @@ export class StaffAssignmentsService {
         tenant_id: data.tenantId,
       },
     });
+  }
+
+  // R10-07: FK-tenant guard for the client-supplied subject/class/academic-year
+  // ids written by assignSubject. Each must belong to the caller's tenant.
+  private async assertRefsInTenant(data: {
+    subjectId: string;
+    classId: string;
+    academicYearId: string;
+    tenantId: string;
+  }) {
+    const [subject, klass, year] = await Promise.all([
+      this.prisma.subjects.findFirst({
+        where: { id: data.subjectId, tenant_id: data.tenantId },
+        select: { id: true },
+      }),
+      this.prisma.classes.findFirst({
+        where: { id: data.classId, tenant_id: data.tenantId },
+        select: { id: true },
+      }),
+      this.prisma.academic_years.findFirst({
+        where: { id: data.academicYearId, tenant_id: data.tenantId },
+        select: { id: true },
+      }),
+    ]);
+    if (!subject) throw new NotFoundException('Subject not found');
+    if (!klass) throw new NotFoundException('Class not found');
+    if (!year) throw new NotFoundException('Academic year not found');
   }
 
   async removeSubjectAssignment(assignmentId: string, tenantId: string) {

@@ -3,6 +3,19 @@
  *
  * Centralized API for class/section import operations.
  * All endpoints are authenticated via JWT - tenant context is derived from token.
+ *
+ * Every call below targets a REAL routed backend endpoint:
+ *   - GET  /users/me/profile        (UsersController)
+ *   - GET  /academic/grade-levels   (AcademicGradeLevelsController)
+ *   - GET  /academic/years          (AcademicController)
+ *   - GET  /classes                 (ClassesController, paginated envelope)
+ *   - GET  /staff?search=           (StaffController, paginated envelope)
+ *   - POST /classes                 (ClassesController)
+ *
+ * The backend keys classes off a grade level (not a "program"), so the wizard's
+ * level/program column is resolved against grade levels. Backend has no
+ * `/academics/*` (plural) controller nor any `/lookup` route — those were dead
+ * wiring (R10-14, R10-15).
  */
 
 import { backendApi } from './backendApi';
@@ -13,7 +26,8 @@ import { getUser } from '@/lib/auth/authService';
 // ============================================================================
 
 /**
- * Get current user context for class import.
+ * Get current user context for class import. Surfaces organization_id because
+ * POST /classes requires it.
  */
 export async function getClassImportContext() {
   const user = await getUser();
@@ -22,7 +36,8 @@ export async function getClassImportContext() {
   const { data: profile } = await backendApi.get<{
     tenant_id: string;
     school_id?: string | null;
-  }>('/users/profile');
+    organization_id?: string | null;
+  }>('/users/me/profile');
 
   if (!profile?.tenant_id) {
     throw new Error('No tenant found');
@@ -35,14 +50,27 @@ export async function getClassImportContext() {
 // REFERENCE DATA
 // ============================================================================
 
-/**
- * Get programs for template dropdown.
- */
-export async function getProgramsForClassImport(): Promise<{ name: string }[]> {
-  const { data } = await backendApi.get<{ name: string }[]>(
-    '/academics/programs'
+interface GradeLevelRow {
+  id: string;
+  name: string;
+}
+
+/** GET /academic/grade-levels returns a bare array (no envelope). */
+async function fetchGradeLevels(): Promise<GradeLevelRow[]> {
+  const { data } = await backendApi.get<GradeLevelRow[]>(
+    '/academic/grade-levels'
   );
-  return data;
+  return Array.isArray(data) ? data : [];
+}
+
+/**
+ * Get grade levels for the template dropdown (the wizard's "program" column).
+ */
+export async function getProgramsForClassImport(
+  _tenantId?: string
+): Promise<{ name: string }[]> {
+  const levels = await fetchGradeLevels();
+  return levels.map((g) => ({ name: g.name }));
 }
 
 // ============================================================================
@@ -50,74 +78,126 @@ export async function getProgramsForClassImport(): Promise<{ name: string }[]> {
 // ============================================================================
 
 /**
- * Get program by name.
+ * Resolve the grade level id behind the wizard's "program"/level column name.
  */
 export async function getProgramForClass(
   programName: string,
   _schoolId: string | null
 ): Promise<{ id: string } | null> {
-  const { data } = await backendApi.get<{ id: string } | null>(
-    '/academics/programs/lookup',
-    { params: { name: programName } }
-  );
-  return data;
+  const needle = programName.trim().toLowerCase();
+  if (!needle) return null;
+  const levels = await fetchGradeLevels();
+  const match = levels.find((g) => g.name.trim().toLowerCase() === needle);
+  return match ? { id: match.id } : null;
+}
+
+/** Paginated `{ data, meta }` envelope returned by GET /classes. */
+interface ClassesListResponse {
+  data: Array<{ id: string; name: string }>;
+  meta?: { hasMore: boolean };
+}
+
+async function fetchAllClasses(): Promise<Array<{ id: string; name: string }>> {
+  const all: Array<{ id: string; name: string }> = [];
+  let page = 1;
+  for (let guard = 0; guard < 100; guard++) {
+    const { data } = await backendApi.get<ClassesListResponse>('/classes', {
+      params: { page, limit: 100 },
+    });
+    const rows = Array.isArray(data?.data) ? data.data : [];
+    all.push(...rows.map((c) => ({ id: c.id, name: c.name })));
+    if (!data?.meta?.hasMore) break;
+    page += 1;
+  }
+  return all;
 }
 
 /**
- * Check for duplicate class name in program.
+ * Check for a duplicate class name. Class names are unique within a tenant on
+ * the backend, so the match is by name (the `programId` arg is retained for the
+ * caller's signature but the backend has no program→class relation).
  */
 export async function checkDuplicateClassName(
   className: string,
-  programId: string
+  _programId: string
 ): Promise<{ id: string } | null> {
-  const { data } = await backendApi.get<{ id: string } | null>(
-    '/academics/classes/lookup',
-    { params: { name: className, programId } }
-  );
-  return data;
+  const needle = className.trim().toLowerCase();
+  if (!needle) return null;
+  const classes = await fetchAllClasses();
+  const match = classes.find((c) => c.name.trim().toLowerCase() === needle);
+  return match ? { id: match.id } : null;
 }
 
 /**
- * Get academic year by name.
+ * Resolve an academic year id by name (case-insensitive).
  */
 export async function getAcademicYearByName(
   yearName: string,
   _tenantId: string
 ): Promise<{ id: string } | null> {
-  const { data } = await backendApi.get<{ id: string } | null>(
-    '/academics/years/lookup',
-    { params: { name: yearName } }
+  const needle = yearName.trim().toLowerCase();
+  if (!needle) return null;
+  const { data } = await backendApi.get<Array<{ id: string; name: string }>>(
+    '/academic/years'
   );
-  return data;
+  const rows = Array.isArray(data) ? data : [];
+  const match = rows.find((y) => y.name.trim().toLowerCase() === needle);
+  return match ? { id: match.id } : null;
+}
+
+/** Paginated `{ data, meta }` envelope returned by GET /staff. */
+interface StaffListResponse {
+  data: Array<{ id: string; email?: string | null }>;
 }
 
 /**
- * Get teacher by email.
+ * Resolve a staff (teacher) id by email via the searchable staff list.
  */
 export async function getTeacherByEmail(
   email: string,
   _tenantId: string
 ): Promise<{ id: string } | null> {
-  const { data } = await backendApi.get<{ id: string } | null>(
-    '/staff/lookup',
-    { params: { email: email.trim() } }
-  );
-  return data;
+  const needle = email.trim().toLowerCase();
+  if (!needle) return null;
+  const { data } = await backendApi.get<StaffListResponse>('/staff', {
+    params: { search: needle, limit: 25 },
+  });
+  const rows = Array.isArray(data?.data) ? data.data : [];
+  const match = rows.find((s) => (s.email ?? '').trim().toLowerCase() === needle);
+  return match ? { id: match.id } : null;
 }
 
 // ============================================================================
 // CLASS CREATION
 // ============================================================================
 
-/**
- * Create class section.
- */
-export async function createClassSection(data: {
+export interface CreateClassSectionInput {
   name: string;
+  /** Resolved grade level id (from the wizard's "program"/level column). */
   program_id: string;
+  organization_id: string;
+  academic_year_id: string;
   capacity?: number | null;
-  academic_year_id?: string | null;
   class_teacher_id?: string | null;
-}): Promise<void> {
-  await backendApi.post('/classes', data);
+}
+
+/**
+ * Create a class via the routed POST /classes endpoint. The wizard's
+ * `program_id` is the resolved grade level id (the backend's class key). The
+ * backend derives tenant_id from the authenticated caller.
+ */
+export async function createClassSection(
+  input: CreateClassSectionInput
+): Promise<void> {
+  await backendApi.post('/classes', {
+    name: input.name,
+    organization_id: input.organization_id,
+    academic_year_id: input.academic_year_id,
+    grade_level_id: input.program_id,
+    capacity:
+      input.capacity != null && !Number.isNaN(input.capacity)
+        ? input.capacity
+        : undefined,
+    class_teacher_id: input.class_teacher_id ?? undefined,
+  });
 }

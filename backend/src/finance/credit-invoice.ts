@@ -4,11 +4,50 @@ import { invoiceStatusForPaid } from './invoice-status';
 type Tx = Prisma.TransactionClient;
 
 /**
+ * Recompute and persist an invoice's status from its CURRENT (post-increment)
+ * paid total, tenant-scoped, inside the caller's transaction (R10-09 sibling).
+ *
+ * The status MUST be derived from the value that actually landed in the row,
+ * never from a pre-increment read. Under concurrency two credits both read the
+ * old `amount_paid`, both compute a status from that stale base, and the last
+ * writer persists a status that disagrees with the now-incremented total (e.g.
+ * a fully-paid invoice left as 'partial'). Re-reading inside the same tx AFTER
+ * the increment sees the serialized post-increment total, so the persisted
+ * status is always a function of the real paid amount. No-op (returns null)
+ * when the invoice is missing under this tenant.
+ */
+export async function setInvoiceStatusFromCurrentPaid(
+  tx: Tx,
+  tenantId: string,
+  invoiceId: string,
+): Promise<string | null> {
+  const current = await tx.invoices.findFirst({
+    where: { id: invoiceId, tenant_id: tenantId },
+    select: { amount_paid: true, total_amount: true },
+  });
+  if (!current) return null;
+
+  const status = invoiceStatusForPaid(
+    Number(current.amount_paid) || 0,
+    Number(current.total_amount) || 0,
+  );
+  await tx.invoices.updateMany({
+    where: { id: invoiceId, tenant_id: tenantId },
+    data: { status },
+  });
+  return status;
+}
+
+/**
  * Credit a payment's amount to its invoice and recompute the invoice status,
  * tenant-scoped, inside the caller's transaction. Uses an atomic {increment}
  * to avoid lost updates when multiple payments post to the same invoice
- * concurrently (read-modify-write could drop one). No-op when the invoice is
- * not found under this tenant. Returns the recomputed status (or null).
+ * concurrently (read-modify-write could drop one). The status is then derived
+ * from the POST-increment paid total via {@link setInvoiceStatusFromCurrentPaid}
+ * — never from the pre-increment read — so concurrent credits cannot persist a
+ * stale status (R10-09 sibling). No-op when the invoice is not found under this
+ * tenant. Returns the recomputed status (or null). Accepts a negative amount for
+ * reversals; the post-increment re-read recomputes the status either direction.
  */
 export async function creditInvoice(
   tx: Tx,
@@ -16,23 +55,12 @@ export async function creditInvoice(
   invoiceId: string,
   amount: Prisma.Decimal | number | string | null | undefined,
 ): Promise<string | null> {
-  const invoice = await tx.invoices.findFirst({
-    where: { id: invoiceId, tenant_id: tenantId },
-    select: { amount_paid: true, total_amount: true },
-  });
-  if (!invoice) return null;
-
   const paymentAmount = Math.round((Number(amount) || 0) * 100) / 100;
-  const newPaidAmount =
-    Math.round(((Number(invoice.amount_paid) || 0) + paymentAmount) * 100) /
-    100;
-  const newStatus = invoiceStatusForPaid(
-    newPaidAmount,
-    Number(invoice.total_amount) || 0,
-  );
-  await tx.invoices.update({
-    where: { id: invoiceId },
-    data: { amount_paid: { increment: paymentAmount }, status: newStatus },
+  const claimed = await tx.invoices.updateMany({
+    where: { id: invoiceId, tenant_id: tenantId },
+    data: { amount_paid: { increment: paymentAmount } },
   });
-  return newStatus;
+  if (claimed.count === 0) return null;
+
+  return setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
 }

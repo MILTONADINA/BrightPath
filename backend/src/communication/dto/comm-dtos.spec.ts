@@ -5,6 +5,8 @@ import { UpsertRolePermissionDto } from './comm-role-permission.dto';
 import { ReviewApprovalDto, ApprovalDecision } from './comm-approval.dto';
 import { SetupDefaultTemplatesDto } from './comm-templates.dto';
 import { TrackDeliveryDto, UpdateBroadcastDto } from './comm-delivery.dto';
+import { CommCreateBroadcastDto } from './comm-broadcast.dto';
+import { CreateMessageDto } from './create-message.dto';
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 
@@ -118,6 +120,82 @@ describe('SetupDefaultTemplatesDto', () => {
       templates: [{ name: 'W' }],
     });
     expect(e.length).toBeGreaterThan(0);
+  });
+});
+
+describe('CommCreateBroadcastDto', () => {
+  it('accepts a minimal broadcast and an in-bounds filter_ids', async () => {
+    expect(
+      await errs(CommCreateBroadcastDto, {
+        message: 'School closes early today.',
+        recipient_type: 'role',
+        filter_ids: ['teacher', 'parent'],
+      }),
+    ).toEqual([]);
+  });
+  // R10-10: filter_ids drives the broadcast fan-out (one delivery promise per
+  // resolved recipient). It must be capped — mirror the bulk-notification cap.
+  it('rejects more than 100 filter_ids (@ArrayMaxSize)', async () => {
+    const ids = Array.from({ length: 101 }, (_, i) => `r-${i}`);
+    expect(
+      await errs(CommCreateBroadcastDto, {
+        message: 'hi',
+        recipient_type: 'role',
+        filter_ids: ids,
+      }),
+    ).toContain('filter_ids');
+  });
+  it('accepts exactly 100 filter_ids (boundary)', async () => {
+    const ids = Array.from({ length: 100 }, (_, i) => `r-${i}`);
+    expect(
+      await errs(CommCreateBroadcastDto, {
+        message: 'hi',
+        recipient_type: 'role',
+        filter_ids: ids,
+      }),
+    ).toEqual([]);
+  });
+  it('rejects a non-string / over-long filter_ids element', async () => {
+    expect(
+      await errs(CommCreateBroadcastDto, {
+        message: 'hi',
+        recipient_type: 'individual',
+        filter_ids: [123],
+      }),
+    ).toContain('filter_ids');
+    expect(
+      await errs(CommCreateBroadcastDto, {
+        message: 'hi',
+        recipient_type: 'individual',
+        filter_ids: ['a'.repeat(101)],
+      }),
+    ).toContain('filter_ids');
+  });
+});
+
+describe('CreateMessageDto', () => {
+  // R10-10-sib: recipients fans into message_recipients.createMany — same cap.
+  it('accepts up to 100 recipients', async () => {
+    const recipients = Array.from({ length: 100 }, (_, i) => `u-${i}`);
+    expect(
+      await errs(CreateMessageDto, {
+        subject: 's',
+        body: 'b',
+        recipients,
+        recipient_type: 'individual',
+      }),
+    ).toEqual([]);
+  });
+  it('rejects more than 100 recipients (@ArrayMaxSize)', async () => {
+    const recipients = Array.from({ length: 101 }, (_, i) => `u-${i}`);
+    expect(
+      await errs(CreateMessageDto, {
+        subject: 's',
+        body: 'b',
+        recipients,
+        recipient_type: 'individual',
+      }),
+    ).toContain('recipients');
   });
 });
 

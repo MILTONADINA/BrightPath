@@ -3,6 +3,7 @@ import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AssessmentsService } from './assessments.service';
 import { AssessmentsGradesService } from './assessments-grades.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
 
 describe('AssessmentsService', () => {
   let service: AssessmentsService;
@@ -187,6 +188,55 @@ describe('AssessmentsService', () => {
       name: 'Updated',
     } as any);
     expect(result.name).toBe('Updated');
+  });
+
+  it('update validates re-pointed subject/class FKs against the caller tenant', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+    await service.update('a1', tenantId, {
+      subject_id: 'subj-own',
+      class_section_id: 'cls-own',
+    } as any);
+    expect(mockPrisma.subjects.findFirst).toHaveBeenCalledWith({
+      where: { id: 'subj-own', tenant_id: tenantId },
+      select: { id: true },
+    });
+    expect(mockPrisma.class_sections.findFirst).toHaveBeenCalledWith({
+      where: { id: 'cls-own', tenant_id: tenantId },
+      select: { id: true },
+    });
+  });
+
+  // R10-05: re-pointing an owned assessment at a foreign tenant's subject_id
+  // must be rejected BEFORE the write (the later include join would leak it).
+  it('update rejects a cross-tenant subject_id and never writes', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    // The foreign subject is not owned by the caller's tenant → guard rejects.
+    mockPrisma.subjects.findFirst.mockResolvedValue(null);
+    await expect(
+      service.update('a1', tenantId, { subject_id: 'foreign-subj' } as any),
+    ).rejects.toThrow(DomainException);
+    expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
+  });
+
+  it('update rejects a cross-tenant class_section_id and never writes', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    mockPrisma.class_sections.findFirst.mockResolvedValue(null);
+    await expect(
+      service.update('a1', tenantId, {
+        class_section_id: 'foreign-cls',
+      } as any),
+    ).rejects.toThrow(DomainException);
+    expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
   });
 
   // delete

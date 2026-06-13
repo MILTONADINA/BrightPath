@@ -270,6 +270,31 @@ regenerated (clinic-visit client-id delta only).
 > Owner-only carry-over: redeploy the touched edge functions (send-sms, send-email,
 > gdpr-delete-data); regenerate the Dart SDK from the updated `openapi.json`.
 
+## Round 10 — convergence sweep (deduped vs rounds 1-9)
+
+Detection round 10 surfaced **20 confirmed / 0 refuted**. A 7-agent campaign fixed all
+20; a follow-on sibling sweep closed ~14 cross-file siblings (4 finance stale-read
+status sites + portal `/academics/*`→`/academic/*` drift + `/users/profile` +
+`useOfflinePacks` arg + a credit_invoice RPC migration). Two CI-only flakes were also
+fixed: a shared Flutter fake that threw a non-connectivity error, and an
+integrations spec that opened a real SMTP socket (both pre-existing, surfaced by the
+fuller CI runs). Verified CENTRALLY: nest build EXIT 0, **test:cov 712 suites / 12438
+tests / branches 81.19% / functions 99.25%** (gate green), **full portal vitest 2234
+files / 19861 tests**, Flutter analyze clean, all changed edge functions deno-clean,
+lint clean, `openapi.json` regenerated.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Cross-tenant FK-on-create/UPDATE in further modules: library createReservation (student_id), assessment UPDATE (subject/class re-point), assignment create+update (course/class/subject), staff subject-assignment (subject/class/year). The CREATE paths were guarded earlier but the UPDATE/sibling paths re-pointed FKs unchecked. | `findFirst({id, tenant_id})` 404-on-miss for every client FK before the write, on UPDATE paths too; new `assignment-tenant-guard` + extended `assessment-tenant-guard`. |
+| HIGH | Payments: the `credit_invoice_amount_paid` RPC wrote the non-canonical status `'partially_paid'` (violates the invoice status CHECK → the whole UPDATE aborted → silent under-crediting); invoice status was computed from a PRE-increment read across credit-invoice / reconciliation-matching / reconciliation-credit / refunds / financial recordPayment + M-Pesa poll (desync under concurrency); fee-stats counted pending invoices as collected; subscription-billing edge initiators swallowed a charged-but-unrecorded failure. | Corrective migration with the canonical `'partial'`; a shared `setInvoiceStatusFromCurrentPaid` that re-reads amount_paid AFTER the atomic increment; fee-stats counts only `status:'completed'`; two-phase edge init that surfaces the persist failure. |
+| HIGH | Data integrity: hard-deleting an alumnus cascade-wiped the alumnus record; broadcast `filter_ids` array was unbounded. | Dependent-count guard before the delete; `@ArrayMaxSize(100)` on the broadcast DTO. |
+| HIGH | RBAC: `ConsentsController` class-level `@SkipRoles()` silently defeated the method-level `@Roles(ADMIN, PRINCIPAL)` on batch-check (RolesGuard short-circuits on SkipRoles before reading requiredRoles), so any tenant user could bulk-query co-tenant consent status. | Move `@SkipRoles` off the class onto only the self-service handlers so batch-check enforces `@Roles`. |
+| HIGH | Portal: the onboarding class/student CSV import wizard could not start + its reference-data lookups, staff/courses/fees import clients, and generic `api.academicYears/terms/courses/classSections` posted to non-routed `/academics/*` / `/users/profile` paths or sent `forbidNonWhitelisted`-rejected fields; `useOfflinePacks` dropped the payload via a two-arg call; M-Pesa "Check Status" destroyed the pending state. | Repoint every client to the real routed endpoint + DTO (`/academic/*`, `/classes`, `/users/me/profile`, `/departments`); fix the single-arg call; preserve the M-Pesa pending/poll state. |
+| MED/LOW | Library createReservation (above); CSV/spreadsheet formula injection (CWE-1236) in report exports; portal trusted client-writable `user_metadata.role`; BackupSettings + OfflinePacks dead/empty controls. | `neutralizeSpreadsheetValue` on user cells; read role from the verified profile source; wire the controls to real endpoints. |
+
+> Owner-only carry-over: apply migration `20260613120000_fix_credit_invoice_status_vocab.sql`;
+> redeploy the 5 touched billing edge functions; regenerate the Dart SDK.
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

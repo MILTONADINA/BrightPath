@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 
 interface AirtelRequest {
   phone_number: string;
@@ -198,15 +199,46 @@ serve(async (req: Request) => {
       );
     }
 
-    await supabase.from("subscription_payments").insert({
-      invoice_id,
-      amount,
-      currency: "KES",
-      payment_method: "airtel_money",
-      payment_reference: transactionId,
-      status: "pending",
-      tenant_id: userTenantId,
+    // R10-11: the Airtel collection request is now LIVE. supabase-js .insert()
+    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
+    // bare unchecked insert would silently lose the pending row while still
+    // returning success — the payer confirms, money is collected, and
+    // airtel-webhook later returns "Payment not found" with nothing to
+    // reconcile. Mirror the round-7 finance-momo two-phase guard: capture the
+    // error, log the orphaned reference, and surface a failure instead of a
+    // false success.
+    const pendingInsert = await supabase
+      .from("subscription_payments")
+      .insert({
+        invoice_id,
+        amount,
+        currency: "KES",
+        payment_method: "airtel_money",
+        payment_reference: transactionId,
+        status: "pending",
+        tenant_id: userTenantId,
+      });
+
+    const pendingDecision = interpretPendingInsert(pendingInsert, {
+      provider: "Airtel collection",
+      invoiceId: invoice_id,
+      tenantId: userTenantId,
+      reference: transactionId,
     });
+    if (!pendingDecision.persisted) {
+      console.error(pendingDecision.logMessage);
+      return new Response(
+        JSON.stringify({
+          error:
+            "Payment was initiated but could not be recorded. Please contact support before retrying.",
+          reference: transactionId,
+        }),
+        {
+          status: 502,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
 
     return new Response(
       JSON.stringify({

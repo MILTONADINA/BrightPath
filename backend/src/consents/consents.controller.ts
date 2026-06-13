@@ -33,7 +33,12 @@ interface AuthenticatedRequest extends Request {
 @ApiBearerAuth('supabase-jwt')
 @Controller('consents')
 @UseGuards(SupabaseGuard, RolesGuard)
-@SkipRoles() // Any authenticated user can manage their own consents
+// NOTE: @SkipRoles is applied per-handler below, NOT at the class level.
+// A class-level @SkipRoles short-circuits RolesGuard before it ever reads a
+// method-level @Roles (getAllAndOverride([handler, class]) returns the class
+// value when the handler has no @SkipRoles), which would silently defeat the
+// admin gate on batch-check. Keep self-service handlers @SkipRoles and leave
+// privileged handlers (batch-check) gated by @Roles.
 export class ConsentsController {
   constructor(private readonly consentsService: ConsentsService) {}
 
@@ -41,6 +46,7 @@ export class ConsentsController {
    * Check if user has opted in to a consent type
    */
   @Get('check')
+  @SkipRoles() // Any authenticated user can check their own consent
   @ApiOperation({ summary: 'Check if user has opted in to a consent type' })
   async checkConsent(
     @Request() req: AuthenticatedRequest,
@@ -53,6 +59,7 @@ export class ConsentsController {
    * Grant consent
    */
   @Post()
+  @SkipRoles() // Any authenticated user can grant their own consent
   @ApiOperation({ summary: 'Grant consent' })
   async grantConsent(
     @Request() req: AuthenticatedRequest,
@@ -70,6 +77,7 @@ export class ConsentsController {
    * Revoke consent
    */
   @Post('revoke')
+  @SkipRoles() // Any authenticated user can revoke their own consent
   @ApiOperation({ summary: 'Revoke consent' })
   async revokeConsent(
     @Request() req: AuthenticatedRequest,

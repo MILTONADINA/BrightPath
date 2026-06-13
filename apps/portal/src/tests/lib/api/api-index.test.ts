@@ -55,7 +55,7 @@ describe('api (typed API client)', () => {
     it('fetches all records with camelCase conversion', async () => {
       mockGet.mockResolvedValueOnce({ data: [{ id: '1', tenant_id: 't1' }] } as any);
       const result = await api.academicYears.list();
-      expect(mockGet).toHaveBeenCalledWith('/academics/years', { params: {} });
+      expect(mockGet).toHaveBeenCalledWith('/academic/years', { params: {} });
       expect(result.data).toHaveLength(1);
       expect(result.data[0]).toHaveProperty('tenantId');
       expect(result.error).toBeNull();
@@ -90,7 +90,7 @@ describe('api (typed API client)', () => {
     it('fetches a single record by ID', async () => {
       mockGet.mockResolvedValueOnce({ data: { id: '1', start_date: '2025-01-01' } } as any);
       const result = await api.academicYears.get('1');
-      expect(mockGet).toHaveBeenCalledWith('/academics/years/1');
+      expect(mockGet).toHaveBeenCalledWith('/academic/years/1');
       expect(result.data).toHaveProperty('startDate');
       expect(result.error).toBeNull();
     });
@@ -108,7 +108,7 @@ describe('api (typed API client)', () => {
     it('creates a record with snake_case conversion', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: '1', tenant_id: 't1' } } as any);
       const result = await api.academicYears.create({ tenantId: 't1', name: '2025' } as any);
-      expect(mockPost).toHaveBeenCalledWith('/academics/years', expect.objectContaining({ tenant_id: 't1' }));
+      expect(mockPost).toHaveBeenCalledWith('/academic/years', expect.objectContaining({ tenant_id: 't1' }));
       expect(result.data).toHaveProperty('tenantId');
       expect(result.error).toBeNull();
     });
@@ -126,7 +126,7 @@ describe('api (typed API client)', () => {
     it('updates a record by ID', async () => {
       mockPatch.mockResolvedValueOnce({ data: { id: '1', name: 'Updated' } } as any);
       const result = await api.academicYears.update('1', { name: 'Updated' } as any);
-      expect(mockPatch).toHaveBeenCalledWith('/academics/years/1', expect.any(Object));
+      expect(mockPatch).toHaveBeenCalledWith('/academic/years/1', expect.any(Object));
       expect(result.data).toBeDefined();
       expect(result.error).toBeNull();
     });
@@ -144,7 +144,7 @@ describe('api (typed API client)', () => {
     it('deletes a record by ID', async () => {
       mockDelete.mockResolvedValueOnce({} as any);
       const result = await api.academicYears.delete('1');
-      expect(mockDelete).toHaveBeenCalledWith('/academics/years/1');
+      expect(mockDelete).toHaveBeenCalledWith('/academic/years/1');
       expect(result.error).toBeNull();
     });
 
@@ -219,13 +219,15 @@ describe('api (typed API client)', () => {
   // ========== Resource endpoints are correct ==========
   describe('resource endpoint mapping', () => {
     it.each([
-      ['academicYears', '/academics/years'],
-      ['terms', '/academics/terms'],
+      // R10-14: backend controllers are @Controller('academic') (singular) +
+      // a standalone @Controller('classes'); the plural /academics/* never routed.
+      ['academicYears', '/academic/years'],
+      ['terms', '/academic/terms'],
       ['schools', '/admin/schools'],
       ['profiles', '/users/profiles'],
       ['students', '/students'],
-      ['classSections', '/academics/classes'],
-      ['courses', '/academics/courses'],
+      ['classSections', '/classes'],
+      ['courses', '/academic/courses'],
       ['assessments', '/assessments'],
       ['grades', '/grades'],
       ['invoices', '/finance/invoices'],

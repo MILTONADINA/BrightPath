@@ -8,6 +8,8 @@ import {
   Req,
   UseGuards,
   ForbiddenException,
+  Logger,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Response } from 'express';
@@ -35,6 +37,8 @@ function asString(value: unknown, fallback = ''): string {
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class ExportGradesController {
+  private readonly logger = new Logger(ExportGradesController.name);
+
   constructor(
     private readonly exportService: DataExportService,
     private readonly supabase: SupabaseService,
@@ -67,7 +71,14 @@ export class ExportGradesController {
         subjects:subjects!grades_subject_id_fkey(name)
       `,
       )
-      .eq('tenant_id', tenantId);
+      .eq('tenant_id', tenantId)
+      // Honor the soft-delete invariant: tombstoned (corrected/removed) grades
+      // must never appear in an official export. The service-role key bypasses
+      // RLS, so this filter is the only correctness guard — without it the
+      // teacher revise-and-reinsert flow leaks BOTH the stale tombstoned row
+      // and its live replacement into the CSV/Excel/PDF (mirrors
+      // export-students.controller.ts).
+      .is('deleted_at', null);
 
     if (studentId) {
       query = query.eq('student_id', studentId);
@@ -79,8 +90,12 @@ export class ExportGradesController {
     const { data: grades, error } = await query;
 
     if (error) {
-      res.status(500).json({ error: error.message });
-      return;
+      // Log the full Supabase error server-side; never leak it to the client
+      // (raw messages bypass the production error scrubber).
+      this.logger.error(
+        `Failed to export grades for tenant ${tenantId}: ${error.message}`,
+      );
+      throw new InternalServerErrorException('Failed to export grades');
     }
 
     const flattenedGrades = (grades || []).map((g: Record<string, unknown>) => {

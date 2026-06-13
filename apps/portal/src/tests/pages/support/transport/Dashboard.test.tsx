@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,6 +25,12 @@ vi.mock('@/hooks/useTransport', () => ({
   useFuelLogs: () => ({ data: [] }),
   useScheduleTrip: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateTripStatus: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+// Trips/fuel backend is unbuilt; flags gate the Schedule Trip / Fuel Log controls (R19-07/R19-08).
+vi.mock('@/lib/api/transport', () => ({
+  TRANSPORT_TRIPS_AVAILABLE: false,
+  TRANSPORT_FUEL_AVAILABLE: false,
 }));
 
 vi.mock('@/pages/support/transport/TransportTabContent', () => ({
@@ -72,5 +78,34 @@ describe('TransportOfficerDashboard', () => {
   it('renders the dashboard heading', () => {
     const { getByText } = wrap(<TransportOfficerDashboard />);
     expect(getByText('Transport Officer Dashboard')).toBeTruthy();
+  });
+
+  // R19-07: the Fuel Log header button must not be a live no-op. With the
+  // fuel-log backend unbuilt it is honestly disabled with a "coming soon" tooltip.
+  it('renders the Fuel Log button disabled with a coming-soon tooltip', () => {
+    const { getByText } = wrap(<TransportOfficerDashboard />);
+    const fuelButton = getByText('Fuel Log').closest('button');
+    expect(fuelButton).toBeTruthy();
+    expect(fuelButton).toBeDisabled();
+    expect(fuelButton).toHaveAttribute('title', 'Fuel log recording coming soon');
+  });
+
+  // R19-08: the Schedule Trip button hits an unbuilt /transport/trips route, so it
+  // is gated disabled rather than presenting an action that always 404s.
+  it('renders the Schedule Trip button disabled with a coming-soon tooltip', () => {
+    const { getByText } = wrap(<TransportOfficerDashboard />);
+    const scheduleButton = getByText('Schedule Trip').closest('button');
+    expect(scheduleButton).toBeTruthy();
+    expect(scheduleButton).toBeDisabled();
+    expect(scheduleButton).toHaveAttribute('title', 'Trip scheduling coming soon');
+  });
+
+  // R19-07: the service-alert "View Details" button is wired (no longer handler-less).
+  it('wires the service-alert View Details button (does not crash on click)', () => {
+    const { getByText } = wrap(<TransportOfficerDashboard />);
+    const viewDetails = getByText('View Details').closest('button');
+    expect(viewDetails).toBeTruthy();
+    expect(viewDetails).not.toBeDisabled();
+    expect(() => fireEvent.click(viewDetails as HTMLButtonElement)).not.toThrow();
   });
 });

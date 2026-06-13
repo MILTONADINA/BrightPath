@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/security_incident.dart';
@@ -29,6 +30,17 @@ class _IncidentFormScreenState extends ConsumerState<IncidentFormScreen> {
   String _severity = securityIncidentSeverities.first;
   bool _isSaving = false;
 
+  /// R19-06: a STABLE idempotency id for this submission, minted ONCE and reused
+  /// on every re-tap of "Report Incident". Incidents are online-only with no
+  /// offline queue, so a 3G lost-response-after-commit (server commits the row,
+  /// the 2xx never reaches the device) surfaces a failure SnackBar and the guard
+  /// re-taps. Re-sending the SAME id lets the backend upsert dedupe on it
+  /// (CreateIncidentDto.id) instead of inserting a duplicate incident — mirroring
+  /// the patrol-round/clinic-visit stable roundId/visitId held in widget/service
+  /// state. Minting it inside SecurityApi.createIncident (the round-16 layer) gave
+  /// every re-tap a fresh id and defeated dedupe for the only real retry vector.
+  final String _incidentId = const Uuid().v4();
+
   @override
   void dispose() {
     _typeController.dispose();
@@ -45,6 +57,9 @@ class _IncidentFormScreenState extends ConsumerState<IncidentFormScreen> {
     try {
       final action = _actionController.text.trim();
       await ref.read(securityApiProvider).createIncident(<String, dynamic>{
+        // Stable per-submission id so a re-tap after a lost-response-after-commit
+        // re-sends the SAME id and the backend dedupes instead of double-inserting.
+        'id': _incidentId,
         'incident_type': _typeController.text.trim(),
         'severity': _severity,
         'title': _titleController.text.trim(),

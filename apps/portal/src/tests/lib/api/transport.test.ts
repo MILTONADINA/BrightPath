@@ -40,6 +40,8 @@ import {
   fetchFuelLogs,
   createFuelLog,
   fetchTransportOfficerStats,
+  TRANSPORT_TRIPS_AVAILABLE,
+  TRANSPORT_FUEL_AVAILABLE,
 } from '@/lib/api/transport';
 
 const mockGet = vi.mocked(backendApi.get);
@@ -358,6 +360,42 @@ describe('Transport API', () => {
       const result = await fetchTransportOfficerStats();
       expect(mockGet).toHaveBeenCalledWith('/transport/officer-stats');
       expect(result.needsService).toBe(2);
+    });
+  });
+
+  // ============================================================================
+  // R19-08: honest degradation for unbuilt trips/fuel/officer-stats backend
+  // ============================================================================
+
+  describe('unbuilt-backend graceful degradation (R19-08)', () => {
+    it('exposes write-availability flags as false until the backend ships', () => {
+      expect(TRANSPORT_TRIPS_AVAILABLE).toBe(false);
+      expect(TRANSPORT_FUEL_AVAILABLE).toBe(false);
+    });
+
+    it('fetchTransportTrips returns [] (does not throw) when the route 404s', async () => {
+      mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
+      await expect(fetchTransportTrips()).resolves.toEqual([]);
+    });
+
+    it('fetchTodayTrips returns [] (does not throw) when the route 404s', async () => {
+      mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
+      await expect(fetchTodayTrips()).resolves.toEqual([]);
+    });
+
+    it('fetchFuelLogs returns [] (does not throw) when the route 404s', async () => {
+      mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
+      await expect(fetchFuelLogs()).resolves.toEqual([]);
+    });
+
+    it('fetchTransportOfficerStats returns zeroed stats (does not throw) when the route 404s', async () => {
+      mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
+      await expect(fetchTransportOfficerStats()).resolves.toEqual({
+        totalVehicles: 0,
+        activeRoutes: 0,
+        todayTrips: 0,
+        needsService: 0,
+      });
     });
   });
 

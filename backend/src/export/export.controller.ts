@@ -109,7 +109,13 @@ export class ExportController {
         user_roles(role)
       `,
       )
-      .eq('tenant_id', tenantId);
+      .eq('tenant_id', tenantId)
+      // Honor the soft-delete invariant: terminated/removed staff are
+      // soft-deleted everywhere else (staff-core-crud.service.ts filters
+      // deleted_at:null on every read), so the export feed must too — otherwise
+      // it surfaces terminated staff PII. The service-role key bypasses RLS, so
+      // this filter is the only guard (mirrors getStudentsJson above).
+      .is('deleted_at', null);
 
     if (error) {
       throw error;

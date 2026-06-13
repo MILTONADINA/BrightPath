@@ -454,3 +454,24 @@ the least-audited modules. 15+ regression tests added.
 | MED | Flutter offline clinic-visit temperature had no client-side range guard → an out-of-range value formed a poison sync op that 400s forever and silently lost the medical record. | `clinic_visit_form_validators.dart` clamps temperature to a sane human range before the value can be queued. |
 | LOW | `enrollments-bulk`/`promotions` wrote a client `academic_year_id` unvalidated (foreign-tenant FK reference). | Folded into the same in-tenant FK assertion. |
 | LOW | Invitation-acceptance email-match guard failed OPEN when the caller's JWT carried no `email` claim (`invitationEmail && userEmail && …`). | Fail-closed: reject whenever `invitationEmail` is present and does not strictly equal `userEmail` (including when `userEmail` is absent). |
+
+## Round 19 — convergence sweep (deduped vs rounds 1-18)
+
+10-lens detection + 3-skeptic adversarial verify returned **9 confirmed / 9 raw**
+(2-of-3 refutation survived). All fixed + verified GREEN LOCALLY (Docker = CI Linux
+parity): backend **722 suites / 12705 tests** (cov 99.52/99.39/99.24/81.31); **full
+portal vitest 2237 files / 19936 tests**; flutter analyze clean + 106 security tests;
+`deno check` clean (2 edge fns); eslint 0; `openapi.json` unchanged (no controller
+signature/route change). 1 HIGH, 6 MED, 2 LOW.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | TVET `createCompetencyUnit` wrote a client `program_id` with no tenant check; `findAll`/`findById` `include:{programs:true}` then leaked the foreign program record (name/code/faculty/department/admission_requirements). Round 13 guarded the sibling `createCompetencyAssessment` but not this. | New `tvet-program-fk-guard.ts` (`assertProgramInTenant`) before the create; full tvet sweep confirmed it was the lone un-guarded client FK. |
+| MED | Grades export (`export-grades.controller`) omitted `deleted_at:null` → tombstoned grades appeared in official CSV/Excel/PDF; it also leaked the raw DB error message on failure. | Add `deleted_at:null`; scrub the 500 to a logged + generic `InternalServerErrorException` (mirrors `export-students`). |
+| MED | Staff JSON export (`export.controller.getStaffJson`) omitted `deleted_at:null` → terminated-staff PII in the feed (the `getStudentsJson` sibling already filtered). | Add `deleted_at:null`. |
+| MED | `create-bulk-invitations` edge fn swallowed each email-send failure (`.catch(()=>{})`) then incremented `emails_sent` unconditionally → reported failures as delivered. | Increment `emails_sent` only on a real `error==null && data.success`; add `emails_failed` + per-item `{email,ok,error}` (mirrors `process-fee-reminders`). |
+| MED | Flutter security-incident online create minted a fresh `uuid.v4()` inside the API method on every call → a 3G lost-response-after-commit re-tap inserted a DUPLICATE (the backend's id-keyed upsert was unreachable). The round-16 fix put the mint at the wrong layer. | Mint a stable `_incidentId` once in the form state and pass it as `id`; the API `uuid.v4()` becomes a `body['id'] ?? …` fallback (mirrors patrol-round/clinic-visit). |
+| MED | Transport Officer dashboard "Fuel Log"/"Schedule Trip" buttons had no handler, and the trip/fuel/officer-stats api-client calls hit backend routes that don't exist (no `transport_trips`/`fuel_logs` models) — presented as functional. | Honest degradation behind `TRANSPORT_TRIPS_AVAILABLE`/`TRANSPORT_FUEL_AVAILABLE` flags (disabled + "coming soon" tooltip; calls resolve to `[]`/zeroed stats on 404) — mirrors the round-15/17 flag pattern. |
+| MED | `generate-subscription-invoice` edge fn omitted the NOT-NULL `total_amount`/`billing_period_start`/`billing_period_end` columns and required `{tenantId,amount}` while its caller sends `{planInstanceId,billingPeriodStart,billingPeriodEnd}` → permanently 400/500 (fail-closed). | Rewrite to the real caller contract: resolve tenant + billed amount server-side from `planInstanceId`, normalize the `@db.Date` columns, populate every NOT-NULL column (never trust a client amount). |
+| LOW | Portal `MessagesTable` destructured `deleteMessage` from `useMessages()`, which never returned it → confirm-delete threw `TypeError` (masked by a pre-existing `isLoading:true` test). | Add a `deleteMutation` to `useMessages` wired to the real `DELETE /communication/messages/:id` + cache invalidation; return `deleteMessage`/`isDeleting`. |
+| LOW | (folded into HIGH/MED above) tvet program FK + export soft-delete were each part of a class swept across the module. | — |

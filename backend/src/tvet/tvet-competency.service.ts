@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertProgramInTenant } from './tvet-program-fk-guard';
 
 @Injectable()
 export class TvetCompetencyService {
@@ -9,6 +10,13 @@ export class TvetCompetencyService {
   async createCompetencyUnit(
     data: Prisma.competency_unitsUncheckedCreateInput,
   ) {
+    // R19-01: `program_id` is a client-supplied FK. The DB role bypasses RLS,
+    // so the FK only requires the program to exist in SOME tenant — without
+    // this guard a tenant-A caller could plant a tenant-B program_id and then
+    // leak that program's full record via the `include: { programs: true }`
+    // reads below. Validate it belongs to the caller's tenant first (404 on
+    // a missing/foreign id).
+    await assertProgramInTenant(this.prisma, data.tenant_id, data.program_id);
     return this.prisma.competency_units.create({ data });
   }
 

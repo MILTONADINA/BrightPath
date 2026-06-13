@@ -1,8 +1,41 @@
 // Edge Function: Generate Subscription Invoice
+//
+// CONTRACT (R19-02 fix)
+// ---------------------
+// Request body (matches the sole wired portal caller,
+// apps/portal/src/lib/services/edgeFunctionService.ts -> SubscriptionInvoiceData,
+// used by components/onboarding/PaymentStep.tsx):
+//   { planInstanceId: string, billingPeriodStart: string, billingPeriodEnd: string }
+//
+// The previous implementation was permanently broken on TWO axes:
+//   1. It expected { tenantId, amount } and short-circuited at a 400 guard
+//      because the caller never sends those fields.
+//   2. Even if reached, its insert omitted the subscription_invoices NOT-NULL,
+//      no-default columns `total_amount`, `billing_period_start`,
+//      `billing_period_end` and wrote a non-existent `plan_id`/`description`
+//      column -> every insert violated a NOT NULL/unknown-column constraint
+//      and 500'd.
+//
+// This rewrite resolves the tenant + billed amount SERVER-SIDE from the
+// client-supplied planInstanceId (plan_instances -> tenant_id, billing_cycle,
+// plan_definition_id; subscription_plans -> price_monthly/price_annually),
+// never trusting a client-supplied amount, and supplies EVERY NOT-NULL column
+// (tenant_id, invoice_number, amount, total_amount, billing_period_start,
+// billing_period_end, due_date) — mirroring the working server path
+// backend/src/owner/owner-billing.service.ts generateOverageInvoice and the
+// total_amount usage in create-stripe-payment-intent/index.ts.
+//
+// Platform-billing operation: requires a valid JWT AND the platform_admin role.
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+
+interface SubscriptionInvoiceRequest {
+  planInstanceId?: string;
+  billingPeriodStart?: string;
+  billingPeriodEnd?: string;
+}
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -50,9 +83,10 @@ serve(async (req: Request) => {
       });
     }
 
-    const { tenantId, planId, amount, description } = await req.json().catch(() => ({}));
+    const body: SubscriptionInvoiceRequest = await req.json().catch(() => ({}));
+    const { planInstanceId, billingPeriodStart, billingPeriodEnd } = body;
 
-    if (!tenantId || !amount) {
+    if (!planInstanceId || !billingPeriodStart || !billingPeriodEnd) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
         {
@@ -62,18 +96,56 @@ serve(async (req: Request) => {
       );
     }
 
+    // Resolve the tenant + billed amount server-side from the plan instance —
+    // never trust a client-supplied tenantId/amount. A missing instance is a
+    // 404, not a fabricated invoice.
+    const { data: planInstance } = await supabase
+      .from("plan_instances")
+      .select("tenant_id, plan_definition_id, billing_cycle")
+      .eq("id", planInstanceId)
+      .maybeSingle();
+
+    if (!planInstance?.tenant_id) {
+      return new Response(JSON.stringify({ error: "Plan instance not found" }), {
+        status: 404,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
+    let amount = 0;
+    if (planInstance.plan_definition_id) {
+      const { data: plan } = await supabase
+        .from("subscription_plans")
+        .select("price_monthly, price_annually")
+        .eq("id", planInstance.plan_definition_id)
+        .maybeSingle();
+      if (plan) {
+        const isAnnual = planInstance.billing_cycle === "annually" ||
+          planInstance.billing_cycle === "annual" ||
+          planInstance.billing_cycle === "yearly";
+        amount = Number(
+          (isAnnual ? plan.price_annually : plan.price_monthly) ?? 0
+        );
+      }
+    }
+
     const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
+    // subscription_invoices billing-period columns are @db.Date — normalize the
+    // ISO timestamps the caller sends down to a YYYY-MM-DD date string.
+    const periodStart = billingPeriodStart.slice(0, 10);
+    const periodEnd = billingPeriodEnd.slice(0, 10);
 
     const { data: invoice, error } = await supabase
       .from("subscription_invoices")
       .insert({
-        tenant_id: tenantId,
-        plan_id: planId,
+        tenant_id: planInstance.tenant_id,
         invoice_number: invoiceNumber,
         amount,
-        description: description || "Subscription Invoice",
+        total_amount: amount,
+        billing_period_start: periodStart,
+        billing_period_end: periodEnd,
+        due_date: periodEnd,
         status: "pending",
-        due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
       })
       .select()
       .single();

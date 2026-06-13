@@ -97,7 +97,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const [setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const loadCountries = useCallback(async () => {
@@ -208,6 +208,15 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
           settings for your school.
         </Box>
       </Box>
+
+      {loadError && (
+        <Box
+          role="alert"
+          sx={{ textAlign: 'center', px: 2, py: 1.5, borderRadius: 1, bgcolor: 'warning.light', color: 'warning.dark', fontSize: { sm: '0.875rem' } }}
+        >
+          Showing a default list of countries. {loadError}
+        </Box>
+      )}
 
       <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
         <Box sx={{ position: 'relative' }}>

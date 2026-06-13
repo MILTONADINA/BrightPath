@@ -98,6 +98,10 @@ void main() {
       expect(api.calls, hasLength(1));
       expect(api.calls.single.path, '/security-ops/rounds');
       final body = api.calls.single.body;
+      // R8-16: the online POST carries a client id (CreateSecurityRoundDto.id)
+      // so a lost-response retry dedupes instead of duplicating the round.
+      expect(body['id'], isNotNull);
+      expect(body['id'], isNotEmpty);
       expect(body['checkpoint'], 'Main Gate');
       expect(body['status'], 'clear');
       expect(body['notes'], 'All quiet');
@@ -195,6 +199,26 @@ void main() {
       expect(queue.calls, hasLength(1));
       expect(queue.calls.single.table, 'security_rounds');
       expect(queue.calls.single.data['checkpoint'], 'Main Gate');
+    });
+
+    test('R8-16: re-queued op reuses the SAME id as the failed online POST',
+        () async {
+      // The offline-replay path is idempotent on the client UUID, but only if
+      // the online POST and the re-queued op share that id. A committed-but-lost
+      // online write must replay under the SAME id, never a fresh _uuid.v4().
+      final api = _ApiPostRecorder()..throwOnCall = StateError('timeout');
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      await service.saveRound(checkpoint: 'Main Gate', status: 'clear');
+
+      final postedId = api.calls.single.body['id'];
+      final queuedId = queue.calls.single.data['id'];
+      expect(postedId, isNotNull);
+      expect(queuedId, isNotNull);
+      expect(queuedId, postedId,
+          reason: 'a committed-but-lost POST must replay under the same id');
+      expect(queue.calls.single.entityId, postedId);
     });
 
     test('returns failure when both API and queue fail', () async {

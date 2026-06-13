@@ -52,6 +52,9 @@ describe('ActivitiesService', () => {
     academic_years: {
       findFirst: jest.fn(),
     },
+    students: {
+      findFirst: jest.fn(),
+    },
     sports_teams: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -652,6 +655,63 @@ describe('ActivitiesService', () => {
   // enrollStudent
   // =========================================================================
   describe('enrollStudent', () => {
+    // Default: the FK tenant guard (R8-08) resolves — both the student and the
+    // activity belong to the caller's tenant. Individual tests override these
+    // to exercise the cross-tenant rejection branches.
+    beforeEach(() => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        { id: 'a1' },
+      );
+    });
+
+    it('rejects a cross-tenant studentId before any write (R8-08)', async () => {
+      // Student not found in the caller's tenant → 404, no create.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.enrollStudent({
+          studentId: 'foreign-student',
+          activityId: 'a1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Student not found');
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'foreign-student',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.activity_participation.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant activityId before any write (R8-08)', async () => {
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.enrollStudent({
+          studentId: 's1',
+          activityId: 'foreign-activity',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Activity not found');
+      expect(
+        mockPrismaService.extra_curricular_activities.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'foreign-activity', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.activity_participation.create,
+      ).not.toHaveBeenCalled();
+    });
+
     it('should throw if student is already enrolled', async () => {
       mockPrismaService.activity_participation.findFirst.mockResolvedValue({
         id: 'p1',
@@ -664,6 +724,35 @@ describe('ActivitiesService', () => {
           tenantId: 'tenant-1',
         }),
       ).rejects.toThrow('Student already enrolled');
+    });
+
+    it('tenant-scopes the duplicate-enrollment guard (R8-08)', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+      mockPrismaService.activity_participation.create.mockResolvedValue({
+        id: 'p1',
+      });
+
+      await service.enrollStudent({
+        studentId: 's1',
+        activityId: 'a1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(
+        mockPrismaService.activity_participation.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          student_id: 's1',
+          activity_id: 'a1',
+          tenant_id: 'tenant-1',
+          status: 'active',
+        },
+      });
     });
 
     it('should throw if no current academic year and none provided', async () => {

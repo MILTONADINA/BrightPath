@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { callerOwnsExistingAccount } from "./ownership.ts";
 
 interface AcceptInvitationRequest {
   token: string;
@@ -74,7 +75,79 @@ serve(async (req: Request) => {
     let userId: string;
 
     if (existingUser?.user) {
-      // User exists, just add to tenant
+      // R8-22: An account already exists for this invited email. Re-homing it
+      // into the inviter's tenant (overwriting tenant_id/role below) is a
+      // privileged mutation — so we MUST prove the caller IS that account,
+      // exactly as the hardened backend path does
+      // (onboarding-invitation-acceptance.service.ts: email-match against the
+      // authenticated caller). Merely holding the invitation token (which the
+      // inviting admin also possesses) is NOT sufficient. Require a verified
+      // JWT whose email matches the invitation, OR a fresh password to prove
+      // ownership of the existing account.
+      const supabaseAnonKey =
+        Deno.env.get("SUPABASE_ANON_KEY") ??
+        Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!;
+
+      const authHeader = req.headers.get("Authorization");
+      let caller: { id?: string | null; email?: string | null } | null = null;
+      if (authHeader) {
+        const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+          global: { headers: { Authorization: authHeader } },
+        });
+        const {
+          data: { user: jwtUser },
+        } = await authClient.auth.getUser();
+        if (jwtUser) {
+          caller = { id: jwtUser.id, email: jwtUser.email };
+        }
+      }
+
+      // Fallback proof-of-ownership: the caller can re-state the existing
+      // account's password. We verify it by signing in against the anon
+      // client; a wrong password leaves the branch unproven.
+      let passwordVerifiedAsUserId: string | null = null;
+      if (
+        !callerOwnsExistingAccount({
+          invitationEmail: invitation.email,
+          existingUserId: existingUser.user.id,
+          caller,
+        }) &&
+        password
+      ) {
+        const pwClient = createClient(supabaseUrl, supabaseAnonKey);
+        const { data: signIn } = await pwClient.auth.signInWithPassword({
+          email: invitation.email,
+          password,
+        });
+        passwordVerifiedAsUserId = signIn?.user?.id ?? null;
+      }
+
+      const authenticatedAsInvitee = callerOwnsExistingAccount({
+        invitationEmail: invitation.email,
+        existingUserId: existingUser.user.id,
+        caller,
+        passwordVerifiedAsUserId,
+      });
+
+      if (!authenticatedAsInvitee) {
+        // Do NOT silently re-home an existing account. The invitee must accept
+        // while signed in as themselves (or prove the password).
+        return new Response(
+          JSON.stringify({
+            error:
+              "This email already has an account. Sign in as that user to accept the invitation.",
+          }),
+          {
+            status: 409,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          }
+        );
+      }
+
+      // Proven: the caller owns this account.
       userId = existingUser.user.id;
     } else {
       // Create new user

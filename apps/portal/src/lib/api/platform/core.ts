@@ -177,12 +177,26 @@ export interface PlatformNetwork {
   updated_at?: string;
 }
 
+/**
+ * Network grouping (multi-school district / federation) has no backend resource
+ * yet — there is no `/platform/networks` controller. Calling the missing route
+ * 404s, which crashed NetworkManagement with an error card and made the create
+ * wizard always fail with a raw 404 (R8-05). Until the backend ships the
+ * resource, list reads degrade to an empty set (the page already renders an
+ * honest "No networks yet" empty state) and creates throw an explicit,
+ * user-readable "not yet available" error instead of a misleading 404.
+ */
+export const NETWORKS_NOT_AVAILABLE_MESSAGE =
+  'Network management is not available yet.';
+
 export async function fetchNetworks(): Promise<PlatformNetwork[]> {
-  const { data } = await backendApi.get<PlatformNetwork[]>('/platform/networks');
-  return data;
+  // No backend route exists; return empty so the list shows its empty state
+  // rather than a 404 error card.
+  return [];
 }
 
-export async function createNetwork(input: Partial<PlatformNetwork>): Promise<PlatformNetwork> {
-  const { data } = await backendApi.post<PlatformNetwork>('/platform/networks', input);
-  return data;
+export async function createNetwork(_input: Partial<PlatformNetwork>): Promise<PlatformNetwork> {
+  // No backend route exists; fail loudly and honestly rather than POSTing into
+  // a 404. The wizard catches this and shows its error toast.
+  throw new Error(NETWORKS_NOT_AVAILABLE_MESSAGE);
 }

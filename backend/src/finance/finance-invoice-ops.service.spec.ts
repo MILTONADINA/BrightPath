@@ -90,6 +90,39 @@ describe('FinanceInvoiceOpsService', () => {
     expect(dto.invoice_number).toBe('BULK-1700000000000-0');
   });
 
+  it('bulkGenerate only bills from LIVE fee structures (R8-19: skips soft-deleted/inactive)', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      { id: 'f1', name: 'Tuition', amount: 8000 },
+    ]);
+    await service.bulkGenerate(
+      U,
+      {
+        studentIds: ['s1'],
+        academicYearId: 'ay1',
+        // f2 is a retired (soft-deleted/deactivated) structure the caller
+        // supplied; the where filter must exclude it from the bill.
+        feeStructureIds: ['f1', 'f2'],
+        dueDate: '2026-07-31',
+      },
+      1_700_000_000_000,
+    );
+    // The fee-structure read must filter is_active=true AND deleted_at=null,
+    // matching every other fee-structure reader (soft-delete sets is_active
+    // false) so students are never billed for a retired fee.
+    const where = prisma.fee_structures.findMany.mock.calls.at(-1)[0].where;
+    expect(where).toMatchObject({
+      id: { in: ['f1', 'f2'] },
+      tenant_id: T,
+      is_active: true,
+      deleted_at: null,
+    });
+    // Only the live structure was returned, so the invoice totals just it.
+    const dto = invoices.create.mock.calls[0][1];
+    expect(dto.total_amount).toBe(8000);
+    expect(dto.items).toHaveLength(1);
+    expect(dto.items[0].fee_profile_id).toBe('f1');
+  });
+
   it('bulkGenerate counts failures without aborting', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
       { id: 'f1', name: 'Tuition', amount: 8000 },

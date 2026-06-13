@@ -634,6 +634,7 @@
             "in": "query",
             "description": "Max notifications to return",
             "schema": {
+              "maximum": 200,
               "default": 25,
               "type": "number"
             }
@@ -44953,6 +44954,7 @@
         "properties": {
           "notifications": {
             "description": "Array of notifications to send",
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BulkNotificationItemDto"
@@ -47605,7 +47607,8 @@
           },
           "amount": {
             "type": "number",
-            "example": 15000
+            "example": 15000,
+            "maximum": 10000000
           },
           "description": {
             "type": "string"
@@ -47628,7 +47631,8 @@
         "properties": {
           "amount": {
             "type": "number",
-            "example": 100
+            "example": 100,
+            "maximum": 10000000
           },
           "description": {
             "type": "string"
@@ -48504,6 +48508,7 @@
             "format": "uuid"
           },
           "recipients": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RecipientItemDto"
@@ -53419,7 +53424,8 @@
           },
           "max_participants": {
             "type": "number",
-            "description": "Max participants"
+            "description": "Max participants",
+            "minimum": 1
           },
           "patron_id": {
             "type": "string",
@@ -53461,7 +53467,8 @@
           },
           "max_participants": {
             "type": "number",
-            "description": "Max participants"
+            "description": "Max participants",
+            "minimum": 1
           }
         }
       },
@@ -53671,7 +53678,8 @@
             "type": "number",
             "description": "Points to award",
             "example": 10,
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 10000
           },
           "reason": {
             "type": "string",

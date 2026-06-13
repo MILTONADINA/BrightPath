@@ -5,6 +5,10 @@ import {
   InvoiceItemDto,
 } from './create-invoice.dto';
 import { CreateFeeStructureDto } from './create-fee-structure.dto';
+import {
+  CreateFeeProfileDto,
+  CreateTenantInvoiceDto,
+} from './finance-writes.dto';
 
 /**
  * Regression guard for audit finding F-018 (MEDIUM): the finance invoice and
@@ -128,6 +132,64 @@ describe('finance DTO money bounds (F-018)', () => {
 
     it('accepts a normal amount', async () => {
       expect(await feeErrors(25000)).toBe(false);
+    });
+  });
+
+  // R8-30: fee-profile and tenant-invoice amounts feed ledger rows but shipped
+  // with @Min(0) and no @Max / decimal cap — the sibling MONEY_MAX pattern
+  // (10,000,000, 2 dp) must apply here too.
+  describe('CreateFeeProfileDto.amount (R8-30)', () => {
+    async function profileErrors(value: unknown) {
+      const dto = plainToInstance(CreateFeeProfileDto, {
+        name: 'Tuition',
+        amount: value,
+      });
+      const errors = await validate(dto);
+      return errors.some((e) => e.property === 'amount');
+    }
+
+    it('rejects a negative amount', async () => {
+      expect(await profileErrors(-1)).toBe(true);
+    });
+
+    it('rejects an amount above the 10M cap', async () => {
+      expect(await profileErrors(10_000_001)).toBe(true);
+    });
+
+    it('rejects 3-decimal-place precision', async () => {
+      expect(await profileErrors(100.123)).toBe(true);
+    });
+
+    it('accepts a normal 2dp amount', async () => {
+      expect(await profileErrors(15000.5)).toBe(false);
+    });
+  });
+
+  describe('CreateTenantInvoiceDto.amount (R8-30)', () => {
+    async function invoiceErrors(value: unknown) {
+      const dto = plainToInstance(CreateTenantInvoiceDto, {
+        amount: value,
+        description: 'Subscription',
+        due_date: '2026-07-15',
+      });
+      const errors = await validate(dto);
+      return errors.some((e) => e.property === 'amount');
+    }
+
+    it('rejects a negative amount', async () => {
+      expect(await invoiceErrors(-1)).toBe(true);
+    });
+
+    it('rejects an amount above the 10M cap', async () => {
+      expect(await invoiceErrors(10_000_001)).toBe(true);
+    });
+
+    it('rejects 3-decimal-place precision', async () => {
+      expect(await invoiceErrors(99.999)).toBe(true);
+    });
+
+    it('accepts a normal amount', async () => {
+      expect(await invoiceErrors(100)).toBe(false);
     });
   });
 });

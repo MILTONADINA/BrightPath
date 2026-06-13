@@ -885,20 +885,23 @@ describe('Platform API', () => {
   // NETWORKS
   // ============================================================================
 
+  // R8-05: there is no `/platform/networks` backend route. The previous
+  // implementation called it and 404'd (error card on the list page, a create
+  // wizard that always failed with a raw 404). The API now degrades gracefully:
+  // reads return an empty set and creates throw an explicit "not available" error
+  // — never touching the network so no misleading 404 reaches the user.
   describe('createNetwork', () => {
-    it('should create network', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'n1', name: 'Network 1' } });
-      const res = await createNetwork({ name: 'Network 1' });
-      expect(mockPost).toHaveBeenCalledWith('/platform/networks', { name: 'Network 1' });
-      expect(res.name).toBe('Network 1');
+    it('throws a clear "not available" error and does NOT hit the backend', async () => {
+      await expect(createNetwork({ name: 'Network 1' })).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('fetchNetworks', () => {
-    it('should get networks', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchNetworks();
-      expect(mockGet).toHaveBeenCalledWith('/platform/networks');
+    it('returns an empty list without calling the (non-existent) backend route', async () => {
+      const res = await fetchNetworks();
+      expect(res).toEqual([]);
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 

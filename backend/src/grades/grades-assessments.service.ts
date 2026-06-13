@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
+import { scopeAssessmentToCaller } from '../assessments/assessment-tenant-guard';
 import { computeAssessmentStats } from './assessment-stats.util';
 
 @Injectable()
@@ -18,10 +19,16 @@ export class GradesAssessmentsService {
     private ownership: GradesOwnershipService,
   ) {}
 
-  async createAssessment(data: CreateAssessmentDto, _userId: string) {
+  async createAssessment(data: CreateAssessmentDto, userId: string) {
+    // R8-12: ignore body tenant_id (mass-assignment); resolve + FK-validate.
+    const { tenantId, classSectionId } = await scopeAssessmentToCaller(
+      this.prisma,
+      userId,
+      data,
+    );
     return this.prisma.assessments.create({
       data: {
-        tenant_id: data.tenant_id,
+        tenant_id: tenantId,
         name: data.name,
         type: data.type ?? 'exam',
         weight: data.weight,
@@ -29,7 +36,7 @@ export class GradesAssessmentsService {
         due_date: data.due_date ? new Date(data.due_date) : null,
         status: data.status,
         subject_id: data.subject_id,
-        class_section_id: data.class_section_id ?? data.class_id,
+        class_section_id: classSectionId,
         term_id: data.term_id,
         updated_at: new Date(),
       },
@@ -128,7 +135,6 @@ export class GradesAssessmentsService {
     });
   }
 
-  // Bare score list for an assessment (portal grade-distribution widget).
   async getAssessmentScores(id: string, tenantId: string) {
     const rows = await this.prisma.grades.findMany({
       where: { deleted_at: null, assessment_id: id, tenant_id: tenantId },

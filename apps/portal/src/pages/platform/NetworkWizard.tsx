@@ -32,7 +32,7 @@ type NetworkFormData = z.infer<typeof networkSchema>;
 
 export default function NetworkWizard() {
   const [step, setStep] = useState(1);
-  const [setNetworkId] = useState<string | null>(null);
+  const [networkId, setNetworkId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -78,7 +78,7 @@ export default function NetworkWizard() {
       title: "Setup complete",
       description: "Your network has been created successfully.",
     });
-    navigate("/platform/networks");
+    navigate(networkId ? `/platform/networks?created=${networkId}` : "/platform/networks");
   };
 
   return (

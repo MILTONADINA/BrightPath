@@ -19,6 +19,7 @@ describe('AttendanceService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      upsert: jest.fn(),
     },
     attendance: {
       findMany: jest.fn(),
@@ -673,7 +674,10 @@ describe('AttendanceService', () => {
           .fn()
           .mockResolvedValue([{ student_id: 's1' }, { student_id: 's2' }]),
       };
-      mockPrismaService.attendance_records.findUnique.mockResolvedValue({
+      // R8-27: markBulkAttendance now upserts the record on the
+      // @@unique([tenant_id, class_id, date]) key (idempotent on a concurrent
+      // offline-sync replay) instead of find-then-create.
+      mockPrismaService.attendance_records.upsert.mockResolvedValue({
         id: 'rec-1',
       });
 
@@ -703,13 +707,15 @@ describe('AttendanceService', () => {
       expect(result).toHaveLength(2);
     });
 
-    it('should create a new record when none exists', async () => {
+    it('upserts the record on the (tenant, class, date) key', async () => {
       mockUserProfile('tenant-1');
       (mockPrismaService as any).student_enrollments = {
         findMany: jest.fn().mockResolvedValue([{ student_id: 's1' }]),
       };
-      mockPrismaService.attendance_records.findUnique.mockResolvedValue(null);
-      mockPrismaService.attendance_records.create.mockResolvedValue({
+      // R8-27: the upsert reuses an existing record on a concurrent submit and
+      // creates one only when absent — so a duplicate offline replay no longer
+      // races two create()s into a P2002 500.
+      mockPrismaService.attendance_records.upsert.mockResolvedValue({
         id: 'rec-new',
       });
 
@@ -735,7 +741,19 @@ describe('AttendanceService', () => {
         'present',
       );
 
-      expect(mockPrismaService.attendance_records.create).toHaveBeenCalled();
+      const call = mockPrismaService.attendance_records.upsert.mock.calls[0][0];
+      expect(call.where.tenant_id_class_id_date).toEqual({
+        tenant_id: 'tenant-1',
+        class_id: 'class-1',
+        date: new Date('2026-04-01'),
+      });
+      expect(call.create).toMatchObject({
+        tenant_id: 'tenant-1',
+        class_id: 'class-1',
+      });
+      expect(
+        mockPrismaService.attendance_records.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw when user has no tenant', async () => {

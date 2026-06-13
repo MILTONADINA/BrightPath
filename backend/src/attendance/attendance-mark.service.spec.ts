@@ -16,7 +16,11 @@ describe('AttendanceMarkService', () => {
     prisma = {
       student_enrollments: { findMany: jest.fn() },
       profiles: { findUnique: jest.fn() },
-      attendance_records: { findUnique: jest.fn(), create: jest.fn() },
+      attendance_records: {
+        findUnique: jest.fn(),
+        create: jest.fn(),
+        upsert: jest.fn(),
+      },
       attendance_entries: {
         findMany: jest.fn(),
         update: jest.fn(),
@@ -56,7 +60,7 @@ describe('AttendanceMarkService', () => {
         { student_id: 's1' },
         { student_id: 's2' },
       ]);
-      prisma.attendance_records.findUnique.mockResolvedValue({ id: 'rec-1' });
+      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-1' });
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]);
@@ -89,13 +93,12 @@ describe('AttendanceMarkService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('creates a new attendance record when none exists', async () => {
+    it('upserts the attendance record on the unique class+date key (R8-27)', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
-      prisma.attendance_records.findUnique.mockResolvedValue(null);
-      prisma.attendance_records.create.mockResolvedValue({ id: 'rec-new' });
+      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-new' });
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'e1' }]);
@@ -109,15 +112,59 @@ describe('AttendanceMarkService', () => {
         'present',
       );
 
-      expect(prisma.attendance_records.create).toHaveBeenCalledWith(
+      // Race-safe: a single upsert on the @@unique key (no read-then-create),
+      // and the legacy findUnique/create pair is no longer used.
+      expect(prisma.attendance_records.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
+          where: {
+            tenant_id_class_id_date: expect.objectContaining({
+              tenant_id: 'tenant-1',
+              class_id: 'class-1',
+            }),
+          },
+          create: expect.objectContaining({
             tenant_id: 'tenant-1',
             class_id: 'class-1',
             marked_by: 'user-1',
             status: 'completed',
           }),
+          update: {},
         }),
+      );
+      expect(prisma.attendance_records.create).not.toHaveBeenCalled();
+      expect(prisma.attendance_records.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('reuses the existing record on a concurrent re-submit (upsert idempotency)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's1' },
+      ]);
+      // upsert always resolves to the same row id regardless of who wins the race
+      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-shared' });
+      prisma.attendance_entries.findMany
+        .mockResolvedValue([])
+        .mockResolvedValue([{ id: 'e1' }]);
+      prisma.attendance_entries.createMany.mockResolvedValue({ count: 1 });
+
+      const r1 = service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'present',
+      );
+      const r2 = service.markBulkAttendance(
+        'user-2',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'present',
+      );
+      await expect(Promise.all([r1, r2])).resolves.toBeDefined();
+      // Both writers resolved to the shared record id — no P2002 thrown.
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({ resourceId: 'rec-shared' }),
       );
     });
 

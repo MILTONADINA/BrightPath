@@ -4,6 +4,7 @@ import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { AssessmentsGradesService } from './assessments-grades.service';
+import { scopeAssessmentToCaller } from './assessment-tenant-guard';
 
 @Injectable()
 export class AssessmentsService {
@@ -12,10 +13,18 @@ export class AssessmentsService {
     private gradesService: AssessmentsGradesService,
   ) {}
 
-  async create(createDto: CreateAssessmentDto, _userId: string) {
+  async create(createDto: CreateAssessmentDto, userId: string) {
+    // R8-03: never trust body tenant_id (mass-assignment). Resolve the caller's
+    // tenant server-side and confirm every referenced FK is theirs before the
+    // create — the DB role bypasses RLS so isolation is code-enforced here.
+    const { tenantId } = await scopeAssessmentToCaller(this.prisma, userId, {
+      subject_id: createDto.subject_id,
+      class_section_id: createDto.class_section_id,
+      term_id: createDto.term_id,
+    });
     return this.prisma.assessments.create({
       data: {
-        tenant_id: createDto.tenant_id,
+        tenant_id: tenantId,
         name: createDto.name,
         description: createDto.description,
         type: createDto.type,

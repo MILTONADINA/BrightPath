@@ -21,6 +21,31 @@ describe('AssessmentsService', () => {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    // R8-03 scopeAssessmentToCaller deps: profile resolves the caller tenant,
+    // and each referenced FK is owned by that tenant by default (echo the id).
+    profiles: {
+      findUnique: jest.fn(),
+    },
+    subjects: {
+      findFirst: jest.fn(),
+    },
+    class_sections: {
+      findFirst: jest.fn(),
+    },
+    terms: {
+      findFirst: jest.fn(),
+    },
+  };
+
+  // Re-arm the tenant-guard happy path before each test: caller resolves to
+  // tenant-1 and every referenced subject/class section/term is owned by it.
+  const armTenantGuard = () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+    const ownEcho = (args: any) =>
+      Promise.resolve(args?.where?.id ? { id: args.where.id } : null);
+    mockPrisma.subjects.findFirst.mockImplementation(ownEcho);
+    mockPrisma.class_sections.findFirst.mockImplementation(ownEcho);
+    mockPrisma.terms.findFirst.mockImplementation(ownEcho);
   };
 
   beforeEach(async () => {
@@ -33,6 +58,7 @@ describe('AssessmentsService', () => {
     }).compile();
     service = module.get<AssessmentsService>(AssessmentsService);
     jest.clearAllMocks();
+    armTenantGuard();
   });
 
   it('should be defined', () => {
@@ -225,6 +251,62 @@ describe('AssessmentsService', () => {
         data: expect.objectContaining({ max_marks: 100, status: 'draft' }),
       }),
     );
+  });
+
+  // R8-03: cross-tenant write hardening — the body tenant_id must be IGNORED
+  // and the row stamped with the caller's resolved tenant instead.
+  it('create stamps the caller tenant, never the body tenant_id', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });
+    await service.create(
+      { tenant_id: 'tenant-EVIL', name: 'Forged' } as any,
+      'u1',
+    );
+    expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'u1' } }),
+    );
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ tenant_id: tenantId }),
+      }),
+    );
+  });
+
+  it('create throws when the caller has no tenant context', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(null);
+    await expect(
+      service.create({ tenant_id: 'tenant-EVIL', name: 'X' } as any, 'u1'),
+    ).rejects.toThrow();
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+  });
+
+  it('create rejects a subject_id outside the caller tenant', async () => {
+    mockPrisma.subjects.findFirst.mockResolvedValue(null); // foreign subject
+    await expect(
+      service.create(
+        { name: 'X', subject_id: 'subj-from-tenant-B' } as any,
+        'u1',
+      ),
+    ).rejects.toThrow();
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+  });
+
+  it('create rejects a class_section_id outside the caller tenant', async () => {
+    mockPrisma.class_sections.findFirst.mockResolvedValue(null);
+    await expect(
+      service.create(
+        { name: 'X', class_section_id: 'cs-from-tenant-B' } as any,
+        'u1',
+      ),
+    ).rejects.toThrow();
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+  });
+
+  it('create rejects a term_id outside the caller tenant', async () => {
+    mockPrisma.terms.findFirst.mockResolvedValue(null);
+    await expect(
+      service.create({ name: 'X', term_id: 'term-from-tenant-B' } as any, 'u1'),
+    ).rejects.toThrow();
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
   });
 
   it('findGrades should query grades by assessment and tenant', async () => {

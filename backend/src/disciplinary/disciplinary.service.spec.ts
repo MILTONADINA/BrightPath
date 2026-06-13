@@ -451,6 +451,14 @@ describe('DisciplinaryService', () => {
         imposed_by: 'principal-1',
       };
       const mockCreated = { id: 'sanction-1', ...sanctionData };
+      // R8-10 tenant guard: createSanction FK-validates the incident + student
+      // against the caller tenant before the create — both must resolve.
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+      });
       mockPrismaService.disciplinary_sanctions.create.mockResolvedValue(
         mockCreated,
       );
@@ -810,6 +818,11 @@ describe('DisciplinaryService', () => {
         decision: 'pending',
       };
       const created = { id: 'h-1', ...data };
+      // R8-10/R8-11 tenant guard: scheduleHearing FK-validates the incident_id
+      // against the caller tenant before the create.
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'i-1',
+      });
       mockPrismaService.disciplinary_hearings.create.mockResolvedValue(created);
 
       const result = await service.scheduleHearing(data as any);

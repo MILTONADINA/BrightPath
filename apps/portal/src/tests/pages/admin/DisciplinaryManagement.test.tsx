@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,8 +14,21 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('date-fns', async () => { const actual = await vi.importActual('date-fns'); return { ...actual }; });
 
+const INCIDENT = {
+  id: 'inc-1',
+  student_id: 'stu-1',
+  incident_date: '2024-03-01',
+  category: 'Bullying',
+  severity: 'major',
+  description: 'Pushed another student',
+  location: 'Hallway',
+  witnesses: 'Teacher A',
+  status: 'reported',
+  students: { first_name: 'Ada', last_name: 'Obi' },
+};
+
 vi.mock('@/hooks/useDisciplinary', () => ({
-  useIncidents: () => ({ data: [], isLoading: false }),
+  useIncidents: () => ({ data: [INCIDENT], isLoading: false }),
   useCreateIncident: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateIncident: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useHearings: () => ({ data: [] }),
@@ -50,8 +63,16 @@ vi.mock('@/components/ui/tabs', () => ({
 }));
 
 vi.mock('@/pages/admin/disciplinary/DisciplinaryStats', () => ({ DisciplinaryStats: () => <div data-testid="disciplinarystats" /> }));
-vi.mock('@/pages/admin/disciplinary/IncidentTable', () => ({ IncidentTable: () => <div data-testid="incidenttable" /> }));
+vi.mock('@/pages/admin/disciplinary/IncidentTable', () => ({
+  IncidentTable: ({ onViewClick }: { onViewClick: (id: string) => void }) => (
+    <button data-testid="view-incident" onClick={() => onViewClick('inc-1')}>view</button>
+  ),
+}));
 vi.mock('@/pages/admin/disciplinary/IncidentForm', () => ({ IncidentForm: () => <div data-testid="incidentform" /> }));
+vi.mock('@/pages/admin/disciplinary/IncidentViewDialog', () => ({
+  IncidentViewDialog: ({ open, incident }: { open: boolean; incident: { description?: string } | null }) =>
+    open ? <div data-testid="incident-view-dialog">{incident?.description}</div> : null,
+}));
 vi.mock('@/pages/admin/disciplinary/disciplinaryConstants', () => ({
   getDefaultFormData: () => ({ student_id: '', incident_date: '', category: '', severity: '', description: '', location: '', witnesses: '' }),
 }));
@@ -72,5 +93,21 @@ describe('DisciplinaryManagement', () => {
   it('renders tabs for incidents, hearings, sanctions', () => {
     const { getByText } = wrap(<DisciplinaryManagement />);
     expect(getByText('Incidents')).toBeTruthy();
+  });
+
+  // Regression for R8-07: clicking "view" on an incident used to call a
+  // mis-destructured useState value (`setViewingIncidentId`), throwing
+  // "setViewingIncidentId is not a function" and opening nothing. It must now
+  // open the read-only IncidentViewDialog for the selected incident.
+  it('opens the incident view dialog on view-click without crashing', () => {
+    const { getByTestId, queryByTestId } = wrap(<DisciplinaryManagement />);
+
+    expect(queryByTestId('incident-view-dialog')).toBeNull();
+
+    expect(() => fireEvent.click(getByTestId('view-incident'))).not.toThrow();
+
+    const dialog = getByTestId('incident-view-dialog');
+    expect(dialog).toBeTruthy();
+    expect(dialog.textContent).toContain('Pushed another student');
   });
 });

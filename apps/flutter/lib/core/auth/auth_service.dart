@@ -123,9 +123,17 @@ class AuthNotifier extends Notifier<AuthState> {
       (path) async => (await api.get<dynamic>(path)).data,
     );
     final identity = await fetcher.fetch();
+    // R8-24: a SIGNED_IN/TOKEN_REFRESHED event can resolve to a DIFFERENT user
+    // without an intervening SIGNED_OUT (which clears via clearTenant). If the
+    // post-switch identity fetch fails it returns AuthIdentity.empty (tenantId
+    // null); a plain `tenantId ?? this.tenantId` would then NO-OP and retain the
+    // PREVIOUS user's tenantId. Force-clear when the fetched tenant is null so a
+    // failed fetch can never bleed the prior user's tenant context onto the new
+    // session.
     state = state.copyWith(
       roles: identity.roles,
       tenantId: identity.tenantId,
+      clearTenant: identity.tenantId == null,
     );
   }
 

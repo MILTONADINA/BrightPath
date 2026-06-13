@@ -53,7 +53,12 @@ export class UserRolesController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: AssignUserRoleDto,
   ) {
-    return this.rolesService.assignRole(dto.user_id, dto.role, user.tenant_id);
+    return this.rolesService.assignRole(
+      dto.user_id,
+      dto.role,
+      user.tenant_id,
+      user.sub,
+    );
   }
 
   @Get(':id')
@@ -81,6 +86,6 @@ export class UserRolesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SetUserRolesDto,
   ) {
-    return this.rolesService.setRoles(id, dto.roles, user.tenant_id);
+    return this.rolesService.setRoles(id, dto.roles, user.tenant_id, user.sub);
   }
 }

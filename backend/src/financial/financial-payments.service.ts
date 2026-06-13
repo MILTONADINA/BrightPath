@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolvePaymentStudentId } from './financial-payment-student.helper';
 import {
   invoiceStatusForPaid,
   OUTSTANDING_INVOICE_STATUSES,
@@ -21,7 +22,15 @@ export class FinancialPaymentsService {
   ) {
     const amount = Math.round(Number(data.amount) * 100) / 100;
     const invoiceId = data.invoice_id as string | undefined;
-    const ref = data.payment_reference as string | undefined;
+    // Read the DTO's declared field (transaction_reference). The old
+    // `data.payment_reference` never matched the whitelisted DTO, so the dedup
+    // was dead and a null reference was always persisted.
+    const ref = data.transaction_reference as string | undefined;
+    // NOT-NULL @db.Date column; default to now() so an omitted value can't
+    // become new Date(undefined) = Invalid Date -> Prisma 500.
+    const paymentDate = data.payment_date
+      ? new Date(data.payment_date as string)
+      : new Date();
 
     return this.prisma.$transaction(async (tx) => {
       // Idempotency / dedup: reject a duplicate external reference so a
@@ -38,15 +47,22 @@ export class FinancialPaymentsService {
         }
       }
 
-      // Tenant-scoped read for the overpayment guard and status recompute.
+      // Tenant-scoped read for the overpayment guard and status recompute. The
+      // student_id is DERIVED from the invoice (never trusted from the client),
+      // so an admin can't credit another student via a forged FK.
       const invoice = invoiceId
         ? await tx.invoices.findFirst({
-            // deleted_at guard (BDB-18): never post a payment against a
-            // soft-deleted invoice.
+            // deleted_at guard (BDB-18): never post against a soft-deleted one.
             where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
-            select: { amount_paid: true, total_amount: true },
+            select: { amount_paid: true, total_amount: true, student_id: true },
           })
         : null;
+      const studentId = await resolvePaymentStudentId(
+        this.prisma,
+        tenantId,
+        invoice,
+        data,
+      );
       if (invoice) {
         const paid = Math.round((Number(invoice.amount_paid) || 0) * 100) / 100;
         const total =
@@ -64,10 +80,10 @@ export class FinancialPaymentsService {
       const payment = await tx.payments.create({
         data: {
           tenant_id: tenantId,
-          student_id: data.student_id as string,
+          student_id: studentId,
           amount,
           payment_method: data.payment_method as string,
-          payment_date: new Date(data.payment_date as string),
+          payment_date: paymentDate,
           receipt_number: `RCP-${randomUUID().split('-')[0].toUpperCase()}`,
           status: 'completed',
           payment_reference: ref,

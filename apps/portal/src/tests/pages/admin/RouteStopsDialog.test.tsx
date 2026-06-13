@@ -1,8 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Hoisted spy so the test can assert the exact mutation payload the dialog builds.
+const createStopMutate = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -15,7 +18,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.f
 
 vi.mock('@/hooks/useTransport', () => ({
   useTransportRoute: () => ({ data: { stops: [] } }),
-  useCreateRouteStop: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateRouteStop: () => ({ mutate: createStopMutate, isPending: false }),
   useDeleteRouteStop: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -70,5 +73,35 @@ describe('RouteStopsDialog', () => {
   it('renders Close button', () => {
     const { getByText } = wrap(<RouteStopsDialog routeId="route-1" onClose={vi.fn()} />);
     expect(getByText('Close')).toBeTruthy();
+  });
+
+  // R20-04: the dialog must build the mutation payload with the backend DTO field name
+  // `stop_name` (CreateRouteStopDto), NOT `name`, and must thread the route id through
+  // `route_id` so the api client can hit POST /transport/routes/:routeId/stops.
+  it('fires the add-stop mutation with stop_name (not name) and the route_id threaded through', () => {
+    createStopMutate.mockClear();
+    const { getByPlaceholderText, getByLabelText } = wrap(
+      <RouteStopsDialog routeId="route-42" onClose={vi.fn()} />,
+    );
+
+    fireEvent.change(getByPlaceholderText('Stop name'), { target: { value: 'Westlands Junction' } });
+    fireEvent.click(getByLabelText('Add stop'));
+
+    expect(createStopMutate).toHaveBeenCalledTimes(1);
+    const payload = createStopMutate.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload).toMatchObject({
+      route_id: 'route-42',
+      stop_name: 'Westlands Junction',
+      stop_order: 1,
+    });
+    // Guard against regressing to the old `name` field the backend DTO strips.
+    expect(payload).not.toHaveProperty('name');
+  });
+
+  it('does not fire the mutation when the stop name is empty', () => {
+    createStopMutate.mockClear();
+    const { getByLabelText } = wrap(<RouteStopsDialog routeId="route-1" onClose={vi.fn()} />);
+    fireEvent.click(getByLabelText('Add stop'));
+    expect(createStopMutate).not.toHaveBeenCalled();
   });
 });

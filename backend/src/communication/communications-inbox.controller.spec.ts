@@ -5,9 +5,18 @@ import { CommunicationsInboxController } from './communications-inbox.controller
 import { CommunicationsInboxService } from './communications-inbox.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { UserRole } from '../auth/roles.decorator';
 
+/**
+ * Build a request mirroring what RolesGuard attaches: the authenticated JWT
+ * user (sub + tenant_id) and the tenant-scoped normalized `userRoles`.
+ */
 const req = (over: Record<string, unknown> = {}) =>
-  ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
+  ({
+    user: { tenant_id: 't-1', sub: 'u-1' },
+    userRoles: [UserRole.PARENT],
+    ...over,
+  }) as unknown as Request;
 
 describe('CommunicationsInboxController', () => {
   let controller: CommunicationsInboxController;
@@ -33,9 +42,47 @@ describe('CommunicationsInboxController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('unread uses the query parentProfileId when present', async () => {
-    await controller.unread(req(), 'p-9');
+  // SECURITY (IDOR R20-03): a non-privileged PARENT supplying ANOTHER
+  // recipient's profileId must NOT be able to read that recipient's inbox.
+  // The client param is ignored entirely and the recipient is the JWT sub.
+  it('unread IGNORES parentProfileId for a non-privileged PARENT (uses own sub)', async () => {
+    await controller.unread(req({ userRoles: [UserRole.PARENT] }), 'p-9');
+    expect(inbox.unreadForParent).toHaveBeenCalledWith('t-1', 'u-1');
+    expect(inbox.unreadForParent).not.toHaveBeenCalledWith('t-1', 'p-9');
+  });
+
+  it('unread IGNORES parentProfileId for a STUDENT (uses own sub)', async () => {
+    await controller.unread(req({ userRoles: [UserRole.STUDENT] }), 'p-9');
+    expect(inbox.unreadForParent).toHaveBeenCalledWith('t-1', 'u-1');
+  });
+
+  it('unread IGNORES parentProfileId for a TEACHER (uses own sub)', async () => {
+    await controller.unread(req({ userRoles: [UserRole.TEACHER] }), 'p-9');
+    expect(inbox.unreadForParent).toHaveBeenCalledWith('t-1', 'u-1');
+  });
+
+  // Elevated roles may legitimately query on-behalf within the JWT tenant.
+  it('unread HONORS parentProfileId for an ADMIN (on-behalf within tenant)', async () => {
+    await controller.unread(req({ userRoles: [UserRole.ADMIN] }), 'p-9');
     expect(inbox.unreadForParent).toHaveBeenCalledWith('t-1', 'p-9');
+  });
+
+  it('unread HONORS parentProfileId for a PRINCIPAL/OWNER', async () => {
+    await controller.unread(req({ userRoles: [UserRole.PRINCIPAL] }), 'p-9');
+    expect(inbox.unreadForParent).toHaveBeenCalledWith('t-1', 'p-9');
+    inbox.unreadForParent.mockClear();
+    await controller.unread(req({ userRoles: [UserRole.SCHOOL_OWNER] }), 'p-9');
+    expect(inbox.unreadForParent).toHaveBeenCalledWith('t-1', 'p-9');
+  });
+
+  it('unread for an ADMIN with NO param falls back to own sub', async () => {
+    await controller.unread(req({ userRoles: [UserRole.ADMIN] }));
+    expect(inbox.unreadForParent).toHaveBeenCalledWith('t-1', 'u-1');
+  });
+
+  it('unread with no roles at all ignores the param (fails closed to sub)', async () => {
+    await controller.unread(req({ userRoles: undefined }), 'p-9');
+    expect(inbox.unreadForParent).toHaveBeenCalledWith('t-1', 'u-1');
   });
 
   it('unread falls back to the caller sub', async () => {
@@ -44,7 +91,18 @@ describe('CommunicationsInboxController', () => {
   });
 
   it('unread returns [] when no parent id can be resolved', async () => {
-    const res = await controller.unread(req({ user: { tenant_id: 't-1' } }));
+    const res = await controller.unread(
+      req({ user: { tenant_id: 't-1' }, userRoles: [UserRole.PARENT] }),
+    );
+    expect(res).toEqual([]);
+    expect(inbox.unreadForParent).not.toHaveBeenCalled();
+  });
+
+  // Even an ADMIN with no resolvable id (no sub, no param honored) gets [].
+  it('unread returns [] for an ADMIN with neither sub nor param', async () => {
+    const res = await controller.unread(
+      req({ user: { tenant_id: 't-1' }, userRoles: [UserRole.ADMIN] }),
+    );
     expect(res).toEqual([]);
     expect(inbox.unreadForParent).not.toHaveBeenCalled();
   });

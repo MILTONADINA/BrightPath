@@ -31,6 +31,15 @@ describe('RolesController', () => {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
   } as any;
 
+  // R20-05: createRoleContext/updateRoleContext now enforce the role ceiling via
+  // assertInviterCanGrant, which resolves the ACTING user's roles from
+  // user_roles.findMany before any write. Seed that lookup so the acting user
+  // (sub: 'user-1') is treated as the given role for the next ceiling check.
+  const asActorRoles = (...roles: string[]) =>
+    mockPrismaService.user_roles.findMany.mockResolvedValueOnce(
+      roles.map((role) => ({ role })),
+    );
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
@@ -136,6 +145,7 @@ describe('RolesController', () => {
 
   describe('createRoleContext', () => {
     it('should create a new role context', async () => {
+      asActorRoles('admin');
       const data = { user_id: 'user-2', role: 'teacher' };
       mockPrismaService.user_roles.create.mockResolvedValue({
         id: 'rc-1',
@@ -153,6 +163,7 @@ describe('RolesController', () => {
     });
 
     it('IGNORES a body-supplied tenant_id (no spoof) — uses the JWT tenant', async () => {
+      asActorRoles('admin');
       const data = {
         user_id: 'user-2',
         role: 'teacher',
@@ -175,19 +186,22 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
     });
 
-    // R7-22: an arbitrary role string must be rejected before the write (the
-    // DTO only checks @IsString/@MaxLength, so the controller is the gate).
+    // R7-22 + R20-05: an arbitrary role string must be rejected before the write
+    // (the DTO only checks @IsString/@MaxLength, so the controller is the gate).
+    // The ceiling guard subsumes the catalogue check (throws "Unknown role").
     it('rejects an invalid role string on create (no write)', async () => {
+      asActorRoles('admin');
       await expect(
         contextsController.createRoleContext(mockReq, {
           user_id: 'user-2',
           role: 'not-a-real-role',
         } as any),
-      ).rejects.toThrow('Invalid role: not-a-real-role');
+      ).rejects.toThrow('Unknown role: not-a-real-role');
       expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
     });
 
     it('canonicalises a valid role on create (uppercase/alias → canonical)', async () => {
+      asActorRoles('admin');
       mockPrismaService.user_roles.create.mockResolvedValue({ id: 'rc-3' });
       await contextsController.createRoleContext(mockReq, {
         user_id: 'user-2',
@@ -200,10 +214,63 @@ describe('RolesController', () => {
         }),
       });
     });
+
+    // R20-05: vertical privilege escalation guard on the direct write path.
+    it('rejects an ADMIN actor minting an owner context (role ceiling)', async () => {
+      asActorRoles('admin');
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'victim',
+          role: 'owner',
+        } as any),
+      ).rejects.toThrow(
+        'Only a platform admin or owner may grant a platform or governance role',
+      );
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an ADMIN actor minting a platform_admin context (role ceiling)', async () => {
+      asActorRoles('admin');
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'victim',
+          role: 'platform_admin',
+        } as any),
+      ).rejects.toThrow(
+        'Only a platform admin or owner may grant a platform or governance role',
+      );
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when the acting user has no recognised role', async () => {
+      asActorRoles(); // acting user has zero roles
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'victim',
+          role: 'teacher',
+        } as any),
+      ).rejects.toThrow(
+        'You do not have a recognised role to grant invitations',
+      );
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('allows a PLATFORM_ADMIN actor to mint a platform_admin context', async () => {
+      asActorRoles('platform_admin');
+      mockPrismaService.user_roles.create.mockResolvedValue({ id: 'rc-pa' });
+      await contextsController.createRoleContext(mockReq, {
+        user_id: 'user-2',
+        role: 'platform_admin',
+      } as any);
+      expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ role: 'platform_admin' }),
+      });
+    });
   });
 
   describe('updateRoleContext', () => {
     it('updates only within the caller tenant (updateMany scoped) + returns the row', async () => {
+      asActorRoles('owner'); // owner outranks principal, so the grant is allowed
       mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
       mockPrismaService.user_roles.findUnique.mockResolvedValue({
         id: 'rc-1',
@@ -222,6 +289,7 @@ describe('RolesController', () => {
     });
 
     it('404s a cross-tenant id (count 0)', async () => {
+      asActorRoles('admin');
       mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 0 });
       await expect(
         contextsController.updateRoleContext(mockReq, 'rc-x', {
@@ -230,18 +298,20 @@ describe('RolesController', () => {
       ).rejects.toThrow('Role context not found');
     });
 
-    // R7-22: a bogus/non-canonical role string must be rejected before any
-    // write, mirroring the canonical UsersRolesAdminService.assertValidRole.
+    // R7-22 + R20-05: a bogus/non-canonical role string must be rejected before
+    // any write; the ceiling guard subsumes the catalogue check ("Unknown role").
     it('rejects an update with an invalid role string (no write)', async () => {
+      asActorRoles('admin');
       await expect(
         contextsController.updateRoleContext(mockReq, 'rc-1', {
           role: 'super-hacker',
         } as any),
-      ).rejects.toThrow('Invalid role: super-hacker');
+      ).rejects.toThrow('Unknown role: super-hacker');
       expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
     });
 
     it('canonicalises a valid role on update (e.g. school_admin → admin)', async () => {
+      asActorRoles('admin');
       mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
       mockPrismaService.user_roles.findUnique.mockResolvedValue({ id: 'rc-1' });
       await contextsController.updateRoleContext(mockReq, 'rc-1', {
@@ -264,6 +334,19 @@ describe('RolesController', () => {
         where: { id: 'rc-1', tenant_id: 'tenant-1' },
         data: { title: 'Bursar' },
       });
+    });
+
+    // R20-05: an ADMIN actor may not re-point a role context at owner.
+    it('rejects an ADMIN actor updating a context to owner (role ceiling)', async () => {
+      asActorRoles('admin');
+      await expect(
+        contextsController.updateRoleContext(mockReq, 'rc-1', {
+          role: 'owner',
+        } as any),
+      ).rejects.toThrow(
+        'Only a platform admin or owner may grant a platform or governance role',
+      );
+      expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
     });
   });
 

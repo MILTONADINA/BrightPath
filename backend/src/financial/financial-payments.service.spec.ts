@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ValidationPipe, ArgumentMetadata } from '@nestjs/common';
 import { FinancialPaymentsService } from './financial-payments.service';
+import { RecordPaymentDto } from './financial.controller';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('FinancialPaymentsService', () => {
@@ -19,6 +21,11 @@ describe('FinancialPaymentsService', () => {
       update: jest.fn(),
       aggregate: jest.fn(),
     },
+    // Used by assertStudentInTenant (via resolvePaymentStudentId) for the
+    // invoice-less path: validates the DTO student_id belongs to this tenant.
+    students: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -30,6 +37,10 @@ describe('FinancialPaymentsService', () => {
     }).compile();
 
     service = module.get<FinancialPaymentsService>(FinancialPaymentsService);
+    // Default: a DTO student_id resolves to a same-tenant student (the invoice-
+    // less recordPayment path validates via assertStudentInTenant). Individual
+    // tests override this to null to exercise the cross-tenant 404 branch.
+    mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
   });
 
   afterEach(() => {
@@ -293,6 +304,223 @@ describe('FinancialPaymentsService', () => {
         where: { id: 'inv1', tenant_id: 't1' },
         data: { status: 'paid' },
       });
+    });
+
+    // =======================================================================
+    // R20-01 regression: DTO <-> service contract drift over the real HTTP path
+    // =======================================================================
+
+    // The bug was masked because the unit specs above hand-build the service
+    // arg. On the live route the body first passes the global ValidationPipe
+    // (whitelist + forbidNonWhitelisted), so this test reproduces the body the
+    // service ACTUALLY receives and feeds THAT to recordPayment.
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const meta: ArgumentMetadata = {
+      type: 'body',
+      metatype: RecordPaymentDto,
+      data: '',
+    };
+
+    it('RecordPaymentDto keeps student_id, payment_date and transaction_reference through the whitelist pipe', async () => {
+      const body = await pipe.transform(
+        {
+          amount: 500,
+          payment_method: 'cash',
+          student_id: '11111111-2222-4333-8444-555555555555',
+          payment_date: '2026-04-01',
+          transaction_reference: 'TX-1',
+          // An undeclared field MUST be rejected (forbidNonWhitelisted) — proves
+          // the pipe is active so the survivors above are meaningful.
+        },
+        meta,
+      );
+      expect(body).toMatchObject({
+        student_id: '11111111-2222-4333-8444-555555555555',
+        payment_date: '2026-04-01',
+        transaction_reference: 'TX-1',
+      });
+    });
+
+    it('RecordPaymentDto rejects an undeclared field (forbidNonWhitelisted)', async () => {
+      await expect(
+        pipe.transform(
+          {
+            amount: 500,
+            payment_method: 'cash',
+            student_id: '11111111-2222-4333-8444-555555555555',
+            payment_reference: 'legacy-name', // old/undeclared name -> 400
+          },
+          meta,
+        ),
+      ).rejects.toThrow();
+    });
+
+    it('records a payment from the whitelisted DTO body (student_id + payment_date survive -> NOT-NULL columns set)', async () => {
+      const validated = (await pipe.transform(
+        {
+          amount: 500,
+          payment_method: 'cash',
+          student_id: '11111111-2222-4333-8444-555555555555',
+          payment_date: '2026-04-01',
+          transaction_reference: 'TX-2',
+        },
+        meta,
+      )) as Record<string, unknown>;
+
+      const created = jest.fn().mockResolvedValue({ id: 'pay-dto' });
+      const mockTx = {
+        payments: { create: created, findFirst: jest.fn() },
+        invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+
+      await service.recordPayment('t1', 'user-1', validated);
+
+      const arg = created.mock.calls[0][0].data;
+      // NOT-NULL columns the old DTO starved: both must be set, not undefined.
+      expect(arg.student_id).toBe('11111111-2222-4333-8444-555555555555');
+      expect(arg.payment_date).toBeInstanceOf(Date);
+      expect(Number.isNaN(arg.payment_date.getTime())).toBe(false);
+      // Idempotency reference must be persisted from transaction_reference.
+      expect(arg.payment_reference).toBe('TX-2');
+    });
+
+    it('reads the idempotency reference from transaction_reference (dedup now fires)', async () => {
+      const mockTx = {
+        payments: {
+          create: jest.fn(),
+          findFirst: jest.fn().mockResolvedValue({ id: 'existing' }),
+        },
+        invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          amount: 500,
+          payment_method: 'cash',
+          student_id: 's1',
+          transaction_reference: 'DUP-1',
+        }),
+      ).rejects.toThrow(/Duplicate payment/);
+
+      expect(mockTx.payments.findFirst).toHaveBeenCalledWith({
+        where: { payment_reference: 'DUP-1', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(mockTx.payments.create).not.toHaveBeenCalled();
+    });
+
+    it('defaults payment_date to now() when the DTO omits it', async () => {
+      const created = jest.fn().mockResolvedValue({ id: 'pay-now' });
+      const mockTx = {
+        payments: { create: created, findFirst: jest.fn() },
+        invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+      const before = Date.now();
+
+      await service.recordPayment('t1', 'user-1', {
+        amount: 500,
+        payment_method: 'cash',
+        student_id: 's1',
+      });
+
+      const arg = created.mock.calls[0][0].data;
+      expect(arg.payment_date).toBeInstanceOf(Date);
+      expect(Number.isNaN(arg.payment_date.getTime())).toBe(false);
+      expect(arg.payment_date.getTime()).toBeGreaterThanOrEqual(before);
+    });
+
+    it('derives student_id FROM the tenant-scoped invoice, ignoring a forged body student_id (anti-IDOR)', async () => {
+      const created = jest.fn().mockResolvedValue({ id: 'pay-idor' });
+      const mockTx = {
+        payments: { create: created, findFirst: jest.fn() },
+        invoices: {
+          // 1st read: overpayment guard + student derivation; 2nd: post-increment
+          // status recompute.
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce({
+              amount_paid: 0,
+              total_amount: 1000,
+              student_id: 'invoice-student',
+            })
+            .mockResolvedValueOnce({ amount_paid: 500, total_amount: 1000 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+
+      await service.recordPayment('t1', 'user-1', {
+        amount: 500,
+        payment_method: 'cash',
+        invoice_id: 'inv-1',
+        student_id: 'attacker-supplied-other-student',
+      });
+
+      // The persisted FK is the invoice's student, NOT the forged body value.
+      expect(created.mock.calls[0][0].data.student_id).toBe('invoice-student');
+      // The invoice read scopes by tenant_id and excludes soft-deleted rows.
+      expect(mockTx.invoices.findFirst).toHaveBeenNthCalledWith(1, {
+        where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
+        select: { amount_paid: true, total_amount: true, student_id: true },
+      });
+    });
+
+    it('rejects an invoice-less payment with no student_id (NOT-NULL FK fail-closed)', async () => {
+      const mockTx = {
+        payments: { create: jest.fn(), findFirst: jest.fn() },
+        invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          amount: 500,
+          payment_method: 'cash',
+        }),
+      ).rejects.toThrow(/student_id is required/);
+      expect(mockTx.payments.create).not.toHaveBeenCalled();
+    });
+
+    it('tenant-validates a DTO student_id for an invoice-less payment (404 for a foreign/missing id)', async () => {
+      const mockTx = {
+        payments: { create: jest.fn(), findFirst: jest.fn() },
+        invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+      // assertStudentInTenant -> students.findFirst returns null = not in tenant.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          amount: 500,
+          payment_method: 'cash',
+          student_id: 'foreign-student',
+        }),
+      ).rejects.toThrow(/not found/);
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-student', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(mockTx.payments.create).not.toHaveBeenCalled();
     });
   });
 

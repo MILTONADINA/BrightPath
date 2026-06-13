@@ -121,13 +121,45 @@ describe('Transport API', () => {
   // ============================================================================
 
   describe('createRouteStop', () => {
-    it('creates a new stop for a route', async () => {
+    // R20-04: the backend exposes ONLY the nested route POST /transport/routes/:routeId/stops
+    // (transport-route-stops.controller.ts:38, body = CreateRouteStopDto). There is NO bare
+    // POST /transport/stops. routeId is a PATH param; route_id must NOT be sent in the body.
+    it('posts to the nested route endpoint with route_id stripped from the body', async () => {
       const input = { route_id: 'r1', stop_name: 'Westlands Bus Stop', stop_order: 1 };
       const created = { id: 's1', created_at: '', ...input };
       mockPost.mockResolvedValue({ data: created });
       const result = await createRouteStop(input);
-      expect(mockPost).toHaveBeenCalledWith('/transport/stops', input);
+      // URL carries routeId as a path segment, NOT the dead bare /transport/stops path.
+      expect(mockPost).toHaveBeenCalledWith('/transport/routes/r1/stops', {
+        stop_name: 'Westlands Bus Stop',
+        stop_order: 1,
+      });
+      // Guard against regressing to the 404-ing bare path.
+      expect(mockPost).not.toHaveBeenCalledWith('/transport/stops', expect.anything());
+      // Body must match CreateRouteStopDto field names (stop_name, NOT name) and must not leak route_id.
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(body).not.toHaveProperty('route_id');
+      expect(body).not.toHaveProperty('name');
+      expect(body).toHaveProperty('stop_name', 'Westlands Bus Stop');
       expect(result.stop_name).toBe('Westlands Bus Stop');
+    });
+
+    it('forwards the optional CreateRouteStopDto fields in the body', async () => {
+      const input = {
+        route_id: 'route-abc',
+        stop_name: 'Eastlands Gate',
+        stop_order: 3,
+        pickup_time: '07:15',
+        dropoff_time: '16:45',
+      };
+      mockPost.mockResolvedValue({ data: { id: 's2', created_at: '', ...input } });
+      await createRouteStop(input);
+      expect(mockPost).toHaveBeenCalledWith('/transport/routes/route-abc/stops', {
+        stop_name: 'Eastlands Gate',
+        stop_order: 3,
+        pickup_time: '07:15',
+        dropoff_time: '16:45',
+      });
     });
   });
 

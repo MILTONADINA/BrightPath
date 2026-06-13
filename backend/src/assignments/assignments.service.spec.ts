@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -23,6 +27,10 @@ describe('AssignmentsService', () => {
       update: jest.fn(),
       count: jest.fn(),
     },
+    // R20-02: remove() guards against cascade-wiping submitted/graded work.
+    assignment_submissions: {
+      count: jest.fn(),
+    },
     // R10-06: create/update FK-validate course/class/subject against the
     // caller tenant via assertAssignmentRefsInTenant.
     courses: { findFirst: jest.fn() },
@@ -38,6 +46,9 @@ describe('AssignmentsService', () => {
     mockPrismaService.courses.findFirst.mockImplementation(ownEcho);
     mockPrismaService.classes.findFirst.mockImplementation(ownEcho);
     mockPrismaService.subjects.findFirst.mockImplementation(ownEcho);
+    // R20-02: default to no submitted/graded dependents so the delete
+    // happy-path proceeds; the guard test overrides this to a positive count.
+    mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
   };
 
   beforeEach(async () => {
@@ -595,6 +606,67 @@ describe('AssignmentsService', () => {
       ).toHaveBeenCalledWith({
         where: { id: 'a-1', tenant_id: 'tenant-1' },
       });
+    });
+
+    // R20-02: deleting an assignment with submitted/graded student work would
+    // cascade-wipe that work (onDelete: Cascade, no deleted_at). Block it.
+    it('blocks the hard-delete when submitted/graded submissions exist and never deletes', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(3);
+      (mockPrismaService.lms_assignments as any).deleteMany = jest.fn();
+
+      await expect(service.remove('a-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(
+        (mockPrismaService.lms_assignments as any).deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('counts only tenant-scoped submitted/graded submissions for the guard', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+      (mockPrismaService.lms_assignments as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.remove('a-1', 'tenant-1');
+
+      expect(
+        mockPrismaService.assignment_submissions.count,
+      ).toHaveBeenCalledWith({
+        where: {
+          assignment_id: 'a-1',
+          tenant_id: 'tenant-1',
+          status: { in: ['submitted', 'graded'] },
+        },
+      });
+    });
+
+    it('allows the delete when only empty/draft submissions exist (count 0)', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      // Drafts are not counted by the guard, so count resolves 0 and the
+      // delete proceeds.
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+      (mockPrismaService.lms_assignments as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      const result = await service.remove('a-1', 'tenant-1');
+
+      expect(result.count).toBe(1);
+      expect(
+        (mockPrismaService.lms_assignments as any).deleteMany,
+      ).toHaveBeenCalled();
     });
   });
 

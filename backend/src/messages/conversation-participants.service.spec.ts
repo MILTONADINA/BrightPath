@@ -50,10 +50,13 @@ describe('ConversationParticipantsService', () => {
       'u-1',
       't-1',
     );
-    // The ids are validated against profiles in the caller's tenant.
+    // The ids are validated against profiles in the caller's tenant. The
+    // lookup is de-duplicated first, so the `in` set and the explicit `take`
+    // bound are both the unique id count (here 2).
     expect(prisma.profiles.findMany).toHaveBeenCalledWith({
       where: { id: { in: ['u-2', 'u-3'] }, tenant_id: 't-1' },
       select: { id: true },
+      take: 2,
     });
     const data =
       prisma.conversation_participants.createMany.mock.calls[0][0].data;

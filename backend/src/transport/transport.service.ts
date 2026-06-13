@@ -85,8 +85,15 @@ export class TransportService {
   }
 
   // ========== ROUTE STOPS ==========
-  addRouteStop(data: Prisma.route_stopsUncheckedCreateInput) {
-    return this.routes.addRouteStop(data);
+  addRouteStop(
+    routeId: string,
+    tenantId: string,
+    data: Omit<
+      Prisma.route_stopsUncheckedCreateInput,
+      'route_id' | 'tenant_id'
+    >,
+  ) {
+    return this.routes.addRouteStop(routeId, tenantId, data);
   }
   updateRouteStop(
     id: string,

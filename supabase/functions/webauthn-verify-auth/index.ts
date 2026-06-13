@@ -1,21 +1,53 @@
 // Edge Function: WebAuthn Verify Authentication
+//
+// SECURITY (R6-01): this handler performs a FULL WebAuthn assertion
+// verification — it cryptographically verifies the signature over
+// authenticatorData || SHA-256(clientDataJSON) against the credential's
+// registered public key, checks clientData.type, challenge, origin, the
+// authenticator-data rpIdHash, user-presence, and signCount (clone) regression.
+// Without the signature check, clientDataJSON is fully attacker-controlled and
+// anyone could authenticate as any user by email. Everything below fails closed.
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  allowedWebAuthnOrigins,
+  b64ToBytes,
+  bytesEqual,
+  expectedRpId,
+  parseAuthenticatorData,
+  sha256,
+  timingSafeEqualStr,
+  toB64Url,
+  verifyAssertionSignature,
+} from "../_shared/webauthn.ts";
 
 interface VerifyAuthRequest {
-  credential: {
+  // The portal client sends these top-level; we also accept the nested shape.
+  credentialId?: string;
+  clientDataJSON?: string;
+  authenticatorData?: string;
+  signature?: string;
+  userHandle?: string;
+  credential?: {
     id: string;
-    rawId: string;
+    rawId?: string;
     response: {
       clientDataJSON: string;
       authenticatorData: string;
       signature: string;
       userHandle?: string;
     };
-    type: string;
+    type?: string;
   };
+}
+
+function json(req: Request, body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+  });
 }
 
 serve(async (req: Request) => {
@@ -29,30 +61,33 @@ serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const body: VerifyAuthRequest = await req.json();
-    const { credential } = body;
 
-    if (!credential) {
-      return new Response(JSON.stringify({ error: "Missing credential" }), {
-        status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
+    // Normalize the request shape (top-level fields or nested credential.response).
+    const credentialId = body.credentialId ?? body.credential?.id;
+    const clientDataJSONB64 = body.clientDataJSON ?? body.credential?.response?.clientDataJSON;
+    const authenticatorDataB64 =
+      body.authenticatorData ?? body.credential?.response?.authenticatorData;
+    const signatureB64 = body.signature ?? body.credential?.response?.signature;
+
+    if (!credentialId || !clientDataJSONB64 || !authenticatorDataB64 || !signatureB64) {
+      return json(req, { error: "Missing credential assertion fields" }, 400);
     }
 
-    // Find credential
+    // Find credential (and its registered public key + signCount).
     const { data: storedCred, error: credError } = await supabase
       .from("webauthn_credentials")
       .select("*, user:profiles(id, email)")
-      .eq("credential_id", credential.id)
+      .eq("credential_id", credentialId)
       .single();
 
     if (credError || !storedCred) {
-      return new Response(JSON.stringify({ error: "Credential not found" }), {
-        status: 404,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
+      return json(req, { error: "Credential not found" }, 404);
+    }
+    if (!storedCred.public_key) {
+      return json(req, { error: "Credential has no registered public key" }, 400);
     }
 
-    // Verify challenge
+    // Look up the active authentication challenge for this credential's user.
     const { data: challenge } = await supabase
       .from("webauthn_challenges")
       .select("*")
@@ -61,64 +96,116 @@ serve(async (req: Request) => {
       .single();
 
     if (!challenge || new Date(challenge.expires_at) < new Date()) {
-      return new Response(
-        JSON.stringify({ error: "Invalid or expired challenge" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
+      return json(req, { error: "Invalid or expired challenge" }, 400);
     }
 
-    // Parse clientData and verify challenge
-    const clientData = JSON.parse(atob(credential.response.clientDataJSON));
+    // ---- Parse + validate clientDataJSON ----
+    const clientDataBytes = b64ToBytes(clientDataJSONB64);
+    let clientData: { type?: string; challenge?: string; origin?: string };
+    try {
+      clientData = JSON.parse(new TextDecoder().decode(clientDataBytes));
+    } catch {
+      return json(req, { error: "Malformed clientDataJSON" }, 400);
+    }
 
-    if (clientData.challenge !== challenge.challenge) {
-      return new Response(JSON.stringify({ error: "Challenge mismatch" }), {
-        status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+    // type MUST be webauthn.get for an authentication ceremony.
+    if (clientData.type !== "webauthn.get") {
+      return json(req, { error: "Invalid ceremony type" }, 400);
+    }
+
+    // Challenge MUST match the server-issued challenge (compare normalized b64url).
+    if (
+      !clientData.challenge ||
+      !timingSafeEqualStr(toB64Url(clientData.challenge), toB64Url(challenge.challenge))
+    ) {
+      return json(req, { error: "Challenge mismatch" }, 400);
+    }
+
+    // Origin MUST be in the allowlist.
+    const allowedOrigins = allowedWebAuthnOrigins();
+    if (!clientData.origin || !allowedOrigins.includes(clientData.origin.replace(/\/+$/, ""))) {
+      return json(req, { error: "Origin not allowed" }, 400);
+    }
+
+    // ---- Parse + validate authenticatorData ----
+    const authDataBytes = b64ToBytes(authenticatorDataB64);
+    const authData = parseAuthenticatorData(authDataBytes);
+
+    // rpIdHash MUST equal SHA-256(rpId).
+    const rpId = expectedRpId();
+    const expectedRpIdHash = await sha256(rpId);
+    if (!bytesEqual(authData.rpIdHash, expectedRpIdHash)) {
+      return json(req, { error: "RP ID hash mismatch" }, 400);
+    }
+
+    // User MUST be present.
+    if (!authData.userPresent) {
+      return json(req, { error: "User presence flag not set" }, 400);
+    }
+
+    // ---- Cryptographic signature verification (the core fix) ----
+    let signatureValid = false;
+    try {
+      signatureValid = await verifyAssertionSignature({
+        storedPublicKeyB64: storedCred.public_key,
+        authenticatorData: authDataBytes,
+        clientDataJSONBytes: clientDataBytes,
+        signature: b64ToBytes(signatureB64),
       });
+    } catch (e) {
+      console.error("WebAuthn signature verification error:", e);
+      signatureValid = false;
     }
 
-    // Update counter
-    await supabase
+    if (!signatureValid) {
+      return json(req, { error: "Signature verification failed" }, 401);
+    }
+
+    // ---- Clone / replay detection via signCount regression ----
+    // Per spec: if both stored and new counters are non-zero and the new value
+    // is <= stored, the authenticator may be cloned — reject.
+    const storedCounter = Number(storedCred.counter ?? 0);
+    const newCounter = authData.signCount;
+    if ((storedCounter > 0 || newCounter > 0) && newCounter <= storedCounter) {
+      return json(req, { error: "Authenticator counter regression (possible clone)" }, 401);
+    }
+
+    // Persist the new counter (compare-and-set to avoid races/replays).
+    const { data: updated, error: updErr } = await supabase
       .from("webauthn_credentials")
       .update({
-        counter: storedCred.counter + 1,
+        counter: newCounter,
         last_used_at: new Date().toISOString(),
       })
-      .eq("id", storedCred.id);
+      .eq("id", storedCred.id)
+      .eq("counter", storedCounter)
+      .select("id");
 
-    // Clean up challenge
+    if (updErr || !updated || updated.length === 0) {
+      // Another concurrent assertion already advanced the counter — reject.
+      return json(req, { error: "Concurrent assertion detected" }, 409);
+    }
+
+    // Consume the challenge (single-use) only after a fully verified assertion.
     await supabase
       .from("webauthn_challenges")
       .delete()
-      .eq("user_id", storedCred.user_id);
+      .eq("user_id", storedCred.user_id)
+      .eq("type", "authentication");
 
-    // Generate session token (or use Supabase auth)
-    // For simplicity, we'll just return the user info
-    return new Response(
-      JSON.stringify({
+    return json(
+      req,
+      {
         success: true,
         user_id: storedCred.user_id,
+        userId: storedCred.user_id,
         email: storedCred.user?.email,
         message: "Authentication successful",
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+      },
+      200,
     );
   } catch (error) {
     console.error("WebAuthn verify auth error:", error);
-    return new Response(
-      JSON.stringify({
-        error: "Authentication failed",
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
-    );
+    return json(req, { error: "Authentication failed" }, 500);
   }
 });

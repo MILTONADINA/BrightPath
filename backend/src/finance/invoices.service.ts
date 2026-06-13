@@ -15,6 +15,7 @@ export interface InvoiceItemDto {
 import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 import { InvoicesQueryService } from './invoices-query.service';
 import { InvoicesAnalyticsService } from './invoices-analytics.service';
+import { deriveInvoiceTotals } from './invoice-totals';
 
 @Injectable()
 export class InvoicesService {
@@ -39,9 +40,24 @@ export class InvoicesService {
 
     const { items, academic_year_id, student_id, ...invoiceData } = data;
 
+    // R6-19: total_amount is the anchor every downstream money check uses
+    // (payments cap at total_amount - amount_paid; outstanding = total_amount -
+    // amount_paid). Never trust the client's subtotal/discount/total verbatim —
+    // derive them from the line items and reject a client total that disagrees,
+    // otherwise the ledger and the printed invoice silently diverge.
+    const { subtotal, discount_amount, total_amount } = deriveInvoiceTotals(
+      items,
+      invoiceData.subtotal,
+      invoiceData.discount_amount,
+      invoiceData.total_amount,
+    );
+
     return this.prisma.invoices.create({
       data: {
         ...invoiceData,
+        subtotal,
+        discount_amount,
+        total_amount,
         issue_date: new Date(invoiceData.issue_date),
         due_date: new Date(invoiceData.due_date),
         academic_year_id,

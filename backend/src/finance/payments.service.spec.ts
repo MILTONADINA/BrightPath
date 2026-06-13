@@ -349,6 +349,12 @@ describe('PaymentsService', () => {
   describe('update', () => {
     it('should update payment scoped to tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      // applyPaymentUpdate reads the existing payment first (R6-20).
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        amount: 5000,
+        status: 'pending',
+        invoice_id: null,
+      });
       mockPrisma.payments.update.mockResolvedValue({
         id: 'p1',
         status: 'completed',
@@ -367,6 +373,89 @@ describe('PaymentsService', () => {
       await expect(service.update(userId, 'p1', {} as any)).rejects.toThrow(
         'User does not have a tenant assigned',
       );
+    });
+
+    // R6-20: a completed payment that is downgraded/edited must reverse and
+    // re-apply its contribution to the linked invoice, or the invoice's
+    // amount_paid/status silently drifts from the money actually collected.
+    it('reverses the invoice credit when a completed payment is voided', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'inv-1',
+      });
+      mockPrisma.payments.update.mockResolvedValue({ id: 'p1' });
+      // creditInvoice (reversal) reads then updates the invoice.
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 5000,
+        total_amount: 5000,
+      });
+      mockPrisma.invoices.update.mockResolvedValue({});
+
+      await service.update(userId, 'p1', { status: 'failed' } as any);
+
+      // The old credit (5000) is reversed via a -5000 increment; no re-credit
+      // because the new status ('failed') no longer contributes.
+      expect(mockPrisma.invoices.update).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'inv-1' },
+          data: expect.objectContaining({
+            amount_paid: { increment: -5000 },
+          }),
+        }),
+      );
+    });
+
+    it('reverses old and re-applies new credit when a completed payment amount is corrected', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'inv-1',
+      });
+      mockPrisma.payments.update.mockResolvedValue({ id: 'p1' });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 5000,
+        total_amount: 10000,
+      });
+      mockPrisma.invoices.update.mockResolvedValue({});
+
+      // amount 5000 → 1: reverse -5000 then re-apply +1.
+      await service.update(userId, 'p1', { amount: 1 } as any);
+
+      expect(mockPrisma.invoices.update).toHaveBeenCalledTimes(2);
+      const increments = mockPrisma.invoices.update.mock.calls.map(
+        (c: any) => c[0].data.amount_paid.increment,
+      );
+      expect(increments).toEqual([-5000, 1]);
+    });
+
+    it('validates a re-pointed invoice belongs to the caller tenant (404 on miss)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'inv-1',
+      });
+      // The NEW (re-pointed) invoice tenant-validation lookup runs first and
+      // finds nothing in this tenant → 404 before any ledger write.
+      mockPrisma.invoices.findFirst.mockResolvedValue(null);
+      mockPrisma.invoices.update.mockResolvedValue({});
+
+      await expect(
+        service.update(userId, 'p1', { invoice_id: 'inv-foreign' } as any),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('throws NotFoundException when the payment does not exist in tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update(userId, 'missing', { amount: 1 } as any),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 

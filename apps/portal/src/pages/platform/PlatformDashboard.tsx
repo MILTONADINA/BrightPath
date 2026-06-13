@@ -226,7 +226,7 @@ export default function PlatformDashboard() {
                     </Box>
                   ))}
                 </Box>
-                <Button variant="outline" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/platform-admin/revenue?filter=issues")}>
+                <Button variant="outline" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/platform-admin/subscriptions")}>
                   View All Payment Issues <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                 </Button>
               </Box>

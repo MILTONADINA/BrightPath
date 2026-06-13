@@ -5,6 +5,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 
+let mockSearchParams = new URLSearchParams();
+const mockSetSearchParams = vi.fn();
+vi.mock('react-router-dom', () => ({
+  useSearchParams: () => [mockSearchParams, mockSetSearchParams],
+}));
+
 vi.mock('@/components/ui/tabs', () => ({
   Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
   TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
@@ -54,6 +60,12 @@ vi.mock('@/components/communication/MessageApprovalCard', () => ({
   MessageApprovalCard: () => <div data-testid="message-approval">MessageApprovalCard</div>,
 }));
 
+vi.mock('@/components/communication/CommunicationDialog', () => ({
+  CreateCommunicationDialog: ({ open }: { open: boolean }) => (
+    open ? <div data-testid="compose-dialog">ComposeDialog</div> : null
+  ),
+}));
+
 import Communication from '@/pages/Communication';
 
 describe('Communication page', () => {
@@ -61,6 +73,7 @@ describe('Communication page', () => {
     vi.clearAllMocks();
     mockCommunications = undefined;
     mockCanPerformAction = vi.fn((_action: string) => true);
+    mockSearchParams = new URLSearchParams();
   });
 
   it('renders the page heading', () => {
@@ -139,5 +152,20 @@ describe('Communication page', () => {
     expect(screen.getByTestId('message-templates')).toBeInTheDocument();
     expect(screen.getByTestId('recipients-tab')).toBeInTheDocument();
     expect(screen.getByTestId('message-approval')).toBeInTheDocument();
+  });
+
+  // R6-15: ?action=compose deep-link (Principal/Teacher quick actions) must open
+  // the compose-message dialog on mount and strip the param.
+  it('opens the compose dialog when ?action=compose is present', () => {
+    mockSearchParams = new URLSearchParams('action=compose');
+    render(<Communication />);
+    expect(screen.getByTestId('compose-dialog')).toBeInTheDocument();
+    expect(mockSetSearchParams).toHaveBeenCalled();
+  });
+
+  it('does NOT open the compose dialog without the deep-link param', () => {
+    render(<Communication />);
+    expect(screen.queryByTestId('compose-dialog')).not.toBeInTheDocument();
+    expect(mockSetSearchParams).not.toHaveBeenCalled();
   });
 });

@@ -32,15 +32,18 @@ export class LeaveController {
   constructor(private readonly leaveService: LeaveService) {}
 
   @Post('requests')
-  @SkipRoles() // Any authenticated staff member can submit a leave request
+  @SkipRoles() // Any authenticated staff member can submit their OWN request
   @ApiOperation({ summary: 'Create a leave request' })
   createRequest(@Body() createDto: CreateLeaveRequestDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id;
-    if (!tenantId) {
+    const callerUserId = req.user?.sub;
+    if (!tenantId || !callerUserId) {
       throw new ForbiddenException('User not associated with a tenant');
     }
+    // R6-22: never trust the body staff_id — the service proves it is the
+    // caller's own staff row, in-tenant, before filing the request.
     createDto.tenant_id = tenantId;
-    return this.leaveService.createRequest(createDto);
+    return this.leaveService.createRequest(createDto, callerUserId);
   }
 
   @Get('requests')

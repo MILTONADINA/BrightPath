@@ -6,9 +6,16 @@ export class DisciplinaryStatsService {
   constructor(private prisma: PrismaService) {}
 
   async getStudentBehaviorSummary(studentId: string, tenantId: string) {
+    // R6-04: behavior_incidents is soft-deleted (deleted_at). Every read here
+    // must filter deleted_at: null so soft-deleted incidents never leak into a
+    // student's behavior summary or its by-type / by-severity rollups.
     const [incidents, activeSanctions, counselingSessions] = await Promise.all([
       this.prisma.behavior_incidents.findMany({
-        where: { student_id: studentId, tenant_id: tenantId },
+        where: {
+          student_id: studentId,
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
         orderBy: { incident_date: 'desc' },
         take: 10,
       }),
@@ -23,12 +30,12 @@ export class DisciplinaryStatsService {
 
     const incidentsByType = await this.prisma.behavior_incidents.groupBy({
       by: ['incident_type'],
-      where: { student_id: studentId, tenant_id: tenantId },
+      where: { student_id: studentId, tenant_id: tenantId, deleted_at: null },
       _count: true,
     });
     const incidentsBySeverity = await this.prisma.behavior_incidents.groupBy({
       by: ['severity'],
-      where: { student_id: studentId, tenant_id: tenantId },
+      where: { student_id: studentId, tenant_id: tenantId, deleted_at: null },
       _count: true,
     });
 
@@ -59,16 +66,16 @@ export class DisciplinaryStatsService {
       recentIncidents,
     ] = await Promise.all([
       this.prisma.behavior_incidents.count({
-        where: { tenant_id: tenantId, ...dateFilter },
+        where: { tenant_id: tenantId, deleted_at: null, ...dateFilter },
       }),
       this.prisma.behavior_incidents.groupBy({
         by: ['severity'],
-        where: { tenant_id: tenantId, ...dateFilter },
+        where: { tenant_id: tenantId, deleted_at: null, ...dateFilter },
         _count: true,
       }),
       this.prisma.behavior_incidents.groupBy({
         by: ['incident_type'],
-        where: { tenant_id: tenantId, ...dateFilter },
+        where: { tenant_id: tenantId, deleted_at: null, ...dateFilter },
         _count: true,
       }),
       this.prisma.disciplinary_sanctions.count({
@@ -82,7 +89,7 @@ export class DisciplinaryStatsService {
         },
       }),
       this.prisma.behavior_incidents.findMany({
-        where: { tenant_id: tenantId },
+        where: { tenant_id: tenantId, deleted_at: null },
         include: {
           students: {
             select: {

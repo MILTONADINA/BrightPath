@@ -558,7 +558,7 @@ describe('AlumniService', () => {
   // addContribution
   // =========================================================================
   describe('addContribution', () => {
-    it('should create a contribution record', async () => {
+    it('should create a contribution record after verifying alumni tenant', async () => {
       const data = {
         alumni_id: 'alumni-1',
         tenant_id: 'tenant-1',
@@ -566,6 +566,7 @@ describe('AlumniService', () => {
         contribution_type: 'donation',
         contribution_date: new Date(),
       };
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1' });
       mockPrismaService.alumni_contributions.create.mockResolvedValue({
         id: 'cont-1',
         ...data,
@@ -574,9 +575,40 @@ describe('AlumniService', () => {
       const result = await service.addContribution(data as any);
 
       expect(result.id).toBe('cont-1');
+      // The referenced alumni MUST be validated against the caller's tenant
+      // before the contribution is written (R6-30 cross-tenant integrity).
+      expect(mockPrismaService.alumni.findFirst).toHaveBeenCalledWith({
+        where: { id: 'alumni-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(
         mockPrismaService.alumni_contributions.create,
       ).toHaveBeenCalledWith({ data });
+    });
+
+    // REGRESSION (R6-30): a contribution targeting an alumni that does not
+    // belong to the caller's tenant must 404 and must NOT write a row. Before
+    // the fix addContribution created the row blindly off the path param.
+    it('should reject a contribution against a foreign/unknown alumni (no write)', async () => {
+      const data = {
+        alumni_id: 'foreign-alumni',
+        tenant_id: 'tenant-1',
+        amount: 500,
+        contribution_type: 'donation',
+        contribution_date: new Date(),
+      };
+      mockPrismaService.alumni.findFirst.mockResolvedValue(null);
+
+      await expect(service.addContribution(data as any)).rejects.toThrow(
+        'Alumni not found',
+      );
+      expect(mockPrismaService.alumni.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-alumni', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.alumni_contributions.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

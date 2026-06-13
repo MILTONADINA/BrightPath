@@ -17,9 +17,16 @@ import { prodConsole } from "@/lib/production-logger";
 
 interface InvoicesTableProps {
   searchQuery: string;
+  /**
+   * Optional status pre-filter (e.g. "overdue") driven by contextual deep-links
+   * such as the Principal dashboard "View overdue fees" drill-down. When set,
+   * only invoices whose status matches are shown. Backward compatible: when
+   * omitted, all statuses are shown (prior behaviour).
+   */
+  statusFilter?: string;
 }
 
-export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
+export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTableProps) {
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
@@ -34,7 +41,11 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
   const [stripeDialogOpen, setStripeDialogOpen] = useState(false);
 
   // Client-side filtering
+  const normalizedStatus = statusFilter?.trim().toLowerCase();
   const invoices = allInvoices.filter((invoice) => {
+    if (normalizedStatus && (invoice.status || "").toLowerCase() !== normalizedStatus) {
+      return false;
+    }
     if (!searchQuery) return true;
     const searchLower = searchQuery.toLowerCase();
     return (

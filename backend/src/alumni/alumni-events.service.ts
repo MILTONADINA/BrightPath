@@ -12,6 +12,15 @@ export class AlumniEventsService {
 
   // ========== CONTRIBUTIONS/DONATIONS ==========
   async addContribution(data: Prisma.alumni_contributionsUncheckedCreateInput) {
+    // Verify the referenced alumni belongs to the caller's tenant before
+    // writing — mirrors addEmployment/registerForEvent. Without this an
+    // attacker could create a contribution pointing at a foreign alumni_id
+    // (dangling/cross-tenant reference); 404 on miss closes the gap.
+    const alumni = await this.prisma.alumni.findFirst({
+      where: { id: data.alumni_id, tenant_id: data.tenant_id },
+      select: { id: true },
+    });
+    if (!alumni) throw new NotFoundException('Alumni not found');
     return this.prisma.alumni_contributions.create({ data });
   }
 

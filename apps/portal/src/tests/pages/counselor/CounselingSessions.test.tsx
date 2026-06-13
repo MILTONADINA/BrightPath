@@ -1,12 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+let mockSearchParams = new URLSearchParams();
+const mockSetSearchParams = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [mockSearchParams, mockSetSearchParams], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
@@ -43,7 +45,7 @@ vi.mock('@/components/ui/input', () => ({
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
+  Dialog: ({ children, open }: any) => <div data-testid="dialog" data-open={open ? 'true' : 'false'}>{children}</div>,
   DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
   DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
   DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>,
@@ -75,8 +77,28 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CounselingSessions', () => {
+  beforeEach(() => {
+    mockSearchParams = new URLSearchParams();
+    mockSetSearchParams.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<CounselingSessions />);
     expect(container).toBeTruthy();
+  });
+
+  // R6-16: ?action=checkin (Counselor dashboard "Student Check-in") opens the
+  // new-session dialog on mount and strips the param.
+  it('opens the new-session dialog when ?action=checkin is present', () => {
+    mockSearchParams = new URLSearchParams('action=checkin');
+    const { getByTestId } = wrap(<CounselingSessions />);
+    expect(getByTestId('dialog').getAttribute('data-open')).toBe('true');
+    expect(mockSetSearchParams).toHaveBeenCalled();
+  });
+
+  it('keeps the new-session dialog closed without a deep-link param', () => {
+    const { getByTestId } = wrap(<CounselingSessions />);
+    expect(getByTestId('dialog').getAttribute('data-open')).toBe('false');
+    expect(mockSetSearchParams).not.toHaveBeenCalled();
   });
 });

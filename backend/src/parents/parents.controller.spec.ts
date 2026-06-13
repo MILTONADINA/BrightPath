@@ -158,9 +158,13 @@ describe('ParentsController', () => {
 
   describe('getConsents', () => {
     it('should call parentsService.getParentalConsents', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       mockParentsService.getParentalConsents.mockResolvedValue([]);
-      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      // Admin bypass now reads the tenant-scoped req.userRoles attached by
+      // RolesGuard, NOT an unscoped user_roles query (IDOR fix).
+      const req = {
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['admin'],
+      } as any;
 
       await controller.getConsents(req, 'parent-1');
 
@@ -176,9 +180,13 @@ describe('ParentsController', () => {
       mockPrisma.parental_consents.findFirst.mockResolvedValue({
         parent_id: 'parent-1',
       });
-      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       mockParentsService.respondToConsent.mockResolvedValue({ success: true });
-      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      // Admin bypass now reads the tenant-scoped req.userRoles attached by
+      // RolesGuard, NOT an unscoped user_roles query (IDOR fix).
+      const req = {
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['admin'],
+      } as any;
 
       await controller.respondToConsent(req, 'consent-1', {
         response: 'granted',
@@ -207,9 +215,13 @@ describe('ParentsController', () => {
 
   describe('getConsentRecords', () => {
     it('should call parentsService.getConsentRecords', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       mockParentsService.getConsentRecords.mockResolvedValue([]);
-      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      // Admin bypass now reads the tenant-scoped req.userRoles attached by
+      // RolesGuard, NOT an unscoped user_roles query (IDOR fix).
+      const req = {
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['admin'],
+      } as any;
 
       await controller.getConsentRecords(req, 'parent-1');
 
@@ -222,9 +234,13 @@ describe('ParentsController', () => {
 
   describe('grantConsent', () => {
     it('should call parentsService.grantConsent', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       mockParentsService.grantConsent.mockResolvedValue({ success: true });
-      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      // Admin bypass now reads the tenant-scoped req.userRoles attached by
+      // RolesGuard, NOT an unscoped user_roles query (IDOR fix).
+      const req = {
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['admin'],
+      } as any;
 
       await controller.grantConsent(req, 'parent-1', {
         studentId: 'student-1',

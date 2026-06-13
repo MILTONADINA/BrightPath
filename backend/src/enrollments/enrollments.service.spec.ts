@@ -1057,6 +1057,8 @@ describe('EnrollmentsService', () => {
       );
 
       // Single tenant-scoped ownership read — no per-id findFirst loop.
+      // The read carries an explicit `take` bounded by the id `in` set (the DTO
+      // caps enrollmentIds at 100) to satisfy the unbounded-query gate.
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith({
@@ -1066,6 +1068,7 @@ describe('EnrollmentsService', () => {
           tenant_id: 'tenant-1',
         },
         select: { id: true },
+        take: 2,
       });
       // One bulk update for the matched ids only, still tenant-scoped.
       expect(

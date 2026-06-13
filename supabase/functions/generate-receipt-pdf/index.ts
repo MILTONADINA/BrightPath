@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 
 interface ReceiptRequest {
   payment_id: string;
@@ -14,24 +15,25 @@ serve(async (req: Request) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
+    // SECURITY (R6-27 sibling): the previous code only checked for the PRESENCE
+    // of an Authorization header and used the service-role key (which bypasses
+    // RLS). Any caller could fetch any tenant's payment + student name by
+    // enumerating payment_id. Validate the JWT, derive the caller's tenant, and
+    // scope the payment lookup to that tenant.
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
     }
+    const tenantId = caller.tenantId;
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const body: ReceiptRequest = await req.json();
+    const body: ReceiptRequest = await req.json().catch(() => ({} as ReceiptRequest));
     const { payment_id } = body;
 
     if (!payment_id) {
@@ -41,7 +43,8 @@ serve(async (req: Request) => {
       });
     }
 
-    // Get payment details
+    // Get payment details — tenant-scoped + honor soft-delete. A cross-tenant
+    // payment_id resolves to no row → 404 (never leak existence/identity).
     const { data: payment, error: paymentError } = await supabase
       .from("payments")
       .select(
@@ -58,7 +61,9 @@ serve(async (req: Request) => {
       `
       )
       .eq("id", payment_id)
-      .single();
+      .eq("tenant_id", tenantId)
+      .is("deleted_at", null)
+      .maybeSingle();
 
     if (paymentError || !payment) {
       return new Response(JSON.stringify({ error: "Payment not found" }), {

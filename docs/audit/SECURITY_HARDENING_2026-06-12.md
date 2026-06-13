@@ -168,6 +168,42 @@ vitest, deno clean, adversarial review of the finance/sync/IDOR diffs.
 | R5-22 | LOW | x-tenant | `recordMilestoneProgress` upserted an unvalidated body `student_id`. | Validate the student is in the caller tenant before any write; tenant-scoped existing-row lookup. |
 | R5-23 | LOW | authz | `/security/mfa/:userId/verify` was tenant- but not self-scoped → cross-user backup-code brute-force. | Restrict verify to the caller self (or elevated admin). |
 
+## Round 6 — convergence sweep (deduped vs rounds 1-5)
+
+Detection round 6 surfaced **34 confirmed / 0 refuted** (less-audited modules +
+subtler defects). Fixed by a 15-agent campaign + a 10-agent remainder (7 agents
+re-run after a transient API rate-limit, partial edits reverted; 3 sibling-gap
+agents added). Verified CENTRALLY on macOS (Docker restored after a Windows→macOS
+host switch): backend `nest build` EXIT 0, **full backend jest 12034 pass / 699
+suites** (incl. 26 STALE sibling specs realigned — see below), Flutter analyze
+clean, portal tsc 0 + 2553 vitest, all changed edge functions `deno check` clean.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| CRIT | R6-01 WebAuthn passkey login never verified the assertion signature → authenticate as any user by email. | New `_shared/webauthn.ts` does full assertion verification (CBOR/COSE key import, ES256/RS256, DER→raw, `crypto.subtle.verify` over authData‖SHA256(clientDataJSON)) + challenge/origin/rpIdHash/UP/signCount checks; fails closed at every gate. Registration ceremony also hardened. |
+| HIGH/MED | Systemic cross-tenant IDOR in less-audited modules: transport (assignDriverToVehicle/addRouteStop/assignStudentToRoute — tenant-scoped lookups + `tenant_id` stamped + $transaction, new `transport-tenant-guards`), boarding-rooms (filter-bypass when dormitoryId supplied), billing usage mass-assignment, edge get-attendance-report/get-class-performance/generate-student-report (service-role + unscoped body ids), create-invitation (inviter-privilege + body tenant_id), alumni, exams report term, pre-primary. | Always AND the tenant predicate; resolve referenced entities `findFirst{id,tenant_id}` 404-on-miss before writes; edge fns validate the caller JWT + derive tenant from the caller. Each agent swept its whole module for siblings. |
+| HIGH | R6-14 Stripe fee webhook marked invoice paid without crediting `amount_paid` (revenue under-report). | Credit `amount_paid` idempotently on the paid transition. |
+| HIGH | R6-06 leave approval double-debit race; R6-04 disciplinary hard-delete cascade-wipe. | $transaction + compare-and-set; soft-delete (`behavior_incidents.deleted_at`, migration `20260612120000`) with `deleted_at:null` reads swept across stats/hearings. |
+| MED | Finance integrity (invoice create trusts client totals, payment PATCH ledger drift, financial UpdateInvoiceDto status unconstrained); platform health hardcoded; offline-pack sync masked failures while advancing the cursor; leave createRequest @SkipRoles; whatsapp-webhook hardcoded verify-token + non-constant-time HMAC. | Server-side recompute/`@IsIn`/`creditInvoice`; real health probes; surface errors + don't advance cursor; role-gate + validate staff_id; require secret + constant-time compare. |
+| MED/LOW | Dead-end deep-links: Communication/CounselingSessions/FinanceInvoices/PrincipalDashboard/Subscription pages ignored `?action=`/`?upgrade=` quick-action params. | Target pages read the query param on mount and open the dialog / apply the filter. |
+| HIGH | R6-02 Flutter background-sync isolate poisoned offline file-uploads to permanent `failed` (null `_uploadReplay`); app_bootstrap had 2 sibling instances. | Wire `uploadReplay` into every SyncService construction site. |
+
+### Stale-spec backlog (process gap fixed)
+
+The full backend jest suite had **26 tests in 11 suites silently failing** — older
+sibling specs asserting the PRE-refactor behavior of validateParentAccess
+(`$queryRaw`→`req.userRoles`), checkPermission, staff hard-delete→soft-delete,
+library returnBook tx, tenant-scoped enrollments/messages/exams, payment-cleanup
+`creditInvoice`. **Root cause:** `backend-deploy.yml` ran backend jest ONLY on push
+to main, so PR CI never validated backend units. Fixed: realigned all 26 stale
+tests to the current correct behavior, and **added a `pull_request` trigger to
+`backend-deploy.yml`** so backend jest now gates PRs.
+
+> Owner-only carry-over: deploy the touched edge functions (webauthn — optionally
+> set `WEBAUTHN_ORIGIN`/`WEBAUTHN_RP_ID`; whatsapp needs
+> `WHATSAPP_VERIFY_TOKEN`/`WHATSAPP_APP_SECRET`); apply migration
+> `20260612120000_behavior_incidents_soft_delete.sql`.
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

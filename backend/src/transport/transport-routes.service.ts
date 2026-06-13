@@ -64,8 +64,26 @@ export class TransportRoutesService {
   }
 
   // ========== ROUTE STOPS ==========
-  async addRouteStop(data: Prisma.route_stopsUncheckedCreateInput) {
-    return this.prisma.route_stops.create({ data });
+  async addRouteStop(
+    routeId: string,
+    tenantId: string,
+    data: Omit<
+      Prisma.route_stopsUncheckedCreateInput,
+      'route_id' | 'tenant_id'
+    >,
+  ) {
+    // Ownership: the route must belong to the caller's tenant before we
+    // attach a stop. Prisma bypasses RLS, so without this an ADMIN of tenant
+    // A could inject stops onto tenant B's route. Mirror updateRouteStop.
+    const route = await this.prisma.transport_routes.findFirst({
+      where: { id: routeId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!route) throw new NotFoundException('Route not found');
+
+    return this.prisma.route_stops.create({
+      data: { ...data, route_id: routeId, tenant_id: tenantId },
+    });
   }
 
   async updateRouteStop(

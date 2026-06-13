@@ -4,17 +4,23 @@
  */
 
 import CardMembershipIcon from "@mui/icons-material/CardMembership";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { ErrorState } from "@/components/shared/ErrorState";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import PaymentIcon from "@mui/icons-material/Payment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UpgradeRequestDialog } from "@/components/settings/UpgradeRequestDialog";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
+import type { PlanInstance } from "@/types/common";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -26,6 +32,22 @@ export default function SubscriptionBillingPage() {
   const { subscription, invoices, payments, isLoadingSubscription, isLoadingInvoices, isLoadingPayments, error } = useSubscriptionBilling();
 
   const isLoading = isLoadingSubscription || isLoadingInvoices || isLoadingPayments;
+
+  // R6-29: the quota-block "Upgrade Plan" CTA deep-links here as
+  // /finance/subscription-billing?upgrade=true (forwarded through the
+  // /settings/billing alias). Honour that param by auto-surfacing the upgrade
+  // flow on mount, then strip it so a refresh/back doesn't re-open the dialog.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get("upgrade") === "true") {
+      setUpgradeOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete("upgrade");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -52,7 +74,22 @@ export default function SubscriptionBillingPage() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Subscription Billing" description="View invoices and payment history" />
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+        <PageHeader title="Subscription Billing" description="View invoices and payment history" />
+        <Button
+          onClick={() => setUpgradeOpen(true)}
+          sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}
+        >
+          <TrendingUpIcon sx={{ height: 16, width: 16 }} />
+          Upgrade Plan
+        </Button>
+      </Box>
+
+      <UpgradeRequestDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        currentPlan={(subscription as PlanInstance | null) ?? null}
+      />
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>

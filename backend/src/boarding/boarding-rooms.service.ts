@@ -78,13 +78,20 @@ export class BoardingRoomsService {
       where: { id: data.dormitory_id, tenant_id: tenantId },
     });
     if (!dormitory) throw new NotFoundException('Dormitory not found');
-    return this.prisma.dormitory_rooms.create({ data });
+    // Stamp the resolved tenant on the row so tenant-scoped reads/deletes match.
+    return this.prisma.dormitory_rooms.create({
+      data: { ...data, tenant_id: tenantId },
+    });
   }
 
   async findAllRooms(tenantId: string, dormitoryId?: string) {
-    const where: Prisma.dormitory_roomsWhereInput = {};
+    // Tenant scope is ALWAYS enforced via the dormitories relation. An optional
+    // dormitoryId only narrows within the caller's tenant — it must never be
+    // allowed to replace the tenant predicate (cross-tenant room read IDOR).
+    const where: Prisma.dormitory_roomsWhereInput = {
+      dormitories: { tenant_id: tenantId },
+    };
     if (dormitoryId) where.dormitory_id = dormitoryId;
-    else where.dormitories = { tenant_id: tenantId };
 
     return this.prisma.dormitory_rooms.findMany({
       where,
@@ -119,8 +126,11 @@ export class BoardingRoomsService {
       where: { id, dormitories: { tenant_id: tenantId } },
     });
     if (!room) throw new NotFoundException('Room not found');
+    // Scope the delete via the dormitory relation (same predicate as the guard
+    // lookup) — dormitory_rooms.tenant_id can be null on legacy rows, so a
+    // direct tenant_id match would silently delete nothing.
     return this.prisma.dormitory_rooms.deleteMany({
-      where: { id, tenant_id: tenantId },
+      where: { id, dormitories: { tenant_id: tenantId } },
     });
   }
 }

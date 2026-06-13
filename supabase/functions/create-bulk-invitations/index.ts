@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { canInviteRole } from "../_shared/invitation-roles.ts";
 
 interface InvitationRequest {
   email: string;
@@ -42,7 +43,7 @@ serve(async (req: Request) => {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("tenant_id")
+      .select("tenant_id, role")
       .eq("id", user.id)
       .single();
 
@@ -78,6 +79,15 @@ serve(async (req: Request) => {
 
     for (const inv of invitations) {
       try {
+        // Gate the invitable role against the inviter's role hierarchy (R6-10).
+        // Fails closed: an inviter cannot grant a role with authority higher
+        // than their own, and only management-tier-or-above accounts may invite.
+        const inviteGate = canInviteRole(profile.role, inv.role);
+        if (!inviteGate.ok) {
+          results.failed++;
+          continue;
+        }
+
         const token =
           crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
 

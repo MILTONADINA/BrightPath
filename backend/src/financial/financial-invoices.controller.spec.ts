@@ -1,5 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { FinancialInvoicesController } from './financial-invoices.controller';
+import { validate } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import {
+  FinancialInvoicesController,
+  UpdateInvoiceDto,
+} from './financial-invoices.controller';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -136,5 +141,32 @@ describe('FinancialInvoicesController', () => {
     await expect(controller.findOneInvoice(req(), 'inv-1')).rejects.toThrow(
       'not found',
     );
+  });
+
+  // R6-33: the inline UpdateInvoiceDto status must be constrained to the
+  // canonical INVOICE_STATUSES — a free-text status would silently drop the
+  // invoice out of every outstanding/reconciliation query.
+  describe('UpdateInvoiceDto status validation', () => {
+    it('accepts a canonical status', async () => {
+      const errors = await validate(
+        plainToInstance(UpdateInvoiceDto, { status: 'paid' }),
+      );
+      expect(errors).toHaveLength(0);
+    });
+
+    it('rejects a non-canonical free-text status', async () => {
+      const errors = await validate(
+        plainToInstance(UpdateInvoiceDto, { status: 'totally_made_up' }),
+      );
+      expect(errors).toHaveLength(1);
+      expect(errors[0].constraints).toHaveProperty('isIn');
+    });
+
+    it('allows an omitted status (optional)', async () => {
+      const errors = await validate(
+        plainToInstance(UpdateInvoiceDto, { notes: 'just a note' }),
+      );
+      expect(errors).toHaveLength(0);
+    });
   });
 });

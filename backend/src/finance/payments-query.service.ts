@@ -6,6 +6,7 @@ import {
   paymentsByMethod,
   verifyReceiptUniqueness,
 } from './payments-aggregates.util';
+import { applyPaymentUpdate } from './payment-recredit';
 
 @Injectable()
 export class PaymentsQueryService {
@@ -139,11 +140,12 @@ export class PaymentsQueryService {
     });
     if (!user?.tenant_id)
       throw new ForbiddenException('User does not have a tenant assigned');
+    const tenantId = user.tenant_id;
 
-    return this.prisma.payments.update({
-      where: { id, tenant_id: user.tenant_id },
-      data,
-    });
+    // R6-20: re-credit linked invoice on amount/status/invoice_id change.
+    return this.prisma.$transaction((tx) =>
+      applyPaymentUpdate(tx, tenantId, id, data),
+    );
   }
 
   async findRecent(userId: string, limit: number) {

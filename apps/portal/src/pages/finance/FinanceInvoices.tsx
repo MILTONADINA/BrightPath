@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import AddIcon from "@mui/icons-material/Add";
 import DescriptionIcon from "@mui/icons-material/Description";
 import SearchIcon from "@mui/icons-material/Search";
@@ -18,7 +19,32 @@ const FinanceInvoices = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data: students } = useStudents();
+
+  // Deep-link support for finance quick actions / contextual drill-downs:
+  //   ?action=create   -> auto-open the create-invoice dialog (empty-state CTA,
+  //                        FinanceQuickActions)
+  //   ?status=overdue   -> pre-filter the list (PrincipalDashboard "View overdue fees")
+  // Params are consumed on mount and then stripped so refresh/back doesn't replay them.
+  useEffect(() => {
+    const action = searchParams.get("action");
+    const status = searchParams.get("status");
+    if (action === "create" || action === "new") {
+      setCreateDialogOpen(true);
+    }
+    if (status) {
+      setStatusFilter(status);
+    }
+    if (action || status) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("action");
+      next.delete("status");
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -63,7 +89,20 @@ const FinanceInvoices = () => {
               </Box>
             </CardHeader>
             <CardContent>
-              <InvoicesTable searchQuery={searchQuery} />
+              {statusFilter && (
+                <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                    Filtered by status:
+                  </Box>
+                  <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 600, textTransform: 'capitalize' }}>
+                    {statusFilter}
+                  </Box>
+                  <Button variant="ghost" size="sm" onClick={() => setStatusFilter("")}>
+                    Clear
+                  </Button>
+                </Box>
+              )}
+              <InvoicesTable searchQuery={searchQuery} statusFilter={statusFilter || undefined} />
             </CardContent>
           </Card>
         </TabsContent>

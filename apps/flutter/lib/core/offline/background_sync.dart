@@ -4,6 +4,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../api/api_client.dart';
 import '../auth/auth_service.dart';
+import '../services/file_upload_service.dart';
 import 'sync_queue.dart';
 import 'sync_service.dart';
 
@@ -14,16 +15,43 @@ const backgroundSyncTaskTag = 'brightpath-sync';
 /// Flushes the offline queue once. Pure and dependency-injected so it can be
 /// unit-tested and reused by both the foreground [SyncService] and the
 /// background isolate. Returns the number of operations processed.
+///
+/// R6-02: the [SyncService] MUST be built with an [uploadReplay] so queued
+/// `file_uploads` ops are replayed via the real presigned protocol instead of
+/// null-crashing on `_uploadReplay!` and being burned to permanent `failed`.
+/// When [uploadReplay] is omitted, one is built here from [api]/[queue] (the
+/// background isolate has no Riverpod scope), mirroring the foreground wiring.
 Future<int> runQueueFlush({
   required ApiClient api,
   required SyncQueueManager queue,
   CurrentUserIdProvider? currentUserId,
+  FileUploadReplay? uploadReplay,
 }) async {
   await queue.init();
   if (queue.pendingCount == 0) return 0;
-  final service =
-      SyncService(api: api, queue: queue, currentUserId: currentUserId);
+  final service = SyncService(
+    api: api,
+    queue: queue,
+    currentUserId: currentUserId,
+    uploadReplay: uploadReplay ?? _backgroundUploadReplay(api, queue),
+  );
   return service.processQueue();
+}
+
+/// Builds an upload replay for the background isolate (no ProviderScope). The
+/// background task runs under a `NetworkType.connected` constraint and
+/// [FileUploadService.replayQueued] performs the upload directly (it never
+/// consults `isOnline`), so a constant-online provider is correct here.
+FileUploadReplay _backgroundUploadReplay(
+  ApiClient api,
+  SyncQueueManager queue,
+) {
+  final service = FileUploadService(
+    apiClient: api,
+    isOnline: () => true,
+    syncQueue: queue,
+  );
+  return service.replayQueued;
 }
 
 /// WorkManager entry point. Runs in a background isolate when the OS fires the

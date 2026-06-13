@@ -688,13 +688,67 @@ describe('PlatformService', () => {
   // getSystemHealth
   // =========================================================================
   describe('getSystemHealth', () => {
-    it('should return healthy status with timestamp', () => {
-      const result = service.getSystemHealth();
+    const prevUrl = process.env.SUPABASE_URL;
+    const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const prevAnon = process.env.SUPABASE_ANON_KEY;
+
+    afterEach(() => {
+      process.env.SUPABASE_URL = prevUrl;
+      process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
+      process.env.SUPABASE_ANON_KEY = prevAnon;
+    });
+
+    it('R6-21: reports healthy when DB + function probe succeed and storage configured', async () => {
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc-key';
+      // First call = SELECT 1 (db), second = pg_proc EXISTS (functions).
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }])
+        .mockResolvedValueOnce([{ exists: true }]);
+
+      const result = await service.getSystemHealth();
 
       expect(result.database).toBe('healthy');
       expect(result.storage).toBe('healthy');
       expect(result.functions).toBe('healthy');
       expect(result.lastChecked).toBeDefined();
+    });
+
+    it('R6-21: reports database "down" when the DB probe throws (no fail-open)', async () => {
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc-key';
+      prisma.$queryRaw
+        .mockRejectedValueOnce(new Error('connection refused')) // db probe
+        .mockResolvedValueOnce([{ exists: true }]); // functions probe
+
+      const result = await service.getSystemHealth();
+
+      expect(result.database).toBe('down');
+    });
+
+    it('R6-21: reports functions "down" when the RPC does not exist', async () => {
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc-key';
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }]) // db ok
+        .mockResolvedValueOnce([{ exists: false }]); // function missing
+
+      const result = await service.getSystemHealth();
+
+      expect(result.functions).toBe('down');
+    });
+
+    it('R6-21: reports storage "unconfigured" when Supabase env is absent', async () => {
+      delete process.env.SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      delete process.env.SUPABASE_ANON_KEY;
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }])
+        .mockResolvedValueOnce([{ exists: true }]);
+
+      const result = await service.getSystemHealth();
+
+      expect(result.storage).toBe('unconfigured');
     });
   });
 

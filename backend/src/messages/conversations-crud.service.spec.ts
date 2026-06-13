@@ -117,6 +117,9 @@ describe('ConversationsCrudService', () => {
       expect(prisma.profiles.findMany).toHaveBeenCalledWith({
         where: { id: { in: ['u-2', 'foreign'] }, tenant_id: 't-1' },
         select: { id: true },
+        // filterParticipantsToTenant bounds the lookup to the unique id count
+        // (here 2) so the unbounded-findMany guard is satisfied.
+        take: 2,
       });
       const createManyArg =
         prisma.conversation_participants.createMany.mock.calls[0][0];

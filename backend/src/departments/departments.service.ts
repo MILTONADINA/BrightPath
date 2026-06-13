@@ -5,12 +5,19 @@ import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
 import { BulkDepartmentItemDto } from './dto/bulk-create-departments.dto';
 import { assertNoDepartmentDependents } from './department-delete-guard';
+import { assertDepartmentFksInTenant } from './department-fk-guard';
 
 @Injectable()
 export class DepartmentsService {
   constructor(private prisma: PrismaService) {}
 
   async create(data: CreateDepartmentDto, tenantId: string) {
+    // R15-02: reject a cross-tenant head_of_department_id / school_id before write.
+    await assertDepartmentFksInTenant(this.prisma, tenantId, {
+      head_of_department_id: data.head_of_department_id,
+      school_id: data.school_id,
+    });
+
     return this.prisma.departments.create({
       data: {
         tenant_id: tenantId,
@@ -35,6 +42,14 @@ export class DepartmentsService {
    * Returns the count of created rows.
    */
   async createBulk(items: BulkDepartmentItemDto[], tenantId: string) {
+    // R15-02: whole-batch reject if ANY item carries a cross-tenant FK.
+    for (const d of items) {
+      await assertDepartmentFksInTenant(this.prisma, tenantId, {
+        head_of_department_id: d.head_of_department_id,
+        school_id: d.school_id,
+      });
+    }
+
     const data = items.map((d) => ({
       tenant_id: tenantId,
       name: d.name,
@@ -89,6 +104,12 @@ export class DepartmentsService {
 
   async update(id: string, data: UpdateDepartmentDto, tenantId: string) {
     await this.findOne(id, tenantId); // Verify existence + tenant scope
+
+    // R15-02: validate any newly-supplied FK belongs to this tenant before write.
+    await assertDepartmentFksInTenant(this.prisma, tenantId, {
+      head_of_department_id: data.head_of_department_id,
+      school_id: data.school_id,
+    });
 
     return this.prisma.departments.update({
       where: { id },

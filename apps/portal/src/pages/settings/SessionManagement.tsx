@@ -72,7 +72,7 @@ export default function SessionManagementPage() {
   };
 
   const handleLogoutAll = () => {
-    logoutAll.mutate(false);
+    logoutAll.mutate({ keepCurrent: false });
   };
 
   return (

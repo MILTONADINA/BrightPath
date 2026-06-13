@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrphanedHod } from './principal.service';
+import { assertHodUserInTenant } from './principal-hod-tenant-guard';
 
 /**
  * Read-side service that finds "orphaned" HODs — users holding the `hod` role
@@ -29,6 +30,12 @@ export class PrincipalHodService {
       select: { id: true },
     });
     if (!department) throw new NotFoundException('Department not found');
+
+    // R15-01: validate the HOD user belongs to this tenant BEFORE the write.
+    // hod_assignments.user_id is a global auth_users FK (no tenant scope) and
+    // Prisma bypasses RLS, so an unvalidated hod_id would bind a foreign-tenant
+    // user as Head of Department in the caller's tenant.
+    await assertHodUserInTenant(this.prisma, tenantId, userId);
 
     const today = new Date();
 

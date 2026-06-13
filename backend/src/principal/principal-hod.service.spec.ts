@@ -6,14 +6,14 @@ describe('PrincipalHodService', () => {
   let service: PrincipalHodService;
 
   const mockPrisma = {
-    user_roles: { findMany: jest.fn() },
+    user_roles: { findMany: jest.fn(), findFirst: jest.fn() },
     hod_assignments: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
     },
-    profiles: { findMany: jest.fn() },
-    staff: { findMany: jest.fn() },
+    profiles: { findMany: jest.fn(), findFirst: jest.fn() },
+    staff: { findMany: jest.fn(), findFirst: jest.fn() },
     departments: { findFirst: jest.fn() },
   };
 
@@ -128,13 +128,34 @@ describe('PrincipalHodService', () => {
       );
     });
 
+    it('R15-01: rejects a hod_id with no tenant footprint (cross-tenant FK)', async () => {
+      mockPrisma.departments.findFirst.mockResolvedValue({ id: 'd1' });
+      // No user_roles/staff/profiles row in this tenant for the foreign user.
+      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.profiles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignHod('t-1', 'd1', 'foreign-user'),
+      ).rejects.toThrow('User not found in tenant');
+      expect(mockPrisma.hod_assignments.create).not.toHaveBeenCalled();
+    });
+
     it('creates a new open assignment dated today', async () => {
       mockPrisma.departments.findFirst.mockResolvedValue({ id: 'd1' });
+      // User is a member of the tenant (via user_roles).
+      mockPrisma.user_roles.findFirst.mockResolvedValue({ id: 'ur1' });
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.profiles.findFirst.mockResolvedValue(null);
       mockPrisma.hod_assignments.findFirst.mockResolvedValue(null);
       mockPrisma.hod_assignments.create.mockResolvedValue({ id: 'ha1' });
 
       const result = await service.assignHod('t-1', 'd1', 'u1');
       expect(result).toEqual({ id: 'ha1' });
+      expect(mockPrisma.user_roles.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'u1', tenant_id: 't-1' },
+        select: { id: true },
+      });
       expect(mockPrisma.hod_assignments.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 't-1',
@@ -145,8 +166,24 @@ describe('PrincipalHodService', () => {
       });
     });
 
+    it('accepts a user who is a member only via staff (not user_roles)', async () => {
+      mockPrisma.departments.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrisma.profiles.findFirst.mockResolvedValue(null);
+      mockPrisma.hod_assignments.findFirst.mockResolvedValue(null);
+      mockPrisma.hod_assignments.create.mockResolvedValue({ id: 'ha2' });
+
+      const result = await service.assignHod('t-1', 'd1', 'u2');
+      expect(result).toEqual({ id: 'ha2' });
+      expect(mockPrisma.hod_assignments.create).toHaveBeenCalled();
+    });
+
     it('is idempotent: returns the existing open assignment without creating', async () => {
       mockPrisma.departments.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrisma.user_roles.findFirst.mockResolvedValue({ id: 'ur1' });
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.profiles.findFirst.mockResolvedValue(null);
       mockPrisma.hod_assignments.findFirst.mockResolvedValue({
         id: 'existing',
       });

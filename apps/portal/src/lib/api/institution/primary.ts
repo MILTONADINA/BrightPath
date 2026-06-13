@@ -165,23 +165,26 @@ export async function recordReadingAssessment(
 }
 
 export async function fetchStudentPrefects(
-  academicYearId?: string
+  _tenantId?: string,
+  _academicYearId?: string
 ): Promise<StudentPrefect[]> {
-  const { data } = await backendApi.get<StudentPrefect[]>(
-    '/institution/primary/prefects',
-    { params: academicYearId ? { academicYearId } : undefined }
-  );
-  return data;
+  // No primary-prefects endpoint exists on the backend (verified: the only prefect routes
+  // are secondary/prefect-board and secondary/prefect-duty-roster). Degrade honestly to an
+  // empty roster so the Prefect System page renders its "No prefects found" empty state
+  // instead of a 404. Wire to a real route once the backend implements
+  // /institution/primary/prefects.
+  return [];
 }
 
 export async function appointPrefect(
-  input: Omit<StudentPrefect, 'id' | 'tenant_id' | 'created_at'>
+  _input: Omit<StudentPrefect, 'id' | 'tenant_id' | 'created_at'>
 ): Promise<StudentPrefect> {
-  const { data } = await backendApi.post<StudentPrefect>(
-    '/institution/primary/prefects',
-    input
+  // No primary-prefects appoint endpoint exists on the backend. Fail loudly rather than
+  // silently 404 so the appoint dialog surfaces an honest error (its onError toast) and
+  // never reports a false success. Replace with the real POST once the backend route ships.
+  throw new Error(
+    'Primary prefect appointment is not available yet — the backend endpoint has not been implemented.'
   );
-  return data;
 }
 
 export async function fetchExamPrepModules(

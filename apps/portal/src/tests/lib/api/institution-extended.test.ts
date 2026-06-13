@@ -263,22 +263,17 @@ describe('Institution API Service', () => {
     });
   });
 
-  describe('fetchStudentPrefects', () => {
-    it('should fetch prefects with academic year', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'sp1', position: 'Head Boy' }] });
-      const result = await fetchStudentPrefects('ay1');
-      expect(mockGet).toHaveBeenCalledWith('/institution/primary/prefects', {
-        params: { academicYearId: 'ay1' },
-      });
-      expect(result[0].position).toBe('Head Boy');
+  describe('fetchStudentPrefects (no backend route — degrades to empty)', () => {
+    it('returns an empty roster without firing a request, with tenant + academic year', async () => {
+      const result = await fetchStudentPrefects('tenant-1', 'ay1');
+      expect(result).toEqual([]);
+      expect(mockGet).not.toHaveBeenCalled();
     });
 
-    it('should fetch without academic year', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchStudentPrefects();
-      expect(mockGet).toHaveBeenCalledWith('/institution/primary/prefects', {
-        params: undefined,
-      });
+    it('returns an empty roster with no args', async () => {
+      const result = await fetchStudentPrefects();
+      expect(result).toEqual([]);
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 });

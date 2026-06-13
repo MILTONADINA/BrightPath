@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as sessionsApi from "@/lib/api/sessions";
+import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
@@ -51,7 +52,10 @@ export function useUserSessions() {
 
       await requirePermission(user.id, "delete", "user_sessions");
 
-      const result = await sessionsApi.revokeAllUserSessions();
+      // Self-service: terminate ALL of the caller's own sessions. The admin-only
+      // :userId/revoke-all route 403s for ordinary users and, called with no
+      // userId, built /security/sessions/undefined/revoke-all -> 400 (R15-13).
+      const result = await backendApi.post("/security/sessions/me/terminate-all");
 
       await logAuditEvent({
         userId: user.id, tenantId: profile.tenant_id,

@@ -1,23 +1,12 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
 import { Prisma } from '@prisma/client';
-
-// Roles allowed to manage ANY assignment in the tenant. A plain teacher may
-// only manage assignments they created.
-const PRIVILEGED_ASSIGNMENT_ROLES = [
-  'admin',
-  'school_admin',
-  'principal',
-  'owner',
-  'hod',
-  'exam_officer',
-];
+import {
+  assertAssignmentMutator,
+  assertAssignmentRefsInTenant,
+} from './assignment-tenant-guard';
 
 @Injectable()
 export class AssignmentsService {
@@ -28,7 +17,12 @@ export class AssignmentsService {
     tenantId: string,
     userId: string,
   ) {
-    // created_by is req.user.sub (= public_users.id in this codebase).
+    // R10-06: FK-validate course/class/subject against caller tenant pre-write.
+    await assertAssignmentRefsInTenant(this.prisma, tenantId, {
+      course_id: createAssignmentDto.course_id,
+      class_id: createAssignmentDto.class_section_id,
+      subject_id: createAssignmentDto.subject_id,
+    });
     return this.prisma.lms_assignments.create({
       data: {
         tenant_id: tenantId,
@@ -61,8 +55,7 @@ export class AssignmentsService {
 
     if (courseId) where.course_id = courseId;
     if (classId) where.class_id = classId;
-    // termId is not a column on lms_assignments, so it is not filtered.
-    // status is stored as the boolean is_published (no string status column).
+    // termId is not a column on lms_assignments. status maps to is_published.
     if (status) {
       if (status === 'published') where.is_published = true;
       if (status === 'draft') where.is_published = false;
@@ -125,17 +118,8 @@ export class AssignmentsService {
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id, tenant_id: tenantId },
     });
-    if (!assignment) {
-      throw new NotFoundException(`Assignment not found`);
-    }
-    // Object-level authz: a non-privileged caller (plain teacher) may only
-    // mutate assignments they created. Privileged roles can manage any.
-    const privileged = (roles ?? []).some((r) =>
-      PRIVILEGED_ASSIGNMENT_ROLES.includes(r),
-    );
-    if (userId && !privileged && assignment.created_by !== userId) {
-      throw new ForbiddenException('You can only modify your own assignments');
-    }
+    if (!assignment) throw new NotFoundException(`Assignment not found`);
+    assertAssignmentMutator(assignment.created_by, userId, roles);
     return assignment;
   }
 
@@ -147,6 +131,10 @@ export class AssignmentsService {
     roles?: string[],
   ) {
     await this.verifyOwnership(id, tenantId, userId, roles);
+    // R10-06: re-pointing class_id at a foreign tenant is the same FK hole.
+    await assertAssignmentRefsInTenant(this.prisma, tenantId, {
+      class_id: updateAssignmentDto.class_section_id,
+    });
     return this.prisma.lms_assignments.update({
       where: { id },
       data: {

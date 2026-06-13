@@ -167,18 +167,25 @@ describe('FinanceInvoiceActionsService', () => {
       status: 'pending',
       amount: 250,
     });
+    // creditInvoice re-reads the POST-increment total to derive status (R10-09
+    // sibling): 0 + 250 = 250 of 250 → paid.
     prisma.invoices.findFirst.mockResolvedValueOnce({
-      amount_paid: 0,
+      amount_paid: 250,
       total_amount: 250,
     });
     const res = await service.verifyReceipt(U, 'pay-1', {
       status: 'completed',
     });
     expect(res.status).toBe('completed');
-    // creditInvoice ran: amount_paid bumped AND status recomputed to 'paid'
-    expect(prisma.invoices.update).toHaveBeenCalledWith({
-      where: { id: 'inv-1' },
-      data: { amount_paid: { increment: 250 }, status: 'paid' },
+    // creditInvoice ran: atomic increment, THEN status recomputed from the
+    // post-increment re-read (never a stale read alongside the increment).
+    expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+      where: { id: 'inv-1', tenant_id: T },
+      data: { amount_paid: { increment: 250 } },
+    });
+    expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+      where: { id: 'inv-1', tenant_id: T },
+      data: { status: 'paid' },
     });
   });
 
@@ -189,7 +196,7 @@ describe('FinanceInvoiceActionsService', () => {
       amount: 250,
     });
     await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
-    expect(prisma.invoices.update).not.toHaveBeenCalled();
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
   it('R4-18: completing a receipt with no linked invoice credits nothing', async () => {
@@ -199,7 +206,7 @@ describe('FinanceInvoiceActionsService', () => {
       amount: 250,
     });
     await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
-    expect(prisma.invoices.update).not.toHaveBeenCalled();
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
   it('every action forbids a user without a tenant', async () => {

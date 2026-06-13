@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { fetchTableBatchForExport } from "@/lib/api/data-ops";
+import { exportTenantBackup } from "@/lib/api/data-ops";
 import { upsertSystemSetting } from "@/lib/api/settings";
 import { getMyProfile } from "@/lib/api/profile";
 import { prodConsole } from "@/lib/production-logger";
@@ -28,36 +28,10 @@ export function BackupSettings() {
   const handleExportData = async () => {
     setIsExporting(true);
     try {
-      type TableName = 'students' | 'staff' | 'enrollments' | 'grades' | 'invoices' | 'payments' | 'attendance_records' | 'timetable_entries';
-      const tables: TableName[] = [
-        "students", "staff", "enrollments", "grades", "invoices", "payments", "attendance_records", "timetable_entries",
-      ];
+      // Single tenant-scoped export via the real POST /backup/export route.
+      const backup = await exportTenantBackup();
 
-      const exportData: Record<string, Record<string, unknown>[]> = {};
-
-      for (const table of tables) {
-        let allData: Record<string, unknown>[] = [];
-        let from = 0;
-        const batchSize = 1000;
-        let hasMore = true;
-
-        const { getTableColumns } = await import("@/lib/utils/query-helpers");
-        const columns = getTableColumns(table);
-
-        while (hasMore) {
-          const data = await fetchTableBatchForExport(table, columns.split(','), from, from + batchSize - 1);
-          if (!data || data.length === 0) {
-            hasMore = false;
-          } else {
-            allData = allData.concat(data as Record<string, unknown>[]);
-            from += batchSize;
-            hasMore = data.length === batchSize;
-          }
-        }
-        exportData[table] = allData;
-      }
-
-      const dataStr = JSON.stringify(exportData, null, 2);
+      const dataStr = JSON.stringify(backup, null, 2);
       const dataBlob = new Blob([dataStr], { type: "application/json" });
       const url = URL.createObjectURL(dataBlob);
       const link = document.createElement("a");

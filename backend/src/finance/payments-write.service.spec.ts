@@ -25,6 +25,9 @@ describe('PaymentsWriteService', () => {
     invoices: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      // creditInvoice now does an atomic {increment} via updateMany then a
+      // status updateMany from the post-increment re-read (R10-09 sibling).
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
   };
@@ -43,6 +46,8 @@ describe('PaymentsWriteService', () => {
     // R9-08: reconcile claims the pending→completed transition with a
     // status-guarded updateMany; default to a winning claim (count: 1).
     mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
+    // creditInvoice's atomic {increment} updateMany — default to a claimed row.
+    mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
   });
 
   it('should be defined', () => {
@@ -87,7 +92,7 @@ describe('PaymentsWriteService', () => {
         expect.objectContaining({ action: 'CREATE', resourceType: 'Payment' }),
       );
       // No invoice_id ⇒ no invoice credit.
-      expect(mockPrisma.invoices.update).not.toHaveBeenCalled();
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('credits the invoice when a completed payment targets an invoice_id', async () => {
@@ -106,12 +111,12 @@ describe('PaymentsWriteService', () => {
         amount: 4000,
         status: 'completed',
       });
-      // Credit-step read of the invoice (amount_paid/total_amount).
+      // creditInvoice's POST-increment re-read (0 + 4000 = 4000 of 10000 → partial).
       mockPrisma.invoices.findFirst.mockResolvedValueOnce({
-        amount_paid: 0,
+        amount_paid: 4000,
         total_amount: 10000,
       });
-      mockPrisma.invoices.update.mockResolvedValue({});
+      mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
 
       await service.create(userId, {
         invoice_id: 'inv-1',
@@ -120,15 +125,16 @@ describe('PaymentsWriteService', () => {
         status: 'completed',
       } as any);
 
-      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'inv-1' },
-          data: expect.objectContaining({
-            amount_paid: { increment: 4000 },
-            status: 'partial',
-          }),
-        }),
-      );
+      // Atomic increment without a status...
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { amount_paid: { increment: 4000 } },
+      });
+      // ...then status from the post-increment re-read (partial).
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { status: 'partial' },
+      });
     });
 
     it('does NOT credit the invoice for a non-completed payment', async () => {
@@ -154,7 +160,7 @@ describe('PaymentsWriteService', () => {
         status: 'pending',
       } as any);
 
-      expect(mockPrisma.invoices.update).not.toHaveBeenCalled();
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects overpayment when amount exceeds outstanding balance', async () => {
@@ -278,12 +284,12 @@ describe('PaymentsWriteService', () => {
         amount: 5000,
         invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
       });
+      // creditInvoice re-reads the POST-increment total: 0 + 5000 = 5000/10000.
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        amount_paid: 0,
+        amount_paid: 5000,
         total_amount: 10000,
       });
       mockPrisma.payments.update.mockResolvedValue({});
-      mockPrisma.invoices.update.mockResolvedValue({});
       const result = await service.reconcile(userId, 'p1', 'REC-001');
       expect(result).toEqual({ success: true });
       // R9-08: the pending→completed transition is claimed via a status-guarded
@@ -294,14 +300,15 @@ describe('PaymentsWriteService', () => {
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
-      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            amount_paid: { increment: 5000 },
-            status: 'partial',
-          }),
-        }),
-      );
+      // Atomic increment, then status from the post-increment re-read (partial).
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { amount_paid: { increment: 5000 } },
+      });
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { status: 'partial' },
+      });
     });
 
     it('sets invoice to paid when fully paid and logs audit', async () => {
@@ -312,22 +319,22 @@ describe('PaymentsWriteService', () => {
         amount: 10000,
         invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
       });
+      // creditInvoice re-reads the POST-increment total: 0 + 10000 = 10000/10000.
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        amount_paid: 0,
+        amount_paid: 10000,
         total_amount: 10000,
       });
       mockPrisma.payments.update.mockResolvedValue({});
-      mockPrisma.invoices.update.mockResolvedValue({});
       const result = await service.reconcile(userId, 'p1', 'REC-001');
       expect(result).toEqual({ success: true });
-      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            amount_paid: { increment: 10000 },
-            status: 'paid',
-          }),
-        }),
-      );
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { amount_paid: { increment: 10000 } },
+      });
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { status: 'paid' },
+      });
       expect(auditLog).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'UPDATE', resourceType: 'Payment' }),
       );
@@ -350,7 +357,7 @@ describe('PaymentsWriteService', () => {
         message: 'Payment already reconciled',
       });
       // No winning claim ⇒ invoice is never credited and no audit row is written.
-      expect(mockPrisma.invoices.update).not.toHaveBeenCalled();
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
       expect(auditLog).not.toHaveBeenCalled();
     });
 
@@ -362,24 +369,23 @@ describe('PaymentsWriteService', () => {
         amount: null,
         invoices: { id: 'inv1', amount_paid: null, total_amount: null },
       });
-      // creditInvoice re-reads the invoice; null amounts → 0,0 → 'paid'
-      // (a $0-balance invoice settles as paid per invoiceStatusForPaid).
+      // creditInvoice re-reads the post-increment invoice; null amounts → 0,0 →
+      // 'paid' (a $0-balance invoice settles as paid per invoiceStatusForPaid).
       mockPrisma.invoices.findFirst.mockResolvedValue({
         amount_paid: null,
         total_amount: null,
       });
       mockPrisma.payments.update.mockResolvedValue({});
-      mockPrisma.invoices.update.mockResolvedValue({});
       const result = await service.reconcile(userId, 'p1', 'REC-001');
       expect(result).toEqual({ success: true });
-      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            amount_paid: { increment: 0 },
-            status: 'paid',
-          }),
-        }),
-      );
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv1', tenant_id: tenantId },
+        data: { amount_paid: { increment: 0 } },
+      });
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv1', tenant_id: tenantId },
+        data: { status: 'paid' },
+      });
     });
   });
 });

@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { LibraryBooksService } from './library-books.service';
+import { assertBorrowerInTenant } from './library.helpers';
 
 @Injectable()
 export class LibraryCirculationService {
@@ -21,6 +22,15 @@ export class LibraryCirculationService {
     tenantId: string;
   }) {
     await this.books.findBookById(data.bookId, data.tenantId);
+    // R10-02: the reservation borrower FK is client-supplied and the DB role
+    // bypasses RLS, so validate the student belongs to the caller's tenant
+    // BEFORE the write, mirroring borrowBook's R9-05 guard.
+    await assertBorrowerInTenant(
+      this.prisma,
+      data.studentId,
+      data.tenantId,
+      'student',
+    );
 
     const existing = await this.prisma.library_reservations.findFirst({
       where: {

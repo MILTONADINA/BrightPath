@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { invoiceStatusForPaid } from './invoice-status';
+import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
 
 @Injectable()
 export class ReconciliationCreditService {
@@ -66,7 +66,7 @@ export class ReconciliationCreditService {
       // ledger destruction. Fail closed with 404 instead.
       const invoice = await tx.invoices.findFirst({
         where: { id: invoiceId, tenant_id: tenantId },
-        select: { amount_paid: true, total_amount: true },
+        select: { id: true },
       });
       if (!invoice) {
         throw new NotFoundException(`Invoice ${invoiceId} not found`);
@@ -122,20 +122,19 @@ export class ReconciliationCreditService {
         },
       });
 
-      const totalPaid =
-        Math.round(((Number(invoice.amount_paid) || 0) + amt) * 100) / 100;
-      const totalAmount =
-        Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
-      const status = invoiceStatusForPaid(totalPaid, totalAmount);
-      // Atomic, tenant-scoped increment (no lost update).
+      // Atomic, tenant-scoped increment (no lost update), THEN derive the status
+      // from the post-increment paid total (R10-09 sibling). Deriving it from the
+      // pre-increment `invoice.amount_paid` lets a concurrent credit/payment race
+      // persist a status from a stale base (e.g. leaving a now fully-paid invoice
+      // 'partial'). Re-reading after the increment, inside this tx, is authoritative.
       await tx.invoices.updateMany({
         where: { id: invoiceId, tenant_id: tenantId },
         data: {
           amount_paid: { increment: amt },
-          status,
           updated_at: new Date(),
         },
       });
+      await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
 
       return {
         success: true,

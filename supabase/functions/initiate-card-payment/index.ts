@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 
 interface CardPaymentRequest {
   amount: number;
@@ -145,15 +146,45 @@ serve(async (req: Request) => {
       throw new Error(data.message || "Payment initialization failed");
     }
 
-    await supabase.from("subscription_payments").insert({
-      invoice_id,
-      amount,
-      currency,
-      payment_method: "card",
-      payment_reference: txRef,
-      status: "pending",
-      tenant_id: userTenantId,
+    // R10-11: the Flutterwave payment link is now LIVE. supabase-js .insert()
+    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
+    // bare unchecked insert would silently lose the pending row while still
+    // returning success — the payer completes the link, money is collected,
+    // and the webhook has no row to reconcile against. Mirror the round-7
+    // finance-momo two-phase guard: capture the error, log the orphaned
+    // reference, and surface a failure instead of a false success.
+    const pendingInsert = await supabase
+      .from("subscription_payments")
+      .insert({
+        invoice_id,
+        amount,
+        currency,
+        payment_method: "card",
+        payment_reference: txRef,
+        status: "pending",
+        tenant_id: userTenantId,
+      });
+
+    const pendingDecision = interpretPendingInsert(pendingInsert, {
+      provider: "Flutterwave payment link",
+      invoiceId: invoice_id,
+      tenantId: userTenantId,
+      reference: txRef,
     });
+    if (!pendingDecision.persisted) {
+      console.error(pendingDecision.logMessage);
+      return new Response(
+        JSON.stringify({
+          error:
+            "Payment was initiated but could not be recorded. Please contact support before retrying.",
+          reference: txRef,
+        }),
+        {
+          status: 502,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
 
     return new Response(
       JSON.stringify({

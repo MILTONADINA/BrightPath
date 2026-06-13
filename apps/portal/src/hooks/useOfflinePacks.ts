@@ -100,13 +100,14 @@ export function useCreatePackForPage(
   closeDialog: () => void,
   resetForm: () => void
 ) {
-  const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: PackFormData) =>
-      createPackForPage(profile!.tenant_id!, data),
+    // createOfflinePack (offlinePacks.ts) takes a SINGLE PackFormData arg and
+    // derives tenant from the JWT server-side. Passing tenant_id as a leading
+    // arg shifted `data` off the end, dropping name/description/courseId.
+    mutationFn: (data: PackFormData) => createPackForPage(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["offline-packs"] });
       toast({ title: "Offline pack created successfully" });

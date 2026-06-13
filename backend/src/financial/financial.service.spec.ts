@@ -505,7 +505,12 @@ describe('FinancialService', () => {
       const mockTx = {
         payments: { create: jest.fn().mockResolvedValue(paymentResult) },
         invoices: {
-          findFirst: jest.fn().mockResolvedValue(invoice),
+          // R10-09: findFirst is called twice — the initial lookup, then a fresh
+          // re-read AFTER the atomic increment so status reflects the new total.
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce(invoice)
+            .mockResolvedValueOnce({ amount_paid: 50000, total_amount: 50000 }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -521,10 +526,14 @@ describe('FinancialService', () => {
         invoice_id: 'inv-1',
       });
 
-      // Atomic, tenant-scoped increment + status.
-      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+      // Atomic increment first, then status from the post-increment re-read.
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 50000 }, status: 'paid' },
+        data: { amount_paid: { increment: 50000 } },
+      });
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { status: 'paid' },
       });
     });
 
@@ -534,7 +543,11 @@ describe('FinancialService', () => {
       const mockTx = {
         payments: { create: jest.fn().mockResolvedValue(paymentResult) },
         invoices: {
-          findFirst: jest.fn().mockResolvedValue(invoice),
+          // R10-09: second findFirst is the post-increment re-read (10k of 50k).
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce(invoice)
+            .mockResolvedValueOnce({ amount_paid: 10000, total_amount: 50000 }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
@@ -550,9 +563,13 @@ describe('FinancialService', () => {
         invoice_id: 'inv-1',
       });
 
-      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 10000 }, status: 'partial' },
+        data: { amount_paid: { increment: 10000 } },
+      });
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { status: 'partial' },
       });
     });
 
@@ -692,7 +709,10 @@ describe('FinancialService', () => {
       });
       mockPrismaService.invoices.groupBy = jest.fn().mockResolvedValue([
         { status: 'paid', _count: { id: 5 } },
-        { status: 'issued', _count: { id: 3 } },
+        // R10-04: pendingCount counts the canonical OUTSTANDING statuses
+        // (pending/partial); the legacy 'issued' spelling was backfilled away and
+        // no longer matches, so use 'pending' here.
+        { status: 'pending', _count: { id: 3 } },
         { status: 'overdue', _count: { id: 2 } },
       ]);
 

@@ -33,6 +33,9 @@ describe('PaymentsService', () => {
     invoices: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      // creditInvoice now does an atomic {increment} via updateMany then a
+      // status updateMany from the post-increment re-read (R10-09 sibling).
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     payment_plans: { create: jest.fn(), findMany: jest.fn() },
     payment_installments: { create: jest.fn(), createMany: jest.fn() },
@@ -59,6 +62,8 @@ describe('PaymentsService', () => {
     // R9-08: re-default the reconcile compare-and-set to a winning claim after
     // clearAllMocks (so the happy-path reconcile specs reach creditInvoice).
     mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
+    // creditInvoice's atomic {increment} updateMany — default to a claimed row.
+    mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
     // R9-13 guard: createPaymentPlan now validates the student is in-tenant
     // before writing rows; default the lookup to a present student so the
     // happy-path specs reach the create/createMany under test.
@@ -180,13 +185,12 @@ describe('PaymentsService', () => {
       amount: 5000,
       invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
     });
-    // creditInvoice() re-reads the invoice (fresher than the nested copy).
+    // creditInvoice() re-reads the POST-increment total: 0 + 5000 = 5000/10000.
     mockPrisma.invoices.findFirst.mockResolvedValue({
-      amount_paid: 0,
+      amount_paid: 5000,
       total_amount: 10000,
     });
     mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
-    mockPrisma.invoices.update.mockResolvedValue({});
     const result = await service.reconcile(userId, 'p1', 'REC-001');
     expect(result).toEqual({ success: true });
     // R9-08: the pending→completed transition is claimed with a status-guarded
@@ -204,14 +208,15 @@ describe('PaymentsService', () => {
         }),
       }),
     );
-    expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          amount_paid: { increment: 5000 },
-          status: 'partial',
-        }),
-      }),
-    );
+    // Atomic increment, then status from the post-increment re-read (partial).
+    expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+      where: { id: 'inv-1', tenant_id: tenantId },
+      data: { amount_paid: { increment: 5000 } },
+    });
+    expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+      where: { id: 'inv-1', tenant_id: tenantId },
+      data: { status: 'partial' },
+    });
   });
 
   // R9-08: the compare-and-set can lose the race — a concurrent reconcile()
@@ -241,7 +246,7 @@ describe('PaymentsService', () => {
       message: 'Payment already reconciled',
     });
     // Losing the claim must NOT credit the invoice (the winner already did).
-    expect(mockPrisma.invoices.update).not.toHaveBeenCalled();
+    expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
   // verifyReceiptUniqueness
@@ -269,24 +274,24 @@ describe('PaymentsService', () => {
         amount: 10000,
         invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
       });
+      // POST-increment re-read: 0 + 10000 = 10000/10000 → paid.
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        amount_paid: 0,
+        amount_paid: 10000,
         total_amount: 10000,
       });
       mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
-      mockPrisma.invoices.update.mockResolvedValue({});
 
       const result = await service.reconcile(userId, 'p1', 'REC-001');
 
       expect(result).toEqual({ success: true });
-      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            amount_paid: { increment: 10000 },
-            status: 'paid',
-          }),
-        }),
-      );
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { amount_paid: { increment: 10000 } },
+      });
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { status: 'paid' },
+      });
     });
 
     it('should set invoice to partial when not fully paid', async () => {
@@ -297,23 +302,23 @@ describe('PaymentsService', () => {
         amount: 3000,
         invoices: { id: 'inv-1', amount_paid: 2000, total_amount: 10000 },
       });
+      // POST-increment re-read: 2000 + 3000 = 5000/10000 → partial.
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        amount_paid: 2000,
+        amount_paid: 5000,
         total_amount: 10000,
       });
       mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
-      mockPrisma.invoices.update.mockResolvedValue({});
 
       await service.reconcile(userId, 'p1', 'REC-002');
 
-      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            amount_paid: { increment: 3000 },
-            status: 'partial',
-          }),
-        }),
-      );
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { amount_paid: { increment: 3000 } },
+      });
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { status: 'partial' },
+      });
     });
 
     it('should throw ForbiddenException when user has no tenant', async () => {
@@ -438,26 +443,25 @@ describe('PaymentsService', () => {
         invoice_id: 'inv-1',
       });
       mockPrisma.payments.update.mockResolvedValue({ id: 'p1' });
-      // creditInvoice (reversal) reads then updates the invoice.
+      // creditInvoice (reversal) atomically decrements then re-reads to set
+      // status from the post-decrement total (5000 - 5000 = 0 → pending).
       mockPrisma.invoices.findFirst.mockResolvedValue({
-        amount_paid: 5000,
+        amount_paid: 0,
         total_amount: 5000,
       });
-      mockPrisma.invoices.update.mockResolvedValue({});
 
       await service.update(userId, 'p1', { status: 'failed' } as any);
 
       // The old credit (5000) is reversed via a -5000 increment; no re-credit
       // because the new status ('failed') no longer contributes.
-      expect(mockPrisma.invoices.update).toHaveBeenCalledTimes(1);
-      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'inv-1' },
-          data: expect.objectContaining({
-            amount_paid: { increment: -5000 },
-          }),
-        }),
-      );
+      const increments = mockPrisma.invoices.updateMany.mock.calls
+        .map((c: any) => c[0])
+        .filter((a: any) => a.data?.amount_paid?.increment !== undefined);
+      expect(increments).toHaveLength(1);
+      expect(increments[0]).toMatchObject({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { amount_paid: { increment: -5000 } },
+      });
     });
 
     it('reverses old and re-applies new credit when a completed payment amount is corrected', async () => {
@@ -472,15 +476,15 @@ describe('PaymentsService', () => {
         amount_paid: 5000,
         total_amount: 10000,
       });
-      mockPrisma.invoices.update.mockResolvedValue({});
 
       // amount 5000 → 1: reverse -5000 then re-apply +1.
       await service.update(userId, 'p1', { amount: 1 } as any);
 
-      expect(mockPrisma.invoices.update).toHaveBeenCalledTimes(2);
-      const increments = mockPrisma.invoices.update.mock.calls.map(
-        (c: any) => c[0].data.amount_paid.increment,
-      );
+      // Two creditInvoice runs → two atomic increments (reverse then re-apply).
+      const increments = mockPrisma.invoices.updateMany.mock.calls
+        .map((c: any) => c[0])
+        .filter((a: any) => a.data?.amount_paid?.increment !== undefined)
+        .map((a: any) => a.data.amount_paid.increment);
       expect(increments).toEqual([-5000, 1]);
     });
 

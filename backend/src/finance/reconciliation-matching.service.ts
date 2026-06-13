@@ -4,11 +4,9 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  invoiceStatusForPaid,
-  OUTSTANDING_INVOICE_STATUSES,
-} from './invoice-status';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { applyPaymentAcrossInvoices } from './reconciliation-multi-apply';
+import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import { sameCurrencyWhere } from './reconciliation-currency';
 import { validateReconcileAmount } from './reconciliation-amount';
 import { Prisma } from '@prisma/client';
@@ -153,18 +151,18 @@ export class ReconciliationMatchingService {
         data: { invoice_id: invoiceId },
       });
       if (claimed.count === 0) return;
-      const totalPaid =
-        Math.round(((Number(invoiceRecord.amount_paid) || 0) + amt) * 100) /
-        100;
-      const totalAmount =
-        Math.round((Number(invoiceRecord.total_amount) || 0) * 100) / 100;
-      const newStatus = invoiceStatusForPaid(totalPaid, totalAmount);
 
-      // Atomic, tenant-scoped increment (no lost update).
+      // Atomic, tenant-scoped increment (no lost update), THEN derive the status
+      // from the post-increment paid total (R10-09 sibling). Computing the status
+      // from the pre-increment `invoiceRecord.amount_paid` lets two concurrent
+      // credits both write a status from a stale base → the last writer can leave
+      // a fully-paid invoice marked 'partial'. Re-reading after the increment
+      // (inside this tx) sees the serialized true total.
       await tx.invoices.updateMany({
         where: { id: invoiceId, tenant_id: tenantId },
-        data: { amount_paid: { increment: amt }, status: newStatus },
+        data: { amount_paid: { increment: amt } },
       });
+      await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
     };
 
     // Join the engine's tx when present so the whole multi-invoice

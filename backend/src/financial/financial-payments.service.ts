@@ -1,7 +1,10 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { invoiceStatusForPaid } from '../finance/invoice-status';
+import {
+  invoiceStatusForPaid,
+  OUTSTANDING_INVOICE_STATUSES,
+} from '../finance/invoice-status';
 
 @Injectable()
 export class FinancialPaymentsService {
@@ -75,20 +78,31 @@ export class FinancialPaymentsService {
       });
 
       if (invoiceId && invoice) {
-        const newPaid =
-          Math.round(((Number(invoice.amount_paid) || 0) + amount) * 100) / 100;
-        const total =
-          Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
-        // Atomic, tenant-scoped increment + status in one statement so
-        // concurrent payments to the same invoice cannot lose an update
-        // (the previous read-modify-write could).
+        // Atomic, tenant-scoped increment so concurrent payments to the same
+        // invoice cannot lose an update (the previous read-modify-write could).
         await tx.invoices.updateMany({
           where: { id: invoiceId, tenant_id: tenantId },
-          data: {
-            amount_paid: { increment: amount },
-            status: invoiceStatusForPaid(newPaid, total),
-          },
+          data: { amount_paid: { increment: amount } },
         });
+        // Derive status from the POST-increment amount_paid, not the stale
+        // start-of-tx read. With two concurrent payments the increment lands
+        // correctly but a status computed from the pre-concurrent snapshot
+        // would desync (e.g. stamp 'partial' on an invoice that is now fully
+        // paid). Re-read the fresh row and compare-and-set the status.
+        const fresh = await tx.invoices.findFirst({
+          where: { id: invoiceId, tenant_id: tenantId },
+          select: { amount_paid: true, total_amount: true },
+        });
+        if (fresh) {
+          const freshPaid =
+            Math.round((Number(fresh.amount_paid) || 0) * 100) / 100;
+          const freshTotal =
+            Math.round((Number(fresh.total_amount) || 0) * 100) / 100;
+          await tx.invoices.updateMany({
+            where: { id: invoiceId, tenant_id: tenantId },
+            data: { status: invoiceStatusForPaid(freshPaid, freshTotal) },
+          });
+        }
       }
       return payment;
     });
@@ -118,7 +132,10 @@ export class FinancialPaymentsService {
 
   async getFeeStats(tenantId: string) {
     const totalInvoiced = await this.prisma.invoices.aggregate({
-      where: { tenant_id: tenantId, status: { not: 'canceled' } },
+      // Canonical spelling is 'cancelled' (double-l); the legacy single-l
+      // 'canceled' can never match a persisted row, so the exclusion silently
+      // no-op'd and cancelled invoices inflated the total.
+      where: { tenant_id: tenantId, status: { not: 'cancelled' } },
       _sum: { total_amount: true },
     });
     const totalCollected = await this.prisma.payments.aggregate({
@@ -136,10 +153,18 @@ export class FinancialPaymentsService {
     );
     const paidCount =
       invoiceCounts.find((c) => c.status === 'paid')?._count.id || 0;
-    const pendingCount =
-      invoiceCounts.find((c) =>
-        ['issued', 'partially_paid'].includes(c.status || ''),
-      )?._count.id || 0;
+    // Pending = outstanding-but-not-yet-overdue: the canonical 'pending' and
+    // 'partial' states (overdue is reported separately below). The previous
+    // legacy spellings ('issued','partially_paid') were backfilled away by the
+    // normalize migration and forbidden by invoices_status_check, so they could
+    // never match — pendingCount was structurally always 0. Sum across both
+    // statuses (a single .find() would also miss one of the two groups).
+    const pendingStatuses: string[] = OUTSTANDING_INVOICE_STATUSES.filter(
+      (s) => s !== 'overdue',
+    );
+    const pendingCount = invoiceCounts
+      .filter((c) => pendingStatuses.includes(c.status || ''))
+      .reduce((acc, c) => acc + c._count.id, 0);
     const overdueCount =
       invoiceCounts.find((c) => c.status === 'overdue')?._count.id || 0;
     const totalPending =

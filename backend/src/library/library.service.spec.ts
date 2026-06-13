@@ -586,6 +586,8 @@ describe('LibraryService', () => {
       mockPrismaService.library_books.findFirst.mockResolvedValue({
         id: 'b-1',
       });
+      // R10-02: the borrower-FK tenant guard resolves the student by id.
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's-1' });
       mockPrismaService.library_reservations.findFirst.mockResolvedValue(null);
       const expected = {
         id: 'res-1',
@@ -602,12 +604,17 @@ describe('LibraryService', () => {
       });
 
       expect(result).toEqual(expected);
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 's-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
     });
 
     it('should throw BadRequestException if already reserved', async () => {
       mockPrismaService.library_books.findFirst.mockResolvedValue({
         id: 'b-1',
       });
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's-1' });
       mockPrismaService.library_reservations.findFirst.mockResolvedValue({
         id: 'res-existing',
       });
@@ -631,6 +638,32 @@ describe('LibraryService', () => {
           tenantId: 'tenant-1',
         }),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    // R10-02: a tenant-A caller passing a tenant-B studentId must be rejected
+    // BEFORE the write — the borrower FK is client-supplied and the DB role
+    // bypasses RLS, so the guard is the only enforcement layer.
+    it('rejects a cross-tenant studentId before creating the reservation', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue({
+        id: 'b-1',
+      });
+      // Student not found in the caller's tenant → guard rejects.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createReservation({
+          bookId: 'b-1',
+          studentId: 'foreign-student',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(
+        mockPrismaService.library_reservations.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.library_reservations.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

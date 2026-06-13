@@ -519,7 +519,9 @@ describe('IntegrationsService', () => {
       it('should return success when SMTP verify succeeds', async () => {
         jest
           .spyOn(dns, 'lookup')
-          .mockResolvedValue([{ address: '93.184.216.34', family: 4 }] as never);
+          .mockResolvedValue([
+            { address: '93.184.216.34', family: 4 },
+          ] as never);
         createTransportMock.mockReturnValue({
           verify: jest.fn().mockResolvedValue(true),
         });
@@ -538,7 +540,9 @@ describe('IntegrationsService', () => {
       it('should return failure when SMTP verify rejects', async () => {
         jest
           .spyOn(dns, 'lookup')
-          .mockResolvedValue([{ address: '93.184.216.34', family: 4 }] as never);
+          .mockResolvedValue([
+            { address: '93.184.216.34', family: 4 },
+          ] as never);
         createTransportMock.mockReturnValue({
           verify: jest.fn().mockRejectedValue(new Error('ECONNREFUSED')),
         });

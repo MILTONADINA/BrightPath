@@ -48060,6 +48060,7 @@
           },
           "filter_ids": {
             "description": "Filter to specific IDs within the recipient type",
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string"

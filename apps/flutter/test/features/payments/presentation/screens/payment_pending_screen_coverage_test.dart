@@ -6,7 +6,9 @@
 // watches mpesaFlowProvider and:
 //   * renders the static waiting UI (phone icon, copy, LinearProgressIndicator)
 //   * shows a "Check Status" OutlinedButton ONLY while status ==
-//     waitingForCallback; tapping it invalidates mpesaFlowProvider
+//     waitingForCallback; tapping it calls forceCheck() on the notifier, which
+//     re-queries the backend while PRESERVING the in-flight flow (it must NOT
+//     invalidate the provider — that would strand the payment; see R10-12)
 //   * via ref.listen, navigates to /payments/result when the flow transitions
 //     to completed (success: true) or failed (success: false)
 //
@@ -31,15 +33,27 @@ import 'package:brightpath/features/payments/presentation/screens/payment_pendin
 /// A fully controllable MpesaFlowNotifier that NEVER starts a polling timer or
 /// hits the network. build() returns a seeded state, and [emit] lets tests
 /// drive the state transitions that fire the screen's ref.listen navigation.
+///
+/// [forceCheck] is overridden to record the call and (crucially) preserve the
+/// in-flight state — modelling the real notifier's contract that a manual
+/// "Check Status" tap re-queries the backend WITHOUT tearing down the flow.
 class _ControllableMpesaNotifier extends MpesaFlowNotifier {
   _ControllableMpesaNotifier(this._initial);
 
   final MpesaFlowState _initial;
+  int forceCheckCalls = 0;
 
   @override
   MpesaFlowState build() => _initial;
 
   void emit(MpesaFlowState next) => state = next;
+
+  @override
+  Future<void> forceCheck() async {
+    forceCheckCalls++;
+    // Backend still pending — state is intentionally left untouched, exactly as
+    // the real notifier does for an in-flight checkout.
+  }
 }
 
 Invoice _invoice() => Invoice(
@@ -160,23 +174,37 @@ void main() {
       expect(find.text('Check Status'), findsNothing);
     });
 
-    testWidgets('tapping Check Status invalidates the provider (rebuild)',
-        (tester) async {
+    testWidgets(
+        'tapping Check Status calls forceCheck and PRESERVES the pending flow '
+        '(R10-12: must not invalidate/strand the payment)', (tester) async {
+      // Seed an in-flight checkout — the checkoutRequestId is what the resume
+      // poll needs and what the old ref.invalidate() bug discarded.
       final notifier = _ControllableMpesaNotifier(
-        const MpesaFlowState(status: MpesaFlowStatus.waitingForCallback),
+        const MpesaFlowState(
+          status: MpesaFlowStatus.waitingForCallback,
+          checkoutRequestId: 'ws_CO_inflight',
+          paymentId: 'pay-inflight',
+        ),
       );
       await _pumpScreen(tester, notifier);
 
-      // ref.invalidate(mpesaFlowProvider) rebuilds via the same overridden
-      // factory; the button must still be present afterward with no throw.
       await tester.tap(find.text('Check Status'));
       await tester.pump();
-      // Advance past the GoRouter page transition (can't pumpAndSettle — the
+      // Advance past any GoRouter page transition (can't pumpAndSettle — the
       // pending screen's indeterminate progress indicator never settles).
       await tester.pump(const Duration(seconds: 1));
 
+      // The button triggered forceCheck() on the notifier — NOT a provider
+      // invalidation that would dispose+reset it.
+      expect(notifier.forceCheckCalls, 1);
+
+      // The in-flight state survives the tap: still waiting, checkout id intact.
+      final state = notifier.state;
+      expect(state.status, MpesaFlowStatus.waitingForCallback);
+      expect(state.checkoutRequestId, 'ws_CO_inflight');
+
+      // Still on the pending screen (no navigation, button still shown).
       expect(find.text('Check Status'), findsOneWidget);
-      // Still on the pending screen (no navigation occurred for this status).
       expect(find.text('Check your phone'), findsOneWidget);
     });
   });

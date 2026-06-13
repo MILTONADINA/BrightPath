@@ -146,45 +146,25 @@ export function useProfileManager({
         // --- Fetch roles ---
         const { data: fetchedRoles, error: rolesError } = await fetchRolesWithRetry(userId, accessToken);
 
+        // SECURITY (R10-20): the backend /auth/roles endpoint is the ONLY
+        // canonical role source (CLAUDE.md Rule 10). We deliberately do NOT
+        // fall back to supabase user.user_metadata.role: unlike app_metadata,
+        // user_metadata is writable by the user themselves via
+        // supabase.auth.updateUser({ data: { role: 'admin' } }), so trusting it
+        // would let a user with no user_roles rows self-render admin/higher-tier
+        // UI. On any backend error or empty result we fail closed to no roles —
+        // the backend RolesGuard re-checks roles fresh on every request, so an
+        // empty client role set simply renders the unprivileged UI.
         if (rolesError) {
           const isNotFound = (rolesError as unknown as { response?: { status?: number } })?.response?.status === 404;
           if (!isNotFound) {
             prodConsole.warn('[AuthContext] RAW ROLES ERROR:', rolesError.message);
             prodConsole.error("Failed to fetch user roles:", rolesError.message);
           }
-          // FALLBACK: Use role from user metadata if available — but ONLY when
-          // the captured `user` ref is actually the user we're fetching for.
-          // During a session switch `user` (userRef.current) can lag behind
-          // `userId`; trusting its metadata would cache the PREVIOUS user's role
-          // under this user's id (cross-user poisoning).
-          const metadataRole =
-            user?.id === userId ? user?.user_metadata?.role : undefined;
-          if (metadataRole) {
-            prodConsole.warn('[AuthContext] No roles from backend, using fallback from user metadata:', metadataRole);
-            const fallbackRoles = [{ role: metadataRole }];
-            setRoles(fallbackRoles as UserRole[]);
-            const cacheKey = `authContext_roles_${userId}`;
-            sessionStorage.setItem(cacheKey, JSON.stringify({ roles: fallbackRoles, timestamp: Date.now() }));
-          } else {
-            setRoles([]);
-            const cacheKey = `authContext_roles_${userId}`;
-            sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [], timestamp: Date.now() }));
-          }
+          setRoles([]);
+          const cacheKey = `authContext_roles_${userId}`;
+          sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [], timestamp: Date.now() }));
         } else {
-          // If normalized roles are empty, fall back to metadata — but ONLY
-          // when the captured `user` ref is actually the user we're fetching
-          // for. Without this guard a session switch (where userRef.current
-          // lags behind userId) would cache the PREVIOUS user's metadata role
-          // under this userId (cross-user poisoning) — the same guard the
-          // error path above already applies.
-          if (fetchedRoles.length === 0) {
-            const metadataRole =
-              user?.id === userId ? user?.user_metadata?.role : undefined;
-            if (metadataRole) {
-              prodConsole.warn('[AuthContext] Empty roles from DB, using fallback from user metadata:', metadataRole);
-              fetchedRoles.push({ role: metadataRole });
-            }
-          }
           setRoles(fetchedRoles);
         }
       } catch (error) {

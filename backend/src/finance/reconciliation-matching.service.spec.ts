@@ -102,20 +102,44 @@ describe('ReconciliationMatchingService', () => {
   describe('tryMultipleInvoiceMatch', () => {
     const dec = (n: number) => new Prisma.Decimal(n);
 
-    // A tx mock whose invoices.findFirst returns an unpaid invoice keyed by id,
-    // so creditInvoice() (used by applyPaymentAcrossInvoices) can recompute
-    // status for each invoice. payments.updateMany is the single batch claim.
-    const makeTx = (totals: Record<string, number>, claimCount = 1) => ({
-      payments: {
-        updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
-      },
-      invoices: {
-        findFirst: jest.fn(({ where }: { where: { id: string } }) =>
-          Promise.resolve({ amount_paid: 0, total_amount: totals[where.id] }),
-        ),
-        update: jest.fn().mockResolvedValue({}),
-      },
-    });
+    // A tx mock for the post-increment status flow (R10-09 sibling): creditInvoice
+    // first does an atomic `invoices.updateMany {increment}` (claimed → count 1),
+    // then setInvoiceStatusFromCurrentPaid re-reads via `invoices.findFirst` and
+    // derives the status from the POST-increment amount_paid. We track each
+    // invoice's running paid total per id so the re-read reflects the increment,
+    // exactly as a real row would — proving the status is never taken from the
+    // stale pre-increment read.
+    const makeTx = (totals: Record<string, number>, claimCount = 1) => {
+      const paid: Record<string, number> = {};
+      return {
+        payments: {
+          updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
+        },
+        invoices: {
+          updateMany: jest.fn(
+            ({
+              where,
+              data,
+            }: {
+              where: { id: string };
+              data: { amount_paid?: { increment: number } };
+            }) => {
+              if (data.amount_paid?.increment !== undefined) {
+                paid[where.id] =
+                  (paid[where.id] ?? 0) + data.amount_paid.increment;
+              }
+              return Promise.resolve({ count: 1 });
+            },
+          ),
+          findFirst: jest.fn(({ where }: { where: { id: string } }) =>
+            Promise.resolve({
+              amount_paid: paid[where.id] ?? 0,
+              total_amount: totals[where.id],
+            }),
+          ),
+        },
+      };
+    };
 
     it('R4-09: credits EVERY invoice (not just the first) when a payment covers multiple', async () => {
       const payment = { id: 'p1', amount: dec(150), currency: 'KES' };
@@ -138,16 +162,27 @@ describe('ReconciliationMatchingService', () => {
         where: { id: 'p1', tenant_id: 't1', invoice_id: null },
         data: { invoice_id: 'i1' },
       });
-      // ...but BOTH invoices are credited (the bug only credited i1).
-      expect(tx.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'i1' },
-        data: { amount_paid: { increment: 100 }, status: 'paid' },
+      // ...but BOTH invoices are credited (the bug only credited i1). Each credit
+      // is an atomic increment followed by a status derived from the post-increment
+      // total (i1: 0+100=100/100 → paid; i2: 0+50=50/50 → paid).
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 100 } },
       });
-      expect(tx.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'i2' },
-        data: { amount_paid: { increment: 50 }, status: 'paid' },
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { status: 'paid' },
       });
-      expect(tx.invoices.update).toHaveBeenCalledTimes(2);
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i2', tenant_id: 't1' },
+        data: { amount_paid: { increment: 50 } },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i2', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
+      // 2 invoices × (increment + status) = 4 invoice writes.
+      expect(tx.invoices.updateMany).toHaveBeenCalledTimes(4);
     });
 
     it('returns null (no over-report) when the batch claim is lost to a concurrent reconcile', async () => {
@@ -165,7 +200,7 @@ describe('ReconciliationMatchingService', () => {
         't1',
       );
       expect(result).toBeNull();
-      expect(tx.invoices.update).not.toHaveBeenCalled();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('matches when payment fully consumes the first invoice', async () => {
@@ -184,9 +219,14 @@ describe('ReconciliationMatchingService', () => {
       // min(75,100)=75 → tempRemaining=0 → exits → matched on i1 (partial credit)
       expect(result?.status).toBe('matched');
       expect(result?.matched_invoices).toEqual(['i1']);
-      expect(tx.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'i1' },
-        data: { amount_paid: { increment: 75 }, status: 'partial' },
+      // 0+75=75 of 100 → partial, derived from the post-increment re-read.
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 75 } },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { status: 'partial' },
       });
     });
 
@@ -291,22 +331,50 @@ describe('ReconciliationMatchingService', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
-    it('marks invoice as paid when totals match within tolerance', async () => {
+    it('marks invoice as paid when totals match within tolerance (status from post-increment re-read)', async () => {
       prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
-      prisma.invoices.findFirst.mockResolvedValue({
-        id: 'i1',
-        amount_paid: 0,
-        total_amount: 100,
-      });
+      prisma.invoices.findFirst
+        // initial lookup (pre-increment)
+        .mockResolvedValueOnce({ id: 'i1', amount_paid: 0, total_amount: 100 })
+        // setInvoiceStatusFromCurrentPaid re-read (POST-increment: 0+100=100)
+        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
       expect(prisma.payments.updateMany).toHaveBeenCalledWith({
         where: { id: 'p1', tenant_id: 't1', invoice_id: null },
         data: { invoice_id: 'i1' },
       });
+      // The increment is written WITHOUT a status...
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 100 }, status: 'paid' },
+        data: { amount_paid: { increment: 100 } },
       });
+      // ...then the status is derived from the re-read post-increment total.
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
+    });
+
+    it('R10-09: a concurrent credit that fully pays the invoice ends as paid, not a stale partial', async () => {
+      // Two credits race: this one credits 40 of a 100 invoice that ALREADY had
+      // 60 applied by a concurrent payment between our initial read and our
+      // increment. The OLD code derived status from the stale read (40 of 100 →
+      // partial). The fix re-reads after the atomic increment (60+40=100 → paid).
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p2', amount: 40 });
+      prisma.invoices.findFirst
+        // initial lookup still shows the pre-race balance (40 of 100 open: 60 paid)
+        .mockResolvedValueOnce({ id: 'i2', amount_paid: 60, total_amount: 100 })
+        // post-increment re-read sees the TRUE serialized total: 60+40=100
+        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
+      await service.applyPaymentToInvoice('p2', 'i2', 40, 't1');
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i2', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
+      // Never a stale 'partial'.
+      expect(prisma.invoices.updateMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'partial' } }),
+      );
     });
 
     it('is idempotent: skips the invoice credit when the payment was already applied', async () => {
@@ -324,29 +392,37 @@ describe('ReconciliationMatchingService', () => {
 
     it('marks invoice as partial when totals do not match', async () => {
       prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 50 });
-      prisma.invoices.findFirst.mockResolvedValue({
-        id: 'i1',
-        amount_paid: 0,
-        total_amount: 200,
-      });
+      prisma.invoices.findFirst
+        .mockResolvedValueOnce({ id: 'i1', amount_paid: 0, total_amount: 200 })
+        .mockResolvedValueOnce({ amount_paid: 50, total_amount: 200 });
       await service.applyPaymentToInvoice('p1', 'i1', 50, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 50 }, status: 'partial' },
+        data: { amount_paid: { increment: 50 } },
+      });
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { status: 'partial' },
       });
     });
 
     it('treats null amount_paid as 0', async () => {
       prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
-      prisma.invoices.findFirst.mockResolvedValue({
-        id: 'i1',
-        amount_paid: null,
-        total_amount: 100,
-      });
+      prisma.invoices.findFirst
+        .mockResolvedValueOnce({
+          id: 'i1',
+          amount_paid: null,
+          total_amount: 100,
+        })
+        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 100 }, status: 'paid' },
+        data: { amount_paid: { increment: 100 } },
+      });
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { status: 'paid' },
       });
     });
 

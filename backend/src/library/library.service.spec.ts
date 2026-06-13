@@ -4,7 +4,11 @@ import { LibraryBooksService } from './library-books.service';
 import { LibraryCirculationService } from './library-circulation.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 
 describe('LibraryService', () => {
   let service: LibraryService;
@@ -40,6 +44,7 @@ describe('LibraryService', () => {
       create: jest.fn(),
       update: jest.fn(),
       aggregate: jest.fn(),
+      count: jest.fn(),
     },
     // R9-05: borrowBook validates the borrower FK against the caller's tenant
     // via assertBorrowerInTenant, which resolves students/staff by id.
@@ -271,10 +276,13 @@ describe('LibraryService', () => {
 
   // ========== deleteBook ==========
   describe('deleteBook', () => {
-    it('should delete a book after verifying it exists', async () => {
+    it('should delete a book after verifying it exists and has no open dependents', async () => {
       mockPrismaService.library_books.findFirst.mockResolvedValue({
         id: 'b-1',
       });
+      // R11-06: guard counts must be zero for the hard delete to proceed.
+      mockPrismaService.library_borrowings.count.mockResolvedValue(0);
+      mockPrismaService.library_fines.count.mockResolvedValue(0);
       mockPrismaService.library_books.deleteMany.mockResolvedValue({
         count: 1,
       });
@@ -282,6 +290,9 @@ describe('LibraryService', () => {
       const result = await service.deleteBook('b-1', 'tenant-1');
 
       expect(result).toEqual({ count: 1 });
+      expect(mockPrismaService.library_borrowings.count).toHaveBeenCalledWith({
+        where: { book_id: 'b-1', tenant_id: 'tenant-1', returned_date: null },
+      });
     });
 
     it('should throw NotFoundException when book not found', async () => {
@@ -290,6 +301,39 @@ describe('LibraryService', () => {
       await expect(service.deleteBook('bad-id', 'tenant-1')).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it('blocks the delete with 409 when an active loan exists (R11-06)', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue({
+        id: 'b-1',
+      });
+      mockPrismaService.library_borrowings.count.mockResolvedValue(1);
+      mockPrismaService.library_fines.count.mockResolvedValue(0);
+
+      await expect(service.deleteBook('b-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockPrismaService.library_books.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('blocks the delete with 409 when a pending fine exists (R11-06)', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue({
+        id: 'b-1',
+      });
+      mockPrismaService.library_borrowings.count.mockResolvedValue(0);
+      mockPrismaService.library_fines.count.mockResolvedValue(2);
+
+      await expect(service.deleteBook('b-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockPrismaService.library_fines.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          status: 'pending',
+          library_borrowings: { book_id: 'b-1' },
+        },
+      });
+      expect(mockPrismaService.library_books.deleteMany).not.toHaveBeenCalled();
     });
   });
 

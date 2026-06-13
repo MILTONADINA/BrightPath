@@ -10,6 +10,7 @@ import { GradesOwnershipService } from './grades-ownership.service';
 import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
 import { scopeAssessmentToCaller } from '../assessments/assessment-tenant-guard';
 import { computeAssessmentStats } from './assessment-stats.util';
+import { upsertImportedGrade } from './grades-import.helper';
 
 @Injectable()
 export class GradesAssessmentsService {
@@ -160,29 +161,15 @@ export class GradesAssessmentsService {
       roles,
     );
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
+    const ctx = { assessment, tenantId, userId, gradeRanges };
     let imported = 0;
     let errors = 0;
     const errorList: Array<{ row: number; message: string }> = [];
 
     for (const g of grades) {
       try {
-        await this.gradesCrud.upsert(
-          {
-            tenant_id: tenantId,
-            student_id: g.student_id,
-            subject_id: assessment.subject_id ?? '',
-            assessment_id: assessment.id,
-            class_id: assessment.class_section_id ?? '',
-            term_id: assessment.term_id ?? '',
-            marks_obtained: g.score,
-            max_marks: Number(assessment.max_marks),
-            letter_grade: this.gradesCrud.calculateLetterGrade(
-              (g.score / Number(assessment.max_marks)) * 100,
-              gradeRanges,
-            ),
-          },
-          userId,
-        );
+        // R11-08: helper enforces 0 <= score <= assessment.max_marks before upsert.
+        await upsertImportedGrade(this.gradesCrud, g, ctx);
         imported++;
       } catch (e: unknown) {
         errors++;

@@ -43,21 +43,23 @@ export function MpesaIntegrationCard() {
     if (settings) {
       setFormData({
         shortcode: settings.shortcode || "",
-        consumer_key: "", // Don't populate sensitive keys
-        consumer_secret: "", // Don't populate sensitive keys
-        passkey: settings.passkey || "",
+        consumer_key: settings.consumer_key || "", // non-secret identifier, safe to show
+        consumer_secret: "", // secret — never returned by the backend, blank-on-edit
+        passkey: "", // secret — never returned by the backend, blank-on-edit
         is_sandbox: settings.environment === "sandbox",
       });
     }
   }, [settings]);
 
-  // Save settings mutation via backend API
+  // Save settings mutation via backend API.
+  // Preserve-on-empty: omit secret fields when the user leaves them blank so the
+  // backend keeps the stored value rather than overwriting it with an empty one.
   const saveMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       const payload: UpsertMpesaSettingsPayload = {
         consumer_key: data.consumer_key || settings?.consumer_key || "",
-        consumer_secret: data.consumer_secret || settings?.consumer_secret || "",
-        passkey: data.passkey || undefined,
+        ...(data.consumer_secret ? { consumer_secret: data.consumer_secret } : {}),
+        ...(data.passkey ? { passkey: data.passkey } : {}),
         environment: data.is_sandbox ? "sandbox" : "production",
         shortcode: data.shortcode || undefined,
       };
@@ -97,7 +99,21 @@ export function MpesaIntegrationCard() {
 
   const handleSave = () => {
     try {
-      mpesaConfigSchema.parse(formData);
+      if (settings?.is_configured) {
+        // Already configured: secrets are preserve-on-empty. Validate the strict
+        // schema only for secret fields the user actually re-entered.
+        mpesaConfigSchema
+          .pick({ shortcode: true, consumer_key: true, is_sandbox: true })
+          .parse(formData);
+        if (formData.consumer_secret) {
+          mpesaConfigSchema.pick({ consumer_secret: true }).parse(formData);
+        }
+        if (formData.passkey) {
+          mpesaConfigSchema.pick({ passkey: true }).parse(formData);
+        }
+      } else {
+        mpesaConfigSchema.parse(formData);
+      }
       saveMutation.mutate(formData);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -121,8 +137,11 @@ export function MpesaIntegrationCard() {
     }
   };
 
-  const isConfigured = (formData.shortcode || settings?.shortcode) &&
-    ((formData.consumer_key && formData.consumer_secret) || settings?.consumer_key);
+  // Saved-configuration state comes from the backend safe-view `is_configured`
+  // flag (secrets are never returned); newly entered credentials also count.
+  const isConfigured =
+    settings?.is_configured ||
+    !!((formData.shortcode || settings?.shortcode) && formData.consumer_key && formData.consumer_secret);
 
   return (
     <Card>
@@ -199,11 +218,11 @@ export function MpesaIntegrationCard() {
               </Box>
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="consumerSecret">Consumer Secret {settings?.consumer_secret ? "(saved)" : "*"}</Label>
+                <Label htmlFor="consumerSecret">Consumer Secret {settings?.is_configured ? "(saved)" : "*"}</Label>
                 <Input
                   id="consumerSecret"
                   type="password"
-                  placeholder={settings?.consumer_secret ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : "Enter consumer secret"}
+                  placeholder={settings?.is_configured ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 (leave blank to keep)" : "Enter consumer secret"}
                   value={formData.consumer_secret}
                   onChange={(e) => setFormData({ ...formData, consumer_secret: e.target.value })}
                 />

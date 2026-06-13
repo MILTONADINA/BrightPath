@@ -3,6 +3,12 @@
  */
 
 import { backendApi } from '../backendApi';
+import {
+  subscriptionToTenantPlan,
+  planCatalogToDefinition,
+  type SubscriptionResponse,
+  type PlanCatalogResponse,
+} from './plan-mappers';
 
 // ============================================
 // Types
@@ -36,23 +42,31 @@ export interface PlanDefinition {
 
 // ============================================
 // Plan Functions
+//
+// The canonical contract lives under @Controller('entitlements'); there is no
+// `/organization/plan`, `/organization/entitlements`, or `/organization/plans`
+// route (all 404). Mapping the backend shapes is delegated to ./plan-mappers.
 // ============================================
 
 export async function fetchTenantPlan(_tenantId?: string): Promise<TenantPlan | null> {
-  const { data } = await backendApi.get<TenantPlan | null>('/organization/plan');
-  return data;
+  // Tenant resolved from the JWT server-side; no subscription row -> null.
+  const { data } = await backendApi.get<SubscriptionResponse | null>(
+    '/entitlements/subscription'
+  );
+  return data ? subscriptionToTenantPlan(data) : null;
 }
 
 export async function fetchTenantEntitlements(
   _tenantId?: string
 ): Promise<PlanEntitlement[]> {
-  const { data } = await backendApi.get<PlanEntitlement[]>('/organization/entitlements');
-  return data;
+  // JWT-scoped: the backend reads req.user.tenant_id, so no id is sent.
+  const { data } = await backendApi.get<PlanEntitlement[]>('/entitlements');
+  return data ?? [];
 }
 
 export async function fetchPlanDefinitions(): Promise<PlanDefinition[]> {
-  const { data } = await backendApi.get<PlanDefinition[]>('/organization/plans');
-  return data;
+  const { data } = await backendApi.get<PlanCatalogResponse[]>('/entitlements/plans');
+  return (data ?? []).map(planCatalogToDefinition);
 }
 
 // ============================================

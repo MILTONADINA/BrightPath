@@ -18,6 +18,9 @@ describe('ActivitiesSportsFacadeService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    staff: {
+      findFirst: jest.fn(),
+    },
     student_house_assignments: {
       findFirst: jest.fn(),
       upsert: jest.fn(),
@@ -287,7 +290,8 @@ describe('ActivitiesSportsFacadeService', () => {
   // House Points
   // =========================================================================
   describe('awardHousePoints', () => {
-    it('should create positive points', async () => {
+    it('should create positive points after validating the house belongs to the tenant', async () => {
+      mockPrismaService.houses.findFirst.mockResolvedValue({ id: 'h1' });
       mockPrismaService.house_points.create.mockResolvedValue({
         id: 'hp1',
         points: 10,
@@ -300,11 +304,64 @@ describe('ActivitiesSportsFacadeService', () => {
       } as any);
 
       expect(result.points).toBe(10);
+      // FK-tenant guard: the house must be looked up scoped to the caller tenant
+      expect(mockPrismaService.houses.findFirst).toHaveBeenCalledWith({
+        where: { id: 'h1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+    });
+
+    it('should validate a supplied student_id belongs to the tenant', async () => {
+      mockPrismaService.houses.findFirst.mockResolvedValue({ id: 'h1' });
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.house_points.create.mockResolvedValue({ id: 'hp1' });
+
+      await facade.awardHousePoints({
+        house_id: 'h1',
+        student_id: 's1',
+        points: 10,
+        tenant_id: 'tenant-1',
+      } as any);
+
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
+    });
+
+    it('should 404 (and not write) when the house belongs to another tenant', async () => {
+      // Cross-tenant FK-on-create: a foreign houseId must NOT create a row.
+      mockPrismaService.houses.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.awardHousePoints({
+          house_id: 'foreign-house',
+          points: 10,
+          tenant_id: 'tenant-1',
+        } as any),
+      ).rejects.toThrow('House not found');
+      expect(mockPrismaService.house_points.create).not.toHaveBeenCalled();
+    });
+
+    it('should 404 (and not write) when student_id belongs to another tenant', async () => {
+      mockPrismaService.houses.findFirst.mockResolvedValue({ id: 'h1' });
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.awardHousePoints({
+          house_id: 'h1',
+          student_id: 'foreign-student',
+          points: 10,
+          tenant_id: 'tenant-1',
+        } as any),
+      ).rejects.toThrow('Student not found');
+      expect(mockPrismaService.house_points.create).not.toHaveBeenCalled();
     });
   });
 
   describe('deductHousePoints', () => {
-    it('should create negative points', async () => {
+    it('should create negative points after validating the house belongs to the tenant', async () => {
+      mockPrismaService.houses.findFirst.mockResolvedValue({ id: 'h1' });
       mockPrismaService.house_points.create.mockResolvedValue({
         id: 'hp1',
         points: -5,
@@ -319,6 +376,19 @@ describe('ActivitiesSportsFacadeService', () => {
       expect(mockPrismaService.house_points.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ points: -5 }),
       });
+    });
+
+    it('should 404 (and not write) when the house belongs to another tenant', async () => {
+      mockPrismaService.houses.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.deductHousePoints({
+          house_id: 'foreign-house',
+          points: 5,
+          tenant_id: 'tenant-1',
+        } as any),
+      ).rejects.toThrow('House not found');
+      expect(mockPrismaService.house_points.create).not.toHaveBeenCalled();
     });
   });
 
@@ -365,7 +435,7 @@ describe('ActivitiesSportsFacadeService', () => {
   });
 
   describe('createSportsTeam', () => {
-    it('should create a sports team', async () => {
+    it('should create a sports team with no coach (FK guard skipped)', async () => {
       mockPrismaService.sports_teams.create.mockResolvedValue({
         id: 'st1',
         sport: 'Football',
@@ -377,6 +447,8 @@ describe('ActivitiesSportsFacadeService', () => {
       });
 
       expect(result.sport).toBe('Football');
+      // No coach_id supplied → the staff FK lookup must not run.
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
       expect(mockPrismaService.sports_teams.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 'tenant-1',
@@ -384,6 +456,57 @@ describe('ActivitiesSportsFacadeService', () => {
           sport: 'Football',
         }),
       });
+    });
+
+    it('should create a sports team after validating an in-tenant coach', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'coach-1' });
+      mockPrismaService.sports_teams.create.mockResolvedValue({
+        id: 'st1',
+        sport: 'Football',
+      });
+
+      await facade.createSportsTeam('tenant-1', {
+        name: 'Eagles',
+        sport: 'Football',
+        coach_id: 'coach-1',
+      });
+
+      // FK-tenant guard: the coach must be looked up scoped to the caller tenant.
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'coach-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
+      expect(mockPrismaService.sports_teams.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          coach_id: 'coach-1',
+        }),
+      });
+    });
+
+    // Cross-tenant FK-on-create (sibling of R11-01/R11-02): a foreign coach_id
+    // must NOT create a team that would later leak the foreign staff id via
+    // getSportsTeams' include:{ staff }.
+    it('should 404 (and not write) when coach_id belongs to another tenant', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.createSportsTeam('tenant-1', {
+          name: 'Eagles',
+          sport: 'Football',
+          coach_id: 'foreign-coach',
+        }),
+      ).rejects.toThrow('Coach not found');
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'foreign-coach',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.sports_teams.create).not.toHaveBeenCalled();
     });
   });
 

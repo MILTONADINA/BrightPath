@@ -8,14 +8,18 @@ import { backendApi } from '../backendApi';
 // SMS
 // ============================================================================
 
+// READ shape of `GET /settings/integrations/sms` (backend safeApiKeyView, R11-10).
+// The secret `api_key_encrypted` is stripped from the response; a boolean
+// `is_configured` is returned in its place. The secret is sent on POST only.
 export interface SmsSettings {
   id: string;
   tenant_id: string;
   provider: string;
-  api_key_encrypted?: string | null;
   sender_id?: string | null;
   is_active?: boolean;
   daily_limit?: number | null;
+  /** True when an API key is stored server-side (secret never returned). */
+  is_configured: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -44,21 +48,27 @@ export async function upsertSmsSettings(
 // MPESA
 // ============================================================================
 
+// READ shape of `GET /settings/integrations/mpesa` (backend safeMpesaView, R11-10).
+// The secrets `consumer_secret` and `passkey` are stripped from the response; a
+// boolean `is_configured` is returned in their place. Secrets are sent on POST only.
 export interface MpesaSettings {
   id: string;
   tenant_id: string;
-  consumer_key: string;
-  consumer_secret: string;
-  passkey?: string | null;
+  consumer_key?: string | null;
   environment?: string | null;
   shortcode?: string | null;
+  /** True when credentials are stored server-side (secrets never returned). */
+  is_configured: boolean;
   created_at?: string;
   updated_at?: string;
 }
 
+// WRITE payload for `POST /settings/integrations/mpesa`. Secrets are optional:
+// omitting `consumer_secret`/`passkey` preserves the stored value server-side
+// (preserve-on-empty), so a blank secret input must not wipe stored credentials.
 export interface UpsertMpesaSettingsPayload {
   consumer_key: string;
-  consumer_secret: string;
+  consumer_secret?: string;
   passkey?: string;
   environment?: string;
   shortcode?: string;
@@ -80,14 +90,18 @@ export async function upsertMpesaSettings(
 // WHATSAPP
 // ============================================================================
 
+// READ shape of `GET /settings/integrations/whatsapp` (backend safeApiKeyView, R11-10).
+// The secret `api_key_encrypted` is stripped from the response; a boolean
+// `is_configured` is returned in its place. The secret is sent on POST only.
 export interface WhatsappSettings {
   id: string;
   tenant_id: string;
   provider?: string | null;
-  api_key_encrypted?: string | null;
   phone_number_id?: string | null;
   business_account_id?: string | null;
   is_active?: boolean;
+  /** True when an API key is stored server-side (secret never returned). */
+  is_configured: boolean;
   created_at?: string;
   updated_at?: string;
 }

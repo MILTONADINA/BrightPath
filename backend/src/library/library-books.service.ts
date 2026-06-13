@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertNoActiveLibraryDependents } from './library-delete-guard';
 
 @Injectable()
 export class LibraryBooksService {
@@ -57,6 +58,11 @@ export class LibraryBooksService {
 
   async deleteBook(id: string, tenantId: string) {
     await this.findBookById(id, tenantId);
+    // Block the hard delete when it would cascade-wipe open obligations:
+    // active loans (returned_date IS NULL) or pending fines (collectible
+    // revenue). Returned loans with no outstanding fines are closed history
+    // and may be purged with the book.
+    await assertNoActiveLibraryDependents(this.prisma, id, tenantId);
     return this.prisma.library_books.deleteMany({
       where: { id, tenant_id: tenantId },
     });

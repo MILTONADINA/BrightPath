@@ -87,11 +87,49 @@ export class ActivitiesHousesService {
     });
   }
 
+  /**
+   * Tenant guard for house-points writes. house_id arrives from the URL path
+   * param and student_id from the request body; Prisma bypasses RLS, so each FK
+   * only needs the row to exist in SOME tenant. Without this check a tenant-A
+   * caller could award/deduct points against a tenant-B house_id + tenant-B
+   * student_id — the row would be stamped tenant_id=A but reference foreign
+   * rows, both poisoning tenant-A data and leaking the tenant-B student's full
+   * PII later via getHousePointsHistory's include:{ students:true } join.
+   * Confirm every referenced id belongs to the caller's tenant (404 on miss)
+   * before the write, mirroring the sibling assignStudentToHouse (R7) FK guard.
+   */
+  private async assertHousePointsRefsInTenant(
+    data: Prisma.house_pointsUncheckedCreateInput,
+  ) {
+    const house = await this.prisma.houses.findFirst({
+      where: {
+        id: data.house_id,
+        tenant_id: data.tenant_id,
+      },
+      select: { id: true },
+    });
+    if (!house) throw new NotFoundException('House not found');
+
+    if (data.student_id) {
+      const student = await this.prisma.students.findFirst({
+        where: {
+          id: data.student_id,
+          tenant_id: data.tenant_id,
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      if (!student) throw new NotFoundException('Student not found');
+    }
+  }
+
   async awardHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
+    await this.assertHousePointsRefsInTenant(data);
     return this.prisma.house_points.create({ data });
   }
 
   async deductHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
+    await this.assertHousePointsRefsInTenant(data);
     return this.prisma.house_points.create({
       data: { ...data, points: -data.points },
     });

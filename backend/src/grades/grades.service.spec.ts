@@ -1554,6 +1554,48 @@ describe('GradesService', () => {
       expect(result.imported_count).toBe(1);
       expect(result.errors).toHaveLength(1);
     });
+
+    it('R11-08: rejects out-of-range scores (negative and > max_marks) without upserting', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      const upsertCreate = jest.fn().mockResolvedValue({ id: 'g1' });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) =>
+          fn({
+            grades: {
+              findFirst: jest.fn().mockResolvedValue(null),
+              create: upsertCreate,
+            },
+          }),
+        );
+
+      const result = await service.importGrades(
+        'a1',
+        [
+          { student_id: 's1', score: -50 }, // below 0
+          { student_id: 's2', score: 150 }, // above max_marks (100)
+          { student_id: 's3', score: 90 }, // valid
+        ],
+        'tenant-1',
+        'user-1',
+      );
+
+      // only the in-range row is persisted; the two bad rows never reach upsert
+      expect(result.imported_count).toBe(1);
+      expect(result.error_count).toBe(2);
+      expect(result.errors).toHaveLength(2);
+      expect(result.errors[0].message).toContain('must be between 0 and 100');
+      expect(upsertCreate).toHaveBeenCalledTimes(1);
+    });
   });
 
   // ===== REPORTS =====

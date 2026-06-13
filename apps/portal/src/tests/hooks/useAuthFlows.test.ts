@@ -95,6 +95,20 @@ describe('useAuthFlows', () => {
       expect(result.current).toBeDefined();
       expect(typeof result.current.mutate).toBe('function');
     });
+
+    // R11-11/R11-12 sibling: upgradePlan(newPlanId, billingCycle) must receive
+    // the plan UUID — previously this hook passed the tenant_id as the plan id
+    // and the tier string as the billing cycle.
+    it('calls upgradePlan with the plan UUID and billing cycle', async () => {
+      const { upgradePlan } = await import('@/lib/api/auth');
+      const { result } = renderHook(() => useUpgradePlan(), { wrapper });
+      await result.current.mutateAsync({
+        planId: 'plan-pro-uuid',
+        planTier: 'pro',
+        billingCycle: 'monthly',
+      });
+      expect(upgradePlan).toHaveBeenCalledWith('plan-pro-uuid', 'monthly');
+    });
   });
 
   describe('useEmailWhitelist', () => {

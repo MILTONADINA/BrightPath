@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
 import { BulkDepartmentItemDto } from './dto/bulk-create-departments.dto';
+import { assertNoDepartmentDependents } from './department-delete-guard';
 
 @Injectable()
 export class DepartmentsService {
@@ -117,6 +118,9 @@ export class DepartmentsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId); // Verify existence + tenant scope
+    // Block the hard delete when it would cascade-wipe org-structure state:
+    // active staff memberships, HOD assignments or delegations.
+    await assertNoDepartmentDependents(this.prisma, id, tenantId);
 
     return this.prisma.departments.deleteMany({
       where: { id, tenant_id: tenantId },

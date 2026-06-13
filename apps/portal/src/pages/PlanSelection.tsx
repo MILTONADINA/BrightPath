@@ -128,7 +128,7 @@ export default function PlanSelection() {
                   sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}
                   variant={isCurrent ? "outline" : "default"}
                   disabled={isCurrent || upgradeMutation.isPending}
-                  onClick={() => upgradeMutation.mutate({ planTier: plan.tier, billingCycle })}
+                  onClick={() => upgradeMutation.mutate({ planId: plan.id, planTier: plan.tier, billingCycle })}
                 >
                   {upgradeMutation.isPending && (
                     <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />

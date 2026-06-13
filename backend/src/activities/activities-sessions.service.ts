@@ -7,6 +7,23 @@ export class ActivitiesSessionsService {
   constructor(private prisma: PrismaService) {}
 
   async createSession(data: Prisma.activity_sessionsUncheckedCreateInput) {
+    // Tenant guard: activity_id arrives from the URL path param and Prisma
+    // bypasses RLS, so the FK only needs the activity to exist in SOME tenant.
+    // Without this check a tenant-A caller could POST a session against a
+    // tenant-B activityId — the row would be stamped tenant_id=A but reference
+    // a foreign activity, corrupting data and later leaking tenant-B activity
+    // details through findSessions' include:{ extra_curricular_activities:true }
+    // join. Confirm the activity belongs to the caller's tenant (404 on miss)
+    // before the create, mirroring the sibling enrollStudent FK guard.
+    const activity = await this.prisma.extra_curricular_activities.findFirst({
+      where: {
+        id: data.activity_id,
+        tenant_id: data.tenant_id,
+      },
+      select: { id: true },
+    });
+    if (!activity) throw new NotFoundException('Activity not found');
+
     return this.prisma.activity_sessions.create({ data });
   }
 

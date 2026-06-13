@@ -96,7 +96,9 @@ describe('usePlanSelection hooks', () => {
 
   // ---------------------------------------------------------------------------
   describe('useUpgradePlan', () => {
-    it('calls upgradeTenantPlan with correct arguments', async () => {
+    // R11-12: the mutation now carries the plan_catalog UUID (planId) and the
+    // API takes (planId, billingCycle) — the tenant is derived from the JWT.
+    it('calls upgradeTenantPlan with the plan UUID and billing cycle', async () => {
       const newPlan = { id: 'plan-new', tier: 'pro' };
       mockUpgradeTenantPlan.mockResolvedValue(newPlan);
 
@@ -106,17 +108,12 @@ describe('usePlanSelection hooks', () => {
       );
 
       await act(async () => {
-        result.current.mutate({ planTier: 'pro', billingCycle: 'monthly' });
+        result.current.mutate({ planId: 'plan-pro-uuid', planTier: 'pro', billingCycle: 'monthly' });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-      expect(mockUpgradeTenantPlan).toHaveBeenCalledWith(
-        'tenant-1',
-        'plan-current',
-        'pro',
-        'monthly'
-      );
+      expect(mockUpgradeTenantPlan).toHaveBeenCalledWith('plan-pro-uuid', 'monthly');
     });
 
     it('shows success toast and navigates to "/" on success', async () => {
@@ -125,7 +122,7 @@ describe('usePlanSelection hooks', () => {
       const { result } = renderHook(() => useUpgradePlan('plan-current'), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ planTier: 'enterprise', billingCycle: 'yearly' });
+        result.current.mutate({ planId: 'plan-ent-uuid', planTier: 'enterprise', billingCycle: 'yearly' });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -140,7 +137,7 @@ describe('usePlanSelection hooks', () => {
       const { result } = renderHook(() => useUpgradePlan('plan-current'), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ planTier: 'pro', billingCycle: 'monthly' });
+        result.current.mutate({ planId: 'plan-pro-uuid', planTier: 'pro', billingCycle: 'monthly' });
       });
 
       await waitFor(() => expect(result.current.isError).toBe(true));
@@ -158,7 +155,7 @@ describe('usePlanSelection hooks', () => {
       const { result } = renderHook(() => useUpgradePlan('plan-current'), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ planTier: 'pro', billingCycle: 'yearly' });
+        result.current.mutate({ planId: 'plan-pro-uuid', planTier: 'pro', billingCycle: 'yearly' });
       });
 
       await waitFor(() => expect(logAuditEvent).toHaveBeenCalled());
@@ -172,7 +169,7 @@ describe('usePlanSelection hooks', () => {
       );
     });
 
-    it('works with undefined currentPlanId (first-time selection)', async () => {
+    it('works without a currentPlanId (first-time selection)', async () => {
       mockUpgradeTenantPlan.mockResolvedValue({ id: 'plan-new' });
 
       const { result } = renderHook(
@@ -181,17 +178,12 @@ describe('usePlanSelection hooks', () => {
       );
 
       await act(async () => {
-        result.current.mutate({ planTier: 'starter', billingCycle: 'monthly' });
+        result.current.mutate({ planId: 'plan-starter-uuid', planTier: 'starter', billingCycle: 'monthly' });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-      expect(mockUpgradeTenantPlan).toHaveBeenCalledWith(
-        'tenant-1',
-        undefined,
-        'starter',
-        'monthly'
-      );
+      expect(mockUpgradeTenantPlan).toHaveBeenCalledWith('plan-starter-uuid', 'monthly');
     });
 
     it('invalidates tenant-plan and entitlements queries on success', async () => {
@@ -201,7 +193,7 @@ describe('usePlanSelection hooks', () => {
       const { result } = renderHook(() => useUpgradePlan('plan-old'), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ planTier: 'pro', billingCycle: 'monthly' });
+        result.current.mutate({ planId: 'plan-pro-uuid', planTier: 'pro', billingCycle: 'monthly' });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));

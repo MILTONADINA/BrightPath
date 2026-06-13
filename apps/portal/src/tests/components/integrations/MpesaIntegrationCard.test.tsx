@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,6 +25,14 @@ vi.mock('@/lib/integration-validation', () => ({
   mpesaConfigSchema: vi.fn()
 }));
 
+const mockFetchMpesaSettings = vi.fn();
+const mockUpsertMpesaSettings = vi.fn();
+vi.mock('@/lib/api/settings', () => ({
+  fetchMpesaSettings: (...args: unknown[]) => mockFetchMpesaSettings(...args),
+  upsertMpesaSettings: (...args: unknown[]) => mockUpsertMpesaSettings(...args),
+  UpsertMpesaSettingsPayload: vi.fn(),
+}));
+
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
@@ -38,7 +46,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ children, ...props }: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -60,14 +68,51 @@ vi.mock('@/components/ui/alert', () => ({
 
 import { MpesaIntegrationCard } from '@/components/integrations/MpesaIntegrationCard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const makeClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={makeClient()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('MpesaIntegrationCard', () => {
   it('renders MpesaIntegrationCard without crashing', () => {
+    mockFetchMpesaSettings.mockResolvedValue(null);
     const { container } = wrap(<MpesaIntegrationCard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the configured state from the backend safe-view is_configured flag', async () => {
+    // safeMpesaView: no consumer_secret/passkey, is_configured true, non-secret
+    // consumer_key/shortcode returned.
+    mockFetchMpesaSettings.mockResolvedValue({
+      id: 'mp1',
+      shortcode: '174379',
+      consumer_key: 'pub-key',
+      environment: 'sandbox',
+      is_configured: true,
+    });
+
+    const { findAllByTestId } = wrap(<MpesaIntegrationCard />);
+
+    // The fetchMpesaSettings query starts unresolved (the badge initially shows
+    // "Not Configured"); wait until the safe-view resolves and the badge flips to
+    // the configured state driven by is_configured (secrets are never returned).
+    await waitFor(() => {
+      const badges = screen.getAllByTestId('badge');
+      expect(
+        badges.some(
+          (b) =>
+            /Configured/.test(b.textContent || '') &&
+            !/Not Configured/.test(b.textContent || ''),
+        ),
+      ).toBe(true);
+    });
+    expect(screen.queryByText(/Not Configured/)).toBeNull();
+
+    // Secret inputs show the blank-on-edit "(saved)" placeholder, never a value.
+    const inputs = await findAllByTestId('input');
+    const secretInput = inputs.find((i) => i.getAttribute('id') === 'consumerSecret') as HTMLInputElement | undefined;
+    expect(secretInput).toBeTruthy();
+    expect(secretInput?.value || '').toBe('');
+    expect(secretInput?.getAttribute('placeholder') || '').toMatch(/leave blank to keep/i);
   });
 });

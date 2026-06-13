@@ -289,6 +289,7 @@ describe('FinancialController', () => {
         't1',
         'u1',
         expect.any(Object),
+        expect.any(Array),
       );
     });
   });

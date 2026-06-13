@@ -34,6 +34,9 @@ describe('HodService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
     },
+    profiles: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -139,15 +142,21 @@ describe('HodService', () => {
   });
 
   describe('createDelegation', () => {
-    it('should create a department delegation', async () => {
+    it('should create a department delegation after validating department + delegate belong to the tenant', async () => {
       const delegationData = {
         department_id: 'dept-1',
-        delegated_to_staff_id: 'staff-2',
+        delegate_id: 'staff-2',
+        delegator_id: 'staff-1',
         tenant_id: 'tenant-1',
+        permission_scope: ['grades'],
         start_date: new Date(),
         is_active: true,
       };
       const mockDelegation = { id: 'deleg-1', ...delegationData };
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+      });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'staff-2' });
       mockPrismaService.department_delegations.create.mockResolvedValue(
         mockDelegation,
       );
@@ -155,11 +164,57 @@ describe('HodService', () => {
       const result = await service.createDelegation(delegationData as any);
 
       expect(result.id).toBe('deleg-1');
+      // FK-tenant guards: department + delegate looked up scoped to caller tenant
+      expect(mockPrismaService.departments.findFirst).toHaveBeenCalledWith({
+        where: { id: 'dept-1', tenant_id: 'tenant-1' },
+      });
+      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'staff-2', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(
         mockPrismaService.department_delegations.create,
       ).toHaveBeenCalledWith({
         data: delegationData,
       });
+    });
+
+    it('should 404 (and not write) when the department belongs to another tenant', async () => {
+      // Cross-tenant FK-on-create: a foreign departmentId must NOT create a row.
+      mockPrismaService.departments.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createDelegation({
+          department_id: 'foreign-dept',
+          delegate_id: 'staff-2',
+          delegator_id: 'staff-1',
+          tenant_id: 'tenant-1',
+          permission_scope: ['grades'],
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.department_delegations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should 404 (and not write) when the delegate belongs to another tenant', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+      });
+      mockPrismaService.profiles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createDelegation({
+          department_id: 'dept-1',
+          delegate_id: 'foreign-delegate',
+          delegator_id: 'staff-1',
+          tenant_id: 'tenant-1',
+          permission_scope: ['grades'],
+        } as any),
+      ).rejects.toThrow('Delegate not found');
+      expect(
+        mockPrismaService.department_delegations.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

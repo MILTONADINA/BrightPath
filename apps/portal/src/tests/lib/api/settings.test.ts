@@ -212,11 +212,16 @@ describe('Settings API', () => {
   // ============================================================================
 
   describe('fetchSmsSettings', () => {
-    it('should get SMS settings', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'sms1', provider: 'africastalking' } });
+    it('should get SMS settings as the backend safe-view (R11-10)', async () => {
+      // safeApiKeyView: api_key_encrypted stripped, is_configured added.
+      mockGet.mockResolvedValue({
+        data: { id: 'sms1', provider: 'africastalking', sender_id: 'MYSCHOOL', is_configured: true },
+      });
       const res = await fetchSmsSettings();
       expect(mockGet).toHaveBeenCalledWith('/settings/integrations/sms');
       expect(res?.provider).toBe('africastalking');
+      expect(res?.is_configured).toBe(true);
+      expect(res).not.toHaveProperty('api_key_encrypted');
     });
   });
 
@@ -230,11 +235,17 @@ describe('Settings API', () => {
   });
 
   describe('fetchMpesaSettings', () => {
-    it('should get M-Pesa settings', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'mp1' } });
+    it('should get M-Pesa settings as the backend safe-view (R11-10)', async () => {
+      // safeMpesaView: secrets stripped, is_configured added.
+      mockGet.mockResolvedValue({
+        data: { id: 'mp1', consumer_key: 'pub', shortcode: '174379', is_configured: true },
+      });
       const res = await fetchMpesaSettings();
       expect(mockGet).toHaveBeenCalledWith('/settings/integrations/mpesa');
       expect(res?.id).toBe('mp1');
+      expect(res?.is_configured).toBe(true);
+      expect(res).not.toHaveProperty('consumer_secret');
+      expect(res).not.toHaveProperty('passkey');
     });
   });
 
@@ -248,11 +259,16 @@ describe('Settings API', () => {
   });
 
   describe('fetchWhatsappSettings', () => {
-    it('should get WhatsApp settings', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'wa1' } });
+    it('should get WhatsApp settings as the backend safe-view (R11-10)', async () => {
+      // safeApiKeyView: api_key_encrypted stripped, is_configured added.
+      mockGet.mockResolvedValue({
+        data: { id: 'wa1', phone_number_id: '123456789012', is_configured: true },
+      });
       const res = await fetchWhatsappSettings();
       expect(mockGet).toHaveBeenCalledWith('/settings/integrations/whatsapp');
       expect(res?.id).toBe('wa1');
+      expect(res?.is_configured).toBe(true);
+      expect(res).not.toHaveProperty('api_key_encrypted');
     });
   });
 
@@ -411,10 +427,15 @@ describe('Settings API', () => {
   // ============================================================================
 
   describe('fetchWhatsappDialogSettings', () => {
-    it('should get whatsapp dialog settings', async () => {
-      mockGet.mockResolvedValue({ data: { is_enabled: true } });
+    it('should get whatsapp dialog settings as the backend safe-view (R11-10)', async () => {
+      // safeApiKeyView: access token stripped, is_configured added.
+      mockGet.mockResolvedValue({
+        data: { id: 'wa1', phone_number_id: '123456789012', is_active: true, is_configured: true },
+      });
       const res = await fetchWhatsappDialogSettings();
-      expect(res?.is_enabled).toBe(true);
+      expect(res?.is_configured).toBe(true);
+      expect(res?.is_active).toBe(true);
+      expect(res).not.toHaveProperty('access_token');
     });
 
     it('should return null on error', async () => {
@@ -443,6 +464,18 @@ describe('Settings API', () => {
   });
 
   describe('fetchSmsDialogSettings', () => {
+    it('should get SMS dialog settings as the backend safe-view (R11-10)', async () => {
+      // safeApiKeyView: api_key stripped, is_configured added.
+      mockGet.mockResolvedValue({
+        data: { id: 'sms1', provider: 'africas_talking', sender_id: 'MYSCHOOL', is_active: true, is_configured: true },
+      });
+      const res = await fetchSmsDialogSettings();
+      expect(mockGet).toHaveBeenCalledWith('/settings/integrations/sms');
+      expect(res?.is_configured).toBe(true);
+      expect(res?.provider).toBe('africas_talking');
+      expect(res).not.toHaveProperty('api_key');
+    });
+
     it('should return null on error', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
       const res = await fetchSmsDialogSettings();

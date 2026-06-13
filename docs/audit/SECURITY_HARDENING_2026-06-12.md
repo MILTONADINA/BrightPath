@@ -295,6 +295,25 @@ lint clean, `openapi.json` regenerated.
 > Owner-only carry-over: apply migration `20260613120000_fix_credit_invoice_status_vocab.sql`;
 > redeploy the 5 touched billing edge functions; regenerate the Dart SDK.
 
+## Round 11 — convergence sweep (deduped vs rounds 1-10)
+
+Detection round 11 surfaced **12 confirmed / 0 refuted** — convergence is bending hard
+(rounds 9/10/11 = 33 → 20 → **12**). A 5-agent campaign fixed all 12; a 2-agent sibling
+pass closed the coach_id FK and the portal mpesa/sms/whatsapp safe-view form fallout.
+Verified CENTRALLY: nest build EXIT 0, **test:cov 713 suites / 12478 tests / branches
+81.21% / functions 99.25%** (gate green, NO stale specs this round), **full portal
+vitest 2234 files / 19869 tests**, lint clean, `openapi.json` regenerated.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Cross-tenant FK-on-create in further sibling paths: activity-sessions createSession (activity_id), house-points award/deduct (house_id + student_id — student-PII leak via the history include join), HOD department delegation (department_id + delegate_id), sports-team createSportsTeam (coach_id). | `findFirst({id, tenant_id})` 404-on-miss for every client FK before the create, mirroring enrollStudent/assignStudentToHouse. |
+| HIGH | Student-fee M-Pesa STK push did not anchor the amount to the tenant-scoped invoice / tenant-validate the student FK; payment/SMS/WhatsApp provider secrets were stored AND returned in PLAINTEXT (read responses echoed consumer_secret/passkey/api_key). | STK push tenant-scopes the invoice + persists a pending payments row idempotently; provider secrets encrypted at rest (AES-GCM) + stripped from read responses via a `safe…View` (returns `is_configured` only); portal forms repointed to `is_configured` with preserve-on-empty (never wipes a stored secret). |
+| MED | Hard-delete cascades: library deleteBook + departments.remove cascade-wiped dependents; grades bulk-import accepted an unbounded/unvalidated array body; a bulk report-card job masked per-student storage-upload failures. | Dependent-count guard (409) before each delete; `@ValidateNested` + `@ArrayMaxSize`/`@ArrayMinSize` + per-row bounds on the bulk-import DTO; record + surface the per-student upload failure. |
+| MED/LOW | Portal feature-gating hooks called non-existent `/organization*` endpoints; the PlanSelection plan list + Select/Upgrade controls never populated; HOD delegation (above). | Repoint the hooks/controls to the real routed endpoints; populate the plan list + wire the upgrade action. |
+
+> Owner-only carry-over: re-encrypt any pre-existing plaintext `mpesa_settings`/`sms_settings`/
+> `whatsapp_settings` rows (re-save to apply AES-GCM); regenerate the Dart SDK.
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

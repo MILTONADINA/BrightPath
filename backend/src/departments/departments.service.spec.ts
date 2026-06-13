@@ -193,21 +193,80 @@ describe('DepartmentsService', () => {
   });
 
   describe('remove', () => {
-    it('should delete a department', async () => {
+    it('should delete a department when no dependents exist', async () => {
       const mockDept = {
         id: 'dept-1',
         name: 'Mathematics',
         tenant_id: 'tenant-1',
       };
       mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
+      // R11-07: guard counts must be zero for the hard delete to proceed.
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
       mockPrismaService.departments.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.remove('dept-1', 'tenant-1');
 
       expect(result.count).toBe(1);
+      expect(mockPrismaService.staff_departments.count).toHaveBeenCalledWith({
+        where: {
+          department_id: 'dept-1',
+          tenant_id: 'tenant-1',
+          left_at: null,
+        },
+      });
       expect(mockPrismaService.departments.deleteMany).toHaveBeenCalledWith({
         where: { id: 'dept-1', tenant_id: 'tenant-1' },
       });
+    });
+
+    it('blocks the delete with 409 when an active staff membership exists (R11-07)', async () => {
+      const { ConflictException } = require('@nestjs/common');
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff_departments.count.mockResolvedValue(2);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+
+      await expect(service.remove('dept-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockPrismaService.departments.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('blocks the delete with 409 when an HOD assignment exists (R11-07)', async () => {
+      const { ConflictException } = require('@nestjs/common');
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(1);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+
+      await expect(service.remove('dept-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockPrismaService.departments.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('blocks the delete with 409 when a delegation exists (R11-07)', async () => {
+      const { ConflictException } = require('@nestjs/common');
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(3);
+
+      await expect(service.remove('dept-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockPrismaService.departments.deleteMany).not.toHaveBeenCalled();
     });
   });
 

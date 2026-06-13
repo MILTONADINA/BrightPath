@@ -8,11 +8,20 @@ import { backendApi } from '../backendApi';
 // EXTENDED WHATSAPP SETTINGS
 // ============================================================================
 
+// READ shape of `GET /settings/integrations/whatsapp` (backend safeApiKeyView,
+// R11-10): the api_key secret (access token) is never returned — a boolean
+// `is_configured` is returned instead. Secret/write-only fields stay optional for
+// the upsert payload (Partial<WhatsappDialogSettings>), but are absent on read.
 export interface WhatsappDialogSettings {
   id?: string;
   tenant_id?: string;
+  provider?: string;
   phone_number_id?: string;
   business_account_id?: string;
+  is_active?: boolean;
+  /** GET-only: whether an access token is stored (secret never returned). */
+  is_configured?: boolean;
+  // Write-only (sent on POST, never read back):
   access_token?: string;
   webhook_verify_token?: string;
   is_enabled?: boolean;
@@ -52,13 +61,22 @@ export async function testWhatsappConnection(
 // EXTENDED SMS SETTINGS
 // ============================================================================
 
+// READ shape of `GET /settings/integrations/sms` (backend safeApiKeyView,
+// R11-10): the api_key secret is never returned — a boolean `is_configured` is
+// returned instead. Secret/write-only fields stay optional for the upsert payload
+// (Partial<SmsDialogSettings>), but are absent on read.
 export interface SmsDialogSettings {
   id?: string;
   tenant_id?: string;
   provider: string;
+  sender_id?: string;
+  is_active?: boolean;
+  daily_limit?: number | null;
+  /** GET-only: whether an api key is stored (secret never returned). */
+  is_configured?: boolean;
+  // Write-only (sent on POST, never read back):
   api_key?: string;
   username?: string;
-  sender_id?: string;
   account_sid?: string;
   auth_token?: string;
   is_enabled?: boolean;

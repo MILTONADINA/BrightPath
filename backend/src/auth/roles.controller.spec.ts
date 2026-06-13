@@ -174,6 +174,32 @@ describe('RolesController', () => {
       ).rejects.toThrow('No tenant context');
       expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
     });
+
+    // R7-22: an arbitrary role string must be rejected before the write (the
+    // DTO only checks @IsString/@MaxLength, so the controller is the gate).
+    it('rejects an invalid role string on create (no write)', async () => {
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'user-2',
+          role: 'not-a-real-role',
+        } as any),
+      ).rejects.toThrow('Invalid role: not-a-real-role');
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('canonicalises a valid role on create (uppercase/alias → canonical)', async () => {
+      mockPrismaService.user_roles.create.mockResolvedValue({ id: 'rc-3' });
+      await contextsController.createRoleContext(mockReq, {
+        user_id: 'user-2',
+        role: 'TEACHER',
+      } as any);
+      expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          role: 'teacher',
+          tenant_id: 'tenant-1',
+        }),
+      });
+    });
   });
 
   describe('updateRoleContext', () => {
@@ -199,9 +225,45 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 0 });
       await expect(
         contextsController.updateRoleContext(mockReq, 'rc-x', {
-          role: 'x',
+          role: 'teacher',
         } as any),
       ).rejects.toThrow('Role context not found');
+    });
+
+    // R7-22: a bogus/non-canonical role string must be rejected before any
+    // write, mirroring the canonical UsersRolesAdminService.assertValidRole.
+    it('rejects an update with an invalid role string (no write)', async () => {
+      await expect(
+        contextsController.updateRoleContext(mockReq, 'rc-1', {
+          role: 'super-hacker',
+        } as any),
+      ).rejects.toThrow('Invalid role: super-hacker');
+      expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('canonicalises a valid role on update (e.g. school_admin → admin)', async () => {
+      mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.user_roles.findUnique.mockResolvedValue({ id: 'rc-1' });
+      await contextsController.updateRoleContext(mockReq, 'rc-1', {
+        role: 'school_admin',
+        title: 'Head',
+      } as any);
+      expect(mockPrismaService.user_roles.updateMany).toHaveBeenCalledWith({
+        where: { id: 'rc-1', tenant_id: 'tenant-1' },
+        data: { role: 'admin', title: 'Head' },
+      });
+    });
+
+    it('passes through an update with no role field (title only)', async () => {
+      mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.user_roles.findUnique.mockResolvedValue({ id: 'rc-1' });
+      await contextsController.updateRoleContext(mockReq, 'rc-1', {
+        title: 'Bursar',
+      } as any);
+      expect(mockPrismaService.user_roles.updateMany).toHaveBeenCalledWith({
+        where: { id: 'rc-1', tenant_id: 'tenant-1' },
+        data: { title: 'Bursar' },
+      });
     });
   });
 

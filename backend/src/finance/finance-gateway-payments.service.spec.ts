@@ -1,8 +1,11 @@
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import axios from 'axios';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
@@ -13,7 +16,7 @@ const T = 'tenant-1';
 describe('FinanceGatewayPaymentsService', () => {
   let service: FinanceGatewayPaymentsService;
   let prisma: any;
-  let gateways: { get: jest.Mock };
+  let gateways: { getForCharge: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -30,8 +33,18 @@ describe('FinanceGatewayPaymentsService', () => {
         create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      // R7-26: mpesaStatus derives the caller's roles + accessible students to
+      // family-scope the read. Default = a STAFF role (admin) → no student
+      // restriction, so the legacy tenant-only behaviour is preserved.
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      },
+      students: { findMany: jest.fn().mockResolvedValue([]) },
+      guardians: { findMany: jest.fn().mockResolvedValue([]) },
     };
-    gateways = { get: jest.fn().mockResolvedValue(null) };
+    // R7-02: the initiator MUST read the DECRYPTED config via getForCharge(),
+    // not the redacted client-facing get() (which strips consumer_secret/passkey).
+    gateways = { getForCharge: jest.fn().mockResolvedValue(null) };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceGatewayPaymentsService,
@@ -64,7 +77,7 @@ describe('FinanceGatewayPaymentsService', () => {
   });
 
   it('initiateMpesa runs the STK push + records a pending payment', async () => {
-    gateways.get.mockResolvedValueOnce(mpesaCfg);
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
     mockedAxios.get.mockResolvedValueOnce({
       data: { access_token: 'tok' },
     } as any);
@@ -88,8 +101,11 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(prisma.payments.create).toHaveBeenCalled();
   });
 
-  it('initiateMpesa fails gracefully on a gateway error', async () => {
-    gateways.get.mockResolvedValueOnce(mpesaCfg);
+  it('initiateMpesa fails gracefully on a gateway error (logs, no payments row)', async () => {
+    const errSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
     mockedAxios.get.mockRejectedValueOnce(new Error('network'));
     const res = await service.initiateMpesa(
       U,
@@ -97,10 +113,77 @@ describe('FinanceGatewayPaymentsService', () => {
       1_700_000_000_000,
     );
     expect(res.status).toBe('failed');
+    // Phase-1 failure moved no money — no pending row is written, but the
+    // outage is logged (the old bare `catch {}` hid it from operators).
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+    expect(errSpy).toHaveBeenCalledTimes(1);
+    expect(errSpy.mock.calls[0][0]).toContain('STK push failed');
+    errSpy.mockRestore();
+  });
+
+  // R7-16 sibling: the dangerous case — the STK prompt SUCCEEDS (it is now live
+  // and can collect money) but the pending-payments INSERT throws. The old
+  // single `try { ...post...persist... } catch { return failed }` swallowed this
+  // into a recoverable-looking `failed`, leaving an unreconcilable orphan. The
+  // fix must SURFACE the failure (502 PAYMENT_GATEWAY_ERROR) so it is reconcilable.
+  it('initiateMpesa throws PAYMENT_GATEWAY_ERROR (does NOT swallow into failed) when the post-STK pending row fails to persist', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
+    mockedAxios.get.mockResolvedValueOnce({
+      data: { access_token: 'tok' },
+    } as any);
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { CheckoutRequestID: 'ws_CO_orphan' },
+    } as any);
+    prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(
+      service.initiateMpesa(
+        U,
+        { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 },
+        1_700_000_000_000,
+      ),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PAYMENT_GATEWAY_ERROR,
+      // 502 — the gateway moved forward but we could not durably record it. The
+      // orphaned CheckoutRequestID is carried in the details so an operator can
+      // reconcile the now-live STK prompt against the missing payments row.
+      response: {
+        details: { checkoutRequestId: 'ws_CO_orphan', invoiceId: 'inv-1' },
+      },
+    });
+  });
+
+  it('initiateMpesa throws a DomainException + logs the orphaned reference when the pending row fails to persist', async () => {
+    const errSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
+    mockedAxios.get.mockResolvedValueOnce({
+      data: { access_token: 'tok' },
+    } as any);
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { CheckoutRequestID: 'ws_CO_orphan' },
+    } as any);
+    prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(
+      service.initiateMpesa(
+        U,
+        { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 },
+        1_700_000_000_000,
+      ),
+    ).rejects.toBeInstanceOf(DomainException);
+    expect(errSpy).toHaveBeenCalledTimes(1);
+    expect(errSpy.mock.calls[0][0]).toContain('ws_CO_orphan');
+    expect(errSpy.mock.calls[0][0]).toContain('reconciliation');
+    errSpy.mockRestore();
   });
 
   it('initiateMpesa uses the production base + reference fallback', async () => {
-    gateways.get.mockResolvedValueOnce({ ...mpesaCfg, is_sandbox: false });
+    gateways.getForCharge.mockResolvedValueOnce({
+      ...mpesaCfg,
+      is_sandbox: false,
+    });
     mockedAxios.get.mockResolvedValueOnce({
       data: { access_token: 'tok' },
     } as any);
@@ -118,7 +201,7 @@ describe('FinanceGatewayPaymentsService', () => {
   });
 
   it('initiateMpesa rejects an amount over the invoice balance (no charge)', async () => {
-    gateways.get.mockResolvedValueOnce(mpesaCfg);
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
     prisma.invoices.findFirst.mockResolvedValueOnce({
       student_id: 's-1',
       total_amount: 100,
@@ -136,7 +219,7 @@ describe('FinanceGatewayPaymentsService', () => {
   });
 
   it('initiateMpesa returns failed when the invoice is not in the tenant', async () => {
-    gateways.get.mockResolvedValueOnce(mpesaCfg);
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
     const res = await service.initiateMpesa(
       U,
@@ -149,7 +232,10 @@ describe('FinanceGatewayPaymentsService', () => {
   });
 
   it('initiateMpesa returns failed when the gateway is disabled', async () => {
-    gateways.get.mockResolvedValueOnce({ ...mpesaCfg, is_enabled: false });
+    gateways.getForCharge.mockResolvedValueOnce({
+      ...mpesaCfg,
+      is_enabled: false,
+    });
     const res = await service.initiateMpesa(
       U,
       { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 },
@@ -194,6 +280,68 @@ describe('FinanceGatewayPaymentsService', () => {
     it('throws when the payment is not found', async () => {
       prisma.payments.findFirst.mockResolvedValueOnce(null);
       await expect(service.mpesaStatus('u-1', 'missing')).rejects.toThrow();
+    });
+
+    // R7-26: a PARENT-only caller must be constrained to their own/child
+    // students. Without the fix the query is tenant-only and a parent could
+    // read another family's payment status/receipt/metadata by guessing the
+    // CheckoutRequestID.
+    it('family-scopes the read for a PARENT-only caller (forwarded roles)', async () => {
+      prisma.students.findMany.mockResolvedValueOnce([{ id: 's-own' }]);
+      prisma.guardians.findMany.mockResolvedValueOnce([
+        { student_guardians: [{ student_id: 's-child' }] },
+      ]);
+      prisma.payments.findFirst.mockResolvedValueOnce({
+        id: 'pay-9',
+        status: 'pending',
+        receipt_number: null,
+        metadata: null,
+      });
+      await service.mpesaStatus('parent-1', 'ws_CO_123', ['parent']);
+      const where = prisma.payments.findFirst.mock.calls[0][0].where;
+      expect(where.student_id).toEqual({ in: ['s-own', 's-child'] });
+      // roles were forwarded → no DB role lookup needed
+      expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('derives roles from the DB when none are forwarded (parent → scoped)', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+      prisma.students.findMany.mockResolvedValueOnce([{ id: 's-own' }]);
+      prisma.guardians.findMany.mockResolvedValueOnce([]);
+      prisma.payments.findFirst.mockResolvedValueOnce({
+        id: 'pay-9',
+        status: 'pending',
+        receipt_number: null,
+        metadata: null,
+      });
+      await service.mpesaStatus('parent-1', 'ws_CO_123');
+      expect(prisma.user_roles.findMany).toHaveBeenCalled();
+      expect(
+        prisma.payments.findFirst.mock.calls[0][0].where.student_id,
+      ).toEqual({ in: ['s-own'] });
+    });
+
+    it('fails closed for a PARENT-only caller who owns no students', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+      prisma.students.findMany.mockResolvedValueOnce([]);
+      prisma.guardians.findMany.mockResolvedValueOnce([]);
+      await expect(
+        service.mpesaStatus('parent-1', 'ws_CO_123'),
+      ).rejects.toThrow();
+      // no payment query is even issued when the accessible set is empty
+      expect(prisma.payments.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('leaves the read tenant-wide for a STAFF caller (no student filter)', async () => {
+      prisma.payments.findFirst.mockResolvedValueOnce({
+        id: 'pay-9',
+        status: 'completed',
+        receipt_number: 'RCP1',
+        metadata: null,
+      });
+      await service.mpesaStatus('admin-1', 'ws_CO_123', ['admin']);
+      const where = prisma.payments.findFirst.mock.calls[0][0].where;
+      expect(where.student_id).toBeUndefined();
     });
   });
 });

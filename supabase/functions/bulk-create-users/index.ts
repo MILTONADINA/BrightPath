@@ -4,6 +4,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { canInviteRole } from "../_shared/invitation-roles.ts";
 
 interface UserRecord {
   email: string;
@@ -62,16 +63,37 @@ serve(async (req: Request) => {
       );
     }
 
-    // Get user profile to verify tenant and permissions
+    // Get user profile to verify tenant and permissions. We read the caller's
+    // own role here so the per-user role gate below (canInviteRole) can fail
+    // closed: this function runs under the service-role key (RLS bypassed), so
+    // this in-code check is the only authZ backstop. Without it any tenant
+    // member (student/parent) could mass-create users and grant arbitrary roles
+    // — a same-tenant vertical privilege escalation (R7-11).
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("tenant_id, school_id")
+      .select("tenant_id, school_id, role")
       .eq("id", userData.user.id)
       .single();
 
     if (profileError || !profile) {
       return new Response(
         JSON.stringify({ error: "User profile not found" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Gate the caller's authority before any privileged work. Only
+    // management-tier-or-above accounts may bulk-create users at all; end users
+    // (parent/student) and weaker support staff are denied outright. We probe
+    // the lowest-authority creatable role (student) against the caller — if they
+    // cannot even grant that, they cannot use this endpoint.
+    const baselineGate = canInviteRole(profile.role, "student");
+    if (!baselineGate.ok) {
+      return new Response(
+        JSON.stringify({ error: "Insufficient privilege to create users" }),
         {
           status: 403,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
@@ -106,6 +128,19 @@ serve(async (req: Request) => {
           results.errors.push({
             email: userRecord.email || "unknown",
             error: "Missing required fields: email, username, full_name, role",
+          });
+          continue;
+        }
+
+        // Per-user role gate (R7-11): the caller may only mint a role whose
+        // authority is <= their own. This blocks a same-tenant vertical
+        // escalation where an admin tries to create an owner, or an unknown
+        // target role slips through. Fails closed per canInviteRole.
+        const roleGate = canInviteRole(profile.role, userRecord.role);
+        if (!roleGate.ok) {
+          results.errors.push({
+            email: userRecord.email,
+            error: roleGate.reason || "Not permitted to assign this role",
           });
           continue;
         }

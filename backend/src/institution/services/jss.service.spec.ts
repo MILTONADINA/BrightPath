@@ -13,7 +13,11 @@ describe('JssService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
-    jss_practical_assessments: { findMany: jest.fn(), create: jest.fn() },
+    jss_practical_assessments: {
+      findMany: jest.fn(),
+      create: jest.fn(),
+      findFirst: jest.fn(),
+    },
     jss_practical_scores: { findMany: jest.fn(), create: jest.fn() },
     career_exploration_activities: { findMany: jest.fn(), create: jest.fn() },
     student_clubs: {
@@ -554,6 +558,10 @@ describe('JssService', () => {
   describe('recordScore', () => {
     it('upserts a score for a student assessment', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.jss_practical_assessments.findFirst.mockResolvedValue({
+        id: 'pa-1',
+      });
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       (mockPrisma.jss_practical_scores as any).upsert = jest
         .fn()
         .mockResolvedValue({ id: 'score-1' });
@@ -564,6 +572,18 @@ describe('JssService', () => {
         score: 85,
         feedback: 'Good work',
       } as any);
+
+      // Tenant guard scoped both referenced ids to the caller's tenant.
+      expect(
+        mockPrisma.jss_practical_assessments.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'pa-1', tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'stu-1', tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
 
       expect(
         (mockPrisma.jss_practical_scores as any).upsert,
@@ -592,6 +612,10 @@ describe('JssService', () => {
 
     it('defaults feedback to null when not provided', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.jss_practical_assessments.findFirst.mockResolvedValue({
+        id: 'pa-1',
+      });
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-2' });
       (mockPrisma.jss_practical_scores as any).upsert = jest
         .fn()
         .mockResolvedValue({ id: 'score-2' });
@@ -606,6 +630,52 @@ describe('JssService', () => {
         .calls[0][0];
       expect(call.update.teacher_comments).toBeNull();
       expect(call.create.teacher_comments).toBeNull();
+    });
+
+    // R7-17 regression: cross-tenant write guard. The upsert key
+    // (assessment_id, student_id) is a GLOBAL unique, so a tenant-A caller
+    // who knows a tenant-B pair must be 404'd BEFORE the upsert can overwrite
+    // B's row via the update branch.
+    it('404s and never upserts when the assessment is in another tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // Foreign assessment → findFirst (tenant-scoped) returns null.
+      mockPrisma.jss_practical_assessments.findFirst.mockResolvedValue(null);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      (mockPrisma.jss_practical_scores as any).upsert = jest.fn();
+
+      await expect(
+        service.recordScore(userId, {
+          assessment_id: 'foreign-pa',
+          student_id: 'stu-1',
+          score: 99,
+        } as any),
+      ).rejects.toThrow('Assessment not found');
+
+      expect(
+        (mockPrisma.jss_practical_scores as any).upsert,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('404s and never upserts when the student is in another tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.jss_practical_assessments.findFirst.mockResolvedValue({
+        id: 'pa-1',
+      });
+      // Foreign student → tenant-scoped findFirst returns null.
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      (mockPrisma.jss_practical_scores as any).upsert = jest.fn();
+
+      await expect(
+        service.recordScore(userId, {
+          assessment_id: 'pa-1',
+          student_id: 'foreign-stu',
+          score: 99,
+        } as any),
+      ).rejects.toThrow('Student not found');
+
+      expect(
+        (mockPrisma.jss_practical_scores as any).upsert,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -701,6 +771,25 @@ describe('JssService', () => {
         success: false,
         message: 'Career interests table not available',
       });
+    });
+
+    // R7-17 sibling regression: the ON CONFLICT DO UPDATE must be tenant-scoped
+    // so a tenant-A caller passing a tenant-B student_id cannot overwrite B's
+    // career-interest notes via the conflict-update branch (raw SQL → no RLS).
+    it('tenant-scopes the ON CONFLICT DO UPDATE branch', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      const execMock = jest.fn().mockResolvedValue(1);
+      (mockPrisma as any).$executeRaw = execMock;
+
+      await service.recordCareerInterest(userId, {
+        interest: 'Engineering',
+        student_id: 'stu-1',
+      } as any);
+
+      const sqlSegments: string[] = execMock.mock.calls[0][0];
+      const sql = sqlSegments.join(' ');
+      expect(sql).toContain('ON CONFLICT (student_id, career_field) DO UPDATE');
+      expect(sql).toContain('WHERE student_career_interests.tenant_id =');
     });
 
     it('throws ForbiddenException when profile has no tenant', async () => {

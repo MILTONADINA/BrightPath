@@ -8,9 +8,42 @@ import type { BackupExportResult } from './backup.service';
 // itself. Cleaner separation: BackupService becomes a thin facade
 // over export + restore.
 
+/** A Prisma delegate that supports the cursor-paginated read we need. */
+interface FindManyDelegate {
+  findMany(args: {
+    where: Record<string, unknown>;
+    take: number;
+    orderBy: { id: 'asc' };
+    cursor?: { id: string };
+    skip?: number;
+  }): Promise<Array<{ id: string }>>;
+}
+
+/** Rows accumulated for one table plus whether the read was truncated. */
+interface TableExport {
+  rows: Array<{ id: string }>;
+  truncated: boolean;
+}
+
 @Injectable()
 export class BackupExportService {
   private readonly logger = new Logger(BackupExportService.name);
+
+  /**
+   * Page size for the cursor sweep. Instance field (not a const) so tests can
+   * drive the multi-page and truncation branches without millions of rows.
+   */
+  protected pageSize = 1000;
+
+  /**
+   * Absolute per-table safety cap. R7-23: the old code hard-capped every table
+   * at 10k rows and still reported success — silently dropping data. We now
+   * cursor-paginate ALL rows; this cap exists only as a runaway guard. If it is
+   * ever hit the export is flagged `complete: false` and the last-backup stamp
+   * is NOT advanced, so a truncated artifact never masquerades as a healthy
+   * backup.
+   */
+  protected maxRowsPerTable = 1_000_000;
 
   /** Track last backup time per tenant in memory. */
   private readonly lastBackupTimes = new Map<string, Date>();
@@ -21,103 +54,90 @@ export class BackupExportService {
     return this.lastBackupTimes.get(tenantId);
   }
 
+  /**
+   * Cursor-paginates a single table for one tenant, reading EVERY row (not a
+   * truncated first page). Stops only at the absolute safety cap, in which case
+   * `truncated` is set so the caller can refuse to record a partial backup as
+   * complete.
+   */
+  private async exportTable(
+    delegate: FindManyDelegate,
+    where: Record<string, unknown>,
+  ): Promise<TableExport> {
+    const rows: Array<{ id: string }> = [];
+    let cursor: string | undefined;
+
+    for (;;) {
+      const page = await delegate.findMany({
+        where,
+        take: this.pageSize,
+        orderBy: { id: 'asc' },
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      rows.push(...page);
+
+      if (rows.length > this.maxRowsPerTable) {
+        // Trim back to the cap and flag truncation — never silently drop.
+        rows.length = this.maxRowsPerTable;
+        return { rows, truncated: true };
+      }
+      if (page.length < this.pageSize) {
+        return { rows, truncated: false };
+      }
+      cursor = page[page.length - 1].id;
+    }
+  }
+
   async exportData(tenantId: string): Promise<BackupExportResult> {
     this.logger.log(`Starting data export for tenant ${tenantId}`);
 
+    const p = this.prisma;
+    const byTenant = { tenant_id: tenantId };
+    // (name, delegate, where) tuples — read in declaration order. Every table
+    // is cursor-paginated in full; grades additionally excludes soft-deletes.
+    const specs: Array<[string, FindManyDelegate, Record<string, unknown>]> = [
+      ['students', p.students, byTenant],
+      ['staff', p.staff, byTenant],
+      ['departments', p.departments, byTenant],
+      ['class_sections', p.class_sections, byTenant],
+      ['subjects', p.subjects, byTenant],
+      ['grades', p.grades, { deleted_at: null, tenant_id: tenantId }],
+      ['assessments', p.assessments, byTenant],
+      ['invoices', p.invoices, byTenant],
+      ['payments', p.payments, byTenant],
+      ['attendance', p.attendance, byTenant],
+      ['timetables', p.timetables, byTenant],
+      ['timetable_entries', p.timetable_entries, byTenant],
+      ['terms', p.terms, byTenant],
+      ['academic_years', p.academic_years, byTenant],
+    ];
+
     const tables: Record<string, unknown[]> = {};
+    const truncatedTables: string[] = [];
     let totalRecords = 0;
-    const maxPerTable = 10000;
 
-    tables.students = await this.prisma.students.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.students.length;
+    for (const [name, delegate, where] of specs) {
+      const { rows, truncated } = await this.exportTable(delegate, where);
+      tables[name] = rows;
+      totalRecords += rows.length;
+      if (truncated) truncatedTables.push(name);
+    }
 
-    tables.staff = await this.prisma.staff.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.staff.length;
-
-    tables.departments = await this.prisma.departments.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.departments.length;
-
-    tables.class_sections = await this.prisma.class_sections.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.class_sections.length;
-
-    tables.subjects = await this.prisma.subjects.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.subjects.length;
-
-    tables.grades = await this.prisma.grades.findMany({
-      where: { deleted_at: null, tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.grades.length;
-
-    tables.assessments = await this.prisma.assessments.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.assessments.length;
-
-    tables.invoices = await this.prisma.invoices.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.invoices.length;
-
-    tables.payments = await this.prisma.payments.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.payments.length;
-
-    tables.attendance = await this.prisma.attendance.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.attendance.length;
-
-    tables.timetables = await this.prisma.timetables.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.timetables.length;
-
-    tables.timetable_entries = await this.prisma.timetable_entries.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.timetable_entries.length;
-
-    tables.terms = await this.prisma.terms.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.terms.length;
-
-    tables.academic_years = await this.prisma.academic_years.findMany({
-      where: { tenant_id: tenantId },
-      take: maxPerTable,
-    });
-    totalRecords += tables.academic_years.length;
-
+    const complete = truncatedTables.length === 0;
     const exportedAt = new Date();
-    this.lastBackupTimes.set(tenantId, exportedAt);
 
-    this.logger.log(
-      `Export complete for tenant ${tenantId}: ${totalRecords} records across ${Object.keys(tables).length} tables`,
-    );
+    if (complete) {
+      // Only a COMPLETE export advances the last-backup stamp — a truncated
+      // artifact must not look like a healthy backup (R7-23).
+      this.lastBackupTimes.set(tenantId, exportedAt);
+      this.logger.log(
+        `Export complete for tenant ${tenantId}: ${totalRecords} records across ${Object.keys(tables).length} tables`,
+      );
+    } else {
+      this.logger.error(
+        `Export TRUNCATED for tenant ${tenantId}: tables [${truncatedTables.join(', ')}] exceeded the ${this.maxRowsPerTable}-row safety cap; last-backup time NOT advanced`,
+      );
+    }
 
     return {
       exportedAt: exportedAt.toISOString(),
@@ -127,6 +147,7 @@ export class BackupExportService {
         version: '1.0.0',
         tableCount: Object.keys(tables).length,
         totalRecords,
+        complete,
       },
     };
   }

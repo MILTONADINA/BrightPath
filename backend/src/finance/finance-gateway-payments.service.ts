@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -8,6 +8,8 @@ import {
   resolveChargeContext,
   isValidChargeAmount,
 } from './finance-gateway-invoice.helper';
+import { resolveAccessibleStudentIds } from './payments-scope.util';
+import { resolveCallerRoles } from './payments-roles.util';
 
 type MpesaResult = {
   paymentId: string;
@@ -21,14 +23,11 @@ const mpesaTimestamp = (ms: number) => {
   return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 };
 
-/**
- * Payment-gateway initiation (M-Pesa STK push, Stripe intents, MTN/Airtel MoMo).
- * Reads encrypted credentials from FinanceGatewaySettingsService and calls the
- * provider via axios. Fully built — fails gracefully until real credentials and
- * a public callback URL (env MPESA_CALLBACK_URL) are supplied.
- */
+/** M-Pesa STK-push initiation + status; encrypted creds via gateway settings. */
 @Injectable()
 export class FinanceGatewayPaymentsService {
+  private readonly logger = new Logger(FinanceGatewayPaymentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateways: FinanceGatewaySettingsService,
@@ -43,14 +42,35 @@ export class FinanceGatewayPaymentsService {
   }
 
   /**
-   * Tenant-scoped M-Pesa STK status (native PaymentStatus shape). The row's
-   * payment_reference keeps the CheckoutRequestID for life (the receipt goes
-   * to receipt_number); the receipt_number arm matches legacy swapped rows.
+   * Tenant-scoped M-Pesa STK status. R7-26: a PARENT/STUDENT-only caller is ALSO
+   * constrained to their accessible student_ids so they can't read another
+   * family's status/receipt/metadata by guessing a CheckoutRequestID. Staff keep
+   * the tenant-wide read. receipt_number OR-arm matches legacy swapped rows.
    */
-  async mpesaStatus(userId: string, checkoutRequestId: string) {
+  async mpesaStatus(
+    userId: string,
+    checkoutRequestId: string,
+    userRoles: string[] = [],
+  ) {
     const t = await this.tenant(userId);
     if (!t)
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No tenant');
+    const notFound = () =>
+      new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Payment not found', {
+        checkoutRequestId,
+      });
+    // Derive roles from the DB when none forwarded (an empty list must not pass as "staff" and bypass the family scope).
+    const roles =
+      userRoles.length > 0
+        ? userRoles
+        : await resolveCallerRoles(this.prisma, userId, t);
+    const studentIds = await resolveAccessibleStudentIds(
+      this.prisma,
+      userId,
+      t,
+      roles,
+    );
+    if (studentIds !== null && studentIds.length === 0) throw notFound();
     const pay = await this.prisma.payments.findFirst({
       where: {
         tenant_id: t,
@@ -58,21 +78,15 @@ export class FinanceGatewayPaymentsService {
           { payment_reference: checkoutRequestId },
           { receipt_number: checkoutRequestId },
         ],
+        ...(studentIds !== null ? { student_id: { in: studentIds } } : {}),
       },
       select: { id: true, status: true, receipt_number: true, metadata: true },
       orderBy: { payment_date: 'desc' },
     });
-    if (!pay) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Payment not found',
-        { checkoutRequestId },
-      );
-    }
+    if (!pay) throw notFound();
     return pay;
   }
 
-  /** Create a pending payment row for an in-flight gateway transaction. */
   private async pendingPayment(
     tenantId: string,
     invoiceId: string,
@@ -109,12 +123,15 @@ export class FinanceGatewayPaymentsService {
       status: 'failed',
     };
     const t = await this.tenant(userId);
-    const cfg = await this.gateways.get(userId, 'mpesa');
+    const cfg = await this.gateways.getForCharge(userId, 'mpesa');
     if (!t || !cfg || !cfg.is_enabled) return failed;
-    // Validate the amount against the tenant-scoped invoice balance: block
-    // zero/negative and overcharging beyond what is owed.
+    // Anchor the amount to the tenant-scoped invoice balance (block cross-tenant
+    // invoices, zero/negative + overcharge beyond what is owed).
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return failed;
+    // Phase 1: raise the STK prompt. A provider failure moved no money, so
+    // `failed` is safe — but log it (the old `catch {}` hid gateway outages).
+    let checkoutRequestId: string;
     try {
       const base = cfg.is_sandbox
         ? 'https://sandbox.safaricom.co.ke'
@@ -149,23 +166,35 @@ export class FinanceGatewayPaymentsService {
         },
         { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 },
       );
-      const checkoutRequestId =
+      checkoutRequestId =
         (res.data as { CheckoutRequestID?: string }).CheckoutRequestID ?? '';
+    } catch (err) {
+      this.logger.error(
+        `M-Pesa STK push failed for invoice ${dto.invoiceId} (tenant ${t}): ${(err as Error)?.message ?? err}`,
+      );
+      return failed;
+    }
+    // Phase 2: persist the pending row. CRITICAL — prompt is live; a persist failure must surface (502) + log, not swallow into a silent `failed` orphan.
+    const reference = checkoutRequestId || `mpesa-${nowMs}`;
+    try {
       const paymentId = await this.pendingPayment(
         t,
         dto.invoiceId,
         ctx.studentId,
         dto.amount,
         'mpesa',
-        checkoutRequestId || `mpesa-${nowMs}`,
+        reference,
       );
-      return {
-        paymentId: paymentId ?? '',
-        checkoutRequestId,
-        status: 'pending',
-      };
-    } catch {
-      return failed;
+      return { paymentId, checkoutRequestId, status: 'pending' };
+    } catch (err) {
+      this.logger.error(
+        `M-Pesa STK push raised for invoice ${dto.invoiceId} (tenant ${t}, ref ${reference}) but the pending payments row failed to persist — manual reconciliation required: ${(err as Error)?.message ?? err}`,
+      );
+      throw new DomainException(
+        ErrorCode.PAYMENT_GATEWAY_ERROR,
+        'Payment was initiated but could not be recorded. Please contact support before retrying.',
+        { checkoutRequestId: reference, invoiceId: dto.invoiceId },
+      );
     }
   }
 }

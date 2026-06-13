@@ -1,20 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  BadRequestException,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { SyncController } from './sync.controller';
-import { SyncHelperService } from './sync-helper.service';
+import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('SyncController', () => {
   let controller: SyncController;
 
-  const mockHelper = {
-    touchUpdatedAtSafe: jest.fn(),
-    softDeleteSafe: jest.fn(),
-    queryTableSafe: jest.fn(),
+  const mockUpsert = {
+    upsert: jest.fn(),
   };
 
   const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
@@ -22,10 +19,17 @@ describe('SyncController', () => {
     user: { sub: 'user-1', tenant_id: undefined },
   } as any;
 
+  const okResult: SyncUpsertResult = {
+    success: true,
+    id: 'rec-1',
+    server_updated_at: new Date('2026-06-12T00:00:00.000Z').toISOString(),
+    created: true,
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SyncController],
-      providers: [{ provide: SyncHelperService, useValue: mockHelper }],
+      providers: [{ provide: SyncUpsertService, useValue: mockUpsert }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -47,12 +51,50 @@ describe('SyncController', () => {
   // ── syncTable (POST /sync/:table — legacy PWA) ─────────────────────
 
   describe('syncTable', () => {
-    it('should call handleSyncPush for legacy PWA sync', async () => {
-      mockHelper.touchUpdatedAtSafe.mockResolvedValue(undefined);
-      const data = { id: 'rec-1' } as any;
-      const result = await controller.syncTable(mockReq, 'classes', data);
-      expect(result).toEqual({ success: true });
-      expect(mockHelper.touchUpdatedAtSafe).toHaveBeenCalled();
+    it('R7-10: persists the offline record via SyncUpsertService (not a no-op)', async () => {
+      mockUpsert.upsert.mockResolvedValue(okResult);
+      const data = {
+        id: 'rec-1',
+        class_id: 'class-1',
+        date: '2026-06-12',
+        status: 'present',
+      } as any;
+
+      const result = await controller.syncTable(
+        mockReq,
+        'attendance_records',
+        data,
+      );
+
+      expect(result).toEqual(okResult);
+      // The real record body (with field values) is forwarded — the create is
+      // actually written, not reported success while dropped.
+      expect(mockUpsert.upsert).toHaveBeenCalledWith(
+        'attendance_records',
+        data,
+        'user-1',
+        'tenant-1',
+      );
+    });
+
+    it('R7-10: persists a create that carries a client UUID (insert path)', async () => {
+      mockUpsert.upsert.mockResolvedValue({ ...okResult, created: true });
+      const data = {
+        id: '11111111-1111-1111-1111-111111111111',
+        student_id: 's-1',
+        marks_obtained: 80,
+        max_marks: 100,
+      } as any;
+
+      const result = await controller.syncTable(mockReq, 'grades', data);
+
+      expect((result as SyncUpsertResult).created).toBe(true);
+      expect(mockUpsert.upsert).toHaveBeenCalledWith(
+        'grades',
+        data,
+        'user-1',
+        'tenant-1',
+      );
     });
 
     it('should throw BadRequestException for disallowed table via legacy route', async () => {
@@ -60,6 +102,7 @@ describe('SyncController', () => {
       await expect(
         controller.syncTable(mockReq, 'invoices', data),
       ).rejects.toThrow(BadRequestException);
+      expect(mockUpsert.upsert).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when tenant_id is missing', async () => {
@@ -67,33 +110,41 @@ describe('SyncController', () => {
       await expect(
         controller.syncTable(mockReqNoTenant, 'grades', data),
       ).rejects.toThrow(BadRequestException);
+      expect(mockUpsert.upsert).not.toHaveBeenCalled();
     });
 
-    it('should return success when no id provided (no update needed)', async () => {
-      const data = {} as any;
-      const result = await controller.syncTable(mockReq, 'grades', data);
-      expect(result).toEqual({ success: true });
-      expect(mockHelper.touchUpdatedAtSafe).not.toHaveBeenCalled();
-    });
-
-    it('should throw a 500 when db operation throws Error (queue must retry)', async () => {
-      mockHelper.touchUpdatedAtSafe.mockRejectedValue(new Error('DB error'));
-      const data = { id: 'rec-1' } as any;
+    it('propagates a 409 SYNC_CONFLICT so the PWA queue can surface it (not a fake success)', async () => {
+      mockUpsert.upsert.mockRejectedValue(
+        new DomainException(
+          ErrorCode.SYNC_CONFLICT,
+          'Record was modified by another client',
+          {},
+        ),
+      );
+      const data = { id: 'rec-1', _base_updated_at: '2026-01-01' } as any;
       await expect(
         controller.syncTable(mockReq, 'grades', data),
-      ).rejects.toThrow(InternalServerErrorException);
-      mockHelper.touchUpdatedAtSafe.mockRejectedValue(new Error('DB error'));
+      ).rejects.toBeInstanceOf(DomainException);
+    });
+
+    it('propagates a read-only-table rejection from the upsert service', async () => {
+      // students/classes are in ALLOWED_SYNC_TABLES but have no write DTO, so
+      // the upsert service rejects them — an explicit error, never fake success.
+      mockUpsert.upsert.mockRejectedValue(
+        new BadRequestException(`Table 'students' is read-only for sync push`),
+      );
+      const data = { id: 'rec-1' } as any;
+      await expect(
+        controller.syncTable(mockReq, 'students', data),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('lets DB errors propagate (non-2xx ⇒ queue retries, no silent drop)', async () => {
+      mockUpsert.upsert.mockRejectedValue(new Error('DB error'));
+      const data = { id: 'rec-1' } as any;
       await expect(
         controller.syncTable(mockReq, 'grades', data),
       ).rejects.toThrow('DB error');
-    });
-
-    it('throws with string fallback when non-Error is thrown', async () => {
-      mockHelper.touchUpdatedAtSafe.mockRejectedValue('string error');
-      const data = { id: 'rec-1' } as any;
-      await expect(
-        controller.syncTable(mockReq, 'grades', data),
-      ).rejects.toThrow('Sync failed');
     });
   });
 });

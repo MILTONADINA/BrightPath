@@ -40,8 +40,41 @@ void main() {
 
       expect(unauthenticated.status, AuthStatus.unauthenticated);
       // tenantId is preserved since copyWith only overrides provided fields
+      // (a plain copyWith without clearTenant cannot null it out).
       expect(unauthenticated.tenantId, 'tenant-123');
       expect(unauthenticated.roles, isEmpty);
+    });
+
+    // R7-04 regression: a `field ?? this.field` copyWith can never clear a
+    // nullable field, so logout could not actually null user/tenantId — the
+    // previous user/tenant survived, defeating the F-008 sync fence and leaking
+    // stale tenant scope. The clear flags / signedOut() must force them null.
+    test('copyWith(clearTenant: true) forces tenantId to null', () {
+      final authenticated = const AuthState().copyWith(
+        status: AuthStatus.authenticated,
+        tenantId: 'tenant-123',
+      );
+
+      final cleared = authenticated.copyWith(clearTenant: true);
+
+      expect(cleared.tenantId, isNull);
+      // unrelated fields untouched
+      expect(cleared.status, AuthStatus.authenticated);
+    });
+
+    test('signedOut() nulls user + tenantId and empties roles', () {
+      final authenticated = const AuthState().copyWith(
+        status: AuthStatus.authenticated,
+        tenantId: 'tenant-123',
+        roles: ['admin', 'teacher'],
+      );
+
+      final out = authenticated.signedOut();
+
+      expect(out.status, AuthStatus.unauthenticated);
+      expect(out.user, isNull);
+      expect(out.tenantId, isNull, reason: 'F-008 fence needs tenant cleared');
+      expect(out.roles, isEmpty);
     });
 
     test('copyWith preserves unchanged fields', () {

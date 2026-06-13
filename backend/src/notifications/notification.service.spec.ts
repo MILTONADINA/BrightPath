@@ -731,6 +731,167 @@ describe('NotificationService', () => {
   });
 
   // =========================================================================
+  // R7-18: delivery status is reconciled AFTER channels are attempted.
+  // Regression — previously the row was created status:'sent' before any
+  // channel ran and Promise.allSettled rejections were discarded, so an
+  // outright delivery loss was still recorded as a successful send.
+  // =========================================================================
+  describe('sendNotification — delivery-status reconciliation (R7-18)', () => {
+    beforeEach(() => {
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-rec',
+        created_at: new Date(),
+      });
+    });
+
+    it('persists the row as pending (not sent) before channels run', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+      });
+      mockQueueService.sendEmail.mockResolvedValue(undefined);
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'T',
+        message: 'M',
+        type: 'info',
+        channels: ['email'],
+      });
+
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'pending' }),
+        }),
+      );
+    });
+
+    it('reconciles to sent + sets sent_at when a channel succeeds', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+      });
+      mockQueueService.sendEmail.mockResolvedValue(undefined);
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'T',
+        message: 'M',
+        type: 'info',
+        channels: ['email'],
+      });
+
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n-rec' },
+        data: expect.objectContaining({
+          status: 'sent',
+          sent_at: expect.any(Date),
+          error: null,
+        }),
+      });
+    });
+
+    it('reconciles to failed + records error when every channel rejects', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+      });
+      mockQueueService.sendEmail.mockRejectedValue(
+        new Error('SMTP provider outage'),
+      );
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'T',
+        message: 'M',
+        type: 'info',
+        channels: ['email'],
+      });
+
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n-rec' },
+        data: expect.objectContaining({
+          status: 'failed',
+          sent_at: null,
+          error: expect.stringContaining('SMTP provider outage'),
+        }),
+      });
+    });
+
+    it('treats a missing email (the only channel) as failed delivery', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: null });
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'T',
+        message: 'M',
+        type: 'info',
+        channels: ['email'],
+      });
+
+      expect(mockQueueService.sendEmail).not.toHaveBeenCalled();
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n-rec' },
+        data: expect.objectContaining({ status: 'failed', sent_at: null }),
+      });
+    });
+
+    it('records a non-Error rejection reason as a string', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+      });
+      mockQueueService.sendEmail.mockRejectedValue('raw string failure');
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'T',
+        message: 'M',
+        type: 'info',
+        channels: ['email'],
+      });
+
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n-rec' },
+        data: expect.objectContaining({
+          status: 'failed',
+          error: expect.stringContaining('raw string failure'),
+        }),
+      });
+    });
+
+    it('reconciles to sent (partial) when one channel succeeds and another fails', async () => {
+      // push resolves (FCM disabled), email rejects → overall sent, error kept
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        email: 'u@e.com',
+      });
+      mockQueueService.sendEmail.mockRejectedValue(new Error('queue down'));
+
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'T',
+        message: 'M',
+        type: 'info',
+        channels: ['push', 'email'],
+      });
+
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n-rec' },
+        data: expect.objectContaining({
+          status: 'sent',
+          sent_at: expect.any(Date),
+          error: expect.stringContaining('queue down'),
+        }),
+      });
+    });
+  });
+
+  // =========================================================================
   // createSingle — channel label mapping
   // =========================================================================
   describe('createSingle', () => {

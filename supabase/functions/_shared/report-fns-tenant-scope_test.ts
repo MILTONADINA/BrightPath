@@ -58,6 +58,30 @@ for (const fn of TENANT_SCOPED_READERS) {
   });
 }
 
+// R7-03 (exfiltration vector): generate-subscription-invoice-pdf can mail the
+// rendered invoice to a BODY-supplied `email`. The tenant-scoped lookup must run
+// BEFORE the invoice is rendered/emailed so a cross-tenant invoiceId 404s and is
+// never sent to an attacker-chosen address. Statically assert ordering:
+// resolveCallerTenant → tenant-scoped lookup → 404 guard all precede send-email.
+Deno.test("R7-03: generate-subscription-invoice-pdf 404s (tenant-scoped) before emailing the invoice", async () => {
+  const src = await read("generate-subscription-invoice-pdf");
+
+  const callerIdx = src.indexOf("resolveCallerTenant");
+  const scopeIdx = src.search(/\.eq\(\s*["']tenant_id["']\s*,\s*tenantId\s*\)/);
+  const notFoundIdx = src.indexOf('"Invoice not found"');
+  const sendEmailIdx = src.indexOf('invoke("send-email"');
+
+  assert(callerIdx >= 0, "must validate the caller via resolveCallerTenant");
+  assert(scopeIdx >= 0, "must tenant-scope the invoice lookup");
+  assert(notFoundIdx >= 0, "must 404 when no row matches the caller's tenant");
+  assert(sendEmailIdx >= 0, "exercises the email exfiltration path");
+
+  assert(
+    callerIdx < scopeIdx && scopeIdx < notFoundIdx && notFoundIdx < sendEmailIdx,
+    "auth + tenant-scoped lookup + 404 guard must all precede the send-email call",
+  );
+});
+
 // The invoice MINTER is platform-billing: it must require a verified JWT AND the
 // platform_admin role before inserting a subscription_invoices row.
 Deno.test("R6: generate-subscription-invoice requires a verified JWT + platform_admin", async () => {

@@ -254,6 +254,8 @@ describe('NotificationService', () => {
 
       await service.sendNotification(baseNotification);
 
+      // R7-18: row is created 'pending' and only reconciled to 'sent' AFTER the
+      // channel actually succeeds (no longer recorded 'sent' pre-delivery).
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -263,10 +265,17 @@ describe('NotificationService', () => {
             body: 'Hello',
             type: 'info',
             channel: 'in_app',
-            status: 'sent',
+            status: 'pending',
           }),
         }),
       );
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'notif-1' },
+        data: expect.objectContaining({
+          status: 'sent',
+          sent_at: expect.any(Date),
+        }),
+      });
     });
 
     it('should skip notification when preference field is disabled', async () => {

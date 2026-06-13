@@ -41,6 +41,35 @@ export class ActivitiesHousesService {
     academicYearId: string;
     tenantId: string;
   }) {
+    // Tenant guard: the upsert match key (student_id, academic_year_id) is a
+    // GLOBAL unique constraint (schema.prisma @@unique), and Prisma bypasses
+    // RLS — so without verifying the referenced ids belong to the caller's
+    // tenant, a tenant-A admin could send a tenant-B studentId + matching
+    // academicYearId and hit B's row, overwriting its house via the update
+    // branch. Confirm every referenced id is in the caller's tenant (404 on
+    // miss) before the write, mirroring grades-tenant-guard scopeGradesToCaller.
+    const [student, house, academicYear] = await Promise.all([
+      this.prisma.students.findFirst({
+        where: {
+          id: data.studentId,
+          tenant_id: data.tenantId,
+          deleted_at: null,
+        },
+        select: { id: true },
+      }),
+      this.prisma.houses.findFirst({
+        where: { id: data.houseId, tenant_id: data.tenantId },
+        select: { id: true },
+      }),
+      this.prisma.academic_years.findFirst({
+        where: { id: data.academicYearId, tenant_id: data.tenantId },
+        select: { id: true },
+      }),
+    ]);
+    if (!student) throw new NotFoundException('Student not found');
+    if (!house) throw new NotFoundException('House not found');
+    if (!academicYear) throw new NotFoundException('Academic year not found');
+
     return this.prisma.student_house_assignments.upsert({
       where: {
         student_id_academic_year_id: {

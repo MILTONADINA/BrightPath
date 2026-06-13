@@ -39441,16 +39441,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SyncPushDto"
-              }
-            }
-          }
-        },
         "responses": {
           "201": {
             "description": "Sync data pushed"
@@ -39460,6 +39450,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Sync conflict (server is newer)"
           }
         },
         "security": [
@@ -41453,7 +41446,7 @@
     },
     "/api/v1/feature-flags/{key}/override": {
       "post": {
-        "description": "Creates or updates a per-tenant feature flag override. If tenant_id is omitted in the body, the requesting user's tenant is used.",
+        "description": "Creates or updates a per-tenant feature flag override. Tenant-scoped admins (ADMIN/OWNER) may only target their OWN tenant (the body tenant_id is rejected if it differs); only PLATFORM_ADMIN may target an arbitrary tenant. If omitted, the caller's tenant is used.",
         "operationId": "FeatureFlagsController_setOverride",
         "parameters": [
           {
@@ -41480,6 +41473,9 @@
           "200": {
             "description": "Override set"
           },
+          "403": {
+            "description": "Cross-tenant override forbidden"
+          },
           "404": {
             "description": "Flag not found"
           }
@@ -41489,7 +41485,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Set per-tenant override (platform admin)",
+        "summary": "Set per-tenant override",
         "tags": [
           "Feature Flags"
         ]
@@ -49927,12 +49923,14 @@
           "vaccine": {
             "type": "string",
             "description": "Vaccine name",
-            "example": "BCG"
+            "example": "BCG",
+            "maxLength": 200
           },
           "date": {
             "type": "string",
             "description": "Date administered",
-            "example": "2025-01-15"
+            "example": "2025-01-15",
+            "maxLength": 50
           },
           "doses": {
             "type": "number",
@@ -49988,22 +49986,26 @@
           "known_allergies": {
             "type": "string",
             "description": "Known allergies",
-            "example": "Peanuts, Dust"
+            "example": "Peanuts, Dust",
+            "maxLength": 2000
           },
           "current_medications": {
             "type": "string",
             "description": "Current medications",
-            "example": "Ventolin inhaler"
+            "example": "Ventolin inhaler",
+            "maxLength": 2000
           },
           "medical_conditions": {
             "type": "string",
             "description": "Medical conditions",
-            "example": "Asthma"
+            "example": "Asthma",
+            "maxLength": 2000
           },
           "disabilities": {
             "type": "string",
             "description": "Disabilities",
-            "example": "None"
+            "example": "None",
+            "maxLength": 2000
           },
           "immunization_status": {
             "description": "Immunization records",
@@ -50015,22 +50017,26 @@
           "insurance_provider": {
             "type": "string",
             "description": "Insurance provider name",
-            "example": "NHIF"
+            "example": "NHIF",
+            "maxLength": 255
           },
           "insurance_policy_number": {
             "type": "string",
             "description": "Insurance policy number",
-            "example": "POL-123456"
+            "example": "POL-123456",
+            "maxLength": 255
           },
           "emergency_medical_contact": {
             "type": "string",
             "description": "Emergency medical contact",
-            "example": "+254712345678"
+            "example": "+254712345678",
+            "maxLength": 255
           },
           "special_dietary_requirements": {
             "type": "string",
             "description": "Special dietary requirements",
-            "example": "Gluten-free"
+            "example": "Gluten-free",
+            "maxLength": 2000
           }
         },
         "required": [
@@ -50081,22 +50087,26 @@
           "known_allergies": {
             "type": "string",
             "description": "Known allergies",
-            "example": "Peanuts, Dust"
+            "example": "Peanuts, Dust",
+            "maxLength": 2000
           },
           "current_medications": {
             "type": "string",
             "description": "Current medications",
-            "example": "Ventolin inhaler"
+            "example": "Ventolin inhaler",
+            "maxLength": 2000
           },
           "medical_conditions": {
             "type": "string",
             "description": "Medical conditions",
-            "example": "Asthma"
+            "example": "Asthma",
+            "maxLength": 2000
           },
           "disabilities": {
             "type": "string",
             "description": "Disabilities",
-            "example": "None"
+            "example": "None",
+            "maxLength": 2000
           },
           "immunization_status": {
             "description": "Immunization records",
@@ -50108,22 +50118,26 @@
           "insurance_provider": {
             "type": "string",
             "description": "Insurance provider name",
-            "example": "NHIF"
+            "example": "NHIF",
+            "maxLength": 255
           },
           "insurance_policy_number": {
             "type": "string",
             "description": "Insurance policy number",
-            "example": "POL-123456"
+            "example": "POL-123456",
+            "maxLength": 255
           },
           "emergency_medical_contact": {
             "type": "string",
             "description": "Emergency medical contact",
-            "example": "+254712345678"
+            "example": "+254712345678",
+            "maxLength": 255
           },
           "special_dietary_requirements": {
             "type": "string",
             "description": "Special dietary requirements",
-            "example": "Gluten-free"
+            "example": "Gluten-free",
+            "maxLength": 2000
           }
         }
       },
@@ -58183,25 +58197,6 @@
         "required": [
           "tables"
         ]
-      },
-      "SyncPushDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Record ID",
-            "format": "uuid"
-          },
-          "updated_at": {
-            "type": "string",
-            "description": "Updated at timestamp (ISO string)"
-          },
-          "_version": {
-            "type": "string",
-            "description": "Client version tag",
-            "maxLength": 50
-          }
-        }
       },
       "LogEntitlementDenialDto": {
         "type": "object",

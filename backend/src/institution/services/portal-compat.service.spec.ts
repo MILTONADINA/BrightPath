@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PortalCompatService } from './portal-compat.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -9,6 +9,7 @@ describe('PortalCompatService', () => {
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     staff: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
     daily_activity_reports: { upsert: jest.fn(), updateMany: jest.fn() },
     child_milestone_progress: { upsert: jest.fn() },
     reading_levels: { create: jest.fn() },
@@ -22,6 +23,8 @@ describe('PortalCompatService', () => {
       ],
     }).compile();
     service = module.get(PortalCompatService);
+    // Default: the path student belongs to the caller's tenant.
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -129,5 +132,69 @@ describe('PortalCompatService', () => {
     const arg = mockPrisma.reading_levels.create.mock.calls[0][0];
     expect(arg.data.fluency_wpm).toBeNull();
     expect(arg.data.accuracy_percent).toBeNull();
+  });
+
+  // --- Cross-tenant write guard (R7-08 / R7-09) ---
+  // The non-tenant-scoped unique upsert keys ((student_id, report_date) /
+  // (student_id, milestone_id)) let a tenant-A caller overwrite tenant-B's row
+  // via the update branch unless the path studentId is verified to belong to
+  // the caller's tenant first. These assert the student check is scoped by
+  // tenant_id AND that NO write happens when the student is foreign.
+
+  it('R7-08: rejects saveDailyReport for a student in another tenant (no upsert)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    // Student belongs to tenant t-2, so the tenant-scoped lookup misses.
+    mockPrisma.students.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.saveDailyReport('u-1', 'foreign-student', {
+        date: '2026-06-10',
+        mood: 'happy',
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: 'foreign-student', tenant_id: 't-1' },
+      select: { id: true },
+    });
+    expect(mockPrisma.daily_activity_reports.upsert).not.toHaveBeenCalled();
+  });
+
+  it('R7-09: rejects recordMilestoneProgress for a student in another tenant (no upsert)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    mockPrisma.students.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.recordMilestoneProgress('u-1', 'foreign-student', {
+        milestoneId: 'mil-1',
+        status: 'achieved',
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: 'foreign-student', tenant_id: 't-1' },
+      select: { id: true },
+    });
+    expect(mockPrisma.child_milestone_progress.upsert).not.toHaveBeenCalled();
+  });
+
+  it('sibling: rejects recordReadingAssessment for a student in another tenant (no create)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    mockPrisma.students.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.recordReadingAssessment('u-1', 'foreign-student', {
+        reading_level: 'fluent',
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: 'foreign-student', tenant_id: 't-1' },
+      select: { id: true },
+    });
+    expect(mockPrisma.reading_levels.create).not.toHaveBeenCalled();
   });
 });

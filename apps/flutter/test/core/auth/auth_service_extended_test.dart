@@ -5,7 +5,16 @@
 /// behaviours: role manipulation, equality edge-cases, and status semantics.
 library;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 import 'package:brightpath/core/auth/auth_service.dart';
+
+const _user = User(
+  id: 'user-1',
+  appMetadata: {},
+  userMetadata: {},
+  aud: 'authenticated',
+  createdAt: '2026-01-01T00:00:00Z',
+);
 
 void main() {
   group('AuthStatus semantics', () {
@@ -92,6 +101,66 @@ void main() {
       const state = AuthState();
       final updated = state.copyWith(tenantId: 'new-tenant');
       expect(updated.tenantId, 'new-tenant');
+    });
+  });
+
+  // R7-04 regression: clearUser / clearTenant must override the
+  // `field ?? this.field` no-op so logout can null out the previous identity.
+  group('AuthState.copyWith — clear flags (R7-04)', () {
+    test('clearUser: true forces user to null even when one is set', () {
+      final signedIn = const AuthState().copyWith(
+        status: AuthStatus.authenticated,
+        user: _user,
+        tenantId: 'tenant-1',
+      );
+      expect(signedIn.user, isNotNull);
+
+      final cleared = signedIn.copyWith(clearUser: true);
+      expect(cleared.user, isNull);
+      // sibling fields untouched by clearUser alone
+      expect(cleared.tenantId, 'tenant-1');
+    });
+
+    test('clearTenant: true forces tenantId to null even when one is set', () {
+      final signedIn = const AuthState().copyWith(
+        status: AuthStatus.authenticated,
+        user: _user,
+        tenantId: 'tenant-1',
+      );
+      final cleared = signedIn.copyWith(clearTenant: true);
+      expect(cleared.tenantId, isNull);
+      expect(cleared.user, isNotNull);
+    });
+
+    test('clear flags default false — copyWith stays a pure override', () {
+      final signedIn = const AuthState().copyWith(
+        status: AuthStatus.authenticated,
+        user: _user,
+        tenantId: 'tenant-1',
+      );
+      final updated = signedIn.copyWith(roles: ['nurse']);
+      expect(updated.user, isNotNull);
+      expect(updated.tenantId, 'tenant-1');
+    });
+
+    test('signedOut() nulls user + tenantId — F-008 sync fence holds', () {
+      final signedIn = const AuthState().copyWith(
+        status: AuthStatus.authenticated,
+        user: _user,
+        tenantId: 'tenant-1',
+        roles: ['admin'],
+      );
+
+      final out = signedIn.signedOut();
+
+      expect(out.status, AuthStatus.unauthenticated);
+      expect(
+        out.user,
+        isNull,
+        reason: 'sync_service fences on user?.id == null when signed out',
+      );
+      expect(out.tenantId, isNull);
+      expect(out.roles, isEmpty);
     });
   });
 

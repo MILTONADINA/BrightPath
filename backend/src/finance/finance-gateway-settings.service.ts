@@ -62,8 +62,14 @@ export class FinanceGatewaySettingsService {
     return safeGatewayView(gateway, this.decryptSettings(row.settings), row);
   }
 
-  /** INTERNAL: fully-decrypted config, used only server-side by test(). */
-  private async getDecrypted(
+  /**
+   * SERVER-ONLY: fully-decrypted config (real secret_key/consumer_secret/passkey/
+   * collection_url/api_key/…) for charge initiation and connection tests. NEVER
+   * expose this over a controller — only the redacted get() is client-facing.
+   * Always tenant-scoped (derived from the caller's profile), so an initiator can
+   * never read another tenant's gateway credentials.
+   */
+  async getForCharge(
     userId: string,
     gateway: string,
   ): Promise<Record<string, unknown> | null> {
@@ -125,7 +131,7 @@ export class FinanceGatewaySettingsService {
 
   /** Live connection test against the gateway using stored credentials. */
   async test(userId: string, gateway: string): Promise<Result> {
-    const cfg = await this.getDecrypted(userId, gateway);
+    const cfg = await this.getForCharge(userId, gateway);
     // envelope: intentional 200 — connection-test outcome is report data the
     // portal renders (pass/fail + message), not an HTTP error.
     if (!cfg) return { success: false, message: 'Gateway not configured' };

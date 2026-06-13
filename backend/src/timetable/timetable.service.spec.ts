@@ -32,6 +32,12 @@ describe('TimetableService', () => {
     staff: {
       findFirst: jest.fn(),
     },
+    class_sections: {
+      findFirst: jest.fn(),
+    },
+    subjects: {
+      findFirst: jest.fn(),
+    },
     class_subjects: {
       upsert: jest.fn(),
     },
@@ -819,6 +825,10 @@ describe('TimetableService', () => {
   describe('assignTeacher', () => {
     it('upserts the teacher↔subject↔class assignment in class_subjects (no junk entry)', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs-1',
+      });
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'sub-1' });
       mockPrismaService.class_subjects.upsert.mockResolvedValue({
         id: 'cls-1',
         teacher_id: 'user-1',
@@ -831,6 +841,15 @@ describe('TimetableService', () => {
       );
 
       expect(result.teacher_id).toBe('user-1');
+      // Tenant guard scoped the class section and subject to the caller.
+      expect(mockPrismaService.class_sections.findFirst).toHaveBeenCalledWith({
+        where: { id: 'cs-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.subjects.findFirst).toHaveBeenCalledWith({
+        where: { id: 'sub-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       // teacher_id is the public_users id (data.userId), not the staff row id
       expect(mockPrismaService.class_subjects.upsert).toHaveBeenCalledWith({
         where: {
@@ -853,6 +872,10 @@ describe('TimetableService', () => {
 
     it('throws NotFoundException when the staff member is not in the tenant', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs-1',
+      });
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'sub-1' });
 
       await expect(
         service.assignTeacher(
@@ -861,6 +884,43 @@ describe('TimetableService', () => {
           null,
         ),
       ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.class_subjects.upsert).not.toHaveBeenCalled();
+    });
+
+    // R7-19 regression: the upsert key (class_section_id, subject_id) is a
+    // GLOBAL unique, so a tenant-A admin who knows a tenant-B pair must be
+    // 404'd BEFORE the upsert reassigns B's class teacher via the update
+    // branch. Only the teacher was tenant-verified before; class + subject
+    // are now verified too.
+    it('404s and never upserts when the class section is in another tenant', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'sub-1' });
+
+      await expect(
+        service.assignTeacher(
+          'tenant-1',
+          { userId: 'user-1', subjectId: 'sub-1', classId: 'foreign-cs' },
+          null,
+        ),
+      ).rejects.toThrow('Class section not found');
+      expect(mockPrismaService.class_subjects.upsert).not.toHaveBeenCalled();
+    });
+
+    it('404s and never upserts when the subject is in another tenant', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs-1',
+      });
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignTeacher(
+          'tenant-1',
+          { userId: 'user-1', subjectId: 'foreign-sub', classId: 'cs-1' },
+          null,
+        ),
+      ).rejects.toThrow('Subject not found');
       expect(mockPrismaService.class_subjects.upsert).not.toHaveBeenCalled();
     });
   });

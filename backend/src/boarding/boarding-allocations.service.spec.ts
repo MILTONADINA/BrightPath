@@ -10,6 +10,7 @@ describe('BoardingAllocationsService', () => {
     bed_allocations: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
+      count: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
     },
@@ -19,6 +20,10 @@ describe('BoardingAllocationsService', () => {
     academic_years: {
       findFirst: jest.fn(),
     },
+    // R7-24: allocateBed wraps the capacity recount + create in an interactive
+    // transaction. Run the callback against the same mocked delegates so the
+    // recount/create assertions still observe the calls.
+    $transaction: jest.fn((cb) => cb(mockPrismaService)),
   };
 
   const allocInput = {
@@ -50,8 +55,8 @@ describe('BoardingAllocationsService', () => {
         id: 'r1',
         dormitory_id: 'd1',
         capacity: 4,
-        _count: { bed_allocations: 1 },
       });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(1);
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'y1',
       });
@@ -59,20 +64,16 @@ describe('BoardingAllocationsService', () => {
 
       await service.allocateBed(allocInput);
 
-      // The occupancy _count and the persisted row must agree on the status
+      // The occupancy recount and the persisted row must agree on the status
       // value, otherwise the guard is dead and reads always report 0 occupied.
-      const countArg =
-        mockPrismaService.dormitory_rooms.findFirst.mock.calls[0][0];
-      expect(countArg.include._count.select.bed_allocations.where.status).toBe(
-        'occupied',
-      );
+      const countArg = mockPrismaService.bed_allocations.count.mock.calls[0][0];
+      expect(countArg.where.status).toBe('occupied');
+      expect(countArg.where.dormitory_room_id).toBe('r1');
 
       const createArg =
         mockPrismaService.bed_allocations.create.mock.calls[0][0];
       expect(createArg.data.status).toBe('occupied');
-      expect(createArg.data.status).toBe(
-        countArg.include._count.select.bed_allocations.where.status,
-      );
+      expect(createArg.data.status).toBe(countArg.where.status);
     });
 
     it('rejects allocation when occupied beds already meet capacity', async () => {
@@ -81,8 +82,11 @@ describe('BoardingAllocationsService', () => {
         id: 'r1',
         dormitory_id: 'd1',
         capacity: 2,
-        _count: { bed_allocations: 2 },
       });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(2);
 
       await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
         BadRequestException,
@@ -96,8 +100,8 @@ describe('BoardingAllocationsService', () => {
         id: 'r1',
         dormitory_id: 'd1',
         capacity: 4,
-        _count: { bed_allocations: 3 },
       });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(3);
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'y1',
       });
@@ -107,6 +111,53 @@ describe('BoardingAllocationsService', () => {
         id: 'a1',
       });
       expect(mockPrismaService.bed_allocations.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('R7-24: recounts capacity inside a serializable $transaction (TOCTOU guard)', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(2);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await service.allocateBed(allocInput);
+
+      // The capacity recount + create must run inside an interactive
+      // transaction with Serializable isolation so concurrent allocations
+      // cannot both pass the guard and over-fill the room.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      const txOpts = mockPrismaService.$transaction.mock.calls[0][1];
+      expect(txOpts.isolationLevel).toBe('Serializable');
+    });
+
+    it('R7-24: the capacity overflow check happens inside the transaction (after the recount)', async () => {
+      // Simulate a concurrent insert landing between the pre-tx room lookup and
+      // the in-tx recount: the recount now sees the room full and must abort
+      // before create — proving the guard is enforced atomically, not by the
+      // stale pre-read.
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      // Recount inside the tx returns a full room.
+      mockPrismaService.bed_allocations.count.mockResolvedValue(4);
+
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
     });
 
     it('blocks a student who already holds an occupied allocation', async () => {

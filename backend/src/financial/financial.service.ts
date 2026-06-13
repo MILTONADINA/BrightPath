@@ -101,8 +101,14 @@ export class FinancialService {
     tenantId: string,
     userId: string,
     data: Record<string, unknown>,
+    userRoles: string[] = [],
   ) {
-    return this.mpesaSvc.initiateMpesaPayment(tenantId, userId, data);
+    return this.mpesaSvc.initiateMpesaPayment(
+      tenantId,
+      userId,
+      data,
+      userRoles,
+    );
   }
 
   checkMpesaStatus(tenantId: string, checkoutRequestId: string) {

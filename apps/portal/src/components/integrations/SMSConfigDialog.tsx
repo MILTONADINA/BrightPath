@@ -61,18 +61,25 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
 
   useEffect(() => {
     if (smsSettings) {
+      // Backend safe-view (R11-10) returns only non-secret fields + is_configured.
+      // Secrets (api_key/auth_token) are never returned: leave them blank
+      // (preserve-on-empty on save). Enablement maps from is_active.
       setFormData({
         provider: smsSettings.provider || "africas_talking",
-        api_key: smsSettings.api_key || "",
-        username: smsSettings.username || "",
+        api_key: "",
+        username: "",
         sender_id: smsSettings.sender_id || "",
-        account_sid: smsSettings.account_sid || "",
-        auth_token: smsSettings.auth_token || "",
-        is_enabled: smsSettings.is_enabled ?? false,
+        account_sid: "",
+        auth_token: "",
+        is_enabled: smsSettings.is_active ?? false,
         is_sandbox: smsSettings.is_sandbox ?? true,
       });
     }
   }, [smsSettings]);
+
+  // When already configured, secrets are preserve-on-empty: the Save/Test guards
+  // must not require re-entering them.
+  const isConfigured = smsSettings?.is_configured ?? false;
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -247,8 +254,9 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
             onClick={() => saveMutation.mutate()}
             disabled={
               saveMutation.isPending ||
-              (formData.provider === "africas_talking" && (!formData.username || !formData.api_key)) ||
-              (formData.provider === "twilio" && (!formData.account_sid || !formData.auth_token || !formData.sender_id))
+              (!isConfigured &&
+                ((formData.provider === "africas_talking" && (!formData.username || !formData.api_key)) ||
+                  (formData.provider === "twilio" && (!formData.account_sid || !formData.auth_token || !formData.sender_id))))
             }
           >
             {saveMutation.isPending ? (

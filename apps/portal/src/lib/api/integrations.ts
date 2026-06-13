@@ -11,16 +11,27 @@ import { backendApi } from './backendApi';
 // TYPES
 // ============================================================================
 
+/**
+ * READ shape of `GET /settings/integrations/mpesa` (backend safeMpesaView, R11-10).
+ *
+ * Secrets are WRITE-ONLY: the backend strips `consumer_secret` and `passkey` from
+ * the response and exposes a boolean `is_configured` instead. Never type those
+ * secret fields on the fetched shape — they are not returned.
+ */
 export interface MpesaSettings {
   id: string;
-  shortcode: string;
-  consumer_key: string;
-  consumer_secret: string;
-  passkey: string;
-  environment: 'sandbox' | 'production';
-  is_enabled: boolean;
+  shortcode?: string | null;
+  consumer_key?: string | null;
+  environment?: 'sandbox' | 'production' | string | null;
+  /** True when credentials are stored server-side (secrets never returned). */
+  is_configured: boolean;
 }
 
+/**
+ * WRITE payload for `POST /settings/integrations/mpesa`. Still carries the
+ * secrets (`consumer_secret`, `passkey`) — they are accepted on save but never
+ * read back.
+ */
 export interface MpesaFormData {
   shortcode: string;
   consumer_key: string;
@@ -44,11 +55,15 @@ export async function saveMpesaSettings(
   formData: MpesaFormData,
   existingId?: string
 ): Promise<void> {
+  // Preserve-on-empty: the backend never returns secrets, so a blank secret input
+  // means "keep the stored value". Omit blank secrets rather than overwriting them.
+  const consumerSecret = formData.consumer_secret.trim();
+  const passkey = formData.passkey.trim();
   const payload = {
     shortcode: formData.shortcode.trim(),
     consumer_key: formData.consumer_key.trim(),
-    consumer_secret: formData.consumer_secret.trim(),
-    passkey: formData.passkey.trim(),
+    ...(consumerSecret ? { consumer_secret: consumerSecret } : {}),
+    ...(passkey ? { passkey } : {}),
     environment: formData.is_sandbox ? 'sandbox' : 'production',
     is_enabled: formData.is_enabled,
   };

@@ -73,7 +73,13 @@ export function WhatsAppIntegrationCard() {
 
   const handleSave = () => {
     try {
-      whatsappConfigSchema.parse({
+      // Preserve-on-empty: when already configured, a blank access token keeps the
+      // stored secret, so validate the token only if the user re-entered one.
+      const schema =
+        settings?.is_configured && !formData.api_key
+          ? whatsappConfigSchema.omit({ access_token: true })
+          : whatsappConfigSchema;
+      schema.parse({
         phone_number_id: formData.phone_number_id,
         access_token: formData.api_key || "placeholder",
         business_account_id: formData.business_account_id,
@@ -90,8 +96,10 @@ export function WhatsAppIntegrationCard() {
     }
   };
 
-  const isConfigured = (formData.phone_number_id || settings?.phone_number_id) &&
-    (formData.api_key || settings?.api_key_encrypted);
+  // Saved-configuration state comes from the backend safe-view `is_configured`
+  // flag (the access-token secret is never returned); a freshly entered token also counts.
+  const isConfigured = !!((formData.phone_number_id || settings?.phone_number_id) &&
+    (formData.api_key || settings?.is_configured));
 
   return (
     <Card>
@@ -172,11 +180,11 @@ export function WhatsAppIntegrationCard() {
               </Box>
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="accessToken">Access Token {settings?.api_key_encrypted ? "(saved)" : "*"}</Label>
+                <Label htmlFor="accessToken">Access Token {settings?.is_configured ? "(saved)" : "*"}</Label>
                 <Input
                   id="accessToken"
                   type="password"
-                  placeholder={settings?.api_key_encrypted ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : "Enter access token"}
+                  placeholder={settings?.is_configured ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 (leave blank to keep)" : "Enter access token"}
                   value={formData.api_key}
                   onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
                 />

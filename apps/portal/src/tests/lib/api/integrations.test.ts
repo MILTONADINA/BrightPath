@@ -40,13 +40,24 @@ describe('Integrations API', () => {
 
   // ===== M-Pesa Settings =====
   describe('M-Pesa Settings', () => {
-    it('fetchMpesaSettings returns settings', async () => {
-      const settings = { id: '1', shortcode: '174379', is_enabled: true };
-      mockGet.mockResolvedValue({ data: settings });
+    it('fetchMpesaSettings consumes the backend safe-view shape (R11-10)', async () => {
+      // Backend safeMpesaView strips consumer_secret/passkey and adds is_configured.
+      const safeView = {
+        id: '1',
+        shortcode: '174379',
+        consumer_key: 'pub-key',
+        environment: 'sandbox',
+        is_configured: true,
+      };
+      mockGet.mockResolvedValue({ data: safeView });
 
       const result = await fetchMpesaSettings();
       expect(mockGet).toHaveBeenCalledWith('/settings/integrations/mpesa');
-      expect(result).toEqual(settings);
+      expect(result).toEqual(safeView);
+      // Secrets must never come back from the read endpoint.
+      expect(result).not.toHaveProperty('consumer_secret');
+      expect(result).not.toHaveProperty('passkey');
+      expect(result?.is_configured).toBe(true);
     });
 
     it('fetchMpesaSettings returns null when not configured', async () => {
@@ -100,6 +111,32 @@ describe('Integrations API', () => {
         environment: 'production',
         is_enabled: true,
       });
+    });
+
+    it('saveMpesaSettings omits blank secrets (preserve-on-empty)', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+
+      // An already-configured integration: user edits the shortcode but leaves the
+      // secret inputs blank. Blank secrets must NOT be sent (they would wipe the
+      // stored credentials server-side); non-secret fields are still saved.
+      await saveMpesaSettings('tenant-1', {
+        shortcode: '174379',
+        consumer_key: 'key',
+        consumer_secret: '',
+        passkey: '   ',
+        is_sandbox: true,
+        is_enabled: true,
+      });
+
+      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/mpesa', {
+        shortcode: '174379',
+        consumer_key: 'key',
+        environment: 'sandbox',
+        is_enabled: true,
+      });
+      const payload = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(payload).not.toHaveProperty('consumer_secret');
+      expect(payload).not.toHaveProperty('passkey');
     });
 
     it('saveMpesaSettings trims whitespace from fields', async () => {

@@ -52,13 +52,16 @@ export default function Integrations() {
 
   useEffect(() => {
     if (mpesaSettings) {
+      // Backend safe-view (R11-10) returns only non-secret fields + is_configured;
+      // consumer_secret/passkey are never returned, so leave the secret inputs blank
+      // (preserve-on-empty on save). is_enabled is derived from is_configured.
       setMpesaForm({
         shortcode: mpesaSettings.shortcode || "",
         consumer_key: mpesaSettings.consumer_key || "",
-        consumer_secret: mpesaSettings.consumer_secret || "",
-        passkey: mpesaSettings.passkey || "",
+        consumer_secret: "",
+        passkey: "",
         is_sandbox: mpesaSettings.environment === 'sandbox',
-        is_enabled: !!mpesaSettings.is_enabled,
+        is_enabled: !!mpesaSettings.is_configured,
       });
     }
   }, [mpesaSettings]);
@@ -75,7 +78,14 @@ export default function Integrations() {
   };
 
   const handleSaveConfiguration = () => {
-    if (!mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret || !mpesaForm.passkey) {
+    // When already configured, secrets are preserve-on-empty (the backend never
+    // returns them), so only require them on first-time setup.
+    const secretsRequired = !mpesaSettings?.is_configured;
+    if (
+      !mpesaForm.shortcode ||
+      !mpesaForm.consumer_key ||
+      (secretsRequired && (!mpesaForm.consumer_secret || !mpesaForm.passkey))
+    ) {
       toast.error("Please fill in all required fields"); return;
     }
     saveMpesaMutation.mutate({ formData: mpesaForm, existingId: mpesaSettings?.id });
@@ -99,7 +109,7 @@ export default function Integrations() {
   };
 
   const integrations = [
-    { id: 'mpesa', name: 'M-Pesa', description: 'Accept fee payments via M-Pesa', icon: SmartphoneIcon, status: mpesaSettings?.is_enabled ? 'active' : 'inactive' },
+    { id: 'mpesa', name: 'M-Pesa', description: 'Accept fee payments via M-Pesa', icon: SmartphoneIcon, status: mpesaSettings?.is_configured ? 'active' : 'inactive' },
     { id: 'whatsapp', name: 'WhatsApp Business', description: 'Send messages via WhatsApp', icon: ChatIcon, status: 'inactive' },
     { id: 'sms', name: 'SMS Gateway', description: 'Send SMS notifications', icon: SmartphoneIcon, status: 'inactive' },
     { id: 'email', name: 'Email Service', description: 'Send email notifications', icon: MailIcon, status: 'active' },

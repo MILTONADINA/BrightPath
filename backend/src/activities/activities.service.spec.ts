@@ -381,18 +381,47 @@ describe('ActivitiesService', () => {
   // createSession
   // =========================================================================
   describe('createSession', () => {
-    it('should create and return a session', async () => {
+    it('should create and return a session after validating the activity belongs to the tenant', async () => {
       const input = {
         tenant_id: 'tenant-1',
         activity_id: 'a1',
         session_date: new Date(),
       };
       const created = { id: 's1', ...input };
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
       mockPrismaService.activity_sessions.create.mockResolvedValue(created);
 
       const result = await service.createSession(input as any);
 
       expect(result).toEqual(created);
+      // FK-tenant guard: the activity must be looked up scoped to the caller tenant
+      expect(
+        mockPrismaService.extra_curricular_activities.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+    });
+
+    it('should 404 (and not write) when the activity belongs to another tenant', async () => {
+      // Cross-tenant FK-on-create: a foreign activityId must NOT create a
+      // session that would later leak the foreign activity via findSessions.
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.createSession({
+          tenant_id: 'tenant-1',
+          activity_id: 'foreign-activity',
+          session_date: new Date(),
+        } as any),
+      ).rejects.toThrow('Activity not found');
+      expect(mockPrismaService.activity_sessions.create).not.toHaveBeenCalled();
     });
   });
 

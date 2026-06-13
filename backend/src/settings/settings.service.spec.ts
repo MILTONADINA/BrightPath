@@ -3,6 +3,17 @@ import { SettingsService } from './settings.service';
 import { SettingsAiService } from './settings-ai.service';
 import { SettingsCommsService } from './settings-comms.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
+
+// Deterministic stand-in for the AES-GCM service so secret encryption is
+// observable in assertions without depending on a real ENCRYPTION_KEY.
+const mockEncryption = {
+  encryptIfPresent: jest.fn((v?: string | null) =>
+    v === null || v === undefined || v === '' ? null : `enc:${v}`,
+  ),
+  encrypt: jest.fn((v: string) => `enc:${v}`),
+  decrypt: jest.fn((v: string) => v.replace(/^enc:/, '')),
+};
 
 describe('SettingsService', () => {
   let service: SettingsService;
@@ -59,6 +70,10 @@ describe('SettingsService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: EncryptionService,
+          useValue: mockEncryption,
         },
       ],
     }).compile();
@@ -279,17 +294,34 @@ describe('SettingsService', () => {
   });
 
   describe('findSmsSettings', () => {
-    it('should return SMS settings for a tenant', async () => {
-      const mockSettings = {
+    it('redacts the api_key and exposes is_configured=true', async () => {
+      mockPrismaService.sms_settings.findFirst.mockResolvedValue({
         id: 'sms-1',
         tenant_id: 'tenant-1',
         provider: 'africastalking',
-      };
-      mockPrismaService.sms_settings.findFirst.mockResolvedValue(mockSettings);
+        api_key_encrypted: 'enc:secret-key',
+      });
 
       const result = await service.findSmsSettings('tenant-1');
 
-      expect(result).toEqual(mockSettings);
+      // Secret material must NEVER be returned to the client.
+      expect(result).not.toHaveProperty('api_key_encrypted');
+      expect(result).not.toHaveProperty('api_key');
+      expect(result).toMatchObject({
+        id: 'sms-1',
+        provider: 'africastalking',
+        is_configured: true,
+      });
+    });
+
+    it('reports is_configured=false when no api_key stored', async () => {
+      mockPrismaService.sms_settings.findFirst.mockResolvedValue({
+        id: 'sms-1',
+        provider: 'twilio',
+        api_key_encrypted: null,
+      });
+      const result = await service.findSmsSettings('tenant-1');
+      expect(result?.is_configured).toBe(false);
     });
 
     it('should return null when no SMS settings configured', async () => {
@@ -302,13 +334,17 @@ describe('SettingsService', () => {
   });
 
   describe('upsertSmsSettings', () => {
-    it('should create SMS settings when none exist', async () => {
-      mockPrismaService.sms_settings.findFirst.mockResolvedValue(null);
+    it('encrypts the api_key on create and returns a redacted view', async () => {
+      // 1st findFirst = existence check (none), 2nd = redacted re-read.
+      mockPrismaService.sms_settings.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          id: 'sms-new',
+          provider: 'africastalking',
+          api_key_encrypted: 'enc:secret-key',
+        });
       mockPrismaService.sms_settings.create.mockResolvedValue({
         id: 'sms-new',
-        tenant_id: 'tenant-1',
-        provider: 'africastalking',
-        is_active: false,
       });
 
       const result = await service.upsertSmsSettings('tenant-1', {
@@ -316,29 +352,42 @@ describe('SettingsService', () => {
         api_key: 'secret-key',
       });
 
-      expect(result.id).toBe('sms-new');
-      expect(mockPrismaService.sms_settings.create).toHaveBeenCalled();
+      // The plaintext key must be encrypted before it is persisted.
+      expect(mockEncryption.encryptIfPresent).toHaveBeenCalledWith(
+        'secret-key',
+      );
+      expect(mockPrismaService.sms_settings.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            api_key_encrypted: 'enc:secret-key',
+          }),
+        }),
+      );
+      // The returned view never carries the secret.
+      expect(result).not.toHaveProperty('api_key_encrypted');
+      expect(result?.is_configured).toBe(true);
     });
 
-    it('should update existing SMS settings', async () => {
-      mockPrismaService.sms_settings.findFirst.mockResolvedValue({
-        id: 'sms-1',
-        tenant_id: 'tenant-1',
-        provider: 'twilio',
-      });
-      mockPrismaService.sms_settings.update.mockResolvedValue({
-        id: 'sms-1',
-        provider: 'africastalking',
-        is_active: true,
-      });
+    it('preserves an existing secret when api_key is omitted on update', async () => {
+      mockPrismaService.sms_settings.findFirst
+        .mockResolvedValueOnce({ id: 'sms-1' })
+        .mockResolvedValueOnce({
+          id: 'sms-1',
+          provider: 'africastalking',
+          is_active: true,
+          api_key_encrypted: 'enc:old',
+        });
+      mockPrismaService.sms_settings.update.mockResolvedValue({ id: 'sms-1' });
 
       const result = await service.upsertSmsSettings('tenant-1', {
         provider: 'africastalking',
         is_active: true,
       });
 
-      expect(mockPrismaService.sms_settings.update).toHaveBeenCalled();
-      expect(result.is_active).toBe(true);
+      // No api_key supplied -> the update must NOT overwrite the stored secret.
+      const updateArg = mockPrismaService.sms_settings.update.mock.calls[0][0];
+      expect(updateArg.data).not.toHaveProperty('api_key_encrypted');
+      expect(result?.is_active).toBe(true);
     });
   });
 
@@ -392,13 +441,23 @@ describe('SettingsService', () => {
   });
 
   describe('findMpesaSettings', () => {
-    it('should return M-Pesa settings for a tenant', async () => {
+    it('redacts consumer_secret/passkey and exposes is_configured', async () => {
       mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
         id: 'mp1',
+        consumer_key: 'ck',
         shortcode: '174379',
+        consumer_secret: 'enc:cs',
+        passkey: 'enc:pk',
       });
       const result = await service.findMpesaSettings('tenant-1');
-      expect(result.shortcode).toBe('174379');
+      // consumer_key/shortcode are public identifiers; the secrets must not leak.
+      expect(result).not.toHaveProperty('consumer_secret');
+      expect(result).not.toHaveProperty('passkey');
+      expect(result).toMatchObject({
+        shortcode: '174379',
+        consumer_key: 'ck',
+        is_configured: true,
+      });
     });
 
     it('should return null when no settings', async () => {
@@ -409,72 +468,115 @@ describe('SettingsService', () => {
   });
 
   describe('upsertMpesaSettings', () => {
-    it('should create M-Pesa settings when none exist', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue(null);
+    it('encrypts consumer_secret + passkey on create, returns redacted', async () => {
+      mockPrismaService.mpesa_settings.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          id: 'mp-new',
+          consumer_key: 'ck',
+          consumer_secret: 'enc:cs',
+          passkey: 'enc:pk',
+        });
       mockPrismaService.mpesa_settings.create.mockResolvedValue({
         id: 'mp-new',
       });
       const result = await service.upsertMpesaSettings('tenant-1', {
         consumer_key: 'ck',
         consumer_secret: 'cs',
+        passkey: 'pk',
       });
-      expect(result.id).toBe('mp-new');
-      expect(mockPrismaService.mpesa_settings.create).toHaveBeenCalled();
+      expect(mockEncryption.encryptIfPresent).toHaveBeenCalledWith('cs');
+      expect(mockEncryption.encryptIfPresent).toHaveBeenCalledWith('pk');
+      expect(mockPrismaService.mpesa_settings.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            consumer_secret: 'enc:cs',
+            passkey: 'enc:pk',
+          }),
+        }),
+      );
+      expect(result).not.toHaveProperty('consumer_secret');
+      expect(result?.is_configured).toBe(true);
     });
 
-    it('should update existing M-Pesa settings', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
-        id: 'mp1',
-      });
-      mockPrismaService.mpesa_settings.update.mockResolvedValue({
-        id: 'mp1',
-        environment: 'production',
-      });
+    it('should update existing M-Pesa settings (secret encrypted)', async () => {
+      mockPrismaService.mpesa_settings.findFirst
+        .mockResolvedValueOnce({ id: 'mp1' })
+        .mockResolvedValueOnce({
+          id: 'mp1',
+          consumer_key: 'ck',
+          environment: 'production',
+          consumer_secret: 'enc:cs',
+          passkey: null,
+        });
+      mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
       const result = await service.upsertMpesaSettings('tenant-1', {
         consumer_key: 'ck',
         consumer_secret: 'cs',
         environment: 'production',
       });
-      expect(result.environment).toBe('production');
+      const updateArg =
+        mockPrismaService.mpesa_settings.update.mock.calls[0][0];
+      expect(updateArg.data.consumer_secret).toBe('enc:cs');
+      expect(result).not.toHaveProperty('consumer_secret');
+      expect(result?.environment).toBe('production');
     });
   });
 
   describe('findWhatsappSettings', () => {
-    it('should return WhatsApp settings', async () => {
+    it('redacts the api_key and exposes is_configured', async () => {
       mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({
         id: 'wa1',
         provider: 'meta',
+        api_key_encrypted: 'enc:tok',
       });
       const result = await service.findWhatsappSettings('tenant-1');
-      expect(result.provider).toBe('meta');
+      expect(result).not.toHaveProperty('api_key_encrypted');
+      expect(result).toMatchObject({ provider: 'meta', is_configured: true });
     });
   });
 
   describe('upsertWhatsappSettings', () => {
-    it('should create WhatsApp settings when none exist', async () => {
-      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue(null);
+    it('creates WhatsApp settings (no secret -> not configured)', async () => {
+      mockPrismaService.whatsapp_settings.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          id: 'wa-new',
+          provider: 'meta',
+          api_key_encrypted: null,
+        });
       mockPrismaService.whatsapp_settings.create.mockResolvedValue({
         id: 'wa-new',
-        provider: 'meta',
       });
       const result = await service.upsertWhatsappSettings('tenant-1', {
         is_active: true,
       });
-      expect(result.provider).toBe('meta');
+      expect(result?.provider).toBe('meta');
+      expect(result?.is_configured).toBe(false);
     });
 
-    it('should update existing WhatsApp settings', async () => {
-      mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({
-        id: 'wa1',
-      });
+    it('encrypts the api_key on update and returns redacted', async () => {
+      mockPrismaService.whatsapp_settings.findFirst
+        .mockResolvedValueOnce({ id: 'wa1' })
+        .mockResolvedValueOnce({
+          id: 'wa1',
+          provider: 'meta',
+          is_active: true,
+          api_key_encrypted: 'enc:tok',
+        });
       mockPrismaService.whatsapp_settings.update.mockResolvedValue({
         id: 'wa1',
-        is_active: true,
       });
       const result = await service.upsertWhatsappSettings('tenant-1', {
+        api_key: 'tok',
         is_active: true,
       });
-      expect(result.is_active).toBe(true);
+      expect(mockEncryption.encryptIfPresent).toHaveBeenCalledWith('tok');
+      const updateArg =
+        mockPrismaService.whatsapp_settings.update.mock.calls[0][0];
+      expect(updateArg.data.api_key_encrypted).toBe('enc:tok');
+      expect(result).not.toHaveProperty('api_key_encrypted');
+      expect(result?.is_active).toBe(true);
     });
   });
 

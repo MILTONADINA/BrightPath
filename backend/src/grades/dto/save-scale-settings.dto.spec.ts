@@ -37,4 +37,40 @@ describe('SaveScaleSettingsDto', () => {
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'settings')).toBe(true);
   });
+
+  it('R11-08: rejects an empty settings array (@ArrayMinSize(1))', async () => {
+    const dto = plainToInstance(SaveScaleSettingsDto, { settings: [] });
+    const errors = await validate(dto);
+    const arrErr = errors.find((e) => e.property === 'settings');
+    expect(arrErr?.constraints).toHaveProperty('arrayMinSize');
+  });
+
+  it('R11-08: rejects an over-sized settings array (@ArrayMaxSize(100))', async () => {
+    const settings = Array.from({ length: 101 }, () => ({
+      grade: 'A',
+      min_score: 80,
+      max_score: 100,
+      points: 4,
+    }));
+    const dto = plainToInstance(SaveScaleSettingsDto, { settings });
+    const errors = await validate(dto);
+    const arrErr = errors.find((e) => e.property === 'settings');
+    expect(arrErr?.constraints).toHaveProperty('arrayMaxSize');
+  });
+
+  it('R11-08: rejects a band with a negative min_score (@Min(0))', async () => {
+    const dto = plainToInstance(SaveScaleSettingsDto, {
+      settings: [{ grade: 'A', min_score: -1, max_score: 100, points: 4 }],
+    });
+    const errors = await validate(dto);
+    expect(errors.length).toBeGreaterThan(0);
+  });
+
+  it('R11-08: rejects a band with max_score above 100 (@Max(100))', async () => {
+    const dto = plainToInstance(SaveScaleSettingsDto, {
+      settings: [{ grade: 'A', min_score: 80, max_score: 500, points: 4 }],
+    });
+    const errors = await validate(dto);
+    expect(errors.length).toBeGreaterThan(0);
+  });
 });

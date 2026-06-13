@@ -50648,7 +50648,7 @@
         "type": "object",
         "properties": {
           "ids": {
-            "description": "List of grade IDs to publish",
+            "description": "List of grade IDs to publish (max 500)",
             "type": "array",
             "items": {
               "type": "string"
@@ -50663,7 +50663,7 @@
         "type": "object",
         "properties": {
           "assessmentIds": {
-            "description": "Assessment IDs whose grades should be published",
+            "description": "Assessment IDs whose grades should be published (max 100)",
             "type": "array",
             "items": {
               "type": "string"
@@ -50705,7 +50705,7 @@
         "type": "object",
         "properties": {
           "grading_systems": {
-            "description": "Array of grading systems to configure",
+            "description": "Array of grading systems to configure (max 50)",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GradingSystemDto"
@@ -50767,7 +50767,7 @@
         "type": "object",
         "properties": {
           "grades": {
-            "description": "Array of grade entries",
+            "description": "Array of grade entries (max 100)",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GradeEntryDto"
@@ -50956,11 +50956,11 @@
           },
           "min_score": {
             "type": "number",
-            "description": "Minimum score for this grade band"
+            "description": "Minimum score for this grade band (0-100)"
           },
           "max_score": {
             "type": "number",
-            "description": "Maximum score for this grade band"
+            "description": "Maximum score for this grade band (0-100)"
           },
           "points": {
             "type": "number",
@@ -50986,7 +50986,7 @@
         "type": "object",
         "properties": {
           "settings": {
-            "description": "Grade scale bands",
+            "description": "Grade scale bands (max 100)",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GradeScaleItemDto"

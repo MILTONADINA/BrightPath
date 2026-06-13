@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { validateMpesaCharge } from './financial-mpesa-charge.guard';
 
 @Injectable()
 export class FinancialMpesaService {
@@ -81,13 +82,13 @@ export class FinancialMpesaService {
     tenantId: string,
     userId: string,
     data: Record<string, unknown>,
+    userRoles: string[] = [],
   ) {
     const phoneNumber = data.phone_number as string;
     const amount = data.amount as number;
     const accountReference = (data.account_reference as string) || 'BrightPath';
     const transactionDesc = (data.transaction_desc as string) || 'Fee Payment';
     const invoiceId = data.invoice_id as string | undefined;
-    const studentId = data.student_id as string | undefined;
 
     // Daraja STK Push only accepts whole-unit amounts. Rounding here would push
     // a different value than we persist, so reject non-integers instead.
@@ -97,10 +98,21 @@ export class FinancialMpesaService {
       );
     }
 
+    // Anchor the charge to a tenant-scoped invoice BEFORE the STK push: require
+    // invoice_id, cap amount at the balance, enforce parent ownership, derive
+    // student_id from the invoice (never the client). Mirrors finance-momo.
+    const { studentId } = await validateMpesaCharge(
+      this.prisma,
+      tenantId,
+      userId,
+      userRoles,
+      invoiceId,
+      amount,
+    );
+
     if (!this.mpesaCredentialsPresent) {
-      // FAIL-CLOSED: no STK push occurred, so we must NOT insert a payments
-      // row that would pollute finance reports/reconciliation. Mirror the
-      // safe FinanceGatewayPaymentsService pattern — fail loudly instead.
+      // FAIL-CLOSED: no STK push occurred, so we must NOT insert a payments row
+      // that pollutes finance reports. Mirror FinanceGatewayPayments — fail loud.
       this.logger.error(
         'M-Pesa credentials not configured — refusing to record a payment',
       );
@@ -164,7 +176,7 @@ export class FinancialMpesaService {
     await this.prisma.payments.create({
       data: {
         tenant_id: tenantId,
-        student_id: studentId as string,
+        student_id: studentId,
         amount,
         payment_method: 'mpesa',
         payment_date: new Date(),

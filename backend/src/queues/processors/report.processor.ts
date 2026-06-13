@@ -144,6 +144,7 @@ export class ReportProcessor {
     );
 
     const urls: string[] = [];
+    const failedStudentIds: string[] = [];
     let savedCount = 0;
 
     for (const res of results) {
@@ -165,13 +166,18 @@ export class ReportProcessor {
           urls.push(urlData.publicUrl);
           savedCount++;
         } else {
+          // R11-09: record the per-student loss; do NOT mark it saved. A failed
+          // upload must surface so the job is failed + retried (with backoff),
+          // mirroring the single-report path — not silently logged-and-dropped.
           this.logger.error(
             `Failed to upload report for student ${res.studentId}:`,
             error,
           );
+          failedStudentIds.push(res.studentId);
         }
       } else {
-        // Fallback to local storage
+        // Fallback to local storage. fs.writeFileSync throws on failure, which
+        // already propagates and fails the job — keep the same contract here.
         const fs = await import('fs');
         const path = await import('path');
 
@@ -188,7 +194,23 @@ export class ReportProcessor {
       }
     }
 
-    this.logger.log(`Generated ${savedCount} report cards`);
+    this.logger.log(
+      `Generated ${savedCount}/${results.length} report cards` +
+        (failedStudentIds.length
+          ? ` (${failedStudentIds.length} upload failures)`
+          : ''),
+    );
+
+    // R11-09: a delivery loss must fail the job (uploads are idempotent via
+    // upsert:true, so the backoff retry re-uploads cleanly). Throwing here lets
+    // JobDrainService.handleFailure() reschedule/record the failure instead of
+    // markCompleted() flipping the row to 'completed' with data silently lost.
+    if (failedStudentIds.length > 0) {
+      throw new InternalServerErrorException(
+        `Bulk report generation: ${failedStudentIds.length}/${results.length} ` +
+          `storage uploads failed (students: ${failedStudentIds.join(', ')})`,
+      );
+    }
 
     return { count: savedCount, urls };
   }

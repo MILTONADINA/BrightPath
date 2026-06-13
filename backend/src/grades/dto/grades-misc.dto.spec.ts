@@ -63,6 +63,28 @@ describe('GradeEntryDto', () => {
     expect(errors.find((e) => e.property === 'score')).toBeDefined();
   });
 
+  it('R11-08: rejects a negative score (@Min(0))', async () => {
+    const dto = plainToInstance(GradeEntryDto, {
+      student_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      score: -50,
+    });
+    const errors = await validate(dto);
+    const scoreErr = errors.find((e) => e.property === 'score');
+    expect(scoreErr).toBeDefined();
+    expect(scoreErr?.constraints).toHaveProperty('min');
+  });
+
+  it('R11-08: rejects an absurd score above the absolute ceiling (@Max(1000))', async () => {
+    const dto = plainToInstance(GradeEntryDto, {
+      student_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      score: 999999,
+    });
+    const errors = await validate(dto);
+    const scoreErr = errors.find((e) => e.property === 'score');
+    expect(scoreErr).toBeDefined();
+    expect(scoreErr?.constraints).toHaveProperty('max');
+  });
+
   it('plain instantiation does not throw', () => {
     expect(() => new GradeEntryDto()).not.toThrow();
   });
@@ -85,6 +107,26 @@ describe('BulkGradeEntryDto', () => {
     const dto = plainToInstance(BulkGradeEntryDto, { grades: 'not-array' });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'grades')).toBeDefined();
+  });
+
+  it('R11-08: rejects an empty grades array (@ArrayMinSize(1))', async () => {
+    const dto = plainToInstance(BulkGradeEntryDto, { grades: [] });
+    const errors = await validate(dto);
+    const arrErr = errors.find((e) => e.property === 'grades');
+    expect(arrErr).toBeDefined();
+    expect(arrErr?.constraints).toHaveProperty('arrayMinSize');
+  });
+
+  it('R11-08: rejects an over-sized grades array (@ArrayMaxSize(100))', async () => {
+    const grades = Array.from({ length: 101 }, () => ({
+      student_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      score: 80,
+    }));
+    const dto = plainToInstance(BulkGradeEntryDto, { grades });
+    const errors = await validate(dto);
+    const arrErr = errors.find((e) => e.property === 'grades');
+    expect(arrErr).toBeDefined();
+    expect(arrErr?.constraints).toHaveProperty('arrayMaxSize');
   });
 
   it('plain instantiation does not throw', () => {

@@ -248,9 +248,17 @@ describe('Warden API', () => {
   // ============================================================================
 
   describe('error propagation', () => {
-    it('propagates API errors from fetch', async () => {
+    it('degrades gracefully on a failed stats fetch (R5-05: empty, no throw)', async () => {
+      // Read GETs swallow errors and return the zeroed fallback so the dashboard
+      // renders an empty state (e.g. before the warden migration is applied)
+      // instead of crashing. Writes still propagate.
       mockGet.mockRejectedValue(new Error('Forbidden'));
-      await expect(fetchWardenStats()).rejects.toThrow('Forbidden');
+      await expect(fetchWardenStats()).resolves.toEqual({
+        hostels: 0,
+        capacity: 0,
+        occupancy: 0,
+        pendingRequests: 0,
+      });
     });
 
     it('propagates API errors from post', async () => {

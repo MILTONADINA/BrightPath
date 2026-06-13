@@ -106,6 +106,17 @@ describe('TeacherLmsService', () => {
         expect.objectContaining({ take: 10 }),
       );
     });
+
+    // R9-19: clamp an oversized caller limit to 100.
+    it('should clamp an oversized assignment limit down to 100', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
+
+      await service.getRecentAssignments('user-1', 'tenant-1', 99999999);
+
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
   });
 
   describe('getRecentSubmissions', () => {
@@ -121,6 +132,27 @@ describe('TeacherLmsService', () => {
       const result = await service.getRecentSubmissions('user-1', 'tenant-1');
 
       expect(result).toHaveLength(1);
+    });
+
+    // R9-19: clamp an oversized caller limit to 100.
+    it('should clamp an oversized submission limit down to 100', async () => {
+      mockPrismaService.assignment_submissions.findMany.mockResolvedValue([]);
+
+      await service.getRecentSubmissions('user-1', 'tenant-1', 99999999);
+
+      expect(
+        mockPrismaService.assignment_submissions.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 100 }));
+    });
+
+    it('should fall back to the default for a non-positive submission limit', async () => {
+      mockPrismaService.assignment_submissions.findMany.mockResolvedValue([]);
+
+      await service.getRecentSubmissions('user-1', 'tenant-1', 0);
+
+      expect(
+        mockPrismaService.assignment_submissions.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 10 }));
     });
   });
 

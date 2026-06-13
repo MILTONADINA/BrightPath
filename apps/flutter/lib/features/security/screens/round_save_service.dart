@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -8,6 +9,7 @@ import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
+import '../../../core/offline/sync_retry_policy.dart';
 
 /// Result of a patrol-round save operation.
 class RoundSaveResult {
@@ -95,21 +97,8 @@ class RoundSaveService {
       if (notes != null && notes.isNotEmpty) 'notes': notes,
     };
 
-    try {
-      if (_isOnline()) {
-        await _apiPost('/security-ops/rounds', body);
-        return const RoundSaveResult(success: true);
-      }
-      await _queueOffline(
-        roundId: roundId,
-        checkpoint: checkpoint,
-        status: status,
-        notes: notes,
-      );
-      return const RoundSaveResult(success: true, savedOffline: true);
-    } catch (e) {
-      // Online save failed -- fall through to the offline queue. Reusing the
-      // SAME roundId means a committed-but-lost online write dedupes on replay.
+    // Re-queues the SAME roundId offline so a committed-but-lost write dedupes.
+    Future<RoundSaveResult> queueOffline(Object? cause) async {
       try {
         await _queueOffline(
           roundId: roundId,
@@ -122,9 +111,25 @@ class RoundSaveService {
         // Queue-full StateError carries the actionable guidance — surface it.
         return RoundSaveResult(
           success: false,
-          errorMessage: qe is StateError ? qe.message : e.toString(),
+          errorMessage: qe is StateError ? qe.message : (cause ?? qe).toString(),
         );
       }
+    }
+
+    if (!_isOnline()) return queueOffline(null);
+    try {
+      await _apiPost('/security-ops/rounds', body);
+      return const RoundSaveResult(success: true);
+    } catch (e) {
+      // R9-22: ONLY a genuine connectivity drop falls to the offline queue. A
+      // server HTTP response (e.g. a 400 from the validation pipe, or a 409
+      // stale-write) means the round was REJECTED, not "saved offline" — queueing
+      // it would create a poison op that 400s forever and silently loses the
+      // patrol record while the guard thinks it saved. Surface the real error.
+      if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
+        return queueOffline(e);
+      }
+      return RoundSaveResult(success: false, errorMessage: e.toString());
     }
   }
 

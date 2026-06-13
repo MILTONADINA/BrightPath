@@ -32,6 +32,12 @@ describe('EnrollmentsService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    students: {
+      findFirst: jest.fn(),
+    },
+    academic_years: {
+      findFirst: jest.fn(),
+    },
     $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
   };
 
@@ -67,6 +73,13 @@ describe('EnrollmentsService', () => {
     mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl-t' });
     mockPrismaService.class_sections.findMany.mockImplementation(echoIds);
     mockPrismaService.grade_levels.findMany.mockImplementation(echoIds);
+    // R9-02: single-create / transfer FK guard defaults — every supplied
+    // student/section/grade/year resolves as in-tenant; the cross-tenant reject
+    // tests below override a specific findFirst with null.
+    mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-t' });
+    mockPrismaService.academic_years.findFirst.mockResolvedValue({
+      id: 'ay-t',
+    });
   });
 
   afterEach(() => {
@@ -274,6 +287,70 @@ describe('EnrollmentsService', () => {
           }),
         }),
       );
+      // R9-02: the create must be gated by a tenant-scoped student lookup.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'student-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
+    });
+
+    // R9-02 regression: a cross-tenant student_id must 404 BEFORE the write.
+    it('rejects a foreign student_id without creating the enrollment', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create({
+          student_id: 'foreign-student',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.student_enrollments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R9-02 regression: a cross-tenant class_section_id must 404 too.
+    it('rejects a foreign class_section_id without creating the enrollment', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create({
+          student_id: 'student-1',
+          class_section_id: 'foreign-section',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.student_enrollments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R9-02 regression: a cross-tenant academic_year_id must 404 too.
+    it('rejects a foreign academic_year_id without creating the enrollment', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create({
+          student_id: 'student-1',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'foreign-year',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.student_enrollments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1238,6 +1315,34 @@ describe('EnrollmentsService', () => {
       expect(txMock.student_enrollments.update).toHaveBeenCalled();
       expect(txMock.student_enrollments.create).toHaveBeenCalled();
       expect(result).toBeDefined();
+    });
+
+    // R9-02 regression: a foreign newClassSectionId must 404 before any write —
+    // the transfer must not demote the old enrollment then fail to create.
+    it('rejects a foreign newClassSectionId without touching enrollments', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        id: 'e-1',
+        tenant_id: 'tenant-1',
+        student_id: 'stu-1',
+        grade_level_id: 'gl-1',
+        academic_year_id: 'ay-1',
+      });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+      const txMock = {
+        student_enrollments: {
+          update: jest.fn(),
+          create: jest.fn(),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        fn(txMock),
+      );
+
+      await expect(
+        service.transfer('tenant-1', 'e-1', 'foreign-section'),
+      ).rejects.toThrow(NotFoundException);
+      expect(txMock.student_enrollments.update).not.toHaveBeenCalled();
+      expect(txMock.student_enrollments.create).not.toHaveBeenCalled();
     });
   });
 

@@ -145,7 +145,14 @@ export class FinanceStudentsService {
       student_id: studentId,
       deleted_at: null,
     };
-    const [invoices, payments] = await Promise.all([
+    // R9-06: totalPaid MUST count only settled money. The payments table holds
+    // 'pending'/'initiated' rows (every M-Pesa/Stripe/MoMo initiation persists a
+    // pending row before settlement) plus 'failed'/'refunded' rows; summing those
+    // into totalPaid would understate the outstanding balance staff act on. So we
+    // aggregate ONLY status:'completed' (mirroring finance-analytics.service.ts
+    // mrr/paymentAnalytics) across ALL rows — the aggregate is unbounded, so the
+    // 100-row display cap cannot silently truncate the collected total.
+    const [invoices, payments, paidAgg] = await Promise.all([
       this.prisma.invoices.findMany({
         where,
         take: 100,
@@ -156,12 +163,16 @@ export class FinanceStudentsService {
         take: 100,
         orderBy: { created_at: 'desc' },
       }),
+      this.prisma.payments.aggregate({
+        where: { tenant_id: t, student_id: studentId, status: 'completed' },
+        _sum: { amount: true },
+      }),
     ]);
     const totalInvoiced = invoices.reduce(
       (s, i) => s + Number(i.total_amount ?? 0),
       0,
     );
-    const totalPaid = payments.reduce((s, p) => s + Number(p.amount ?? 0), 0);
+    const totalPaid = Number(paidAgg._sum.amount ?? 0);
     return {
       invoices,
       payments,

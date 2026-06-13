@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { TimetableSchedulesService } from './timetable-schedules.service';
 import { TimetableStatsService } from './timetable-stats.service';
+import { assertTimetableFksInTenant } from './timetable-tenant-guard';
 
 @Injectable()
 export class TimetableService {
@@ -17,6 +18,7 @@ export class TimetableService {
   // ========== TIMETABLES ==========
 
   async create(data: Prisma.timetablesUncheckedCreateInput, tenantId: string) {
+    await assertTimetableFksInTenant(this.prisma, tenantId, data); // R9-01-sib
     return this.prisma.timetables.create({
       data: { ...data, tenant_id: tenantId },
       include: { academic_years: true, terms: true },
@@ -79,6 +81,7 @@ export class TimetableService {
     data: Prisma.timetablesUncheckedUpdateInput,
   ) {
     await this.findById(id, tenantId);
+    await assertTimetableFksInTenant(this.prisma, tenantId, data); // R9-01-sib
     return this.prisma.timetables.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -93,9 +96,7 @@ export class TimetableService {
   }
 
   async setActive(id: string, tenantId: string) {
-    // Verify the timetable belongs to the caller's tenant before activating it
-    // (findById throws NotFound on a cross-tenant id) — the bare update below is
-    // keyed only by id and would otherwise activate another tenant's row.
+    // findById 404s a cross-tenant id; the bare update below is keyed only by id.
     await this.findById(id, tenantId);
     await this.prisma.timetables.updateMany({
       where: { tenant_id: tenantId, is_active: true },

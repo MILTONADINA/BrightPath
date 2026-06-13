@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException } from '@nestjs/common';
 import { SubjectsAdminController } from './subjects-admin.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -13,6 +14,9 @@ describe('SubjectsAdminController', () => {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    grades: { count: jest.fn().mockResolvedValue(0) },
+    class_subjects: { count: jest.fn().mockResolvedValue(0) },
+    subject_assignments: { count: jest.fn().mockResolvedValue(0) },
   };
 
   const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
@@ -57,6 +61,35 @@ describe('SubjectsAdminController', () => {
     expect(mockPrisma.subjects.deleteMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 's1', tenant_id: 't1' } }),
     );
+  });
+
+  it('remove counts dependents scoped by subject_id + tenant', async () => {
+    await controller.remove('s1', req);
+    const expectedScope = { where: { subject_id: 's1', tenant_id: 't1' } };
+    expect(mockPrisma.grades.count).toHaveBeenCalledWith(expectedScope);
+    expect(mockPrisma.class_subjects.count).toHaveBeenCalledWith(expectedScope);
+    expect(mockPrisma.subject_assignments.count).toHaveBeenCalledWith(
+      expectedScope,
+    );
+  });
+
+  // R9-10 sibling regression: deleting a subject would cascade-wipe grades,
+  // class links and assignments. The guard must block the hard-delete when any
+  // dependent record exists and must NOT call deleteMany.
+  it('remove throws and does NOT delete when dependent grades exist', async () => {
+    mockPrisma.grades.count.mockResolvedValueOnce(3);
+    await expect(controller.remove('s1', req)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(mockPrisma.subjects.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('remove throws when dependent class/subject assignments exist', async () => {
+    mockPrisma.class_subjects.count.mockResolvedValueOnce(1);
+    await expect(controller.remove('s1', req)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(mockPrisma.subjects.deleteMany).not.toHaveBeenCalled();
   });
 
   // ========== BRANCH COVERAGE — falsy tenant_id arms ==========

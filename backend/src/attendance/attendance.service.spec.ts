@@ -223,6 +223,9 @@ describe('AttendanceService', () => {
     });
 
     it('should partition into updates and creates', async () => {
+      // R9-11: new entries are written via per-pair upsert on the
+      // @@unique([attendance_record_id, student_id]) key (idempotent on a
+      // concurrent offline-sync replay), not a single non-idempotent createMany.
       const mockTx = {
         attendance_entries: {
           findMany: jest
@@ -236,7 +239,7 @@ describe('AttendanceService', () => {
             ])
             .mockResolvedValueOnce([{ id: 'existing-1' }, { id: 'new-1' }]),
           update: jest.fn().mockResolvedValue({}),
-          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          upsert: jest.fn().mockResolvedValue({}),
         },
       };
       (mockPrismaService as any).$transaction = jest
@@ -261,7 +264,65 @@ describe('AttendanceService', () => {
       const result = await service.bulkUpsertEntries(data as any, 'tenant-1');
 
       expect(mockTx.attendance_entries.update).toHaveBeenCalledTimes(1);
-      expect(mockTx.attendance_entries.createMany).toHaveBeenCalledTimes(1);
+      // s2 is the only new pair → exactly one upsert on the unique key.
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalledTimes(1);
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            attendance_record_id_student_id: {
+              attendance_record_id: 'rec-1',
+              student_id: 's2',
+            },
+          },
+          create: expect.objectContaining({
+            student_id: 's2',
+            tenant_id: 'tenant-1',
+          }),
+          update: expect.objectContaining({ status: 'absent' }),
+        }),
+      );
+      expect(result).toHaveLength(2);
+    });
+
+    it('upserts every new entry idempotently when all pairs are new (replay-safe)', async () => {
+      // R9-11 reject/guard branch: when a concurrent replay re-creates a pair
+      // that already exists, the unique-key upsert is a no-op update instead of
+      // a P2002 that aborts the whole $transaction. Here both pairs are "new"
+      // from this tx's read, exercising the toCreate>0 upsert arm for each.
+      const mockTx = {
+        attendance_entries: {
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]),
+          update: jest.fn(),
+          upsert: jest.fn().mockResolvedValue({}),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
+
+      const data = [
+        {
+          attendance_record_id: 'rec-1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 't1',
+        },
+        {
+          attendance_record_id: 'rec-1',
+          student_id: 's2',
+          status: 'present',
+          tenant_id: 't1',
+        },
+      ];
+
+      const result = await service.bulkUpsertEntries(data as any, 'tenant-1');
+
+      // No existing rows → no updates, one idempotent upsert per pair.
+      expect(mockTx.attendance_entries.update).not.toHaveBeenCalled();
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalledTimes(2);
       expect(result).toHaveLength(2);
     });
   });
@@ -681,14 +742,15 @@ describe('AttendanceService', () => {
         id: 'rec-1',
       });
 
-      // Mock bulkUpsertEntries via $transaction
+      // Mock bulkUpsertEntries via $transaction. R9-11: new entries are written
+      // through per-pair upsert (idempotent), not createMany.
       const mockTx = {
         attendance_entries: {
           findMany: jest
             .fn()
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]),
-          createMany: jest.fn().mockResolvedValue({ count: 2 }),
+          upsert: jest.fn().mockResolvedValue({}),
           update: jest.fn(),
         },
       };
@@ -705,6 +767,8 @@ describe('AttendanceService', () => {
       );
 
       expect(result).toHaveLength(2);
+      // Two brand-new pairs → one idempotent upsert each, no createMany.
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalledTimes(2);
     });
 
     it('upserts the record on the (tenant, class, date) key', async () => {
@@ -725,7 +789,7 @@ describe('AttendanceService', () => {
             .fn()
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([{ id: 'e1' }]),
-          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          upsert: jest.fn().mockResolvedValue({}),
           update: jest.fn(),
         },
       };

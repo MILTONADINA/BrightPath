@@ -40,6 +40,24 @@ export class InvoicesService {
 
     const { items, academic_year_id, student_id, ...invoiceData } = data;
 
+    // R9-07: the client supplies student_id; tenant_id is stamped from the JWT.
+    // Without a membership check a caller could invoice against ANOTHER tenant's
+    // student (the FK only requires the row to exist in SOME tenant because the DB
+    // role bypasses RLS), and getPdfData()/exportInvoices() then join that foreign
+    // student's first/last name, admission number, full_name + email — a
+    // cross-tenant PII leak. Validate the student belongs to the caller tenant
+    // (and is not soft-deleted) BEFORE the create, mirroring assertStudentInTenant.
+    const student = await this.prisma.students.findFirst({
+      where: { id: student_id, tenant_id: user.tenant_id, deleted_at: null },
+      select: { id: true },
+    });
+    if (!student) {
+      throw new DomainException(
+        ErrorCode.STUDENT_NOT_FOUND,
+        'Student not found in your tenant',
+      );
+    }
+
     // R6-19: total_amount is the anchor every downstream money check uses
     // (payments cap at total_amount - amount_paid; outstanding = total_amount -
     // amount_paid). Never trust the client's subtotal/discount/total verbatim —

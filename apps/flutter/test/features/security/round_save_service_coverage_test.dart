@@ -46,8 +46,11 @@ class _RecordingApiClient extends ApiClient {
   Future<Response<T>> post<T>(String path, {dynamic data}) async {
     posts.add((path: path, data: data));
     if (shouldThrow) {
+      // R9-22: the offline fallback only triggers on a genuine connectivity
+      // drop, so model that here (a 4xx/5xx badResponse now surfaces instead).
       throw DioException(
         requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
         message: 'network error',
       );
     }

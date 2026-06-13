@@ -337,6 +337,14 @@ describe('BoardingService', () => {
       tenantId: 'tenant-1',
     };
 
+    beforeEach(() => {
+      // R9-04: allocateBed now FIRST tenant-scopes the client studentId via
+      // students.findFirst({ id, tenant_id, deleted_at: null }) and 404s on miss
+      // BEFORE the existing/room/academic-year logic. Resolve a valid in-tenant
+      // student so each test reaches its real assertion.
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+    });
+
     it('should allocate bed successfully', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null); // no existing
       mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
@@ -354,6 +362,11 @@ describe('BoardingService', () => {
       const result = await service.allocateBed(bedData);
 
       expect(result).toEqual(created);
+      // R9-04: the client studentId is tenant-scoped before any allocation.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
       expect(mockPrismaService.bed_allocations.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -364,6 +377,22 @@ describe('BoardingService', () => {
           }),
         }),
       );
+    });
+
+    it('rejects a cross-tenant student_id before any allocation (R9-04)', async () => {
+      // Student belongs to another tenant → tenant-scoped findFirst resolves null.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.allocateBed({ ...bedData, studentId: 'foreign-student' }),
+      ).rejects.toThrow('Student not found');
+
+      // No allocation row written, and the guard short-circuits before the
+      // existing/room/academic-year reads.
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.dormitory_rooms.findFirst,
+      ).not.toHaveBeenCalled();
     });
 
     it('should resolve the room scoped to the caller tenant (R4-07)', async () => {

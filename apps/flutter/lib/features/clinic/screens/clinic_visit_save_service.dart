@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -8,6 +9,7 @@ import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
+import '../../../core/offline/sync_retry_policy.dart';
 
 /// Result of a clinic-visit save operation.
 class ClinicVisitSaveResult {
@@ -98,25 +100,8 @@ class ClinicVisitSaveService {
       if (status != null) 'status': status,
     };
 
-    try {
-      if (_isOnline()) {
-        await _apiPost('/clinic-visits', body);
-        return const ClinicVisitSaveResult(success: true);
-      }
-      await _queueOffline(
-        visitId: visitId,
-        studentId: studentId,
-        complaint: complaint,
-        diagnosis: diagnosis,
-        treatment: treatment,
-        temperature: temperature,
-        notes: notes,
-        returnToClass: returnToClass,
-        status: status,
-      );
-      return const ClinicVisitSaveResult(success: true, savedOffline: true);
-    } catch (e) {
-      // Online failed — re-queue offline. Reusing the SAME visitId dedupes.
+    // Re-queues the SAME visitId offline so a committed-but-lost write dedupes.
+    Future<ClinicVisitSaveResult> queueOffline(Object? cause) async {
       try {
         await _queueOffline(
           visitId: visitId,
@@ -134,9 +119,25 @@ class ClinicVisitSaveService {
         // Queue-full StateError carries the actionable guidance — surface it.
         return ClinicVisitSaveResult(
           success: false,
-          errorMessage: qe is StateError ? qe.message : e.toString(),
+          errorMessage: qe is StateError ? qe.message : (cause ?? qe).toString(),
         );
       }
+    }
+
+    if (!_isOnline()) return queueOffline(null);
+    try {
+      await _apiPost('/clinic-visits', body);
+      return const ClinicVisitSaveResult(success: true);
+    } catch (e) {
+      // R9-22: ONLY a genuine connectivity drop falls to the offline queue.
+      // A server HTTP response (e.g. a 400 from the validation pipe) means the
+      // visit was REJECTED, not "saved offline" — queueing it would create a
+      // poison op that 400s forever and loses the record while the nurse thinks
+      // it saved. Surface the real error so the form can correct it.
+      if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
+        return queueOffline(e);
+      }
+      return ClinicVisitSaveResult(success: false, errorMessage: e.toString());
     }
   }
 
@@ -192,9 +193,7 @@ void showClinicVisitSaveSnackBar(
     );
   } else {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Failed to save visit: ${result.errorMessage}'),
-      ),
+      SnackBar(content: Text('Failed to save visit: ${result.errorMessage}')),
     );
   }
 }

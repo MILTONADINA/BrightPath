@@ -5,14 +5,18 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('AcademicYearsService', () => {
   let service: AcademicYearsService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     academic_years: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
     },
+    terms: { count: jest.fn() },
+    student_enrollments: { count: jest.fn() },
+    invoices: { count: jest.fn() },
     profiles: {
       findUnique: jest.fn(),
     },
@@ -70,11 +74,39 @@ describe('AcademicYearsService', () => {
 
   describe('remove', () => {
     it('should throw when year not found', async () => {
-      service['prisma'].academic_years = {
-        findFirst: jest.fn().mockResolvedValue(null),
-        deleteMany: jest.fn(),
-      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
       await expect(service.remove('bad-id', 't1')).rejects.toThrow();
+    });
+
+    it('should delete year when it has no dependents', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+      });
+      mockPrismaService.terms.count.mockResolvedValue(0);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.invoices.count.mockResolvedValue(0);
+      mockPrismaService.academic_years.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      const result = await service.remove('ay-1', 'tenant-1');
+      expect(result.count).toBe(1);
+    });
+
+    it('R9-10: should block delete when dependent terms exist (would cascade to grades)', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+      });
+      mockPrismaService.terms.count.mockResolvedValue(2);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.invoices.count.mockResolvedValue(0);
+
+      await expect(service.remove('ay-1', 'tenant-1')).rejects.toThrow(
+        'Cannot delete academic year',
+      );
+      expect(
+        mockPrismaService.academic_years.deleteMany,
+      ).not.toHaveBeenCalled();
     });
   });
 });

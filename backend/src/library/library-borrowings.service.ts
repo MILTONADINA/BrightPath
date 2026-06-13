@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertBorrowerInTenant } from './library.helpers';
 
 @Injectable()
 export class LibraryBorrowingsService {
@@ -28,6 +29,15 @@ export class LibraryBorrowingsService {
       if ((book.available_copies ?? 0) <= 0) {
         throw new BadRequestException('No copies available for borrowing');
       }
+
+      // R9-05: validate the client-supplied borrowerId belongs to the caller's
+      // tenant before stamping a borrowing row against it (see library.helpers).
+      await assertBorrowerInTenant(
+        tx,
+        data.borrowerId,
+        data.tenantId,
+        data.borrowerType,
+      );
 
       const existingBorrowing = await tx.library_borrowings.findFirst({
         where: {

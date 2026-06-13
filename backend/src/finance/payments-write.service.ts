@@ -133,14 +133,27 @@ export class PaymentsWriteService {
       if (!payment.invoices)
         throw new BadRequestException('Payment is not linked to an invoice');
 
-      await tx.payments.update({
-        where: { id: paymentId },
+      // R9-08: the line above is a stale-read guard, not a claim. Under
+      // Read-Committed (Prisma default) two concurrent reconcile() calls for the
+      // same pending payment both read status !== 'completed' and would each call
+      // the additive creditInvoice() → double-credit. Claim the pending→completed
+      // transition with a status-guarded updateMany (compare-and-set) and only
+      // credit on the winning claim — exactly-once, mirroring
+      // reconciliation-matching.service.ts:151-155 and refunds-workflow.service.ts.
+      const claimed = await tx.payments.updateMany({
+        where: {
+          id: paymentId,
+          tenant_id: tenantId,
+          status: { not: 'completed' },
+        },
         data: {
           payment_reference: receiptNumber,
           status: 'completed',
           payment_date: new Date(),
         },
       });
+      if (claimed.count === 0)
+        return { success: true, message: 'Payment already reconciled' };
 
       const newStatus = await creditInvoice(
         tx,

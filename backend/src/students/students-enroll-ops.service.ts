@@ -114,27 +114,34 @@ export class StudentsEnrollOpsService {
       throw new BadRequestException('Class has no section to enrol into');
     }
 
-    // Close any other active enrollment so a student has a single active class.
-    await this.prisma.student_enrollments.updateMany({
-      where: {
-        student_id: student.id,
-        tenant_id: tenantId,
-        status: { in: ['active', 'enrolled'] },
-        deleted_at: null,
-      },
-      data: { status: 'transferred', updated_at: new Date() },
-    });
+    // R9-09: the demote (transfer the old enrollment) + create (open the new
+    // one) must be atomic. Run outside a transaction, a failing create (FK
+    // error, unique collision, dropped connection) leaves the just-'transferred'
+    // row committed with no replacement, orphaning the student from any class.
+    // Mirror EnrollmentsMutationsService.transfer, which wraps the same shape.
+    return this.prisma.$transaction(async (tx) => {
+      // Close any other active enrollment so a student has a single active class.
+      await tx.student_enrollments.updateMany({
+        where: {
+          student_id: student.id,
+          tenant_id: tenantId,
+          status: { in: ['active', 'enrolled'] },
+          deleted_at: null,
+        },
+        data: { status: 'transferred', updated_at: new Date() },
+      });
 
-    return this.prisma.student_enrollments.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: student.id,
-        class_section_id: section.id,
-        grade_level_id: classRow.grade_level_id,
-        academic_year_id: classRow.academic_year_id,
-        status: 'active',
-        enrollment_date: new Date(),
-      },
+      return tx.student_enrollments.create({
+        data: {
+          tenant_id: tenantId,
+          student_id: student.id,
+          class_section_id: section.id,
+          grade_level_id: classRow.grade_level_id,
+          academic_year_id: classRow.academic_year_id,
+          status: 'active',
+          enrollment_date: new Date(),
+        },
+      });
     });
   }
 }

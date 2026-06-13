@@ -41,6 +41,14 @@ describe('LibraryService', () => {
       update: jest.fn(),
       aggregate: jest.fn(),
     },
+    // R9-05: borrowBook validates the borrower FK against the caller's tenant
+    // via assertBorrowerInTenant, which resolves students/staff by id.
+    students: {
+      findFirst: jest.fn(),
+    },
+    staff: {
+      findFirst: jest.fn(),
+    },
     $transaction: jest.fn(),
   };
 
@@ -299,6 +307,10 @@ describe('LibraryService', () => {
             }),
             updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           },
+          // R9-05: borrower FK resolves to a valid in-tenant student.
+          students: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }),
+          },
           library_borrowings: {
             ...mockPrismaService.library_borrowings,
             findFirst: jest.fn().mockResolvedValue(null),
@@ -333,6 +345,10 @@ describe('LibraryService', () => {
             findFirst: jest
               .fn()
               .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+          },
+          // R9-05: borrower passes the tenant guard; the dup-borrowing check trips.
+          students: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }),
           },
           library_borrowings: {
             ...mockPrismaService.library_borrowings,
@@ -839,6 +855,8 @@ describe('LibraryService', () => {
               .mockResolvedValue({ id: 'b-1', available_copies: 1 }),
             updateMany: jest.fn().mockResolvedValue({ count: 0 }),
           },
+          // R9-05: borrower clears the tenant guard so we reach the CAS decrement.
+          students: { findFirst: jest.fn().mockResolvedValue({ id: 's-1' }) },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(null),
           },
@@ -856,6 +874,99 @@ describe('LibraryService', () => {
           issuedBy: 'lib-1',
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ========== borrowBook — R9-05 foreign/soft-deleted borrower guard ==========
+  describe('borrowBook — borrower tenant guard (R9-05)', () => {
+    it('should 404 on a foreign/soft-deleted borrower without decrementing copies', async () => {
+      // Book exists with stock, but the borrower id does not resolve to an
+      // in-tenant, non-soft-deleted student → assertBorrowerInTenant rejects
+      // BEFORE the compare-and-set decrement runs, so inventory is untouched.
+      const txStudentsFindFirst = jest.fn().mockResolvedValue(null);
+      const txBooksUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+      const txBorrowingsCreate = jest.fn().mockResolvedValue({ id: 'bor-x' });
+      const txBorrowingsFindFirst = jest.fn().mockResolvedValue(null);
+      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+        const txMock = {
+          library_books: {
+            findFirst: jest
+              .fn()
+              .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+            updateMany: txBooksUpdateMany,
+          },
+          students: { findFirst: txStudentsFindFirst },
+          library_borrowings: {
+            findFirst: txBorrowingsFindFirst,
+            create: txBorrowingsCreate,
+          },
+        };
+        return cb(txMock);
+      });
+
+      await expect(
+        service.borrowBook({
+          bookId: 'b-1',
+          borrowerId: 'foreign-student',
+          borrowerType: 'student',
+          tenantId: 'tenant-1',
+          dueDate: new Date(),
+          issuedBy: 'lib-1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      // guard tripped on the correct table+tenant before any inventory mutation
+      expect(txStudentsFindFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'foreign-student',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
+          select: { id: true },
+        }),
+      );
+      expect(txBooksUpdateMany).not.toHaveBeenCalled();
+      expect(txBorrowingsCreate).not.toHaveBeenCalled();
+    });
+
+    it('should resolve a staff borrower against the staff table', async () => {
+      // borrowerType=staff routes the guard to client.staff.findFirst; a valid
+      // in-tenant staff member lets the borrowing proceed to issuance.
+      const txStaffFindFirst = jest.fn().mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+        const txMock = {
+          library_books: {
+            findFirst: jest
+              .fn()
+              .mockResolvedValue({ id: 'b-1', available_copies: 2 }),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          },
+          staff: { findFirst: txStaffFindFirst },
+          library_borrowings: {
+            findFirst: jest.fn().mockResolvedValue(null),
+            create: jest.fn().mockResolvedValue({ id: 'bor-staff' }),
+          },
+        };
+        return cb(txMock);
+      });
+
+      const result = await service.borrowBook({
+        bookId: 'b-1',
+        borrowerId: 'staff-1',
+        borrowerType: 'staff',
+        tenantId: 'tenant-1',
+        dueDate: new Date('2026-02-01'),
+        issuedBy: 'lib-1',
+      });
+
+      expect(result.id).toBe('bor-staff');
+      expect(txStaffFindFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+          select: { id: true },
+        }),
+      );
     });
   });
 

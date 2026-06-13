@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import { upsertClinicVisitById } from './clinic-visits.helpers';
 
 export interface ClinicVisitFilters {
   studentId?: string;
@@ -67,6 +68,17 @@ export class ClinicVisitsService {
         ? { visit_time: ClinicVisitsService.parseTime(dto.visit_time) }
         : {}),
     };
+    // R9-22: honour the client-supplied id for idempotent offline replay so a
+    // committed-but-response-lost online POST dedupes instead of double-inserting.
+    if (dto.id) {
+      const existing = await upsertClinicVisitById(
+        this.prisma,
+        tenantId,
+        dto.id,
+        data,
+      );
+      if (existing) return ClinicVisitsService.toResponse(existing);
+    }
     const row = await this.prisma.clinic_visits.create({ data });
     return ClinicVisitsService.toResponse(row);
   }

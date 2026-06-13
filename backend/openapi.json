@@ -50149,6 +50149,11 @@
       "CreateClinicVisitDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-supplied id (offline idempotency). A device mints one UUID, reuses it for the online POST and the offline-replay op, so a write the server committed but whose response was lost dedupes on replay instead of inserting a second medical record."
+          },
           "student_id": {
             "type": "string",
             "description": "Student UUID",
@@ -50233,6 +50238,11 @@
       "UpdateClinicVisitDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-supplied id (offline idempotency). A device mints one UUID, reuses it for the online POST and the offline-replay op, so a write the server committed but whose response was lost dedupes on replay instead of inserting a second medical record."
+          },
           "student_id": {
             "type": "string",
             "description": "Student UUID",

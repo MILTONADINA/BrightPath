@@ -318,6 +318,14 @@ describe('ReconciliationService', () => {
       (mockPrismaService as any).$transaction = jest.fn((cb) =>
         cb(mockPrismaService),
       );
+      // R9-15: invoice is validated first, so a present invoice is required
+      // to reach the credit-note checks.
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 100,
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).credit_notes = {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         findFirst: jest.fn().mockResolvedValue(null),
@@ -332,6 +340,12 @@ describe('ReconciliationService', () => {
       (mockPrismaService as any).$transaction = jest.fn((cb) =>
         cb(mockPrismaService),
       );
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 100,
+        tenant_id: 'tenant-1',
+      });
       (mockPrismaService as any).credit_notes = {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         findFirst: jest.fn().mockResolvedValue({
@@ -376,7 +390,7 @@ describe('ReconciliationService', () => {
       );
     });
 
-    it('should still succeed when the invoice cannot be located mid-tx (line 90 falsy arm)', async () => {
+    it('R9-15: fails closed when the invoice is missing/cross-tenant — no credit is consumed', async () => {
       (mockPrismaService as any).$transaction = jest.fn((cb) =>
         cb(mockPrismaService),
       );
@@ -387,18 +401,56 @@ describe('ReconciliationService', () => {
       (mockPrismaService as any).credit_note_applications = {
         create: jest.fn().mockResolvedValue({}),
       };
-      // Invoice disappears between find and apply (or never matched the tenant).
+      // Invoice is absent or belongs to another tenant: validated FIRST so the
+      // credit note is never decremented and no application row is written.
       mockPrismaService.invoices.findFirst.mockResolvedValue(null);
       mockPrismaService.invoices.updateMany.mockResolvedValue({});
 
-      const result = await service.applyCreditNote(
-        'cn-1',
-        'gone-inv',
-        30,
-        'tenant-1',
-      );
-      expect(result.success).toBe(true);
+      await expect(
+        service.applyCreditNote('cn-1', 'gone-inv', 30, 'tenant-1'),
+      ).rejects.toThrow('Invoice gone-inv not found');
+
+      // Credit balance is intact; no dangling application row.
+      expect(
+        (mockPrismaService as any).credit_notes.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        (mockPrismaService as any).credit_note_applications.create,
+      ).not.toHaveBeenCalled();
       expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('R9-13 sibling: stamps tenant_id on the credit_note_applications row', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) =>
+        cb(mockPrismaService),
+      );
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        amount_paid: 50,
+        total_amount: 200,
+        tenant_id: 'tenant-1',
+      });
+      (mockPrismaService as any).credit_notes = {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({ remaining_balance: 20 }),
+      };
+      (mockPrismaService as any).credit_note_applications = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+      mockPrismaService.invoices.updateMany.mockResolvedValue({});
+
+      await service.applyCreditNote('cn-1', 'inv-1', 80, 'tenant-1');
+
+      expect(
+        (mockPrismaService as any).credit_note_applications.create,
+      ).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          credit_note_id: 'cn-1',
+          invoice_id: 'inv-1',
+          amount_applied: 80,
+        }),
+      });
     });
   });
 

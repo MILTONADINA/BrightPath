@@ -20,6 +20,7 @@ describe('PaymentsWriteService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     invoices: {
       findFirst: jest.fn(),
@@ -39,6 +40,9 @@ describe('PaymentsWriteService', () => {
     service = module.get<PaymentsWriteService>(PaymentsWriteService);
     jest.clearAllMocks();
     mockPrisma.$transaction.mockImplementation((cb: any) => cb(mockPrisma));
+    // R9-08: reconcile claims the pending→completed transition with a
+    // status-guarded updateMany; default to a winning claim (count: 1).
+    mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
   });
 
   it('should be defined', () => {
@@ -282,8 +286,11 @@ describe('PaymentsWriteService', () => {
       mockPrisma.invoices.update.mockResolvedValue({});
       const result = await service.reconcile(userId, 'p1', 'REC-001');
       expect(result).toEqual({ success: true });
-      expect(mockPrisma.payments.update).toHaveBeenCalledWith(
+      // R9-08: the pending→completed transition is claimed via a status-guarded
+      // updateMany compare-and-set, not a plain update.
+      expect(mockPrisma.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: expect.objectContaining({ status: { not: 'completed' } }),
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
@@ -324,6 +331,27 @@ describe('PaymentsWriteService', () => {
       expect(auditLog).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'UPDATE', resourceType: 'Payment' }),
       );
+    });
+
+    it('does NOT double-credit when the compare-and-set claim is lost (R9-08)', async () => {
+      // A concurrent reconcile already flipped the payment to completed, so the
+      // status-guarded updateMany matches 0 rows. The credit MUST be skipped.
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'pending',
+        amount: 5000,
+        invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
+      });
+      mockPrisma.payments.updateMany.mockResolvedValue({ count: 0 });
+      const result = await service.reconcile(userId, 'p1', 'REC-001');
+      expect(result).toEqual({
+        success: true,
+        message: 'Payment already reconciled',
+      });
+      // No winning claim ⇒ invoice is never credited and no audit row is written.
+      expect(mockPrisma.invoices.update).not.toHaveBeenCalled();
+      expect(auditLog).not.toHaveBeenCalled();
     });
 
     it('handles null invoice amount fallbacks (|| 0 arms)', async () => {

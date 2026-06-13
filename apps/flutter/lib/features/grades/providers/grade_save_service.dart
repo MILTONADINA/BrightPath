@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
@@ -6,7 +7,9 @@ import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads.dart';
 import '../../../core/offline/sync_queue.dart';
+import '../../../core/offline/sync_retry_policy.dart';
 import '../models/grade_entry.dart';
+import 'grade_dto_mapper.dart';
 
 /// Result of a grade-save attempt.
 class GradeSaveResult {
@@ -98,47 +101,24 @@ class GradeSaveService {
     };
   }
 
-  /// Reshapes the internal save payload into the flat `CreateGradeDto[]` array
-  /// the backend `/grades/bulk-upsert` endpoint validates. Only the DTO's
-  /// whitelisted keys are emitted (the endpoint uses forbidNonWhitelisted, so a
-  /// stray key — e.g. class_section_id — would 400). Optional fields are omitted
-  /// when absent.
-  static List<Map<String, dynamic>> toCreateGradeDtos(
-    Map<String, dynamic> payload,
-  ) {
-    final grades =
-        (payload['grades'] as List? ?? const []).cast<Map<String, dynamic>>();
-    return [
-      for (final g in grades)
-        {
-          'tenant_id': payload['tenant_id'],
-          'student_id': g['student_id'],
-          'subject_id': payload['subject_id'],
-          'assessment_id': payload['assessment_id'],
-          'class_id': payload['class_id'],
-          'term_id': payload['term_id'],
-          'marks_obtained': g['marks_obtained'],
-          'max_marks': g['max_marks'],
-          if (g['letter_grade'] != null) 'letter_grade': g['letter_grade'],
-          if (g['points'] != null) 'points': g['points'],
-          if (g['remarks'] != null) 'remarks': g['remarks'],
-        },
-    ];
-  }
-
-  /// Saves a populated grade payload.
-  ///
-  /// When online: POSTs the flat `CreateGradeDto[]` array the backend expects.
-  /// On failure, falls back to the offline queue. When offline (or after
-  /// fallback), enqueues ONE single-record op per grade so replay round-trips
-  /// against SyncPushGradeDto.
+  /// Saves a populated grade payload. Online: POSTs the flat `CreateGradeDto[]`
+  /// array. Offline (or after a connectivity-only fallback): enqueues ONE
+  /// single-record op per grade so replay round-trips against SyncPushGradeDto.
   Future<GradeSaveResult> save(Map<String, dynamic> payload) async {
     if (_isOnline()) {
       try {
         await _apiPost('/grades/bulk-upsert', toCreateGradeDtos(payload));
         return const GradeSaveResult(success: true);
       } catch (e) {
-        return _queueOffline(payload, originalError: e);
+        // R9-22: ONLY a genuine connectivity drop falls to the offline queue. A
+        // server response (400 forbidNonWhitelisted/validation, 409 stale-write)
+        // means the grades were REJECTED — queueing it makes a poison op that
+        // 400s forever and silently loses marks while the teacher thinks it
+        // saved. Surface the real error so the entry screen can correct it.
+        if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
+          return _queueOffline(payload, originalError: e);
+        }
+        return GradeSaveResult(success: false, errorMessage: '$e');
       }
     }
     return _queueOffline(payload, originalError: null);
@@ -156,12 +136,12 @@ class GradeSaveService {
       final termId = payload['term_id'] as String?;
       final classSectionId =
           (payload['class_section_id'] ?? payload['class_id']) as String?;
-      // Hard-validate FK ids BEFORE enqueueing: empty subject/term/class_section
-      // would 400 forever on every replay (poison op). F-023: replay updated_at.
-      if (grades.isNotEmpty &&
-          ((subjectId?.isEmpty ?? true) ||
-              (termId?.isEmpty ?? true) ||
-              (classSectionId?.isEmpty ?? true))) {
+      // Hard-validate FK ids BEFORE enqueueing: empty subject/term/section would
+      // 400 forever on every replay (poison op). F-023: replay updated_at.
+      final missingFk = (subjectId?.isEmpty ?? true) ||
+          (termId?.isEmpty ?? true) ||
+          (classSectionId?.isEmpty ?? true);
+      if (grades.isNotEmpty && missingFk) {
         return const GradeSaveResult(
           success: false,
           errorMessage: 'Cannot save grades offline — assessment missing '

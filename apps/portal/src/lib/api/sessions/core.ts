@@ -7,6 +7,7 @@
 
 import axios from 'axios';
 import { backendApi } from '../backendApi';
+import { getCurrentUser } from '../user-context';
 
 // ============================================
 // Types
@@ -273,13 +274,19 @@ export async function removeMFAMethod(mfaId: string): Promise<void> {
   await backendApi.delete(`/security/mfa/methods/${mfaId}`);
 }
 
+// Hardened server-side verifier: POST /security/mfa/:userId/verify (otplib +
+// single-use backup codes). The secret is held server-side and NOT shipped from
+// the browser, so `secret` is accepted for back-compat but unused. The old
+// /security/mfa/verify-totp route never existed (always 404'd) — R9-32.
 export async function verifyTOTPCode(
   code: string,
-  secret: string
+  _secret?: string
 ): Promise<{ valid: boolean; message?: string }> {
+  const user = await getCurrentUser();
+  if (!user?.id) return { valid: false, message: 'Not authenticated' };
   const { data } = await backendApi.post<{ valid: boolean; message?: string }>(
-    '/security/mfa/verify-totp',
-    { code, secret }
+    `/security/mfa/${user.id}/verify`,
+    { code }
   );
   return data;
 }

@@ -12,7 +12,26 @@ export class AlumniRecordsService {
 
   // ========== ALUMNI ==========
   async createAlumni(data: Prisma.alumniUncheckedCreateInput) {
+    // R9-03: the client-supplied student_id must belong to the caller's tenant
+    // before we stamp the new alumni row's tenant_id. Prisma bypasses RLS, so
+    // without this check a tenant-A admin could create an alumni row (tenant A)
+    // referencing tenant-B's student_id; findAlumniById/findAllAlumni then join
+    // include:{ students:true } with no tenant predicate, leaking the foreign
+    // student's PII. Mirrors convertToAlumni's existing students.findFirst guard.
+    await this.assertStudentInTenant(
+      String(data.student_id),
+      String(data.tenant_id),
+    );
     return this.prisma.alumni.create({ data });
+  }
+
+  /** Assert a student belongs to the caller's tenant; 404 on a foreign/missing id. */
+  private async assertStudentInTenant(studentId: string, tenantId: string) {
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
   }
 
   async findAllAlumni(

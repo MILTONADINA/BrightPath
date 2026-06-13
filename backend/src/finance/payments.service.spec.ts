@@ -24,6 +24,10 @@ describe('PaymentsService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      // R9-08: reconcile() now claims the pending→completed transition with a
+      // status-guarded updateMany (compare-and-set) so a concurrent reconcile
+      // can never double-credit. Default to a winning claim (count: 1).
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       groupBy: jest.fn(),
     },
     invoices: {
@@ -32,7 +36,7 @@ describe('PaymentsService', () => {
     },
     payment_plans: { create: jest.fn(), findMany: jest.fn() },
     payment_installments: { create: jest.fn(), createMany: jest.fn() },
-    students: { findMany: jest.fn() },
+    students: { findMany: jest.fn(), findFirst: jest.fn() },
     guardians: { findMany: jest.fn() },
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
   };
@@ -52,6 +56,13 @@ describe('PaymentsService', () => {
     jest.clearAllMocks();
     // Re-set $transaction after clearAllMocks
     mockPrisma.$transaction.mockImplementation((cb: any) => cb(mockPrisma));
+    // R9-08: re-default the reconcile compare-and-set to a winning claim after
+    // clearAllMocks (so the happy-path reconcile specs reach creditInvoice).
+    mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
+    // R9-13 guard: createPaymentPlan now validates the student is in-tenant
+    // before writing rows; default the lookup to a present student so the
+    // happy-path specs reach the create/createMany under test.
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
   });
 
   it('should be defined', () => {
@@ -145,7 +156,8 @@ describe('PaymentsService', () => {
       success: true,
       message: 'Payment already reconciled',
     });
-    expect(mockPrisma.payments.update).not.toHaveBeenCalled();
+    // Early return on the stale-read guard — never reaches the compare-and-set.
+    expect(mockPrisma.payments.updateMany).not.toHaveBeenCalled();
   });
 
   it('reconcile throws BadRequestException for payment without invoice', async () => {
@@ -173,13 +185,23 @@ describe('PaymentsService', () => {
       amount_paid: 0,
       total_amount: 10000,
     });
-    mockPrisma.payments.update.mockResolvedValue({});
+    mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.invoices.update.mockResolvedValue({});
     const result = await service.reconcile(userId, 'p1', 'REC-001');
     expect(result).toEqual({ success: true });
-    expect(mockPrisma.payments.update).toHaveBeenCalledWith(
+    // R9-08: the pending→completed transition is claimed with a status-guarded
+    // updateMany (compare-and-set), not a plain update.
+    expect(mockPrisma.payments.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: 'completed' }),
+        where: expect.objectContaining({
+          id: 'p1',
+          tenant_id: tenantId,
+          status: { not: 'completed' },
+        }),
+        data: expect.objectContaining({
+          status: 'completed',
+          payment_reference: 'REC-001',
+        }),
       }),
     );
     expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
@@ -190,6 +212,36 @@ describe('PaymentsService', () => {
         }),
       }),
     );
+  });
+
+  // R9-08: the compare-and-set can lose the race — a concurrent reconcile()
+  // already flipped the row to completed between our stale read and the claim.
+  // updateMany then matches 0 rows, and we must return the idempotent response
+  // WITHOUT crediting the invoice a second time (exactly-once).
+  it('reconcile is idempotent on a lost compare-and-set (no double-credit)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+    mockPrisma.payments.findFirst.mockResolvedValue({
+      id: 'p1',
+      status: 'pending',
+      amount: 5000,
+      invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
+    });
+    // A racing reconcile won the claim first → our guarded updateMany matches 0.
+    mockPrisma.payments.updateMany.mockResolvedValue({ count: 0 });
+    mockPrisma.invoices.findFirst.mockResolvedValue({
+      amount_paid: 0,
+      total_amount: 10000,
+    });
+    mockPrisma.invoices.update.mockResolvedValue({});
+
+    const result = await service.reconcile(userId, 'p1', 'REC-001');
+
+    expect(result).toEqual({
+      success: true,
+      message: 'Payment already reconciled',
+    });
+    // Losing the claim must NOT credit the invoice (the winner already did).
+    expect(mockPrisma.invoices.update).not.toHaveBeenCalled();
   });
 
   // verifyReceiptUniqueness
@@ -221,7 +273,7 @@ describe('PaymentsService', () => {
         amount_paid: 0,
         total_amount: 10000,
       });
-      mockPrisma.payments.update.mockResolvedValue({});
+      mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
       mockPrisma.invoices.update.mockResolvedValue({});
 
       const result = await service.reconcile(userId, 'p1', 'REC-001');
@@ -249,7 +301,7 @@ describe('PaymentsService', () => {
         amount_paid: 2000,
         total_amount: 10000,
       });
-      mockPrisma.payments.update.mockResolvedValue({});
+      mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
       mockPrisma.invoices.update.mockResolvedValue({});
 
       await service.reconcile(userId, 'p1', 'REC-002');
@@ -481,6 +533,28 @@ describe('PaymentsService', () => {
       const result = await service.findRecent(userId, 5);
 
       expect(result).toEqual([]);
+    });
+
+    it('R9-17: clamps an oversized limit to 100', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+
+      await service.findRecent(userId, 10_000_000);
+
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+
+    it('R9-17: falls back to 10 for a non-positive limit', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+
+      await service.findRecent(userId, 0);
+
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 10 }),
+      );
     });
   });
 
@@ -728,6 +802,55 @@ describe('PaymentsService', () => {
       });
 
       expect(installmentRows()).toHaveLength(3);
+    });
+
+    it('R9-13: stamps tenant_id on every installment row', async () => {
+      mockPrisma.payment_plans.create.mockResolvedValue({ id: 'pp1' });
+      mockPrisma.payment_installments.createMany.mockResolvedValue({
+        count: 3,
+      });
+
+      await service.createPaymentPlan(tenantId, {
+        studentId: 's1',
+        totalAmount: 9000,
+        installmentsCount: 3,
+        frequency: 'monthly',
+        startDate: '2024-01-01',
+        currency: 'KES',
+      });
+
+      const rows = installmentRows();
+      expect(rows).toHaveLength(3);
+      // Every installment carries the caller's tenant_id (no NULL orphans).
+      expect(rows.every((r) => r.tenant_id === tenantId)).toBe(true);
+    });
+
+    it('R9-13 guard: rejects a student that is not in the caller tenant', async () => {
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createPaymentPlan(tenantId, {
+          studentId: 'foreign-student',
+          totalAmount: 1000,
+          installmentsCount: 2,
+          frequency: 'monthly',
+          startDate: '2024-01-01',
+          currency: 'KES',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      // No plan/installment rows are written when the FK is foreign.
+      expect(mockPrisma.payment_plans.create).not.toHaveBeenCalled();
+      expect(mockPrisma.payment_installments.createMany).not.toHaveBeenCalled();
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'foreign-student',
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
+        }),
+      );
     });
 
     it('should fall through frequency ladder for unknown values (line 58 falsy arm)', async () => {

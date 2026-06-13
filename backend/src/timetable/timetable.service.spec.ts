@@ -31,17 +31,32 @@ describe('TimetableService', () => {
     },
     staff: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
     class_sections: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
     subjects: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    academic_years: {
+      findFirst: jest.fn(),
+    },
+    terms: {
       findFirst: jest.fn(),
     },
     class_subjects: {
       upsert: jest.fn(),
     },
   };
+
+  // R9-01: the entry-create FK guard validates every distinct FK in one bounded
+  // findMany per table; echo back the requested ids so all resolve as in-tenant.
+  // Cross-tenant reject tests below override a specific findMany to return [].
+  const echoEntryFks = ({ where }: any) =>
+    Promise.resolve((where.id.in as string[]).map((id) => ({ id })));
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -58,6 +73,18 @@ describe('TimetableService', () => {
     }).compile();
 
     service = module.get<TimetableService>(TimetableService);
+    // R9-01 entry-create FK guard defaults: every supplied FK resolves in-tenant.
+    mockPrismaService.timetables.findMany.mockImplementation(echoEntryFks);
+    mockPrismaService.class_sections.findMany.mockImplementation(echoEntryFks);
+    mockPrismaService.subjects.findMany.mockImplementation(echoEntryFks);
+    mockPrismaService.staff.findMany.mockImplementation(echoEntryFks);
+    // R9-01-sib timetable-create FK guard defaults: the academic_year / term the
+    // create|update supplies resolve as in-tenant. Cross-tenant reject tests
+    // below override these to return null.
+    mockPrismaService.academic_years.findFirst.mockResolvedValue({
+      id: 'year-1',
+    });
+    mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'term-1' });
   });
 
   afterEach(() => {
@@ -91,6 +118,47 @@ describe('TimetableService', () => {
           data: expect.objectContaining({ tenant_id: 'tenant-1' }),
         }),
       );
+    });
+
+    // R9-01-sib regression: academic_year_id is a client-supplied FK. A foreign
+    // year must 404 BEFORE the create — otherwise the include:{academic_years}
+    // join below leaks the other tenant's academic-year name.
+    it('404s on a foreign academic_year_id without creating the timetable', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(
+          {
+            name: 'Term 1',
+            academic_year_id: 'foreign-year',
+            tenant_id: 'tenant-1',
+          } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow('Academic year not found');
+      expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-year', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.timetables.create).not.toHaveBeenCalled();
+    });
+
+    // R9-01-sib regression: term_id is an optional client-supplied FK.
+    it('404s on a foreign term_id without creating the timetable', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(
+          {
+            name: 'Term 1',
+            academic_year_id: 'year-1',
+            term_id: 'foreign-term',
+            tenant_id: 'tenant-1',
+          } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow('Term not found');
+      expect(mockPrismaService.timetables.create).not.toHaveBeenCalled();
     });
   });
 
@@ -343,6 +411,24 @@ describe('TimetableService', () => {
         service.update('nonexistent', 'tenant-1', { name: 'X' } as any),
       ).rejects.toThrow(NotFoundException);
     });
+
+    // R9-01-sib regression: re-pointing an owned timetable at a foreign
+    // academic_year_id must 404 even though the row itself is in-tenant.
+    it('404s when the update re-points to a foreign academic_year_id', async () => {
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        tenant_id: 'tenant-1',
+        timetable_entries: [],
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update('tt-1', 'tenant-1', {
+          academic_year_id: 'foreign-year',
+        } as any),
+      ).rejects.toThrow('Academic year not found');
+      expect(mockPrismaService.timetables.update).not.toHaveBeenCalled();
+    });
   });
 
   // ====================================================================
@@ -428,6 +514,85 @@ describe('TimetableService', () => {
           'tenant-1',
         ),
       ).rejects.toThrow('period_number must be >= 1');
+    });
+
+    // R9-01 regression: a cross-tenant FK must 404 BEFORE the create — otherwise
+    // the include join leaks the foreign tenant's subject/section/teacher PII.
+    it('rejects a foreign subject_id without creating the entry', async () => {
+      mockPrismaService.subjects.findMany.mockResolvedValue([]); // foreign → no rows
+
+      await expect(
+        service.createEntry(
+          {
+            timetable_id: 'tt-1',
+            class_section_id: 'cs-1',
+            subject_id: 'foreign-subject',
+            teacher_id: 'teach-1',
+            day_of_week: 'monday',
+            start_time: '08:00',
+            end_time: '08:40',
+            period_number: 1,
+          } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.timetable_entries.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a foreign teacher_id without creating the entry', async () => {
+      mockPrismaService.staff.findMany.mockResolvedValue([]); // foreign → no rows
+
+      await expect(
+        service.createEntry(
+          {
+            timetable_id: 'tt-1',
+            class_section_id: 'cs-1',
+            subject_id: 'sub-1',
+            teacher_id: 'foreign-teacher',
+            day_of_week: 'monday',
+            start_time: '08:00',
+            end_time: '08:40',
+            period_number: 1,
+          } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.timetable_entries.create).not.toHaveBeenCalled();
+    });
+
+    it('validates the client FKs are tenant-scoped before creating', async () => {
+      mockPrismaService.timetable_entries.create.mockResolvedValue({
+        id: 'entry-1',
+      });
+
+      await service.createEntry(
+        {
+          timetable_id: 'tt-1',
+          class_section_id: 'cs-1',
+          subject_id: 'sub-1',
+          teacher_id: 'teach-1',
+          day_of_week: 'monday',
+          start_time: '08:00',
+          end_time: '08:40',
+          period_number: 1,
+        } as any,
+        'tenant-1',
+      );
+
+      expect(mockPrismaService.subjects.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['sub-1'] }, tenant_id: 'tenant-1' },
+        }),
+      );
+      expect(mockPrismaService.staff.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: { in: ['teach-1'] },
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
+        }),
+      );
     });
   });
 
@@ -629,6 +794,37 @@ describe('TimetableService', () => {
         ]),
         skipDuplicates: true,
       });
+    });
+
+    // R9-01 regression: the WHOLE batch must 404 if ANY single entry carries a
+    // cross-tenant FK — never a partial cross-tenant createMany.
+    it('rejects the whole batch when one entry has a foreign class_section_id', async () => {
+      // Two distinct section ids supplied; only one belongs to the tenant.
+      mockPrismaService.class_sections.findMany.mockResolvedValue([
+        { id: 'cs-mine' },
+      ]);
+
+      const entries = [
+        {
+          timetable_id: 'tt-1',
+          class_section_id: 'cs-mine',
+          day_of_week: 'monday',
+          period_number: 1,
+        },
+        {
+          timetable_id: 'tt-1',
+          class_section_id: 'cs-foreign',
+          day_of_week: 'monday',
+          period_number: 2,
+        },
+      ];
+
+      await expect(
+        service.bulkCreateEntries(entries as any, 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.timetable_entries.createMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

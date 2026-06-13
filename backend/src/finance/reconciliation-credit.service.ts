@@ -59,6 +59,19 @@ export class ReconciliationCreditService {
   ) {
     const amt = Math.round(Number(amount) * 100) / 100;
     return this.prisma.$transaction(async (tx) => {
+      // R9-15: validate the target invoice exists in the caller's tenant
+      // BEFORE consuming any credit. Without this, an invalid/cross-tenant
+      // invoiceId would decrement the credit note and write a dangling
+      // application row while no invoice ever receives the credit — silent
+      // ledger destruction. Fail closed with 404 instead.
+      const invoice = await tx.invoices.findFirst({
+        where: { id: invoiceId, tenant_id: tenantId },
+        select: { amount_paid: true, total_amount: true },
+      });
+      if (!invoice) {
+        throw new NotFoundException(`Invoice ${invoiceId} not found`);
+      }
+
       // Atomic conditional decrement: only succeeds if the note is active and
       // still has >= amt remaining. Two concurrent applications cannot both
       // pass (the second sees the already-decremented balance) — closes the
@@ -100,32 +113,29 @@ export class ReconciliationCreditService {
 
       await tx.credit_note_applications.create({
         data: {
+          // R9-13 sibling: credit_note_applications also carries a tenant_id
+          // column + index for scoping — stamp it instead of leaving it NULL.
+          tenant_id: tenantId,
           credit_note_id: creditNoteId,
           invoice_id: invoiceId,
           amount_applied: amt,
         },
       });
 
-      const invoice = await tx.invoices.findFirst({
+      const totalPaid =
+        Math.round(((Number(invoice.amount_paid) || 0) + amt) * 100) / 100;
+      const totalAmount =
+        Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
+      const status = invoiceStatusForPaid(totalPaid, totalAmount);
+      // Atomic, tenant-scoped increment (no lost update).
+      await tx.invoices.updateMany({
         where: { id: invoiceId, tenant_id: tenantId },
-        select: { amount_paid: true, total_amount: true },
+        data: {
+          amount_paid: { increment: amt },
+          status,
+          updated_at: new Date(),
+        },
       });
-      if (invoice) {
-        const totalPaid =
-          Math.round(((Number(invoice.amount_paid) || 0) + amt) * 100) / 100;
-        const totalAmount =
-          Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
-        const status = invoiceStatusForPaid(totalPaid, totalAmount);
-        // Atomic, tenant-scoped increment (no lost update).
-        await tx.invoices.updateMany({
-          where: { id: invoiceId, tenant_id: tenantId },
-          data: {
-            amount_paid: { increment: amt },
-            status,
-            updated_at: new Date(),
-          },
-        });
-      }
 
       return {
         success: true,

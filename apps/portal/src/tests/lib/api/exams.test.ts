@@ -63,14 +63,30 @@ describe('exams API', () => {
 
   // ---- Exam Sessions ----
   describe('exam sessions', () => {
-    it('createExamSession posts session', async () => {
+    // R9-27-sib: createExamSession must send ONLY the fields CreateExamSessionDto
+    // whitelists. organization_id, exam_type and created_by are NOT on the DTO,
+    // so under the backend's global forbidNonWhitelisted ValidationPipe sending
+    // them 400s the whole request. Assert they are stripped before the POST.
+    it('createExamSession posts only DTO-whitelisted fields', async () => {
       mockPost.mockResolvedValue({ data: { id: 'es1', name: 'Mid-Term' } });
       const result = await createExamSession({
         organization_id: 'org1', academic_year_id: 'ay1', name: 'Mid-Term',
         exam_type: 'mid_term', start_date: '2026-06-01', end_date: '2026-06-10', created_by: 'u1',
       });
       expect(result.id).toBe('es1');
-      expect(mockPost).toHaveBeenCalledWith('/exams/sessions', expect.objectContaining({ name: 'Mid-Term' }));
+      expect(mockPost).toHaveBeenCalledWith('/exams/sessions', {
+        name: 'Mid-Term',
+        academic_year_id: 'ay1',
+        term_id: undefined,
+        start_date: '2026-06-01',
+        end_date: '2026-06-10',
+        status: undefined,
+      });
+      const sentBody = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(sentBody).not.toHaveProperty('organization_id');
+      expect(sentBody).not.toHaveProperty('exam_type');
+      expect(sentBody).not.toHaveProperty('created_by');
+      expect(sentBody).not.toHaveProperty('instructions');
     });
 
     it('updateExamSession patches session', async () => {
@@ -104,6 +120,30 @@ describe('exams API', () => {
         start_time: '08:00', end_time: '10:00', duration_minutes: 120,
       });
       expect(result.id).toBe('tt1');
+    });
+
+    // R9-27-sib (sibling sweep): grade_level_id and max_candidates are NOT on
+    // CreateExamTimetableEntryDto, so they must be stripped before POST or
+    // forbidNonWhitelisted 400s the request whenever they are present.
+    it('createExamTimetableEntry drops fields the DTO does not whitelist', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'tt2' } });
+      await createExamTimetableEntry({
+        exam_session_id: 'es1', subject_id: 'subj1', grade_level_id: 'gl1',
+        exam_date: '2026-06-02', start_time: '08:00', end_time: '10:00',
+        duration_minutes: 120, venue: 'Hall A', max_candidates: 40,
+      });
+      expect(mockPost).toHaveBeenCalledWith('/exams/timetable', {
+        exam_session_id: 'es1',
+        subject_id: 'subj1',
+        exam_date: '2026-06-02',
+        start_time: '08:00',
+        end_time: '10:00',
+        duration_minutes: 120,
+        venue: 'Hall A',
+      });
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(body).not.toHaveProperty('grade_level_id');
+      expect(body).not.toHaveProperty('max_candidates');
     });
 
     it('fetchExamTimetable gets timetable for session', async () => {

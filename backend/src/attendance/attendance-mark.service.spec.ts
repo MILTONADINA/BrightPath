@@ -24,7 +24,7 @@ describe('AttendanceMarkService', () => {
       attendance_entries: {
         findMany: jest.fn(),
         update: jest.fn(),
-        createMany: jest.fn(),
+        upsert: jest.fn(),
       },
       students: { findMany: jest.fn() },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
@@ -32,7 +32,7 @@ describe('AttendanceMarkService', () => {
           attendance_entries: {
             findMany: prisma.attendance_entries.findMany,
             update: prisma.attendance_entries.update,
-            createMany: prisma.attendance_entries.createMany,
+            upsert: prisma.attendance_entries.upsert,
           },
         }),
       ),
@@ -64,7 +64,9 @@ describe('AttendanceMarkService', () => {
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]);
-      prisma.attendance_entries.createMany.mockResolvedValue({ count: 2 });
+      // R9-11: bulkUpsertEntries now upserts each new entry on the
+      // @@unique([attendance_record_id, student_id]) key instead of createMany.
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
     };
 
     it('rejects when profile not found', async () => {
@@ -102,7 +104,7 @@ describe('AttendanceMarkService', () => {
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'e1' }]);
-      prisma.attendance_entries.createMany.mockResolvedValue({ count: 1 });
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
 
       await service.markBulkAttendance(
         'user-1',
@@ -145,7 +147,7 @@ describe('AttendanceMarkService', () => {
       prisma.attendance_entries.findMany
         .mockResolvedValue([])
         .mockResolvedValue([{ id: 'e1' }]);
-      prisma.attendance_entries.createMany.mockResolvedValue({ count: 1 });
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
 
       const r1 = service.markBulkAttendance(
         'user-1',
@@ -297,6 +299,78 @@ describe('AttendanceMarkService', () => {
       await new Promise((r) => setImmediate(r));
       // notifyAbsence never called because we never resolved students.
       expect(notify.notifyAbsence).not.toHaveBeenCalled();
+    });
+
+    it('upserts each new entry on the unique (record, student) key (R9-11)', async () => {
+      setupHappyPath();
+
+      await service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1', 's2'],
+        'present',
+      );
+
+      // R9-11: createMany was not idempotent under concurrent offline replays —
+      // the losing create threw P2002 and aborted the whole $transaction.
+      // Each new entry is now upserted on the @@unique key instead.
+      expect(prisma.attendance_entries.upsert).toHaveBeenCalledTimes(2);
+      expect(prisma.attendance_entries.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            attendance_record_id_student_id: {
+              attendance_record_id: 'rec-1',
+              student_id: 's1',
+            },
+          },
+          create: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            attendance_record_id: 'rec-1',
+            student_id: 's1',
+            status: 'present',
+          }),
+          update: expect.objectContaining({ status: 'present' }),
+        }),
+      );
+      // The non-idempotent createMany path is gone.
+      expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
+    });
+
+    it('updates an existing entry on replay instead of upserting it', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's1' },
+      ]);
+      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-1' });
+      // First read finds an existing entry for (rec-1, s1) -> toUpdate branch.
+      prisma.attendance_entries.findMany
+        .mockResolvedValueOnce([
+          {
+            id: 'existing-e1',
+            attendance_record_id: 'rec-1',
+            student_id: 's1',
+          },
+        ])
+        .mockResolvedValueOnce([{ id: 'existing-e1' }]);
+      prisma.attendance_entries.update.mockResolvedValue({ id: 'existing-e1' });
+
+      await service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'late',
+      );
+
+      // The existing entry is updated in place; no new upsert/create is issued.
+      expect(prisma.attendance_entries.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'existing-e1' },
+          data: expect.objectContaining({ status: 'late' }),
+        }),
+      );
+      expect(prisma.attendance_entries.upsert).not.toHaveBeenCalled();
     });
   });
 });

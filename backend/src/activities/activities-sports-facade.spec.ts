@@ -419,6 +419,27 @@ describe('ActivitiesSportsFacadeService', () => {
         }),
       );
     });
+
+    // R9-20: clamp an oversized caller limit to 100.
+    it('should clamp an oversized limit down to 100', async () => {
+      mockPrismaService.sports_events.findMany.mockResolvedValue([]);
+
+      await facade.getSportsEvents('tenant-1', { limit: 99999999 });
+
+      expect(mockPrismaService.sports_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+
+    it('should fall back to the default for a non-positive limit', async () => {
+      mockPrismaService.sports_events.findMany.mockResolvedValue([]);
+
+      await facade.getSportsEvents('tenant-1', { limit: 0 });
+
+      expect(mockPrismaService.sports_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 15 }),
+      );
+    });
   });
 
   describe('createSportsEvent', () => {

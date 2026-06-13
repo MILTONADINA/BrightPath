@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -43,6 +43,19 @@ export class PaymentsPlansService {
       currency: string;
     },
   ) {
+    // Cross-tenant FK-on-create guard: studentId is client-supplied (the
+    // PARENT role can reach this endpoint). Because the DB role bypasses RLS,
+    // the FK alone only proves the student exists in SOME tenant — confirm it
+    // belongs to the caller's tenant before stamping plan/installment rows,
+    // mirroring counseling.helpers assertStudentInTenant.
+    const student = await this.prisma.students.findFirst({
+      where: { id: data.studentId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!student) {
+      throw new NotFoundException(`Student ${data.studentId} not found`);
+    }
+
     const startDate = new Date(data.startDate);
     const endDate = new Date(startDate);
 
@@ -91,6 +104,10 @@ export class PaymentsPlansService {
           }
           const isLast = i === data.installmentsCount - 1;
           return {
+            // R9-13: stamp tenant_id so these schedule rows are tenant-scoped
+            // (the column + FK + index exist for isolation/RLS); the parent
+            // plan already carries tenantId and it is in scope here.
+            tenant_id: tenantId,
             payment_plan_id: plan.id,
             installment_number: i + 1,
             amount: isLast ? lastAmount : baseAmount,

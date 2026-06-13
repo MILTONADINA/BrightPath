@@ -12,6 +12,7 @@ describe('ProgramsService', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     profiles: {
@@ -19,6 +20,12 @@ describe('ProgramsService', () => {
     },
     organizations: {
       findFirst: jest.fn(),
+    },
+    student_program_enrollments: {
+      count: jest.fn(),
+    },
+    competency_units: {
+      count: jest.fn(),
     },
   };
 
@@ -151,13 +158,44 @@ describe('ProgramsService', () => {
   });
 
   describe('remove', () => {
-    it('should delete a program', async () => {
+    it('should delete a program with no dependents', async () => {
       mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
-      (mockPrismaService.programs as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.student_program_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.competency_units.count.mockResolvedValue(0);
+      mockPrismaService.programs.deleteMany.mockResolvedValue({ count: 1 });
       const result = await service.remove('prog-1', 'tenant-1');
       expect(result).toEqual({ count: 1 });
+    });
+
+    it('should BLOCK the delete when student enrollments cascade off it (R9-10-sib)', async () => {
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
+      // 3 students still enrolled in this program — a bare deleteMany would
+      // cascade-wipe their registration/GPA records.
+      mockPrismaService.student_program_enrollments.count.mockResolvedValue(3);
+      mockPrismaService.competency_units.count.mockResolvedValue(0);
+
+      await expect(service.remove('prog-1', 'tenant-1')).rejects.toThrow(
+        /Cannot delete program: 3 dependent record/,
+      );
+      // The destructive delete must never run.
+      expect(mockPrismaService.programs.deleteMany).not.toHaveBeenCalled();
+      // Dependents are counted tenant-scoped.
+      expect(
+        mockPrismaService.student_program_enrollments.count,
+      ).toHaveBeenCalledWith({
+        where: { program_id: 'prog-1', tenant_id: 'tenant-1' },
+      });
+    });
+
+    it('should BLOCK the delete when competency units cascade off it (R9-10-sib)', async () => {
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
+      mockPrismaService.student_program_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.competency_units.count.mockResolvedValue(2);
+
+      await expect(service.remove('prog-1', 'tenant-1')).rejects.toThrow(
+        /Cannot delete program: 2 dependent record/,
+      );
+      expect(mockPrismaService.programs.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should throw when not found', async () => {

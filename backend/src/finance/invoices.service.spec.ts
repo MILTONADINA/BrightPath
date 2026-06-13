@@ -52,6 +52,10 @@ describe('InvoicesService', () => {
     }).compile();
 
     service = module.get<InvoicesService>(InvoicesService);
+    // R9-07: create() now validates student_id belongs to the caller tenant.
+    // Default to a same-tenant student so the unrelated create assertions pass;
+    // tests that exercise the cross-tenant guard override this to null.
+    mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
   });
 
   afterEach(() => {
@@ -108,6 +112,57 @@ describe('InvoicesService', () => {
             }),
           }),
           include: { invoiceItems: true },
+        }),
+      );
+    });
+
+    // R9-07: invoice create must reject a student_id that does not belong to the
+    // caller's tenant (cross-tenant FK + PII leak via getPdfData/export joins).
+    it('rejects a student_id that does not belong to the caller tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      // No matching student in the caller tenant ⇒ guard fires before create.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-FOREIGN',
+          student_id: 'foreign-stu',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          total_amount: 15000,
+          items: [{ description: 'Tuition Fee', amount: 15000 }],
+        } as any),
+      ).rejects.toThrow(DomainException);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('scopes the student membership check to the caller tenant and rejects soft-deleted', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-ok' });
+
+      await service.create(userId, {
+        invoice_number: 'INV-OK',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+        items: [{ description: 'Tuition Fee', amount: 15000 }],
+      } as any);
+
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'stu-1',
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
+          select: { id: true },
         }),
       );
     });

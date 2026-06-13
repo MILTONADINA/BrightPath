@@ -35,16 +35,8 @@ export class BoardingAllocationsService {
         id: data.roomId,
         dormitories: { tenant_id: data.tenantId },
       },
-      include: {
-        _count: {
-          select: { bed_allocations: { where: { status: 'occupied' } } },
-        },
-      },
     });
     if (!room) throw new NotFoundException('Room not found');
-    if (room._count.bed_allocations >= (room.capacity ?? 0)) {
-      throw new BadRequestException('Room is at full capacity');
-    }
 
     const currentYear = await this.prisma.academic_years.findFirst({
       where: { tenant_id: data.tenantId, is_current: true },
@@ -54,18 +46,34 @@ export class BoardingAllocationsService {
         'No current academic year found for tenant',
       );
 
-    return this.prisma.bed_allocations.create({
-      data: {
-        student_id: data.studentId,
-        dormitory_room_id: data.roomId,
-        dormitory_id: room.dormitory_id,
-        academic_year_id: currentYear.id,
-        bed_number: data.bedNumber,
-        allocation_date: data.startDate,
-        status: 'occupied',
-        tenant_id: data.tenantId,
+    // R7-24: the capacity check and the create MUST be atomic, otherwise two
+    // concurrent allocations for the last free slot both read count < capacity
+    // and both insert (distinct bed_numbers dodge the @@unique) — over-filling
+    // the room. Serializable isolation forces one of the racing transactions to
+    // abort, so the re-read count inside the tx is authoritative.
+    return this.prisma.$transaction(
+      async (tx) => {
+        const occupied = await tx.bed_allocations.count({
+          where: { dormitory_room_id: data.roomId, status: 'occupied' },
+        });
+        if (occupied >= (room.capacity ?? 0)) {
+          throw new BadRequestException('Room is at full capacity');
+        }
+        return tx.bed_allocations.create({
+          data: {
+            student_id: data.studentId,
+            dormitory_room_id: data.roomId,
+            dormitory_id: room.dormitory_id,
+            academic_year_id: currentYear.id,
+            bed_number: data.bedNumber,
+            allocation_date: data.startDate,
+            status: 'occupied',
+            tenant_id: data.tenantId,
+          },
+        });
       },
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 
   async endBedAllocation(

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api/api_client.dart';
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_service.dart';
+import 'auth_offline_wipe.dart';
 import '../../features/messaging/providers/messages_providers.dart';
 import '../../features/dashboard/screens/home_screen.dart';
 import '../../features/grades/screens/grades_screen.dart';
@@ -32,17 +33,35 @@ class AuthState {
     this.roles = const [],
   });
 
+  /// R7-04: a plain `field ?? this.field` copyWith can NEVER clear a nullable
+  /// field — passing `user: null` is a no-op, so logout could not actually null
+  /// out [user]/[tenantId] (the previous user/tenant survived). The dedicated
+  /// [clearUser]/[clearTenant] flags force the field to null so the sign-out
+  /// path can structurally reset the live auth state the sync-fence (F-008) and
+  /// tenant-scoping both depend on. Keep them last so existing positional-free
+  /// callers are unaffected.
   AuthState copyWith({
     AuthStatus? status,
     User? user,
     String? tenantId,
     List<String>? roles,
+    bool clearUser = false,
+    bool clearTenant = false,
   }) =>
       AuthState(
         status: status ?? this.status,
-        user: user ?? this.user,
-        tenantId: tenantId ?? this.tenantId,
+        user: clearUser ? null : (user ?? this.user),
+        tenantId: clearTenant ? null : (tenantId ?? this.tenantId),
         roles: roles ?? this.roles,
+      );
+
+  /// R7-04: canonical signed-out state — user + tenant forced to null so the
+  /// F-008 sync fence (`sessionUser == null → drain nothing`) actually holds.
+  AuthState signedOut() => copyWith(
+        status: AuthStatus.unauthenticated,
+        roles: [],
+        clearUser: true,
+        clearTenant: true,
       );
 }
 
@@ -86,12 +105,10 @@ class AuthNotifier extends Notifier<AuthState> {
         );
       } else {
         await _clearTokens();
-        state = state.copyWith(
-          status: AuthStatus.unauthenticated,
-          user: null,
-          tenantId: null,
-          roles: [],
-        );
+        await wipeOfflineData(ref); // R7-20: drop cached PII + queued ops
+        // R7-04: signedOut() forces user/tenantId to null so the F-008 sync
+        // fence ('sessionUser == null → drain nothing') structurally holds.
+        state = state.signedOut();
         SentryService.setUser(); // Clear user context on logout
       }
     });
@@ -138,6 +155,7 @@ class AuthNotifier extends Notifier<AuthState> {
       debugPrint('[Auth] Provider invalidation failed (non-fatal): $e');
     }
 
+    await wipeOfflineData(ref); // R7-20: wipe cached PII + queued ops on logout
     await Supabase.instance.client.auth.signOut();
     await _clearTokens();
   }

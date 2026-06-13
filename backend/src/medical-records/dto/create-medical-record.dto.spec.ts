@@ -62,6 +62,67 @@ describe('CreateMedicalRecordDto', () => {
   it('plain instantiation does not throw', () => {
     expect(() => new CreateMedicalRecordDto()).not.toThrow();
   });
+
+  // R7-27: free-text PHI fields must be length-bounded (avoid multi-MB writes
+  // to a PHI table). Each was previously @IsString()-only with no @MaxLength.
+  it.each([
+    'known_allergies',
+    'current_medications',
+    'medical_conditions',
+    'disabilities',
+    'special_dietary_requirements',
+  ])('rejects an over-long %s (>2000 chars)', async (field) => {
+    const dto = plainToInstance(CreateMedicalRecordDto, {
+      tenant_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      student_id: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+      [field]: 'x'.repeat(2001),
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === field)).toBeDefined();
+  });
+
+  it.each([
+    'insurance_provider',
+    'insurance_policy_number',
+    'emergency_medical_contact',
+  ])('rejects an over-long %s (>255 chars)', async (field) => {
+    const dto = plainToInstance(CreateMedicalRecordDto, {
+      tenant_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      student_id: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+      [field]: 'x'.repeat(256),
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === field)).toBeDefined();
+  });
+
+  it('rejects an immunization_status array over the 100-item cap', async () => {
+    const dto = plainToInstance(CreateMedicalRecordDto, {
+      tenant_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      student_id: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+      immunization_status: Array.from({ length: 101 }, () => ({
+        vaccine: 'BCG',
+        date: '2025-01-01',
+      })),
+    });
+    const errors = await validate(dto);
+    expect(
+      errors.find((e) => e.property === 'immunization_status'),
+    ).toBeDefined();
+  });
+
+  it('accepts bounded free-text + a within-cap immunization array', async () => {
+    const dto = plainToInstance(CreateMedicalRecordDto, {
+      tenant_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+      student_id: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+      known_allergies: 'x'.repeat(2000),
+      insurance_provider: 'x'.repeat(255),
+      immunization_status: Array.from({ length: 100 }, () => ({
+        vaccine: 'BCG',
+        date: '2025-01-01',
+      })),
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
 });
 
 describe('ImmunizationRecord', () => {
@@ -78,6 +139,25 @@ describe('ImmunizationRecord', () => {
     const dto = plainToInstance(ImmunizationRecord, { date: '2026-01-01' });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'vaccine')).toBeDefined();
+  });
+
+  // R7-27: the vaccine + date strings were unbounded @IsString()s.
+  it('rejects an over-long vaccine name (>200 chars)', async () => {
+    const dto = plainToInstance(ImmunizationRecord, {
+      vaccine: 'x'.repeat(201),
+      date: '2026-01-01',
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'vaccine')).toBeDefined();
+  });
+
+  it('rejects an over-long date string (>50 chars)', async () => {
+    const dto = plainToInstance(ImmunizationRecord, {
+      vaccine: 'BCG',
+      date: 'x'.repeat(51),
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'date')).toBeDefined();
   });
 
   it('plain instantiation does not throw', () => {

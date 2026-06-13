@@ -28,6 +28,16 @@ import { PrismaService } from '../../prisma/prisma.service';
  * A crashed request's reservation has a short TTL so the key is not locked for
  * 24h. All DB errors fail OPEN (run the handler) so a store hiccup can never
  * block a mutation.
+ *
+ * Tenant isolation: `key` is a GLOBAL primary key, but the X-Idempotency-Key
+ * header is client-supplied and frequently non-random (`invoice-123`,
+ * timestamps), so two tenants can send the same value. The stored row key is
+ * therefore namespaced with the caller's tenant_id (derived from the validated
+ * JWT, never the body) — tenant A's `invoice-123` and tenant B's `invoice-123`
+ * are distinct rows. Without this, tenant B would receive tenant A's cached
+ * response (cross-tenant disclosure) and B's own mutation would be silently
+ * skipped. Unauthenticated callers share a fixed namespace that can never
+ * collide with any real tenant's keys.
  */
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
@@ -35,6 +45,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
   private static readonly DONE_TTL_MS = 24 * 60 * 60 * 1000; // completed: 24h
   private static readonly PENDING_TTL_MS = 60 * 1000; // reserved-but-unfinished: 60s
   private static readonly MUTATIONS = ['POST', 'PATCH', 'PUT', 'DELETE'];
+  // Namespace for callers with no resolved tenant (unauthenticated). It can
+  // never collide with a real tenant_id (UUID), so anonymous keys are isolated
+  // from every tenant's keys.
+  private static readonly NO_TENANT = '__none__';
   // Sentinel stored as the response while the handler is still running, so an
   // in-progress reservation is distinguishable from a completed null response.
   private static readonly PENDING = { __idempotencyPending: true };
@@ -52,11 +66,16 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
     const method = request.method;
     const path = request.path || request.url || '';
+    // Derive the tenant from the validated JWT (never the body). Namespace the
+    // stored key with it so the same client-supplied X-Idempotency-Key from two
+    // tenants resolves to two distinct rows — no cross-tenant cache hit.
+    const tenantId = request.user?.tenant_id;
+    const storageKey = IdempotencyInterceptor.storageKey(tenantId, key);
 
-    return from(this.reserve(key, method, path)).pipe(
+    return from(this.reserve(storageKey, tenantId, method, path)).pipe(
       switchMap((res) => {
         if (res.state === 'completed') {
-          this.logger.debug(`Idempotency cache hit: ${key}`);
+          this.logger.debug(`Idempotency cache hit: ${storageKey}`);
           return of(res.response);
         }
         if (res.state === 'in_progress') {
@@ -67,11 +86,23 @@ export class IdempotencyInterceptor implements NestInterceptor {
         // state === 'reserved' — we own the key; run the handler then persist.
         return next.handle().pipe(
           tap((response) => {
-            void this.complete(key, response);
+            void this.complete(storageKey, response);
           }),
         );
       }),
     );
+  }
+
+  /**
+   * Build the tenant-namespaced storage key for the `idempotency_keys` primary
+   * key. Anonymous callers fall back to a fixed namespace that can never match
+   * a real tenant UUID.
+   */
+  private static storageKey(
+    tenantId: string | undefined,
+    clientKey: string,
+  ): string {
+    return `${tenantId ?? IdempotencyInterceptor.NO_TENANT}:${clientKey}`;
   }
 
   /**
@@ -83,6 +114,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
    */
   private async reserve(
     key: string,
+    tenantId: string | undefined,
     method: string,
     path: string,
   ): Promise<{
@@ -95,6 +127,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       await this.prisma.idempotency_keys.create({
         data: {
           key,
+          tenant_id: tenantId ?? null,
           method,
           path,
           response: IdempotencyInterceptor.PENDING,
@@ -123,6 +156,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
         await this.prisma.idempotency_keys.update({
           where: { key },
           data: {
+            tenant_id: tenantId ?? null,
             method,
             path,
             response: IdempotencyInterceptor.PENDING,

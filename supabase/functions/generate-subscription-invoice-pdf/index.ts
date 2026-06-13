@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 
 interface InvoiceRequest {
   invoiceId: string;
@@ -15,13 +16,21 @@ serve(async (req: Request) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Missing authorization" }), {
-        status: 401,
+    // SECURITY (R7-03): the previous code only checked for the PRESENCE of an
+    // Authorization header and then read subscription_invoices by the BODY id
+    // under the service-role key (which bypasses RLS). Any caller with any
+    // non-empty Authorization value could enumerate invoiceIds to read — and,
+    // via the `email` body field, mail out — any tenant's billing data
+    // (name, plan, amount, status). Validate the JWT, derive the caller's
+    // tenant, and scope the invoice lookup so a cross-tenant id 404s.
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
+    const tenantId = caller.tenantId;
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -37,7 +46,9 @@ serve(async (req: Request) => {
       });
     }
 
-    // Get invoice details with tenant info
+    // Get invoice details with tenant info — tenant-scoped. A cross-tenant
+    // invoiceId resolves to no row → 404 (never leak existence/identity or
+    // permit exfiltration to a body-supplied email).
     const { data: invoice, error: invoiceError } = await supabase
       .from("subscription_invoices")
       .select(
@@ -48,7 +59,8 @@ serve(async (req: Request) => {
       `
       )
       .eq("id", invoiceId)
-      .single();
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
 
     if (invoiceError || !invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {

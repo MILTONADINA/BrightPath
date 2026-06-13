@@ -24,7 +24,9 @@ export class BoardingRoomsService {
       include: {
         dormitory_rooms: true,
         _count: {
-          select: { bed_allocations: { where: { status: 'active' } } },
+          // Writers persist 'occupied' (and 'vacated' on end) — never 'active'.
+          // Reads MUST use the same canonical status or occupancy is always 0.
+          select: { bed_allocations: { where: { status: 'occupied' } } },
         },
       },
       orderBy: { name: 'asc' },
@@ -39,7 +41,8 @@ export class BoardingRoomsService {
         dormitory_rooms: {
           include: {
             bed_allocations: {
-              where: { status: 'active' },
+              // Canonical occupancy status written by allocateBed (see R7-15).
+              where: { status: 'occupied' },
               include: { students: true },
             },
           },
@@ -98,7 +101,8 @@ export class BoardingRoomsService {
       include: {
         dormitories: true,
         _count: {
-          select: { bed_allocations: { where: { status: 'active' } } },
+          // Match the canonical 'occupied' status writers persist (see R7-15).
+          select: { bed_allocations: { where: { status: 'occupied' } } },
         },
       },
       orderBy: { room_number: 'asc' },

@@ -1,4 +1,8 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -33,12 +37,31 @@ export class PortalCompatService {
     return { tenantId: profile.tenant_id, staffId: staff?.id ?? null };
   }
 
+  /**
+   * Canonical student-ownership guard (grades-tenant-guard rule). `studentId`
+   * arrives from the URL path and is attacker-controlled, so confirm it belongs
+   * to the caller's tenant before any write. Without this, the
+   * non-tenant-scoped unique upsert keys ((student_id, report_date) /
+   * (student_id, milestone_id)) would let a caller hit a foreign tenant's row
+   * via the update branch, and reading_levels.create would attach a row to a
+   * foreign student. 404 on miss (no cross-tenant existence leak). The Prisma
+   * DB role bypasses RLS, so this code-level check is the only tenant boundary.
+   */
+  private async assertStudentInTenant(studentId: string, tenantId: string) {
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+  }
+
   async saveDailyReport(
     userId: string,
     studentId: string,
     dto: PortalDailyReportDto,
   ) {
     const { tenantId, staffId } = await this.ctx(userId);
+    await this.assertStudentInTenant(studentId, tenantId);
     const reportDate = new Date(dto.date);
     const meals = dto.meals_summary
       ? ({ summary: dto.meals_summary } as Prisma.InputJsonValue)
@@ -95,6 +118,7 @@ export class PortalCompatService {
     dto: PortalMilestoneProgressDto,
   ) {
     const { tenantId, staffId } = await this.ctx(userId);
+    await this.assertStudentInTenant(studentId, tenantId);
     return this.prisma.child_milestone_progress.upsert({
       where: {
         student_id_milestone_id: {
@@ -127,6 +151,7 @@ export class PortalCompatService {
     dto: PortalReadingAssessmentDto,
   ) {
     const { tenantId, staffId } = await this.ctx(userId);
+    await this.assertStudentInTenant(studentId, tenantId);
     return this.prisma.reading_levels.create({
       data: {
         tenant_id: tenantId,

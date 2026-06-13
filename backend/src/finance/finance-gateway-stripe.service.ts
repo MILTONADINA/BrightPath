@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import {
   resolveChargeContext,
@@ -16,6 +18,8 @@ import {
  */
 @Injectable()
 export class FinanceGatewayStripeService {
+  private readonly logger = new Logger(FinanceGatewayStripeService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateways: FinanceGatewaySettingsService,
@@ -35,10 +39,17 @@ export class FinanceGatewayStripeService {
   ): Promise<{ clientSecret: string; paymentIntentId: string }> {
     const empty = { clientSecret: '', paymentIntentId: '' };
     const t = await this.tenant(userId);
-    const cfg = await this.gateways.get(userId, 'stripe');
+    const cfg = await this.gateways.getForCharge(userId, 'stripe');
     if (!t || !cfg || !cfg.is_enabled) return empty;
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return empty;
+
+    // Phase 1: create the PaymentIntent at Stripe. A network/auth/timeout
+    // failure here means NO money was moved and NO intent exists, so returning
+    // empty is safe — but we log it (the previous bare `catch {}` made gateway
+    // outages on a money path completely invisible to operators / Sentry).
+    let paymentIntentId = '';
+    let clientSecret = '';
     try {
       const body = new URLSearchParams({
         amount: String(Math.round(dto.amount * 100)),
@@ -59,26 +70,49 @@ export class FinanceGatewayStripeService {
         },
       );
       const data = res.data as { client_secret?: string; id?: string };
-      const paymentIntentId = data.id ?? '';
-      const clientSecret = data.client_secret ?? '';
-      // Persist a pending payments row keyed by payment_reference = the Stripe
-      // PaymentIntent id (the key the webhook's reconcileFeePayment matches on)
-      // so payment_intent.succeeded has a row to credit. The webhook does the
-      // credit (status pending -> completed); we MUST NOT credit here, or the
-      // invoice would be double-credited. Mirrors initiateMpesa()/pendingPayment.
-      if (paymentIntentId) {
-        await this.pendingPayment(
-          t,
-          dto.invoiceId,
-          ctx.studentId,
-          dto.amount,
-          paymentIntentId,
-        );
-      }
-      return { clientSecret, paymentIntentId };
-    } catch {
+      paymentIntentId = data.id ?? '';
+      clientSecret = data.client_secret ?? '';
+    } catch (err) {
+      this.logger.error(
+        `Stripe PaymentIntent creation failed for invoice ${dto.invoiceId} (tenant ${t}): ${(err as Error)?.message ?? err}`,
+      );
       return empty;
     }
+
+    if (!paymentIntentId) return empty;
+
+    // Phase 2: persist the pending payments row keyed by payment_reference =
+    // the Stripe PaymentIntent id (the key the webhook's reconcileFeePayment
+    // matches on) so payment_intent.succeeded has a row to credit. The webhook
+    // does the credit (status pending -> completed); we MUST NOT credit here,
+    // or the invoice would be double-credited. Mirrors initiateMpesa().
+    //
+    // A failure here is CRITICAL and must NOT be swallowed: the intent already
+    // exists on Stripe with metadata[invoice_id], so if it is ever confirmed
+    // the money is collected with NO pending row for the webhook to reconcile
+    // against — the payment would be lost to the invoice. Surface it (502
+    // PAYMENT_GATEWAY_ERROR) AND log the orphaned intent id so an operator can
+    // reconcile, rather than returning a silent empty success-shaped result.
+    try {
+      await this.pendingPayment(
+        t,
+        dto.invoiceId,
+        ctx.studentId,
+        dto.amount,
+        paymentIntentId,
+      );
+    } catch (err) {
+      this.logger.error(
+        `Stripe PaymentIntent ${paymentIntentId} created for invoice ${dto.invoiceId} (tenant ${t}) but the pending payments row failed to persist — manual reconciliation required: ${(err as Error)?.message ?? err}`,
+      );
+      throw new DomainException(
+        ErrorCode.PAYMENT_GATEWAY_ERROR,
+        'Payment was initiated but could not be recorded. Please contact support before retrying.',
+        { paymentIntentId, invoiceId: dto.invoiceId },
+      );
+    }
+
+    return { clientSecret, paymentIntentId };
   }
 
   /** Create a pending payment row for an in-flight Stripe PaymentIntent. */

@@ -204,6 +204,26 @@ tests to the current correct behavior, and **added a `pull_request` trigger to
 > `WHATSAPP_VERIFY_TOKEN`/`WHATSAPP_APP_SECRET`); apply migration
 > `20260612120000_behavior_incidents_soft_delete.sql`.
 
+## Round 7 — convergence sweep (deduped vs rounds 1-6)
+
+Detection round 7 surfaced **27 confirmed / 2 refuted**; a 15-agent campaign + a
+4-agent sibling pass fixed all of them. Verified CENTRALLY: nest build EXIT 0,
+**test:cov 12229 tests pass / branches 81.15% / functions 99.24%** (gate green),
+Flutter analyze clean, all changed edge functions deno-clean, lint clean.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| CRIT | R7-01 idempotency interceptor keyed mutations GLOBALLY (no tenant) → cross-tenant cached-response disclosure + lost writes. | Namespace the cache key with the caller tenant_id from the JWT (mirrors finance-idempotency). |
+| CRIT | R7-02 backend student-fee gateway initiation read secrets from the wrong source → always failed. | Resolve gateway secrets correctly, tenant-scoped. |
+| CRIT | R7-03 generate-subscription-invoice-pdf: presence-only auth + service-role read of an arbitrary invoice → cross-tenant exfiltration. | Validate the caller JWT, derive tenant, scope the lookup (404 cross-tenant). |
+| HIGH/MED | Systemic cross-tenant UPSERTS keyed on non-tenant unique constraints (activities-houses assignStudentToHouse, jss-assessments recordScore, timetable assignTeacher, portal-compat saveDailyReport + recordMilestoneProgress, grades bulk FKs). | Validate every referenced FK belongs to the caller tenant before the upsert (findFirst{id,tenant_id} 404). |
+| HIGH | feature-flags setOverride trusted body tenant_id for tenant ADMIN/OWNER; grades bulk write accepted a top-level array body bypassing ValidationPipe; PWA POST /sync/:table create was a silent no-op; edge bulk-create-users/bulk-import-execute "verify permission" only checked profile existence (vertical priv-esc) + used Math.random() passwords; Flutter logout never cleared AuthState.user/tenantId + left offline data on shared devices. | Force JWT tenant for non-platform-admin; wrap array body in a @ValidateNested DTO; implement the create path; role-gate the caller + CSPRNG passwords; clear AuthState + wipe drift DB/sync queue on logout. |
+| MED | Stripe (and sibling M-Pesa/MoMo) intent creation swallowed all errors incl. the post-create pending-payment persist failure (orphaned provider txn); notification delivery + broadcast-dispatch persisted "sent" before any send; boarding occupancy counted status 'active' (writers set 'occupied'); allocateBed capacity check was a TOCTOU race. | Two-phase (log+surface the persist failure); record sent only after success / "queued"; align the occupancy status; $transaction capacity check. |
+| LOW | role-context unvalidated role string; bulk-enroll client class_id/section; M-Pesa STK poll not student-scoped; medical-record PHI/immunization unbounded; backup truncation at 10k; GradeEntryNotifier frozen isOnline. | isValidRole; tenant-validate FKs; self/family-scope; @MaxLength/@ArrayMaxSize; paginate/flag truncation; read connectivity live. |
+
+> Owner-only carry-over: redeploy the touched edge functions; regenerate the Dart
+> SDK from the updated openapi.json.
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

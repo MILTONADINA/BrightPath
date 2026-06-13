@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Bulk enrollment + bulk withdraw operations extracted from
@@ -11,6 +11,43 @@ import { PrismaService } from '../prisma/prisma.service';
 export class EnrollmentsBulkService {
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * R7-25: the class_section_id / grade_level_id the caller supplies must belong
+   * to the caller's tenant before we stamp the tenant's own tenant_id onto the
+   * new enrollment rows — otherwise an admin can create in-tenant enrollments
+   * that point at ANOTHER tenant's section/grade (orphan/desync). Mirrors
+   * EnrollmentsPromotionsService.assertTargetInTenant. Each id set is validated
+   * in one bounded findMany; a miss 404s the whole batch.
+   */
+  private async assertTargetsInTenant(
+    tenantId: string,
+    classSectionIds: string[],
+    gradeLevelIds: string[],
+  ) {
+    const sectionIds = [...new Set(classSectionIds.filter(Boolean))];
+    const gradeIds = [...new Set(gradeLevelIds.filter(Boolean))];
+    if (sectionIds.length > 0) {
+      const found = await this.prisma.class_sections.findMany({
+        where: { id: { in: sectionIds }, tenant_id: tenantId },
+        select: { id: true },
+        take: sectionIds.length,
+      });
+      if (found.length !== sectionIds.length) {
+        throw new NotFoundException('Target class section not found');
+      }
+    }
+    if (gradeIds.length > 0) {
+      const found = await this.prisma.grade_levels.findMany({
+        where: { id: { in: gradeIds }, tenant_id: tenantId },
+        select: { id: true },
+        take: gradeIds.length,
+      });
+      if (found.length !== gradeIds.length) {
+        throw new NotFoundException('Target grade level not found');
+      }
+    }
+  }
+
   async bulkEnroll(
     enrollments: {
       student_id: string;
@@ -20,6 +57,15 @@ export class EnrollmentsBulkService {
       tenant_id: string;
     }[],
   ) {
+    if (enrollments.length === 0) return { count: 0 };
+    // All rows carry the caller's tenant_id (stamped by the controller); verify
+    // every referenced section/grade actually belongs to that tenant first.
+    const tenantId = enrollments[0].tenant_id;
+    await this.assertTargetsInTenant(
+      tenantId,
+      enrollments.map((e) => e.class_section_id),
+      enrollments.map((e) => e.grade_level_id),
+    );
     return this.prisma.student_enrollments.createMany({
       data: enrollments.map((e) => ({
         ...e,
@@ -36,6 +82,12 @@ export class EnrollmentsBulkService {
     academicYearId: string,
     tenantId: string,
   ) {
+    // R7-25: the destination section/grade must belong to the caller's tenant.
+    await this.assertTargetsInTenant(
+      tenantId,
+      [classSectionId],
+      [gradeLevelId],
+    );
     return this.prisma.$transaction(async (tx) => {
       const enrollmentData = studentIds.map((studentId) => ({
         student_id: studentId,

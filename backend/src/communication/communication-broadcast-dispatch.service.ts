@@ -11,11 +11,18 @@ interface BroadcastInput {
 }
 
 /**
- * Resolves a broadcast's audience to tenant-member user ids, dispatches an
+ * Resolves a broadcast's audience to tenant-member user ids, enqueues an
  * in-app notification to each (tenant-validated by NotificationService), and
  * records a tenant-scoped broadcast_logs row. Replaces the former placeholder
  * stub with real, tenant-safe delivery. SMS/email fan-out is gated on provider
  * config and handled downstream; in-app delivery always runs.
+ *
+ * Delivery is QUEUED here, not confirmed: createBulkNotifications returns void
+ * and swallows per-recipient failures (Promise.allSettled internally), so this
+ * service has no truthful per-recipient success count. We therefore record the
+ * resolved audience as recipient_count but leave sent_count at 0 — the actual
+ * sent/delivered counters are reconciled downstream by the delivery tracker —
+ * and report status 'queued' rather than claiming a confirmed send (R7-18).
  */
 @Injectable()
 export class CommunicationBroadcastDispatchService {
@@ -53,12 +60,19 @@ export class CommunicationBroadcastDispatchService {
         content: data.message,
         channels: ['push'],
         recipient_count: recipientIds.length,
-        sent_count: recipientIds.length,
+        // Delivery is fan-out-and-forget here (no per-recipient confirmation),
+        // so do NOT claim sent_count = audience size before anything is sent —
+        // it stays 0 (queued) and is reconciled by the delivery tracker (R7-18).
+        sent_count: 0,
         initiated_by: data.sender_id || null,
-        sent_at: new Date(),
+        sent_at: null,
       },
     });
-    return { id: log.id, status: 'sent', recipientCount: recipientIds.length };
+    return {
+      id: log.id,
+      status: 'queued',
+      recipientCount: recipientIds.length,
+    };
   }
 
   /** Resolve the audience to a de-duplicated set of tenant-scoped user ids. */

@@ -10,9 +10,13 @@ describe('ActivitiesSportsFacadeService', () => {
   const mockPrismaService = {
     houses: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       count: jest.fn(),
+    },
+    students: {
+      findFirst: jest.fn(),
     },
     student_house_assignments: {
       findFirst: jest.fn(),
@@ -168,6 +172,11 @@ describe('ActivitiesSportsFacadeService', () => {
   // =========================================================================
   describe('assignStudentToHouse', () => {
     it('should upsert student house assignment', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.houses.findFirst.mockResolvedValue({ id: 'h1' });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
       mockPrismaService.student_house_assignments.upsert.mockResolvedValue({
         student_id: 's1',
         house_id: 'h1',
@@ -181,6 +190,19 @@ describe('ActivitiesSportsFacadeService', () => {
       });
 
       expect(result.house_id).toBe('h1');
+      // Tenant guard scoped each referenced id to the caller's tenant.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
+      expect(mockPrismaService.houses.findFirst).toHaveBeenCalledWith({
+        where: { id: 'h1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: 'ay1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(
         mockPrismaService.student_house_assignments.upsert,
       ).toHaveBeenCalledWith(
@@ -193,6 +215,71 @@ describe('ActivitiesSportsFacadeService', () => {
           },
         }),
       );
+    });
+
+    // R7-05 regression: the upsert key (student_id, academic_year_id) is a
+    // GLOBAL unique, so a tenant-A admin sending a tenant-B studentId plus a
+    // matching academicYearId must be 404'd BEFORE the upsert overwrites B's
+    // row via the update branch.
+    it('404s and never upserts when the student is in another tenant', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+      mockPrismaService.houses.findFirst.mockResolvedValue({ id: 'h1' });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+
+      await expect(
+        facade.assignStudentToHouse({
+          studentId: 'foreign-student',
+          houseId: 'h1',
+          academicYearId: 'ay1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Student not found');
+
+      expect(
+        mockPrismaService.student_house_assignments.upsert,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('404s when the house is in another tenant', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.houses.findFirst.mockResolvedValue(null);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+
+      await expect(
+        facade.assignStudentToHouse({
+          studentId: 's1',
+          houseId: 'foreign-house',
+          academicYearId: 'ay1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('House not found');
+
+      expect(
+        mockPrismaService.student_house_assignments.upsert,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('404s when the academic year is in another tenant', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.houses.findFirst.mockResolvedValue({ id: 'h1' });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.assignStudentToHouse({
+          studentId: 's1',
+          houseId: 'h1',
+          academicYearId: 'foreign-ay',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Academic year not found');
+
+      expect(
+        mockPrismaService.student_house_assignments.upsert,
+      ).not.toHaveBeenCalled();
     });
   });
 

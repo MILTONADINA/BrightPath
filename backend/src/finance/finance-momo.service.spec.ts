@@ -1,8 +1,11 @@
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import axios from 'axios';
 import { FinanceMomoService } from './finance-momo.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
@@ -12,7 +15,7 @@ const INV = '11111111-1111-1111-1111-111111111111';
 
 describe('FinanceMomoService', () => {
   let service: FinanceMomoService;
-  let gateways: { get: jest.Mock };
+  let gateways: { getForCharge: jest.Mock };
   let prisma: {
     profiles: { findUnique: jest.Mock };
     invoices: { findFirst: jest.Mock };
@@ -20,7 +23,9 @@ describe('FinanceMomoService', () => {
   };
 
   beforeEach(async () => {
-    gateways = { get: jest.fn().mockResolvedValue(null) };
+    // R7-02: the initiator MUST read the DECRYPTED config via getForCharge(),
+    // not the redacted client-facing get() (which strips collection_url/api_key).
+    gateways = { getForCharge: jest.fn().mockResolvedValue(null) };
     prisma = {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
@@ -73,7 +78,9 @@ describe('FinanceMomoService', () => {
   });
 
   it('posts the request-to-pay + returns pending on success', async () => {
-    gateways.get.mockResolvedValueOnce(enabledCfg({ subscription_key: 'sub' }));
+    gateways.getForCharge.mockResolvedValueOnce(
+      enabledCfg({ subscription_key: 'sub' }),
+    );
     mockedAxios.post.mockResolvedValueOnce({
       data: { transactionId: 'tx-9' },
     } as any);
@@ -91,10 +98,26 @@ describe('FinanceMomoService', () => {
     ).toBe('sub');
   });
 
+  it('R7-02: reads collection_url/api_key from the DECRYPTED getForCharge() config (not the redacted get())', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { transactionId: 'tx-9' },
+    } as any);
+    const res = await service.initiate(U, 'mtn', dto);
+    // With the redacted get() (no collection_url) this would short-circuit to
+    // 'Gateway not configured'; it only succeeds because getForCharge() decrypts.
+    expect(res.success).toBe(true);
+    expect((gateways as any).get).toBeUndefined();
+    expect(gateways.getForCharge).toHaveBeenCalledWith(U, 'mtn');
+    expect(mockedAxios.post.mock.calls[0][0]).toBe('https://momo.example/pay');
+    const headers = (mockedAxios.post.mock.calls[0][2] as any).headers;
+    expect(headers.Authorization).toBe('Bearer k');
+  });
+
   // --- R5-09 regression: invoice anchor + pending payments row ---
 
   it('anchors the charge to the tenant-scoped invoice and persists a pending payments row keyed by the gateway reference', async () => {
-    gateways.get.mockResolvedValueOnce(enabledCfg());
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     mockedAxios.post.mockResolvedValueOnce({
       data: { transactionId: 'tx-9' },
     } as any);
@@ -125,7 +148,7 @@ describe('FinanceMomoService', () => {
   });
 
   it('rejects an overcharge beyond the invoice balance — no provider call, no payments row', async () => {
-    gateways.get.mockResolvedValueOnce(enabledCfg());
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     // balance is 800; a 5000 charge overcharges the invoice
     const res = await service.initiate(U, 'mtn', { ...dto, amount: 5000 });
     expect(res).toEqual({
@@ -138,7 +161,7 @@ describe('FinanceMomoService', () => {
   });
 
   it('rejects a cross-tenant / unknown invoice — no provider call, no payments row', async () => {
-    gateways.get.mockResolvedValueOnce(enabledCfg());
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
     const res = await service.initiate(U, 'mtn', dto);
     expect(res.error_message).toBe('Invalid amount');
@@ -147,7 +170,7 @@ describe('FinanceMomoService', () => {
   });
 
   it('rejects when the caller has no tenant', async () => {
-    gateways.get.mockResolvedValueOnce(enabledCfg());
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
     const res = await service.initiate(U, 'mtn', dto);
     expect(res).toEqual({
@@ -159,8 +182,11 @@ describe('FinanceMomoService', () => {
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
-  it('fails gracefully on a provider error', async () => {
-    gateways.get.mockResolvedValueOnce(enabledCfg());
+  it('fails gracefully on a provider error (logs, no payments row)', async () => {
+    const errSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     mockedAxios.post.mockRejectedValueOnce(new Error('timeout'));
     const res = await service.initiate(U, 'airtel', dto);
     expect(res).toEqual({
@@ -168,11 +194,56 @@ describe('FinanceMomoService', () => {
       status: 'failed',
       error_message: 'timeout',
     });
+    // Phase-1 failure raised no charge — no pending row, but the outage is
+    // logged (the old bare catch hid gateway outages on a money path).
     expect(prisma.payments.create).not.toHaveBeenCalled();
+    expect(errSpy).toHaveBeenCalledTimes(1);
+    expect(errSpy.mock.calls[0][0]).toContain('request-to-pay failed');
+    errSpy.mockRestore();
+  });
+
+  // R7-16 sibling: the dangerous case — the request-to-pay SUCCEEDS (it is now
+  // live and can collect money) but the pending-payments INSERT throws. The old
+  // single `try { ...post...persist... } catch { return failed }` swallowed this
+  // into a recoverable-looking `failed` envelope, leaving an unreconcilable
+  // orphan. The fix must SURFACE it (502 PAYMENT_GATEWAY_ERROR), not swallow.
+  it('throws PAYMENT_GATEWAY_ERROR (does NOT swallow into a failed envelope) when the post-initiation pending row fails to persist', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { transactionId: 'tx-9' },
+    } as any);
+    prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(service.initiate(U, 'mtn', dto)).rejects.toMatchObject({
+      code: ErrorCode.PAYMENT_GATEWAY_ERROR,
+      // 502 — the request-to-pay moved forward but we could not durably record
+      // it. The orphaned externalId (reference) is carried in the details so an
+      // operator can reconcile the now-live request against the missing row.
+      response: { details: { reference: 'ref-1', invoiceId: INV } },
+    });
+  });
+
+  it('throws a DomainException + logs the orphaned reference when the pending row fails to persist', async () => {
+    const errSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { transactionId: 'tx-9' },
+    } as any);
+    prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(service.initiate(U, 'airtel', dto)).rejects.toBeInstanceOf(
+      DomainException,
+    );
+    expect(errSpy).toHaveBeenCalledTimes(1);
+    expect(errSpy.mock.calls[0][0]).toContain('ref-1');
+    expect(errSpy.mock.calls[0][0]).toContain('reconciliation');
+    errSpy.mockRestore();
   });
 
   it('omits the subscription header and falls back through the id chain', async () => {
-    gateways.get.mockResolvedValueOnce(enabledCfg());
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     // no transactionId, has reference → uses data.reference
     mockedAxios.post.mockResolvedValueOnce({
       data: { reference: 'prov-ref' },
@@ -184,21 +255,21 @@ describe('FinanceMomoService', () => {
   });
 
   it('falls back to the request reference when the provider returns nothing', async () => {
-    gateways.get.mockResolvedValueOnce(enabledCfg());
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     mockedAxios.post.mockResolvedValueOnce({ data: {} } as any);
     const res = await service.initiate(U, 'mtn', dto);
     expect(res.transaction_id).toBe('ref-1');
   });
 
   it('uses a default error message when the thrown error has none', async () => {
-    gateways.get.mockResolvedValueOnce(enabledCfg());
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     mockedAxios.post.mockRejectedValueOnce('plain string');
     const res = await service.initiate(U, 'mtn', dto);
     expect(res.error_message).toBe('Initiation failed');
   });
 
   it('returns not-configured when the gateway is disabled', async () => {
-    gateways.get.mockResolvedValueOnce({
+    gateways.getForCharge.mockResolvedValueOnce({
       is_enabled: false,
       collection_url: 'https://momo.example/pay',
       api_key: 'k',

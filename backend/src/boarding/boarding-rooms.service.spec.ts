@@ -172,6 +172,38 @@ describe('BoardingRoomsService', () => {
     });
   });
 
+  describe('occupancy status vocabulary (R7-15)', () => {
+    // Writers (boarding-allocations) only ever persist 'occupied'/'vacated'.
+    // Reads MUST count/filter by 'occupied' or every roster + the boarding
+    // dashboard permanently reports 0 occupied beds.
+    it('findAllDormitories counts beds by the canonical "occupied" status', async () => {
+      mockPrismaService.dormitories.findMany.mockResolvedValue([]);
+      await service.findAllDormitories('tenant-1');
+      const arg = mockPrismaService.dormitories.findMany.mock.calls[0][0];
+      expect(arg.include._count.select.bed_allocations.where.status).toBe(
+        'occupied',
+      );
+    });
+
+    it('findDormitoryById includes occupants filtered by "occupied"', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      await service.findDormitoryById('d1', 'tenant-1');
+      const arg = mockPrismaService.dormitories.findFirst.mock.calls[0][0];
+      expect(
+        arg.include.dormitory_rooms.include.bed_allocations.where.status,
+      ).toBe('occupied');
+    });
+
+    it('findAllRooms counts beds by the canonical "occupied" status', async () => {
+      mockPrismaService.dormitory_rooms.findMany.mockResolvedValue([]);
+      await service.findAllRooms('tenant-1');
+      const arg = mockPrismaService.dormitory_rooms.findMany.mock.calls[0][0];
+      expect(arg.include._count.select.bed_allocations.where.status).toBe(
+        'occupied',
+      );
+    });
+  });
+
   describe('createRoom', () => {
     it('rejects a dormitory that does not belong to the caller tenant', async () => {
       mockPrismaService.dormitories.findFirst.mockResolvedValue(null);

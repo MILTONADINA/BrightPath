@@ -15,7 +15,6 @@ export 'grade_entry_state.dart' show GradeEntryState;
 class GradeEntryNotifier extends Notifier<GradeEntryState> {
   late ApiClient _api;
   late StampedEnqueue _enqueue;
-  late bool _isOnline;
   late String? _tenantId;
 
   /// F-023: studentId → server updated_at for the selected assessment's
@@ -29,7 +28,6 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     // F-008: stamp each offline op with the creating user so the drain fences
     // per-user on shared devices.
     _enqueue = ref.read(enqueueSyncProvider);
-    _isOnline = ref.read(isOnlineProvider);
     _tenantId = ref.read(authProvider).tenantId;
     return const GradeEntryState();
   }
@@ -161,7 +159,9 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
 
     final service = GradeSaveService.withDeps(
       apiPost: (path, body) async => _api.post<dynamic>(path, data: body),
-      isOnline: () => _isOnline,
+      // R7-21: read connectivity LIVE at save time (like the sibling save
+      // services) — not a frozen build()-time snapshot that misroutes the save.
+      isOnline: () => ref.read(isOnlineProvider),
       enqueueSync: _enqueue,
       tenantIdProvider: () => _tenantId,
     );

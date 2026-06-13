@@ -50,6 +50,11 @@ describe('BoardingService', () => {
     academic_years: {
       findFirst: jest.fn(),
     },
+    // R7-24: allocateBed wraps its capacity check + create in a $transaction;
+    // run the callback against the same mock so tx.* resolves the mocked rows.
+    $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+      cb(mockPrismaService),
+    ),
   };
 
   beforeEach(async () => {
@@ -421,6 +426,9 @@ describe('BoardingService', () => {
         capacity: 2,
         _count: { bed_allocations: 2 },
       });
+      // R7-24: occupancy is now counted transactionally (status 'occupied'),
+      // not from the room's _count — a full room => occupied >= capacity.
+      mockPrismaService.bed_allocations.count.mockResolvedValue(2);
 
       await expect(service.allocateBed(bedData)).rejects.toThrow(
         'Room is at full capacity',

@@ -56,6 +56,7 @@ export class NotificationDeliveryService {
       where: { user_id: notification.userId },
     });
     if (prefs) {
+      const p = prefs as Record<string, unknown>;
       const typeMap: Record<string, string> = {
         attendance: 'attendance_notifications',
         absence: 'attendance_notifications',
@@ -66,10 +67,7 @@ export class NotificationDeliveryService {
         announcement: 'announcement_notifications',
       };
       const prefField = typeMap[notification.type ?? ''];
-      if (
-        prefField &&
-        (prefs as Record<string, unknown>)[prefField] === false
-      ) {
+      if (prefField && p[prefField] === false) {
         this.logger.debug(
           `Notification skipped: ${prefField} disabled for user ${notification.userId}`,
         );
@@ -81,15 +79,10 @@ export class NotificationDeliveryService {
         if (ch === 'sms' && !prefs.sms_enabled) return false;
         return true;
       });
-      if ((prefs as Record<string, unknown>).quiet_hours_enabled) {
-        const quietStart =
-          ((prefs as Record<string, unknown>).quiet_hours_start as string) ||
-          '22:00';
-        const quietEnd =
-          ((prefs as Record<string, unknown>).quiet_hours_end as string) ||
-          '07:00';
-        const timezone =
-          ((prefs as Record<string, unknown>).timezone as string) || 'UTC';
+      if (p.quiet_hours_enabled) {
+        const quietStart = (p.quiet_hours_start as string) || '22:00';
+        const quietEnd = (p.quiet_hours_end as string) || '07:00';
+        const timezone = (p.timezone as string) || 'UTC';
         if (this.isInQuietHours(quietStart, quietEnd, timezone)) {
           this.logger.debug(
             `Quiet hours active for user ${notification.userId}, suppressing push/SMS`,
@@ -118,7 +111,9 @@ export class NotificationDeliveryService {
         body: notification.message,
         type: notification.type,
         channel: primaryChannel,
-        status: 'sent',
+        // 'pending' until channels are attempted — reconciled below so a
+        // delivery loss is never recorded as a successful send (R7-18).
+        status: 'pending',
         metadata: {
           ...notification.data,
           original_channels: notification.channels,
@@ -132,63 +127,73 @@ export class NotificationDeliveryService {
       read: false,
       createdAt: savedNotification.created_at,
     };
-    const promises = notification.channels.map((channel) => {
-      switch (channel) {
-        case 'push':
-          return this.pushService.sendPushNotification(fullNotification);
-        case 'email':
+    const channels = notification.channels;
+    const results = await Promise.allSettled(
+      channels.map((channel) => {
+        if (channel === 'email')
           return this.sendEmailNotification(fullNotification);
-        case 'sms':
+        if (channel === 'sms')
           return this.sendSMSNotification(fullNotification);
-      }
-    });
-    await Promise.allSettled(promises);
-    this.logger.log(
-      `Notification sent: ${fullNotification.id} via ${notification.channels.join(', ')}`,
+        return this.pushService.sendPushNotification(fullNotification);
+      }),
     );
+    await this.reconcile(savedNotification.id, channels, results);
   }
 
-  private async sendEmailNotification(
-    notification: Notification,
+  // R7-18: reconcile to the real outcome AFTER channels run — 'sent' if any
+  // resolved, else 'failed' with per-channel errors (was 'sent' pre-delivery).
+  private async reconcile(
+    id: string,
+    channels: string[],
+    results: PromiseSettledResult<unknown>[],
   ): Promise<void> {
+    const failures = results.flatMap((r, i) =>
+      r.status === 'rejected'
+        ? [
+            `${channels[i]}: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`,
+          ]
+        : [],
+    );
+    const sent = failures.length < results.length;
+    const detail = `${id} via ${channels.join(', ')}${failures.length ? ` — ${failures.join('; ')}` : ''}`;
+    await this.prisma.notifications.update({
+      where: { id },
+      data: {
+        status: sent ? 'sent' : 'failed',
+        sent_at: sent ? new Date() : null,
+        error: failures.length ? failures.join('; ') : null,
+      },
+    });
+    if (!sent) this.logger.error(`Notification delivery FAILED: ${detail}`);
+    else if (failures.length) this.logger.warn(`Partial delivery: ${detail}`);
+    else this.logger.log(`Notification sent: ${detail}`);
+  }
+
+  private async sendEmailNotification(n: Notification): Promise<void> {
     const user = await this.prisma.profiles.findUnique({
-      where: { id: notification.userId },
+      where: { id: n.userId },
       select: { email: true },
     });
-    if (!user?.email) {
-      this.logger.warn(
-        `Cannot send email to user ${notification.userId}: No email found`,
-      );
-      return;
-    }
+    if (!user?.email) throw new Error(`No email on file for user ${n.userId}`);
     await this.queueService.sendEmail({
       to: user.email,
-      subject: notification.title,
+      subject: n.title,
       template: 'notification',
-      context: {
-        title: notification.title,
-        message: notification.message,
-        type: notification.type,
-      },
-      tenantId: notification.tenantId,
+      context: { title: n.title, message: n.message, type: n.type },
+      tenantId: n.tenantId,
     });
   }
 
-  private async sendSMSNotification(notification: Notification): Promise<void> {
+  private async sendSMSNotification(n: Notification): Promise<void> {
     const user = await this.prisma.profiles.findUnique({
-      where: { id: notification.userId },
+      where: { id: n.userId },
       select: { phone: true },
     });
-    if (!user?.phone) {
-      this.logger.warn(
-        `Cannot send SMS to user ${notification.userId}: No phone found`,
-      );
-      return;
-    }
+    if (!user?.phone) throw new Error(`No phone on file for user ${n.userId}`);
     await this.queueService.sendSMS({
       to: user.phone,
-      message: `${notification.title}: ${notification.message}`,
-      tenantId: notification.tenantId,
+      message: `${n.title}: ${n.message}`,
+      tenantId: n.tenantId,
     });
   }
 }

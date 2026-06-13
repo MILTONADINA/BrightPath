@@ -140,7 +140,9 @@ export class BoardingExeatService {
         _sum: { capacity: true },
       }),
       this.prisma.bed_allocations.count({
-        where: { tenant_id: tenantId, status: 'active' },
+        // Canonical occupancy status written by allocateBed (R7-15) — counting
+        // 'active' (never written) made occupiedBeds/occupancyRate always 0.
+        where: { tenant_id: tenantId, status: 'occupied' },
       }),
       this.prisma.exeat_requests.count({
         where: { tenant_id: tenantId, status: 'pending' },

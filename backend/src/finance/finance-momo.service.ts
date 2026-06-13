@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import {
   resolveChargeContext,
@@ -21,6 +23,8 @@ type MoMoResult = {
  */
 @Injectable()
 export class FinanceMomoService {
+  private readonly logger = new Logger(FinanceMomoService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateways: FinanceGatewaySettingsService,
@@ -44,7 +48,7 @@ export class FinanceMomoService {
       reference: string;
     },
   ): Promise<MoMoResult> {
-    const cfg = await this.gateways.get(userId, gateway);
+    const cfg = await this.gateways.getForCharge(userId, gateway);
     // envelope: intentional 200 — payment-initiation outcome is a domain
     // result ({success,status,error_message}) that clients poll/display;
     // a failed request-to-pay is data, not an HTTP transport error.
@@ -70,6 +74,12 @@ export class FinanceMomoService {
         error_message: 'Invalid amount',
       };
     }
+    // Phase 1: POST the request-to-pay. A network/auth/timeout failure here
+    // raised no charge, so the `failed` envelope (intentional 200 — a failed
+    // request-to-pay is a domain result clients poll/display, not an HTTP
+    // transport error) is safe — but log it so gateway outages on a money path
+    // are not invisible to operators / Sentry (the old bare catch swallowed it).
+    let data: { transactionId?: string; reference?: string };
     try {
       const res = await axios.post(
         cfg.collection_url as string,
@@ -89,13 +99,32 @@ export class FinanceMomoService {
           timeout: 15000,
         },
       );
-      const data = res.data as { transactionId?: string; reference?: string };
-      // Persist a pending payments row keyed by payment_reference = dto.reference
-      // (the externalId we send the provider, which the mtn/airtel-webhook reads
-      // back as referenceId). Without this row the webhook's amount-mismatch
-      // guard + credit_invoice_amount_paid never engage and a paid fee never
-      // credits the invoice. The webhook does the credit (pending -> completed),
-      // so we MUST NOT credit here. Mirrors initiateMpesa()/createStripeIntent().
+      data = res.data as { transactionId?: string; reference?: string };
+    } catch (e) {
+      this.logger.error(
+        `${gateway} MoMo request-to-pay failed for invoice ${dto.invoiceId} (tenant ${t}, ref ${dto.reference}): ${(e as { message?: string })?.message ?? String(e)}`,
+      );
+      return {
+        success: false,
+        status: 'failed',
+        error_message:
+          (e as { message?: string })?.message ?? 'Initiation failed',
+      };
+    }
+    // Phase 2: persist a pending payments row keyed by payment_reference =
+    // dto.reference (the externalId the provider echoes back as referenceId to
+    // the mtn/airtel-webhook). Without this row the webhook's amount-mismatch
+    // guard + credit_invoice_amount_paid never engage and a paid fee never
+    // credits the invoice. The webhook does the credit (pending -> completed),
+    // so we MUST NOT credit here. Mirrors initiateMpesa()/createStripeIntent().
+    //
+    // A failure here is CRITICAL and must NOT be swallowed into a silent `failed`
+    // envelope: the request-to-pay is already live at the provider, so if the
+    // payer confirms it the money is collected with NO row for the webhook to
+    // reconcile against — the payment is lost to the invoice. Surface it (502
+    // PAYMENT_GATEWAY_ERROR) + log the orphaned reference so an operator can
+    // reconcile, rather than reporting a recoverable-looking initiation failure.
+    try {
       await this.prisma.payments.create({
         data: {
           tenant_id: t,
@@ -110,19 +139,20 @@ export class FinanceMomoService {
         },
         select: { id: true },
       });
-      return {
-        success: true,
-        status: 'pending',
-        transaction_id: data.transactionId ?? data.reference ?? dto.reference,
-      };
     } catch (e) {
-      // envelope: intentional 200 — see note above (domain payment result).
-      return {
-        success: false,
-        status: 'failed',
-        error_message:
-          (e as { message?: string })?.message ?? 'Initiation failed',
-      };
+      this.logger.error(
+        `${gateway} MoMo request-to-pay raised for invoice ${dto.invoiceId} (tenant ${t}, ref ${dto.reference}) but the pending payments row failed to persist — manual reconciliation required: ${(e as { message?: string })?.message ?? String(e)}`,
+      );
+      throw new DomainException(
+        ErrorCode.PAYMENT_GATEWAY_ERROR,
+        'Payment was initiated but could not be recorded. Please contact support before retrying.',
+        { reference: dto.reference, invoiceId: dto.invoiceId },
+      );
     }
+    return {
+      success: true,
+      status: 'pending',
+      transaction_id: data.transactionId ?? data.reference ?? dto.reference,
+    };
   }
 }

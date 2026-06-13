@@ -6,6 +6,7 @@ import {
 } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { canInviteRole } from "../_shared/invitation-roles.ts";
 
 interface ImportRequest {
   data: Record<string, unknown>[];
@@ -62,6 +63,23 @@ serve(async (req: Request) => {
       });
     }
 
+    // Caller-authority gate (R7-12): this function runs under the service-role
+    // key (RLS bypassed) and mass-provisions auth accounts/roles, so the
+    // in-code role check is the only authZ backstop. Only management-tier-or-
+    // above accounts may run any import; end users (parent/student) and weaker
+    // support staff are denied outright. We probe the lowest creatable role
+    // (student) — if the caller cannot grant even that, they cannot import.
+    const baselineGate = canInviteRole(profile.role, "student");
+    if (!baselineGate.ok) {
+      return new Response(
+        JSON.stringify({ error: "Insufficient privilege to import records" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
     const body: ImportRequest = await req.json();
     const { data, type, options = {} } = body;
 
@@ -99,11 +117,11 @@ serve(async (req: Request) => {
             results.created++;
             break;
           case "staff":
-            await importStaff(supabase, row, profile.tenant_id, options);
+            await importStaff(supabase, row, profile.tenant_id, profile.role, options);
             results.created++;
             break;
           case "parents":
-            await importParent(supabase, row, profile.tenant_id, options);
+            await importParent(supabase, row, profile.tenant_id, profile.role, options);
             results.created++;
             break;
           case "grades":
@@ -189,8 +207,18 @@ async function importStaff(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
   tenantId: string,
+  callerRole: string | null | undefined,
   _options: ImportOptions
 ) {
+  // Per-row role gate (R7-12): the caller may only mint a staff role whose
+  // authority is <= their own. Fails closed (canInviteRole) on an unknown or
+  // higher-authority target, blocking same-tenant vertical escalation.
+  const targetRole = (row.role as string) || "teacher";
+  const roleGate = canInviteRole(callerRole, targetRole);
+  if (!roleGate.ok) {
+    throw new Error(roleGate.reason || "Not permitted to assign this role");
+  }
+
   // Create auth user first
   const { data: authUser, error: authError } =
     await supabase.auth.admin.createUser({
@@ -208,7 +236,7 @@ async function importStaff(
     email: row.email,
     first_name: row.first_name,
     last_name: row.last_name,
-    role: row.role || "teacher",
+    role: targetRole,
     is_active: true,
   });
 
@@ -225,8 +253,17 @@ async function importParent(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
   tenantId: string,
+  callerRole: string | null | undefined,
   _options: ImportOptions
 ) {
+  // Per-row role gate (R7-12): parents sit at the lowest creatable tier, but we
+  // still verify the caller has the authority to provision accounts at all
+  // (fails closed for non-management callers who somehow reach this path).
+  const roleGate = canInviteRole(callerRole, "parent");
+  if (!roleGate.ok) {
+    throw new Error(roleGate.reason || "Not permitted to create parent accounts");
+  }
+
   const { data: authUser, error: authError } =
     await supabase.auth.admin.createUser({
       email: row.email as string,
@@ -284,6 +321,22 @@ function generateAdmissionNumber(): string {
   return `ADM${Date.now().toString(36).toUpperCase()}`;
 }
 
+// Generate an initial account password with a CSPRNG (R7-13). The old
+// Math.random-based generator was V8's non-cryptographic xorshift128+ PRNG:
+// its state is recoverable from a
+// handful of outputs, so an attacker who saw one generated password (e.g. their
+// own imported account) could predict others in the same batch and take them
+// over (email_confirm:false makes the account immediately loginable). This
+// mirrors generateSecurePassword in bulk-create-users/index.ts.
 function generateTempPassword(): string {
-  return `Temp${Math.random().toString(36).substring(2, 10)}!`;
+  const length = 16;
+  const charset =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+  let password = "";
+  const array = new Uint8Array(length);
+  crypto.getRandomValues(array);
+  for (let i = 0; i < length; i++) {
+    password += charset[array[i] % charset.length];
+  }
+  return password;
 }

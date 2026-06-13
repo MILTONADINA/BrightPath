@@ -69,10 +69,35 @@ describe('CommunicationBroadcastDispatchService', () => {
     expect(prisma.broadcast_logs.create.mock.calls[0][0].data).toMatchObject({
       tenant_id: T,
       recipient_count: 2,
-      sent_count: 2,
+      // queued, not confirmed delivered — see the persist-before-deliver test
+      sent_count: 0,
       initiated_by: 's-1',
     });
-    expect(res).toEqual({ id: 'b-1', status: 'sent', recipientCount: 2 });
+    expect(res).toEqual({ id: 'b-1', status: 'queued', recipientCount: 2 });
+  });
+
+  it('records recipient_count but NOT sent_count before delivery is confirmed (R7-18)', async () => {
+    prisma.profiles.findMany.mockResolvedValueOnce([
+      { id: 'u-1' },
+      { id: 'u-2' },
+      { id: 'u-3' },
+    ]);
+    const res = await service.dispatch({
+      tenant_id: T,
+      sender_id: 's-1',
+      message: 'hello',
+      recipient_type: 'all',
+    });
+    const { data } = prisma.broadcast_logs.create.mock.calls[0][0];
+    // audience is recorded...
+    expect(data.recipient_count).toBe(3);
+    // ...but delivery is fan-out-and-forget, so we must not claim a send count
+    // (createBulkNotifications returns void and swallows per-recipient failures)
+    expect(data.sent_count).toBe(0);
+    expect(data.sent_at).toBeNull();
+    // and the caller is told it is queued, not sent
+    expect(res.status).toBe('queued');
+    expect(res.recipientCount).toBe(3);
   });
 
   it('type=role resolves user ids from tenant-scoped user_roles', async () => {
@@ -108,6 +133,6 @@ describe('CommunicationBroadcastDispatchService', () => {
     expect(notifications.createBulkNotifications.mock.calls[0][0]).toHaveLength(
       1,
     );
-    expect(res.status).toBe('sent');
+    expect(res.status).toBe('queued');
   });
 });

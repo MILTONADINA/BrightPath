@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { GradesController } from './grades.controller';
 import { GradesReadController } from './grades-read.controller';
 import { GradesService } from './grades.service';
@@ -7,6 +8,7 @@ import { GradesStudentReportService } from './grades-student-report.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { BulkGradesArrayPipe, MAX_BULK_GRADES } from './dto/create-grade.dto';
 
 describe('GradesController', () => {
   let controller: GradesController;
@@ -524,5 +526,75 @@ describe('GradesController', () => {
     try {
       await Promise.resolve(controller.remove('id', { user: {} } as any));
     } catch (_) {}
+  });
+
+  // =========================================================================
+  // R7-07 — bulk array-body validation pipe
+  // A top-level array body bypasses the global ValidationPipe, so the bulk
+  // grade endpoints route their body through BulkGradesArrayPipe instead.
+  // These tests fail if the pipe is removed (no element validation, no bound).
+  // =========================================================================
+  describe('BulkGradesArrayPipe (R7-07)', () => {
+    const pipe = new BulkGradesArrayPipe();
+    const meta: any = { type: 'body', metatype: Array };
+
+    const validDto = () => ({
+      tenant_id: '3507334f-977c-4f75-a41d-c97e1570d916',
+      student_id: '0dc676ec-f3a9-4afd-9136-cbc49ccdfbc3',
+      subject_id: 'b6aeffa7-73b8-4ecb-80d1-75c41db192ea',
+      assessment_id: '34c00976-6fad-41ce-8e1d-5969fcca74e6',
+      class_id: '58a48f16-6742-4a61-8bb1-225ae070d216',
+      term_id: 'f9322d70-cd28-4f47-8a82-937b9f84228c',
+      marks_obtained: 85,
+      max_marks: 100,
+    });
+
+    it('accepts a valid bounded array', async () => {
+      const out = await pipe.transform([validDto()], meta);
+      expect(Array.isArray(out)).toBe(true);
+      expect(out).toHaveLength(1);
+      expect(out[0].marks_obtained).toBe(85);
+    });
+
+    it('rejects an array exceeding MAX_BULK_GRADES (DoS bound)', async () => {
+      const payload = Array.from({ length: MAX_BULK_GRADES + 1 }, validDto);
+      await expect(pipe.transform(payload, meta)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('accepts an array exactly at the MAX_BULK_GRADES limit', async () => {
+      const payload = Array.from({ length: MAX_BULK_GRADES }, validDto);
+      const out = await pipe.transform(payload, meta);
+      expect(out).toHaveLength(MAX_BULK_GRADES);
+    });
+
+    it('rejects an element with a negative marks_obtained (@Min bypass closed)', async () => {
+      const bad = { ...validDto(), marks_obtained: -5 };
+      await expect(pipe.transform([bad], meta)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('rejects an element with a non-UUID subject_id (@IsUUID bypass closed)', async () => {
+      const bad = { ...validDto(), subject_id: 'not-a-uuid' };
+      await expect(pipe.transform([bad], meta)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('rejects an element carrying an unknown field (mass-assignment closed)', async () => {
+      const bad = { ...validDto(), id: 'injected', created_at: 'now' };
+      await expect(pipe.transform([bad], meta)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('rejects an over-long remarks free-text (@MaxLength)', async () => {
+      const bad = { ...validDto(), remarks: 'x'.repeat(2001) };
+      await expect(pipe.transform([bad], meta)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
   });
 });

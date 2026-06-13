@@ -976,14 +976,70 @@ describe('FinancialService', () => {
         expect(result.merchant_request_id).toBe('merch-123');
         expect(result.message).toBe('Enter your PIN');
 
-        expect(livePrisma.payments.create).toHaveBeenCalledWith({
-          data: expect.objectContaining({
-            payment_method: 'mpesa',
-            status: 'pending',
-            payment_reference: 'checkout-456',
-            // student_id is derived from the validated invoice, NOT the client.
-            student_id: 'stu-1',
-            invoice_id: 'inv-1',
+        // R12-05: the pending row is persisted via the two-phase helper (data +
+        // select:{id}), tenant-anchored from the validated invoice.
+        expect(livePrisma.payments.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              payment_method: 'mpesa',
+              status: 'pending',
+              payment_reference: 'checkout-456',
+              // student_id is derived from the validated invoice, NOT the client.
+              student_id: 'stu-1',
+              invoice_id: 'inv-1',
+              tenant_id: 't1',
+            }),
+          }),
+        );
+
+        fetchSpy.mockRestore();
+      });
+
+      // R12-05: a DB failure persisting the pending row AFTER a live STK push
+      // must surface a reconcilable 502 PAYMENT_GATEWAY_ERROR — never a silent
+      // 500 or a success — so the orphaned charge can be reconciled rather than
+      // lost to the invoice.
+      it('throws PAYMENT_GATEWAY_ERROR when the pending-payment persist fails after the STK push', async () => {
+        const mockOAuthResponse = {
+          ok: true,
+          json: jest.fn().mockResolvedValue({ access_token: 'mock-token' }),
+          text: jest.fn(),
+        };
+        const mockStkResponse = {
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            MerchantRequestID: 'merch-999',
+            CheckoutRequestID: 'checkout-orphan',
+            ResponseCode: '0',
+            ResponseDescription: 'Success',
+            CustomerMessage: 'Enter your PIN',
+          }),
+          text: jest.fn(),
+        };
+
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce(mockOAuthResponse as any)
+          .mockResolvedValueOnce(mockStkResponse as any);
+
+        // The STK prompt is already live; the persist throws (DB hiccup).
+        livePrisma.payments.create.mockRejectedValueOnce(
+          new Error('connection reset'),
+        );
+
+        const promise = liveService.initiateMpesaPayment('t1', 'user-1', {
+          phone_number: '254712345678',
+          amount: 1000,
+          invoice_id: 'inv-1',
+        });
+
+        // 502 PAYMENT_GATEWAY_ERROR carrying the orphaned CheckoutRequestID so an
+        // operator can reconcile — not a raw 500, not a fake success.
+        await expect(promise).rejects.toMatchObject({
+          code: 'PAYMENT.GATEWAY_ERROR',
+          details: expect.objectContaining({
+            checkoutRequestId: 'checkout-orphan',
+            invoiceId: 'inv-1',
           }),
         });
 
@@ -1111,9 +1167,11 @@ describe('FinancialService', () => {
         const stkCall = fetchSpy.mock.calls[1];
         const stkBody = JSON.parse((stkCall[1] as RequestInit).body as string);
         expect(stkBody.Amount).toBe(1500);
-        expect(livePrisma.payments.create).toHaveBeenCalledWith({
-          data: expect.objectContaining({ amount: 1500 }),
-        });
+        expect(livePrisma.payments.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ amount: 1500 }),
+          }),
+        );
 
         fetchSpy.mockRestore();
       });

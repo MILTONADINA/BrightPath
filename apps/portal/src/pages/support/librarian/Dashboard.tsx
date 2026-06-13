@@ -77,8 +77,8 @@ export default function LibrarianDashboard() {
           <Box component="p" sx={{ color: 'text.secondary' }}>Catalog management, book circulation, and lending operations</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline"><BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />Reports</Button>
-          <Button><AddIcon sx={{ mr: 1, height: 16, width: 16 }} />Add Book</Button>
+          <Button variant="outline" onClick={() => setActiveTab("reports")}><BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />Reports</Button>
+          <Button disabled title="Catalog editing coming soon" aria-label="Add Book (coming soon)"><AddIcon sx={{ mr: 1, height: 16, width: 16 }} />Add Book</Button>
         </Box>
       </Box>
 
@@ -133,9 +133,9 @@ export default function LibrarianDashboard() {
             <CardHeader><CardTitle>Library Reports</CardTitle><CardDescription>Generate usage and inventory reports</CardDescription></CardHeader>
             <CardContent>
               <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />Circulation Report</Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><MenuBookIcon sx={{ height: 24, width: 24, mb: 1 }} />Inventory Report</Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}><PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />Borrower Activity</Button>
+                <Button variant="outline" disabled title="Report export coming soon" aria-label="Circulation Report (coming soon)" sx={{ height: 80, flexDirection: 'column' }}><BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />Circulation Report</Button>
+                <Button variant="outline" disabled title="Report export coming soon" aria-label="Inventory Report (coming soon)" sx={{ height: 80, flexDirection: 'column' }}><MenuBookIcon sx={{ height: 24, width: 24, mb: 1 }} />Inventory Report</Button>
+                <Button variant="outline" disabled title="Report export coming soon" aria-label="Borrower Activity (coming soon)" sx={{ height: 80, flexDirection: 'column' }}><PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />Borrower Activity</Button>
               </Box>
             </CardContent>
           </Card>

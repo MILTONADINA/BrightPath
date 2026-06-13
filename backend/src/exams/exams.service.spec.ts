@@ -42,11 +42,18 @@ describe('ExamsService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
     },
+    academic_years: {
+      findFirst: jest.fn(),
+    },
+    staff: {
+      findFirst: jest.fn(),
+    },
     classes: {
       findMany: jest.fn(),
     },
     subjects: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     class_sections: {
       findMany: jest.fn(),
@@ -82,6 +89,20 @@ describe('ExamsService', () => {
     seatingService = module.get<ExamsSeatingService>(ExamsSeatingService);
     // Expose prisma on the facade for branch-coverage tests that access (service as any).prisma
     (service as any).prisma = mockPrismaService;
+
+    // R12-01/02/03: the create paths now FK-validate every client-supplied ref
+    // against the caller tenant via exam-tenant-guard. Default each ownership
+    // lookup to "owned" so the existing happy-path tests stay green; the
+    // regression tests below override individual lookups to null to assert the
+    // cross-tenant 404.
+    mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.exam_sessions.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
+      id: 'ok',
+    });
+    mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'ok' });
   });
 
   afterEach(() => {
@@ -121,6 +142,138 @@ describe('ExamsService', () => {
           }),
         }),
       );
+    });
+  });
+
+  // =========================================================================
+  // R12-01/02/03 regression: cross-tenant FK-on-create IDOR in the session-
+  // scoped exam write paths. Each create now validates every client-supplied
+  // FK against the CALLER tenant via exam-tenant-guard and 404s on a foreign
+  // id BEFORE the write, so no cross-tenant row is persisted (and no later
+  // include-join leaks the foreign tenant's subject names / staff PII).
+  // =========================================================================
+  describe('exam FK-on-create tenant guard (R12)', () => {
+    it('R12-03: rejects a foreign-tenant academic_year_id on createSession (no write)', async () => {
+      // academic_year_id resolves to null when scoped to the caller tenant.
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createSession(
+          {
+            name: 'Mid-Term',
+            tenant_id: 'attacker-tenant',
+            academic_year_id: 'victim-year',
+          } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: 'victim-year', tenant_id: 'attacker-tenant' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.exam_sessions.create).not.toHaveBeenCalled();
+    });
+
+    it('R12-03: rejects a foreign-tenant term_id on createSession (no write)', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createSession(
+          {
+            name: 'Mid-Term',
+            tenant_id: 'attacker-tenant',
+            academic_year_id: 'own-year',
+            term_id: 'victim-term',
+          } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.exam_sessions.create).not.toHaveBeenCalled();
+    });
+
+    it('R12-02: rejects a foreign-tenant exam_session_id on createTimetableEntry (no write)', async () => {
+      mockPrismaService.exam_sessions.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createTimetableEntry(
+          { exam_session_id: 'victim-session', subject_id: 'own-subj' } as any,
+          'attacker-tenant',
+        ),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.exam_sessions.findFirst).toHaveBeenCalledWith({
+        where: { id: 'victim-session', tenant_id: 'attacker-tenant' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.exam_timetable_entries.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R12-02: rejects a foreign-tenant subject_id on createTimetableEntry (no write)', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createTimetableEntry(
+          { exam_session_id: 'own-session', subject_id: 'victim-subj' } as any,
+          'attacker-tenant',
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.exam_timetable_entries.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R12-01: rejects a foreign-tenant exam_timetable_entry_id on assignInvigilator (no write)', async () => {
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.assignInvigilator({
+          exam_timetable_entry_id: 'victim-entry',
+          staff_id: 'own-staff',
+          room: 'Room A',
+          tenant_id: 'attacker-tenant',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(
+        mockPrismaService.exam_timetable_entries.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'victim-entry', tenant_id: 'attacker-tenant' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.invigilator_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R12-01: rejects a foreign-tenant staff_id on assignInvigilator (no write)', async () => {
+      // staff is soft-deletable, so the guard also filters deleted_at: null.
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignInvigilator({
+          exam_timetable_entry_id: 'own-entry',
+          staff_id: 'victim-staff',
+          room: 'Room A',
+          tenant_id: 'attacker-tenant',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'victim-staff',
+          tenant_id: 'attacker-tenant',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.invigilator_assignments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

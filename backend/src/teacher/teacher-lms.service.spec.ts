@@ -15,6 +15,13 @@ describe('TeacherLmsService', () => {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    // R12-04 sibling: createHomework now FK-validates class_id + subject_id.
+    classes: {
+      findFirst: jest.fn(),
+    },
+    subjects: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -29,6 +36,9 @@ describe('TeacherLmsService', () => {
     }).compile();
 
     service = module.get<TeacherLmsService>(TeacherLmsService);
+    // Default: the createHomework FK lookups resolve in-tenant (happy path).
+    mockPrismaService.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+    mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'subj-1' });
   });
 
   afterEach(() => {
@@ -225,6 +235,36 @@ describe('TeacherLmsService', () => {
           due_date: expect.any(Date),
         }),
       });
+    });
+
+    it('404s on a foreign-tenant class_id and never creates (R12-04 sibling)', async () => {
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createHomework({
+          title: 'HW',
+          class_id: 'foreign-class',
+          subject_id: 'subj-1',
+          created_by: 'u1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow('Class not found');
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
+    });
+
+    it('404s on a foreign-tenant subject_id and never creates (R12-04 sibling)', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createHomework({
+          title: 'HW',
+          class_id: 'class-1',
+          subject_id: 'foreign-subj',
+          created_by: 'u1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow('Subject not found');
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
     });
   });
 });

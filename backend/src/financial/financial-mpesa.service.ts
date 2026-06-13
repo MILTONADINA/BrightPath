@@ -5,9 +5,9 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateMpesaCharge } from './financial-mpesa-charge.guard';
+import { persistPendingMpesaPayment } from './financial-mpesa-persist.helper';
 
 @Injectable()
 export class FinancialMpesaService {
@@ -173,20 +173,19 @@ export class FinancialMpesaService {
       );
     }
 
-    await this.prisma.payments.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        amount,
-        payment_method: 'mpesa',
-        payment_date: new Date(),
-        receipt_number: `MPE-${randomUUID().split('-')[0].toUpperCase()}`,
-        status: 'pending',
-        payment_reference: stkResponse.CheckoutRequestID,
-        invoice_id: invoiceId,
-        processed_by: userId,
-        notes: `MerchantRequestID: ${stkResponse.MerchantRequestID}`,
-      },
+    // R12-05: the STK prompt is now live on the parent's phone. Persist the
+    // pending payments row (keyed by CheckoutRequestID) so the mpesa-webhook can
+    // reconcile the charge -> credit the invoice. A persist failure here orphans
+    // a real charge, so the helper logs it + throws 502 PAYMENT_GATEWAY_ERROR
+    // instead of a silent 500. Mirrors finance-momo.service.ts L114-151.
+    await persistPendingMpesaPayment(this.prisma, this.logger, {
+      tenantId,
+      studentId,
+      amount,
+      invoiceId,
+      userId,
+      checkoutRequestId: stkResponse.CheckoutRequestID,
+      merchantRequestId: stkResponse.MerchantRequestID,
     });
 
     return {

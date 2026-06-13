@@ -87,5 +87,64 @@ describe('OrganizationBillingController', () => {
     expect(() =>
       controller.decideTransfer(u, 'r', { approved: false }),
     ).toThrow(BadRequestException);
+    // none of the write services should have been reached on the reject path
+    expect(planWrite.changePlan).not.toHaveBeenCalled();
+    expect(planWrite.cancelPlan).not.toHaveBeenCalled();
+    expect(transferWrite.cancelTransferRequest).not.toHaveBeenCalled();
+    expect(transferWrite.decideTransferRequest).not.toHaveBeenCalled();
+  });
+
+  it('rejects every route when tenant context is an empty string (falsy branch)', () => {
+    const u = user('');
+    expect(() => controller.upgradePlan(u, { planId: 'p' })).toThrow(
+      BadRequestException,
+    );
+    expect(() => controller.downgradePlan(u, { planId: 'p' })).toThrow(
+      BadRequestException,
+    );
+    expect(() => controller.cancelPlan(u, {})).toThrow(BadRequestException);
+    expect(() => controller.cancelTransfer(u, 'r')).toThrow(
+      BadRequestException,
+    );
+    expect(() => controller.decideTransfer(u, 'r', { approved: true })).toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('passes the JWT tenant (never the body) into every write service on the happy path', async () => {
+    const u = user('jwt-tenant');
+    await controller.upgradePlan(u, { planId: 'pu', billingCycle: 'monthly' });
+    await controller.downgradePlan(u, { planId: 'pd' });
+    await controller.cancelPlan(u, { reason: 'r' });
+    await controller.cancelTransfer(u, 'tr-1');
+    await controller.decideTransfer(u, 'tr-2', { approved: false });
+
+    expect(planWrite.changePlan).toHaveBeenNthCalledWith(
+      1,
+      'jwt-tenant',
+      'pu',
+      'monthly',
+    );
+    expect(planWrite.changePlan).toHaveBeenNthCalledWith(
+      2,
+      'jwt-tenant',
+      'pd',
+      undefined,
+    );
+    expect(planWrite.cancelPlan).toHaveBeenCalledWith(
+      'jwt-tenant',
+      'rev-1',
+      'r',
+    );
+    expect(transferWrite.cancelTransferRequest).toHaveBeenCalledWith(
+      'tr-1',
+      'jwt-tenant',
+    );
+    expect(transferWrite.decideTransferRequest).toHaveBeenCalledWith(
+      'tr-2',
+      'jwt-tenant',
+      'rev-1',
+      false,
+    );
   });
 });

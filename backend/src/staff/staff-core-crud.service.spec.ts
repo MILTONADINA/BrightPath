@@ -126,5 +126,124 @@ describe('StaffCoreCrudService', () => {
         where: { id: 'staff-1', tenant_id: 't-1', deleted_at: null },
       });
     });
+
+    it('updates the row when it exists (found arm)', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      prisma.staff.update.mockResolvedValue({
+        id: 'staff-1',
+        designation: 'HOD',
+      });
+
+      const result = await service.update('staff-1', 't-1', {
+        designation: 'HOD',
+      });
+
+      expect(result.designation).toBe('HOD');
+      expect(prisma.staff.update).toHaveBeenCalledWith({
+        where: { id: 'staff-1' },
+        data: { designation: 'HOD' },
+      });
+    });
+  });
+
+  describe('findAll filter branches', () => {
+    it('omits every optional filter from the where clause when none are supplied (all if-arms false)', async () => {
+      await service.findAll({ tenantId: 't-1' });
+
+      const where = prisma.staff.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({ tenant_id: 't-1', deleted_at: null });
+      expect(where.organization_id).toBeUndefined();
+      expect(where.employee_type).toBeUndefined();
+      expect(where.employment_status).toBeUndefined();
+      expect(where.department).toBeUndefined();
+      expect(where.OR).toBeUndefined();
+    });
+
+    it('applies organizationId, employmentType, employmentStatus and department filters (truthy arms)', async () => {
+      await service.findAll({
+        tenantId: 't-1',
+        organizationId: 'org-1',
+        employmentType: 'full_time',
+        employmentStatus: 'active',
+        department: 'Science',
+      });
+
+      const where = prisma.staff.findMany.mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        tenant_id: 't-1',
+        deleted_at: null,
+        organization_id: 'org-1',
+        employee_type: 'full_time',
+        employment_status: 'active',
+        department: 'Science',
+      });
+    });
+
+    it('builds a case-insensitive OR search across staff_number, designation and full_name (search arm)', async () => {
+      await service.findAll({ tenantId: 't-1', search: 'ada' });
+
+      const where = prisma.staff.findMany.mock.calls[0][0].where;
+      expect(where.OR).toEqual([
+        { staff_number: { contains: 'ada', mode: 'insensitive' } },
+        { designation: { contains: 'ada', mode: 'insensitive' } },
+        {
+          profiles: { full_name: { contains: 'ada', mode: 'insensitive' } },
+        },
+      ]);
+    });
+
+    it('paginates using the supplied page/limit (skip = (page-1)*limit)', async () => {
+      await service.findAll({ tenantId: 't-1', page: 3, limit: 20 });
+
+      const call = prisma.staff.findMany.mock.calls[0][0];
+      expect(call.take).toBe(20);
+      expect(call.skip).toBe(40);
+    });
+
+    it('defaults page=1 and limit=50 when omitted (default-param arms)', async () => {
+      const result = await service.findAll({ tenantId: 't-1' });
+
+      const call = prisma.staff.findMany.mock.calls[0][0];
+      expect(call.take).toBe(50);
+      expect(call.skip).toBe(0);
+      expect(result.meta).toEqual({ total: 0, page: 1, limit: 50 });
+    });
+  });
+
+  describe('getStats derived counts', () => {
+    it('derives nonTeaching from total minus teaching across the parallel counts', async () => {
+      // total, active, onLeave, teaching, fullTime, partTime, contract
+      prisma.staff.count
+        .mockResolvedValueOnce(10) // total
+        .mockResolvedValueOnce(7) // active
+        .mockResolvedValueOnce(1) // onLeave
+        .mockResolvedValueOnce(4) // teaching
+        .mockResolvedValueOnce(6) // fullTime
+        .mockResolvedValueOnce(3) // partTime
+        .mockResolvedValueOnce(1); // contract
+
+      const stats = await service.getStats('t-1');
+
+      expect(stats).toEqual({
+        total: 10,
+        active: 7,
+        onLeave: 1,
+        teaching: 4,
+        nonTeaching: 6,
+        fullTime: 6,
+        partTime: 3,
+        contract: 1,
+      });
+    });
+  });
+
+  describe('findOne returns the row', () => {
+    it('returns the resolved staff record', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+
+      const result = await service.findOne('staff-1', 't-1');
+
+      expect(result).toEqual({ id: 'staff-1' });
+    });
   });
 });

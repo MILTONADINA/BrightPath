@@ -1,0 +1,244 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { TransportRoutesService } from './transport-routes.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('TransportRoutesService', () => {
+  let service: TransportRoutesService;
+
+  const mockPrismaService = {
+    transport_routes: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    route_stops: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    $transaction: jest.fn((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+        : Promise.resolve(arg),
+    ),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        TransportRoutesService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
+    }).compile();
+    // DI instantiation executes the constructor (line 7).
+    service = module.get<TransportRoutesService>(TransportRoutesService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('should be defined', () => expect(service).toBeDefined());
+
+  describe('createRoute', () => {
+    it('creates a route with the supplied data', async () => {
+      mockPrismaService.transport_routes.create.mockResolvedValue({ id: 'r1' });
+      const data = { route_name: 'A', tenant_id: 'tenant-1' } as never;
+      const result = await service.createRoute(data);
+      expect(mockPrismaService.transport_routes.create).toHaveBeenCalledWith({
+        data,
+      });
+      expect(result).toEqual({ id: 'r1' });
+    });
+  });
+
+  describe('findAllRoutes — filter branches', () => {
+    it('scopes by tenant only when no filters are supplied', async () => {
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
+      await service.findAllRoutes('tenant-1');
+      const arg = mockPrismaService.transport_routes.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.take).toBe(100);
+    });
+
+    it('applies vehicleRegistration and active=true filters', async () => {
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
+      await service.findAllRoutes('tenant-1', {
+        vehicleRegistration: 'KAA 123A',
+        active: true,
+      });
+      const arg = mockPrismaService.transport_routes.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        tenant_id: 'tenant-1',
+        vehicle_registration: 'KAA 123A',
+        is_active: true,
+      });
+    });
+
+    it('applies active=false filter', async () => {
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
+      await service.findAllRoutes('tenant-1', { active: false });
+      const arg = mockPrismaService.transport_routes.findMany.mock.calls[0][0];
+      expect(arg.where.is_active).toBe(false);
+      expect(arg.where.vehicle_registration).toBeUndefined();
+    });
+  });
+
+  describe('findRouteById', () => {
+    it('returns the route when it belongs to the tenant', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      const result = await service.findRouteById('r1', 'tenant-1');
+      expect(result).toEqual({ id: 'r1' });
+    });
+
+    it('404s when the route is not in the tenant', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.findRouteById('r1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('updateRoute', () => {
+    it('updates after asserting tenant ownership', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.transport_routes.update.mockResolvedValue({ id: 'r1' });
+      await service.updateRoute('r1', 'tenant-1', { route_name: 'B' } as never);
+      const arg = mockPrismaService.transport_routes.update.mock.calls[0][0];
+      expect(arg.data.updated_at).toBeInstanceOf(Date);
+    });
+
+    it('propagates the 404 from the ownership check', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.updateRoute('r1', 'tenant-1', {} as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.transport_routes.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('deleteRoute', () => {
+    it('deletes after asserting tenant ownership', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.transport_routes.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+      await service.deleteRoute('r1', 'tenant-1');
+      expect(
+        mockPrismaService.transport_routes.deleteMany,
+      ).toHaveBeenCalledWith({ where: { id: 'r1', tenant_id: 'tenant-1' } });
+    });
+
+    it('propagates the 404 from the ownership check', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.deleteRoute('r1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(
+        mockPrismaService.transport_routes.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('addRouteStop', () => {
+    it('creates the stop after asserting the route belongs to the tenant', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.route_stops.create.mockResolvedValue({ id: 'st1' });
+      await service.addRouteStop('r1', 'tenant-1', {
+        stop_name: 'Stop A',
+      } as never);
+      const arg = mockPrismaService.route_stops.create.mock.calls[0][0];
+      expect(arg.data.route_id).toBe('r1');
+      expect(arg.data.tenant_id).toBe('tenant-1');
+    });
+
+    it('404s when the route is not in the tenant', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.addRouteStop('r1', 'tenant-1', {} as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.route_stops.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateRouteStop', () => {
+    it('updates the stop when it resolves through the tenant relation', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.update.mockResolvedValue({ id: 'st1' });
+      await service.updateRouteStop('st1', 'tenant-1', {
+        stop_name: 'B',
+      } as never);
+      expect(mockPrismaService.route_stops.update).toHaveBeenCalledWith({
+        where: { id: 'st1' },
+        data: { stop_name: 'B' },
+      });
+    });
+
+    it('404s when the stop is not in the tenant', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue(null);
+      await expect(
+        service.updateRouteStop('st1', 'tenant-1', {} as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('deleteRouteStop', () => {
+    it('deletes the stop when it resolves through the tenant relation', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.deleteMany.mockResolvedValue({ count: 1 });
+      await service.deleteRouteStop('st1', 'tenant-1');
+      expect(mockPrismaService.route_stops.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'st1', tenant_id: 'tenant-1' },
+      });
+    });
+
+    it('404s when the stop is not in the tenant', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue(null);
+      await expect(
+        service.deleteRouteStop('st1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.route_stops.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reorderRouteStops', () => {
+    it('404s when the route is not in the tenant', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.reorderRouteStops(
+          'r1',
+          [{ stopId: 'st1', order: 1 }],
+          'tenant-1',
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('issues a scoped updateMany per stop inside a transaction', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.route_stops.updateMany.mockResolvedValue({ count: 1 });
+      await service.reorderRouteStops(
+        'r1',
+        [
+          { stopId: 'st1', order: 2 },
+          { stopId: 'st2', order: 1 },
+        ],
+        'tenant-1',
+      );
+      expect(mockPrismaService.route_stops.updateMany).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+    });
+  });
+});

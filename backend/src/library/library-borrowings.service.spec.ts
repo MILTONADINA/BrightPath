@@ -458,6 +458,38 @@ describe('LibraryBorrowingsService', () => {
       expect(txFineCreate).not.toHaveBeenCalled();
       expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
     });
+
+    // Branch: line 125 `fine > 0 && borrower_type === 'student'` — a STAFF
+    // borrower who returns late accrues a fine amount on the borrowing row
+    // (fine > 0) but the fine ROW is only persisted for students, so the
+    // second && arm is false and no library_fines.create runs. This exercises
+    // the false arm of the borrower_type check while fine > 0 is true.
+    it('computes an overdue fine for a STAFF borrower but does NOT create a fine row (line 125 second arm false)', async () => {
+      const pastDue = new Date('2026-01-01');
+      const borrowing = {
+        id: 'bor-1',
+        book_id: 'b-1',
+        borrower_id: 'staff-1',
+        borrower_type: 'staff',
+        returned_date: null,
+        due_date: pastDue,
+        library_books: { id: 'b-1' },
+      };
+      const { txFineCreate, txBookUpdate } = mockReturnTransaction(borrowing);
+
+      const result = await service.returnBook('bor-1', 'tenant-1');
+
+      // The fine is still calculated and stamped on the returned borrowing...
+      expect(result.fineAmount).toBeGreaterThan(0);
+      // ...but no student fine row is persisted for a staff borrower.
+      expect(txFineCreate).not.toHaveBeenCalled();
+      // Stock is still returned to inventory.
+      expect(txBookUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { available_copies: { increment: 1 } },
+        }),
+      );
+    });
   });
 
   describe('findBorrowings', () => {

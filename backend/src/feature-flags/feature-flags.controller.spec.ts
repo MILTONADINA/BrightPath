@@ -119,6 +119,35 @@ describe('FeatureFlagsController', () => {
       const result = await ctrl.removeOverride('flag1', noTenantReq);
       expect(result).toEqual({ error: 'No tenant_id available' });
     });
+
+    it('removeOverride should return error when req.user is undefined (optional-chaining branch)', async () => {
+      const result = await ctrl.removeOverride('flag1', {} as any);
+      expect(result).toEqual({ error: 'No tenant_id available' });
+      expect(mockService.removeOverride).not.toHaveBeenCalled();
+    });
+
+    it('setOverride should return error when req.user is undefined and dto has no tenant_id', async () => {
+      const result = await ctrl.setOverride(
+        'flag1',
+        { enabled: true } as any,
+        {} as any,
+      );
+      expect(result).toEqual({ error: 'No tenant_id available' });
+      expect(mockService.setTenantOverride).not.toHaveBeenCalled();
+    });
+
+    it('setOverride should still use dto.tenant_id even when req.user is undefined (left side of ??)', async () => {
+      await ctrl.setOverride(
+        'flag1',
+        { tenant_id: 'from-body', enabled: false } as any,
+        {} as any,
+      );
+      expect(mockService.setTenantOverride).toHaveBeenCalledWith(
+        'from-body',
+        'flag1',
+        false,
+      );
+    });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

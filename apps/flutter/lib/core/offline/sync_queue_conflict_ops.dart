@@ -29,9 +29,23 @@ extension SyncQueueConflictOps on SyncQueueManager {
     return ids.length;
   }
 
-  /// Re-apply conflicted ops: drop the conflicted entry and re-enqueue a fresh
-  /// PENDING copy (clean retry budget) so the next drain replays the local
-  /// change on top of the server value. Returns the count requeued.
+  /// Re-apply conflicted ops ("Keep my changes"): drop the conflicted entry and
+  /// re-enqueue a fresh PENDING copy (clean retry budget) so the next drain
+  /// replays the local change on top of the server value. Returns the count.
+  ///
+  /// R13-05: a conflicted op still carries the ORIGINAL `_base_updated_at` it
+  /// was first sent with. The backend's optimistic-concurrency check
+  /// (sync-upsert.helpers.ts `assertNoConflict`) compares that base against the
+  /// server's (still-newer) `updated_at` and returns another 409 — so naively
+  /// re-queuing the op verbatim makes it re-conflict on every cycle and the
+  /// user's edit is NEVER persisted (it bounces pending↔conflicted forever,
+  /// then is silently evicted near the 500-op cap). For an explicit "keep mine"
+  /// last-write-wins, we advance past the stale base by dropping the
+  /// conflict-detection sentinels (`_base_updated_at` / `_version`) before
+  /// re-enqueuing: with no base supplied, `assertNoConflict` short-circuits
+  /// ("client write wins") and the user's field values are written
+  /// unconditionally. Only the base is advanced; every user-supplied field is
+  /// preserved verbatim.
   Future<int> requeueConflicted() async {
     final ops = conflicted;
     for (final op in ops) {
@@ -41,7 +55,7 @@ extension SyncQueueConflictOps on SyncQueueManager {
         type: op.type,
         table: op.table,
         entityId: op.entityId,
-        data: op.data,
+        data: _withoutConflictBase(op.data),
         tenantId: op.tenantId,
         userId: op.userId,
         conflictStrategy: op.conflictStrategy,
@@ -49,5 +63,15 @@ extension SyncQueueConflictOps on SyncQueueManager {
       ),);
     }
     return ops.length;
+  }
+
+  /// Returns a copy of [data] with the optimistic-concurrency sentinels removed
+  /// so a re-applied ("keep mine") write is unconditional last-write-wins. The
+  /// original map is never mutated — every other (user-supplied) field is kept.
+  static Map<String, dynamic> _withoutConflictBase(Map<String, dynamic> data) {
+    final copy = Map<String, dynamic>.of(data)
+      ..remove('_base_updated_at')
+      ..remove('_version');
+    return copy;
   }
 }

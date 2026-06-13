@@ -34,6 +34,19 @@ describe('CheckConflictsDto', () => {
     expect(errors).toHaveLength(0);
   });
 
+  // R13-03 (sibling): cap the conflict-check attendee list.
+  it('rejects CheckConflictsDto attendees exceeding the 200-item cap', async () => {
+    const uuid = '550e8400-e29b-41d4-a716-446655440000';
+    const dto = plainToInstance(CheckConflictsDto, {
+      startDate: '2026-03-25T09:00:00Z',
+      endDate: '2026-03-25T10:00:00Z',
+      attendees: Array.from({ length: 201 }, () => uuid),
+    });
+    const errors = await validate(dto);
+    const attErr = errors.find((e) => e.property === 'attendees');
+    expect(attErr?.constraints?.arrayMaxSize).toBeDefined();
+  });
+
   it('should validate UpcomingEventsQueryDto Transform', async () => {
     const { plainToInstance } = require('class-transformer');
     const { validate } = require('class-validator');
@@ -54,6 +67,70 @@ describe('CheckConflictsDto', () => {
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
+  });
+
+  // R13-03: terms drives one awaited DB insert per element — reject an
+  // oversized array so a single request cannot fan out thousands of writes.
+  it('rejects CreateAcademicYearCalendarDto terms exceeding the 20-item cap', async () => {
+    const { plainToInstance } = require('class-transformer');
+    const { validate } = require('class-validator');
+    const { CreateAcademicYearCalendarDto } = require('./calendar.dto');
+    const term = {
+      name: 'T',
+      startDate: '2026-01-15',
+      endDate: '2026-04-10',
+    };
+    const dto = plainToInstance(CreateAcademicYearCalendarDto, {
+      name: '2026',
+      startDate: '2026-01-15',
+      endDate: '2026-12-10',
+      terms: Array.from({ length: 21 }, () => ({ ...term })),
+    });
+    const errors = await validate(dto);
+    const termsError = errors.find((e: any) => e.property === 'terms');
+    expect(termsError).toBeDefined();
+    expect(termsError?.constraints?.arrayMaxSize).toBeDefined();
+  });
+
+  it('accepts CreateAcademicYearCalendarDto terms at the 20-item cap', async () => {
+    const { plainToInstance } = require('class-transformer');
+    const { validate } = require('class-validator');
+    const { CreateAcademicYearCalendarDto } = require('./calendar.dto');
+    const dto = plainToInstance(CreateAcademicYearCalendarDto, {
+      name: '2026',
+      startDate: '2026-01-15',
+      endDate: '2026-12-10',
+      terms: Array.from({ length: 20 }, () => ({
+        name: 'T',
+        startDate: '2026-01-15',
+        endDate: '2026-04-10',
+      })),
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+
+  // R13-03: the term name is written verbatim to the DB + iCal export — bound it.
+  it('rejects an academic-year term name longer than 200 chars', async () => {
+    const { plainToInstance } = require('class-transformer');
+    const { validate } = require('class-validator');
+    const { CreateAcademicYearCalendarDto } = require('./calendar.dto');
+    const dto = plainToInstance(CreateAcademicYearCalendarDto, {
+      name: '2026',
+      startDate: '2026-01-15',
+      endDate: '2026-12-10',
+      terms: [
+        {
+          name: 'x'.repeat(201),
+          startDate: '2026-01-15',
+          endDate: '2026-04-10',
+        },
+      ],
+    });
+    const errors = await validate(dto);
+    // ValidateNested surfaces the child failure on the `terms` property.
+    const termsError = errors.find((e: any) => e.property === 'terms');
+    expect(termsError).toBeDefined();
   });
 
   // === Branch coverage: optional property arms ===

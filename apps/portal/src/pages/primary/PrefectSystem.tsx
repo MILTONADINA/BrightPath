@@ -1,26 +1,17 @@
 ﻿import React, { useState, useMemo } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-
 import SearchIcon from "@mui/icons-material/Search";
 import SecurityIcon from "@mui/icons-material/Security";
 import StarIcon from "@mui/icons-material/Star";
-// unused ErrorState removed
-// unused import removed
 import { useAuth } from '@/contexts/AuthContext';
 import { useAcademicYears } from '@/hooks/useAcademicData';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-
-import { format } from 'date-fns';
-
 import { usePrefects } from "@/hooks/primary/usePrefects";
-
+import { PrefectAppointDialog } from "./PrefectAppointDialog";
 import Box from "@mui/material/Box";
 
 const PrefectSystem: React.FC = () => {
@@ -214,55 +205,12 @@ const PrefectSystem: React.FC = () => {
       </Card>
 
       {/* Appoint Dialog */}
-      <Dialog open={isAppointDialogOpen} onOpenChange={setIsAppointDialogOpen}>
-        <DialogContent sx={{ maxWidth: 'lg' }}>
-          <DialogHeader>
-            <DialogTitle>Appoint New Prefect</DialogTitle>
-            <DialogDescription>
-              Select a student and assign them a leadership position
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div>
-              <Label>Student</Label>
-              <Select>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select student" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">John Kamau</SelectItem>
-                  <SelectItem value="2">Jane Wanjiku</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Position</Label>
-              <Select>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select position" />
-                </SelectTrigger>
-                <SelectContent>
-                  {prefectPositions.map((pos) => (
-                    <SelectItem key={pos.title} value={pos.title}>{pos.title}</SelectItem>
-                  ))}
-                  <SelectItem value="Class Prefect">Class Prefect</SelectItem>
-                  <SelectItem value="Library Prefect">Library Prefect</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Appointed Date</Label>
-              <Input type="date" defaultValue={format(new Date(), 'yyyy-MM-dd')} />
-            </div>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsAppointDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button>Appoint Prefect</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <PrefectAppointDialog
+        open={isAppointDialogOpen}
+        onOpenChange={setIsAppointDialogOpen}
+        positions={prefectPositions}
+        academicYearId={academicYear?.id as string | undefined}
+      />
     </Box>
   );
 };

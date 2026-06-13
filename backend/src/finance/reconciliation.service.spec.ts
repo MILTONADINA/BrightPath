@@ -583,15 +583,20 @@ describe('ReconciliationService', () => {
         // applyPaymentToInvoice calls (x2)
         .mockResolvedValue({ id: 'pay-1', tenant_id: 'tenant-1', amount: 150 });
 
+      // R13-02: the allocator sizes against the remaining balance
+      // (total_amount - amount_paid), so unpaid candidates carry amount_paid: 0.
       mockPrismaService.invoices.findMany.mockResolvedValue([
-        { id: 'inv-1', total_amount: 100, currency: 'USD' },
-        { id: 'inv-2', total_amount: 50, currency: 'USD' },
+        { id: 'inv-1', total_amount: 100, amount_paid: 0, currency: 'USD' },
+        { id: 'inv-2', total_amount: 50, amount_paid: 0, currency: 'USD' },
       ]);
-      // creditInvoice now re-reads each invoice AFTER its atomic increment to
-      // derive status from the post-increment total (R10-09 sibling). The
-      // re-read returns the credited totals (inv-1: 100/100, inv-2: 50/50).
+      // R13-02 + R10-09: each invoice now triggers TWO findFirst reads — a
+      // pre-credit balance read (the clamp) then a post-increment status re-read:
+      // [inv-1 balance 0/100 -> credit 100, inv-1 status 100/100 -> paid,
+      //  inv-2 balance 0/50  -> credit 50,  inv-2 status 50/50  -> paid].
       mockPrismaService.invoices.findFirst
+        .mockResolvedValueOnce({ amount_paid: 0, total_amount: 100 })
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 })
+        .mockResolvedValueOnce({ amount_paid: 0, total_amount: 50 })
         .mockResolvedValueOnce({ amount_paid: 50, total_amount: 50 });
       mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
       mockPrismaService.payments.update.mockResolvedValue({});
@@ -1146,14 +1151,20 @@ describe('ReconciliationService', () => {
           tenant_id: 'tenant-1',
         });
 
+      // R13-02: allocator sizes against remaining balance — unpaid candidates
+      // carry amount_paid: 0 (else total_amount - undefined is NaN).
       mockPrismaService.invoices.findMany.mockResolvedValue([
-        { id: 'inv-1', total_amount: 50, currency: 'USD' },
-        { id: 'inv-2', total_amount: 100, currency: 'USD' },
+        { id: 'inv-1', total_amount: 50, amount_paid: 0, currency: 'USD' },
+        { id: 'inv-2', total_amount: 100, amount_paid: 0, currency: 'USD' },
       ]);
-      // Post-increment re-reads (one per credited invoice): inv-1 50/50,
-      // inv-2 100/100 — both fully covered by the 150 split (50 + 100).
+      // R13-02 + R10-09: two findFirst reads per invoice — pre-credit balance
+      // read (clamp) then post-increment status re-read:
+      // [inv-1 balance 0/50 -> credit 50, inv-1 status 50/50 -> paid,
+      //  inv-2 balance 0/100 -> credit 100, inv-2 status 100/100 -> paid].
       mockPrismaService.invoices.findFirst
+        .mockResolvedValueOnce({ amount_paid: 0, total_amount: 50 })
         .mockResolvedValueOnce({ amount_paid: 50, total_amount: 50 })
+        .mockResolvedValueOnce({ amount_paid: 0, total_amount: 100 })
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
       mockPrismaService.payments.update.mockResolvedValue({});

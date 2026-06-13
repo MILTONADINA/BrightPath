@@ -97,30 +97,47 @@ export class CreateCompetencyAssessmentDto {
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
   student_id!: string;
+  // R13-01: schema column is `unit_id` (competency_assessments.unit_id), not
+  // `competency_unit_id`. The previous name was spread verbatim into the Prisma
+  // create, sending an unknown field and OMITTING the required `unit_id`, so the
+  // create always threw before persisting. Use the real column name.
   @ApiProperty({ description: 'Competency unit ID', format: 'uuid' })
   @IsUUID()
-  competency_unit_id!: string;
+  unit_id!: string;
+  // Required FK on the table (no DB default) — must travel in the body so the
+  // create supplies it; validated tenant-scoped in the service (404 on foreign).
+  @ApiProperty({ description: 'Program enrollment ID', format: 'uuid' })
+  @IsUUID()
+  enrollment_id!: string;
   @ApiPropertyOptional({
-    description: 'Result',
+    description: 'Theory result',
     enum: ['competent', 'not_yet_competent', 'absent'],
   })
   @IsOptional()
   @IsString()
-  result?: string;
+  @MaxLength(50)
+  theory_result?: string;
+  @ApiPropertyOptional({
+    description: 'Practical result',
+    enum: ['competent', 'not_yet_competent', 'absent'],
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  practical_result?: string;
   @ApiPropertyOptional({ description: 'Assessment date' })
   @IsOptional()
   @IsDateString()
   assessment_date?: string;
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Assessor feedback' })
   @IsOptional()
   @IsString()
-  notes?: string;
-  @ApiPropertyOptional({ description: 'Score (0-100)' })
+  feedback?: string;
+  @ApiPropertyOptional({ description: 'Attempt number', example: 1 })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(100)
-  score?: number;
+  @IsInt()
+  @Min(1)
+  attempt_number?: number;
 }
 
 export class UpdateCompetencyAssessmentDto {

@@ -228,7 +228,7 @@ const BECEPrep: React.FC = () => {
                         <Badge variant={getDifficultyBadge(module.difficulty_level)}>
                           {module.difficulty_level}
                         </Badge>
-                        <Button size="sm">
+                        <Button size="sm" disabled title="Module launch coming soon" aria-label="Start module (coming soon)">
                           <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                           Start
                         </Button>

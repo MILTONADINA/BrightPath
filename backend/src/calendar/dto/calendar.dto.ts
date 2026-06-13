@@ -12,6 +12,7 @@ import {
   MaxLength,
   ValidateNested,
   IsNotEmpty,
+  ArrayMaxSize,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
@@ -157,6 +158,10 @@ export class AcademicYearTermDto {
   @ApiProperty({ description: 'Term name', example: 'Term 1' })
   @IsString()
   @IsNotEmpty()
+  // R13-03: this string is written verbatim as the event title/description and
+  // into the iCal export — bound it so one element cannot carry an oversized
+  // payload (10mb body) into the DB and the exporter.
+  @MaxLength(200)
   name!: string;
 
   @ApiProperty({ description: 'Term start date', example: '2026-01-15' })
@@ -188,9 +193,15 @@ export class CreateAcademicYearCalendarDto {
   @ApiPropertyOptional({
     description: 'Terms within the academic year',
     type: [AcademicYearTermDto],
+    maxItems: 20,
   })
   @IsOptional()
   @IsArray()
+  // R13-03: the service runs one awaited DB insert per element with no cap; a
+  // 10mb body of ~55-byte term objects is ~180k sequential writes that pin a
+  // serverless instance + DB connection. An academic year has a handful of
+  // terms — cap at 20 (mirrors the bulk-import @ArrayMaxSize pattern).
+  @ArrayMaxSize(20, { message: 'terms cannot exceed 20 per academic year' })
   @ValidateNested({ each: true })
   @Type(() => AcademicYearTermDto)
   terms?: AcademicYearTermDto[];
@@ -216,8 +227,12 @@ export class CheckConflictsDto {
   @ApiProperty({
     description: 'User/attendee IDs to check for conflicts',
     type: [String],
+    maxItems: 200,
   })
   @IsArray()
+  // R13-03 (sibling sweep): bound the attendee list so the in-memory conflict
+  // scan (events × attendees) cannot be driven by an unbounded body array.
+  @ArrayMaxSize(200, { message: 'attendees cannot exceed 200 per check' })
   @IsUUID('4', { each: true })
   attendees!: string[];
 }

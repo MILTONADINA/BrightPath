@@ -334,6 +334,25 @@ portal vitest green**, lint clean (no controller/DTO changes → no openapi rege
 | MED | M-Pesa `/finance/mpesa/stk-push` persisted the pending payment AFTER the live STK charge with NO failure handling — a DB error after the charge orphaned a real payment the webhook could never reconcile (money collected, invoice never credited). | Two-phase persist (new financial-mpesa-persist.helper, mirrors finance-momo): a persist failure after a live charge surfaces a reconcilable 502 PAYMENT_GATEWAY_ERROR, never a silent loss; the row is tenant-anchored to the validated invoice. |
 | MED | Systemic dead-end action buttons across 8 live RBAC-routed support/TVET dashboards (librarian/bursar/lab/sports/alumni/procurement/matron/tvet-workshop) — no onClick/href/DialogTrigger, so clicking did nothing. | Wire each primary action to its real route/dialog, or disable honestly with a tooltip where the capability is genuinely unbuilt. |
 
+## Round 13 — convergence sweep (deduped vs rounds 1-12)
+
+Detection round 13 surfaced **8 confirmed / 0 refuted**. The dominant FK-on-create
+pattern is now exhausted, so the lenses surfaced deeper second-order defects — most
+valuably a HIGH money bug. A 4-agent campaign fixed all 8. Verified CENTRALLY: nest
+build EXIT 0, **test:cov 713 suites / 12510 tests / branches 81.22% / functions
+99.25%** (gate green), **full portal vitest 2236 files / 19889 tests**, Flutter
+analyze + offline suite clean, lint clean, `openapi.json` regenerated.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Multi-invoice reconciliation auto-match over-credited already-partially-paid invoices: it allocated against each invoice's FULL `total_amount` (not the remaining balance) and the multi-invoice apply path never capped to balance (unlike the single-invoice path), so a payment could push `amount_paid` past `total_amount`. | Two layers: the allocator sizes against `total_amount - amount_paid` (skipping zero-balance candidates), and `applyPaymentAcrossInvoices` re-reads each invoice's live balance inside the tx and clamps the credit before `creditInvoice` (defense-in-depth mirroring the single-invoice `validateReconcileAmount`). |
+| MED | Unbounded `terms` array drove an uncapped per-element DB-write loop in academic-year calendar creation (+ `CheckConflictsDto.attendees` sibling). | `@ArrayMaxSize` (+ `@ArrayMinSize`/per-element bounds) on the DTO arrays. |
+| MED | Flutter sync conflict "Keep my changes" re-enqueued the op still pinning the stale `_base_updated_at`, so the kept edit perpetually re-conflicted and never synced. | Advance the re-queued op's base version to the server's current `updated_at` from the conflict response (last-write-wins on a fresh base) while preserving the user's field values. |
+| MED | Two dead portal forms — `SubjectCombinationDialog` "Create Combination" (no handler, uncontrolled inputs) and `PrefectSystem` "Appoint Prefect" (hardcoded mock students, no handler) — plus dead action buttons on several live secondary/primary/jss academic pages. | Controlled inputs wired to the real create mutations + real roster data; remaining dead buttons wired or honestly disabled. |
+| LOW | TVET `createCompetencyAssessment` wrote a client `student_id`/`unit_id`/`enrollment_id` with no tenant check (latent — a DTO/column field-name mismatch also broke the create); `AdminTablesQueryDto.sort` passed a raw column verbatim as a Prisma `orderBy` key (unknown column → unhandled 500 leaking detail). | Add the `assertStudentInTenant` + unit/enrollment FK guards (mirror tvet-attachments) and reconcile the DTO field names so the create works; allowlist-validate the sort column (`@IsIn`) → clean 400 on an unknown column. |
+
+> Owner-only carry-over: regenerate the Dart SDK (R13-01 changes the POST /tvet/assessments contract).
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

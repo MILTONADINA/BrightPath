@@ -45287,6 +45287,7 @@
           },
           "terms": {
             "description": "Terms within the academic year",
+            "maxItems": 20,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AcademicYearTermDto"
@@ -45314,6 +45315,7 @@
           },
           "attendees": {
             "description": "User/attendee IDs to check for conflicts",
+            "maxItems": 200,
             "type": "array",
             "items": {
               "type": "string"
@@ -53053,14 +53055,28 @@
             "description": "Student ID",
             "format": "uuid"
           },
-          "competency_unit_id": {
+          "unit_id": {
             "type": "string",
             "description": "Competency unit ID",
             "format": "uuid"
           },
-          "result": {
+          "enrollment_id": {
             "type": "string",
-            "description": "Result",
+            "description": "Program enrollment ID",
+            "format": "uuid"
+          },
+          "theory_result": {
+            "type": "string",
+            "description": "Theory result",
+            "enum": [
+              "competent",
+              "not_yet_competent",
+              "absent"
+            ]
+          },
+          "practical_result": {
+            "type": "string",
+            "description": "Practical result",
             "enum": [
               "competent",
               "not_yet_competent",
@@ -53071,18 +53087,20 @@
             "type": "string",
             "description": "Assessment date"
           },
-          "notes": {
+          "feedback": {
             "type": "string",
-            "description": "Notes"
+            "description": "Assessor feedback"
           },
-          "score": {
+          "attempt_number": {
             "type": "number",
-            "description": "Score (0-100)"
+            "description": "Attempt number",
+            "example": 1
           }
         },
         "required": [
           "student_id",
-          "competency_unit_id"
+          "unit_id",
+          "enrollment_id"
         ]
       },
       "UpdateCompetencyAssessmentDto": {

@@ -111,4 +111,71 @@ void main() {
       expect(op.data['mark'], 88);
     });
   });
+
+  group('R13-05 — "Keep my changes" advances past the stale base version', () {
+    // A conflicted op ALWAYS carries the original `_base_updated_at` it was
+    // first sent with (set by the sync_payloads builders; markConflicted never
+    // touches data). If the keep-mine requeue replays that stale base, the
+    // backend (assertNoConflict) re-compares it against the still-newer server
+    // `updated_at` and returns ANOTHER 409 — an infinite conflict loop where
+    // the user's edit is never persisted. The fix strips the optimistic-
+    // concurrency sentinels so the replay is an unconditional client-wins write
+    // (assertNoConflict short-circuits when no base is supplied) while keeping
+    // every user field.
+    test(
+        'a kept-mine requeue drops _base_updated_at/_version so a replay would '
+        'NOT re-conflict, but keeps the user field values', () async {
+      await manager.enqueue(makeOp(
+        id: 'c-loop',
+        entityId: 'student-7',
+        table: 'grades',
+        data: {
+          'id': 'student-7',
+          'mark': 91, // the teacher's offline edit — MUST be kept
+          'notes': 'resit',
+          '_base_updated_at': '2026-06-12T08:00:00.000Z', // stale base
+          '_version': 3,
+        },
+        status: SyncStatus.conflicted,
+      ),);
+
+      await manager.requeueConflicted();
+
+      final op = manager.pending.single;
+      // Base version sentinels are gone -> backend assertNoConflict returns
+      // early (client write wins) -> the replay SYNCS instead of re-conflicting.
+      expect(op.data.containsKey('_base_updated_at'), isFalse);
+      expect(op.data.containsKey('_version'), isFalse);
+      // The user's field values are preserved verbatim (last-write-wins).
+      expect(op.data['id'], 'student-7');
+      expect(op.data['mark'], 91);
+      expect(op.data['notes'], 'resit');
+      // Fresh retry budget so the next drain attempts it immediately.
+      expect(op.retries, 0);
+      expect(op.status, SyncStatus.pending);
+    });
+
+    test('the original conflicted op data map is not mutated in place',
+        () async {
+      final original = <String, dynamic>{
+        'id': 'visit-2',
+        'temperature': 38,
+        '_base_updated_at': '2026-06-12T09:30:00.000Z',
+      };
+      await manager.enqueue(makeOp(
+        id: 'c-immutable',
+        entityId: 'visit-2',
+        table: 'clinic_visits',
+        data: original,
+        status: SyncStatus.conflicted,
+      ),);
+
+      await manager.requeueConflicted();
+
+      // Stripping operates on a copy — the caller's source map is untouched.
+      expect(original.containsKey('_base_updated_at'), isTrue);
+      expect(manager.pending.single.data.containsKey('_base_updated_at'),
+          isFalse,);
+    });
+  });
 }

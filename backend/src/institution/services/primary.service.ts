@@ -1,5 +1,6 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import { computeSubjectExtremes } from './kcpe-stats.util';
 
 @Injectable()
@@ -60,10 +61,22 @@ export class PrimaryService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // Upsert progress
-    const studentId = (data.studentId as string) || userId;
-    const moduleId = data.moduleId as string;
+    // Upsert progress. Accept both the DTO field (student_id/module_id) and the
+    // legacy camelCase keys.
+    const suppliedStudentId = (data.student_id ?? data.studentId) as
+      | string
+      | undefined;
+    const studentId = suppliedStudentId || userId;
+    const moduleId = (data.module_id ?? data.moduleId) as string;
     const score = data.score as number;
+
+    // Cross-tenant FK guard: when a client supplies a student_id (vs self-record),
+    // confirm it belongs to the caller's tenant before the upsert. The unique key
+    // (student_id, module_id) is global + Prisma bypasses RLS, so an unguarded
+    // foreign id could clobber another tenant's progress row.
+    if (suppliedStudentId) {
+      await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
+    }
 
     return this.prisma.kcpe_student_progress.upsert({
       where: {
@@ -148,6 +161,13 @@ export class PrimaryService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // Accept both the DTO field (student_id) and the legacy camelCase key.
+    const studentId = (data.student_id ?? data.studentId) as string;
+    // Cross-tenant FK guard: the body student_id is client-supplied and Prisma
+    // bypasses RLS, so confirm it is the caller's before the write — otherwise
+    // getReadingLevels's include:{students:{profiles}} leaks that tenant's PII.
+    await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
+
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
     });
@@ -156,7 +176,7 @@ export class PrimaryService {
     return this.prisma.reading_levels.create({
       data: {
         tenant_id: profile.tenant_id,
-        student_id: data.studentId as string,
+        student_id: studentId,
         assessment_date: new Date(data.date as string),
         reading_level: data.level as string,
         fluency_wpm: data.fluency ? Number(data.fluency) : null,

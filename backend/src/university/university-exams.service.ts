@@ -5,6 +5,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import {
   CreateExamPeriodDto,
   CreateExamRegistrationDto,
@@ -116,6 +117,14 @@ export class UniversityExamsService {
     });
     if (!period) {
       throw new NotFoundException('Exam period not found for this tenant');
+    }
+
+    // Cross-tenant FK guard: the optional student_id is client-supplied and
+    // Prisma bypasses RLS, so validate it belongs to the caller's tenant (404 on
+    // miss) before stamping a registration row with our tenant_id. (No table
+    // backs course_registration_id, so it cannot resolve a foreign-tenant join.)
+    if (dto.student_id) {
+      await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     }
 
     // unique(exam_period_id, course_registration_id) — block duplicate.

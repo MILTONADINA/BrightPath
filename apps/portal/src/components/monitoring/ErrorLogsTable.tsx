@@ -72,7 +72,7 @@ export const ErrorLogsTable = ({ tenantId }: { tenantId?: string }) => {
               )}
             </Box>
           ))}
-          {!errors || errors.length === 0 && (
+          {(!errors || errors.length === 0) && (
             <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
               <ErrorIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1 }} />
               <p>No errors logged</p>

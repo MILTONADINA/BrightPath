@@ -1181,6 +1181,74 @@ describe('GradesService', () => {
         service.updateAssessment('nonexistent', 'tenant-1', {} as any),
       ).rejects.toThrow('Assessment nonexistent not found');
     });
+
+    // R16-03: re-pointing a tenant-A assessment's subject_id at a tenant-B
+    // subject must be rejected (the list join would otherwise leak tenant-B's
+    // subject name). The assessment ROW is the caller's, but the new FK is not.
+    it('R16-03: rejects re-pointing subject_id to a foreign tenant and never updates', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn();
+      // Foreign subject -> tenant-scoped findFirst returns null.
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateAssessment('a1', 'tenant-1', {
+          subject_id: 'foreign-subject',
+        } as any),
+      ).rejects.toThrow('not in your tenant');
+
+      expect(mockPrismaService.subjects.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-subject', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        (mockPrismaService.assessments as any).update,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R16-03: term_id is re-pointed on this path (unlike the assessments/ path),
+    // so a foreign term must be rejected too.
+    it('R16-03: rejects re-pointing term_id to a foreign tenant and never updates', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn();
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateAssessment('a1', 'tenant-1', {
+          term_id: 'foreign-term',
+        } as any),
+      ).rejects.toThrow('not in your tenant');
+
+      expect(mockPrismaService.terms.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-term', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        (mockPrismaService.assessments as any).update,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R16-03: an in-tenant subject/class/term re-point still succeeds.
+    it('R16-03: updates when re-pointed FKs are all in the caller tenant', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'sub1' });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs1',
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't1' });
+      (mockPrismaService.assessments as any).update = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1', subject_id: 'sub1' });
+
+      const result = await service.updateAssessment('a1', 'tenant-1', {
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 't1',
+      } as any);
+
+      expect(result.id).toBe('a1');
+      expect((mockPrismaService.assessments as any).update).toHaveBeenCalled();
+    });
   });
 
   describe('deleteAssessment', () => {

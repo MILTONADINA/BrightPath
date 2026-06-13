@@ -41,12 +41,17 @@ vi.mock('sonner', () => ({
   },
 }));
 
+vi.mock('@/lib/posthog', () => ({
+  trackEvent: vi.fn(),
+}));
+
 import { useAttendance } from '@/hooks/useAttendance';
 import { backendApi } from '@/lib/backend-api';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { toast } from 'sonner';
+import { trackEvent } from '@/lib/posthog';
 
 const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
@@ -210,6 +215,29 @@ describe('useAttendance hook', () => {
         action: 'attendance.bulk_upsert',
         details: { count: 2 },
       }));
+    });
+
+    // R16-05 regression: the SG-8 attendance_marked funnel event must fire at
+    // the real action site (bulk-upsert onSuccess), not remain a dead helper.
+    it('fires the SG-8 attendance_marked PostHog event on success', async () => {
+      const entries = [
+        { student_id: 'stu-1', status: 'present' as const, attendance_record_id: 'rec-1' },
+        { student_id: 'stu-2', status: 'absent' as const, attendance_record_id: 'rec-1' },
+      ];
+      mockPost.mockResolvedValue({ data: entries } as any);
+
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.bulkUpsertAttendance(entries);
+      });
+
+      expect(trackEvent).toHaveBeenCalledWith('attendance_marked', {
+        class_id: 'rec-1',
+        student_count: 2,
+        status: 'bulk',
+      });
     });
   });
 

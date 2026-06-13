@@ -97,11 +97,18 @@ export class SubjectsEnrollmentsController {
     @Request() req: AuthenticatedRequest,
     @Body() data: EnrollStudentCourseDto,
   ) {
+    const tenantId = req.user.tenant_id || '';
+    // Cross-tenant FK guard on the client-supplied studentId (Prisma bypasses RLS).
+    const student = await this.prisma.students.findFirst({
+      where: { id: data.studentId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
     return this.prisma.student_course_enrollments.create({
       data: {
         student_id: data.studentId,
         course_id: data.courseId,
-        tenant_id: req.user.tenant_id || '',
+        tenant_id: tenantId,
       },
     });
   }

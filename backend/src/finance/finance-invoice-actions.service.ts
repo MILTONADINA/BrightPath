@@ -8,6 +8,7 @@ import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
 import { VoidInvoiceDto } from './dto/void-invoice.dto';
 import { VerifyReceiptStatusDto } from './dto/verify-receipt-status.dto';
 import { creditInvoice } from './credit-invoice';
+import { deliverInvoiceReminder } from './finance-reminder-delivery.helper';
 
 /**
  * Per-invoice / per-receipt lifecycle actions that the portal hits as discrete
@@ -64,9 +65,19 @@ export class FinanceInvoiceActionsService {
   }
 
   /**
-   * Log a payment reminder for one invoice. The send itself is delegated to the
-   * existing notification pipeline (out of scope here); this records the attempt
-   * in fee_reminder_logs so reminder stats/history stay accurate.
+   * Send a payment reminder for one invoice and record a TRUTHFUL delivery state.
+   *
+   * R16-06: the old path wrote fee_reminder_logs.status = 'sent' + returned
+   * { success: true } BEFORE (in fact, instead of) any provider delivery — a
+   * fabricated success that lied to the bursar's toast and inflated the reminder
+   * delivery-rate dashboard (FinanceFeeRemindersService.stats counts 'sent').
+   *
+   * Now we (1) write the log as 'queued' first, (2) actually attempt delivery via
+   * deliverInvoiceReminder (email sent over SMTP here; sms/whatsapp/in_app stay
+   * 'queued' because this backend is not their provider), then (3) flip the log
+   * to the real outcome ('sent' only on a real provider success, else 'failed').
+   * The response surfaces real failures (success:false) so non-delivery is not
+   * hidden. Mirrors the process-fee-reminders / notification-delivery pattern.
    */
   async sendReminder(
     userId: string,
@@ -80,17 +91,40 @@ export class FinanceInvoiceActionsService {
       select: { id: true, student_id: true },
     });
     if (!invoice) throw new NotFoundException('Invoice not found');
+    const channel = dto.channel ?? 'email';
+    // Phase 1: record the attempt as queued BEFORE the provider call — never
+    // pre-stamp 'sent'.
     const log = await this.prisma.fee_reminder_logs.create({
       data: {
         tenant_id: t,
         invoice_id: invoiceId,
         student_id: invoice.student_id,
-        channel: dto.channel ?? 'email',
-        status: 'sent',
-        sent_at: new Date(),
+        channel,
+        status: 'queued',
+        sent_at: null,
       },
     });
-    return { success: true, log_id: log.id };
+    // Phase 2: perform the real delivery and flip the log to the true outcome.
+    const outcome = await deliverInvoiceReminder({
+      channel,
+      emails: dto.emails,
+      subject: dto.subject,
+      message: dto.message,
+    });
+    await this.prisma.fee_reminder_logs.update({
+      where: { id: log.id },
+      data: {
+        status: outcome.status,
+        sent_at: outcome.status === 'sent' ? new Date() : null,
+        updated_at: new Date(),
+      },
+    });
+    return {
+      success: outcome.status !== 'failed',
+      log_id: log.id,
+      status: outcome.status,
+      ...(outcome.message ? { message: outcome.message } : {}),
+    };
   }
 
   /**

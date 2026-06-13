@@ -10,9 +10,10 @@ import {
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { exportAssessmentGrades } from "@/lib/exportUtils";
+import { trackEvent } from "@/lib/posthog";
 import { toast } from "sonner";
 import type { GradeData, StudentInfo } from "./helpers";
-import { buildGradesToSave, computeGradeOnScoreChange } from "./helpers";
+import { buildGradeEntryEvent, buildGradesToSave, computeGradeOnScoreChange } from "./helpers";
 
 export function useGradeEntry(assessmentId: string | undefined) {
   const { data: assessment, isLoading: assessmentLoading } = useAssessment(
@@ -165,6 +166,9 @@ export function useGradeEntry(assessmentId: string | undefined) {
 
     try {
       await bulkUpsertMutation.mutateAsync(gradesToSave);
+
+      // SG-8 product funnel: grades were entered for an assessment.
+      trackEvent("grade_entry", buildGradeEntryEvent(assessment?.subject_id, gradesToSave.length));
 
       if (submitForVerification) {
         await updateStatusMutation.mutateAsync({ id: assessmentId, status: "submitted" });

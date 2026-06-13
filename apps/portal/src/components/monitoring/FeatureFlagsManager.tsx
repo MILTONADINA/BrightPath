@@ -43,7 +43,7 @@ export const FeatureFlagsManager = ({ tenantId }: { tenantId?: string }) => {
               />
             </Box>
           ))}
-          {!flags || flags.length === 0 && (
+          {(!flags || flags.length === 0) && (
             <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
               <FlagIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1 }} />
               <p>No feature flags configured</p>

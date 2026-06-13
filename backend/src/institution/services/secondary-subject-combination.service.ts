@@ -5,6 +5,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertStudentOwned } from './institution-student-guard';
 import {
   RegisterSubjectCombinationDto,
   WithdrawSubjectCombinationDto,
@@ -40,6 +41,13 @@ export class SecondarySubjectCombinationService {
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const targetStudentId = data.student_id ?? userId;
+    // Cross-tenant FK guard: when a client supplies student_id, confirm it is the
+    // caller's before the upsert. The unique key (student_id, combination_id) is
+    // global + Prisma bypasses RLS, so an unguarded foreign id could resurrect or
+    // clobber another tenant's combination registration row.
+    if (data.student_id) {
+      await assertStudentOwned(this.prisma, targetStudentId, profile.tenant_id);
+    }
 
     let academicYearId = data.academic_year_id;
     if (!academicYearId) {

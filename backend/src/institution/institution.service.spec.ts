@@ -47,6 +47,9 @@ describe('PrePrimaryService', () => {
     }).compile();
     service = module.get<PrePrimaryService>(PrePrimaryService);
     jest.clearAllMocks();
+    // R16-01: pre-primary writes now FK-guard the body student_id; default to an
+    // in-tenant student so the facade create/log tests reach the write.
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
   });
 
   it('should be defined', () => {

@@ -13,6 +13,7 @@ describe('UniversityExamsService', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     semesters: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
     university_exam_periods: {
       create: jest.fn(),
       findFirst: jest.fn(),
@@ -221,6 +222,7 @@ describe('UniversityExamsService', () => {
     it('defaults student_id to null and uses an explicit status', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu-9' });
       prisma.university_exam_registrations.findFirst.mockResolvedValue(null);
       prisma.university_exam_registrations.create.mockResolvedValue({
         id: 'r2',
@@ -239,6 +241,29 @@ describe('UniversityExamsService', () => {
           status: 'pending',
         }),
       });
+    });
+
+    // R16-01 (noted sibling): when a client supplies student_id, a foreign-tenant
+    // id must 404 before the registration row is created.
+    it('R16-01: rejects a foreign-tenant student_id and never creates', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.students.findFirst.mockResolvedValue(null); // foreign student
+
+      await expect(
+        service.createRegistration(USER, {
+          exam_period_id: 'p1',
+          course_registration_id: 'cr1',
+          student_id: 'foreign-stu',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-stu', tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(
+        prisma.university_exam_registrations.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('creates a registration for the caller tenant', async () => {

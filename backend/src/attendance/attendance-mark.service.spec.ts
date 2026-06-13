@@ -20,13 +20,26 @@ describe('AttendanceMarkService', () => {
         findUnique: jest.fn(),
         create: jest.fn(),
         upsert: jest.fn(),
+        // R16-01: bulkUpsertEntries FK-guards the referenced record; echo the
+        // requested ids back (all owned) so the mark path reaches the write.
+        findMany: jest.fn().mockImplementation(({ where }: any) => {
+          const ids = where.id?.in ?? [];
+          return Promise.resolve(ids.map((id: string) => ({ id })));
+        }),
       },
       attendance_entries: {
         findMany: jest.fn(),
         update: jest.fn(),
         upsert: jest.fn(),
       },
-      students: { findMany: jest.fn() },
+      // R16-01: echo student ids back (all owned) for the entry FK guard. The
+      // absent-notification name fetch overrides this per-test where it asserts.
+      students: {
+        findMany: jest.fn().mockImplementation(({ where }: any) => {
+          const ids = where.id?.in ?? [];
+          return Promise.resolve(ids.map((id: string) => ({ id })));
+        }),
+      },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
           attendance_entries: {
@@ -238,10 +251,14 @@ describe('AttendanceMarkService', () => {
 
     it('skips notifyAbsence for students whose names cannot be found', async () => {
       setupHappyPath();
-      // Only s1 in the result, s2 is missing
-      prisma.students.findMany.mockResolvedValue([
-        { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
-      ]);
+      // First call is the entry FK guard: both s1 & s2 are valid in-tenant
+      // students. Second call is the absent-notification name fetch, where only
+      // s1's name resolves (s2 missing) — so s2 is skipped for notification.
+      prisma.students.findMany
+        .mockResolvedValueOnce([{ id: 's1' }, { id: 's2' }])
+        .mockResolvedValue([
+          { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
+        ]);
 
       await service.markBulkAttendance(
         'user-1',
@@ -285,7 +302,11 @@ describe('AttendanceMarkService', () => {
 
     it('survives a students.findMany rejection inside the IIFE', async () => {
       setupHappyPath();
-      prisma.students.findMany.mockRejectedValueOnce(new Error('db hiccup'));
+      // First students.findMany is the entry FK guard (must succeed: echo owned);
+      // the second call is the absent-notification name fetch, which rejects.
+      prisma.students.findMany
+        .mockResolvedValueOnce([{ id: 's1' }])
+        .mockRejectedValueOnce(new Error('db hiccup'));
 
       await expect(
         service.markBulkAttendance(

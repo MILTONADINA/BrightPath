@@ -39,6 +39,12 @@ describe('PrePrimaryService', () => {
     profiles: {
       findUnique: jest.fn(),
     },
+    students: {
+      findFirst: jest.fn(),
+    },
+    staff: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -53,6 +59,17 @@ describe('PrePrimaryService', () => {
     }).compile();
 
     service = module.get<PrePrimaryService>(PrePrimaryService);
+    // R16-01: every pre-primary write now asserts the body student_id is the
+    // caller's tenant via students.findFirst. Re-establish fresh student/staff
+    // mocks each run (some tests reassign these objects) and default to an
+    // in-tenant student so existing happy paths pass; FK-guard tests override.
+    (mockPrismaService as any).students = {
+      findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+      findMany: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+    };
+    (mockPrismaService as any).staff = {
+      findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+    };
   });
 
   afterEach(() => {
@@ -169,6 +186,32 @@ describe('PrePrimaryService', () => {
           assessment_date: expect.any(Date),
         }),
       });
+    });
+
+    // R16-01: a tenant-A teacher must not be able to stamp an assessment row in
+    // their tenant against a tenant-B student_id (the findAll include join would
+    // then leak that student's PII back to tenant A).
+    it('R16-01: throws NotFound and never creates for a foreign-tenant student_id', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      // Student not in caller's tenant -> tenant-scoped findFirst returns null.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create('user-1', {
+          student_id: 'foreign-student',
+          activity_type: 'play',
+        } as any),
+      ).rejects.toThrow('not found');
+
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-student', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.activity_assessments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -654,6 +697,37 @@ describe('PrePrimaryService', () => {
       await expect(
         service.recordToiletLog('user-1', {} as any),
       ).rejects.toThrow('Tenant not found');
+    });
+
+    // R16-01: the toilet-log create writes a client-supplied student_id; a
+    // foreign-tenant id must 404 before any write (mirrors the other 4 log/create
+    // methods in this module hardened in the same round).
+    it('R16-01: throws NotFound and never creates for a foreign-tenant student_id', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+      (mockPrismaService as any).toilet_training_logs = {
+        findMany: jest.fn(),
+        create: jest.fn(),
+      };
+
+      await expect(
+        service.recordToiletLog('user-1', {
+          student_id: 'foreign-student',
+          log_date: '2024-06-15',
+          log_time: '10:30',
+          event_type: 'success',
+        } as any),
+      ).rejects.toThrow('not found');
+
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-student', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        (mockPrismaService as any).toilet_training_logs.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should create toilet log with success type', async () => {

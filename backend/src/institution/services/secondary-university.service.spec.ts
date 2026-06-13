@@ -19,8 +19,9 @@ describe('SecondaryUniversityService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      create: jest.fn(),
     },
-    career_assessments: { findMany: jest.fn() },
+    career_assessments: { findMany: jest.fn(), create: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -185,6 +186,67 @@ describe('SecondaryUniversityService', () => {
           where: { tenant_id: tenantId, student_id: 'my-child' },
         }),
       );
+    });
+  });
+
+  // R16-01 (sweep): the two write methods stamp the caller tenant onto a row
+  // referencing a client-supplied student_id; the applications list join leaks
+  // PII, so a foreign-tenant id must 404 before the write.
+  describe('write-path FK guard (R16-01)', () => {
+    it('createUniversityApplication rejects a foreign-tenant student_id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createUniversityApplication(userId, {
+          student_id: 'foreign-stu',
+          university_name: 'X',
+        } as any),
+      ).rejects.toThrow('not found');
+      expect(mockPrisma.university_applications.create).not.toHaveBeenCalled();
+    });
+
+    it('createUniversityApplication defaults to self (userId) with no student_id guard call', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.university_applications.create.mockResolvedValue({
+        id: 'ua-1',
+      });
+
+      const result = await service.createUniversityApplication(userId, {
+        university_name: 'X',
+      } as any);
+
+      expect(result.id).toBe('ua-1');
+      // No client student_id supplied -> no FK guard lookup.
+      expect(mockPrisma.students.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('createCareerAssessment rejects a foreign-tenant student_id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createCareerAssessment(userId, {
+          student_id: 'foreign-stu',
+          assessment_type: 'aptitude',
+        } as any),
+      ).rejects.toThrow('not found');
+      expect(mockPrisma.career_assessments.create).not.toHaveBeenCalled();
+    });
+
+    it('createCareerAssessment creates for an in-tenant student', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
+
+      const result = await service.createCareerAssessment(userId, {
+        student_id: 'stu-1',
+        assessment_type: 'aptitude',
+      } as any);
+
+      expect(result.id).toBe('ca-1');
+      expect(mockPrisma.career_assessments.create).toHaveBeenCalled();
     });
   });
 });

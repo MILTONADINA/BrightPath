@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import { CreateActivityAssessmentDto } from '../dto/institution.dto';
 
 @Injectable()
@@ -34,6 +35,17 @@ export class PrePrimaryAssessmentsService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    // The body student_id is attacker-controlled and the Prisma DB role bypasses
+    // RLS, so a foreign id only needs to exist in SOME tenant. Confirm it belongs
+    // to the caller's tenant (404 on miss) before stamping a row with our tenant
+    // — otherwise findAll's include:{students:{profiles}} join leaks that
+    // tenant's student PII. Mirrors recordMilestoneProgress (same module).
+    await assertStudentInTenant(
+      this.prisma,
+      profile.tenant_id,
+      data.student_id,
+    );
 
     return this.prisma.activity_assessments.create({
       data: {

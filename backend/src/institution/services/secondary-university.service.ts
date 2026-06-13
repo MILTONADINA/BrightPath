@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertStudentOwned } from './institution-student-guard';
 import { validateParentChildAccess } from '../../common/guards/parent-child.guard';
 import { ROLE_HIERARCHY } from '../../auth/app-roles';
 import {
@@ -96,7 +97,7 @@ export class SecondaryUniversityService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-
+    await assertStudentOwned(this.prisma, data.student_id, profile.tenant_id);
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
     });
@@ -178,6 +179,7 @@ export class SecondaryUniversityService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    await assertStudentOwned(this.prisma, data.student_id, profile.tenant_id);
 
     return this.prisma.career_assessments.create({
       data: {

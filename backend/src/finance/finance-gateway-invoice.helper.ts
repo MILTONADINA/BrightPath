@@ -1,4 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import { resolveCallerRoles } from './payments-roles.util';
 
 export interface ChargeContext {
   studentId: string;
@@ -45,4 +47,36 @@ export async function resolveChargeContext(
  */
 export function isValidChargeAmount(amount: number, balance: number): boolean {
   return Number.isFinite(amount) && amount > 0 && amount <= balance + 0.001;
+}
+
+/**
+ * R16-02: cross-family payment-authorization guard for the parent-reachable
+ * gateway initiators (M-Pesa / MTN / Airtel MoMo / Stripe). A tenant-scoped
+ * invoice lookup only proves the invoice exists in the caller's tenant — because
+ * the Prisma DB role bypasses RLS, it does NOT prove a PARENT/STUDENT caller is
+ * linked to the invoice's student. Without this a parent could POST any
+ * enumerated same-tenant invoiceId from another family and (a) probe its balance
+ * via the amount-vs-balance accept/reject and (b) raise a real STK push /
+ * request-to-pay / PaymentIntent against a foreign student_id.
+ *
+ * Resolves the caller's roles from the DB (never a trusted forwarded list) and
+ * asserts via validateParentChildAccess against the student derived from the
+ * tenant-scoped invoice (ctx.studentId — never a client body). Staff roles
+ * (hierarchy level < 80) pass through; a non-linked parent/student gets 403.
+ * Mirrors the sibling financial/ path (validateMpesaCharge).
+ */
+export async function assertCallerLinkedToInvoiceStudent(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+  ctx: ChargeContext,
+): Promise<void> {
+  const roles = await resolveCallerRoles(prisma, userId, tenantId);
+  await validateParentChildAccess(
+    prisma,
+    userId,
+    ctx.studentId,
+    roles,
+    tenantId,
+  );
 }

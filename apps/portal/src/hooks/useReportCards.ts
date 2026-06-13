@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { trackEvent } from "@/lib/posthog";
 
 interface ApiError { response?: { data?: { message?: string } }; }
 
@@ -38,6 +39,8 @@ export function useGenerateReportCard() {
             link.click();
             link.remove();
             toast.success('Report card generated successfully');
+            // SG-8 product funnel: a report card was generated.
+            trackEvent('report_generated', { report_type: 'report_card', format: 'pdf' });
         },
         onError: (error: unknown) => {
             const err = error as ApiError;
@@ -67,6 +70,8 @@ export function useGenerateBulkReportCards() {
         },
         onSuccess: (data) => {
             toast.success(`Generated ${data.generated} report cards`);
+            // SG-8 product funnel: report cards were generated in bulk.
+            trackEvent('report_generated', { report_type: 'report_card_bulk', format: 'pdf' });
         },
         onError: (error: unknown) => {
             const err = error as ApiError;

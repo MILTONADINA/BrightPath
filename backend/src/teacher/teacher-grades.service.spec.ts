@@ -16,6 +16,14 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     const prisma = {
       assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
       grades: { upsert: jest.fn() },
+      // R16-01 FK guard: saveGrades asserts every student is in-tenant first.
+      // Default: all owned (echo the requested ids back).
+      students: {
+        findMany: jest.fn().mockImplementation(({ where }: any) => {
+          const ids = where.id?.in ?? [];
+          return Promise.resolve(ids.map((id: string) => ({ id })));
+        }),
+      },
       $transaction: txImpl,
     } as any;
     return { service: new TeacherGradesService(prisma), prisma };
@@ -60,5 +68,24 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     );
     expect(result).toEqual({ success: true });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  // R16-01 (sweep): a teacher must not save a grade for a foreign-tenant
+  // student_id (the assessment-grades include join would leak that PII). The
+  // guard 403s before any upsert/transaction.
+  it('R16-01: rejects a foreign-tenant student_id and never writes', async () => {
+    const { service, prisma } = makeService();
+    prisma.students.findMany.mockResolvedValue([]); // none owned
+
+    await expect(
+      service.saveGrades(
+        'a1',
+        [{ student_id: 'foreign-s', marks: 50 }],
+        'teacher1',
+        't1',
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.AUTH_TENANT_MISMATCH });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.grades.upsert).not.toHaveBeenCalled();
   });
 });

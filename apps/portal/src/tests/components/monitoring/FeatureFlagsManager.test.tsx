@@ -1,8 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Mutable mock return so each test can drive a different hook state
+// (loading / undefined-data / empty-array / populated). This is what
+// surfaces the R16-09 operator-precedence regression: the empty-state must
+// render when `flags` is `undefined`, not only when it is an explicit `[]`.
+const flagsState = vi.hoisted(() => ({
+  current: { flags: undefined as unknown, isLoading: true, toggleFlag: vi.fn(), createFlag: vi.fn() },
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,7 +22,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useTenantFeatureFlags', () => ({
-  useTenantFeatureFlags: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTenantFeatureFlags: () => flagsState.current,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -37,8 +45,41 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FeatureFlagsManager', () => {
+  beforeEach(() => {
+    flagsState.current = { flags: undefined, isLoading: true, toggleFlag: vi.fn(), createFlag: vi.fn() };
+  });
+
   it('renders FeatureFlagsManager without crashing', () => {
     const { container } = wrap(<FeatureFlagsManager />);
     expect(container).toBeTruthy();
+  });
+
+  // R16-09 regression: `{!flags || flags.length === 0 && (<EmptyState/>)}`
+  // mis-parses because && binds tighter than ||. When the data hook returns
+  // `undefined` (its guaranteed state — useTenantFeatureFlags targets a route
+  // the backend never exposes, and React Query leaves data undefined on
+  // error), the buggy form short-circuits to the boolean `true` and React
+  // renders nothing, suppressing the empty-state on the live /monitoring page.
+  it('renders the empty-state when flags is undefined (not loading)', () => {
+    flagsState.current = { flags: undefined, isLoading: false, toggleFlag: vi.fn(), createFlag: vi.fn() };
+    wrap(<FeatureFlagsManager />);
+    expect(screen.getByText('No feature flags configured')).toBeTruthy();
+  });
+
+  it('renders the empty-state when flags is an empty array', () => {
+    flagsState.current = { flags: [], isLoading: false, toggleFlag: vi.fn(), createFlag: vi.fn() };
+    wrap(<FeatureFlagsManager />);
+    expect(screen.getByText('No feature flags configured')).toBeTruthy();
+  });
+
+  it('does NOT render the empty-state when flags are present', () => {
+    flagsState.current = {
+      flags: [{ id: 'f1', feature_key: 'beta', is_enabled: true, rollout_percentage: 50 }],
+      isLoading: false,
+      toggleFlag: vi.fn(),
+      createFlag: vi.fn(),
+    };
+    wrap(<FeatureFlagsManager />);
+    expect(screen.queryByText('No feature flags configured')).toBeNull();
   });
 });

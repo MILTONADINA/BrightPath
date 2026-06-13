@@ -39,8 +39,14 @@ describe('FinanceGatewayPaymentsService', () => {
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
       },
-      students: { findMany: jest.fn().mockResolvedValue([]) },
-      guardians: { findMany: jest.fn().mockResolvedValue([]) },
+      students: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      guardians: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
     };
     // R7-02: the initiator MUST read the DECRYPTED config via getForCharge(),
     // not the redacted client-facing get() (which strips consumer_secret/passkey).
@@ -229,6 +235,47 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(res.status).toBe('failed');
     expect(mockedAxios.get).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  // R16-02: cross-family payment-authorization (IDOR). A PARENT-only caller who
+  // is not linked to the invoice's student must be blocked BEFORE the STK push,
+  // not merely tenant-scoped — otherwise a parent could charge/probe another
+  // family's same-tenant invoice. Staff (default admin role) pass through, so
+  // the other initiateMpesa tests above keep working unchanged.
+  it('initiateMpesa rejects a PARENT-only caller not linked to the invoice student (403) — no STK push, no payments row', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.initiateMpesa(
+        U,
+        { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 },
+        1_700_000_000_000,
+      ),
+    ).rejects.toThrow(/your own children/i);
+    expect(mockedAxios.get).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('initiateMpesa allows a PARENT linked to the invoice student (guardian) — runs the STK push', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce({ id: 'g-1' });
+    mockedAxios.get.mockResolvedValueOnce({
+      data: { access_token: 'tok' },
+    } as any);
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { CheckoutRequestID: 'ws_CO_ok' },
+    } as any);
+    const res = await service.initiateMpesa(
+      U,
+      { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 },
+      1_700_000_000_000,
+    );
+    expect(res.status).toBe('pending');
+    expect(prisma.payments.create).toHaveBeenCalled();
   });
 
   it('initiateMpesa returns failed when the gateway is disabled', async () => {

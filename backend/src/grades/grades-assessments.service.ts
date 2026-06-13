@@ -8,7 +8,10 @@ import { Prisma } from '@prisma/client';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
-import { scopeAssessmentToCaller } from '../assessments/assessment-tenant-guard';
+import {
+  scopeAssessmentToCaller,
+  assertAssessmentRefsInTenant,
+} from '../assessments/assessment-tenant-guard';
 import { computeAssessmentStats } from './assessment-stats.util';
 import { upsertImportedGrade } from './grades-import.helper';
 
@@ -78,6 +81,15 @@ export class GradesAssessmentsService {
     data: UpdateAssessmentDto,
   ) {
     await this.findAssessmentById(id, tenantId);
+    // R16-03: the row is the caller's, but re-pointing subject/class/term at a
+    // foreign tenant's id is the same cross-tenant FK hole R10-05 closed on the
+    // assessments/ path — the list join would leak that tenant's names. Validate
+    // every incoming FK against the caller's tenant before the write (403 on miss).
+    await assertAssessmentRefsInTenant(this.prisma, tenantId, {
+      subject_id: data.subject_id,
+      class_section_id: data.class_section_id,
+      term_id: data.term_id,
+    });
     return this.prisma.assessments.update({
       where: { id },
       data: {

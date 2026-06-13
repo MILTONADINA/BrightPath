@@ -28,6 +28,12 @@ import {
   fetchLibraryStatistics,
   fetchOverdueBooksList,
   fetchLibraryBooksList,
+  fetchLibraryTransactions,
+  fetchSharedResources,
+  createSharedResource,
+  renewBorrowing,
+  SHARED_RESOURCES_AVAILABLE,
+  BORROWING_RENEW_AVAILABLE,
 } from '@/lib/api/library';
 
 describe('api/library', () => {
@@ -161,18 +167,87 @@ describe('api/library', () => {
   });
 
   describe('fetchLibraryStatistics', () => {
-    it('calls GET /library/statistics', async () => {
+    // R21-05: backend route is GET /library/stats (no /library/statistics route).
+    it('calls GET /library/stats (not /library/statistics)', async () => {
       mockGet.mockResolvedValue({ data: { totalBooks: 200, availableBooks: 150, issuedBooks: 50, totalTransactions: 500, activeIssues: 50, overdueBooks: 5, uniqueBorrowers: 80, circulationRate: '75%' } });
       const result = await fetchLibraryStatistics();
-      expect(mockGet).toHaveBeenCalledWith('/library/statistics');
+      expect(mockGet).toHaveBeenCalledWith('/library/stats');
+      expect(mockGet).not.toHaveBeenCalledWith('/library/statistics');
       expect(result.totalBooks).toBe(200);
     });
   });
 
   describe('fetchOverdueBooksList', () => {
-    it('calls GET /library/overdue', async () => {
+    // R21-06: no GET /library/overdue route; map GET /library/borrowings?status=overdue.
+    it('calls GET /library/borrowings with status=overdue (not /library/overdue)', async () => {
+      mockGet.mockResolvedValue({ data: [] });
       await fetchOverdueBooksList();
-      expect(mockGet).toHaveBeenCalledWith('/library/overdue');
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings', { params: { status: 'overdue' } });
+      expect(mockGet).not.toHaveBeenCalledWith('/library/overdue');
+    });
+
+    it('maps borrowing rows to the overdue display shape with computed days_overdue', async () => {
+      const due = new Date(Date.now() - 3 * 86_400_000).toISOString();
+      mockGet.mockResolvedValue({
+        data: [
+          { id: 'br1', borrower_id: 'stu1', borrowed_date: '2026-05-01', due_date: due, library_books: { id: 'bk1', title: 'Algebra', isbn: '111' } },
+        ],
+      });
+      const rows = await fetchOverdueBooksList();
+      expect(rows).toHaveLength(1);
+      expect(rows[0].id).toBe('br1');
+      expect(rows[0].library_books?.title).toBe('Algebra');
+      expect(rows[0].student_name).toBe('stu1');
+      expect(rows[0].days_overdue).toBe(3);
+    });
+  });
+
+  describe('fetchLibraryTransactions', () => {
+    // R21-04: no GET /library/transactions route; map GET /library/borrowings.
+    it('calls GET /library/borrowings (not /library/transactions)', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchLibraryTransactions();
+      expect(mockGet).toHaveBeenCalledWith('/library/borrowings');
+      expect(mockGet).not.toHaveBeenCalledWith('/library/transactions');
+    });
+
+    it('maps borrowing rows to the transaction display shape', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          { id: 't1', borrower_id: 'stu9', borrower_type: 'student', borrowed_date: '2026-05-02', due_date: '2026-06-02', returned_date: '2026-05-20', library_books: { id: 'bk2', title: 'Physics', isbn: '222' } },
+        ],
+      });
+      const rows = await fetchLibraryTransactions();
+      expect(rows).toHaveLength(1);
+      expect(rows[0].id).toBe('t1');
+      expect(rows[0].issue_date).toBe('2026-05-02');
+      expect(rows[0].return_date).toBe('2026-05-20');
+      expect(rows[0].status).toBe('returned');
+      expect(rows[0].library_books?.title).toBe('Physics');
+    });
+  });
+
+  describe('shared resources (R21-07 honest-degrade)', () => {
+    it('is gated off and fetchSharedResources returns [] without any HTTP call', async () => {
+      expect(SHARED_RESOURCES_AVAILABLE).toBe(false);
+      const result = await fetchSharedResources();
+      expect(result).toEqual([]);
+      expect(mockGet).not.toHaveBeenCalledWith('/library/resources', expect.anything());
+    });
+
+    it('createSharedResource throws not-available instead of POSTing /library/resources', async () => {
+      await expect(
+        createSharedResource({ organization_id: 'o1', resource_type: 'doc', title: 'X', is_published: false })
+      ).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalledWith('/library/resources', expect.anything());
+    });
+  });
+
+  describe('renewBorrowing (R21-09 honest-degrade)', () => {
+    it('is gated off and throws instead of PATCHing the non-existent renew route', async () => {
+      expect(BORROWING_RENEW_AVAILABLE).toBe(false);
+      await expect(renewBorrowing('br1')).rejects.toThrow(/not available/i);
+      expect(mockPatch).not.toHaveBeenCalledWith('/library/borrowings/br1/renew', expect.anything());
     });
   });
 

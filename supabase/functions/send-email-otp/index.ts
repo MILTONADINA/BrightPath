@@ -1,12 +1,25 @@
 // Edge Function: Send Email OTP
+//
+// CSPRNG REQUIREMENT (CWE-338 / OWASP ASVS V6.3.1): the email-verification OTP
+// is a live authentication credential — it is hashed and stored in `email_otps`
+// and consumed by `verify-email-otp`. Any random material used to generate it
+// MUST come from a cryptographically secure RNG. In the Deno edge runtime that
+// is the Web Crypto API (`crypto.getRandomValues`); NEVER use the `Math.random`
+// call (V8's non-cryptographic xorshift128+ PRNG, whose output is recoverable from
+// observed values). This mirrors the rest of the repo, which standardised on
+// crypto.getRandomValues / randomBytes / randomUUID for all auth/verification
+// secrets (invitation tokens, API keys, MFA backup codes, bulk-import passwords).
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { generateNumericOtp } from "./otp.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -19,7 +32,10 @@ serve(async (req: Request) => {
     if (!email) {
       return new Response(JSON.stringify({ error: "Missing email" }), {
         status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     const normalizedEmail = email.toLowerCase();
@@ -30,7 +46,8 @@ serve(async (req: Request) => {
     // DoS), and the per-IP intent was broken (clientIp was computed but never
     // used). Per-recipient scoping both caps inbox spam and removes the global
     // lockout.
-    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
+      .toISOString();
     const { count } = await rateLimitClient
       .from("email_otps")
       .select("*", { count: "exact", head: true })
@@ -42,18 +59,24 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Too many requests. Please try again later." }),
         {
           status: 429,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate 6-digit OTP using a CSPRNG (see generateNumericOtp / file header).
+    const otp = generateNumericOtp();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
     // Hash OTP with SHA-256 before storing — never store plaintext OTPs
     const encoder = new TextEncoder();
-    const hashBuffer = await crypto.subtle.digest("SHA-256", encoder.encode(otp));
+    const hashBuffer = await crypto.subtle.digest(
+      "SHA-256",
+      encoder.encode(otp),
+    );
     const otpHash = Array.from(new Uint8Array(hashBuffer))
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
@@ -72,8 +95,10 @@ serve(async (req: Request) => {
       body: {
         to: email,
         subject: "Your Verification Code",
-        text: `Your verification code is: ${otp}. This code expires in 10 minutes.`,
-        html: `<p>Your verification code is: <strong>${otp}</strong></p><p>This code expires in 10 minutes.</p>`,
+        text:
+          `Your verification code is: ${otp}. This code expires in 10 minutes.`,
+        html:
+          `<p>Your verification code is: <strong>${otp}</strong></p><p>This code expires in 10 minutes.</p>`,
       },
     });
 
@@ -81,8 +106,11 @@ serve(async (req: Request) => {
       JSON.stringify({ success: true, message: "OTP sent" }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Send OTP error:", error);
@@ -90,8 +118,11 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Failed to send OTP" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

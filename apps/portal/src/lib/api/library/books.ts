@@ -61,8 +61,14 @@ export async function returnBook(borrowingId: string, _condition?: string, _retu
     const { data } = await backendApi.post(`/library/return/${borrowingId}`); return data;
 }
 
-export async function renewBorrowing(borrowingId: string, days = 14): Promise<LibraryBorrowing> {
-  const { data } = await backendApi.patch<LibraryBorrowing>(`/library/borrowings/${borrowingId}/renew`, { days }); return data;
+// No PATCH /library/borrowings/:id/renew route exists on any library
+// controller. Fail honestly instead of firing a guaranteed-404 PATCH that the
+// success handler would mislabel as "Borrowing renewed". Re-enable by restoring
+// the real call once the backend ships a renew route.
+export const BORROWING_RENEW_AVAILABLE = false;
+
+export async function renewBorrowing(_borrowingId: string, _days = 14): Promise<LibraryBorrowing> {
+  throw new Error('Book renewal is not available yet.');
 }
 
 export async function fetchBorrowings(params?: { studentId?: string; borrowerId?: string; borrowerType?: 'student' | 'staff'; status?: LibraryBorrowing['status'] }): Promise<LibraryBorrowing[]> {

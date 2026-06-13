@@ -28,7 +28,13 @@ import {
 } from 'class-validator';
 import { INVOICE_STATUSES } from '../finance/invoice-status';
 
-class CreateInvoiceDto {
+// R21-02: the contract is a single scalar `amount`. The service
+// (financial-fees.createInvoice → buildInvoiceCreateData) anchors
+// total_amount/balance on `amount` and DERIVES academic_year_id server-side
+// from the tenant's current academic year — the client never sends a NOT-NULL
+// FK that the whitelist pipe would strip (which previously 500'd every call),
+// and student_id is validated in-tenant before the create (R9-07 parity).
+export class CreateInvoiceDto {
   @IsNotEmpty() @IsUUID() student_id!: string;
   @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
   @IsOptional() @IsString() due_date?: string;

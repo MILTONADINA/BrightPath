@@ -1,7 +1,7 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildInvoiceUpdateData } from './invoice-update.helper';
+import { buildInvoiceCreateData } from './invoice-create.helper';
 
 @Injectable()
 export class FinancialFeesService {
@@ -58,65 +58,27 @@ export class FinancialFeesService {
   // INVOICES
   // ============================================================================
 
+  /**
+   * R21-02: POST /financial/invoices. The body is the scalar CreateInvoiceDto
+   * (`student_id`, `amount`, …); buildInvoiceCreateData validates the student is
+   * in the caller's tenant, derives academic_year_id from the current academic
+   * year, and anchors total_amount/balance on the validated `amount` (the old
+   * code read a stripped `items[]` → total 0 and a stripped academic_year_id FK
+   * → 500). Mirrors finance/invoices.service.ts (R9-07).
+   */
   async createInvoice(
     tenantId: string,
     userId: string,
     data: Record<string, unknown>,
   ) {
-    const rawItems = (data.items as Array<Record<string, unknown>>) || [];
-    // Normalize and validate each line item up front so a non-numeric,
-    // NaN, infinite, or negative quantity/unit_price can never persist a
-    // bogus (e.g. NaN) total_amount/amount onto the invoice.
-    const items = rawItems.map((item, index) => {
-      const quantity = Number(item.quantity);
-      const unitPrice = Number(item.unit_price);
-      if (!Number.isFinite(quantity) || quantity < 0) {
-        throw new BadRequestException(
-          `Invoice item ${index}: quantity must be a non-negative number`,
-        );
-      }
-      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-        throw new BadRequestException(
-          `Invoice item ${index}: unit_price must be a non-negative number`,
-        );
-      }
-      const amount = Math.round(quantity * unitPrice * 100) / 100;
-      return {
-        description: item.description as string,
-        quantity,
-        unit_price: unitPrice,
-        amount,
-        fee_structure_id: item.fee_structure_id as string | undefined,
-      };
-    });
-    const totalAmount =
-      Math.round(items.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
+    const createData = await buildInvoiceCreateData(
+      this.prisma,
+      tenantId,
+      userId,
+      data,
+    );
     return this.prisma.invoices.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: data.student_id as string,
-        academic_year_id: data.academic_year_id as string,
-        term_id: data.term_id as string,
-        issue_date: new Date(),
-        due_date: new Date(data.due_date as string),
-        invoice_number: `INV-${randomUUID().split('-')[0].toUpperCase()}`,
-        // 'pending' = issued, awaiting payment (canonical). Was 'issued', which
-        // every outstanding/reconciliation query silently missed.
-        status: 'pending',
-        created_by: userId,
-        total_amount: totalAmount,
-        balance: totalAmount,
-        invoiceItems: {
-          create: items.map((item) => ({
-            tenant_id: tenantId,
-            description: item.description,
-            quantity: item.quantity,
-            unit_price: item.unit_price,
-            amount: item.amount,
-            fee_structure_id: item.fee_structure_id,
-          })),
-        },
-      },
+      data: createData,
       include: { invoiceItems: true },
     });
   }

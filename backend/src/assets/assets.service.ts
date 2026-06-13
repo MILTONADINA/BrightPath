@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
+import { assertAssetFksInTenant } from './asset-fk-guard';
 
 interface FindAllOptions {
   userId: string;
@@ -65,6 +66,15 @@ export class AssetsService {
     const categoryId = assetData.asset_category_id as string | undefined;
     const orgId = assetData.organization_id as string | undefined;
 
+    // R21-01: never trust a client FK — validate the supplied asset_category_id
+    // / organization_id belong to the caller's tenant before the asset row
+    // references them (the asset_categories include-join on read would otherwise
+    // leak the foreign tenant's category label).
+    await assertAssetFksInTenant(this.prisma, tenantId, {
+      asset_category_id: categoryId,
+      organization_id: orgId,
+    });
+
     return this.prisma.assets.create({
       data: {
         asset_name: data.asset_name,
@@ -108,7 +118,14 @@ export class AssetsService {
     data: { assigned_to: string; notes?: string },
     userId: string,
   ) {
+    const tenantId = await this.categories.getUserTenant(userId);
     await this.findOne(assetId, userId);
+    // R21-01: validate the client-supplied staff id is in-tenant before the
+    // asset FK points at it (mirrors the asset-id check transferAssets already
+    // does for its rows).
+    await assertAssetFksInTenant(this.prisma, tenantId, {
+      assigned_to: data.assigned_to,
+    });
     return this.prisma.assets.update({
       where: { id: assetId },
       data: {
@@ -144,6 +161,21 @@ export class AssetsService {
         });
         if (!asset)
           throw new NotFoundException(`Asset ${transfer.asset_id} not found`);
+        // R21-01: validate the recipient staff id is in-tenant before the
+        // asset's assigned_to FK points at it (asset_id was already checked
+        // above; to_user was not).
+        const staff = await tx.staff.findFirst({
+          where: {
+            id: transfer.to_user,
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
+          select: { id: true },
+        });
+        if (!staff)
+          throw new NotFoundException(
+            `Staff member ${transfer.to_user} not found`,
+          );
         const updated = await tx.assets.update({
           where: { id: transfer.asset_id },
           data: {

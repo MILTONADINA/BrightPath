@@ -1,8 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ValidationPipe, ArgumentMetadata } from '@nestjs/common';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import {
   FinancialInvoicesController,
+  CreateInvoiceDto,
   UpdateInvoiceDto,
 } from './financial-invoices.controller';
 import { FinancialService } from './financial.service';
@@ -189,6 +191,86 @@ describe('FinancialInvoicesController', () => {
       );
       expect(errors).toHaveLength(1);
       expect(errors[0].constraints).toHaveProperty('min');
+    });
+  });
+
+  // R21-02: POST /financial/invoices DTO <-> service contract over the REAL
+  // HTTP path. The previous service read `data.items` (never in the DTO -> always
+  // [] -> total_amount 0) and wrote a client `academic_year_id`/`term_id` (both
+  // stripped by the global whitelist pipe -> undefined -> NOT-NULL FK 500). These
+  // tests reproduce the body the service ACTUALLY receives after the pipe.
+  describe('CreateInvoiceDto over the whitelist ValidationPipe', () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const meta: ArgumentMetadata = {
+      type: 'body',
+      metatype: CreateInvoiceDto,
+      data: '',
+    };
+
+    it('keeps the scalar amount + student_id but STRIPS any client items/academic_year_id/term_id', async () => {
+      const body = (await pipe.transform(
+        {
+          student_id: '11111111-2222-4333-8444-555555555555',
+          amount: 5000,
+          due_date: '2026-06-01',
+          description: 'Term 2',
+          fee_structure_id: '22222222-3333-4444-8555-666666666666',
+        },
+        meta,
+      )) as Record<string, unknown>;
+
+      // The monetary input the service must consume survives.
+      expect(body.amount).toBe(5000);
+      expect(body.student_id).toBe('11111111-2222-4333-8444-555555555555');
+      // The old service read these — none can ever arrive (proves the bug class).
+      expect(body).not.toHaveProperty('items');
+      expect(body).not.toHaveProperty('academic_year_id');
+      expect(body).not.toHaveProperty('term_id');
+    });
+
+    it('rejects an undeclared field (forbidNonWhitelisted is active)', async () => {
+      await expect(
+        pipe.transform(
+          {
+            student_id: '11111111-2222-4333-8444-555555555555',
+            amount: 5000,
+            academic_year_id: '33333333-4444-4555-8666-777777777777', // undeclared
+          },
+          meta,
+        ),
+      ).rejects.toThrow();
+    });
+
+    it('rejects a missing amount (the required monetary input)', async () => {
+      await expect(
+        pipe.transform(
+          { student_id: '11111111-2222-4333-8444-555555555555' },
+          meta,
+        ),
+      ).rejects.toThrow();
+    });
+
+    it('forwards the whitelisted body verbatim to the service', async () => {
+      const validated = (await pipe.transform(
+        {
+          student_id: '11111111-2222-4333-8444-555555555555',
+          amount: 5000,
+        },
+        meta,
+      )) as Record<string, unknown>;
+      financial.createInvoice.mockReturnValue({ id: 'inv-dto' });
+
+      controller.createInvoice(req(), validated as any);
+
+      expect(financial.createInvoice).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        validated,
+      );
     });
   });
 });

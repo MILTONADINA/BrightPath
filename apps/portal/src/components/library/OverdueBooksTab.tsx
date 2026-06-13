@@ -7,9 +7,12 @@ import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
-import { toast } from "sonner";
 import { fetchOverdueBooksList, type OverdueBookEntry } from "@/lib/api/library";
 import { Box } from "@mui/material";
+
+// No backend route sends overdue-book reminders yet; the control is disabled
+// (honest "coming soon") instead of toasting a false "Reminder sent" success.
+const REMINDER_AVAILABLE = false;
 
 export function OverdueBooksTab() {
   const { profile } = useAuth();
@@ -19,10 +22,6 @@ export function OverdueBooksTab() {
     queryFn: () => fetchOverdueBooksList(),
     enabled: !!profile?.school_id
   });
-
-  const handleSendReminder = (transaction: OverdueBookEntry) => {
-    toast.success(`Reminder sent to ${transaction.student_name}`);
-  };
 
   const getSeverityBadge = (daysOverdue: number) => {
     if (daysOverdue > 14) {
@@ -103,7 +102,9 @@ export function OverdueBooksTab() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleSendReminder(transaction)}
+                          disabled={!REMINDER_AVAILABLE}
+                          title={REMINDER_AVAILABLE ? undefined : "Reminders coming soon"}
+                          aria-label={REMINDER_AVAILABLE ? "Send reminder" : "Send reminder (coming soon)"}
                         >
                           <MailIcon sx={{ mr: 0.5, height: 12, width: 12 }} />
                           Remind

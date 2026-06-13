@@ -491,3 +491,21 @@ eslint 0; `openapi.json` unchanged. 3 HIGH, 2 MED.
 | HIGH | The direct role-assignment endpoints (`POST/PUT /user-roles`, `POST/PATCH /auth/roles/contexts`) wrote a client role with NO ceiling → an admin/principal could grant `owner`/`platform_admin` (vertical privilege escalation — the exact gap round 18 closed only for invitations). | Reuse `assertInviterCanGrant` (round-18 `invitation-role-ceiling`) on every role write; resolve the actor's roles tenant-scoped; fail closed. |
 | MED | Deleting an LMS assignment hard-deleted and cascade-wiped all graded student submissions (no dependent-count guard, no soft-delete). | New `assignment-delete-guard.assertAssignmentHasNoSubmissions` — block (409) when submitted/graded submissions exist (mirrors round-9/10 dependent-count guards). |
 | MED | The portal "Add stop" mutation posted to a non-existent bare `POST /transport/stops` (and sent `name`/`route_id` the DTO didn't accept) — live un-gated dead-end. | Repoint to the real nested `POST /transport/routes/:routeId/stops` with the `CreateRouteStopDto` shape (`stop_name`); fix the read-side `stop_name` drift. |
+
+## Round 21 — convergence sweep (deduped vs rounds 1-20)
+
+10-lens detection + 3-skeptic adversarial verify returned **9 confirmed / 9 raw**
+(oscillated up from 5 — a 6-finding library portal-wiring cluster + a 2nd broken
+invoice path + a weak-RNG OTP). All fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **722 suites / 12740 tests** (cov 99.52/99.39/99.24/81.32);
+**full portal vitest GREEN (0 failures)**; `deno check` + a new CSPRNG `deno test`
+(4/4); eslint 0; `openapi.json` unchanged. 1 HIGH (finance) + 4 HIGH (library) + 2 MED + 2 LOW.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `POST /financial/invoices` (the parallel `financial-fees.createInvoice`, separate from the R9-07-fixed `finance/invoices`) read `data.items` (never on the DTO → `total_amount` always 0), wrote the NOT-NULL `academic_year_id` from a stripped field (Prisma 500), and never validated the client `student_id`. | New `invoice-create.helper.buildInvoiceCreateData`: `assertStudentInTenant` first; DERIVE `academic_year_id` from the tenant's current year; anchor `total_amount`/`balance` on the validated DTO `amount`. Regression exercises the real DTO+ValidationPipe path. |
+| HIGH×4 | Library portal tabs called non-existent backend routes: Book-Issues `GET /library/transactions`, Statistics `GET /library/statistics`, Overdue `GET /library/overdue`, Shared-Resources `GET/POST /library/resources` (the `library/resources` controller has zero `@Get`/bare `@Post`). | Repoint to the real routes (`/library/borrowings`, `/library/stats`, `/library/borrowings?status=overdue`) with display-shape mapping; honest-degrade Shared Resources behind `SHARED_RESOURCES_AVAILABLE=false` (empty-state, no 404). |
+| MED | The email-verification OTP was generated with non-cryptographic `Math.random()` (CWE-338 — predictable auth credential). | New co-located `otp.ts` `generateNumericOtp()` using `crypto.getRandomValues` (rejection-sampled, no modulo bias) + a `deno test`. |
+| MED | The library Overdue tab "Remind" button was a false-success no-op (`toast.success` only, no API; no reminder route exists). | Disabled with a "coming soon" tooltip; no success toast. |
+| LOW | `assets.create`/`assignAsset` wrote client `asset_category_id`/`organization_id`/`assigned_to` with no tenant check → foreign category label leaked via `include:{asset_categories}`. | New `asset-fk-guard.assertAssetFksInTenant` on create + assign. |
+| LOW | `renewBorrowing` targeted a non-existent `PATCH /library/borrowings/:id/renew`. | Honest-degrade behind `BORROWING_RENEW_AVAILABLE=false` (no PATCH; renew affordance disabled). |

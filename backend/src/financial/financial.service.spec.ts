@@ -44,6 +44,9 @@ describe('FinancialService', () => {
     guardians: {
       findFirst: jest.fn(),
     },
+    academic_years: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -207,102 +210,86 @@ describe('FinancialService', () => {
   // ===========================================================================
 
   describe('createInvoice', () => {
-    it('should create an invoice with items and calculate total', async () => {
-      const items = [
-        {
-          description: 'Tuition',
-          quantity: 1,
-          unit_price: 50000,
-          fee_structure_id: 'fs-1',
-        },
-        { description: 'Lab Fee', quantity: 2, unit_price: 2500 },
-      ];
-      const invoiceResult = {
-        id: 'inv-1',
-        total_amount: 55000,
-        invoiceItems: items,
-      };
+    // R21-02: the real CreateInvoiceDto contract is a single scalar `amount`
+    // (no `items[]`, no client academic_year_id/term_id — the whitelist pipe
+    // strips them). The service must (a) anchor total_amount/balance on
+    // `amount`, (b) derive academic_year_id server-side from the tenant's
+    // current academic year, and (c) validate student_id is in-tenant first.
+    beforeEach(() => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-current',
+      });
+    });
+
+    it('anchors total_amount/balance on the DTO amount and derives the academic year', async () => {
+      const invoiceResult = { id: 'inv-1', total_amount: 55000 };
       mockPrismaService.invoices.create.mockResolvedValue(invoiceResult);
 
       const result = await service.createInvoice('t1', 'user-1', {
         student_id: 'stu-1',
-        academic_year_id: 'ay-1',
-        term_id: 'term-1',
+        amount: 55000,
         due_date: '2026-06-01',
-        items,
+        description: 'Term 2 fees',
+        fee_structure_id: 'fs-1',
       });
 
       expect(result).toEqual(invoiceResult);
+      // academic year is resolved from the tenant's current row, not the client.
+      expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', is_current: true },
+        select: { id: true },
+      });
       expect(mockPrismaService.invoices.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 't1',
           student_id: 'stu-1',
+          academic_year_id: 'ay-current',
+          // total_amount equals the DTO amount (was always 0 before the fix).
           total_amount: 55000,
           balance: 55000,
           status: 'pending',
           created_by: 'user-1',
           invoiceItems: {
-            create: expect.arrayContaining([
+            create: [
               expect.objectContaining({
                 tenant_id: 't1',
-                description: 'Tuition',
+                description: 'Term 2 fees',
                 quantity: 1,
-                unit_price: 50000,
-                amount: 50000,
+                unit_price: 55000,
+                amount: 55000,
+                fee_structure_id: 'fs-1',
               }),
-            ]),
+            ],
           },
         }),
         include: { invoiceItems: true },
       });
+      // No client-supplied academic_year_id/term_id is ever forwarded.
+      const createArg = mockPrismaService.invoices.create.mock.calls[0][0];
+      expect(createArg.data.academic_year_id).toBe('ay-current');
+      expect(createArg.data).not.toHaveProperty('term_id');
     });
 
-    it('should handle empty items array with zero total', async () => {
-      mockPrismaService.invoices.create.mockResolvedValue({
-        id: 'inv-2',
-        total_amount: 0,
-      });
+    it('rounds a fractional amount to cents and defaults description/due_date', async () => {
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-2' });
 
       await service.createInvoice('t1', 'user-1', {
         student_id: 'stu-1',
-        academic_year_id: 'ay-1',
-        term_id: 'term-1',
-        due_date: '2026-06-01',
+        amount: 1500.555,
       });
 
       expect(mockPrismaService.invoices.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
-          total_amount: 0,
-          balance: 0,
-          invoiceItems: { create: [] },
-        }),
-        include: { invoiceItems: true },
-      });
-    });
-
-    it('coerces numeric-string quantity/unit_price into finite totals', async () => {
-      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-3' });
-
-      await service.createInvoice('t1', 'user-1', {
-        student_id: 'stu-1',
-        academic_year_id: 'ay-1',
-        term_id: 'term-1',
-        due_date: '2026-06-01',
-        items: [
-          { description: 'Tuition', quantity: '2', unit_price: '1500.5' },
-        ],
-      });
-
-      expect(mockPrismaService.invoices.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          total_amount: 3001,
-          balance: 3001,
+          total_amount: 1500.56,
+          balance: 1500.56,
           invoiceItems: {
             create: [
               expect.objectContaining({
-                quantity: 2,
-                unit_price: 1500.5,
-                amount: 3001,
+                description: 'Invoice',
+                quantity: 1,
+                unit_price: 1500.56,
+                amount: 1500.56,
               }),
             ],
           },
@@ -311,61 +298,48 @@ describe('FinancialService', () => {
       });
     });
 
-    it('rejects a non-numeric quantity instead of persisting NaN', async () => {
+    it('404s a foreign student_id BEFORE any create (no cross-tenant invoice / PII join)', async () => {
+      // assertStudentInTenant → students.findFirst returns null = not in tenant.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createInvoice('t1', 'user-1', {
+          student_id: 'foreign-stu',
+          amount: 5000,
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-stu', tenant_id: 't1' },
+        select: { id: true },
+      });
+    });
+
+    it('404s when the tenant has no current academic year (no NOT-NULL FK 500)', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
       await expect(
         service.createInvoice('t1', 'user-1', {
           student_id: 'stu-1',
-          academic_year_id: 'ay-1',
-          term_id: 'term-1',
-          due_date: '2026-06-01',
-          items: [
-            { description: 'Tuition', quantity: 'abc', unit_price: 1000 },
-          ],
+          amount: 5000,
+        }),
+      ).rejects.toThrow(/No current academic year/);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a non-positive / non-numeric amount instead of persisting a zero-total invoice', async () => {
+      await expect(
+        service.createInvoice('t1', 'user-1', {
+          student_id: 'stu-1',
+          amount: 0,
         }),
       ).rejects.toThrow(BadRequestException);
-      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
-    });
-
-    it('rejects a non-numeric unit_price instead of persisting NaN', async () => {
       await expect(
         service.createInvoice('t1', 'user-1', {
           student_id: 'stu-1',
-          academic_year_id: 'ay-1',
-          term_id: 'term-1',
-          due_date: '2026-06-01',
-          items: [
-            { description: 'Tuition', quantity: 1, unit_price: 'not-a-number' },
-          ],
+          amount: 'not-a-number',
         }),
-      ).rejects.toThrow(/unit_price must be a non-negative number/);
-      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
-    });
-
-    it('rejects a negative quantity', async () => {
-      await expect(
-        service.createInvoice('t1', 'user-1', {
-          student_id: 'stu-1',
-          academic_year_id: 'ay-1',
-          term_id: 'term-1',
-          due_date: '2026-06-01',
-          items: [{ description: 'Refund', quantity: -1, unit_price: 1000 }],
-        }),
-      ).rejects.toThrow(/quantity must be a non-negative number/);
-      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
-    });
-
-    it('rejects an infinite unit_price', async () => {
-      await expect(
-        service.createInvoice('t1', 'user-1', {
-          student_id: 'stu-1',
-          academic_year_id: 'ay-1',
-          term_id: 'term-1',
-          due_date: '2026-06-01',
-          items: [
-            { description: 'Tuition', quantity: 1, unit_price: Infinity },
-          ],
-        }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(/amount must be a positive number/);
       expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
     });
   });

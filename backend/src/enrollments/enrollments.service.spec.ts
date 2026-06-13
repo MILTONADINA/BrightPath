@@ -505,6 +505,31 @@ describe('EnrollmentsService', () => {
       );
     });
 
+    // R17-03: the createMany must pass skipDuplicates:true so an admin
+    // re-running the same bulk enrollment (retry / roster re-import) cannot
+    // insert duplicate active enrollment rows. Without the fix the call omitted
+    // skipDuplicates and duplicates slipped through (term_id is NULL on this
+    // path, so the unique index never collides).
+    it('R17-03: uses skipDuplicates so a re-submit is idempotent', async () => {
+      mockPrismaService.student_enrollments.createMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.bulkEnroll([
+        {
+          student_id: 'student-1',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        },
+      ]);
+
+      expect(
+        mockPrismaService.student_enrollments.createMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ skipDuplicates: true }));
+    });
+
     // R7-25: the referenced class_section_id/grade_level_id must belong to the
     // caller's tenant. Without the fix the createMany ran unconditionally and an
     // admin could plant in-tenant enrollment rows pointing at a foreign section.

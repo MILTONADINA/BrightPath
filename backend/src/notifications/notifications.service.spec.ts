@@ -254,8 +254,8 @@ describe('NotificationService', () => {
 
       await service.sendNotification(baseNotification);
 
-      // R7-18: row is created 'pending' and only reconciled to 'sent' AFTER the
-      // channel actually succeeds (no longer recorded 'sent' pre-delivery).
+      // R7-18: row is created 'pending' and only reconciled AFTER the channel
+      // is attempted (no longer recorded 'sent' pre-delivery).
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -269,11 +269,15 @@ describe('NotificationService', () => {
           }),
         }),
       );
+      // R17-07: this push-only notification is sent with FCM unconfigured, so the
+      // push channel never delivers and reconcile records 'failed' (NOT a false
+      // 'sent'). The in-app row above is durably persisted regardless.
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
         where: { id: 'notif-1' },
         data: expect.objectContaining({
-          status: 'sent',
-          sent_at: expect.any(Date),
+          status: 'failed',
+          sent_at: null,
+          error: expect.stringContaining('FCM not configured'),
         }),
       });
     });

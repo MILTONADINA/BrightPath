@@ -58,8 +58,17 @@ export class NotificationPushService implements OnModuleInit {
     }
   }
 
+  // R17-07: the push channel must REJECT when delivery did not actually happen,
+  // so NotificationDeliveryService.reconcile() records 'sent' only on a real
+  // provider success (mirroring the email/SMS reject-on-failure invariant from
+  // R7-18). Resolving unconditionally — as the previous implementation did when
+  // FCM was disabled, had no device tokens, or the FCM send threw — recorded a
+  // false 'sent'/sent_at for a push-only notification that was never delivered.
   async sendPushNotification(notification: Notification): Promise<void> {
-    if (this.fcmEnabled) await this.sendFcmNotification(notification);
+    if (!this.fcmEnabled) {
+      throw new Error('Push channel unavailable (FCM not configured)');
+    }
+    await this.sendFcmNotification(notification);
     this.logger.log(`Push notification sent to user ${notification.userId}`);
   }
 
@@ -67,7 +76,9 @@ export class NotificationPushService implements OnModuleInit {
     const tokens = await this.deviceTokens.getDeviceTokens(notification.userId);
     if (tokens.length === 0) {
       this.logger.debug(`No FCM device tokens for user ${notification.userId}`);
-      return;
+      throw new Error(
+        `No FCM device tokens registered for user ${notification.userId}`,
+      );
     }
     const message: admin.messaging.MulticastMessage = {
       tokens,
@@ -88,31 +99,42 @@ export class NotificationPushService implements OnModuleInit {
       },
       apns: { payload: { aps: { sound: 'default', badge: 1 } } },
     };
+    let response: admin.messaging.BatchResponse;
     try {
-      const response = await admin.messaging().sendEachForMulticast(message);
-      this.logger.log(
-        `FCM: ${response.successCount} sent, ${response.failureCount} failed for user ${notification.userId}`,
-      );
-      if (response.failureCount > 0) {
-        const invalidTokens: string[] = [];
-        response.responses.forEach((resp, idx) => {
-          if (
-            resp.error &&
-            (resp.error.code === 'messaging/invalid-registration-token' ||
-              resp.error.code === 'messaging/registration-token-not-registered')
-          ) {
-            invalidTokens.push(tokens[idx]);
-          }
-        });
-        if (invalidTokens.length > 0)
-          await this.deviceTokens.removeDeviceTokens(
-            notification.userId,
-            invalidTokens,
-          );
-      }
+      response = await admin.messaging().sendEachForMulticast(message);
     } catch (error) {
+      // A transport/provider error means nothing was delivered. Surface it so
+      // reconcile() records this push attempt as a failure rather than 'sent'.
       this.logger.error(
         `FCM send failed for user ${notification.userId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error instanceof Error ? error : new Error(String(error));
+    }
+    this.logger.log(
+      `FCM: ${response.successCount} sent, ${response.failureCount} failed for user ${notification.userId}`,
+    );
+    if (response.failureCount > 0) {
+      const invalidTokens: string[] = [];
+      response.responses.forEach((resp, idx) => {
+        if (
+          resp.error &&
+          (resp.error.code === 'messaging/invalid-registration-token' ||
+            resp.error.code === 'messaging/registration-token-not-registered')
+        ) {
+          invalidTokens.push(tokens[idx]);
+        }
+      });
+      if (invalidTokens.length > 0)
+        await this.deviceTokens.removeDeviceTokens(
+          notification.userId,
+          invalidTokens,
+        );
+    }
+    // Every targeted token failed → nothing was actually delivered. Treat this
+    // push as a failed send so the delivery status is never falsely 'sent'.
+    if (response.successCount === 0) {
+      throw new Error(
+        `FCM delivered to 0 of ${tokens.length} token(s) for user ${notification.userId}`,
       );
     }
   }

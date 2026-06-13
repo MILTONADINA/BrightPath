@@ -865,11 +865,13 @@ describe('NotificationService', () => {
     });
 
     it('reconciles to sent (partial) when one channel succeeds and another fails', async () => {
-      // push resolves (FCM disabled), email rejects → overall sent, error kept
+      // email resolves, sms rejects → overall sent (≥1 channel delivered),
+      // error preserved.
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         email: 'u@e.com',
+        phone: null,
       });
-      mockQueueService.sendEmail.mockRejectedValue(new Error('queue down'));
+      mockQueueService.sendEmail.mockResolvedValue(undefined);
 
       await service.sendNotification({
         tenantId: 'tenant-1',
@@ -877,7 +879,7 @@ describe('NotificationService', () => {
         title: 'T',
         message: 'M',
         type: 'info',
-        channels: ['push', 'email'],
+        channels: ['email', 'sms'],
       });
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
@@ -885,7 +887,30 @@ describe('NotificationService', () => {
         data: expect.objectContaining({
           status: 'sent',
           sent_at: expect.any(Date),
-          error: expect.stringContaining('queue down'),
+          error: expect.stringContaining('No phone on file'),
+        }),
+      });
+    });
+
+    // R17-07: a push-only notification must NOT be recorded 'sent' when the push
+    // channel never actually delivered. With FCM unconfigured (the default in
+    // these tests) sendPushNotification rejects, so reconcile records 'failed'.
+    it('reconciles a push-only notification to failed when FCM is unconfigured', async () => {
+      await service.sendNotification({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        title: 'T',
+        message: 'M',
+        type: 'info',
+        channels: ['push'],
+      });
+
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n-rec' },
+        data: expect.objectContaining({
+          status: 'failed',
+          sent_at: null,
+          error: expect.stringContaining('FCM not configured'),
         }),
       });
     });
@@ -1984,6 +2009,82 @@ describe('NotificationService', () => {
       });
 
       expect(mockSendEach).toHaveBeenCalled();
+      // R17-07: a real FCM delivery (successCount ≥ 1) reconciles to 'sent'.
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n-fcm' },
+        data: expect.objectContaining({
+          status: 'sent',
+          sent_at: expect.any(Date),
+        }),
+      });
+    });
+
+    // R17-07: FCM enabled + tokens present but every token fails delivery
+    // (successCount=0) must reconcile the push-only notification to 'failed' —
+    // it must never be falsely recorded as 'sent'.
+    it('reconciles a push-only notification to failed when FCM delivers to 0 tokens', async () => {
+      const admin = require('firebase-admin');
+      admin.apps = [];
+      const mockSendEach = jest.fn().mockResolvedValue({
+        successCount: 0,
+        failureCount: 1,
+        responses: [{ success: false, error: { code: 'messaging/internal' } }],
+      });
+      admin.messaging.mockReturnValue({ sendEachForMulticast: mockSendEach });
+
+      const configWithCreds = {
+        get: jest.fn().mockImplementation((key: string) => {
+          const vals: Record<string, string> = {
+            FIREBASE_PROJECT_ID: 'p',
+            FIREBASE_CLIENT_EMAIL: 'e@e.com',
+            FIREBASE_PRIVATE_KEY: 'k',
+          };
+          return vals[key];
+        }),
+      };
+
+      const module2: TestingModule = await Test.createTestingModule({
+        providers: [
+          NotificationService,
+          NotificationPushService,
+          NotificationDeliveryService,
+          NotificationPreferencesService,
+          NotificationRecordsService,
+          NotificationTriggersService,
+          NotificationDeviceTokensService,
+          { provide: PrismaService, useValue: mockPrismaService },
+          { provide: QueueService, useValue: mockQueueService },
+          { provide: ConfigService, useValue: configWithCreds },
+        ],
+      }).compile();
+
+      const svc = module2.get<NotificationService>(NotificationService);
+      svc.onModuleInit();
+
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
+        settings: { tokens: [{ token: 'tok-z' }] },
+      });
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-zero',
+        created_at: new Date(),
+      });
+
+      await svc.sendNotification({
+        tenantId: 't1',
+        userId: 'u1',
+        title: 'T',
+        message: 'm',
+        type: 'info',
+        channels: ['push'],
+      });
+
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'n-zero' },
+        data: expect.objectContaining({ status: 'failed', sent_at: null }),
+      });
     });
 
     it('should skip FCM when no device tokens', async () => {
@@ -2976,17 +3077,21 @@ describe('NotificationService', () => {
         }),
       });
       mockPrismaService.tenant_settings.update.mockResolvedValue({});
-      await (service as any).sendPushNotification({
-        id: 'n1',
-        tenantId: 'tn1',
-        userId: 'u1',
-        title: 'T',
-        message: 'M',
-        type: 'general',
-        channels: ['push'],
-        read: false,
-        createdAt: new Date(),
-      });
+      // R17-07: invalid tokens are pruned BEFORE the (zero-delivery) reject, so
+      // the cleanup still runs; swallow the expected throw to assert on it.
+      try {
+        await (service as any).sendPushNotification({
+          id: 'n1',
+          tenantId: 'tn1',
+          userId: 'u1',
+          title: 'T',
+          message: 'M',
+          type: 'general',
+          channels: ['push'],
+          read: false,
+          createdAt: new Date(),
+        });
+      } catch (_) {}
       expect(mockPrismaService.tenant_settings.update).toHaveBeenCalled();
     });
 

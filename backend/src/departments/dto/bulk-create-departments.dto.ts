@@ -7,6 +7,7 @@ import {
   IsUUID,
   ValidateNested,
   ArrayMinSize,
+  ArrayMaxSize,
   Min,
   Max,
 } from 'class-validator';
@@ -67,9 +68,17 @@ export class BulkDepartmentItemDto {
  * Body for POST /departments/bulk — used by the department-presets wizard.
  */
 export class BulkCreateDepartmentsDto {
-  @ApiProperty({ type: [BulkDepartmentItemDto], description: 'Departments' })
+  @ApiProperty({
+    type: [BulkDepartmentItemDto],
+    description: 'Departments (1–100)',
+  })
   @IsArray()
   @ArrayMinSize(1)
+  // R17-06: cap the array so createBulk's per-item sequential FK-validation
+  // round-trips + the unbounded createMany cannot be driven by tens of
+  // thousands of items. Matches the @ArrayMaxSize(100) bound used on the other
+  // audited bulk DTOs (assets transfers, communications recipients).
+  @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => BulkDepartmentItemDto)
   departments!: BulkDepartmentItemDto[];

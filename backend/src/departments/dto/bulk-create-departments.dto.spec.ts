@@ -25,6 +25,30 @@ describe('BulkCreateDepartmentsDto', () => {
     expect(errors.some((e) => e.property === 'departments')).toBe(true);
   });
 
+  // R17-06: the array must be capped so the per-item sequential FK-validation
+  // round-trips + the createMany cannot be driven by tens of thousands of items.
+  it('R17-06: rejects more than 100 departments (arrayMaxSize)', async () => {
+    const dto = plainToInstance(BulkCreateDepartmentsDto, {
+      departments: Array.from({ length: 101 }, (_, i) => ({
+        name: `Dept ${i}`,
+      })),
+    });
+    const errors = await validate(dto);
+    const deptErr = errors.find((e) => e.property === 'departments');
+    expect(deptErr).toBeDefined();
+    expect(deptErr?.constraints).toHaveProperty('arrayMaxSize');
+  });
+
+  it('R17-06: accepts exactly 100 departments', async () => {
+    const dto = plainToInstance(BulkCreateDepartmentsDto, {
+      departments: Array.from({ length: 100 }, (_, i) => ({
+        name: `Dept ${i}`,
+      })),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'departments')).toBe(false);
+  });
+
   it('rejects a nested item with a non-string name', async () => {
     const dto = plainToInstance(BulkCreateDepartmentsDto, {
       departments: [{ name: 123 }],

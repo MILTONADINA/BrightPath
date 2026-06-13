@@ -73,4 +73,87 @@ describe('GenerateSeatingDto', () => {
   it('plain instantiation does not throw', () => {
     expect(() => new GenerateSeatingDto()).not.toThrow();
   });
+
+  // R17-05: student_ids feeds straight into a Prisma `id: { in: [...] }` lookup
+  // and `take: student_ids.length`, so it must be bounded at the DTO so a caller
+  // cannot post a 10MB body of ~250k UUIDs.
+  const uuidN = (n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => `a1b2c3d4-e5f6-4890-abcd-${(100000000000 + i).toString()}`,
+    );
+
+  it('R17-05: rejects an over-cap student_ids array (>2000)', async () => {
+    const dto = plainToInstance(GenerateSeatingDto, {
+      exam_timetable_entry_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+      student_ids: uuidN(2001),
+      rooms: [{ name: 'Hall A', capacity: 40, rows: 8, columns: 5 }],
+    });
+    const errors = await validate(dto);
+    const e = errors.find((x) => x.property === 'student_ids');
+    expect(e).toBeDefined();
+    expect(e?.constraints).toHaveProperty('arrayMaxSize');
+  });
+
+  it('R17-05: rejects an empty student_ids array (arrayMinSize)', async () => {
+    const dto = plainToInstance(GenerateSeatingDto, {
+      exam_timetable_entry_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+      student_ids: [],
+      rooms: [{ name: 'Hall A', capacity: 40, rows: 8, columns: 5 }],
+    });
+    const errors = await validate(dto);
+    const e = errors.find((x) => x.property === 'student_ids');
+    expect(e?.constraints).toHaveProperty('arrayMinSize');
+  });
+
+  it('R17-05: rejects an over-cap rooms array (>500)', async () => {
+    const dto = plainToInstance(GenerateSeatingDto, {
+      exam_timetable_entry_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+      student_ids: ['a1b2c3d4-e5f6-4890-abcd-ef1234567891'],
+      rooms: Array.from({ length: 501 }, () => ({
+        name: 'R',
+        capacity: 1,
+        rows: 1,
+        columns: 1,
+      })),
+    });
+    const errors = await validate(dto);
+    const e = errors.find((x) => x.property === 'rooms');
+    expect(e?.constraints).toHaveProperty('arrayMaxSize');
+  });
+});
+
+describe('RoomDto — dimension bounds (R17-05 defense-in-depth)', () => {
+  it('rejects rows above the cap', async () => {
+    const dto = plainToInstance(RoomDto, {
+      name: 'Hall A',
+      capacity: 40,
+      rows: 1001,
+      columns: 5,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'rows')).toBe(true);
+  });
+
+  it('rejects columns above the cap', async () => {
+    const dto = plainToInstance(RoomDto, {
+      name: 'Hall A',
+      capacity: 40,
+      rows: 5,
+      columns: 1001,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'columns')).toBe(true);
+  });
+
+  it('rejects capacity above the cap', async () => {
+    const dto = plainToInstance(RoomDto, {
+      name: 'Hall A',
+      capacity: 100_001,
+      rows: 5,
+      columns: 5,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'capacity')).toBe(true);
+  });
 });

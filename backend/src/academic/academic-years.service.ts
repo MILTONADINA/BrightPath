@@ -11,8 +11,24 @@ import { Prisma } from '@prisma/client';
 export class AcademicYearsService {
   constructor(private prisma: PrismaService) {}
 
+  // R17-04: exactly one academic_years row per tenant may carry is_current=true.
+  // There is no partial-unique index enforcing this, and downstream consumers
+  // select the active year via findFirst({ tenant_id, is_current: true }) with
+  // no orderBy (boarding-allocations, prefect, subject-combination,
+  // activities-participation), so a second current year makes that lookup
+  // nondeterministic. Activation is therefore made atomic: in one $transaction
+  // we unset is_current on the tenant's other years, then write the target.
   create(data: Prisma.academic_yearsUncheckedCreateInput) {
-    return this.prisma.academic_years.create({ data });
+    if (data.is_current !== true) {
+      return this.prisma.academic_years.create({ data });
+    }
+    return this.prisma.$transaction(async (tx) => {
+      await tx.academic_years.updateMany({
+        where: { tenant_id: data.tenant_id, is_current: true },
+        data: { is_current: false },
+      });
+      return tx.academic_years.create({ data });
+    });
   }
 
   async findAll(userId: string) {
@@ -50,6 +66,18 @@ export class AcademicYearsService {
     data: Prisma.academic_yearsUpdateInput,
   ) {
     await this.findOne(id, tenantId);
+    // R17-04: when this update marks the year current, atomically unset the
+    // is_current flag on every OTHER year in the tenant so exactly one remains
+    // current (mirrors create()).
+    if (data?.is_current === true) {
+      return this.prisma.$transaction(async (tx) => {
+        await tx.academic_years.updateMany({
+          where: { tenant_id: tenantId, is_current: true, id: { not: id } },
+          data: { is_current: false },
+        });
+        return tx.academic_years.update({ where: { id }, data });
+      });
+    }
     return this.prisma.academic_years.update({ where: { id }, data });
   }
 

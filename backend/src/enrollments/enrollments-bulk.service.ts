@@ -66,12 +66,21 @@ export class EnrollmentsBulkService {
       enrollments.map((e) => e.class_section_id),
       enrollments.map((e) => e.grade_level_id),
     );
+    // R17-03: idempotent re-run. The unique key is
+    // (student_id, academic_year_id, term_id), but this path never sets
+    // term_id (BulkEnrollmentItemDto omits it), so term_id is NULL and Postgres
+    // treats NULLs as distinct in the unique index — a naive createMany would
+    // therefore INSERT a duplicate active enrollment on every re-submit (admin
+    // retry / roster re-import) instead of colliding. skipDuplicates matches the
+    // hardened sibling bulkEnrollStudents below and prevents duplicate rows for
+    // any rows that DO collide on the unique key.
     return this.prisma.student_enrollments.createMany({
       data: enrollments.map((e) => ({
         ...e,
         status: 'enrolled',
         enrollment_date: new Date(),
       })),
+      skipDuplicates: true,
     });
   }
 

@@ -16,6 +16,10 @@ describe('PaymentsWriteService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    // R17-01: create() asserts the client-supplied student_id belongs to the
+    // caller's tenant before the write (assertStudentInTenant). Default to
+    // "found"; individual tests return null to exercise the cross-tenant reject.
+    students: { findFirst: jest.fn() },
     payments: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -43,6 +47,9 @@ describe('PaymentsWriteService', () => {
     service = module.get<PaymentsWriteService>(PaymentsWriteService);
     jest.clearAllMocks();
     mockPrisma.$transaction.mockImplementation((cb: any) => cb(mockPrisma));
+    // R17-01: the student-tenant membership check passes by default; the
+    // cross-tenant-reject test overrides this to null.
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
     // R9-08: reconcile claims the pending→completed transition with a
     // status-guarded updateMany; default to a winning claim (count: 1).
     mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
@@ -229,6 +236,50 @@ describe('PaymentsWriteService', () => {
           payment_method: 'cash',
         } as any),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    // R17-01: the client-supplied student_id must be validated as belonging to
+    // the caller's tenant BEFORE the write. A FINANCE/ADMIN in tenant A posting
+    // tenant B's student_id (the Prisma DB role bypasses RLS) must 404, not
+    // persist a row that later leaks B's PII through the payments→students join.
+    it('rejects a cross-tenant student_id with NotFoundException (no write)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(userId, {
+          student_id: 'foreign-student',
+          amount: 1000,
+          payment_method: 'cash',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-student', tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+    });
+
+    // R17-01: when an invoice is linked, the payment's student_id must match the
+    // invoice's student_id, or a mismatched pair pollutes the ledger.
+    it('rejects when student_id does not match the linked invoice student', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'student-A' });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        student_id: 'student-B',
+        amount_paid: 0,
+        total_amount: 10000,
+        deleted_at: null,
+      });
+      await expect(
+        service.create(userId, {
+          student_id: 'student-A',
+          invoice_id: 'inv-1',
+          amount: 1000,
+          payment_method: 'cash',
+        } as any),
+      ).rejects.toThrow('does not match the invoice student');
+      expect(mockPrisma.payments.create).not.toHaveBeenCalled();
     });
   });
 

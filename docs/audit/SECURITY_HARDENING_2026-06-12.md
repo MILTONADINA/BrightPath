@@ -314,6 +314,26 @@ vitest 2234 files / 19869 tests**, lint clean, `openapi.json` regenerated.
 > Owner-only carry-over: re-encrypt any pre-existing plaintext `mpesa_settings`/`sms_settings`/
 > `whatsapp_settings` rows (re-save to apply AES-GCM); regenerate the Dart SDK.
 
+## Round 12 — convergence sweep (deduped vs rounds 1-11)
+
+Detection round 12 surfaced **6 confirmed / 0 refuted** — convergence steep (rounds
+9-12 = 33 → 20 → 12 → **6**). A 3-agent campaign fixed all 6; a sibling fix closed
+teacher-lms createHomework. Verified CENTRALLY: nest build EXIT 0, **test:cov 713
+suites / 12491 tests / branches 81.21% / functions 99.25%** (gate green), **full
+portal vitest green**, lint clean (no controller/DTO changes → no openapi regen).
+
+> **CI NOTE:** GitHub Actions quota is exhausted as of round 11 (all jobs startup-fail
+> in ~5s with 0 steps) — an EXTERNAL billing blocker, not a code regression. Rounds
+> 11-12 are verified green LOCALLY via Docker node:24 (Linux = CI parity); CI
+> re-validation is parked until the owner restores Actions billing (a re-push then
+> re-triggers it green).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Cross-tenant FK-on-create in the exams + teacher modules: exam assignInvigilator (exam_timetable_entry_id + staff_id), createTimetableEntry (exam_session_id + subject_id), createSession (academic_year_id), teacher createAssessment (class/subject/term), teacher createHomework (class_id + subject_id). Prisma bypasses RLS → cross-tenant write + staff/student PII leak via the read-path include joins. | `findFirst({id, tenant_id})` 404/403-on-miss for every client FK before the create (new exam-tenant-guard + teacher-assessment-tenant-guard, reusing scopeAssessmentToCaller semantics). |
+| MED | M-Pesa `/finance/mpesa/stk-push` persisted the pending payment AFTER the live STK charge with NO failure handling — a DB error after the charge orphaned a real payment the webhook could never reconcile (money collected, invoice never credited). | Two-phase persist (new financial-mpesa-persist.helper, mirrors finance-momo): a persist failure after a live charge surfaces a reconcilable 502 PAYMENT_GATEWAY_ERROR, never a silent loss; the row is tenant-anchored to the validated invoice. |
+| MED | Systemic dead-end action buttons across 8 live RBAC-routed support/TVET dashboards (librarian/bursar/lab/sports/alumni/procurement/matron/tvet-workshop) — no onClick/href/DialogTrigger, so clicking did nothing. | Wire each primary action to its real route/dialog, or disable honestly with a tooltip where the capability is genuinely unbuilt. |
+
 ## Owner-only follow-ups (external)
 
 - `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is

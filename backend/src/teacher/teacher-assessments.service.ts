@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherGradesService } from './teacher-grades.service';
 import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
+import { assertTeacherAssessmentRefsInTenant } from './teacher-assessment-tenant-guard';
 
 @Injectable()
 export class TeacherAssessmentsService {
@@ -36,6 +37,18 @@ export class TeacherAssessmentsService {
     tenant_id: string;
     term_id?: string;
   }) {
+    // R12-04: the body's class_id/subject_id/term_id FKs must belong to the
+    // caller's tenant before they are written. tenant_id is stamped from
+    // req.tenantId (JWT-derived, server-authoritative) by the controller, but
+    // the FKs are client-supplied; the Prisma DB role bypasses RLS, so an
+    // unchecked FK could attach this row to a foreign tenant's class section /
+    // subject / term and leak that tenant's PII through the later
+    // include:{classes,subjects} read joins. Throws AUTH_TENANT_MISMATCH (403).
+    await assertTeacherAssessmentRefsInTenant(this.prisma, data.tenant_id, {
+      subject_id: data.subject_id,
+      class_section_id: data.class_id,
+      term_id: data.term_id,
+    });
     return this.prisma.assessments.create({
       data: {
         name: data.title,

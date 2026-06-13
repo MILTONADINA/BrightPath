@@ -1,5 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { ExportGradesController } from './export-grades.controller';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -11,7 +14,7 @@ describe('ExportGradesController', () => {
   let controller: ExportGradesController;
   let exportService: { exportGrades: jest.Mock };
   let supabase: { getClient: jest.Mock };
-  let chain: { select: jest.Mock; eq: jest.Mock };
+  let chain: { select: jest.Mock; eq: jest.Mock; is: jest.Mock };
   let res: {
     status: jest.Mock;
     json: jest.Mock;
@@ -35,6 +38,7 @@ describe('ExportGradesController', () => {
     chain = {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
+      is: jest.fn().mockReturnThis(),
     } as any;
     Object.assign(chain, {
       then: undefined, // PostgREST chains await directly
@@ -98,6 +102,8 @@ describe('ExportGradesController', () => {
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
     expect(chain.eq).toHaveBeenCalledWith('student_id', 'student-1');
     expect(chain.eq).toHaveBeenCalledWith('term_id', 'term-1');
+    // R19-03: tombstoned grades must never reach an official export.
+    expect(chain.is).toHaveBeenCalledWith('deleted_at', null);
     expect(exportService.exportGrades).toHaveBeenCalledWith(
       [
         {
@@ -134,20 +140,22 @@ describe('ExportGradesController', () => {
     expect(exportService.exportGrades).not.toHaveBeenCalled();
   });
 
-  it('returns 500 when supabase query errors', async () => {
+  it('throws a scrubbed InternalServerErrorException when supabase query errors (no raw leak)', async () => {
     (chain as any).then = (resolve: any) =>
       resolve({ data: null, error: { message: 'permission denied' } });
 
-    await controller.exportGrades(
-      'csv',
-      'student-1',
-      'term-1',
-      buildReq(),
-      res as any,
-    );
+    await expect(
+      controller.exportGrades(
+        'csv',
+        'student-1',
+        'term-1',
+        buildReq(),
+        res as any,
+      ),
+    ).rejects.toBeInstanceOf(InternalServerErrorException);
 
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ error: 'permission denied' });
+    // The raw Supabase error message is never written to the response.
+    expect(res.json).not.toHaveBeenCalled();
     expect(exportService.exportGrades).not.toHaveBeenCalled();
   });
 
@@ -165,6 +173,8 @@ describe('ExportGradesController', () => {
     // tenant_id is mandatory; student_id/term_id are skipped when absent.
     expect(chain.eq).toHaveBeenCalledTimes(1);
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
+    // The soft-delete filter is always applied, independent of query params.
+    expect(chain.is).toHaveBeenCalledWith('deleted_at', null);
     expect(exportService.exportGrades).toHaveBeenCalledWith([], 'csv');
   });
 

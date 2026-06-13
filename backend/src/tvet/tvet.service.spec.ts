@@ -60,6 +60,7 @@ describe('TvetService', () => {
     },
     programs: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     students: {
       count: jest.fn(),
@@ -116,13 +117,15 @@ describe('TvetService', () => {
   // ===== COMPETENCY UNITS =====
 
   describe('createCompetencyUnit', () => {
-    it('should create a competency unit', async () => {
+    it('should create a competency unit after validating the program FK', async () => {
       const data = {
         tenant_id: 't1',
         unit_title: 'Wiring',
         unit_code: 'EI101',
         program_id: 'p1',
       };
+      // Program belongs to the caller's tenant — guard passes.
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'p1' });
       mockPrismaService.competency_units.create.mockResolvedValue({
         id: 'cu1',
         ...data,
@@ -131,6 +134,55 @@ describe('TvetService', () => {
       const result = await service.createCompetencyUnit(data as any);
 
       expect(result.id).toBe('cu1');
+      // R19-01: the program is validated tenant-scoped BEFORE the write.
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'p1', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.competency_units.create).toHaveBeenCalledWith({
+        data,
+      });
+    });
+
+    it('R19-01: throws NotFound and never writes when program_id belongs to another tenant', async () => {
+      const data = {
+        tenant_id: 'tenant-a',
+        unit_title: 'Wiring',
+        unit_code: 'EI101',
+        // A program id that only exists in tenant-b — the tenant-scoped guard
+        // resolves to null.
+        program_id: 'foreign-program',
+      };
+      mockPrismaService.programs.findFirst.mockResolvedValue(null);
+
+      await expect(service.createCompetencyUnit(data as any)).rejects.toThrow(
+        'Program not found',
+      );
+
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-program', tenant_id: 'tenant-a' },
+        select: { id: true },
+      });
+      // The cross-tenant FK is never stamped into a tenant-a row.
+      expect(mockPrismaService.competency_units.create).not.toHaveBeenCalled();
+    });
+
+    it('R19-01: creates without a program lookup when program_id is omitted', async () => {
+      const data = {
+        tenant_id: 't1',
+        unit_title: 'General Unit',
+        unit_code: 'GEN1',
+      };
+      mockPrismaService.competency_units.create.mockResolvedValue({
+        id: 'cu2',
+        ...data,
+      });
+
+      const result = await service.createCompetencyUnit(data as any);
+
+      expect(result.id).toBe('cu2');
+      // No FK supplied -> no existence check, create proceeds.
+      expect(mockPrismaService.programs.findFirst).not.toHaveBeenCalled();
       expect(mockPrismaService.competency_units.create).toHaveBeenCalledWith({
         data,
       });

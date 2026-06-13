@@ -1,4 +1,19 @@
 // Edge Function: Create Bulk Invitations
+//
+// RESILIENCE (R19-05 fix)
+// -----------------------
+// The previous loop swallowed every send-invitation-email failure with
+// `.catch(() => {})` and then ran `results.emails_sent++` UNCONDITIONALLY on the
+// next line, so a failed send (provider outage, function 500, or supabase-js
+// `invoke` resolving with a non-null `error` — which it does NOT throw on) was
+// counted as a delivered invitation. The admin saw `{ emails_sent: N }` and
+// believed all N invitees got their accept-invitation link when some never did.
+//
+// Now the invocation result is INSPECTED: emails_sent only increments on a real
+// provider success (no `error` and a truthy `data.success`), and every failure
+// is collected and surfaced per-item as { email, ok:false, error }. Mirrors the
+// sibling safe patterns: process-fee-reminders increments only on real delivery,
+// create-invitation records `notification_sent: sendResult.success`.
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -9,6 +24,12 @@ interface InvitationRequest {
   email: string;
   role: string;
   metadata?: Record<string, unknown>;
+}
+
+interface InvitationOutcome {
+  email: string;
+  ok: boolean;
+  error?: string;
 }
 
 serve(async (req: Request) => {
@@ -74,7 +95,8 @@ serve(async (req: Request) => {
       );
     }
 
-    const results = { created: 0, failed: 0, emails_sent: 0 };
+    const results = { created: 0, failed: 0, emails_sent: 0, emails_failed: 0 };
+    const emailOutcomes: InvitationOutcome[] = [];
     const frontendUrl = Deno.env.get("FRONTEND_URL") || "http://localhost:5173";
 
     for (const inv of invitations) {
@@ -107,26 +129,59 @@ serve(async (req: Request) => {
         results.created++;
 
         if (sendEmails) {
-          await supabase.functions
-            .invoke("send-invitation-email", {
-              body: {
-                email: inv.email,
-                invitation_url: `${frontendUrl}/accept-invitation?token=${token}`,
-                role: inv.role,
-              },
-            })
-            .catch(() => {});
-          results.emails_sent++;
+          // Count emails_sent ONLY on a real provider success. supabase-js
+          // `invoke` resolves (does not throw) with a non-null `error` when the
+          // invoked function returns a non-2xx status, and send-invitation-email
+          // returns { success: true } on a real send — so a delivered email is
+          // `error == null && data?.success === true`. Anything else is a
+          // genuine failure that we record instead of silently counting as sent.
+          let sendError: string | undefined;
+          try {
+            const { data, error } = await supabase.functions.invoke(
+              "send-invitation-email",
+              {
+                body: {
+                  email: inv.email,
+                  invitation_url: `${frontendUrl}/accept-invitation?token=${token}`,
+                  role: inv.role,
+                },
+              }
+            );
+            if (error) {
+              sendError = error.message ?? "send failed";
+            } else if (!(data as { success?: boolean } | null)?.success) {
+              sendError =
+                (data as { error?: string } | null)?.error ?? "send failed";
+            }
+          } catch (sendEx) {
+            sendError = sendEx instanceof Error ? sendEx.message : "send failed";
+          }
+
+          if (sendError) {
+            results.emails_failed++;
+            emailOutcomes.push({ email: inv.email, ok: false, error: sendError });
+          } else {
+            results.emails_sent++;
+            emailOutcomes.push({ email: inv.email, ok: true });
+          }
         }
       } catch (e) {
         results.failed++;
+        emailOutcomes.push({
+          email: inv.email,
+          ok: false,
+          error: e instanceof Error ? e.message : "invitation failed",
+        });
       }
     }
 
-    return new Response(JSON.stringify({ success: true, results }), {
-      status: 200,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ success: true, results, emails: emailOutcomes }),
+      {
+        status: 200,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      }
+    );
   } catch (error) {
     console.error("Bulk invitations error:", error);
     return new Response(

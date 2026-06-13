@@ -186,11 +186,12 @@ void main() {
       expect(sent.containsKey('officer_id'), isFalse);
     });
 
-    // R16-07: the online create MUST carry a client-minted idempotency id so a
-    // lost-response-after-commit retry on 3G dedupes server-side (the backend
-    // upserts on CreateIncidentDto.id) instead of inserting a second incident.
-    // Without the fix the body has no 'id' and this assertion fails.
-    test('mints and sends a v4 UUID id for offline idempotency', () async {
+    // The online create MUST carry an idempotency id so a lost-response-after-
+    // commit retry on 3G dedupes server-side (the backend upserts on
+    // CreateIncidentDto.id) instead of inserting a second incident. When the
+    // caller supplies none, createIncident falls back to a minted v4 UUID.
+    test('falls back to a minted v4 UUID id when the caller supplies none',
+        () async {
       await api.createIncident(const <String, dynamic>{
         'incident_type': 'Theft',
         'severity': 'high',
@@ -209,8 +210,16 @@ void main() {
       expect(sent['id'] as String, matches(uuidV4));
     });
 
-    test('mints a fresh id per call', () async {
-      const body = <String, dynamic>{
+    // R19-06: the idempotency id is minted ONCE at the call site (the form holds
+    // a stable _incidentId) and passed in the body. A re-tap after a lost-
+    // response-after-commit re-sends the SAME id, so createIncident MUST forward
+    // it UNCHANGED on every call (never re-mint) — otherwise the backend's id-
+    // keyed upsert never matches the committed row and a duplicate is inserted.
+    test('reuses a caller-supplied id across re-tap calls (no duplicate id)',
+        () async {
+      const fixedId = '11111111-1111-4111-8111-111111111111';
+      final body = <String, dynamic>{
+        'id': fixedId,
         'incident_type': 'Vandalism',
         'severity': 'low',
         'title': 'Graffiti',
@@ -218,17 +227,24 @@ void main() {
         'location': 'Gym',
       };
 
+      // Two submissions of the SAME event (the user re-tapped Report).
       await api.createIncident(body);
       await api.createIncident(body);
 
       final first = (client.posts[0].data as Map<String, dynamic>)['id'];
       final second = (client.posts[1].data as Map<String, dynamic>)['id'];
-      expect(first, isNot(second));
+      expect(first, fixedId);
+      expect(
+        second,
+        fixedId,
+        reason: 'a re-tap must re-send the SAME id so the backend dedupes',
+      );
+      expect(first, second);
     });
 
     test('honours a caller-supplied id so an explicit retry reuses it',
         () async {
-      const fixedId = '11111111-1111-4111-8111-111111111111';
+      const fixedId = '22222222-2222-4222-8222-222222222222';
 
       await api.createIncident(const <String, dynamic>{
         'id': fixedId,

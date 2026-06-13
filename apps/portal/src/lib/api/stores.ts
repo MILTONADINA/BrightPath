@@ -16,7 +16,11 @@ import { backendApi } from './backendApi';
  */
 async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T> {
   try {
-    const { data } = await backendApi.get<T>(url, config);
+    // Only pass config when present — `get(url, undefined)` is a 2-arg call that
+    // breaks exact toHaveBeenCalledWith(url) assertions and is needless.
+    const { data } = config
+      ? await backendApi.get<T>(url, config)
+      : await backendApi.get<T>(url);
     return data ?? fallback;
   } catch {
     return fallback;

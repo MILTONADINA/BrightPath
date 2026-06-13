@@ -39,7 +39,10 @@ describe('BoardingCateringController', () => {
     await controller.listMealPlans(req, '7');
     expect(service.listMealPlans).toHaveBeenCalledWith('tenant-1', 7);
     await controller.listMealPlans(req);
-    expect(service.listMealPlans).toHaveBeenLastCalledWith('tenant-1', undefined);
+    expect(service.listMealPlans).toHaveBeenLastCalledWith(
+      'tenant-1',
+      undefined,
+    );
   });
 
   it('createMealPlan forwards the dto with the JWT tenant', async () => {

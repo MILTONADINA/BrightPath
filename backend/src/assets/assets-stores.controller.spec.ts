@@ -40,7 +40,11 @@ describe('AssetsStoresController', () => {
     await controller.listItems(req, 'rice', '25');
     expect(service.listItems).toHaveBeenCalledWith('user-1', 'rice', 25);
     await controller.listItems(req);
-    expect(service.listItems).toHaveBeenLastCalledWith('user-1', undefined, undefined);
+    expect(service.listItems).toHaveBeenLastCalledWith(
+      'user-1',
+      undefined,
+      undefined,
+    );
   });
 
   it('updateItem forwards id + current_quantity', async () => {
@@ -52,7 +56,10 @@ describe('AssetsStoresController', () => {
     await controller.listTransactions(req, '10');
     expect(service.listTransactions).toHaveBeenCalledWith('user-1', 10);
     await controller.listTransactions(req);
-    expect(service.listTransactions).toHaveBeenLastCalledWith('user-1', undefined);
+    expect(service.listTransactions).toHaveBeenLastCalledWith(
+      'user-1',
+      undefined,
+    );
   });
 
   it('createTransaction forwards the dto', async () => {
@@ -67,7 +74,15 @@ describe('AssetsStoresController', () => {
   });
 
   it('processRequisition forwards id + status', async () => {
-    await controller.processRequisition('r1', { status: 'approved' } as never, req);
-    expect(service.processRequisition).toHaveBeenCalledWith('user-1', 'r1', 'approved');
+    await controller.processRequisition(
+      'r1',
+      { status: 'approved' } as never,
+      req,
+    );
+    expect(service.processRequisition).toHaveBeenCalledWith(
+      'user-1',
+      'r1',
+      'approved',
+    );
   });
 });

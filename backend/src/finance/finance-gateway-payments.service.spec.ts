@@ -159,7 +159,6 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 
-
   describe('mpesaStatus', () => {
     it('matches by checkout id in payment_reference OR receipt_number (tenant-scoped)', async () => {
       // payment_reference holds the CheckoutRequestID for the row's lifetime;

@@ -143,9 +143,7 @@ export class MiscAuthOtpChallengeService {
     // Cross-user / cross-tenant rejection: the challenge MUST belong to the
     // authenticated caller. A row id pointing at another user's challenge is
     // rejected here even though it exists.
-    if (
-      !record.identifier.startsWith(`phone-otp:${userId}:${tenantId}:`)
-    ) {
+    if (!record.identifier.startsWith(`phone-otp:${userId}:${tenantId}:`)) {
       return { success: false, error: 'Invalid verification' };
     }
 
@@ -167,8 +165,7 @@ export class MiscAuthOtpChallengeService {
       };
     }
 
-    if (record.code !== code)
-      return { success: false, error: 'Invalid code' };
+    if (record.code !== code) return { success: false, error: 'Invalid code' };
 
     // Mark the challenge consumed and stamp the phone-verified audit trail.
     const phone = record.identifier.split(':').slice(3).join(':');

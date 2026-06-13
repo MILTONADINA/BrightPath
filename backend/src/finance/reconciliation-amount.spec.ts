@@ -9,9 +9,9 @@ describe('validateReconcileAmount', () => {
   });
 
   it('returns the 2-dp-rounded amount when within payment and balance', () => {
-    expect(
-      validateReconcileAmount(99.999, payment(100), invoice(0, 100)),
-    ).toBe(100);
+    expect(validateReconcileAmount(99.999, payment(100), invoice(0, 100))).toBe(
+      100,
+    );
     expect(validateReconcileAmount(50, payment(100), invoice(0, 200))).toBe(50);
   });
 

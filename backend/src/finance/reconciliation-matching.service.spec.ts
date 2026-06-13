@@ -106,7 +106,9 @@ describe('ReconciliationMatchingService', () => {
     // so creditInvoice() (used by applyPaymentAcrossInvoices) can recompute
     // status for each invoice. payments.updateMany is the single batch claim.
     const makeTx = (totals: Record<string, number>, claimCount = 1) => ({
-      payments: { updateMany: jest.fn().mockResolvedValue({ count: claimCount }) },
+      payments: {
+        updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
+      },
       invoices: {
         findFirst: jest.fn(({ where }: { where: { id: string } }) =>
           Promise.resolve({ amount_paid: 0, total_amount: totals[where.id] }),

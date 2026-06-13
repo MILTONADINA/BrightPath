@@ -6,7 +6,6 @@ import {
   UseGuards,
   Request,
   Logger,
-  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';

@@ -8,7 +8,9 @@ import { applyPaymentAcrossInvoices } from './reconciliation-multi-apply';
  */
 describe('applyPaymentAcrossInvoices', () => {
   const makeTx = (claimCount = 1) => ({
-    payments: { updateMany: jest.fn().mockResolvedValue({ count: claimCount }) },
+    payments: {
+      updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
+    },
     invoices: {
       findFirst: jest.fn(({ where }: { where: { id: string } }) =>
         Promise.resolve(
@@ -24,7 +26,12 @@ describe('applyPaymentAcrossInvoices', () => {
 
   it('returns [] for an empty application list (no claim attempted)', async () => {
     const tx = makeTx();
-    const credited = await applyPaymentAcrossInvoices(tx as any, 'p1', 't1', []);
+    const credited = await applyPaymentAcrossInvoices(
+      tx as any,
+      'p1',
+      't1',
+      [],
+    );
     expect(credited).toEqual([]);
     expect(tx.payments.updateMany).not.toHaveBeenCalled();
   });

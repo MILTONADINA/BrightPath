@@ -86,7 +86,7 @@ export class AuthSessionController {
       });
     } catch (error) {
       this.logger.warn(
-        `recordLogin audit event failed for ${userId}: ${(error as Error)?.message || error}`,
+        `recordLogin audit event failed for ${userId}: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }

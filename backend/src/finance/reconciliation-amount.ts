@@ -21,16 +21,22 @@ export function validateReconcileAmount(
 ): number {
   const amt = round2(amount);
   const paymentAmount = round2(payment.amount);
-  const invoiceBalance = round2(round2(invoice.total_amount) - round2(invoice.amount_paid));
+  const invoiceBalance = round2(
+    round2(invoice.total_amount) - round2(invoice.amount_paid),
+  );
 
   if (!Number.isFinite(amt) || amt <= 0) {
     throw new BadRequestException('Reconcile amount must be positive');
   }
   if (amt - paymentAmount > 0.01) {
-    throw new BadRequestException('Reconcile amount exceeds the payment amount');
+    throw new BadRequestException(
+      'Reconcile amount exceeds the payment amount',
+    );
   }
   if (amt - invoiceBalance > 0.01) {
-    throw new BadRequestException('Reconcile amount exceeds the invoice balance');
+    throw new BadRequestException(
+      'Reconcile amount exceeds the invoice balance',
+    );
   }
   return amt;
 }

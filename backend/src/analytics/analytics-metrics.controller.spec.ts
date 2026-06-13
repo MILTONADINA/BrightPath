@@ -125,13 +125,19 @@ describe('AnalyticsMetricsController', () => {
 
   it('getStudentEnrollmentStats should call service', async () => {
     mockStatsService.getStudentEnrollmentStats.mockResolvedValue({});
-    await controller.getStudentEnrollmentStats({ userId: 'u1', tenant_id: 't1' } as any);
+    await controller.getStudentEnrollmentStats({
+      userId: 'u1',
+      tenant_id: 't1',
+    } as any);
     expect(mockStatsService.getStudentEnrollmentStats).toHaveBeenCalled();
   });
 
   it('getOnboardingFunnelData should call service', async () => {
     mockStatsService.getOnboardingFunnelData.mockResolvedValue({});
-    await controller.getOnboardingFunnelData({ userId: 'u1', tenant_id: 't1' } as any);
+    await controller.getOnboardingFunnelData({
+      userId: 'u1',
+      tenant_id: 't1',
+    } as any);
     expect(mockStatsService.getOnboardingFunnelData).toHaveBeenCalled();
   });
 
@@ -159,7 +165,10 @@ describe('AnalyticsMetricsController', () => {
 
   it('fetchEngagementMetrics should call service', async () => {
     mockStatsService.fetchEngagementMetrics.mockResolvedValue({});
-    await controller.fetchEngagementMetrics({ userId: 'u1', tenant_id: 't1' } as any);
+    await controller.fetchEngagementMetrics({
+      userId: 'u1',
+      tenant_id: 't1',
+    } as any);
     expect(mockStatsService.fetchEngagementMetrics).toHaveBeenCalled();
   });
 

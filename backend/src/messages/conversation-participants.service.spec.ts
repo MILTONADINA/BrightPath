@@ -96,9 +96,7 @@ describe('ConversationParticipantsService', () => {
       'u-1',
       't-1',
     );
-    expect(
-      prisma.conversation_participants.createMany,
-    ).not.toHaveBeenCalled();
+    expect(prisma.conversation_participants.createMany).not.toHaveBeenCalled();
     expect(res).toEqual({ success: true, added: 0 });
   });
 

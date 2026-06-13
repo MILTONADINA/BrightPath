@@ -20,7 +20,8 @@ export class AssetsStoresService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!profile?.tenant_id) throw new NotFoundException('User tenant not found');
+    if (!profile?.tenant_id)
+      throw new NotFoundException('User tenant not found');
     return profile.tenant_id;
   }
 
@@ -84,7 +85,13 @@ export class AssetsStoresService {
 
   async createTransaction(
     userId: string,
-    data: { item_id: string; type: string; quantity: number; reason?: string; reference?: string },
+    data: {
+      item_id: string;
+      type: string;
+      quantity: number;
+      reason?: string;
+      reference?: string;
+    },
   ) {
     const tenantId = await this.resolveTenant(userId);
     // Tenant-scope the target item before recording a movement against it —
@@ -139,7 +146,11 @@ export class AssetsStoresService {
     return row;
   }
 
-  async processRequisition(userId: string, requisitionId: string, status: string) {
+  async processRequisition(
+    userId: string,
+    requisitionId: string,
+    status: string,
+  ) {
     const tenantId = await this.resolveTenant(userId);
     const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
       Prisma.sql`

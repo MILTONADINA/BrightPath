@@ -24,7 +24,9 @@ export class QueueStatusController {
   constructor(private readonly statusService: QueueStatusService) {}
 
   @Get('status')
-  @ApiOperation({ summary: 'Queue health: pending/failed counts + last errors' })
+  @ApiOperation({
+    summary: 'Queue health: pending/failed counts + last errors',
+  })
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   getStatus(@Request() req: AuthenticatedRequest): Promise<QueueStatus> {

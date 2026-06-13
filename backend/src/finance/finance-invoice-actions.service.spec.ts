@@ -16,7 +16,11 @@ describe('FinanceInvoiceActionsService', () => {
       update: jest.Mock;
     };
     fee_reminder_logs: { create: jest.Mock };
-    payments: { updateMany: jest.Mock; findFirst: jest.Mock; update: jest.Mock };
+    payments: {
+      updateMany: jest.Mock;
+      findFirst: jest.Mock;
+      update: jest.Mock;
+    };
     $transaction: jest.Mock;
   };
 
@@ -131,7 +135,9 @@ describe('FinanceInvoiceActionsService', () => {
       amount_paid: 0,
       total_amount: 250,
     });
-    const res = await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
+    const res = await service.verifyReceipt(U, 'pay-1', {
+      status: 'completed',
+    });
     expect(res.status).toBe('completed');
     // creditInvoice ran: amount_paid bumped AND status recomputed to 'paid'
     expect(prisma.invoices.update).toHaveBeenCalledWith({

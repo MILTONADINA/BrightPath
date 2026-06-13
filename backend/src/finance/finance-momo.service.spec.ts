@@ -50,7 +50,12 @@ describe('FinanceMomoService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const dto = { invoiceId: INV, phone: '256772', amount: 100, reference: 'ref-1' };
+  const dto = {
+    invoiceId: INV,
+    phone: '256772',
+    amount: 100,
+    reference: 'ref-1',
+  };
 
   const enabledCfg = (extra: Record<string, unknown> = {}) => ({
     is_enabled: true,

@@ -416,9 +416,10 @@ describe('TvetController', () => {
   describe('findLogbookEntries', () => {
     it('should scope the read by the caller tenant_id (R4-04 IDOR)', () => {
       controller.findLogbookEntries('att1', mockReq());
-      expect(
-        mockAttachmentsService.findLogbookEntries,
-      ).toHaveBeenCalledWith('att1', 'tenant-1');
+      expect(mockAttachmentsService.findLogbookEntries).toHaveBeenCalledWith(
+        'att1',
+        'tenant-1',
+      );
       // Must NOT route through the unscoped single-arg delegation.
       expect(mockTvetService.findLogbookEntries).not.toHaveBeenCalled();
     });
@@ -428,9 +429,7 @@ describe('TvetController', () => {
       expect(() => controller.findLogbookEntries('att1', req)).toThrow(
         BadRequestException,
       );
-      expect(
-        mockAttachmentsService.findLogbookEntries,
-      ).not.toHaveBeenCalled();
+      expect(mockAttachmentsService.findLogbookEntries).not.toHaveBeenCalled();
     });
   });
 

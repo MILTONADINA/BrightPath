@@ -329,7 +329,9 @@ export class CreatePracticalAssessmentDto {
 
   @ApiPropertyOptional({ description: 'Maximum score' })
   @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(1, { message: 'max_score must be greater than 0 (used as a score divisor)' })
+  @Min(1, {
+    message: 'max_score must be greater than 0 (used as a score divisor)',
+  })
   @Max(1000)
   @IsOptional()
   max_score?: number;

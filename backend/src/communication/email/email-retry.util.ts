@@ -32,7 +32,7 @@ function extractStatusCode(err: unknown): number | undefined {
 /** Read a Resend-style error code from `error.name`. */
 function extractErrorCode(err: unknown): string | undefined {
   if (err && typeof err === 'object' && 'name' in err) {
-    const name = (err as { name: unknown }).name;
+    const name = err.name;
     if (typeof name === 'string') return name;
   }
   return undefined;
@@ -54,8 +54,10 @@ export function isTransientEmailError(err: unknown): boolean {
     err instanceof Error
       ? err.message
       : err && typeof err === 'object' && 'message' in err
-        ? String((err as { message: unknown }).message)
-        : String(err ?? '')
+        ? String(err.message)
+        : typeof err === 'string'
+          ? err
+          : ''
   ).toLowerCase();
 
   if (!message) return false;

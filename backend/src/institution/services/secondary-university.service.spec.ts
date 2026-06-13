@@ -30,7 +30,9 @@ describe('SecondaryUniversityService', () => {
         { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();
-    service = module.get<SecondaryUniversityService>(SecondaryUniversityService);
+    service = module.get<SecondaryUniversityService>(
+      SecondaryUniversityService,
+    );
     jest.clearAllMocks();
   });
 
@@ -56,11 +58,11 @@ describe('SecondaryUniversityService', () => {
         notes: 'ok',
       });
 
-      expect(
-        mockPrisma.university_applications.findFirst,
-      ).toHaveBeenCalledWith({
-        where: { id: 'app-1', tenant_id: tenantId },
-      });
+      expect(mockPrisma.university_applications.findFirst).toHaveBeenCalledWith(
+        {
+          where: { id: 'app-1', tenant_id: tenantId },
+        },
+      );
       expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
         where: { id: 'app-1' },
         data: { status: 'accepted', notes: 'ok' },
@@ -110,7 +112,9 @@ describe('SecondaryUniversityService', () => {
       await expect(
         service.getUniversityApplications(userId, 'other-student'),
       ).rejects.toThrow(ForbiddenException);
-      expect(mockPrisma.university_applications.findMany).not.toHaveBeenCalled();
+      expect(
+        mockPrisma.university_applications.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('forbids a STUDENT/PARENT caller who supplies no studentId (would leak all)', async () => {
@@ -120,7 +124,9 @@ describe('SecondaryUniversityService', () => {
       await expect(
         service.getUniversityApplications(userId, undefined),
       ).rejects.toThrow(ForbiddenException);
-      expect(mockPrisma.university_applications.findMany).not.toHaveBeenCalled();
+      expect(
+        mockPrisma.university_applications.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('allows a STUDENT reading their own applications', async () => {

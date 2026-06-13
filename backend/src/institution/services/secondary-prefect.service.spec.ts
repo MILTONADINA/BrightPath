@@ -79,9 +79,9 @@ describe('SecondaryPrefectService', () => {
         tenant_id: null,
       });
 
-      await expect(
-        service.removePrefect(userId, 'prefect-1'),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.removePrefect(userId, 'prefect-1')).rejects.toThrow(
+        ForbiddenException,
+      );
 
       expect(mockPrisma.prefect_board.findFirst).not.toHaveBeenCalled();
       expect(mockPrisma.prefect_board.update).not.toHaveBeenCalled();

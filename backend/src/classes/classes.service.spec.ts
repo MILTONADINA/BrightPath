@@ -250,7 +250,9 @@ describe('ClassesService', () => {
         tenant_id: 'tenant-1',
       });
       const rows = [{ id: 's1', name: 'Stream A' }];
-      (mockPrismaService as any).class_sections.findMany.mockResolvedValue(rows);
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue(
+        rows,
+      );
 
       const result = await service.findAllSections('user-1');
 

@@ -1078,7 +1078,11 @@ describe('EnrollmentsService', () => {
         mockPrismaService.student_enrollments.updateMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: { in: ['e-1'] }, tenant_id: 'tenant-1', deleted_at: null },
+          where: {
+            id: { in: ['e-1'] },
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
           data: expect.objectContaining({ status: 'withdrawn' }),
         }),
       );

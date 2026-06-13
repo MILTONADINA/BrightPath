@@ -37,7 +37,12 @@ export class FinanceMomoService {
   async initiate(
     userId: string,
     gateway: 'mtn' | 'airtel',
-    dto: { invoiceId: string; phone: string; amount: number; reference: string },
+    dto: {
+      invoiceId: string;
+      phone: string;
+      amount: number;
+      reference: string;
+    },
   ): Promise<MoMoResult> {
     const cfg = await this.gateways.get(userId, gateway);
     // envelope: intentional 200 — payment-initiation outcome is a domain
@@ -59,7 +64,11 @@ export class FinanceMomoService {
     }
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) {
-      return { success: false, status: 'failed', error_message: 'Invalid amount' };
+      return {
+        success: false,
+        status: 'failed',
+        error_message: 'Invalid amount',
+      };
     }
     try {
       const res = await axios.post(

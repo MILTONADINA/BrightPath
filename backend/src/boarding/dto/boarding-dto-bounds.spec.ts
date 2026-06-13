@@ -17,7 +17,10 @@ describe('boarding mess-bill DTO money bounds', () => {
     billing_period_end: '2026-03-31',
   };
 
-  async function createErrorsFor(field: 'total_amount' | 'amount_paid', value: unknown) {
+  async function createErrorsFor(
+    field: 'total_amount' | 'amount_paid',
+    value: unknown,
+  ) {
     const dto = plainToInstance(CreateMessBillDto, {
       ...createBase,
       total_amount: 15000,
@@ -27,55 +30,58 @@ describe('boarding mess-bill DTO money bounds', () => {
     return errors.filter((e) => e.property === field);
   }
 
-  async function updateErrorsFor(field: 'total_amount' | 'amount_paid', value: unknown) {
+  async function updateErrorsFor(
+    field: 'total_amount' | 'amount_paid',
+    value: unknown,
+  ) {
     const dto = plainToInstance(UpdateMessBillDto, { [field]: value });
     const errors = await validate(dto);
     return errors.filter((e) => e.property === field);
   }
 
-  describe.each<'total_amount' | 'amount_paid'>(['total_amount', 'amount_paid'])(
-    'CreateMessBillDto.%s',
-    (field) => {
-      it('rejects a negative value', async () => {
-        expect(await createErrorsFor(field, -1)).not.toHaveLength(0);
-      });
+  describe.each<'total_amount' | 'amount_paid'>([
+    'total_amount',
+    'amount_paid',
+  ])('CreateMessBillDto.%s', (field) => {
+    it('rejects a negative value', async () => {
+      expect(await createErrorsFor(field, -1)).not.toHaveLength(0);
+    });
 
-      it('rejects a value over the 10M cap', async () => {
-        expect(await createErrorsFor(field, 10_000_001)).not.toHaveLength(0);
-      });
+    it('rejects a value over the 10M cap', async () => {
+      expect(await createErrorsFor(field, 10_000_001)).not.toHaveLength(0);
+    });
 
-      it('rejects a value with more than 2 decimal places', async () => {
-        expect(await createErrorsFor(field, 100.123)).not.toHaveLength(0);
-      });
+    it('rejects a value with more than 2 decimal places', async () => {
+      expect(await createErrorsFor(field, 100.123)).not.toHaveLength(0);
+    });
 
-      it('accepts a normal in-bounds value', async () => {
-        expect(await createErrorsFor(field, 15000.5)).toHaveLength(0);
-      });
+    it('accepts a normal in-bounds value', async () => {
+      expect(await createErrorsFor(field, 15000.5)).toHaveLength(0);
+    });
 
-      it('accepts zero', async () => {
-        expect(await createErrorsFor(field, 0)).toHaveLength(0);
-      });
-    },
-  );
+    it('accepts zero', async () => {
+      expect(await createErrorsFor(field, 0)).toHaveLength(0);
+    });
+  });
 
-  describe.each<'total_amount' | 'amount_paid'>(['total_amount', 'amount_paid'])(
-    'UpdateMessBillDto.%s',
-    (field) => {
-      it('rejects a negative value', async () => {
-        expect(await updateErrorsFor(field, -1)).not.toHaveLength(0);
-      });
+  describe.each<'total_amount' | 'amount_paid'>([
+    'total_amount',
+    'amount_paid',
+  ])('UpdateMessBillDto.%s', (field) => {
+    it('rejects a negative value', async () => {
+      expect(await updateErrorsFor(field, -1)).not.toHaveLength(0);
+    });
 
-      it('rejects a value over the 10M cap', async () => {
-        expect(await updateErrorsFor(field, 10_000_001)).not.toHaveLength(0);
-      });
+    it('rejects a value over the 10M cap', async () => {
+      expect(await updateErrorsFor(field, 10_000_001)).not.toHaveLength(0);
+    });
 
-      it('rejects a value with more than 2 decimal places', async () => {
-        expect(await updateErrorsFor(field, 100.123)).not.toHaveLength(0);
-      });
+    it('rejects a value with more than 2 decimal places', async () => {
+      expect(await updateErrorsFor(field, 100.123)).not.toHaveLength(0);
+    });
 
-      it('accepts a normal in-bounds value', async () => {
-        expect(await updateErrorsFor(field, 15000.5)).toHaveLength(0);
-      });
-    },
-  );
+    it('accepts a normal in-bounds value', async () => {
+      expect(await updateErrorsFor(field, 15000.5)).toHaveLength(0);
+    });
+  });
 });

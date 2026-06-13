@@ -113,7 +113,13 @@ describe('PaymentCleanupResolverService', () => {
       });
 
       await service.applyResolutions(
-        [{ payment: makePayment({ amount: 200 }), metadata: {}, retryCount: 0 }],
+        [
+          {
+            payment: makePayment({ amount: 200 }),
+            metadata: {},
+            retryCount: 0,
+          },
+        ],
         [],
         [],
       );

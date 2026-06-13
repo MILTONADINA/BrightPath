@@ -103,7 +103,9 @@ describe('LoggingInterceptor', () => {
       await lastValueFrom(interceptor.intercept(ctx, handler));
 
       expect(request.requestId).toBe('trace-abc-123');
-      expect(JSON.parse(logSpy.mock.calls[0][0]).requestId).toBe('trace-abc-123');
+      expect(JSON.parse(logSpy.mock.calls[0][0]).requestId).toBe(
+        'trace-abc-123',
+      );
       expect(response.setHeader).toHaveBeenCalledWith(
         'X-Request-Id',
         'trace-abc-123',

@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useDocuments, useDocumentFolders, useDeleteDocument, useUploadDocument } from "@/hooks/queries/useDocumentsAlumni";
+import { DOCUMENTS_WRITE_AVAILABLE } from "@/lib/api/documents";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -84,7 +85,8 @@ export default function DocumentManager() {
         />
         <Button
           onClick={() => fileInputRef.current?.click()}
-          disabled={uploadDocument.isPending}
+          disabled={!DOCUMENTS_WRITE_AVAILABLE || uploadDocument.isPending}
+          title={DOCUMENTS_WRITE_AVAILABLE ? undefined : "Document upload is not available yet"}
         >
           <CloudUploadIcon sx={{ height: 16, width: 16, mr: 1 }} />
           {uploadDocument.isPending ? "Uploading..." : "Upload Document"}
@@ -158,7 +160,7 @@ export default function DocumentManager() {
                 ))}
               </TableBody>
             </Table>
-          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No documents</p></Box>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>{DOCUMENTS_WRITE_AVAILABLE ? "No documents" : "Document management is not available yet"}</p></Box>)}
         </CardContent>
       </Card>
     </Box>

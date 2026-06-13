@@ -79,9 +79,12 @@ export class UpdateCalendarEventDto {
   @MaxLength(200)
   title?: string;
 
+  // R22-01: mirror the create-DTO bounds — an update must not be a bypass for
+  // the constraints enforced on create (oversized payload into DB + iCal export).
   @ApiPropertyOptional({ description: 'Event description' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Start date/time' })
@@ -94,18 +97,25 @@ export class UpdateCalendarEventDto {
   @IsDateString()
   endDate?: string;
 
-  @ApiPropertyOptional({ description: 'Event type' })
+  // R22-01: restrict to the same allowlist the create DTO enforces — a bare
+  // @IsString let an update write an arbitrary event type the UI cannot render.
+  @ApiPropertyOptional({
+    description: 'Event type',
+    enum: ['academic', 'holiday', 'exam', 'event', 'meeting'],
+  })
   @IsOptional()
-  @IsString()
-  type?: string;
+  @IsEnum(['academic', 'holiday', 'exam', 'event', 'meeting'])
+  type?: 'academic' | 'holiday' | 'exam' | 'event' | 'meeting';
 
   @ApiPropertyOptional({ description: 'Is this an all-day event' })
   @IsOptional()
   allDay?: boolean;
 
+  // R22-01: mirror the create-DTO 200-char cap on location.
   @ApiPropertyOptional({ description: 'Event location' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Additional metadata' })

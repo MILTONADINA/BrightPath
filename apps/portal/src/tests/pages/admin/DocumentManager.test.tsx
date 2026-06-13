@@ -66,4 +66,26 @@ describe('DocumentManager', () => {
     const { container } = wrap(<DocumentManager />);
     expect(container).toBeTruthy();
   });
+
+  // ---- Graceful degradation (R22-03) ----
+  // The Document-Manager backend CRUD is unbuilt, so the reads 404 and degrade
+  // to [] (error stays null). The page MUST then render its honest empty state,
+  // NOT the hard "Failed to load" error screen. (useDocuments is mocked above to
+  // return { data: [], error: null }, exactly the 404-degraded shape.)
+  it('renders the honest empty state (not the error screen) when reads degrade to empty', () => {
+    const { queryByTestId, getByText } = wrap(<DocumentManager />);
+    // No "Failed to load" ErrorState screen.
+    expect(queryByTestId('errorstate')).toBeNull();
+    // Honest "not available yet" empty state is shown instead.
+    expect(getByText('Document management is not available yet')).toBeTruthy();
+  });
+
+  it('disables the Upload control while the write backend is absent', () => {
+    const { getAllByTestId } = wrap(<DocumentManager />);
+    // The Upload button is the only Button rendered with a `disabled` prop set.
+    const disabledButtons = getAllByTestId('button').filter(
+      (el) => (el as HTMLElement).getAttribute('disabled') !== null,
+    );
+    expect(disabledButtons.length).toBeGreaterThanOrEqual(1);
+  });
 });

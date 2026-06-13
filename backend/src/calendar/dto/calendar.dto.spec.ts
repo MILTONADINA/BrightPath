@@ -204,4 +204,76 @@ describe('CheckConflictsDto', () => {
     const errors = await validate(dto);
     expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
   });
+
+  // === R22-01: the update DTO must mirror the create-DTO bounds so an update
+  // cannot bypass the constraints enforced on create. ===
+
+  it('rejects UpdateCalendarEventDto description longer than 5000 chars', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./calendar.dto');
+    const dto = plainToInstance(m.UpdateCalendarEventDto, {
+      description: 'x'.repeat(5001),
+    });
+    const errors = await validate(dto);
+    const descErr = errors.find((e) => e.property === 'description');
+    expect(descErr?.constraints?.maxLength).toBeDefined();
+  });
+
+  it('accepts UpdateCalendarEventDto description at the 5000-char cap', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./calendar.dto');
+    const dto = plainToInstance(m.UpdateCalendarEventDto, {
+      description: 'x'.repeat(5000),
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'description')).toHaveLength(0);
+  });
+
+  it('rejects UpdateCalendarEventDto type outside the create allowlist', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./calendar.dto');
+    const dto = plainToInstance(m.UpdateCalendarEventDto, {
+      type: 'not-a-real-type',
+    });
+    const errors = await validate(dto);
+    const typeErr = errors.find((e) => e.property === 'type');
+    expect(typeErr?.constraints?.isEnum).toBeDefined();
+  });
+
+  it('accepts UpdateCalendarEventDto type within the create allowlist', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./calendar.dto');
+    const dto = plainToInstance(m.UpdateCalendarEventDto, {
+      type: 'meeting',
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'type')).toHaveLength(0);
+  });
+
+  it('rejects UpdateCalendarEventDto location longer than 200 chars', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./calendar.dto');
+    const dto = plainToInstance(m.UpdateCalendarEventDto, {
+      location: 'x'.repeat(201),
+    });
+    const errors = await validate(dto);
+    const locErr = errors.find((e) => e.property === 'location');
+    expect(locErr?.constraints?.maxLength).toBeDefined();
+  });
+
+  it('accepts UpdateCalendarEventDto location at the 200-char cap', async () => {
+    const { validate } = await import('class-validator');
+    const { plainToInstance } = await import('class-transformer');
+    const m = await import('./calendar.dto');
+    const dto = plainToInstance(m.UpdateCalendarEventDto, {
+      location: 'x'.repeat(200),
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'location')).toHaveLength(0);
+  });
 });

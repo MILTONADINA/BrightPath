@@ -9,6 +9,10 @@ describe('BoardingRoomsService', () => {
   const mockPrismaService = {
     dormitories: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn(),
     },
     dormitory_rooms: {
       findFirst: jest.fn(),
@@ -30,6 +34,118 @@ describe('BoardingRoomsService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  // DI instantiation above executes the constructor (line 7).
+  it('should be defined', () => expect(service).toBeDefined());
+
+  describe('dormitories', () => {
+    it('createDormitory creates with the supplied data', async () => {
+      mockPrismaService.dormitories.create.mockResolvedValue({ id: 'd1' });
+      const data = { name: 'Block A', tenant_id: 'tenant-1' } as never;
+      const result = await service.createDormitory(data);
+      expect(mockPrismaService.dormitories.create).toHaveBeenCalledWith({
+        data,
+      });
+      expect(result).toEqual({ id: 'd1' });
+    });
+
+    it('findAllDormitories scopes by tenant only when no filters', async () => {
+      mockPrismaService.dormitories.findMany.mockResolvedValue([]);
+      await service.findAllDormitories('tenant-1');
+      const arg = mockPrismaService.dormitories.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.take).toBe(100);
+    });
+
+    it('findAllDormitories applies type and isActive=true filters', async () => {
+      mockPrismaService.dormitories.findMany.mockResolvedValue([]);
+      await service.findAllDormitories('tenant-1', {
+        type: 'male',
+        isActive: true,
+      });
+      const arg = mockPrismaService.dormitories.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        tenant_id: 'tenant-1',
+        gender_restriction: 'male',
+        is_active: true,
+      });
+    });
+
+    it('findAllDormitories applies isActive=false filter', async () => {
+      mockPrismaService.dormitories.findMany.mockResolvedValue([]);
+      await service.findAllDormitories('tenant-1', { isActive: false });
+      const arg = mockPrismaService.dormitories.findMany.mock.calls[0][0];
+      expect(arg.where.is_active).toBe(false);
+      expect(arg.where.gender_restriction).toBeUndefined();
+    });
+
+    it('findDormitoryById returns the dormitory when in tenant', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      const result = await service.findDormitoryById('d1', 'tenant-1');
+      expect(result).toEqual({ id: 'd1' });
+    });
+
+    it('findDormitoryById 404s when not in tenant', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue(null);
+      await expect(
+        service.findDormitoryById('d1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('updateDormitory stamps updated_at after the ownership check', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.dormitories.update.mockResolvedValue({ id: 'd1' });
+      await service.updateDormitory('d1', 'tenant-1', { name: 'X' } as never);
+      const arg = mockPrismaService.dormitories.update.mock.calls[0][0];
+      expect(arg.data.updated_at).toBeInstanceOf(Date);
+    });
+
+    it('updateDormitory propagates the 404 from the ownership check', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue(null);
+      await expect(
+        service.updateDormitory('d1', 'tenant-1', {} as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.dormitories.update).not.toHaveBeenCalled();
+    });
+
+    it('deleteDormitory deletes after the ownership check', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.dormitories.deleteMany.mockResolvedValue({ count: 1 });
+      await service.deleteDormitory('d1', 'tenant-1');
+      expect(mockPrismaService.dormitories.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'd1', tenant_id: 'tenant-1' },
+      });
+    });
+
+    it('deleteDormitory propagates the 404 from the ownership check', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue(null);
+      await expect(
+        service.deleteDormitory('d1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.dormitories.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateRoom', () => {
+    it('updates after asserting the room is in the tenant', async () => {
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.dormitory_rooms.update.mockResolvedValue({ id: 'r1' });
+      await service.updateRoom('r1', 'tenant-1', { capacity: 6 } as never);
+      const arg = mockPrismaService.dormitory_rooms.update.mock.calls[0][0];
+      expect(arg.where).toEqual({ id: 'r1' });
+      expect(arg.data.updated_at).toBeInstanceOf(Date);
+    });
+
+    it('404s when the room is not in the tenant', async () => {
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(null);
+      await expect(
+        service.updateRoom('r1', 'tenant-1', {} as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.dormitory_rooms.update).not.toHaveBeenCalled();
+    });
+  });
 
   describe('findAllRooms tenant isolation (R6-03)', () => {
     it('keeps the tenant predicate even when dormitoryId is supplied', async () => {

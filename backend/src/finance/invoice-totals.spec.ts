@@ -71,4 +71,31 @@ describe('deriveInvoiceTotals (R6-19)', () => {
     const r = deriveInvoiceTotals(items(10.1, 20.2), undefined, 0, 30.3);
     expect(r.total_amount).toBe(30.3);
   });
+
+  it('coerces a null / non-numeric line-item amount to 0 in the subtotal', () => {
+    // Exercises the `Number(it.amount) || 0` falsy branch in the items reducer:
+    // the bad line contributes 0, so the subtotal is just the valid line.
+    const mixed = [
+      { description: 'valid', amount: 15000 },
+      { description: 'null amount', amount: null as unknown as number },
+      { description: 'nan amount', amount: 'x' as unknown as number },
+    ];
+    const r = deriveInvoiceTotals(mixed, undefined, undefined, undefined);
+    expect(r).toEqual({
+      subtotal: 15000,
+      discount_amount: 0,
+      total_amount: 15000,
+    });
+  });
+
+  it('treats an empty items array as no items (falls back to client values)', () => {
+    // hasItems false => itemsSum undefined => client subtotal/total fallback,
+    // and the items-mismatch guard is skipped (itemsSum === undefined).
+    const r = deriveInvoiceTotals([], 8000, 500, 7500);
+    expect(r).toEqual({
+      subtotal: 8000,
+      discount_amount: 500,
+      total_amount: 7500,
+    });
+  });
 });

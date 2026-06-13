@@ -62,6 +62,14 @@ describe('TransportAssignmentsController', () => {
         expect.objectContaining({ tenantId: '' }),
       );
     });
+
+    it('should use empty tenantId when user present but tenant_id nullish', () => {
+      const req = { user: { sub: 'u1' } } as unknown as Request;
+      controller.assignDriverToVehicle('d1', { vehicleId: 'v1' } as any, req);
+      expect(mockTransportService.assignDriverToVehicle).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: '' }),
+      );
+    });
   });
 
   describe('endDriverAssignment', () => {
@@ -75,6 +83,15 @@ describe('TransportAssignmentsController', () => {
 
     it('should use empty tenantId when user missing', () => {
       controller.endDriverAssignment('a1', {} as any);
+      expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith(
+        'a1',
+        '',
+      );
+    });
+
+    it('should use empty tenantId when user present but tenant_id nullish', () => {
+      const req = { user: { sub: 'u1' } } as unknown as Request;
+      controller.endDriverAssignment('a1', req);
       expect(mockTransportService.endDriverAssignment).toHaveBeenCalledWith(
         'a1',
         '',

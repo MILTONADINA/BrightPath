@@ -85,6 +85,34 @@ describe('FinanceInvoiceActionsService', () => {
     });
   });
 
+  it('voidInvoice defaults status to cancelled and writes no notes without a reason', async () => {
+    // dto.status undefined => `?? 'cancelled'`; no metadata => reason undefined
+    // => the `if (reason)` notes branch is skipped.
+    const res = await service.voidInvoice(U, 'inv-1', {});
+    const data = prisma.invoices.updateMany.mock.calls[0][0].data;
+    expect(data.status).toBe('cancelled');
+    expect(data.notes).toBeUndefined();
+    expect(res).toEqual({ success: true, id: 'inv-1', status: 'cancelled' });
+  });
+
+  it('voidInvoice ignores a non-string voided_reason (no notes written)', async () => {
+    // metadata present but voided_reason is not a string => reason undefined.
+    await service.voidInvoice(U, 'inv-1', {
+      status: 'written_off',
+      metadata: { voided_reason: 42 as unknown as string },
+    });
+    const data = prisma.invoices.updateMany.mock.calls[0][0].data;
+    expect(data.status).toBe('written_off');
+    expect(data.notes).toBeUndefined();
+  });
+
+  it('voidInvoice 404s when no matching invoice is updated', async () => {
+    prisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      service.voidInvoice(U, 'inv-x', { status: 'cancelled' }),
+    ).rejects.toThrow(NotFoundException);
+  });
+
   it('sendReminder logs to fee_reminder_logs for the invoice', async () => {
     const res = await service.sendReminder(U, 'inv-1', { channel: 'sms' });
     expect(res).toEqual({ success: true, log_id: 'log-1' });
@@ -94,6 +122,14 @@ describe('FinanceInvoiceActionsService', () => {
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
     await expect(service.sendReminder(U, 'inv-x', {})).rejects.toThrow(
       NotFoundException,
+    );
+  });
+
+  it('sendReminder defaults the channel to email when none is supplied', async () => {
+    // dto.channel undefined => `?? 'email'`.
+    await service.sendReminder(U, 'inv-1', {});
+    expect(prisma.fee_reminder_logs.create.mock.calls[0][0].data).toMatchObject(
+      { channel: 'email', status: 'sent' },
     );
   });
 

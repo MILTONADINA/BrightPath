@@ -122,6 +122,47 @@ describe('AlumniContributionsController', () => {
         undefined,
       );
     });
+
+    it('getDonationStats omits the year when none is supplied (year? branch false)', async () => {
+      await controller.getDonationStats(mockReq());
+      expect(mockStatsService.getDonationStats).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
+    });
+
+    // ?? '' tenant fallback on the portal-shape read endpoints.
+    it('getStatistics falls back to an empty tenant when the JWT carries none', async () => {
+      await controller.getStatistics(noTenantReq());
+      expect(mockStatsService.getStatistics).toHaveBeenCalledWith('');
+    });
+
+    it('findDonations falls back to an empty tenant when the JWT carries none', async () => {
+      await controller.findDonations(noTenantReq(), 'al-9', '2030');
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith('', {
+        alumniId: 'al-9',
+        fromDate: new Date('2030-01-01T00:00:00Z'),
+        toDate: new Date('2031-01-01T00:00:00Z'),
+      });
+    });
+
+    it('getDonationStats falls back to an empty tenant when the JWT carries none', async () => {
+      await controller.getDonationStats(noTenantReq(), '2024');
+      expect(mockStatsService.getDonationStats).toHaveBeenCalledWith('', 2024);
+    });
+
+    it('markThankYouSent uses the JWT tenant even when only req.user.sub is set', () => {
+      controller.markThankYouSent(
+        '22222222-2222-2222-2222-222222222222',
+        mockReq(),
+      );
+      expect(
+        mockAlumniService.markContributionAcknowledged,
+      ).toHaveBeenCalledWith(
+        '22222222-2222-2222-2222-222222222222',
+        'tenant-1',
+      );
+    });
   });
 
   // =========================================================================

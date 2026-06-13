@@ -1,0 +1,327 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { TransportAssignmentsService } from './transport-assignments.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('TransportAssignmentsService', () => {
+  let service: TransportAssignmentsService;
+
+  const mockPrismaService = {
+    students: { findFirst: jest.fn() },
+    transport_routes: { findFirst: jest.fn(), count: jest.fn() },
+    route_stops: { findFirst: jest.fn() },
+    transport_drivers: { findFirst: jest.fn(), count: jest.fn() },
+    transport_vehicles: { findFirst: jest.fn(), count: jest.fn() },
+    transport_assignments: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    driver_vehicle_assignments: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+    },
+    $transaction: jest.fn((arg: unknown) =>
+      typeof arg === 'function'
+        ? (arg as (tx: unknown) => unknown)(mockPrismaService)
+        : Promise.resolve(arg),
+    ),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        TransportAssignmentsService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
+    }).compile();
+    // Instantiating the service through DI executes the constructor (line 18).
+    service = module.get<TransportAssignmentsService>(
+      TransportAssignmentsService,
+    );
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('should be defined', () => expect(service).toBeDefined());
+
+  describe('assignStudentToRoute', () => {
+    const ok = () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+    };
+
+    it('throws when student is not in the caller tenant', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(
+        mockPrismaService.transport_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('throws when route is not in the caller tenant', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('validates the stop when a stopId is supplied (stopId branch true)', async () => {
+      ok();
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.transport_assignments.create.mockResolvedValue({
+        id: 'a1',
+      });
+
+      await service.assignStudentToRoute({
+        studentId: 's1',
+        routeId: 'r1',
+        stopId: 'st1',
+        academicYearId: 'ay1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(mockPrismaService.route_stops.findFirst).toHaveBeenCalled();
+      const arg =
+        mockPrismaService.transport_assignments.create.mock.calls[0][0];
+      expect(arg.data.stop_id).toBe('st1');
+      expect(arg.data.academic_year_id).toBe('ay1');
+    });
+
+    it('skips stop validation and defaults optional ids (stopId branch false)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.transport_assignments.create.mockResolvedValue({
+        id: 'a1',
+      });
+
+      await service.assignStudentToRoute({
+        studentId: 's1',
+        routeId: 'r1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(mockPrismaService.route_stops.findFirst).not.toHaveBeenCalled();
+      const arg =
+        mockPrismaService.transport_assignments.create.mock.calls[0][0];
+      // `?? (undefined as unknown as string)` right-hand defaults
+      expect(arg.data.stop_id).toBeUndefined();
+      expect(arg.data.academic_year_id).toBeUndefined();
+    });
+
+    it('throws BadRequest when the student already has an active assignment', async () => {
+      ok();
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue({
+        id: 'existing',
+      });
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          stopId: 'st1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(
+        mockPrismaService.transport_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('removeStudentFromRoute', () => {
+    it('404s when the assignment is not in the caller tenant', async () => {
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      await expect(
+        service.removeStudentFromRoute('a1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(
+        mockPrismaService.transport_assignments.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('soft-deletes the assignment when found', async () => {
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+      });
+      mockPrismaService.transport_assignments.update.mockResolvedValue({
+        id: 'a1',
+        is_active: false,
+      });
+      await service.removeStudentFromRoute('a1', 'tenant-1');
+      const arg =
+        mockPrismaService.transport_assignments.update.mock.calls[0][0];
+      expect(arg.data.is_active).toBe(false);
+      expect(arg.data.end_date).toBeInstanceOf(Date);
+    });
+  });
+
+  describe('findStudentAssignments', () => {
+    it('applies no optional filters when none supplied', async () => {
+      mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
+      await service.findStudentAssignments('tenant-1');
+      const arg =
+        mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.take).toBe(100);
+    });
+
+    it('applies routeId, studentId and active=false filters', async () => {
+      mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
+      await service.findStudentAssignments('tenant-1', {
+        routeId: 'r1',
+        studentId: 's1',
+        active: false,
+      });
+      const arg =
+        mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        tenant_id: 'tenant-1',
+        route_id: 'r1',
+        student_id: 's1',
+        is_active: false,
+      });
+    });
+
+    it('applies active=true filter', async () => {
+      mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
+      await service.findStudentAssignments('tenant-1', { active: true });
+      const arg =
+        mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
+      expect(arg.where.is_active).toBe(true);
+    });
+  });
+
+  describe('assignDriverToVehicle', () => {
+    it('throws when driver is not in the caller tenant', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assignDriverToVehicle({
+          driverId: 'd1',
+          vehicleId: 'v1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('throws when vehicle is not in the caller tenant', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
+        id: 'd1',
+      });
+      mockPrismaService.transport_vehicles.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assignDriverToVehicle({
+          driverId: 'd1',
+          vehicleId: 'v1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('closes prior open assignments then creates a new one atomically', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
+        id: 'd1',
+      });
+      mockPrismaService.transport_vehicles.findFirst.mockResolvedValue({
+        id: 'v1',
+      });
+      mockPrismaService.driver_vehicle_assignments.updateMany.mockResolvedValue(
+        {
+          count: 1,
+        },
+      );
+      mockPrismaService.driver_vehicle_assignments.create.mockResolvedValue({
+        id: 'dva1',
+      });
+
+      const result = await service.assignDriverToVehicle({
+        driverId: 'd1',
+        vehicleId: 'v1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(
+        mockPrismaService.driver_vehicle_assignments.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { driver_id: 'd1', tenant_id: 'tenant-1', end_date: null },
+        }),
+      );
+      expect(result).toEqual({ id: 'dva1' });
+    });
+  });
+
+  describe('endDriverAssignment', () => {
+    it('404s when the driver assignment is not in the caller tenant', async () => {
+      mockPrismaService.driver_vehicle_assignments.findFirst.mockResolvedValue(
+        null,
+      );
+      await expect(
+        service.endDriverAssignment('dva1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(
+        mockPrismaService.driver_vehicle_assignments.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('stamps end_date when the assignment is found', async () => {
+      mockPrismaService.driver_vehicle_assignments.findFirst.mockResolvedValue({
+        id: 'dva1',
+      });
+      mockPrismaService.driver_vehicle_assignments.update.mockResolvedValue({
+        id: 'dva1',
+      });
+      await service.endDriverAssignment('dva1', 'tenant-1');
+      const arg =
+        mockPrismaService.driver_vehicle_assignments.update.mock.calls[0][0];
+      expect(arg.data.end_date).toBeInstanceOf(Date);
+    });
+  });
+
+  describe('getTransportStats', () => {
+    it('aggregates the tenant-scoped counts', async () => {
+      mockPrismaService.transport_vehicles.count
+        .mockResolvedValueOnce(10)
+        .mockResolvedValueOnce(8);
+      mockPrismaService.transport_drivers.count
+        .mockResolvedValueOnce(5)
+        .mockResolvedValueOnce(4);
+      mockPrismaService.transport_routes.count
+        .mockResolvedValueOnce(3)
+        .mockResolvedValueOnce(2);
+      mockPrismaService.transport_assignments.count.mockResolvedValueOnce(20);
+
+      const result = await service.getTransportStats('tenant-1');
+
+      expect(result).toEqual({
+        totalVehicles: 10,
+        activeVehicles: 8,
+        totalDrivers: 5,
+        activeDrivers: 4,
+        totalRoutes: 3,
+        activeRoutes: 2,
+        studentsUsingTransport: 20,
+      });
+    });
+  });
+});

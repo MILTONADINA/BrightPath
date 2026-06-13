@@ -153,4 +153,29 @@ describe('FinanceGatewayStripeService', () => {
     expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
     expect(mockedAxios.post).not.toHaveBeenCalled();
   });
+
+  it('returns empty when the caller has no tenant (profile lookup null)', async () => {
+    // tenant() returns null => the `!t` short-circuit fires before any charge.
+    prisma.profiles.findUnique.mockResolvedValueOnce(null);
+    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('returns empty when the caller profile has a null tenant_id', async () => {
+    // u exists but u.tenant_id is null => `?? null` falsy branch => tenant null.
+    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
+    gateways.get.mockResolvedValueOnce({ secret_key: 'sk', is_enabled: true });
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
 });

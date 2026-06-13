@@ -84,6 +84,23 @@ describe('BillingController', () => {
       expect(result).toEqual({ current_value: 0 });
     });
 
+    it('should return 0 when raw query resolves null (result?.[0] short-circuit)', async () => {
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue(null);
+      const result = await controller.getCurrentUsage(mockReq(), 'students');
+      expect(result).toEqual({ current_value: 0 });
+    });
+
+    it('should return 0 when first row lacks current_value (?? fallback)', async () => {
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{}]);
+      const result = await controller.getCurrentUsage(mockReq(), 'students');
+      expect(result).toEqual({ current_value: 0 });
+    });
+
+    it('should return 0 when only featureKey is missing but tenant present', async () => {
+      const result = await controller.getCurrentUsage(mockReq(), '');
+      expect(result).toEqual({ current_value: 0 });
+    });
+
     it('should return 0 when raw query throws', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue(new Error('db down'));
       const result = await controller.getCurrentUsage(mockReq(), 'students');

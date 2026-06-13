@@ -10,6 +10,12 @@ serve(async (req: Request) => {
   }
 
   try {
+    // SECURITY (R6-27 sibling — cross-tenant WRITE): the previous code only
+    // checked for the PRESENCE of an Authorization header, then inserted a
+    // subscription_invoices row for whatever tenantId the body named. Any
+    // authenticated user could mint invoices against arbitrary tenants. Minting
+    // subscription invoices is a platform-billing operation, so require a valid
+    // JWT AND the platform_admin role (same gate as get-platform-stripe-settings).
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Missing authorization" }), {
@@ -22,7 +28,29 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { tenantId, planId, amount, description } = await req.json();
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
+    const { data: callerProfile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    if (!callerProfile || callerProfile.role !== "platform_admin") {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
+    const { tenantId, planId, amount, description } = await req.json().catch(() => ({}));
 
     if (!tenantId || !amount) {
       return new Response(

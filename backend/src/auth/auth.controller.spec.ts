@@ -359,21 +359,41 @@ describe('AuthController', () => {
 
   // ============ IDENTITY ============
 
+  // R4-15: getIdentityById is now tenant-scoped — it takes (req, userId) and
+  // the helper scopes the user_identity lookup to req.user.tenant_id. Without a
+  // tenant context it fails closed (returns null, never queries).
   describe('getIdentityById', () => {
-    it('should return identity for user', async () => {
+    it('should return identity for user (scoped to the caller tenant)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
-        { id: 'id-1', username: 'alice' },
+        { id: 'id-1', username: 'alice', last_reauth_at: null },
       ]);
 
-      const result = await controller.getIdentityById('user-1');
+      const result = await controller.getIdentityById(mockReq() as any, 'user-1');
 
-      expect(result).toEqual({ id: 'id-1', username: 'alice' });
+      expect(result).toEqual({
+        id: 'id-1',
+        username: 'alice',
+        last_reauth_at: null,
+      });
+      // The lookup must be parameterised with the caller's tenant_id.
+      const params = mockPrisma.$queryRaw.mock.calls[0].slice(1);
+      expect(params).toContain('tenant-1');
+    });
+
+    it('fails closed (no query) when the caller has no tenant', async () => {
+      const result = await controller.getIdentityById(
+        mockReq({ tenant_id: undefined }) as any,
+        'user-1',
+      );
+
+      expect(result).toBeNull();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('should return null when not found', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
 
-      const result = await controller.getIdentityById('user-1');
+      const result = await controller.getIdentityById(mockReq() as any, 'user-1');
 
       expect(result).toBeNull();
     });
@@ -381,27 +401,58 @@ describe('AuthController', () => {
     it('should return null on error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.getIdentityById('user-1');
+      const result = await controller.getIdentityById(mockReq() as any, 'user-1');
 
       expect(result).toBeNull();
     });
   });
 
+  // R4-15: getIdentityByUsername is now tenant-scoped — (req, username). It
+  // fails closed (returns null, no query) when there is no tenant context or
+  // when the username query param is missing/empty.
   describe('getIdentityByUsername', () => {
-    it('should return identity by username', async () => {
+    it('should return identity by username (scoped to the caller tenant)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { id: 'id-1', user_id: 'u-1', username: 'alice' },
       ]);
 
-      const result = await controller.getIdentityByUsername('alice');
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        'alice',
+      );
 
       expect(result).toEqual({ id: 'id-1', user_id: 'u-1', username: 'alice' });
+      const params = mockPrisma.$queryRaw.mock.calls[0].slice(1);
+      expect(params).toContain('tenant-1');
+    });
+
+    it('fails closed (no query) when the caller has no tenant', async () => {
+      const result = await controller.getIdentityByUsername(
+        mockReq({ tenant_id: undefined }) as any,
+        'alice',
+      );
+
+      expect(result).toBeNull();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it('returns null without querying when username is omitted', async () => {
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        undefined as never,
+      );
+
+      expect(result).toBeNull();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('should return null on error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.getIdentityByUsername('alice');
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        'alice',
+      );
 
       expect(result).toBeNull();
     });
@@ -427,12 +478,38 @@ describe('AuthController', () => {
     });
   });
 
+  // R4-25: triggerReauth now PERSISTS last_reauth_at for the authenticated
+  // caller (req.user.sub) scoped to their tenant — it is async and writes via
+  // $executeRaw so the "verified for 15 min" step-up control actually holds
+  // server-side. The path :userId is ignored (target is always the caller).
   describe('triggerReauth', () => {
-    it('should return success message', () => {
-      const result = controller.triggerReauth('user-1');
+    it('should record re-auth and return success message', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.triggerReauth(mockReq() as any, 'user-1');
 
       expect(result.success).toBe(true);
       expect(result.message).toContain('Re-authentication');
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns failure (no write) when the caller has no tenant', async () => {
+      const result = await controller.triggerReauth(
+        mockReq({ tenant_id: undefined }) as any,
+        'user-1',
+      );
+
+      expect(result.success).toBe(false);
+      expect(result.message).toContain('Re-authentication');
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('throws 500 when the persistence write fails (F-035)', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
+
+      await expect(
+        controller.triggerReauth(mockReq() as any, 'user-1'),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -973,13 +1050,19 @@ describe('AuthController', () => {
   describe('branch coverage — getIdentityByUsername result fallback', () => {
     it('should return null when result is empty', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
-      const result = await controller.getIdentityByUsername('nonexistent');
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        'nonexistent',
+      );
       expect(result).toBeNull();
     });
 
     it('should return null when result is null', async () => {
       mockPrisma.$queryRaw.mockResolvedValue(null);
-      const result = await controller.getIdentityByUsername('alice');
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        'alice',
+      );
       expect(result).toBeNull();
     });
   });
@@ -990,7 +1073,10 @@ describe('AuthController', () => {
   describe('branch coverage — getIdentityById result fallback', () => {
     it('should return null when result is null', async () => {
       mockPrisma.$queryRaw.mockResolvedValue(null);
-      const result = await controller.getIdentityById('user-1');
+      const result = await controller.getIdentityById(
+        mockReq() as any,
+        'user-1',
+      );
       expect(result).toBeNull();
     });
   });
@@ -1136,7 +1222,10 @@ describe('AuthController', () => {
 
     it('getIdentityById with non-Error rejection', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('string error');
-      const result = await controller.getIdentityById('user-1');
+      const result = await controller.getIdentityById(
+        mockReq() as any,
+        'user-1',
+      );
       expect(result).toBeNull();
     });
 
@@ -1235,7 +1324,10 @@ describe('AuthController', () => {
   describe('auth controller — non-Error catch fallbacks', () => {
     it('getIdentityByUsername handles string error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('raw string');
-      const result = await controller.getIdentityByUsername('testuser');
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        'testuser',
+      );
       expect(result).toBeNull();
     });
 

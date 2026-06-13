@@ -145,6 +145,89 @@ describe('InvoicesService', () => {
         } as any),
       ).rejects.toThrow(DomainException);
     });
+
+    // R6-19: server must derive/validate total_amount from items + discount and
+    // reject a client total that disagrees with the line items.
+    it('derives total_amount from line items + discount, ignoring a bogus client total', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-d' });
+
+      await service.create(userId, {
+        invoice_number: 'INV-D',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        discount_amount: 5000,
+        // client omits total_amount → derived = sum(items) - discount
+        items: [
+          { description: 'Tuition', amount: 20000 },
+          { description: 'Books', amount: 10000 },
+        ],
+      } as any);
+
+      const callData = mockPrismaService.invoices.create.mock.calls[0][0].data;
+      expect(callData.subtotal).toBe(30000);
+      expect(callData.discount_amount).toBe(5000);
+      expect(callData.total_amount).toBe(25000);
+    });
+
+    it('rejects a client total_amount that is inconsistent with items - discount (under-billing)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-UB',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          total_amount: 1, // items sum to 30000 — caller under-bills
+          items: [{ description: 'Tuition', amount: 30000 }],
+        } as any),
+      ).rejects.toThrow(/inconsistent/i);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a client subtotal that contradicts the line items', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-SB',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          subtotal: 1, // items sum to 30000
+          items: [{ description: 'Tuition', amount: 30000 }],
+        } as any),
+      ).rejects.toThrow(/does not match the sum of line items/i);
+    });
+
+    it('rejects a discount greater than the subtotal', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-DG',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          discount_amount: 50000,
+          items: [{ description: 'Tuition', amount: 30000 }],
+        } as any),
+      ).rejects.toThrow(/cannot exceed subtotal/i);
+    });
   });
 
   // ====================================================================

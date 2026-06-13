@@ -24,6 +24,11 @@ export class DisciplinaryHearingsService {
   ) {
     const where: Prisma.disciplinary_hearingsWhereInput = {
       tenant_id: tenantId,
+      // R6-04: behavior_incidents is soft-deleted (deleted_at) and the parent
+      // FK is required to-one, so the deleted incident can't be filtered inside
+      // the include. Drop hearings whose parent incident was soft-deleted at the
+      // top-level where instead, so the deleted record's PII never surfaces.
+      behavior_incidents: { deleted_at: null },
     };
     if (filters?.incidentId) where.incident_id = filters.incidentId;
     if (filters?.upcoming) {
@@ -105,6 +110,11 @@ export class DisciplinaryHearingsService {
   ) {
     const where: Prisma.disciplinary_sanctionsWhereInput = {
       tenant_id: tenantId,
+      // R6-04: behavior_incidents is soft-deleted (deleted_at) and the parent
+      // FK is required to-one, so it can't be filtered inside the include. Drop
+      // sanctions whose parent incident was soft-deleted at the top-level where
+      // so the deleted incident's PII never leaks via the include.
+      behavior_incidents: { deleted_at: null },
     };
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.incidentId) where.incident_id = filters.incidentId;

@@ -47,13 +47,27 @@ describe('TransportRouteStopsController', () => {
   });
 
   describe('addRouteStop', () => {
-    it('should call service with route_id merged into data', () => {
-      const data = { name: 'Stop 1', latitude: -1.28, longitude: 36.82 } as any;
-      controller.addRouteStop('r1', data);
-      expect(mockTransportService.addRouteStop).toHaveBeenCalledWith({
-        ...data,
-        route_id: 'r1',
-      });
+    it('should call service with routeId, tenant_id, and data (tenant from JWT, not body)', () => {
+      const data = {
+        stop_name: 'Stop 1',
+        stop_order: 1,
+      } as any;
+      controller.addRouteStop('r1', data, mockReq());
+      expect(mockTransportService.addRouteStop).toHaveBeenCalledWith(
+        'r1',
+        'tenant-1',
+        data,
+      );
+    });
+
+    it('should pass empty tenant_id when user missing', () => {
+      const data = { stop_name: 'Stop 1', stop_order: 1 } as any;
+      controller.addRouteStop('r1', data, { user: { sub: 'u1' } } as any);
+      expect(mockTransportService.addRouteStop).toHaveBeenCalledWith(
+        'r1',
+        '',
+        data,
+      );
     });
   });
 

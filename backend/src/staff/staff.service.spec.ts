@@ -377,7 +377,7 @@ describe('StaffService', () => {
 
       expect(result).toEqual(mockStaff);
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 'tenant-1' },
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
         include: { users: true, profiles: true },
       });
     });
@@ -417,16 +417,28 @@ describe('StaffService', () => {
   });
 
   describe('remove', () => {
-    it('should delete staff scoped to tenant', async () => {
+    it('should soft-delete staff scoped to tenant (R5-12)', async () => {
       const existing = { id: 'staff-1', tenant_id: 'tenant-1' };
       mockPrismaService.staff.findFirst.mockResolvedValue(existing);
-      (mockPrismaService.staff as any).deleteMany = jest
+      (mockPrismaService.staff as any).updateMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
 
       const result = await service.remove('staff-1', 'tenant-1');
 
       expect(result.count).toBe(1);
+
+      // Existence check is tenant-scoped AND filters out already-tombstoned rows.
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+      });
+
+      // Soft delete: set deleted_at via tenant-scoped updateMany, never a hard delete.
+      expect((mockPrismaService.staff as any).updateMany).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+        data: { deleted_at: expect.any(Date) },
+      });
+      expect(mockPrismaService.staff.delete).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when staff not found for deletion', async () => {

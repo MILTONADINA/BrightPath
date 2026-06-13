@@ -120,13 +120,20 @@ describe('PaymentCleanupService', () => {
         },
       );
 
-      // Mock the transaction
+      // Mock the transaction. The completed-payment write now routes the
+      // invoice credit through creditInvoice(), which first reads the invoice
+      // (tenant-scoped findFirst) to recompute the status, then updates it —
+      // so the tx must expose invoices.findFirst (R4-19 hardening: a bare
+      // increment left fully-paid invoices stuck in 'pending'/'partial').
       const mockTx = {
         payments: {
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           update: jest.fn().mockResolvedValue({}),
         },
         invoices: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ amount_paid: 0, total_amount: 500 }),
           update: jest.fn().mockResolvedValue({}),
         },
       };
@@ -144,10 +151,21 @@ describe('PaymentCleanupService', () => {
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
+      // The invoice is read tenant-scoped before crediting.
+      expect(mockTx.invoices.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'inv-1', tenant_id: 't1' },
+        }),
+      );
+      // creditInvoice atomically increments amount_paid AND recomputes status.
+      // 0 + 500 === total 500 → 'paid'.
       expect(mockTx.invoices.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'inv-1' },
-          data: expect.objectContaining({ amount_paid: { increment: 500 } }),
+          data: expect.objectContaining({
+            amount_paid: { increment: 500 },
+            status: 'paid',
+          }),
         }),
       );
     });

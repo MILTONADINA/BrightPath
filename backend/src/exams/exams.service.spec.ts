@@ -40,6 +40,7 @@ describe('ExamsService', () => {
     },
     terms: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     classes: {
       findMany: jest.fn(),
@@ -413,6 +414,9 @@ describe('ExamsService', () => {
       expect(mockPrismaService.students.findMany).toHaveBeenCalledWith({
         where: { id: { in: ['mine', 'foreign'] }, tenant_id: 'tenant-1' },
         select: { id: true },
+        // Bounded by the request's student_ids length to satisfy the
+        // unbounded-findMany CI guard (R4-02 hardening).
+        take: 2,
       });
       const createData =
         mockPrismaService.exam_seating.createMany.mock.calls[0][0].data;
@@ -985,15 +989,30 @@ describe('ExamsService', () => {
   });
 
   describe('generatePdfReport', () => {
-    const mockTermsFindUnique = jest.fn();
+    // R6-32: the term header lookup must be tenant-scoped (findFirst), so the
+    // mock exposes findFirst (not the old bare-id findUnique).
+    const mockTermsFindFirst = jest.fn();
 
     beforeEach(() => {
-      // Add terms.findUnique to mock since generatePdfReport uses it
-      (mockPrismaService as any).terms.findUnique = mockTermsFindUnique;
+      (mockPrismaService as any).terms.findFirst = mockTermsFindFirst;
+    });
+
+    // REGRESSION (R6-32): the term name must be read with a tenant_id filter so
+    // a foreign termId cannot leak another tenant's term label into the report.
+    it('scopes the term-header lookup by tenant_id (no cross-tenant leak)', async () => {
+      mockTermsFindFirst.mockResolvedValue(null);
+      mockPrismaService.assessments.findMany.mockResolvedValue([]);
+
+      await service.generatePdfReport('tenant-1', 'foreign-term');
+
+      expect(mockTermsFindFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-term', tenant_id: 'tenant-1' },
+        select: { id: true, name: true },
+      });
     });
 
     it('should return null data when no assessments found', async () => {
-      mockTermsFindUnique.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
+      mockTermsFindFirst.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([]);
 
       const result = await service.generatePdfReport('tenant-1', 'term-1');
@@ -1003,7 +1022,7 @@ describe('ExamsService', () => {
     });
 
     it('should generate a PDF report with statistics', async () => {
-      mockTermsFindUnique.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
+      mockTermsFindFirst.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Final Exam', type: 'exam', max_marks: 100 },
       ]);
@@ -1031,7 +1050,7 @@ describe('ExamsService', () => {
     });
 
     it('should handle missing term gracefully in PDF report', async () => {
-      mockTermsFindUnique.mockResolvedValue(null);
+      mockTermsFindFirst.mockResolvedValue(null);
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Test', type: 'exam', max_marks: 100 },
       ]);
@@ -1045,7 +1064,7 @@ describe('ExamsService', () => {
     });
 
     it('should filter by classId and courseId when provided', async () => {
-      mockTermsFindUnique.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
+      mockTermsFindFirst.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([]);
 
       await service.generatePdfReport(
@@ -1076,7 +1095,7 @@ describe('ExamsService', () => {
     it('should generate PDF with many grades triggering page overflow', async () => {
       // Setup data that exercises generatePdfReport -> createExamPdf
       // with enough grades to trigger page overflow at line 753-755
-      (mockPrismaService.terms as any).findUnique = jest
+      (mockPrismaService.terms as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 'term-1', name: 'Term 1' });
       const manyGrades = Array.from({ length: 60 }, (_, i) => ({
@@ -1119,7 +1138,7 @@ describe('ExamsService', () => {
       };
 
       // Need to get past the assessments.length === 0 early return
-      (mockPrismaService.terms as any).findUnique = jest
+      (mockPrismaService.terms as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 't1', name: 'T1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([
@@ -1607,7 +1626,7 @@ describe('ExamsService', () => {
       mockPrismaService.terms.findMany.mockResolvedValue([
         { id: 'term1', name: 'Term 1' },
       ]);
-      (mockPrismaService.terms as any).findUnique = jest
+      (mockPrismaService.terms as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 'term1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([
@@ -1640,7 +1659,7 @@ describe('ExamsService', () => {
   // L615 arm=1 — total is 0 in generatePdfReport scores calculation
   describe('generatePdfReport branch: total is 0 in score calc', () => {
     it('should return 0 percentage when total is 0', async () => {
-      (mockPrismaService.terms as any).findUnique = jest
+      (mockPrismaService.terms as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 'term1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([
@@ -1701,7 +1720,7 @@ describe('ExamsService', () => {
   describe('generatePdfReport — total=0 branch', () => {
     it('should handle zero max_marks assessments in PDF report', async () => {
       try {
-        mockPrismaService.terms.findUnique = jest
+        mockPrismaService.terms.findFirst = jest
           .fn()
           .mockResolvedValue({ id: 'term1', name: 'Term 1' });
         mockPrismaService.assessments.findMany.mockResolvedValue([
@@ -1751,11 +1770,11 @@ describe('ExamsService', () => {
   describe('generatePdfReport — reject with non-Error throw', () => {
     it('should wrap non-Error throws in new Error(String(error))', async () => {
       try {
-        mockPrismaService.terms.findUnique = jest.fn().mockResolvedValue(null);
+        mockPrismaService.terms.findFirst = jest.fn().mockResolvedValue(null);
         mockPrismaService.assessments.findMany.mockResolvedValue([]);
         mockPrismaService.grades.findMany.mockResolvedValue([]);
         mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-        // terms.findUnique returning null should cause an error in PDF generation
+        // terms.findFirst returning null should cause an error in PDF generation
         await service.generatePdfReport('t1', 'term-missing');
       } catch (err) {
         expect(err).toBeInstanceOf(Error);

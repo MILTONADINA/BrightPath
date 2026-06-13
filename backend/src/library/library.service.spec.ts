@@ -367,20 +367,51 @@ describe('LibraryService', () => {
         due_date: new Date('2099-12-31'), // not overdue
         library_books: { id: 'b-1' },
       };
-      mockPrismaService.library_borrowings.findFirst.mockResolvedValue(
-        borrowing,
-      );
-      const updatedBorrowing = { ...borrowing, returned_date: new Date() };
-      mockPrismaService.$transaction.mockResolvedValue([updatedBorrowing, {}]);
+      // R4-20/R5-19: the read, already-returned guard, compare-and-set
+      // transition, stock bump and fine create all run INSIDE $transaction.
+      const txBorrowingFindFirst = jest.fn().mockResolvedValue(borrowing);
+      const txBorrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+      const txBooksUpdate = jest.fn().mockResolvedValue({ id: 'b-1' });
+      const txFinesCreate = jest.fn().mockResolvedValue({});
+      mockPrismaService.$transaction.mockImplementation(async (cb) => {
+        const txMock = {
+          library_borrowings: {
+            findFirst: txBorrowingFindFirst,
+            updateMany: txBorrowingUpdateMany,
+          },
+          library_books: { update: txBooksUpdate },
+          library_fines: { create: txFinesCreate },
+        };
+        return cb(txMock);
+      });
 
       const result = await service.returnBook('bor-1', 'tenant-1');
 
       expect(result.returned_date).toBeDefined();
       expect(result.fineAmount).toBe(0);
+      // not overdue → no fine row created, stock incremented once
+      expect(txBooksUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'b-1' },
+          data: { available_copies: { increment: 1 } },
+        }),
+      );
+      expect(txFinesCreate).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when borrowing not found', async () => {
-      mockPrismaService.library_borrowings.findFirst.mockResolvedValue(null);
+      // The borrowing read + not-found guard now live INSIDE $transaction.
+      mockPrismaService.$transaction.mockImplementation(async (cb) => {
+        const txMock = {
+          library_borrowings: {
+            findFirst: jest.fn().mockResolvedValue(null),
+            updateMany: jest.fn(),
+          },
+          library_books: { update: jest.fn() },
+          library_fines: { create: jest.fn() },
+        };
+        return cb(txMock);
+      });
 
       await expect(service.returnBook('bad-id', 'tenant-1')).rejects.toThrow(
         NotFoundException,
@@ -388,15 +419,29 @@ describe('LibraryService', () => {
     });
 
     it('should throw BadRequestException when book already returned', async () => {
-      mockPrismaService.library_borrowings.findFirst.mockResolvedValue({
-        id: 'bor-1',
-        returned_date: new Date(),
-        library_books: { id: 'b-1' },
+      // already-returned guard (returned_date set) now runs INSIDE $transaction.
+      const txBooksUpdate = jest.fn();
+      mockPrismaService.$transaction.mockImplementation(async (cb) => {
+        const txMock = {
+          library_borrowings: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'bor-1',
+              returned_date: new Date(),
+              library_books: { id: 'b-1' },
+            }),
+            updateMany: jest.fn(),
+          },
+          library_books: { update: txBooksUpdate },
+          library_fines: { create: jest.fn() },
+        };
+        return cb(txMock);
       });
 
       await expect(service.returnBook('bor-1', 'tenant-1')).rejects.toThrow(
         BadRequestException,
       );
+      // guard must trip before any inventory mutation
+      expect(txBooksUpdate).not.toHaveBeenCalled();
     });
 
     it('should calculate fine for overdue return', async () => {
@@ -410,19 +455,48 @@ describe('LibraryService', () => {
         due_date: pastDue,
         library_books: { id: 'b-1' },
       };
-      mockPrismaService.library_borrowings.findFirst.mockResolvedValue(
-        borrowing,
-      );
-      const updatedBorrowing = {
-        ...borrowing,
-        returned_date: new Date(),
-        fine_amount: 50,
-      };
-      mockPrismaService.$transaction.mockResolvedValue([updatedBorrowing, {}]);
+      // Overdue + student borrower → fine computed and persisted in the same tx.
+      const txBorrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
+      const txBooksUpdate = jest.fn().mockResolvedValue({ id: 'b-1' });
+      const txFinesCreate = jest.fn().mockResolvedValue({});
+      mockPrismaService.$transaction.mockImplementation(async (cb) => {
+        const txMock = {
+          library_borrowings: {
+            findFirst: jest.fn().mockResolvedValue(borrowing),
+            updateMany: txBorrowingUpdateMany,
+          },
+          library_books: { update: txBooksUpdate },
+          library_fines: { create: txFinesCreate },
+        };
+        return cb(txMock);
+      });
 
       const result = await service.returnBook('bor-1', 'tenant-1');
 
       expect(result.fineAmount).toBeGreaterThan(0);
+      // overdue fine row written on the same tx handle (R4-20)
+      expect(txFinesCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            borrowing_id: 'bor-1',
+            student_id: 'student-1',
+            fine_type: 'overdue',
+            status: 'pending',
+            tenant_id: 'tenant-1',
+            amount: result.fineAmount,
+          }),
+        }),
+      );
+      // the transition write also stamps the fine on the borrowing row
+      expect(txBorrowingUpdateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'bor-1',
+            tenant_id: 'tenant-1',
+            returned_date: null,
+          }),
+        }),
+      );
     });
   });
 

@@ -64,6 +64,7 @@ describe('SubjectsController', () => {
       },
       student_course_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue({ id: 'e1' }),
         create: jest.fn().mockResolvedValue({ id: 'e1' }),
         delete: jest.fn().mockResolvedValue({ id: 'e1' }),
       },
@@ -131,12 +132,19 @@ describe('SubjectsController', () => {
       );
     });
 
-    it('getStudentEnrollments should query by studentId', async () => {
-      await ctrl.getStudentEnrollments('stu1');
+    it('getStudentEnrollments should query by studentId scoped to tenant', async () => {
+      // R5-06: the read is tenant-scoped (the service-role connection bypasses
+      // RLS, so the tenant filter is the only isolation barrier) and bounds
+      // the result set with an explicit take.
+      await ctrl.getStudentEnrollments(req, 'stu1');
       expect(
         mockPrisma.student_course_enrollments.findMany,
       ).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { student_id: 'stu1' } }),
+        expect.objectContaining({
+          where: { student_id: 'stu1', tenant_id: 't1' },
+          include: { courses: true },
+          take: 500,
+        }),
       );
     });
 
@@ -156,8 +164,19 @@ describe('SubjectsController', () => {
       );
     });
 
-    it('withdrawStudent should delete enrollment by id', async () => {
-      await ctrl.withdrawStudent('e1');
+    it('withdrawStudent verifies tenant ownership before deleting by id', async () => {
+      // R5-06: a caller must not be able to delete another tenant's enrollment
+      // by passing a foreign id. A tenant-scoped findFirst is the isolation
+      // barrier (service-role bypasses RLS); only then is the row deleted.
+      await ctrl.withdrawStudent(req, 'e1');
+      expect(
+        mockPrisma.student_course_enrollments.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'e1', tenant_id: 't1' },
+          select: { id: true },
+        }),
+      );
       expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 'e1' } }),
       );

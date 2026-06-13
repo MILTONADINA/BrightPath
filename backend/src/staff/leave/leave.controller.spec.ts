@@ -55,7 +55,7 @@ describe('LeaveController', () => {
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
 
   describe('createRequest', () => {
-    it('should create a leave request with tenant from JWT', () => {
+    it('should create a leave request with tenant from JWT and forward the caller id (R6-22)', () => {
       const dto: any = {
         staff_id: 's1',
         leave_type: 'annual',
@@ -66,6 +66,7 @@ describe('LeaveController', () => {
       controller.createRequest(dto, req);
       expect(mockLeaveService.createRequest).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 't1' }),
+        'u1',
       );
     });
 
@@ -76,6 +77,7 @@ describe('LeaveController', () => {
       expect(dto.tenant_id).toBe('t1');
       expect(mockLeaveService.createRequest).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 't1' }),
+        'u1',
       );
     });
 
@@ -83,6 +85,14 @@ describe('LeaveController', () => {
       const dto: any = { staff_id: 's1', tenant_id: 'attacker-tenant' };
       expect(() =>
         controller.createRequest(dto, { user: { sub: 'u1' } } as any),
+      ).toThrow(ForbiddenException);
+      expect(mockLeaveService.createRequest).not.toHaveBeenCalled();
+    });
+
+    it('should reject a caller with no JWT subject (R6-22 — cannot prove self)', () => {
+      const dto: any = { staff_id: 's1' };
+      expect(() =>
+        controller.createRequest(dto, { user: { tenant_id: 't1' } } as any),
       ).toThrow(ForbiddenException);
       expect(mockLeaveService.createRequest).not.toHaveBeenCalled();
     });

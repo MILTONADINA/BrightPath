@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -32,6 +32,7 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+let mockInvoicesData: any[] = [];
 vi.mock('@/hooks/useFees', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
   const mocked: Record<string, unknown> = {};
@@ -42,6 +43,8 @@ vi.mock('@/hooks/useFees', async (importOriginal) => {
       mocked[key] = val;
     }
   }
+  // useInvoices is the data source InvoicesTable filters; make it controllable.
+  mocked.useInvoices = () => ({ data: mockInvoicesData, isLoading: false, isError: false, refetch: vi.fn() });
   return mocked;
 });
 
@@ -55,6 +58,8 @@ vi.mock('@/hooks/useMobile', async (importOriginal) => {
       mocked[key] = val;
     }
   }
+  // Force desktop table path so the status-filter test inspects InvoicesDesktopTable.
+  mocked.useIsMobile = () => false;
   return mocked;
 });
 
@@ -84,7 +89,13 @@ vi.mock('@/components/fees/StripePaymentDialog', () => ({
 }));
 
 vi.mock('@/components/finance/InvoicesDesktopTable', () => ({
-  InvoicesDesktopTable: (props: any) => <div data-testid="InvoicesDesktopTable">{props.children || 'InvoicesDesktopTable'}</div>
+  InvoicesDesktopTable: (props: any) => (
+    <div data-testid="InvoicesDesktopTable" data-count={props.invoices?.length ?? 0}>
+      {(props.invoices ?? []).map((i: any) => (
+        <div key={i.id} data-testid={'row-' + i.id}>{i.invoice_number}</div>
+      ))}
+    </div>
+  )
 }));
 
 vi.mock('@/components/finance/InvoiceCard', () => ({
@@ -98,9 +109,42 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const makeInvoice = (over: Record<string, unknown> = {}) => ({
+  id: 'inv1', invoice_number: 'INV-001', student_id: 's1', term_id: 't1',
+  total_amount: 100, amount_paid: 0, status: 'overdue', due_date: '2026-01-01',
+  created_at: '2026-01-01', updated_at: '2026-01-01', created_by: null, notes: null,
+  students: { first_name: 'A', last_name: 'B', admission_number: 'ADM-1' },
+  ...over,
+});
+
 describe('InvoicesTable', () => {
+  beforeEach(() => {
+    mockInvoicesData = [];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<InvoicesTable searchQuery={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  // R6-28: statusFilter pre-filters rows to the matching status only.
+  it('shows only matching-status invoices when statusFilter is set', () => {
+    mockInvoicesData = [
+      makeInvoice({ id: 'inv1', invoice_number: 'INV-001', status: 'overdue' }),
+      makeInvoice({ id: 'inv2', invoice_number: 'INV-002', status: 'paid' }),
+    ];
+    const { getByTestId, queryByTestId } = wrap(<InvoicesTable searchQuery="" statusFilter="overdue" />);
+    expect(getByTestId('InvoicesDesktopTable').getAttribute('data-count')).toBe('1');
+    expect(getByTestId('row-inv1')).toBeTruthy();
+    expect(queryByTestId('row-inv2')).toBeNull();
+  });
+
+  it('shows all statuses when no statusFilter (backward compatible)', () => {
+    mockInvoicesData = [
+      makeInvoice({ id: 'inv1', status: 'overdue' }),
+      makeInvoice({ id: 'inv2', invoice_number: 'INV-002', status: 'paid' }),
+    ];
+    const { getByTestId } = wrap(<InvoicesTable searchQuery="" />);
+    expect(getByTestId('InvoicesDesktopTable').getAttribute('data-count')).toBe('2');
   });
 });

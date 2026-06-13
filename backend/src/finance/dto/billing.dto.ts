@@ -5,15 +5,35 @@ import {
   IsNumber,
   IsOptional,
   Min,
+  Max,
 } from 'class-validator';
 
 export class IncrementUsageDto {
+  /**
+   * SECURITY (R6-05): this field is accepted ONLY so the global
+   * `forbidNonWhitelisted` ValidationPipe does not 400 the existing portal
+   * client (which sends `tenantId` in the body). It is IGNORED server-side —
+   * the controller derives the tenant exclusively from the authenticated JWT.
+   * Trusting it allowed a tenant-scoped ADMIN to mass-assign a write into
+   * another tenant's usage_counters. Do NOT read this value in any service.
+   */
   @ApiPropertyOptional({
-    description: 'Tenant UUID (defaults to authenticated user tenant)',
+    description:
+      'IGNORED. Tenant is always derived from the authenticated JWT (R6-05).',
+    deprecated: true,
   })
   @IsOptional()
   @IsString()
   tenantId?: string;
+
+  /**
+   * Accepted-but-ignored client correlation id (portal sends it). Whitelisted
+   * to keep `forbidNonWhitelisted` from rejecting the legitimate request.
+   */
+  @ApiPropertyOptional({ description: 'Client correlation id (optional).' })
+  @IsOptional()
+  @IsString()
+  requestId?: string;
 
   @ApiProperty({
     description: 'Feature key to increment',
@@ -27,10 +47,12 @@ export class IncrementUsageDto {
     description: 'Amount to increment by',
     example: 1,
     minimum: 1,
+    maximum: 100000,
   })
   @IsNotEmpty()
   @IsNumber()
   @Min(1)
+  @Max(100000)
   increment!: number;
 }
 

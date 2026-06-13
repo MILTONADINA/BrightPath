@@ -22,9 +22,11 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  IsIn,
   Min,
   Max,
 } from 'class-validator';
+import { INVOICE_STATUSES } from '../finance/invoice-status';
 
 class CreateInvoiceDto {
   @IsNotEmpty() @IsUUID() student_id!: string;
@@ -34,8 +36,12 @@ class CreateInvoiceDto {
   @IsOptional() @IsUUID() fee_structure_id?: string;
 }
 
-class UpdateInvoiceDto {
-  @IsOptional() @IsString() status?: string;
+export class UpdateInvoiceDto {
+  // status is constrained to the canonical INVOICE_STATUSES vocabulary so a
+  // bursar/admin PATCH can never write a free-text status that drops the
+  // invoice out of every status-filtered outstanding/reconciliation query
+  // (R6-33). Mirrors finance/dto/update-invoice.dto.ts.
+  @IsOptional() @IsIn(INVOICE_STATUSES) status?: string;
   @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) paid_amount?: number;
   @IsOptional() @IsString() notes?: string;
 }

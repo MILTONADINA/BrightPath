@@ -5,6 +5,13 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import {
+  assertDriverInTenant,
+  assertVehicleInTenant,
+  assertStudentInTenant,
+  assertRouteInTenant,
+  assertStopInRouteTenant,
+} from './transport-tenant-guards';
 
 @Injectable()
 export class TransportAssignmentsService {
@@ -18,6 +25,20 @@ export class TransportAssignmentsService {
     academicYearId?: string;
     tenantId: string;
   }) {
+    // Tenant-ownership: every referenced entity (student, route, stop) must
+    // belong to the caller's tenant before we FK-reference it. The Prisma DB
+    // role bypasses RLS, so these guards are the only isolation layer.
+    await assertStudentInTenant(this.prisma, data.studentId, data.tenantId);
+    await assertRouteInTenant(this.prisma, data.routeId, data.tenantId);
+    if (data.stopId) {
+      await assertStopInRouteTenant(
+        this.prisma,
+        data.stopId,
+        data.routeId,
+        data.tenantId,
+      );
+    }
+
     const existing = await this.prisma.transport_assignments.findFirst({
       where: {
         student_id: data.studentId,
@@ -87,18 +108,33 @@ export class TransportAssignmentsService {
     vehicleId: string;
     tenantId: string;
   }) {
-    await this.prisma.driver_vehicle_assignments.updateMany({
-      where: { driver_id: data.driverId, end_date: null },
-      data: { end_date: new Date() },
-    });
+    // Tenant-ownership: both driver and vehicle must belong to the caller's
+    // tenant. Prisma bypasses RLS, so without these guards an ADMIN of tenant
+    // A could supply tenant B's driverId/vehicleId.
+    await assertDriverInTenant(this.prisma, data.driverId, data.tenantId);
+    await assertVehicleInTenant(this.prisma, data.vehicleId, data.tenantId);
 
-    return this.prisma.driver_vehicle_assignments.create({
-      data: {
-        driver_id: data.driverId,
-        vehicle_id: data.vehicleId,
-        assignment_date: new Date(),
-        tenant_id: data.tenantId,
-      },
+    // Close prior open assignments + create the new one atomically. The
+    // updateMany MUST be tenant-scoped so it never touches another tenant's
+    // assignment rows that happen to share the same driver_id.
+    return this.prisma.$transaction(async (tx) => {
+      await tx.driver_vehicle_assignments.updateMany({
+        where: {
+          driver_id: data.driverId,
+          tenant_id: data.tenantId,
+          end_date: null,
+        },
+        data: { end_date: new Date() },
+      });
+
+      return tx.driver_vehicle_assignments.create({
+        data: {
+          driver_id: data.driverId,
+          vehicle_id: data.vehicleId,
+          assignment_date: new Date(),
+          tenant_id: data.tenantId,
+        },
+      });
     });
   }
 

@@ -233,19 +233,39 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'platform_admin' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'delete',
         entityType: 'students',
       } as any);
       expect(result).toEqual({ allowed: true });
+      // R5-15/R5-16: the target lookup MUST be scoped to the caller's tenant
+      // (or tenant-global), never an unscoped cross-tenant permission oracle.
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+        },
+        select: { role: true },
+        take: 100,
+      });
+    });
+
+    it('returns Permission denied (fail closed) when the caller has no tenant', async () => {
+      // No tenant context -> cannot scope the lookup -> deny without querying.
+      const result = await permissionsController.checkPermission(
+        { user: { sub: 'user-1' } } as any,
+        { userId: 'user-1', action: 'read', entityType: 'students' } as any,
+      );
+      expect(result).toEqual({ allowed: false, reason: 'Permission denied' });
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
     });
 
     it('should allow owner all permissions via wildcard', async () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'owner' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'create',
         entityType: 'anything',
@@ -257,7 +277,7 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'teacher' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'create',
         entityType: 'assessments',
@@ -269,7 +289,7 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'teacher' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'delete',
         entityType: 'students',
@@ -281,7 +301,7 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'unknown_role' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'read',
         entityType: 'students',
@@ -293,7 +313,7 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'finance' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'create',
         entityType: 'invoices',
@@ -305,7 +325,7 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'parent' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'read',
         entityType: 'grades',
@@ -318,7 +338,7 @@ describe('RolesController', () => {
         { role: 'parent' },
         { role: 'teacher' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'create',
         entityType: 'grades',
@@ -435,12 +455,18 @@ describe('RolesController', () => {
   });
 
   // ========== BRANCH COVERAGE ==========
-  it('getMyRoles — falsy tenant/sub', async () => {
+  // F-017 dedup: getMyRoles (GET /auth/roles) was removed from RolesController
+  // (the canonical handler is AuthController.getCurrentUserRoles). This probe
+  // now exercises the falsy-tenant branch on a surviving handler instead.
+  it('getEffectiveRoles — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.getMyRoles({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
+        controller.getEffectiveRoles(
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          } as any,
+          'user-2',
+        ),
       );
     } catch (_) {}
   });

@@ -88,6 +88,40 @@ describe('DisciplinaryStatsService', () => {
         }),
       );
     });
+
+    // R6-04: behavior_incidents is soft-deleted (deleted_at). Every read in the
+    // student summary — the recent-incidents findMany and both groupBy rollups —
+    // must filter deleted_at: null so a soft-deleted incident never leaks.
+    it('should exclude soft-deleted incidents from every behavior-summary read', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([]);
+      mockPrismaService.counseling_sessions.count.mockResolvedValue(0);
+      mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
+
+      await service.getStudentBehaviorSummary('s-7', 'tenant-7');
+
+      expect(
+        mockPrismaService.behavior_incidents.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            student_id: 's-7',
+            tenant_id: 'tenant-7',
+            deleted_at: null,
+          },
+        }),
+      );
+      const groupByCalls =
+        mockPrismaService.behavior_incidents.groupBy.mock.calls;
+      expect(groupByCalls).toHaveLength(2);
+      for (const [arg] of groupByCalls) {
+        expect(arg.where).toEqual({
+          student_id: 's-7',
+          tenant_id: 'tenant-7',
+          deleted_at: null,
+        });
+      }
+    });
   });
 
   describe('getDisciplinaryStats', () => {
@@ -138,9 +172,40 @@ describe('DisciplinaryStatsService', () => {
 
       await service.getDisciplinaryStats('tenant-1');
 
+      // R6-04: even with no date range the soft-delete predicate is always present.
       expect(mockPrismaService.behavior_incidents.count).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1' },
+        where: { tenant_id: 'tenant-1', deleted_at: null },
       });
+    });
+
+    // R6-04: behavior_incidents is soft-deleted. The aggregate (count, both
+    // groupBy rollups) and the recent-incidents findMany must all filter
+    // deleted_at: null so a soft-deleted incident never inflates the stats.
+    it('should exclude soft-deleted incidents from every stats query', async () => {
+      mockPrismaService.behavior_incidents.count.mockResolvedValue(0);
+      mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
+      mockPrismaService.disciplinary_sanctions.count.mockResolvedValue(0);
+      mockPrismaService.disciplinary_hearings.count.mockResolvedValue(0);
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+
+      await service.getDisciplinaryStats('tenant-3');
+
+      expect(
+        mockPrismaService.behavior_incidents.count.mock.calls[0][0].where,
+      ).toEqual({ tenant_id: 'tenant-3', deleted_at: null });
+      const groupByCalls =
+        mockPrismaService.behavior_incidents.groupBy.mock.calls;
+      expect(groupByCalls).toHaveLength(2);
+      for (const [arg] of groupByCalls) {
+        expect(arg.where).toEqual({ tenant_id: 'tenant-3', deleted_at: null });
+      }
+      expect(
+        mockPrismaService.behavior_incidents.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-3', deleted_at: null },
+        }),
+      );
     });
   });
 });

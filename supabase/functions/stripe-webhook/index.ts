@@ -10,10 +10,57 @@ const getCorsHeaders = (origin: string | null) => ({
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, stripe-signature",
 });
 
-serve(async (req: Request) => {
+// A reconciled student-fee `payments` row. amount/invoice_id/tenant_id come from
+// the row created at initiation — NEVER from client-supplied PaymentIntent
+// metadata, so a forged invoice_id cannot be credited.
+export type FeeRow = {
+  id: string;
+  tenant_id: string | null;
+  amount: number | string | null;
+  invoice_id: string | null;
+};
+
+// Minimal surface of the supabase client used by creditFeeInvoice — lets the
+// regression test drive it with a fake that records the rpc call.
+export interface InvoiceRpcClient {
+  rpc(
+    fn: string,
+    args: { p_invoice_id: string; p_tenant_id: string; p_amount: number },
+  ): PromiseLike<unknown>;
+}
+
+// Atomically credit (or, with sign=-1 on refund, debit) the linked invoice's
+// amount_paid via the credit_invoice_amount_paid RPC — the SAME atomic path the
+// mtn/airtel webhooks use and consistent with creditInvoice() semantics. The
+// RPC increments amount_paid by the ACTUAL captured amount and recomputes
+// status (paid / partially_paid) + balance, so partial / payment-plan
+// installments do not wrongly close the invoice, and collected revenue (which
+// finance reporting sums from amount_paid) stays correct. Returns whether the
+// RPC was invoked, so callers/tests can assert the no-op guards.
+//
+// Idempotency is the CALLER's responsibility: this runs only when the fee row
+// actually transitioned (reconcileFeePayment matched > 0 rows guarded by the
+// source status), so a replayed event matched 0 rows and never re-credits.
+export async function creditFeeInvoice(
+  client: InvoiceRpcClient,
+  row: FeeRow,
+  sign: 1 | -1 = 1,
+): Promise<boolean> {
+  if (!row.invoice_id || !row.tenant_id) return false;
+  const amount = Number(row.amount ?? 0);
+  if (!Number.isFinite(amount) || amount <= 0) return false;
+  await client.rpc("credit_invoice_amount_paid", {
+    p_invoice_id: row.invoice_id,
+    p_tenant_id: row.tenant_id,
+    p_amount: sign * amount,
+  });
+  return true;
+}
+
+export const handleStripeWebhook = async (req: Request): Promise<Response> => {
   const origin = req.headers.get("origin");
   const corsHeaders = getCorsHeaders(origin);
-  
+
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -47,7 +94,10 @@ serve(async (req: Request) => {
           webhookSecret
         );
       } catch (err) {
-        console.error("Webhook signature verification failed:", err.message);
+        console.error(
+          "Webhook signature verification failed:",
+          err instanceof Error ? err.message : String(err),
+        );
         return new Response(JSON.stringify({ error: "Invalid signature" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -87,14 +137,14 @@ serve(async (req: Request) => {
       paymentRef: string,
       fromStatus: string,
       data: Record<string, unknown>,
-    ): Promise<number> => {
+    ): Promise<FeeRow[]> => {
       const { data: rows } = await supabase
         .from("payments")
         .update(data)
         .eq("payment_reference", paymentRef)
         .eq("status", fromStatus)
-        .select("id");
-      return rows?.length ?? 0;
+        .select("id, tenant_id, amount, invoice_id");
+      return (rows ?? []) as FeeRow[];
     };
 
     // Distinguish "row exists but is not in the expected source state" from
@@ -230,20 +280,17 @@ serve(async (req: Request) => {
       case "payment_intent.succeeded": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
 
-        const matched = await reconcileFeePayment(paymentIntent.id, "pending", {
+        const feeRows = await reconcileFeePayment(paymentIntent.id, "pending", {
           status: "completed",
           paid_at: new Date().toISOString(),
           metadata: { stripe_event_id: event.id },
         });
 
-        if (matched > 0) {
-          // Student-fee invoice status update.
-          if (paymentIntent.metadata?.invoice_id) {
-            await supabase
-              .from("invoices")
-              .update({ status: "paid", balance: 0 })
-              .eq("id", paymentIntent.metadata.invoice_id);
-          }
+        if (feeRows.length > 0) {
+          // Credit the linked invoice's amount_paid atomically — see
+          // creditFeeInvoice. Only runs because the row transitioned
+          // pending->completed above, so replays never re-credit.
+          await creditFeeInvoice(supabase, feeRows[0], 1);
         } else if (!(await feePaymentExists(paymentIntent.id))) {
           // Only fall back to the subscription flow when there is genuinely no
           // fee row — not when the fee row exists but is already settled.
@@ -255,14 +302,14 @@ serve(async (req: Request) => {
       case "payment_intent.payment_failed": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
 
-        const matched = await reconcileFeePayment(paymentIntent.id, "pending", {
+        const feeRows = await reconcileFeePayment(paymentIntent.id, "pending", {
           status: "failed",
           metadata: {
             stripe_event_id: event.id,
             failure_message: paymentIntent.last_payment_error?.message,
           },
         });
-        if (matched === 0 && !(await feePaymentExists(paymentIntent.id))) {
+        if (feeRows.length === 0 && !(await feePaymentExists(paymentIntent.id))) {
           await reconcileSubscriptionPayment(paymentIntent.id, "pending", "failed");
         }
         break;
@@ -278,11 +325,18 @@ serve(async (req: Request) => {
         // A refund is only valid on a completed payment: guard the source state
         // as `completed`. This makes refunded->completed impossible and makes a
         // re-delivered refund a no-op (the row is already refunded).
-        const matched = await reconcileFeePayment(intentId, "completed", {
+        const feeRows = await reconcileFeePayment(intentId, "completed", {
           status: "refunded",
           metadata: { stripe_event_id: event.id },
         });
-        if (matched === 0 && !(await feePaymentExists(intentId))) {
+        if (feeRows.length > 0) {
+          // Symmetric reversal: when a previously-credited fee payment is
+          // refunded, debit the same amount back off the invoice (sign=-1) so
+          // amount_paid + balance stay truthful instead of reporting revenue
+          // that was handed back. Only runs because the row transitioned
+          // completed->refunded above, so replayed refunds never double-debit.
+          await creditFeeInvoice(supabase, feeRows[0], -1);
+        } else if (!(await feePaymentExists(intentId))) {
           await reconcileSubscriptionPayment(intentId, "completed", "refunded");
         }
         break;
@@ -306,4 +360,11 @@ serve(async (req: Request) => {
       }
     );
   }
-});
+};
+
+// Only bind the HTTP listener when run as the function entrypoint — importing
+// this module in tests (to unit-test creditFeeInvoice / handleStripeWebhook)
+// must NOT start a server.
+if (import.meta.main) {
+  serve(handleStripeWebhook);
+}

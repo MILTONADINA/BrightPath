@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,13 +8,19 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => mockNavigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+let mockPlatformData: Record<string, unknown> = {
+  searchQuery: '', setSearchQuery: vi.fn(),
+  platformMetrics: undefined, tenantsList: [], paymentIssues: { count: 0, tenants: [] },
+  quotaBreaches: [], isLoading: false, criticalError: null,
+};
 vi.mock('@/hooks/usePlatformDashboardData', () => ({
-  usePlatformDashboardData: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  usePlatformDashboardData: () => mockPlatformData,
 }));
 
 vi.mock('@/lib/utils', () => ({
@@ -69,8 +75,31 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PlatformDashboard', () => {
+  beforeEach(() => {
+    mockNavigate.mockClear();
+    mockPlatformData = {
+      searchQuery: '', setSearchQuery: vi.fn(),
+      platformMetrics: undefined, tenantsList: [], paymentIssues: { count: 0, tenants: [] },
+      quotaBreaches: [], isLoading: false, criticalError: null,
+    };
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<PlatformDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  // R6-28: "View All Payment Issues" must not carry the unread ?filter=issues
+  // param (it was a no-op); it now points at the subscriptions page where
+  // payment-issue tenants actually surface.
+  it('View All Payment Issues navigates without a dead filter param', () => {
+    mockPlatformData = {
+      ...mockPlatformData,
+      paymentIssues: { count: 2, tenants: [{ tenant_id: 'x', tenants: { name: 'Acme' } }] },
+    };
+    wrap(<PlatformDashboard />);
+    fireEvent.click(screen.getByText(/View All Payment Issues/i));
+    expect(mockNavigate).toHaveBeenCalledWith('/platform-admin/subscriptions');
+    expect(mockNavigate).not.toHaveBeenCalledWith('/platform-admin/revenue?filter=issues');
   });
 });

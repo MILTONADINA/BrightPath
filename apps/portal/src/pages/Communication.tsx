@@ -13,15 +13,31 @@ import { RecipientsTab } from "@/components/communication/RecipientsTab";
 import { MessageTemplates } from "@/components/communication/MessageTemplates";
 import { CommunicationSettingsDialog } from "@/components/communication/CommunicationSettingsDialog";
 import { MessageApprovalCard } from "@/components/communication/MessageApprovalCard";
-import { useState } from "react";
+import { CreateCommunicationDialog } from "@/components/communication/CommunicationDialog";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import Box from "@mui/material/Box";
 
 const Communication = () => {
   const { data: communications } = useCommunications(10);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
   const { canPerformAction } = useCapabilities();
   const canManageSettings = canPerformAction("manage_system_settings");
+
+  // Deep-link support: ?action=compose (Principal / Teacher quick actions) opens
+  // the compose-message dialog on mount. Clear the param after handling so a
+  // refresh / back-nav doesn't re-open it.
+  useEffect(() => {
+    if (searchParams.get("action") === "compose") {
+      setComposeOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete("action");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const totalSent = communications?.reduce((sum, comm) => sum + (comm._count?.sent || 0), 0) || 0;
   const totalFailed = communications?.reduce((sum, comm) => sum + (comm._count?.failed || 0), 0) || 0;
@@ -129,6 +145,11 @@ const Communication = () => {
       <CommunicationSettingsDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
+      />
+
+      <CreateCommunicationDialog
+        open={composeOpen}
+        onOpenChange={setComposeOpen}
       />
     </>
   );

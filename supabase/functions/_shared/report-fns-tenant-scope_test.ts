@@ -1,0 +1,73 @@
+// Regression test for R6-12 / R6-13 / R6-27 (+ swept siblings): static guard
+// that every service-role REPORT edge function (a) validates the caller's JWT
+// (not just header presence) AND (b) tenant-scopes the authoritative lookup it
+// keys on a body-supplied id. This walks the real source files and FAILS against
+// the pre-fix code, which:
+//   - get-attendance-report / get-class-performance: called getUser() but
+//     queried by body class_section_id with NO tenant_id filter.
+//   - generate-student-report / generate-report-card / generate-receipt-pdf /
+//     generate-subscription-invoice-pdf: only checked header presence and read
+//     by body studentId / payment_id / invoiceId with NO tenant scoping.
+//   - generate-subscription-invoice: only checked header presence then INSERTED
+//     a subscription_invoices row for the body-supplied tenantId.
+//
+// Run: deno test --allow-read supabase/functions/_shared/report-fns-tenant-scope_test.ts
+import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
+
+const functionsDir = new URL("../", import.meta.url);
+
+async function read(fn: string): Promise<string> {
+  return await Deno.readTextFile(new URL(`${fn}/index.ts`, functionsDir));
+}
+
+// Functions that derive the tenant from the caller's JWT and 404 cross-tenant.
+const TENANT_SCOPED_READERS = [
+  "get-attendance-report",
+  "get-class-performance",
+  "generate-student-report",
+  "generate-report-card",
+  "generate-receipt-pdf",
+  "generate-subscription-invoice-pdf",
+];
+
+for (const fn of TENANT_SCOPED_READERS) {
+  Deno.test(`R6: ${fn} validates the JWT via resolveCallerTenant (not header presence)`, async () => {
+    const src = await read(fn);
+    assert(
+      src.includes("resolveCallerTenant"),
+      `${fn} must call resolveCallerTenant to validate the JWT + derive the tenant`,
+    );
+  });
+
+  Deno.test(`R6: ${fn} scopes its authoritative lookup by the caller's tenant_id`, async () => {
+    const src = await read(fn);
+    assert(
+      /\.eq\(\s*["']tenant_id["']\s*,\s*tenantId\s*\)/.test(src),
+      `${fn} must AND a tenant_id = caller's tenant predicate onto its lookup`,
+    );
+  });
+
+  Deno.test(`R6: ${fn} no longer leaks RLS via the JWT-in-global-headers anti-pattern`, async () => {
+    const src = await read(fn);
+    // Passing the JWT in global.headers does NOT subject service-role queries to
+    // RLS — it is the exact false-sense-of-security idiom the IDOR relied on.
+    assert(
+      !/global:\s*\{\s*headers:\s*\{\s*Authorization/.test(src),
+      `${fn} must not pass the caller JWT into a service-role client's global.headers`,
+    );
+  });
+}
+
+// The invoice MINTER is platform-billing: it must require a verified JWT AND the
+// platform_admin role before inserting a subscription_invoices row.
+Deno.test("R6: generate-subscription-invoice requires a verified JWT + platform_admin", async () => {
+  const src = await read("generate-subscription-invoice");
+  assert(
+    /auth\.getUser\(/.test(src),
+    "generate-subscription-invoice must verify the JWT (getUser), not just header presence",
+  );
+  assert(
+    src.includes("platform_admin"),
+    "generate-subscription-invoice must require the platform_admin role before minting invoices",
+  );
+});

@@ -38,6 +38,7 @@ describe('NotificationService', () => {
     },
     profiles: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
     },
     tenant_settings: {
       findFirst: jest.fn(),
@@ -93,6 +94,13 @@ describe('NotificationService', () => {
       configurable: true,
     });
     (service as any).onModuleInit = () => pushService.onModuleInit();
+    // R45-01: email/SMS delivery lookups now use profiles.findFirst (tenant
+    // scoped). Default-delegate findFirst -> findUnique so pre-existing
+    // delivery tests that mock findUnique still drive the lookup; tests that
+    // assert tenant scoping override findFirst explicitly.
+    mockPrismaService.profiles.findFirst.mockImplementation((args: unknown) =>
+      mockPrismaService.profiles.findUnique(args),
+    );
   });
 
   afterEach(() => {
@@ -307,7 +315,7 @@ describe('NotificationService', () => {
         sms_enabled: false,
         quiet_hours_enabled: false,
       });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
         email: 'test@test.com',
       });
 
@@ -341,7 +349,7 @@ describe('NotificationService', () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
         email: 'user@example.com',
       });
 
@@ -350,6 +358,15 @@ describe('NotificationService', () => {
         channels: ['email'],
       });
 
+      // Delivery lookup must be tenant-scoped (defense-in-depth, R45-01).
+      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: baseNotification.userId,
+            tenant_id: baseNotification.tenantId,
+          },
+        }),
+      );
       expect(mockQueueService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           to: 'user@example.com',
@@ -362,7 +379,7 @@ describe('NotificationService', () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: null });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ email: null });
 
       await service.sendNotification({
         ...baseNotification,
@@ -376,7 +393,7 @@ describe('NotificationService', () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
         phone: '+254712345678',
       });
 
@@ -385,6 +402,15 @@ describe('NotificationService', () => {
         channels: ['sms'],
       });
 
+      // Delivery lookup must be tenant-scoped (defense-in-depth, R45-01).
+      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: baseNotification.userId,
+            tenant_id: baseNotification.tenantId,
+          },
+        }),
+      );
       expect(mockQueueService.sendSMS).toHaveBeenCalledWith(
         expect.objectContaining({
           to: '+254712345678',
@@ -396,7 +422,7 @@ describe('NotificationService', () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ phone: null });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ phone: null });
 
       await service.sendNotification({
         ...baseNotification,
@@ -410,7 +436,7 @@ describe('NotificationService', () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
         email: 'test@test.com',
       });
 

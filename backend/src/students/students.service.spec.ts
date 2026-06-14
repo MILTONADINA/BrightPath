@@ -35,6 +35,15 @@ describe('StudentsService', () => {
     class_enrollments: {
       findMany: jest.fn(),
     },
+    // assertEnrollmentTargetsInTenant validates the client FKs against these
+    // tables on this.prisma (NOT the tx). Default: both FKs resolve in-tenant so
+    // existing enrollment tests proceed; foreign-FK tests override to null.
+    class_sections: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'class-1' }),
+    },
+    academic_years: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'ay-1' }),
+    },
   };
 
   beforeEach(async () => {
@@ -370,7 +379,7 @@ describe('StudentsService', () => {
         first_name: 'Bob',
         last_name: 'Doe',
       };
-      const mockClass = { id: 'class-1', grade_level_id: 'grade-1' };
+      const mockSection = { grade_level_id: 'grade-1' };
 
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(mockUser),
@@ -385,7 +394,9 @@ describe('StudentsService', () => {
         student_guardians: { create: jest.fn() },
         student_medical_records: { create: jest.fn() },
         student_enrollments: { create: jest.fn().mockResolvedValue({}) },
-        classes: { findFirst: jest.fn().mockResolvedValue(mockClass) },
+        // grade_level_id MUST come from class_sections (the real FK target),
+        // not the unrelated `classes` table.
+        class_sections: { findFirst: jest.fn().mockResolvedValue(mockSection) },
       };
       mockPrismaService.$transaction = jest
         .fn()
@@ -404,6 +415,12 @@ describe('StudentsService', () => {
 
       await service.create(dto, 'user-1');
 
+      // The grade_level is the REAL one read from class_sections — not the nil
+      // sentinel that the old wrong-table `tx.classes` lookup always produced.
+      expect(txMocks.class_sections.findFirst).toHaveBeenCalledWith({
+        where: { id: 'class-1', tenant_id: 'tenant-1' },
+        select: { grade_level_id: true },
+      });
       expect(txMocks.student_enrollments.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           student_id: 'student-1',
@@ -413,6 +430,109 @@ describe('StudentsService', () => {
           status: 'active',
         }),
       });
+    });
+
+    it('rejects a foreign-tenant class_section_id with NotFound and writes no enrollment', async () => {
+      // SECURITY (R45-02): the client class_section_id must belong to the
+      // caller's tenant. assertEnrollmentTargetsInTenant reads class_sections on
+      // this.prisma; a miss 404s the whole create before any enrollment row.
+      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
+      // Foreign / missing section -> guard throws.
+      mockPrismaService.class_sections.findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
+      mockPrismaService.academic_years.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'ay-1' });
+
+      const enrollmentCreate = jest.fn();
+      const txMocks = {
+        students: {
+          create: jest.fn().mockResolvedValue({ id: 'student-1' }),
+        },
+        guardians: { findFirst: jest.fn(), create: jest.fn() },
+        student_guardians: { create: jest.fn() },
+        student_medical_records: { create: jest.fn() },
+        student_enrollments: { create: enrollmentCreate },
+        class_sections: { findFirst: jest.fn() },
+      };
+      mockPrismaService.$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(txMocks));
+
+      await expect(
+        service.create(
+          {
+            first_name: 'Bob',
+            last_name: 'Doe',
+            admission_number: 'ADM-FK',
+            date_of_birth: '2011-03-15',
+            gender: 'male',
+            enrollment_date: '2025-01-01',
+            class_section_id: 'd2f5c8a1-7b3e-4a9c-8e1d-0f2a6b4c9d7e',
+            academic_year_id: 'ay-1',
+          } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow('Class section not found');
+      expect(enrollmentCreate).not.toHaveBeenCalled();
+    });
+
+    it('rejects a foreign-tenant academic_year_id with NotFound and writes no enrollment', async () => {
+      // SECURITY (R45-02): academic_year_id is a NOT-NULL FK and was previously
+      // never validated; a foreign id must 404 the create.
+      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
+      mockPrismaService.class_sections.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'class-1' });
+      // Foreign / missing academic year -> guard throws.
+      mockPrismaService.academic_years.findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
+
+      const enrollmentCreate = jest.fn();
+      const txMocks = {
+        students: {
+          create: jest.fn().mockResolvedValue({ id: 'student-1' }),
+        },
+        guardians: { findFirst: jest.fn(), create: jest.fn() },
+        student_guardians: { create: jest.fn() },
+        student_medical_records: { create: jest.fn() },
+        student_enrollments: { create: enrollmentCreate },
+        class_sections: { findFirst: jest.fn() },
+      };
+      mockPrismaService.$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(txMocks));
+
+      await expect(
+        service.create(
+          {
+            first_name: 'Bob',
+            last_name: 'Doe',
+            admission_number: 'ADM-AY',
+            date_of_birth: '2011-03-15',
+            gender: 'male',
+            enrollment_date: '2025-01-01',
+            class_section_id: 'class-1',
+            academic_year_id: 'a7e3b9c4-1d6f-42a8-9b5e-3c8d0f1a2b6c',
+          } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow('Academic year not found');
+      expect(enrollmentCreate).not.toHaveBeenCalled();
     });
   });
 
@@ -1231,7 +1351,7 @@ describe('StudentsService', () => {
           student_guardians: { create: jest.fn().mockResolvedValue({}) },
           student_medical_records: { create: jest.fn().mockResolvedValue({}) },
           student_enrollments: { create: jest.fn().mockResolvedValue({}) },
-          classes: {
+          class_sections: {
             findFirst: jest.fn().mockResolvedValue({ grade_level_id: null }),
           },
         };
@@ -1354,9 +1474,9 @@ describe('StudentsService', () => {
     });
   });
 
-  // Branch coverage: L200 arm=1 — classSection.grade_level_id is null
-  describe('create branch: no grade_level_id on classSection (L200 arm=1)', () => {
-    it('should use fallback UUID when classSection has no grade_level_id', async () => {
+  // Branch coverage: section.grade_level_id is null -> sentinel fallback.
+  describe('create branch: no grade_level_id on class_sections row', () => {
+    it('uses the nil-UUID fallback when the validated section has no grade_level_id', async () => {
       const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
       const mockOrg = { id: 'org-1' };
       const mockStudent = { id: 'student-3' };
@@ -1367,6 +1487,15 @@ describe('StudentsService', () => {
       (mockPrismaService as any).organizations = {
         findFirst: jest.fn().mockResolvedValue(mockOrg),
       };
+      // Guard passes (FKs resolve in-tenant); the section just has no grade.
+      mockPrismaService.class_sections.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'cs1' });
+      mockPrismaService.academic_years.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'ay1' });
+
+      const enrollmentCreate = jest.fn().mockResolvedValue({});
       (mockPrismaService as any).$transaction = jest
         .fn()
         .mockImplementation(async (fn: any) =>
@@ -1375,30 +1504,32 @@ describe('StudentsService', () => {
             guardians: { findFirst: jest.fn(), create: jest.fn() },
             student_guardians: { create: jest.fn() },
             student_medical_records: { create: jest.fn() },
-            student_enrollments: { create: jest.fn().mockResolvedValue({}) },
-            classes: {
-              findFirst: jest
-                .fn()
-                .mockResolvedValue({ id: 'cs1', grade_level_id: null }),
+            student_enrollments: { create: enrollmentCreate },
+            class_sections: {
+              findFirst: jest.fn().mockResolvedValue({ grade_level_id: null }),
             },
           }),
         );
 
-      try {
-        await service.create(
-          {
-            first_name: 'Test',
-            last_name: 'Student',
-            admission_number: 'ADM-102',
-            date_of_birth: '2010-01-01',
-            gender: 'male',
-            enrollment_date: '2025-01-01',
-            class_section_id: 'cs1',
-            academic_year_id: 'ay1',
-          } as any,
-          'user-1',
-        );
-      } catch (_) {}
+      await service.create(
+        {
+          first_name: 'Test',
+          last_name: 'Student',
+          admission_number: 'ADM-102',
+          date_of_birth: '2010-01-01',
+          gender: 'male',
+          enrollment_date: '2025-01-01',
+          class_section_id: 'cs1',
+          academic_year_id: 'ay1',
+        } as any,
+        'user-1',
+      );
+
+      expect(enrollmentCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          grade_level_id: '00000000-0000-0000-0000-000000000000',
+        }),
+      });
     });
   });
 });

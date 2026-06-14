@@ -17672,9 +17672,109 @@
         "tags": [
           "Rubrics"
         ]
+      },
+      "post": {
+        "operationId": "RubricsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRubricDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Grading rubric created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a grading rubric with criteria and levels",
+        "tags": [
+          "Rubrics"
+        ]
       }
     },
     "/api/v1/rubrics/{id}": {
+      "get": {
+        "operationId": "RubricsController_getDetails",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rubric with nested details"
+          },
+          "404": {
+            "description": "Grading rubric not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a rubric with its criteria and levels",
+        "tags": [
+          "Rubrics"
+        ]
+      },
+      "patch": {
+        "operationId": "RubricsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRubricDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Grading rubric updated"
+          },
+          "404": {
+            "description": "Grading rubric not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a grading rubric (metadata only)",
+        "tags": [
+          "Rubrics"
+        ]
+      },
       "delete": {
         "operationId": "RubricsController_remove",
         "parameters": [
@@ -17702,6 +17802,113 @@
           }
         ],
         "summary": "Delete a grading rubric (cascades children)",
+        "tags": [
+          "Rubrics"
+        ]
+      }
+    },
+    "/api/v1/rubrics/submissions/{submissionId}/scores": {
+      "get": {
+        "operationId": "RubricsScoringController_listScores",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rubric scores with criteria/level"
+          },
+          "404": {
+            "description": "Submission not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List rubric scores for a submission",
+        "tags": [
+          "Rubrics"
+        ]
+      },
+      "post": {
+        "operationId": "RubricsScoringController_saveScore",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRubricScoreDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Rubric score saved"
+          },
+          "404": {
+            "description": "Submission/criterion/level not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Save (upsert) a rubric-criterion score",
+        "tags": [
+          "Rubrics"
+        ]
+      }
+    },
+    "/api/v1/rubrics/submissions/{submissionId}/calculate": {
+      "get": {
+        "operationId": "RubricsScoringController_calculate",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Total rubric score"
+          },
+          "404": {
+            "description": "Submission not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Sum the points awarded across a submission",
         "tags": [
           "Rubrics"
         ]
@@ -50975,6 +51182,155 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "CreateRubricLevelDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Level name",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "description": "Level description",
+            "maxLength": 5000
+          },
+          "points": {
+            "type": "number",
+            "description": "Points awarded at this level"
+          },
+          "sort_order": {
+            "type": "number",
+            "description": "Display order (0-based)"
+          }
+        },
+        "required": [
+          "name",
+          "points",
+          "sort_order"
+        ]
+      },
+      "CreateRubricCriterionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Criterion name",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "description": "Criterion description",
+            "maxLength": 5000
+          },
+          "points": {
+            "type": "number",
+            "description": "Max points for this criterion"
+          },
+          "sort_order": {
+            "type": "number",
+            "description": "Display order (0-based)"
+          },
+          "levels": {
+            "description": "Performance levels (max 50)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateRubricLevelDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "points",
+          "sort_order",
+          "levels"
+        ]
+      },
+      "CreateRubricDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Rubric name",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "description": "Rubric description",
+            "maxLength": 5000
+          },
+          "max_points": {
+            "type": "number",
+            "description": "Total max points for the rubric"
+          },
+          "is_template": {
+            "type": "boolean",
+            "description": "Whether this rubric is a reusable template"
+          },
+          "criteria": {
+            "description": "Rubric criteria (max 100)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateRubricCriterionDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "max_points"
+        ]
+      },
+      "UpdateRubricDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Rubric name",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "description": "Rubric description",
+            "maxLength": 5000
+          },
+          "max_points": {
+            "type": "number",
+            "description": "Total max points for the rubric"
+          },
+          "is_template": {
+            "type": "boolean",
+            "description": "Whether this rubric is a reusable template"
+          }
+        }
+      },
+      "SaveRubricScoreDto": {
+        "type": "object",
+        "properties": {
+          "criteria_id": {
+            "type": "string",
+            "description": "Rubric criterion id",
+            "format": "uuid"
+          },
+          "level_id": {
+            "type": "string",
+            "description": "Selected performance level id",
+            "format": "uuid"
+          },
+          "points_awarded": {
+            "type": "number",
+            "description": "Points awarded for this criterion"
+          },
+          "feedback": {
+            "type": "string",
+            "description": "Feedback for this criterion",
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "criteria_id",
+          "points_awarded"
         ]
       },
       "GradeScaleItemDto": {

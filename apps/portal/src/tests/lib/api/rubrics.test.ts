@@ -27,6 +27,7 @@ import {
   fetchSubmissionRubricScores,
   saveRubricScore,
   calculateRubricScore,
+  RUBRIC_ACTIVE_TOGGLE_AVAILABLE,
 } from '@/lib/api/rubrics';
 
 describe('api/rubrics', () => {
@@ -78,6 +79,17 @@ describe('api/rubrics', () => {
     const result = await updateRubric('r1', { name: 'Updated Rubric', max_points: 50 });
     expect(mockPatch).toHaveBeenCalledWith('/rubrics/r1', { name: 'Updated Rubric', max_points: 50 });
     expect(result.name).toBe('Updated Rubric');
+  });
+
+  it('updateRubric strips is_active (no backing column until owner migration)', async () => {
+    await updateRubric('r1', { name: 'X', is_active: true });
+    const payload = mockPatch.mock.calls[0][1] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty('is_active');
+    expect(payload).toEqual({ name: 'X' });
+  });
+
+  it('keeps the active toggle owner-gated until the migration lands', () => {
+    expect(RUBRIC_ACTIVE_TOGGLE_AVAILABLE).toBe(false);
   });
 
   it('deleteRubric calls DELETE /rubrics/:id', async () => {

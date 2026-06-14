@@ -30,7 +30,10 @@ import { AssessmentsController } from './assessments/assessments.controller';
 import { AssessmentsListController } from './assessments/assessments-list.controller';
 import { GradesStatsController } from './grades-stats.controller';
 import { RubricsController } from './rubrics.controller';
+import { RubricsScoringController } from './rubrics-scoring.controller';
 import { RubricsService } from './rubrics.service';
+import { RubricsWriteService } from './rubrics-write.service';
+import { RubricsScoringService } from './rubrics-scoring.service';
 
 @Module({
   imports: [PrismaModule],
@@ -45,6 +48,7 @@ import { RubricsService } from './rubrics.service';
     AssessmentsListController,
     AssessmentsController,
     RubricsController,
+    RubricsScoringController,
     GradesTeacherStatsController,
     GradesScaleController,
     GradesGradingScaleController,
@@ -68,6 +72,8 @@ import { RubricsService } from './rubrics.service';
     GradesGradingService,
     GradesGradingScaleService,
     RubricsService,
+    RubricsWriteService,
+    RubricsScoringService,
   ],
   exports: [GradesService],
 })

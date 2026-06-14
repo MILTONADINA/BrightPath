@@ -5,8 +5,8 @@ import { CreateCounselingSessionDto } from './create-counseling-session.dto';
 
 describe('CreateCounselingSessionDto', () => {
   const validPayload = {
-    student_id: 'student-1',
-    counselor_id: 'counselor-1',
+    student_id: '11111111-1111-4111-8111-111111111111',
+    counselor_id: '22222222-2222-4222-8222-222222222222',
     session_date: '2026-04-27T10:00:00Z',
     reason: 'Academic stress',
   };
@@ -30,13 +30,13 @@ describe('CreateCounselingSessionDto', () => {
   });
 
   it.each([
-    ['student_id', 'isString'],
-    ['counselor_id', 'isString'],
-    ['session_date', 'isString'],
+    ['student_id', 'isUuid'],
+    ['counselor_id', 'isUuid'],
+    ['session_date', 'isDateString'],
     ['reason', 'isString'],
   ])('rejects when %s is missing', async (field, constraint) => {
     const payload = { ...validPayload };
-    delete (payload as any)[field];
+    delete (payload as Record<string, unknown>)[field];
     const dto = plainToInstance(CreateCounselingSessionDto, payload);
     const errors = await validate(dto);
     const fieldError = errors.find((e) => e.property === field);
@@ -45,17 +45,19 @@ describe('CreateCounselingSessionDto', () => {
   });
 
   it.each([
-    ['student_id', 123],
-    ['counselor_id', true],
-    ['session_date', null],
-    ['reason', { obj: true }],
-  ])('rejects when %s is the wrong type (%p)', async (field, badValue) => {
+    ['student_id', 'not-a-uuid', 'isUuid'],
+    ['counselor_id', '123', 'isUuid'],
+    ['session_date', 'not-a-date', 'isDateString'],
+    ['reason', { obj: true }, 'isString'],
+  ])('rejects when %s is invalid (%p)', async (field, badValue, constraint) => {
     const dto = plainToInstance(CreateCounselingSessionDto, {
       ...validPayload,
       [field]: badValue,
     });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === field)).toBeDefined();
+    const err = errors.find((e) => e.property === field);
+    expect(err).toBeDefined();
+    expect(err!.constraints).toHaveProperty(constraint);
   });
 
   it('rejects when optional session_type is the wrong type', async () => {
@@ -78,6 +80,39 @@ describe('CreateCounselingSessionDto', () => {
     const err = errors.find((e) => e.property === 'notes');
     expect(err).toBeDefined();
     expect(err!.constraints).toHaveProperty('isString');
+  });
+
+  it('rejects an over-length reason (>5000 chars)', async () => {
+    const dto = plainToInstance(CreateCounselingSessionDto, {
+      ...validPayload,
+      reason: 'a'.repeat(5001),
+    });
+    const errors = await validate(dto);
+    const err = errors.find((e) => e.property === 'reason');
+    expect(err).toBeDefined();
+    expect(err!.constraints).toHaveProperty('maxLength');
+  });
+
+  it('rejects an over-length notes (>5000 chars)', async () => {
+    const dto = plainToInstance(CreateCounselingSessionDto, {
+      ...validPayload,
+      notes: 'b'.repeat(5001),
+    });
+    const errors = await validate(dto);
+    const err = errors.find((e) => e.property === 'notes');
+    expect(err).toBeDefined();
+    expect(err!.constraints).toHaveProperty('maxLength');
+  });
+
+  it('rejects an over-length session_type (>100 chars)', async () => {
+    const dto = plainToInstance(CreateCounselingSessionDto, {
+      ...validPayload,
+      session_type: 'c'.repeat(101),
+    });
+    const errors = await validate(dto);
+    const err = errors.find((e) => e.property === 'session_type');
+    expect(err).toBeDefined();
+    expect(err!.constraints).toHaveProperty('maxLength');
   });
 
   it('plain instantiation does not throw', () => {

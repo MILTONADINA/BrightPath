@@ -1,8 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { RUBRIC_ACTIVE_TOGGLE_AVAILABLE } from '@/lib/api/rubrics';
+
+const mockUpdateMutate = vi.fn();
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,8 +17,15 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useRubrics', () => ({
-  useRubrics: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useUpdateRubric: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useRubrics: () => ({
+    data: [
+      { id: 'r1', name: 'Essay Rubric', description: 'd', max_points: 100, is_active: false, is_template: true },
+    ],
+    isLoading: false,
+    error: null,
+    mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(),
+  }),
+  useUpdateRubric: () => ({ data: [], isLoading: false, error: null, mutate: mockUpdateMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -48,7 +58,9 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ children, ...props }: any) => <div data-testid="switch" {...props}>{children}</div>
+  Switch: ({ children, disabled, ...props }: any) => (
+    <div data-testid="switch" data-disabled={disabled ? 'true' : 'false'} {...props}>{children}</div>
+  )
 }));
 
 import RubricsManager from '@/pages/grades/RubricsManager';
@@ -62,5 +74,18 @@ describe('RubricsManager', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<RubricsManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('gates the active toggle behind the owner-gated flag (disabled, coming-soon)', () => {
+    // The migration adding grading_rubrics.is_active has not shipped, so the
+    // toggle must be inert until RUBRIC_ACTIVE_TOGGLE_AVAILABLE flips true.
+    expect(RUBRIC_ACTIVE_TOGGLE_AVAILABLE).toBe(false);
+
+    wrap(<RubricsManager />);
+
+    const toggle = screen.getByTestId('switch');
+    expect(toggle.getAttribute('data-disabled')).toBe('true');
+    // The gated toggle is never wired to a mutation.
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
   });
 });

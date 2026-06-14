@@ -834,18 +834,80 @@ describe('StudentsService', () => {
   });
 
   describe('createCounselingSession', () => {
-    it('should create a counseling session', async () => {
+    it('should create a counseling session (FK ids validated in-tenant)', async () => {
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       };
-      mockPrismaService.counseling_sessions = {
-        create: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+      // Both FK guards resolve a row in the caller's tenant.
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's-1' });
+      mockPrismaService.staff = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       };
+      const create = jest.fn().mockResolvedValue({ id: 'cs-1' });
+      mockPrismaService.counseling_sessions = { create };
       const result = await service.createCounselingSession(
-        { student_id: 's-1' } as any,
+        {
+          student_id: 's-1',
+          counselor_id: 'staff-1',
+          reason: 'x',
+          session_date: '2026-04-27',
+        } as any,
         'user-1',
       );
       expect(result.id).toBe('cs-1');
+      // Explicit allowlist — tenant stamped from the profile, never the client.
+      expect(create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          student_id: 's-1',
+          counselor_id: 'staff-1',
+        }),
+      });
+    });
+
+    it('rejects a foreign-tenant student_id with 404 and never writes', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      // assertStudentInTenant finds no row in tenant-1 -> NotFound.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+      const create = jest.fn();
+      mockPrismaService.counseling_sessions = { create };
+      await expect(
+        service.createCounselingSession(
+          {
+            student_id: 'foreign-student',
+            reason: 'x',
+            session_date: '2026-04-27',
+          } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow('Student foreign-student not found');
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a foreign-tenant counselor_id with 404 and never writes', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's-1' });
+      mockPrismaService.staff = {
+        findFirst: jest.fn().mockResolvedValue(null), // foreign / missing staff
+      };
+      const create = jest.fn();
+      mockPrismaService.counseling_sessions = { create };
+      await expect(
+        service.createCounselingSession(
+          {
+            student_id: 's-1',
+            counselor_id: 'foreign-staff',
+            reason: 'x',
+            session_date: '2026-04-27',
+          } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow('Staff member foreign-staff not found');
+      expect(create).not.toHaveBeenCalled();
     });
 
     it('should throw when user has no tenant', async () => {

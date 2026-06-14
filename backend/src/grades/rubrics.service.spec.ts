@@ -17,7 +17,9 @@ describe('RubricsService', () => {
     };
     prisma = {
       profiles: { findUnique: jest.fn() },
-      grading_rubrics: { findFirst: jest.fn() },
+      grading_rubrics: { findFirst: jest.fn(), findMany: jest.fn() },
+      rubric_criteria: { findMany: jest.fn() },
+      rubric_levels: { findMany: jest.fn() },
       $transaction: jest.fn((cb: any) => cb(tx)),
     };
 
@@ -34,9 +36,61 @@ describe('RubricsService', () => {
     expect(service).toBeDefined();
   });
 
-  it('returns an empty list (no backing query yet)', async () => {
-    const result = await service.listRubrics('tenant-1');
-    expect(result).toEqual([]);
+  describe('listRubrics', () => {
+    it('queries grading_rubrics tenant-scoped, newest first, capped at 100', async () => {
+      const rows = [{ id: 'r1' }, { id: 'r2' }];
+      prisma.grading_rubrics.findMany.mockResolvedValue(rows);
+
+      const result = await service.listRubrics('tenant-1');
+
+      expect(prisma.grading_rubrics.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
+      expect(result).toBe(rows);
+    });
+  });
+
+  describe('getRubricDetails', () => {
+    it('returns the rubric with nested criteria and their levels', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.grading_rubrics.findFirst.mockResolvedValue({
+        id: 'r1',
+        name: 'R',
+      });
+      prisma.rubric_criteria.findMany.mockResolvedValue([{ id: 'c1' }]);
+      prisma.rubric_levels.findMany.mockResolvedValue([{ id: 'l1' }]);
+
+      const result = await service.getRubricDetails('r1', 'u1');
+
+      expect(prisma.grading_rubrics.findFirst).toHaveBeenCalledWith({
+        where: { id: 'r1', tenant_id: 't1' },
+      });
+      expect(prisma.rubric_criteria.findMany).toHaveBeenCalledWith({
+        where: { rubric_id: 'r1', tenant_id: 't1' },
+        orderBy: { order_index: 'asc' },
+      });
+      expect(prisma.rubric_levels.findMany).toHaveBeenCalledWith({
+        where: { criteria_id: 'c1', tenant_id: 't1' },
+        orderBy: { order_index: 'asc' },
+      });
+      expect(result).toEqual({
+        id: 'r1',
+        name: 'R',
+        criteria: [{ id: 'c1', levels: [{ id: 'l1' }] }],
+      });
+    });
+
+    it('throws 404 when the rubric is not in the caller tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.grading_rubrics.findFirst.mockResolvedValue(null);
+
+      await expect(service.getRubricDetails('r1', 'u1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.rubric_criteria.findMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('remove', () => {

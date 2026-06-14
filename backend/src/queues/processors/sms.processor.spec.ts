@@ -174,11 +174,49 @@ describe('SmsProcessor', () => {
       expect(result.failed).toBe(1);
     });
 
-    it('should handle complete sendSms rejection in bulk', async () => {
+    it('should throw when every recipient fails (total provider outage)', async () => {
+      // Mirror of the email sibling: an all-failed bulk send must throw so the
+      // durable job retries instead of being marked 'completed' with 0 delivery.
       smsService.sendSms.mockRejectedValue(new Error('Network error'));
 
       const job = createMockJob('send-bulk-sms', {
         recipients: [{ phone: '+254700000001', message: 'Hi' }],
+        tenantId: 'tenant-1',
+      });
+
+      await expect(processor.process(job)).rejects.toThrow(
+        'Bulk SMS delivery failed for all 1 recipient(s)',
+      );
+    });
+
+    it('should throw when all recipients fail across multiple batches', async () => {
+      smsService.sendSms.mockResolvedValue([
+        { phone: '+254700000001', success: false, error: 'Provider down' },
+      ]);
+
+      const job = createMockJob('send-bulk-sms', {
+        recipients: [
+          { phone: '+254700000001', message: 'Hi Alice' },
+          { phone: '+254700000002', message: 'Hi Bob' },
+        ],
+        tenantId: 'tenant-1',
+      });
+
+      await expect(processor.process(job)).rejects.toThrow(
+        'Bulk SMS delivery failed for all 2 recipient(s)',
+      );
+    });
+
+    it('should NOT throw and return counts on a partial-success bulk send', async () => {
+      smsService.sendSms
+        .mockResolvedValueOnce([{ phone: '+254700000001', success: true }])
+        .mockRejectedValueOnce(new Error('Network error'));
+
+      const job = createMockJob('send-bulk-sms', {
+        recipients: [
+          { phone: '+254700000001', message: 'Hi Alice' },
+          { phone: '+254700000002', message: 'Hi Bob' },
+        ],
         tenantId: 'tenant-1',
       });
 
@@ -187,7 +225,7 @@ describe('SmsProcessor', () => {
         failed: number;
       };
 
-      expect(result.sent).toBe(0);
+      expect(result.sent).toBe(1);
       expect(result.failed).toBe(1);
     });
 
@@ -260,20 +298,19 @@ describe('SmsProcessor', () => {
   });
 
   // BRANCH: L100 arm=1 — smsResults.find(r => !r.success)?.error is undefined → 'Send failed'
+  // The per-recipient rejection reason is 'Send failed' (swallowed by allSettled and
+  // counted as failed). Since this single recipient is the only one and it fails, the
+  // outer total-outage guard then throws the all-failed message.
   describe('process — SMS failure with no error message', () => {
     it('should use Send failed when failed SMS result has no error property', async () => {
-      try {
-        mockSmsService.sendSms.mockResolvedValue([{ success: false }]);
-        const job = createMockJob('send-bulk-sms', {
-          recipients: [{ phone: '+254700000000', message: 'Test' }],
-          tenantId: 't1',
-        });
-        await processor.process(job);
-      } catch (err) {
-        if (err instanceof Error) {
-          expect(err.message).toBe('Send failed');
-        }
-      }
+      mockSmsService.sendSms.mockResolvedValue([{ success: false }]);
+      const job = createMockJob('send-bulk-sms', {
+        recipients: [{ phone: '+254700000000', message: 'Test' }],
+        tenantId: 't1',
+      });
+      await expect(processor.process(job)).rejects.toThrow(
+        'Bulk SMS delivery failed for all 1 recipient(s)',
+      );
     });
   });
 });

@@ -58,4 +58,11 @@ describe('SubjectCombinationCard', () => {
     const { container } = wrap(<SubjectCombinationCard combo={combo} getStreamColor={getStreamColor} />);
     expect(container.textContent).toContain('42');
   });
+
+  it('View Students is disabled with a coming-soon tooltip, not a dead control (R29-04 sibling regression)', () => {
+    const { getByText } = wrap(<SubjectCombinationCard combo={combo} getStreamColor={getStreamColor} />);
+    const viewBtn = getByText('View Students').closest('button') as HTMLButtonElement;
+    expect(viewBtn.disabled).toBe(true);
+    expect(viewBtn.getAttribute('title')).toContain('coming soon');
+  });
 });

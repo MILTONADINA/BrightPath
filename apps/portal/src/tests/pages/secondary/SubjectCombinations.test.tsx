@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,14 +9,16 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
+const { fetchSubjectCombinations } = vi.hoisted(() => ({
+  fetchSubjectCombinations: vi.fn(),
+}));
+
 vi.mock('@/lib/api/institution', () => ({
-  fetchSubjectCombinations: vi.fn()
+  fetchSubjectCombinations,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -27,7 +29,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, onClick, disabled, ...props }: any) => <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -52,14 +54,43 @@ vi.mock('@/pages/secondary/SubjectCombinationDialog', () => ({
 
 import SubjectCombinations from '@/pages/secondary/SubjectCombinations';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
+
+const combo = {
+  id: 'c1',
+  name: 'Science A',
+  code: 'SCA',
+  stream: 'science',
+  compulsory_subjects: ['Math'],
+  elective_subjects: ['Bio'],
+  student_count: 12,
+};
 
 describe('SubjectCombinations', () => {
+  beforeEach(() => {
+    fetchSubjectCombinations.mockReset();
+  });
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('renders without crashing', () => {
+    fetchSubjectCombinations.mockResolvedValue([]);
     const { container } = wrap(<SubjectCombinations />);
     expect(container).toBeTruthy();
+  });
+
+  it('View Students is disabled with a coming-soon tooltip, not a dead control (R29-04 regression)', async () => {
+    fetchSubjectCombinations.mockResolvedValue([combo]);
+    const { findByText } = wrap(<SubjectCombinations />);
+    const viewBtn = (await findByText('View Students')).closest('button') as HTMLButtonElement;
+    expect(viewBtn).toBeTruthy();
+    expect(viewBtn.disabled).toBe(true);
+    expect(viewBtn.getAttribute('title')).toContain('coming soon');
   });
 });

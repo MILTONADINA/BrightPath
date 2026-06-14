@@ -124,4 +124,20 @@ describe('OverdueTab', () => {
     const { getByText } = wrap(<OverdueTab overdueLoans={[overdueLoan]} onReturn={vi.fn()} />);
     expect(getByText('Send Reminder')).toBeTruthy();
   });
+
+  it('Send Reminder is disabled with a coming-soon tooltip, not a dead control (R29-03 regression)', () => {
+    const { getByText } = wrap(<OverdueTab overdueLoans={[overdueLoan]} onReturn={vi.fn()} />);
+    const reminderBtn = getByText('Send Reminder').closest('button') as HTMLButtonElement;
+    expect(reminderBtn).toBeTruthy();
+    expect(reminderBtn.disabled).toBe(true);
+    expect(reminderBtn.getAttribute('title')).toContain('coming soon');
+  });
+
+  it('Mark Returned remains wired (fires onReturn) alongside the disabled reminder', () => {
+    const onReturn = vi.fn();
+    const { getByText } = wrap(<OverdueTab overdueLoans={[overdueLoan]} onReturn={onReturn} />);
+    const markReturned = getByText('Mark Returned').closest('button') as HTMLButtonElement;
+    markReturned.click();
+    expect(onReturn).toHaveBeenCalledWith('loan3');
+  });
 });

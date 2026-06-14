@@ -162,7 +162,7 @@ export default function CateringDashboard() {
                           </Box>
                         </div>
                       </Box>
-                      <Button size="sm" variant="outline">Edit</Button>
+                      <Button size="sm" variant="outline" disabled title="Menu editing coming soon" aria-label="Edit menu (coming soon)">Edit</Button>
                     </Box>
                   ))}
                 </Box>

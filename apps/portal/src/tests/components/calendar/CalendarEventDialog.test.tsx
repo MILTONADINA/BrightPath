@@ -1,8 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
+
+// Stable hoisted spies so we can assert the exact attendee POST body and
+// simulate the create-then-add-attendees flow (R29-01 regression).
+const mocks = vi.hoisted(() => ({
+  createMutateAsync: vi.fn(),
+  updateMutateAsync: vi.fn(),
+  addAttendeesMutateAsync: vi.fn(),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -19,9 +27,9 @@ vi.mock('@/lib/production-logger', () => ({
 
 // Mock hooks
 vi.mock('@/hooks/useCalendarEvents', () => ({
-  useCreateCalendarEvent: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useUpdateCalendarEvent: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useAddEventAttendees: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateCalendarEvent: () => ({ mutateAsync: mocks.createMutateAsync, isPending: false }),
+  useUpdateCalendarEvent: () => ({ mutateAsync: mocks.updateMutateAsync, isPending: false }),
+  useAddEventAttendees: () => ({ mutateAsync: mocks.addAttendeesMutateAsync, isPending: false }),
 }));
 vi.mock('@/hooks/useAcademicData', () => ({
   useClassSections: () => ({ data: [] }),
@@ -87,6 +95,8 @@ describe('CalendarEventDialog', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.createMutateAsync.mockResolvedValue({ id: 'evt-new' });
+    mocks.addAttendeesMutateAsync.mockResolvedValue(undefined);
   });
 
   it('renders nothing when open is false', () => {
@@ -161,5 +171,42 @@ describe('CalendarEventDialog', () => {
   it('renders Create Event button for new event', () => {
     wrap(React.createElement(CalendarEventDialog, { open: true, onOpenChange: mockOnOpenChange }));
     expect(screen.getByText('Create Event')).toBeInTheDocument();
+  });
+
+  // R29-01: the attendee POST body must match the backend EventAttendeeItemDto
+  // (whitelist + forbidNonWhitelisted). It must carry `response_status` and must
+  // NOT carry `status` / `department_id` / `class_id` / `role`, otherwise the
+  // create-then-add-attendees flow deterministically 400s.
+  it('posts attendees with response_status and none of the non-whitelisted keys', async () => {
+    wrap(React.createElement(CalendarEventDialog, { open: true, onOpenChange: mockOnOpenChange }));
+
+    fireEvent.click(screen.getByText('Create Event'));
+
+    await waitFor(() => expect(mocks.addAttendeesMutateAsync).toHaveBeenCalledTimes(1));
+
+    const payload = mocks.addAttendeesMutateAsync.mock.calls[0][0];
+    expect(payload.eventId).toBe('evt-new');
+    expect(payload.attendees).toHaveLength(1);
+
+    const attendee = payload.attendees[0];
+    expect(attendee).toHaveProperty('response_status', 'pending');
+    expect(attendee).toHaveProperty('attendee_type');
+    // Non-whitelisted keys that would trip forbidNonWhitelisted=400.
+    expect(attendee).not.toHaveProperty('status');
+    expect(attendee).not.toHaveProperty('department_id');
+    expect(attendee).not.toHaveProperty('class_id');
+    expect(attendee).not.toHaveProperty('role');
+  });
+
+  // R29-01: handleSubmit must not strand the dialog open when the (best-effort)
+  // attendee add fails after the event was already created — the dialog closes.
+  it('closes the dialog even when the attendee add throws after create', async () => {
+    mocks.addAttendeesMutateAsync.mockRejectedValueOnce(new Error('400'));
+    wrap(React.createElement(CalendarEventDialog, { open: true, onOpenChange: mockOnOpenChange }));
+
+    fireEvent.click(screen.getByText('Create Event'));
+
+    await waitFor(() => expect(mocks.createMutateAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockOnOpenChange).toHaveBeenCalledWith(false));
   });
 });

@@ -165,11 +165,11 @@ export default function LiaisonDashboard() {
 
                     {/* Actions */}
                     <Box sx={{ display: 'flex', gap: 1, pt: 1 }}>
-                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                      <Button variant="outline" size="sm" sx={{ flex: 1 }} disabled title="Partner details coming soon" aria-label="View Details (coming soon)">
                         View Details
                       </Button>
                       {partner.website && (
-                        <Button variant="outline" size="sm" aria-label="Open website">
+                        <Button variant="outline" size="sm" aria-label="Open website" onClick={() => window.open(partner.website, '_blank', 'noopener,noreferrer')}>
                           <OpenInNewIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       )}
@@ -244,7 +244,7 @@ export default function LiaisonDashboard() {
                             </Badge>
                           </td>
                           <td sx={{ py: 1, px: 2 }}>
-                            <Button variant="ghost" size="sm">View</Button>
+                            <Button variant="ghost" size="sm" disabled title="Placement details coming soon" aria-label="View placement (coming soon)">View</Button>
                           </td>
                         </tr>
                       ))}

@@ -223,7 +223,7 @@ const HomeworkTracker: React.FC = () => {
                       <TableCell>{hw.max_points || '-'}</TableCell>
                       <TableCell>{getStatusBadge(hw.status, hw.due_date)}</TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="sm">View</Button>
+                        <Button variant="ghost" size="sm" disabled title="Homework details coming soon" aria-label="View homework (coming soon)">View</Button>
                       </TableCell>
                     </TableRow>
                   ))}

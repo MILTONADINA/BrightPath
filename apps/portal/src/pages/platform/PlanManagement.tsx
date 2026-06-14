@@ -64,7 +64,7 @@ export default function PlanManagement() {
                       ))}
                     </Box>
                   </Box>
-                  <Button variant="outline" sx={{ width: '100%' }}>
+                  <Button variant="outline" sx={{ width: '100%' }} disabled title="Plan editing coming soon" aria-label="Edit Plan (coming soon)">
                     Edit Plan
                   </Button>
                 </Box>

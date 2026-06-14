@@ -237,7 +237,7 @@ const CATManagement: React.FC = () => {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="sm">Enter Grades</Button>
+                      <Button variant="ghost" size="sm" disabled title="CAT grade entry coming soon" aria-label="Enter Grades (coming soon)">Enter Grades</Button>
                     </TableCell>
                   </TableRow>
                 ))}

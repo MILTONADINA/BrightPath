@@ -31,11 +31,14 @@ vi.mock('@/hooks/useBursar', () => ({
       },
     ],
   }),
+  // R24-01: rows carry total_amount / paid_amount (mapped at the api boundary
+  // from the backend total_amount / amount_paid columns). The dashboard balance
+  // = total_amount - paid_amount must render a real, non-zero figure.
   useOutstandingAccounts: () => ({
     data: [
       {
         id: 'inv1',
-        amount: 30000,
+        total_amount: 30000,
         paid_amount: 10000,
         due_date: '2025-12-31',
         students: { first_name: 'Bob', last_name: 'Osei', admission_number: 'ADM002' },
@@ -114,6 +117,16 @@ describe('BursarDashboard', () => {
   it('renders outstanding account data', () => {
     const { getByText } = wrap(<BursarDashboard />);
     expect(getByText('Bob Osei')).toBeTruthy();
+  });
+
+  // R24-01 regression: the outstanding balance must be the real
+  // total_amount - paid_amount (30000 - 10000 = 20000), not 0, and the paid
+  // figure must reflect paid_amount (10000) rather than rendering 0.
+  it('renders a non-zero outstanding balance from total_amount/paid_amount', () => {
+    const { getByText } = wrap(<BursarDashboard />);
+    // formatCurrency uses Intl en-KE / KES, which renders the "Ksh" symbol.
+    expect(getByText('Ksh 20,000.00')).toBeTruthy();
+    expect(getByText('Paid: Ksh 10,000.00')).toBeTruthy();
   });
 
   it('renders Export button', () => {

@@ -23,13 +23,43 @@ export interface Invoice {
   id: string;
   tenant_id: string;
   student_id: string;
-  amount: number;
+  /** Invoice face value. Backend column is `total_amount`. */
+  total_amount: number;
+  /** Amount paid to date. Backend column is `amount_paid`; exposed here as
+   *  `paid_amount` to match the portal-wide invoice convention. */
   paid_amount: number;
   status: InvoiceStatus;
   due_date?: string | null;
   created_at: string;
   updated_at: string;
   students?: StudentInfo;
+}
+
+/**
+ * Raw invoice row as returned by the backend (Prisma `invoices` columns).
+ * `total_amount` / `amount_paid` are mapped onto the portal `Invoice` shape at
+ * the api-client boundary so the dashboard reads real balances.
+ */
+interface RawInvoiceRow {
+  id: string;
+  tenant_id: string;
+  student_id: string;
+  total_amount?: number | string | null;
+  amount_paid?: number | string | null;
+  status: InvoiceStatus;
+  due_date?: string | null;
+  created_at: string;
+  updated_at: string;
+  students?: StudentInfo;
+}
+
+/** Normalise a raw backend invoice row onto the portal `Invoice` shape. */
+function mapInvoiceRow(row: RawInvoiceRow): Invoice {
+  return {
+    ...row,
+    total_amount: Number(row.total_amount ?? 0),
+    paid_amount: Number(row.amount_paid ?? 0),
+  };
 }
 
 export interface Payment {
@@ -61,8 +91,11 @@ export interface BursarStats {
 
 /**
  * Fetch bursar dashboard statistics.
+ *
+ * `_tenantId` is accepted for call-site symmetry with the bursar hooks; tenant
+ * scope is derived server-side from the JWT, so it is not sent on the wire.
  */
-export async function fetchBursarStats(): Promise<BursarStats> {
+export async function fetchBursarStats(_tenantId?: string): Promise<BursarStats> {
   const { data } = await backendApi.get<BursarStats>('/finance/stats');
   return data;
 }
@@ -72,9 +105,13 @@ export async function fetchBursarStats(): Promise<BursarStats> {
 // ============================================================================
 
 /**
- * Fetch recent payments.
+ * Fetch recent payments. `_tenantId` is accepted for call-site symmetry with the
+ * bursar hooks; tenant scope is derived server-side from the JWT.
  */
-export async function fetchRecentPayments(limit = 20): Promise<Payment[]> {
+export async function fetchRecentPayments(
+  _tenantId?: string,
+  limit = 20,
+): Promise<Payment[]> {
   const { data } = await backendApi.get<Payment[]>('/finance/payments', {
     params: { limit },
   });
@@ -125,12 +162,25 @@ export async function reconcilePayment(
 
 /**
  * Fetch outstanding accounts (invoices with pending/partial/overdue status).
+ *
+ * Uses the dedicated backend endpoint `GET /finance/invoices/unpaid`, which
+ * filters `status IN ('pending','partial','overdue')` and joins the student.
+ * The previous `GET /finance/invoices?status=pending,partial,overdue` path did
+ * an exact-match on the literal comma-string and always returned [] (R24-01).
+ * The unpaid endpoint takes no query params; `limit` is accepted for call-site
+ * compatibility and applied client-side (the backend already caps at 100 rows).
+ * `_tenantId` is accepted for symmetry with the bursar hook; tenant scope is
+ * derived server-side from the JWT.
  */
-export async function fetchOutstandingAccounts(limit = 20): Promise<Invoice[]> {
-  const { data } = await backendApi.get<Invoice[]>('/finance/invoices', {
-    params: { status: 'pending,partial,overdue', limit },
-  });
-  return data;
+export async function fetchOutstandingAccounts(
+  _tenantId?: string,
+  limit = 20,
+): Promise<Invoice[]> {
+  const { data } = await backendApi.get<RawInvoiceRow[]>(
+    '/finance/invoices/unpaid',
+  );
+  const rows = Array.isArray(data) ? data : [];
+  return rows.slice(0, limit).map(mapInvoiceRow);
 }
 
 /**

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as tenantApi from '@/lib/api/tenant';
 
 vi.mock('@/lib/api/tenant', () => ({
   fetchTranslations: vi.fn().mockResolvedValue([
@@ -69,6 +70,17 @@ describe('useTranslations', () => {
   it('accepts optional localeCode', () => {
     const { result } = renderHook(() => useTranslations('fr'), { wrapper });
     expect(result.current).toHaveProperty('translations');
+  });
+
+  // R25-SWEEP regression: fetchTranslations(language?) derives tenant from the JWT.
+  // The previous call passed (tenant_id, localeCode), so the tenant UUID became the
+  // `language` filter (→ 0 translations) and the real localeCode was dropped.
+  it('calls fetchTranslations with localeCode only (never tenant_id leading)', async () => {
+    vi.mocked(tenantApi.fetchTranslations).mockClear();
+    renderHook(() => useTranslations('fr'), { wrapper });
+    await waitFor(() => expect(tenantApi.fetchTranslations).toHaveBeenCalled());
+    expect(tenantApi.fetchTranslations).toHaveBeenCalledWith('fr');
+    expect(tenantApi.fetchTranslations).not.toHaveBeenCalledWith('ten1', 'fr');
   });
 
   it('createTranslation is a function', () => {

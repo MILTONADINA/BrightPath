@@ -12,7 +12,11 @@ export function useDashboardStats() {
     queryKey: ["dashboard_stats", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id || !profile?.tenant_id) return null;
-      return analyticsApi.fetchDashboardStats(profile.tenant_id, profile.school_id);
+      // R25-SWEEP: the api-client function is getDashboardStats() (GET
+      // /analytics/dashboard/stats), and tenant/school are derived from the JWT.
+      // The previous call referenced a non-existent `fetchDashboardStats` (a runtime
+      // `is not a function` crash in StatsOverview) and passed tenant_id/school_id.
+      return analyticsApi.getDashboardStats();
     },
     enabled: !!profile?.school_id,
   });
@@ -23,10 +27,12 @@ export function useRecentActivities() {
 
   return useQuery({
     queryKey: ["recent_activities", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      return analyticsApi.fetchRecentNotifications(profile.tenant_id);
-    },
+    // R25-SWEEP: the previous body called a non-existent
+    // `analyticsApi.fetchRecentNotifications` (runtime crash). No backend
+    // recent-activity analytics endpoint exists for this hook (the live activity
+    // feed uses useActivityFeed), so degrade honestly to an empty list rather than
+    // calling a phantom function. Real activity data flows through useActivityFeed.
+    queryFn: async () => [],
     enabled: !!profile?.tenant_id,
   });
 }

@@ -399,14 +399,20 @@ describe('Parent API', () => {
   });
 
   describe('fetchChildInvoices', () => {
-    it('should fetch invoices for a child', async () => {
-      const invoices = [{ id: 'inv-1', invoice_number: 'INV-001', total_amount: 10000 }];
-      mockGet.mockResolvedValue({ data: invoices } as any);
+    it('maps the real wire columns (amount_paid -> paid_amount) so Paid is not 0 (R25-02)', async () => {
+      // Backend returns raw invoices rows: total_amount / amount_paid (Decimal
+      // -> JSON string); there is NO paid_amount column.
+      mockGet.mockResolvedValue({
+        data: [{ id: 'inv-1', invoice_number: 'INV-001', total_amount: '10000.00', amount_paid: '4000.00' }],
+      } as any);
 
       const result = await fetchChildInvoices('stu-1');
 
       expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/invoices');
-      expect(result).toEqual(invoices);
+      expect(result[0].total_amount).toBe(10000);
+      expect(result[0].paid_amount).toBe(4000);
+      // The raw wire column name does not leak onward.
+      expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
     });
   });
 
@@ -562,14 +568,18 @@ describe('Parent API', () => {
   // ==========================================================================
 
   describe('fetchStudentInvoices', () => {
-    it('should fetch student invoices', async () => {
-      const invoices = [{ id: 'inv-1', invoice_number: 'INV-001', total_amount: 10000 }];
-      mockGet.mockResolvedValue({ data: invoices } as any);
+    it('maps the real wire columns (amount_paid -> paid_amount, derives balance) (R25-02)', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ id: 'inv-1', invoice_number: 'INV-001', total_amount: '10000.00', amount_paid: '4000.00' }],
+      } as any);
 
       const result = await fetchStudentInvoices('stu-1');
 
       expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/invoices');
-      expect(result).toEqual(invoices);
+      expect(result[0].total_amount).toBe(10000);
+      expect(result[0].paid_amount).toBe(4000);
+      expect(result[0].balance).toBe(6000);
+      expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
     });
   });
 

@@ -75,7 +75,12 @@ describe('usePaymentPlans', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
       expect(result.current.plans).toEqual(plans);
-      expect(mockFetchPaymentPlans).toHaveBeenCalledWith('tenant-1', 'student-1');
+      // R25-SWEEP regression: fetchPaymentPlans(studentId?) derives tenant from the
+      // JWT. The previous call passed (tenant_id, studentId), so studentId landed in
+      // a dropped slot and the studentId filter became the tenant UUID. studentId
+      // MUST be the first arg.
+      expect(mockFetchPaymentPlans).toHaveBeenCalledWith('student-1');
+      expect(mockFetchPaymentPlans).not.toHaveBeenCalledWith('tenant-1', 'student-1');
     });
 
     it('fetches all plans when no studentId provided', async () => {
@@ -85,7 +90,10 @@ describe('usePaymentPlans', () => {
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      expect(mockFetchPaymentPlans).toHaveBeenCalledWith('tenant-1', undefined);
+      // R25-SWEEP regression: no studentId → fetchPaymentPlans(undefined), never a
+      // leading tenant id.
+      expect(mockFetchPaymentPlans).toHaveBeenCalledWith(undefined);
+      expect(mockFetchPaymentPlans).not.toHaveBeenCalledWith('tenant-1', undefined);
     });
 
     it('returns empty array while loading', () => {

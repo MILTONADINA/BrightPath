@@ -34,13 +34,21 @@ export interface WelfareRecord {
   students?: { first_name: string; last_name: string };
 }
 
+/**
+ * Shape returned by GET /boarding/dormitories (BoardingRoomsService.findAllDormitories):
+ * raw Prisma `dormitories` rows with `gender_restriction`, the `dormitory_rooms`
+ * relation, and a `_count.bed_allocations` count of canonical `status: 'occupied'`
+ * rows. There is NO `boarding_allocations` relation and NO `status: 'active'` —
+ * reads MUST use these real column names or occupancy renders permanently 0.
+ */
 export interface BoardingHouse {
   id: string;
   name: string;
   capacity: number;
-  gender?: string;
+  gender_restriction?: string | null;
   house_parent_id?: string;
-  boarding_allocations?: Array<{ id: string; status: string }>;
+  dormitory_rooms?: Array<{ id: string; capacity: number }>;
+  _count?: { bed_allocations: number };
 }
 
 export interface BoardingStudent {
@@ -51,20 +59,64 @@ export interface BoardingStudent {
   boarding_allocations?: Array<{ boarding_houses?: { name: string } }>;
 }
 
+/**
+ * Raw row shape returned by GET /boarding/allocations
+ * (BoardingAllocationsService.findBedAllocations): a `bed_allocations` row with
+ * the student nested under `students` and the dormitory under
+ * `dormitory_rooms.dormitories`. The portal must read these real nested column
+ * names — the student's name/admission are NOT top-level on the allocation row.
+ */
+interface BedAllocationRow {
+  id: string;
+  student_id: string;
+  students?: {
+    first_name?: string;
+    last_name?: string;
+    admission_number?: string;
+  } | null;
+  dormitory_rooms?: { dormitories?: { name?: string } | null } | null;
+}
+
 // ============================================================================
 // STATS
 // ============================================================================
 
 /**
- * Fetch matron dashboard statistics.
+ * Raw shape returned by GET /boarding/stats (BoardingService.getBoardingStats).
+ * The backend response interceptor never renames fields, so the portal must read
+ * these exact keys. There is NO `totalAllocations` field — boarders are counted
+ * via `occupiedBeds` (canonical `bed_allocations.status: 'occupied'`).
  */
-export async function fetchMatronStats(): Promise<MatronStats> {
-  const { data } = await backendApi.get<MatronStats>('/boarding/stats');
+interface BoardingStatsResponse {
+  totalDormitories?: number;
+  totalRooms?: number;
+  totalCapacity?: number;
+  occupiedBeds?: number;
+  availableBeds?: number;
+  occupancyRate?: number;
+  pendingExeats?: number;
+  studentsOnExeat?: number;
+}
 
-  // Map boarding stats to matron stats format
+/**
+ * Fetch matron dashboard statistics.
+ *
+ * `_tenantId` is accepted (and ignored) to match the hook call convention used
+ * across the support api-clients (catering/maintenance/security) — tenant scope
+ * is derived from the JWT on the backend. Without the leading param the hook's
+ * tenant-first call would arg-shift the real arguments. See R25-09.
+ */
+export async function fetchMatronStats(_tenantId?: string): Promise<MatronStats> {
+  const { data } =
+    await backendApi.get<BoardingStatsResponse>('/boarding/stats');
+
+  // Map boarding stats to matron stats format. The "Boarding Students" card
+  // shows currently-housed boarders, which the backend exposes as `occupiedBeds`
+  // (count of bed_allocations with the canonical status 'occupied') — there is
+  // no `totalAllocations` field, so reading it rendered a permanent 0 (R25-05).
   return {
     dormitories: data.totalDormitories ?? 0,
-    students: data.totalAllocations ?? 0,
+    students: data.occupiedBeds ?? 0,
     welfareIssues: data.pendingExeats ?? 0,
     incidents: 0,
   };
@@ -76,8 +128,13 @@ export async function fetchMatronStats(): Promise<MatronStats> {
 
 /**
  * Fetch dormitories/boarding houses.
+ *
+ * `_tenantId` matches the hook's tenant-first call convention (tenant scope is
+ * derived from the JWT on the backend). See R25-09.
  */
-export async function fetchDormitories(): Promise<BoardingHouse[]> {
+export async function fetchDormitories(
+  _tenantId?: string
+): Promise<BoardingHouse[]> {
   const { data } = await backendApi.get<BoardingHouse[]>(
     '/boarding/dormitories'
   );
@@ -90,8 +147,14 @@ export async function fetchDormitories(): Promise<BoardingHouse[]> {
 
 /**
  * Fetch welfare records.
+ *
+ * `_tenantId` matches the hook's tenant-first call convention (tenant scope is
+ * derived from the JWT on the backend). Without it the hook's leading
+ * `profile.tenant_id` arg landed in `limit`, making the query limit a UUID
+ * string. See R25-09.
  */
 export async function fetchWelfareRecords(
+  _tenantId?: string,
   limit = 20
 ): Promise<WelfareRecord[]> {
   // Using exeat requests as proxy for welfare records
@@ -103,17 +166,30 @@ export async function fetchWelfareRecords(
 
 /**
  * Update welfare record status.
+ *
+ * Welfare records are modelled as exeat requests, and the boarding module
+ * exposes no PATCH on `/boarding/exeats/:id` — only the explicit transition
+ * routes `POST exeats/:id/{approve,reject,return}`. Resolving a welfare issue
+ * maps to recording the student's return, so we POST to the real `return`
+ * route. PATCHing the non-existent route always 404'd, silently no-op'ing the
+ * "Resolve" button. See R25-07.
  */
 export async function updateWelfareStatus(
   recordId: string,
   status: WelfareStatus
 ): Promise<WelfareRecord> {
-  const { data } = await backendApi.patch<WelfareRecord>(
-    `/boarding/exeats/${recordId}`,
-    {
-      status: status === 'resolved' ? 'returned' : status,
-      resolved_at: status === 'resolved' ? new Date().toISOString() : null,
-    }
+  if (status === 'resolved') {
+    const { data } = await backendApi.post<WelfareRecord>(
+      `/boarding/exeats/${recordId}/return`,
+      {}
+    );
+    return data as unknown as WelfareRecord;
+  }
+  // 'open' / 'in_progress' have no distinct backend transition; reject closes
+  // an outstanding request, which is the only other state a matron can drive.
+  const { data } = await backendApi.post<WelfareRecord>(
+    `/boarding/exeats/${recordId}/reject`,
+    { reason: status }
   );
   return data as unknown as WelfareRecord;
 }
@@ -123,22 +199,39 @@ export interface CreateWelfareInput {
   type: string;
   description: string;
   priority: string;
+  /**
+   * Authenticated user logging the issue. Required because the welfare record is
+   * persisted as an exeat request and CreateExeatRequestDto requires
+   * `requested_by` (@IsUUID). The hook injects `profile.id`.
+   */
+  requestedBy: string;
 }
 
 /**
  * Create a welfare record.
+ *
+ * `_tenantId` matches the hook's tenant-first call convention (tenant scope is
+ * derived from the JWT on the backend). Without it the hook's leading
+ * `profile.tenant_id` arg bound to `input`, dropping the real payload. See R25-09.
+ *
+ * The body must satisfy CreateExeatRequestDto, which requires
+ * `student_id`/`requested_by` (UUID), `leave_start`/`leave_end` (ISO date) and a
+ * non-empty `reason`. The previous body sent non-whitelisted `departure_date`/
+ * `expected_return_date` and omitted the required fields, guaranteeing a 400.
+ * See R25-06.
  */
 export async function createWelfareRecord(
+  _tenantId: string,
   input: CreateWelfareInput
 ): Promise<WelfareRecord> {
-  // Map to exeat request structure
+  const now = new Date().toISOString();
   const { data } = await backendApi.post<WelfareRecord>('/boarding/exeats', {
     student_id: input.studentId,
+    requested_by: input.requestedBy,
+    leave_start: now,
+    leave_end: now,
     reason: input.description,
-    departure_date: new Date().toISOString(),
-    expected_return_date: new Date().toISOString(),
     destination: input.type,
-    guardian_contact: '',
   });
   return data as unknown as WelfareRecord;
 }
@@ -149,16 +242,34 @@ export async function createWelfareRecord(
 
 /**
  * Fetch boarding students.
+ *
+ * `_tenantId` matches the hook's tenant-first call convention (tenant scope is
+ * derived from the JWT on the backend). Without it the hook's leading
+ * `profile.tenant_id` arg landed in `searchTerm`, so the search always queried
+ * the tenant UUID literal and returned 0 results. See R25-09.
  */
 export async function fetchBoardingStudents(
+  _tenantId?: string,
   searchTerm?: string,
   limit = 20
 ): Promise<BoardingStudent[]> {
-  const { data } = await backendApi.get<BoardingStudent[]>(
+  const { data } = await backendApi.get<BedAllocationRow[]>(
     '/boarding/allocations',
     {
       params: { search: searchTerm, limit },
     }
   );
-  return data;
+  // The endpoint returns raw bed_allocations rows — the student name/admission
+  // are nested under `students` and the dormitory under
+  // `dormitory_rooms.dormitories`. Flatten to the BoardingStudent shape the
+  // dashboard renders; reading them at the top level rendered silent blanks.
+  return (data ?? []).map((row) => ({
+    id: row.student_id ?? row.id,
+    first_name: row.students?.first_name ?? '',
+    last_name: row.students?.last_name ?? '',
+    admission_number: row.students?.admission_number,
+    boarding_allocations: row.dormitory_rooms?.dormitories?.name
+      ? [{ boarding_houses: { name: row.dormitory_rooms.dormitories.name } }]
+      : [],
+  }));
 }

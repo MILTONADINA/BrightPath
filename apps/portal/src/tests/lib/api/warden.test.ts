@@ -30,6 +30,8 @@ const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
 const mockPatch = vi.mocked(backendApi.patch);
 
+const TENANT = '22222222-2222-2222-2222-222222222222';
+
 describe('Warden API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -43,7 +45,7 @@ describe('Warden API', () => {
     it('returns warden dashboard stats', async () => {
       const stats = { hostels: 4, capacity: 400, occupancy: 360, pendingRequests: 5 };
       mockGet.mockResolvedValue({ data: stats });
-      const result = await fetchWardenStats();
+      const result = await fetchWardenStats(TENANT);
       expect(mockGet).toHaveBeenCalledWith('/boarding/warden/stats');
       expect(result.hostels).toBe(4);
       expect(result.occupancy).toBe(360);
@@ -62,7 +64,7 @@ describe('Warden API', () => {
         { id: 'bh2', name: 'Moonrise Hostel', capacity: 80, gender: 'female' },
       ];
       mockGet.mockResolvedValue({ data: houses });
-      const result = await fetchBoardingHouses();
+      const result = await fetchBoardingHouses(TENANT);
       expect(mockGet).toHaveBeenCalledWith('/boarding/houses');
       expect(result).toHaveLength(2);
       expect(result[0].gender).toBe('male');
@@ -70,7 +72,7 @@ describe('Warden API', () => {
 
     it('returns empty array when no boarding houses', async () => {
       mockGet.mockResolvedValue({ data: [] });
-      const result = await fetchBoardingHouses();
+      const result = await fetchBoardingHouses(TENANT);
       expect(result).toEqual([]);
     });
   });
@@ -92,7 +94,7 @@ describe('Warden API', () => {
         },
       ];
       mockGet.mockResolvedValue({ data: allocations });
-      const result = await fetchPendingAllocations();
+      const result = await fetchPendingAllocations(TENANT);
       expect(mockGet).toHaveBeenCalledWith('/boarding/allocations', {
         params: { status: 'pending' },
       });
@@ -119,7 +121,10 @@ describe('Warden API', () => {
   });
 
   describe('createAllocation', () => {
-    it('creates a new boarding allocation', async () => {
+    // R25-08: takes (tenantId, input) and POSTs the camelCase AllocateBedDto
+    // fields (studentId/roomId/bedNumber/startDate). The previous snake_case body
+    // matched no DTO key and was rejected with a 400 by the whitelisting pipe.
+    it('POSTs the camelCase AllocateBedDto fields', async () => {
       const input = {
         studentId: 'stu-1',
         hostelId: 'bh1',
@@ -137,38 +142,31 @@ describe('Warden API', () => {
         academic_year_id: 'ay-1',
       };
       mockPost.mockResolvedValue({ data: created });
-      const result = await createAllocation(input);
-      expect(mockPost).toHaveBeenCalledWith('/boarding/allocations', {
-        student_id: 'stu-1',
-        boarding_house_id: 'bh1',
-        room_number: 'R101',
-        academic_year_id: 'ay-1',
+      const result = await createAllocation(TENANT, input);
+      const url = mockPost.mock.calls[0][0] as string;
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(url).toBe('/boarding/allocations');
+      expect(body).toMatchObject({
+        studentId: 'stu-1',
+        roomId: 'bh1',
+        bedNumber: 'R101',
       });
-      expect(result.room_number).toBe('R101');
-      expect(result.status).toBe('pending');
+      expect(typeof body.startDate).toBe('string');
+      // The old snake_case keys (none of which match the DTO) must be gone.
+      expect(body).not.toHaveProperty('student_id');
+      expect(body).not.toHaveProperty('boarding_house_id');
+      expect(body).not.toHaveProperty('room_number');
+      expect(result.id).toBe('al2');
     });
 
-    it('creates allocation without academic year', async () => {
+    it('maps the warden room label to bedNumber for the DTO', async () => {
       const input = { studentId: 'stu-2', hostelId: 'bh2', roomNumber: 'R202' };
-      const created = {
-        id: 'al3',
-        tenant_id: 't1',
-        student_id: 'stu-2',
-        boarding_house_id: 'bh2',
-        room_number: 'R202',
-        status: 'pending' as const,
-        created_at: '',
-        academic_year_id: undefined,
-      };
-      mockPost.mockResolvedValue({ data: created });
-      const result = await createAllocation(input);
-      expect(mockPost).toHaveBeenCalledWith('/boarding/allocations', {
-        student_id: 'stu-2',
-        boarding_house_id: 'bh2',
-        room_number: 'R202',
-        academic_year_id: undefined,
-      });
-      expect(result.id).toBe('al3');
+      mockPost.mockResolvedValue({ data: { id: 'al3' } });
+      await createAllocation(TENANT, input);
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(body.studentId).toBe('stu-2');
+      expect(body.roomId).toBe('bh2');
+      expect(body.bedNumber).toBe('R202');
     });
   });
 
@@ -182,14 +180,15 @@ describe('Warden API', () => {
         { id: 'att1', student_id: 'stu-1', date: '2026-04-09', status: 'present' as const, marked_at: '', tenant_id: 't1' },
       ];
       mockGet.mockResolvedValue({ data: records });
-      const result = await fetchHostelAttendance();
+      const result = await fetchHostelAttendance(TENANT);
+      // R25-08: the leading tenant arg must NOT leak into the limit param.
       expect(mockGet).toHaveBeenCalledWith('/boarding/attendance', { params: { limit: 20 } });
       expect(result[0].status).toBe('present');
     });
 
     it('fetches attendance with custom limit', async () => {
       mockGet.mockResolvedValue({ data: [] });
-      await fetchHostelAttendance(5);
+      await fetchHostelAttendance(TENANT, 5);
       expect(mockGet).toHaveBeenCalledWith('/boarding/attendance', { params: { limit: 5 } });
     });
   });

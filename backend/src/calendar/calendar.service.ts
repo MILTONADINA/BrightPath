@@ -9,7 +9,10 @@ export interface CalendarEvent {
   description?: string;
   startDate: Date;
   endDate: Date;
-  type: 'academic' | 'holiday' | 'exam' | 'event' | 'meeting';
+  // R40-01: event_type is a free-string column; the create dialog offers more
+  // types (custom/term_start/term_end/sports/cultural/assembly) than the old
+  // narrow union, and the DTO enum (CALENDAR_EVENT_TYPES) now accepts them all.
+  type: string;
   location?: string;
   attendees?: string[];
   recurrence?: {

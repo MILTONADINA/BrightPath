@@ -21,6 +21,45 @@ describe('CreateCalendarEventDto', () => {
     const errors = await validate(dto);
     expect(errors.length).toBeGreaterThan(0);
   });
+
+  // R40-01: the create dialog DEFAULTS to 'custom' and also offers term_start/
+  // term_end/sports/cultural/assembly — the narrow enum 400'd those. The widened
+  // allowlist must accept every type the UI offers.
+  it.each([
+    'academic',
+    'holiday',
+    'exam',
+    'event',
+    'meeting',
+    'term_start',
+    'term_end',
+    'sports',
+    'cultural',
+    'custom',
+    'assembly',
+  ])('accepts the UI event type %s (R40-01)', async (type) => {
+    const dto = plainToInstance(CreateCalendarEventDto, {
+      title: 'Event',
+      startDate: '2026-03-25T09:00:00Z',
+      endDate: '2026-03-25T10:00:00Z',
+      type,
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'type')).toBeUndefined();
+  });
+
+  it('still rejects a genuinely-invalid event type (R40-01)', async () => {
+    const dto = plainToInstance(CreateCalendarEventDto, {
+      title: 'Event',
+      startDate: '2026-03-25T09:00:00Z',
+      endDate: '2026-03-25T10:00:00Z',
+      type: 'definitely-not-a-real-type',
+    });
+    const errors = await validate(dto);
+    const typeError = errors.find((e) => e.property === 'type');
+    expect(typeError).toBeDefined();
+    expect(typeError?.constraints).toHaveProperty('isEnum');
+  });
 });
 
 describe('CheckConflictsDto', () => {

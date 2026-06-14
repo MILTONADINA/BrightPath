@@ -18,6 +18,30 @@ import { Transform, Type } from 'class-transformer';
 
 // ============ EVENTS ============
 
+/**
+ * R40-01: the canonical calendar event-type allowlist. event_type is a free
+ * string column (the service writes it raw), but the DTO enum was narrower than
+ * the portal's create dialog — which DEFAULTS to 'custom' and also offers
+ * term_start/term_end/sports/cultural/assembly — so the default create flow
+ * 400'd under the global forbidNonWhitelisted ValidationPipe. This allowlist is
+ * the union of every type the UI offers; widen it here (and ONLY here) when the
+ * portal adds a new event-type option.
+ */
+export const CALENDAR_EVENT_TYPES = [
+  'academic',
+  'holiday',
+  'exam',
+  'event',
+  'meeting',
+  'term_start',
+  'term_end',
+  'sports',
+  'cultural',
+  'custom',
+  'assembly',
+] as const;
+export type CalendarEventType = (typeof CALENDAR_EVENT_TYPES)[number];
+
 export class CreateCalendarEventDto {
   @ApiProperty({ description: 'Event title', example: 'Staff Meeting' })
   @IsString()
@@ -47,11 +71,11 @@ export class CreateCalendarEventDto {
 
   @ApiPropertyOptional({
     description: 'Event type',
-    enum: ['academic', 'holiday', 'exam', 'event', 'meeting'],
+    enum: CALENDAR_EVENT_TYPES,
   })
   @IsOptional()
-  @IsEnum(['academic', 'holiday', 'exam', 'event', 'meeting'])
-  type?: 'academic' | 'holiday' | 'exam' | 'event' | 'meeting';
+  @IsEnum(CALENDAR_EVENT_TYPES)
+  type?: CalendarEventType;
 
   @ApiPropertyOptional({
     description: 'Is this an all-day event',
@@ -99,13 +123,14 @@ export class UpdateCalendarEventDto {
 
   // R22-01: restrict to the same allowlist the create DTO enforces — a bare
   // @IsString let an update write an arbitrary event type the UI cannot render.
+  // R40-01: that allowlist is now the full CALENDAR_EVENT_TYPES set the UI offers.
   @ApiPropertyOptional({
     description: 'Event type',
-    enum: ['academic', 'holiday', 'exam', 'event', 'meeting'],
+    enum: CALENDAR_EVENT_TYPES,
   })
   @IsOptional()
-  @IsEnum(['academic', 'holiday', 'exam', 'event', 'meeting'])
-  type?: 'academic' | 'holiday' | 'exam' | 'event' | 'meeting';
+  @IsEnum(CALENDAR_EVENT_TYPES)
+  type?: CalendarEventType;
 
   @ApiPropertyOptional({ description: 'Is this an all-day event' })
   @IsOptional()
@@ -143,11 +168,11 @@ export class CalendarEventsQueryDto {
 
   @ApiPropertyOptional({
     description: 'Filter by event type',
-    enum: ['academic', 'holiday', 'exam', 'event', 'meeting'],
+    enum: CALENDAR_EVENT_TYPES,
   })
   @IsOptional()
-  @IsEnum(['academic', 'holiday', 'exam', 'event', 'meeting'])
-  type?: 'academic' | 'holiday' | 'exam' | 'event' | 'meeting';
+  @IsEnum(CALENDAR_EVENT_TYPES)
+  type?: CalendarEventType;
 }
 
 export class UpcomingEventsQueryDto {

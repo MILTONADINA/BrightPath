@@ -784,3 +784,17 @@ RC=0); full portal vitest GREEN; eslint 0; openapi regenerated. 1 HIGH + 3 LOW.
 | LOW | **Library `CreateBook`/`UpdateBook`/`WaiveFineDto`** leave `cover_image_url`/`notes`/`reason` unbounded. | `@IsUrl()+@MaxLength(2048)` / `@MaxLength(2000)` / `@MaxLength(1000)`. |
 
 **Owner action (R39-04):** the `period_number`/`class_section_id` requirement also unblocks the single-entry POST that was previously impossible to satisfy.
+
+## Round 40 — convergence sweep (deduped vs rounds 1-39)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 13 = 10 detect + 3
+verify) returned **1 confirmed / 1 raw** (convergence tightening: r38=5, r39=4, r40=1).
+Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend **730 suites / 12963
+tests** (cov 99.52/99.39/99.22/81.34, gate RC=0); full portal vitest GREEN; eslint 0;
+openapi regenerated (calendar type enum widened to 11). 1 HIGH.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Calendar create dialog 400s by default.** The create dialog DEFAULTS to `event_type='custom'` and offers `term_start`/`term_end`/`sports`/`cultural`/`assembly`, but `CreateCalendarEventDto.type` was `@IsEnum(['academic','holiday','exam','event','meeting'])` → under `forbidNonWhitelisted` every default create 400'd (5 of 8 dropdown options deterministically failed). The DB `event_type` column is free-text (service writes it raw), so the over-restrictive DTO enum was the bug. | Introduced a single-source `CALENDAR_EVENT_TYPES` allowlist (the union of every type the UI offers) and applied it to the Create/Update/Query DTO `@IsEnum` + `@ApiProperty enum`; widened `CalendarEvent.type` to `string` (free column); removed the lying narrow cast in `useCalendarEvents`. |
+
+**Note:** the swagger CLI export does a full typecheck (unlike transpile-only ts-jest) — it caught a TS2322 where the widened DTO union flowed into the service's narrow `type` union, fixed by widening `CalendarEvent.type` to `string`.

@@ -15,6 +15,7 @@ import {
   SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { verifyGetSubscription, verifyPostSignature } from "./verify.ts";
+import { buildIncomingLogRow } from "./incoming-log.ts";
 
 // Webhooks are server-to-server — no CORS headers are needed or sent.
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -157,7 +158,7 @@ serve(async (req) => {
                   p_external_message_id: status.id,
                   p_status: status.status,
                   p_error_message: errorMessage,
-                }
+                },
               );
 
               if (error) {
@@ -172,24 +173,29 @@ serve(async (req) => {
               console.warn(
                 `Incoming message from ${message.from}: ${
                   message.text?.body || message.type
-                }`
+                }`,
               );
 
-              // Store incoming message for admin review
-              // This could trigger notifications to school admins
-              const { error } = await supabase.from("notifications").insert({
-                tenant_id: await findTenantByPhone(
-                  supabase,
-                  value.metadata.display_phone_number
-                ),
-                title: "Incoming WhatsApp Message",
-                message: message.text?.body || `[${message.type} message]`,
-                type: "whatsapp_incoming",
-                channel: "whatsapp",
-                external_message_id: message.id,
-                recipient_contact: message.from,
-                delivery_status: "delivered",
-              });
+              // Store the inbound message in `communication_logs` (the table
+              // for provider messages with a recipient_contact/provider_message_id
+              // and a NULLABLE recipient_id). `notifications` is the wrong table
+              // here: its recipient_id is a NOT-NULL FK to public_users, but an
+              // inbound message arrives from an arbitrary external phone that has
+              // no user identity. R32-07.
+              const tenantId = await findTenantByPhone(
+                supabase,
+                value.metadata.display_phone_number,
+              );
+              const { error } = await supabase.from("communication_logs")
+                .insert(
+                  buildIncomingLogRow(
+                    tenantId,
+                    message.from,
+                    message.text?.body || `[${message.type} message]`,
+                    message.id,
+                    message.type,
+                  ),
+                );
 
               if (error) {
                 console.error("Failed to store incoming message:", error);
@@ -223,7 +229,7 @@ serve(async (req) => {
  */
 async function findTenantByPhone(
   supabase: SupabaseClient,
-  phoneNumber: string
+  phoneNumber: string,
 ): Promise<string | null> {
   // Try to find tenant with this WhatsApp number configured
   const { data, error } = await supabase
@@ -233,7 +239,9 @@ async function findTenantByPhone(
     .single();
 
   if (error || !data) {
-    console.warn(`[WhatsApp Webhook] No tenant found for phone: ${phoneNumber}`);
+    console.warn(
+      `[WhatsApp Webhook] No tenant found for phone: ${phoneNumber}`,
+    );
     return null;
   }
 

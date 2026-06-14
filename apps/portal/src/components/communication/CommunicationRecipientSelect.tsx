@@ -27,6 +27,15 @@ import type {
   Department,
 } from "./hooks/useCommunicationDialog";
 
+// The backend exposes no route that resolves recipients by class or by
+// department (only GET /communications/recipients/:type for students|parents|
+// staff). Until such an endpoint exists, the two group-add controls are
+// honestly disabled with an explanatory tooltip instead of silently doing
+// nothing (a 404 that was previously swallowed). Users pick members on the
+// Individuals tab.
+const GROUP_ADD_UNAVAILABLE_TOOLTIP =
+  "Adding a whole class or department isn't available yet — choose recipients on the Individuals tab.";
+
 interface CommunicationRecipientSelectProps {
   formData: CommunicationFormData;
   recipientTab: string;
@@ -140,11 +149,12 @@ export function CommunicationRecipientSelect({
                 </SelectContent>
               </Select>
               {selectedClass && (
-                <Box sx={{ display: 'flex', gap: 1 }}>
+                <Box sx={{ display: 'flex', gap: 1 }} title={GROUP_ADD_UNAVAILABLE_TOOLTIP}>
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
+                    disabled
                     onClick={() => handleSelectByClass(selectedClass)}
                   >
                     Add Class Students
@@ -169,11 +179,12 @@ export function CommunicationRecipientSelect({
                 </SelectContent>
               </Select>
               {selectedDepartment && (
-                <Box sx={{ display: 'flex', gap: 1 }}>
+                <Box sx={{ display: 'flex', gap: 1 }} title={GROUP_ADD_UNAVAILABLE_TOOLTIP}>
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
+                    disabled
                     onClick={() => handleSelectByDepartment(selectedDepartment)}
                   >
                     Add Department Staff

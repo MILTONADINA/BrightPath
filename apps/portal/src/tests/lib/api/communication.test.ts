@@ -776,30 +776,39 @@ describe('Communication API', () => {
   // RECIPIENT RESOLUTION
   // ============================================================================
 
+  // NOTE: the backend exposes ONLY GET /communications/recipients/:type
+  // (students|parents|staff). There is NO route that resolves recipients by
+  // class or by department, and NO phone-by-profile-id lookup. The previous
+  // singular /communication/recipients/class|department|phones paths were never
+  // registered, so every call 404'd and was silently swallowed (the "Add Class
+  // Students" / "Add Department Staff" controls did nothing). These helpers now
+  // honest-degrade: they throw the shared sentinel WITHOUT a guaranteed-404
+  // request, and the compose UI disables the two group controls behind a tooltip.
+
   describe('fetchClassEnrollmentIds', () => {
-    it('should get class enrollment IDs', async () => {
-      mockGet.mockResolvedValue({ data: ['s1', 's2'] });
-      const res = await fetchClassEnrollmentIds('c1');
-      expect(mockGet).toHaveBeenCalledWith('/communication/recipients/class/c1');
-      expect(res).toEqual(['s1', 's2']);
+    it('throws the unavailable sentinel without making a network call', async () => {
+      await expect(fetchClassEnrollmentIds('c1')).rejects.toThrow(
+        'not available',
+      );
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 
   describe('fetchDepartmentStaffIds', () => {
-    it('should get department staff IDs', async () => {
-      mockGet.mockResolvedValue({ data: ['st1'] });
-      const res = await fetchDepartmentStaffIds('d1');
-      expect(mockGet).toHaveBeenCalledWith('/communication/recipients/department/d1');
-      expect(res).toEqual(['st1']);
+    it('throws the unavailable sentinel without making a network call', async () => {
+      await expect(fetchDepartmentStaffIds('d1')).rejects.toThrow(
+        'not available',
+      );
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 
   describe('fetchProfilePhoneNumbers', () => {
-    it('should get phone numbers', async () => {
-      mockPost.mockResolvedValue({ data: [{ id: 'p1', phone: '+254700000' }] });
-      const res = await fetchProfilePhoneNumbers(['p1']);
-      expect(mockPost).toHaveBeenCalledWith('/communication/recipients/phones', { profileIds: ['p1'] });
-      expect(res).toEqual([{ id: 'p1', phone: '+254700000' }]);
+    it('throws the unavailable sentinel without making a network call', async () => {
+      await expect(fetchProfilePhoneNumbers(['p1'])).rejects.toThrow(
+        'not available',
+      );
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -829,13 +838,15 @@ describe('Communication API', () => {
   // ============================================================================
 
   describe('fetchAllRecipients', () => {
-    it('should get all recipients', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
+    // GATED: there is no singular GET /communication/recipients list route on
+    // the backend (only the type-based GET /communications/recipients/:type,
+    // which returns a different candidate shape). The old call 404'd and the
+    // Recipients tab rendered an empty table anyway. The helper now returns []
+    // directly so the tab degrades honestly without a guaranteed-404 request.
+    it('returns [] without making a network call (no singular list route)', async () => {
       const res = await fetchAllRecipients('student');
-      expect(mockGet).toHaveBeenCalledWith('/communication/recipients', {
-        params: { filterType: 'student' },
-      });
-      expect(res).toEqual([{ id: 'r1' }]);
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(res).toEqual([]);
     });
   });
 

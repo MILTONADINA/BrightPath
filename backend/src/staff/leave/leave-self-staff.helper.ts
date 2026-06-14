@@ -31,4 +31,29 @@ export class LeaveSelfStaffHelper {
       );
     }
   }
+
+  /**
+   * R39-01 — resolve the caller's own staff PK (staff.id) from their verified
+   * JWT subject. staff_leave_requests.staff_id is a FK to staff.id, but the JWT
+   * `sub` is the auth user id (== staff.user_id / staff.profile_id), a DIFFERENT
+   * column. The self-service cancel path must filter ownership by the resolved
+   * staff.id, not the raw sub, or it always 404s for the legitimate owner.
+   */
+  async resolveSelfStaffId(
+    callerUserId: string,
+    tenantId: string,
+  ): Promise<string> {
+    const staff = await this.prisma.staff.findFirst({
+      where: {
+        OR: [{ user_id: callerUserId }, { profile_id: callerUserId }],
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+    if (!staff) {
+      throw new NotFoundException('Staff member not found');
+    }
+    return staff.id;
+  }
 }

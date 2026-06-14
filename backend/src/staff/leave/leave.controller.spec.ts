@@ -1,17 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { LeaveController } from './leave.controller';
 import { LeaveService } from './leave.service';
+import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 
 describe('LeaveController', () => {
   let controller: LeaveController;
 
+  const mockSelfStaff = {
+    assertSelf: jest.fn(),
+    resolveSelfStaffId: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LeaveController],
-      providers: [{ provide: LeaveService, useValue: {} }],
+      providers: [
+        { provide: LeaveService, useValue: {} },
+        { provide: LeaveSelfStaffHelper, useValue: mockSelfStaff },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -35,7 +44,10 @@ describe('LeaveController', () => {
   beforeEach(async () => {
     const module2: TestingModule = await Test.createTestingModule({
       controllers: [LeaveController],
-      providers: [{ provide: LeaveService, useValue: mockLeaveService }],
+      providers: [
+        { provide: LeaveService, useValue: mockLeaveService },
+        { provide: LeaveSelfStaffHelper, useValue: mockSelfStaff },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -172,13 +184,51 @@ describe('LeaveController', () => {
   });
 
   describe('cancel', () => {
-    it('should cancel a leave request', () => {
+    // R39-01: staff_leave_requests.staff_id is the staff PK, while req.user.sub
+    // is the auth user id. The owner cancel must resolve sub -> staff.id first,
+    // then filter ownership by THAT staff.id (else it always 404s).
+    it('resolves the caller sub to their staff PK and cancels with that PK (R39-01)', async () => {
+      mockSelfStaff.resolveSelfStaffId.mockResolvedValue('staff-pk-1');
       mockLeaveService.cancel.mockResolvedValue({
         id: 'lr-1',
         status: 'cancelled',
       });
-      controller.cancel('lr-1', req);
-      expect(mockLeaveService.cancel).toHaveBeenCalledWith('lr-1', 't1', 'u1');
+
+      const result = await controller.cancel('lr-1', req);
+
+      // sub -> staff.id resolution scoped to the caller tenant
+      expect(mockSelfStaff.resolveSelfStaffId).toHaveBeenCalledWith('u1', 't1');
+      // the RESOLVED staff PK (not the raw sub 'u1') is the ownership filter
+      expect(mockLeaveService.cancel).toHaveBeenCalledWith(
+        'lr-1',
+        't1',
+        'staff-pk-1',
+      );
+      expect(result).toEqual({ id: 'lr-1', status: 'cancelled' });
+    });
+
+    it('does NOT pass the raw JWT sub as the ownership filter (regression guard)', async () => {
+      mockSelfStaff.resolveSelfStaffId.mockResolvedValue('staff-pk-1');
+      mockLeaveService.cancel.mockResolvedValue({ id: 'lr-1' });
+
+      await controller.cancel('lr-1', req);
+
+      expect(mockLeaveService.cancel).not.toHaveBeenCalledWith(
+        'lr-1',
+        't1',
+        'u1',
+      );
+    });
+
+    it('propagates NotFound when the caller sub maps to no staff row and never cancels', async () => {
+      mockSelfStaff.resolveSelfStaffId.mockRejectedValue(
+        new NotFoundException('Staff member not found'),
+      );
+
+      await expect(controller.cancel('lr-1', req)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(mockLeaveService.cancel).not.toHaveBeenCalled();
     });
   });
 

@@ -57141,15 +57141,22 @@
         "properties": {
           "title": {
             "type": "string",
-            "description": "Announcement title"
+            "description": "Announcement title",
+            "maxLength": 200
           },
           "content": {
             "type": "string",
-            "description": "Announcement content"
+            "description": "Announcement content",
+            "maxLength": 10000
           },
           "target_audience": {
             "type": "string",
-            "description": "Target audience for the announcement"
+            "description": "Target audience for the announcement",
+            "enum": [
+              "all",
+              "staff",
+              "students"
+            ]
           }
         },
         "required": [

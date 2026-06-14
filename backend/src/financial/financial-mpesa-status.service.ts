@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
-import { invoiceStatusForPaid } from '../finance/invoice-status';
+import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
 import { classifyMpesaResultCode } from './mpesa-result-code';
 
 // M-Pesa STK status read/reconcile path extracted from FinancialMpesaService
@@ -145,25 +145,25 @@ export class FinancialMpesaStatusService {
               if (newStatus === 'completed' && payment.invoice_id) {
                 const invoice = await tx.invoices.findFirst({
                   where: { id: payment.invoice_id, tenant_id: tenantId },
+                  select: { id: true },
                 });
                 if (invoice) {
                   const amt = Math.round(Number(payment.amount) * 100) / 100;
-                  const newPaid =
-                    Math.round(
-                      ((Number(invoice.amount_paid) || 0) + amt) * 100,
-                    ) / 100;
-                  const total =
-                    Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
-                  // Atomic tenant-scoped increment (no lost update vs a
-                  // concurrent crediting path).
+                  // Atomic increment FIRST, then derive status from the fresh
+                  // POST-increment total (never the stale pre-increment read)
+                  // so concurrent same-invoice credits can't desync it (R27-01).
                   await tx.invoices.updateMany({
                     where: { id: invoice.id, tenant_id: tenantId },
                     data: {
                       amount_paid: { increment: amt },
-                      status: invoiceStatusForPaid(newPaid, total),
                       updated_at: new Date(),
                     },
                   });
+                  await setInvoiceStatusFromCurrentPaid(
+                    tx,
+                    tenantId,
+                    invoice.id,
+                  );
                 }
               }
             });

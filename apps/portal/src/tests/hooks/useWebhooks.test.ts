@@ -1,12 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/lib/api/communication', () => ({
+const { fetchWebhookEndpoints } = vi.hoisted(() => ({
   fetchWebhookEndpoints: vi.fn().mockResolvedValue([
     { id: 'wh1', name: 'My Hook', url: 'https://example.com/hook', events: ['payment.success'] },
   ]),
+}));
+
+vi.mock('@/lib/api/communication', () => ({
+  fetchWebhookEndpoints,
   createWebhookEndpoint: vi.fn().mockResolvedValue({ id: 'wh2' }),
   updateWebhookEndpoint: vi.fn().mockResolvedValue({ id: 'wh1' }),
   deleteWebhookEndpoint: vi.fn().mockResolvedValue(undefined),
@@ -77,6 +81,24 @@ describe('useWebhooks', () => {
     const { result } = renderHook(() => useWebhooks(), { wrapper });
     expect(result.current.webhooks === undefined || Array.isArray(result.current.webhooks)).toBe(true);
   });
+
+  it('exposes error/isError keys so the page can degrade honestly', () => {
+    const { result } = renderHook(() => useWebhooks(), { wrapper });
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('isError');
+  });
+
+  // Regression for R27-04: when the webhooks read throws (the backend feature
+  // is genuinely unbuilt), useWebhooks MUST surface the error so the page's
+  // honest "not available yet" branch fires instead of a fake empty manager.
+  it('surfaces the query error when fetchWebhookEndpoints rejects', async () => {
+    fetchWebhookEndpoints.mockRejectedValueOnce(new Error('This feature is not available yet.'));
+    const { result } = renderHook(() => useWebhooks(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBeInstanceOf(Error);
+    expect((result.current.error as Error).message).toBe('This feature is not available yet.');
+    expect(result.current.webhooks).toBeUndefined();
+  });
 });
 
 describe('useWebhookDeliveries', () => {
@@ -94,5 +116,11 @@ describe('useWebhookDeliveries', () => {
   it('deliveries is undefined or array', () => {
     const { result } = renderHook(() => useWebhookDeliveries('wh1'), { wrapper });
     expect(result.current.deliveries === undefined || Array.isArray(result.current.deliveries)).toBe(true);
+  });
+
+  it('exposes error/isError keys', () => {
+    const { result } = renderHook(() => useWebhookDeliveries('wh1'), { wrapper });
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('isError');
   });
 });

@@ -12,7 +12,6 @@ import { useTeacherCourses } from "@/hooks/useTeacherCourses";
 import { useAIMessageDraft } from "@/hooks/useAI";
 import { fetchClassParents, fetchAllParents } from "@/lib/api/students";
 import { fetchSentNotifications } from "@/lib/api/notifications";
-import { fetchProfilesByIds } from "@/lib/api/profile";
 import { toast } from "sonner";
 
 // Dynamic import with fallback stubs
@@ -106,7 +105,11 @@ export function useTeacherMessagesLogic() {
   const { data: allParents, isLoading: allParentsLoading } = useQuery({
     queryKey: ["all-parents", profile?.school_id],
     queryFn: () => fetchAllParents(profile?.school_id || ""),
-    enabled: recipientType === "all_parents" && !!profile?.school_id,
+    // Needed for the "all_parents" send AND to populate the "individual"
+    // recipient checkbox list (TeacherMessageComposer renders from allParents).
+    enabled:
+      (recipientType === "all_parents" || recipientType === "individual") &&
+      !!profile?.school_id,
   });
 
   const { data: notificationHistory, isLoading: notificationsLoading } = useQuery({
@@ -173,8 +176,18 @@ export function useTeacherMessagesLogic() {
       } else if (recipientType === "class") {
         recipients = ((classParents as ParentInfo[]) || []).map((p) => ({ id: p.id, email: p.email, phone: p.phone }));
       } else {
-        const parentData = await fetchProfilesByIds(selectedRecipients);
-        recipients = (parentData || []).map((p) => ({ id: p.id!, email: p.email || undefined, phone: p.phone || undefined }));
+        // "individual": the selected ids are checkboxes over already-loaded
+        // parent lists (allParents drives the composer's checkbox list, with
+        // classParents as a fallback). Resolve id/email/phone locally instead
+        // of a dead round-trip to /users/profiles/by-ids (no such backend route).
+        const loaded = new Map<string, ParentInfo>();
+        for (const p of [...((allParents as ParentInfo[]) || []), ...((classParents as ParentInfo[]) || [])]) {
+          if (p?.id && !loaded.has(p.id)) loaded.set(p.id, p);
+        }
+        recipients = selectedRecipients
+          .map((id) => loaded.get(id))
+          .filter((p): p is ParentInfo => !!p)
+          .map((p) => ({ id: p.id, email: p.email, phone: p.phone }));
       }
 
       if (channel === "sms") {

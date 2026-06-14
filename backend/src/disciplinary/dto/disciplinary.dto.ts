@@ -20,16 +20,19 @@ export class CreateIncidentDto {
   @ApiProperty({ description: 'Type of incident', example: 'fighting' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   incident_type!: string;
 
   @ApiProperty({ description: 'Incident description' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(5000)
   description!: string;
 
   @ApiProperty({ description: 'Severity level', example: 'major' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   severity!: string;
 
   @ApiProperty({ description: 'Date of the incident' })
@@ -39,16 +42,19 @@ export class CreateIncidentDto {
   @ApiPropertyOptional({ description: 'Incident status', example: 'reported' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Location of incident' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Witnesses' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   witnesses?: string;
 }
 
@@ -56,26 +62,31 @@ export class UpdateIncidentDto {
   @ApiPropertyOptional({ description: 'Type of incident' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   incident_type?: string;
 
   @ApiPropertyOptional({ description: 'Incident description' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Severity level' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   severity?: string;
 
   @ApiPropertyOptional({ description: 'Incident status' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Location of incident' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   location?: string;
 }
 
@@ -89,6 +100,7 @@ export class CreateActionDto {
   @ApiProperty({ description: 'Type of action', example: 'detention' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   action_type!: string;
 
   @ApiProperty({ description: 'Action date' })
@@ -102,11 +114,13 @@ export class CreateActionDto {
   @ApiPropertyOptional({ description: 'Action description' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Additional notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -114,16 +128,19 @@ export class UpdateActionDto {
   @ApiPropertyOptional({ description: 'Type of action' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   action_type?: string;
 
   @ApiPropertyOptional({ description: 'Action description' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Additional notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -131,6 +148,7 @@ export class CompleteActionDto {
   @ApiPropertyOptional({ description: 'Completion notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -148,6 +166,7 @@ export class CreateHearingDto {
   @ApiProperty({ description: 'Decision status', example: 'pending' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   decision!: string;
 
   @ApiProperty({
@@ -164,16 +183,19 @@ export class CreateHearingDto {
   @ApiPropertyOptional({ description: 'Hearing venue/location' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   venue?: string;
 
   @ApiPropertyOptional({ description: 'Hearing time' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   hearing_time?: string;
 
   @ApiPropertyOptional({ description: 'Decision rationale' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   decision_rationale?: string;
 
   @ApiPropertyOptional({ description: 'Presided by user ID', format: 'uuid' })
@@ -191,6 +213,7 @@ export class UpdateHearingDto {
   @ApiPropertyOptional({ description: 'Hearing venue' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   venue?: string;
 
   @ApiPropertyOptional({
@@ -208,11 +231,13 @@ export class UpdateHearingDto {
   @ApiPropertyOptional({ description: 'Decision' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   decision?: string;
 
   @ApiPropertyOptional({ description: 'Decision rationale' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   decision_rationale?: string;
 }
 
@@ -223,16 +248,19 @@ export class RecordHearingOutcomeDto {
   })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   decision!: string;
 
   @ApiProperty({ description: 'Notes on the decision' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(5000)
   notes!: string;
 
   @ApiPropertyOptional({ description: 'Sanction recommended' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   sanctionRecommended?: string;
 }
 
@@ -250,6 +278,7 @@ export class CreateSanctionDto {
   @ApiProperty({ description: 'Type of sanction', example: 'suspension' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   sanction_type!: string;
 
   @ApiProperty({ description: 'Start date of sanction' })
@@ -259,6 +288,7 @@ export class CreateSanctionDto {
   @ApiPropertyOptional({ description: 'Sanction status', example: 'active' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   status?: string;
 
   @ApiPropertyOptional({ description: 'End date of sanction' })
@@ -278,11 +308,13 @@ export class CreateSanctionDto {
   @ApiPropertyOptional({ description: 'Notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 
   @ApiPropertyOptional({ description: 'Conditions of sanction' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   conditions?: string;
 }
 
@@ -290,11 +322,13 @@ export class UpdateSanctionDto {
   @ApiPropertyOptional({ description: 'Type of sanction' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   sanction_type?: string;
 
   @ApiPropertyOptional({ description: 'Status' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Start date' })
@@ -310,6 +344,7 @@ export class UpdateSanctionDto {
   @ApiPropertyOptional({ description: 'Notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -317,6 +352,7 @@ export class CompleteSanctionDto {
   @ApiPropertyOptional({ description: 'Completion notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -330,6 +366,7 @@ export class CreateCounselingSessionDto {
   @ApiProperty({ description: 'Reason for counseling session' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(5000)
   reason!: string;
 
   @ApiProperty({ description: 'Session date' })
@@ -339,21 +376,25 @@ export class CreateCounselingSessionDto {
   @ApiPropertyOptional({ description: 'Session type', example: 'individual' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   session_type?: string;
 
   @ApiPropertyOptional({ description: 'Session notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 
   @ApiPropertyOptional({ description: 'Recommendations' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   recommendations?: string;
 
   @ApiPropertyOptional({ description: 'Status', example: 'scheduled' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   status?: string;
 }
 
@@ -361,6 +402,7 @@ export class UpdateCounselingSessionDto {
   @ApiPropertyOptional({ description: 'Session type' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   session_type?: string;
 
   @ApiPropertyOptional({ description: 'Session date' })
@@ -371,20 +413,24 @@ export class UpdateCounselingSessionDto {
   @ApiPropertyOptional({ description: 'Session notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 
   @ApiPropertyOptional({ description: 'Recommendations' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   recommendations?: string;
 
   @ApiPropertyOptional({ description: 'Reason' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   reason?: string;
 
   @ApiPropertyOptional({ description: 'Status' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   status?: string;
 }

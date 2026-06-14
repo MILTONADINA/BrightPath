@@ -94,15 +94,6 @@ export async function fetchPasswordChangeStatus(): Promise<{ must_change_passwor
 }
 
 /**
- * Fetch profiles by IDs
- */
-export async function fetchProfilesByIds(ids: string[]): Promise<Partial<Profile>[]> {
-  if (!ids.length) return [];
-  const { data } = await backendApi.post<Partial<Profile>[]>('/users/profiles/by-ids', { ids });
-  return data;
-}
-
-/**
  * Fetch a single profile by ID
  */
 export async function fetchProfileById(id: string): Promise<Profile | null> {

@@ -55,6 +55,18 @@ export interface EventAttendee {
   created_at: string;
 }
 
+// Attendee-view types, mappers, and the calendar-backed attendees/stats
+// readers live in ./events.attendees to keep this client under its line
+// limit. Re-exported here so existing import sites keep working.
+export type {
+  EventAttendeeView,
+  EventStatistics,
+} from './events.attendees';
+export {
+  fetchEventAttendees,
+  getEventStatistics,
+} from './events.attendees';
+
 export interface CreateEventInput {
   organization_id: string;
   title: string;
@@ -161,37 +173,8 @@ export async function markEventAttendance(
   await backendApi.patch(`/events/attendees/${attendeeId}`, { attended });
 }
 
-/**
- * Fetch event attendees
- */
-export async function fetchEventAttendees(eventId: string): Promise<EventAttendee[]> {
-  const { data } = await backendApi.get<EventAttendee[]>(`/events/${eventId}/attendees`);
-  return data;
-}
-
-// ============================================================================
-// EVENT STATISTICS
-// ============================================================================
-
-/**
- * Get event statistics
- */
-export async function getEventStatistics(eventId: string): Promise<{
-  totalRsvps: number;
-  going: number;
-  notGoing: number;
-  maybe: number;
-  attended: number;
-}> {
-  const { data } = await backendApi.get<{
-    totalRsvps: number;
-    going: number;
-    notGoing: number;
-    maybe: number;
-    attended: number;
-  }>(`/events/${eventId}/statistics`);
-  return data;
-}
+// fetchEventAttendees + getEventStatistics live in ./events.attendees
+// (re-exported at the top of this file).
 
 // ============================================================================
 // CALENDAR VIEWS

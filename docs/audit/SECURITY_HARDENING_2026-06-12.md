@@ -883,3 +883,17 @@ GREEN; eslint 0; openapi unchanged. 2 HIGH + 3 MED.
 | MED | **Alumni 'Record Donation' dead-write** (POST `/alumni/donations` 404s). | Repoint to the real `POST /alumni/:alumniId/contributions`. |
 
 **Owner action:** redeploy the `send-invitation-email` edge function.
+
+## Round 47 — convergence sweep (deduped vs rounds 1-46)
+
+10-lens detection (CLEAN run — all 10 lenses executed, agentCount 16 = 10 detect +
+2×3 verify; logs "Detect: 2 raw candidates across 10 lenses" / "Verify: 2/2 survived",
+`<failures>` empty of `[detect:*]`) returned **2 confirmed / 2 raw — both LOW**. Fixed +
+verified GREEN LOCALLY (Docker = CI Linux parity): backend **739 suites / 13096 tests**
+(cov 99.52/99.39/99.22/81.36, gate RC=0); swagger:export typecheck clean; eslint 0;
+openapi regen (user-DTO delta only). Backend-only round.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| LOW | **GET /students/by-profile/:profileId/id skipped the parent-child linkage guard** its two sibling handlers enforce — the handler called `getStudentIdByProfile(profileId, tenantId)` with only two args, omitting the caller context, and `enforceParentChildAccess` is a no-op when `caller` is undefined. A PARENT/STUDENT could resolve any in-tenant student's record id (tenant-scoped UUID oracle, no cross-tenant leak). | Forward `{ userId: req.user.sub, roles: req.userRoles }` as the third arg, matching the two siblings. |
+| LOW | **POST /users & PATCH /users/:id (UsersAdminController) accepted a `role` field that maps to no `profiles` column, and POST never supplied the non-defaulted `id`** → every documented request 500'd (`Unknown argument role` / `Argument id is missing`). No client used these admin endpoints, so impact was a dishonest-contract + dead-create defect. | Removed the dead `role` field from both DTOs (roles are granted via `/user-roles`, ceiling-enforced — there is no `profiles.role`); made the auth-user `id` a required `@IsUUID` on create; mapped Prisma P2002/P2003/P2025 to clean 409/400 instead of a raw 500. |

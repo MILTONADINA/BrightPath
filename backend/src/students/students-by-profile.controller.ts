@@ -62,9 +62,14 @@ export class StudentsByProfileController {
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: AuthenticatedRequest,
   ) {
+    // Forward the caller context so the service's parent-child linkage check
+    // runs (matching the two sibling handlers above). Without it,
+    // enforceParentChildAccess is a no-op (caller undefined) and a PARENT/
+    // STUDENT could resolve any in-tenant student's record id by profileId.
     return this.studentsService.getStudentIdByProfile(
       profileId,
       req.user?.tenant_id ?? '',
+      { userId: req.user?.sub ?? '', roles: req.userRoles ?? [] },
     );
   }
 }

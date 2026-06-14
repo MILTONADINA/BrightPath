@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
+import { assertClassInTenant } from './attendance-record-fk-guard';
 
 @Injectable()
 export class AttendanceRecordsService {
@@ -18,6 +19,7 @@ export class AttendanceRecordsService {
     });
     if (!user || !user.tenant_id)
       throw new ForbiddenException('User not found or no tenant associated');
+    await assertClassInTenant(this.prisma, user.tenant_id, data.class_id);
     return this.prisma.attendance_records.create({
       data: {
         class_id: data.class_id,

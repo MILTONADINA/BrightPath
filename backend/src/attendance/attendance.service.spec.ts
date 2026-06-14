@@ -114,6 +114,8 @@ describe('AttendanceService', () => {
   describe('createRecord', () => {
     it('should create an attendance record', async () => {
       mockUserProfile('tenant-1');
+      // R33-01: createRecord now tenant-validates the class_id first.
+      mockPrismaService.classes.findFirst.mockResolvedValue({ id: 'class-1' });
       mockPrismaService.attendance_records.create.mockResolvedValue({
         id: 'rec-1',
         class_id: 'class-1',
@@ -128,7 +130,28 @@ describe('AttendanceService', () => {
       });
 
       expect(result.id).toBe('rec-1');
+      expect(mockPrismaService.classes.findFirst).toHaveBeenCalledWith({
+        where: { id: 'class-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(mockPrismaService.attendance_records.create).toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant class_id before writing (R33-01)', async () => {
+      mockUserProfile('tenant-1');
+      // The caller's tenant has no such class -> the guard 404s, no record written.
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createRecord('user-1', {
+          class_id: 'class-from-tenant-B',
+          date: '2026-04-01' as any,
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow('Class not found');
+      expect(
+        mockPrismaService.attendance_records.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException when user not found', async () => {

@@ -683,3 +683,13 @@ failures)**; `deno check` + `deno test` (5/5) + fmt clean; eslint 0; real tsc cl
 | MED | `research_projects` create/update wrote a client `supervisor_id`/`co_supervisor_id` (FK to the global `staff` table) with no tenant check → a tenant-A admin could attach a tenant-B supervisor (cross-tenant FK + foreign-PII leak on any `include:{staff}`). | New `assertStaffInTenant` guard on both FKs, before create + update. |
 | MED | The portal compose "Add Class Students"/"Add Department Staff" controls + the recipients-list/phone helpers called singular `/communication/recipients/{class,department,phones}` routes the backend never registers (404, silently swallowed). | Repoint the list/phone helpers to the real `GET /communications/recipients/:type`; honest-degrade the class/department controls (backend can't resolve those audiences yet). |
 | (sweep) | `send-whatsapp` delivery-tracking + `whatsapp-webhook` inbound-message stores targeted non-existent `notifications` columns; `gdpr-export-data` read notifications via a non-existent `user_id` (a user's notifications were silently **omitted from their GDPR export**). | Move WhatsApp delivery/inbound logging to the correct `communication_logs` table (the provider/recipient_contact/status schema); fix the GDPR read to `recipient_id`. |
+
+## Round 33 — convergence sweep (deduped vs rounds 1-32)
+
+10-lens detection (clean run — all lenses executed, no rate-limiting) returned **1
+confirmed / 1 raw**. Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend
+**723 suites / 12810 tests** (cov 99.52/99.39/99.24/81.35); eslint 0. Backend-only. 1 MED.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | `POST /attendance/records` (`createRecord`) stamped the caller's `tenant_id` but wrote the client `class_id` with no tenant check — a tenant-A admin/teacher could attach a tenant-B `class_id` (FK satisfied, RLS bypassed), then `findAllRecords`' `include:{classes}` leaked tenant-B class metadata back. The sibling bulk/entry paths were already guarded; this direct path was the outlier. | New `assertClassInTenant` guard (`classes.findFirst({id, tenant_id})` → 404) before the create. |

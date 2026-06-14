@@ -95,22 +95,31 @@ export class AttendanceMarkService {
         try {
           const students = await this.prisma.students.findMany({
             where: { id: { in: studentIds }, tenant_id: user.tenant_id! },
-            select: { id: true, first_name: true, last_name: true },
+            // R31-01: notifications.recipient_id FKs public_users(id); a raw
+            // students.id is the wrong namespace and FK-violates (P2003) — swallowed
+            // by the allSettled below while we believe the parent was notified.
+            // Resolve the recipient user identity via students.profile_id.
+            select: {
+              profile_id: true,
+              first_name: true,
+              last_name: true,
+            },
             take: 500,
           });
-          const nameMap = new Map(
-            students.map((s) => [s.id, `${s.first_name} ${s.last_name}`]),
-          );
+          // Skip students with no linked user identity (profile_id is null) — they
+          // have no public_users row to receive the notification.
+          const recipients = students.filter((s) => Boolean(s.profile_id));
           await Promise.allSettled(
-            studentIds.map(async (studentId) => {
-              const name = nameMap.get(studentId);
-              if (name)
-                await this.notificationService.notifyAbsence(
-                  studentId,
-                  user.tenant_id!,
-                  { date: date.toISOString().split('T')[0], studentName: name },
-                );
-            }),
+            recipients.map(async (s) =>
+              this.notificationService.notifyAbsence(
+                s.profile_id!,
+                user.tenant_id!,
+                {
+                  date: date.toISOString().split('T')[0],
+                  studentName: `${s.first_name} ${s.last_name}`,
+                },
+              ),
+            ),
           );
         } catch (e) {
           this.logger.warn(`Failed to notify absent students: ${String(e)}`);

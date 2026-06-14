@@ -125,12 +125,12 @@ describe('api/assets', () => {
 
   // ---- Stats ----
 
-  it('getAssetStats calls GET /assets/stats', async () => {
+  it('getAssetStats calls GET /assets/stats/overview', async () => {
     mockGet.mockResolvedValue({
       data: { total: 100, available: 60, assigned: 30, maintenance: 8, retired: 2 },
     });
     const result = await getAssetStats();
-    expect(mockGet).toHaveBeenCalledWith('/assets/stats');
+    expect(mockGet).toHaveBeenCalledWith('/assets/stats/overview');
     expect(result.total).toBe(100);
     expect(result.available).toBe(60);
     expect(result.maintenance).toBe(8);

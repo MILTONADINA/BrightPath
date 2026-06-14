@@ -48,18 +48,25 @@ export interface CreateAnnouncementInput {
 // API Functions
 // ============================================
 
+// R31-04 (R31-05): repointed off the bare /announcements* paths onto the real
+// backend CommunicationAnnouncementsController (@Controller('communication'),
+// @Get/@Post/@Patch/@Delete('announcements...')). The backend has no
+// publish/unpublish/active routes; publish state is a PATCH on the announcement
+// (is_active), and the "active" list is the standard list endpoint.
 export async function fetchAnnouncements(filters?: {
   category?: Announcement['category'];
   targetAudience?: Announcement['target_audience'];
   isPublished?: boolean;
   limit?: number;
 }): Promise<Announcement[]> {
-  const { data } = await backendApi.get<Announcement[]>('/announcements', { params: filters });
+  const { data } = await backendApi.get<Announcement[]>('/communication/announcements', {
+    params: filters,
+  });
   return data;
 }
 
 export async function fetchAnnouncementById(id: string): Promise<Announcement> {
-  const { data } = await backendApi.get<Announcement>(`/announcements/${id}`);
+  const { data } = await backendApi.get<Announcement>(`/communication/announcements/${id}`);
   return data;
 }
 
@@ -67,7 +74,7 @@ export async function createAnnouncement(
   input: CreateAnnouncementInput,
   _authorId?: string
 ): Promise<Announcement> {
-  const { data } = await backendApi.post<Announcement>('/announcements', input);
+  const { data } = await backendApi.post<Announcement>('/communication/announcements', input);
   return data;
 }
 
@@ -75,7 +82,7 @@ export async function updateAnnouncement(
   id: string,
   input: Partial<CreateAnnouncementInput>
 ): Promise<Announcement> {
-  const { data } = await backendApi.patch<Announcement>(`/announcements/${id}`, input);
+  const { data } = await backendApi.patch<Announcement>(`/communication/announcements/${id}`, input);
   return data;
 }
 
@@ -84,23 +91,29 @@ export async function deleteAnnouncement(id: string): Promise<void> {
 }
 
 export async function publishAnnouncement(id: string): Promise<Announcement> {
-  const { data } = await backendApi.post<Announcement>(`/announcements/${id}/publish`);
+  // No dedicated publish route exists — toggle the announcement active via PATCH.
+  const { data } = await backendApi.patch<Announcement>(`/communication/announcements/${id}`, {
+    is_active: true,
+  });
   return data;
 }
 
 export async function unpublishAnnouncement(id: string): Promise<Announcement> {
-  const { data } = await backendApi.post<Announcement>(`/announcements/${id}/unpublish`);
+  const { data } = await backendApi.patch<Announcement>(`/communication/announcements/${id}`, {
+    is_active: false,
+  });
   return data;
 }
 
 export async function pinAnnouncement(id: string, isPinned: boolean): Promise<Announcement> {
-  const { data } = await backendApi.patch<Announcement>(`/announcements/${id}`, {
+  const { data } = await backendApi.patch<Announcement>(`/communication/announcements/${id}`, {
     is_pinned: isPinned,
   });
   return data;
 }
 
 export async function getActiveAnnouncements(): Promise<Announcement[]> {
-  const { data } = await backendApi.get<Announcement[]>('/announcements/active');
+  // No dedicated /active route — the standard list endpoint returns announcements.
+  const { data } = await backendApi.get<Announcement[]>('/communication/announcements');
   return data;
 }

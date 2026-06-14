@@ -28,7 +28,7 @@ export function useAccessibility() {
     return {};
   });
 
-  const { data: dbPreferences, isLoading } = useQuery({
+  const { data: dbPreferences, isLoading, error } = useQuery({
     queryKey: ["accessibility-preferences", profile?.id],
     queryFn: async () => { if (!profile?.id) return null; return analyticsApi.fetchAccessibilityPreferences(profile.id); },
     enabled: !!profile?.id,
@@ -63,5 +63,5 @@ export function useAccessibility() {
     onError: (error: unknown) => { toast({ title: "Failed to update preferences", description: error instanceof Error ? error.message : String(error), variant: "destructive" }); },
   });
 
-  return { preferences, isLoading, updatePreference: updateMutation.mutate, isUpdating: updateMutation.isPending };
+  return { preferences, isLoading, error, updatePreference: updateMutation.mutate, isUpdating: updateMutation.isPending };
 }

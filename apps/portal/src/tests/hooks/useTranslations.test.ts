@@ -92,4 +92,16 @@ describe('useTranslations', () => {
     const { result } = renderHook(() => useTranslations(), { wrapper });
     expect(typeof result.current.updateTranslation).toBe('function');
   });
+
+  // R41-06: TranslationsManager destructures `error` and renders <ErrorState/>
+  // on it. The hook must surface the query error so a backend failure shows the
+  // error UI instead of silently degrading to an empty translations list.
+  it('surfaces the query error when fetchTranslations rejects', async () => {
+    vi.mocked(tenantApi.fetchTranslations).mockRejectedValueOnce(
+      new Error('boom'),
+    );
+    const { result } = renderHook(() => useTranslations(), { wrapper });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.error).toBeInstanceOf(Error);
+  });
 });

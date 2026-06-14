@@ -184,8 +184,20 @@ describe('useSessionManagement', () => {
   });
 
   it('loads sessions data', async () => {
+    mocks.getAuthSession.mockReset().mockResolvedValue({ id: 'sess-current' });
     const { result } = renderHook(() => useSessionManagement(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(Array.isArray(result.current.sessions)).toBe(true);
+  });
+
+  // R41-06: SessionManagementPage/SessionManagementDashboard destructure `error`
+  // and render <ErrorState/> on it. The composite hook must surface the active
+  // sessions query error so a backend failure shows the error UI instead of
+  // silently degrading to an empty/loading state.
+  it('surfaces the active-sessions query error when getAuthSession rejects', async () => {
+    mocks.getAuthSession.mockReset().mockRejectedValue(new Error('boom'));
+    const { result } = renderHook(() => useSessionManagement(), { wrapper });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.error).toBeInstanceOf(Error);
   });
 });

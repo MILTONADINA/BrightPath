@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as tenantApi from '@/lib/api/tenant';
 
 vi.mock('@/lib/api/tenant', () => ({
   fetchSupportedLocales: vi.fn().mockResolvedValue([
@@ -79,5 +80,17 @@ describe('useLocale', () => {
   it('isUpdating is boolean', () => {
     const { result } = renderHook(() => useLocale(), { wrapper });
     expect(typeof result.current.isUpdating).toBe('boolean');
+  });
+
+  // R41-06: the routed LocaleSettingsPage destructures `error` and renders
+  // <ErrorState/> on it. The hook must surface the query error so backend
+  // failures show the error UI instead of silently degrading to defaults.
+  it('surfaces the query error when fetching the preference rejects', async () => {
+    vi.mocked(tenantApi.fetchUserLocalePreference).mockRejectedValueOnce(
+      new Error('boom'),
+    );
+    const { result } = renderHook(() => useLocale(), { wrapper });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.error).toBeInstanceOf(Error);
   });
 });

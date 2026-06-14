@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
   IsArray,
   IsDateString,
   IsEnum,
@@ -84,8 +85,10 @@ export class CreateBatchOperationDto {
   @ApiProperty({
     description: 'Records the batch operation will process',
     type: [Object],
+    maxItems: 1000,
   })
   @IsArray()
+  @ArrayMaxSize(1000)
   records!: Array<Record<string, unknown>>;
 }
 

@@ -5,8 +5,10 @@ import {
   IsNumber,
   IsUUID,
   IsOptional,
+  IsBoolean,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 
 export class CreateFeeStructureDto {
@@ -29,6 +31,24 @@ export class CreateFeeStructureDto {
   @Min(0.01, { message: 'amount must be at least 0.01' })
   @Max(10_000_000, { message: 'amount cannot exceed 10,000,000' })
   amount!: number;
+
+  @ApiProperty({
+    description: 'Billing frequency (e.g. termly, monthly, annual)',
+    example: 'termly',
+    maxLength: 50,
+  })
+  @IsNotEmpty()
+  @IsString()
+  @MaxLength(50)
+  billing_frequency!: string;
+
+  @ApiPropertyOptional({
+    description: 'Whether the fee is mandatory for the scoped students',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  is_mandatory?: boolean;
 
   @ApiProperty({
     description: 'Academic year UUID',

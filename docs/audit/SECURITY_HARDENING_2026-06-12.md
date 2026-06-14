@@ -798,3 +798,20 @@ openapi regenerated (calendar type enum widened to 11). 1 HIGH.
 | HIGH | **Calendar create dialog 400s by default.** The create dialog DEFAULTS to `event_type='custom'` and offers `term_start`/`term_end`/`sports`/`cultural`/`assembly`, but `CreateCalendarEventDto.type` was `@IsEnum(['academic','holiday','exam','event','meeting'])` → under `forbidNonWhitelisted` every default create 400'd (5 of 8 dropdown options deterministically failed). The DB `event_type` column is free-text (service writes it raw), so the over-restrictive DTO enum was the bug. | Introduced a single-source `CALENDAR_EVENT_TYPES` allowlist (the union of every type the UI offers) and applied it to the Create/Update/Query DTO `@IsEnum` + `@ApiProperty enum`; widened `CalendarEvent.type` to `string` (free column); removed the lying narrow cast in `useCalendarEvents`. |
 
 **Note:** the swagger CLI export does a full typecheck (unlike transpile-only ts-jest) — it caught a TS2322 where the widened DTO union flowed into the service's narrow `type` union, fixed by widening `CalendarEvent.type` to `string`.
+
+## Round 41 — convergence sweep (deduped vs rounds 1-40)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 28 = 10 detect + 18
+verify) returned **6 confirmed / 6 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **732 suites / 12982 tests** (cov 99.52/99.39/99.22/81.34, gate
+RC=0); swagger:export typecheck clean; full portal vitest GREEN; eslint 0; openapi
+regenerated. 2 HIGH + 2 MED + 2 LOW.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`POST /finance/fee-structures` 400s every create** — `CreateFeeStructureDto` omitted the NOT-NULL `billing_frequency` (+ `is_mandatory`) the wired hook always sends. | Added `billing_frequency` (required) + `is_mandatory?` to the create + update DTOs. |
+| HIGH | **Notification emails delivered EMPTY** — `PgQueueService.sendEmail` carried `template`/`context` but enqueued the `send-email` job (which drops them); the template-rendering `send-template-email` job was never enqueued → blank grade/fee/dunning emails. | Route the enqueue to `send-template-email` (payload already matches; the handler's all-failure throw guard was already present). |
+| MED | **`message_recipients` written with NULL `tenant_id` + unvalidated client `recipient_id`** (RLS-invisible orphan + cross-tenant FK ref). | Tenant-scope recipients via `profiles.findMany({id in, tenant_id})`, drop foreign ids, stamp `tenant_id: sender.tenant_id`. |
+| MED | **fee_structures write client `academic_year_id`/`grade_level_id` raw** (cross-tenant FK + include-leak). | New `assertFeeStructureFksInTenant` guard on create + update. |
+| LOW | **batch-operations `records[]` unbounded** into JSONB. | `@ArrayMaxSize(1000)`. |
+| LOW | **6 settings/admin pages have dead `if(error)` branches** — hooks never returned `error`. | Surface `error` from useLocale/useTranslations/useAccessibility/useSessionManagement/useSystemNotifications. |

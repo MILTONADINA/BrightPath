@@ -30,20 +30,32 @@ describe('PgQueueService', () => {
     expect(service).toBeDefined();
   });
 
-  it('sendEmail enqueues to the email queue with attempts 3', async () => {
+  it('sendEmail enqueues a template-email job carrying template+context (attempts 3)', async () => {
+    // R41-05: the payload is { to, subject, template, context, tenantId } so it
+    // MUST route to the 'send-template-email' handler (which renders the
+    // template). The legacy 'send-email' name dropped template/context and sent
+    // a blank email.
     const r = await service.sendEmail({
       to: ['a@b.com', 'c@d.com'],
       subject: 'S',
-      template: 't',
-      context: {},
+      template: 'notification',
+      context: { title: 'Hi', message: 'Body' },
       tenantId: TENANT,
     });
     expect(r).toEqual({ id: 'pg-1' });
-    expect(create.mock.calls[0][0].data).toMatchObject({
+    const enqueued = create.mock.calls[0][0].data;
+    expect(enqueued).toMatchObject({
       queue: 'email',
-      name: 'send-email',
+      name: 'send-template-email',
       max_attempts: 3,
       tenant_id: TENANT,
+    });
+    // The template + context survive the enqueue so the handler can render.
+    expect(enqueued.payload).toMatchObject({
+      template: 'notification',
+      context: { title: 'Hi', message: 'Body' },
+      subject: 'S',
+      to: ['a@b.com', 'c@d.com'],
     });
   });
 

@@ -37,9 +37,12 @@ export class PgQueueService {
     tenantId: string;
   }): Promise<JobHandle> {
     this.logger.log(`Adding email job: ${data.subject}`);
+    // Payload carries { template, context } -> route to the 'send-template-email'
+    // handler, which renders the template. The legacy 'send-email' handler casts
+    // to a raw-html shape and DROPS template/context, producing a blank email.
     return this.enqueue(
       QUEUE_NAMES.EMAIL,
-      'send-email',
+      'send-template-email',
       data,
       3,
       data.tenantId,

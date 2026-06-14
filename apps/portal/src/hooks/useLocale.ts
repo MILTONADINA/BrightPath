@@ -16,13 +16,13 @@ export function useLocale() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: supportedLocales } = useQuery({
+  const { data: supportedLocales, error: localesError } = useQuery({
     queryKey: ["supported-locales", profile?.tenant_id],
     queryFn: async () => { if (!profile?.tenant_id) return []; return tenantApi.fetchSupportedLocales(profile.tenant_id); },
     enabled: !!profile?.tenant_id,
   });
 
-  const { data: userPreference, isLoading } = useQuery({
+  const { data: userPreference, isLoading, error: preferenceError } = useQuery({
     queryKey: ["locale-preference", profile?.id],
     queryFn: async () => { if (!profile?.id) return null; return tenantApi.fetchUserLocalePreference(profile.id); },
     enabled: !!profile?.id,
@@ -42,5 +42,5 @@ export function useLocale() {
 
   const currentLocale = userPreference?.locale_code || supportedLocales?.find(l => l.is_default)?.locale_code || 'en';
 
-  return { supportedLocales: supportedLocales || [], userPreference, currentLocale, isLoading, updatePreference: updateMutation.mutate, isUpdating: updateMutation.isPending };
+  return { supportedLocales: supportedLocales || [], userPreference, currentLocale, isLoading, error: localesError ?? preferenceError, updatePreference: updateMutation.mutate, isUpdating: updateMutation.isPending };
 }

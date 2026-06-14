@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
 
 @Injectable()
 export class FeeStructuresService {
@@ -18,6 +19,11 @@ export class FeeStructuresService {
     if (!user?.tenant_id) {
       throw new ForbiddenException('User does not have a tenant assigned');
     }
+
+    await assertFeeStructureFksInTenant(this.prisma, user.tenant_id, {
+      academic_year_id: data.academic_year_id as string | undefined,
+      grade_level_id: data.grade_level_id as string | null | undefined,
+    });
 
     return this.prisma.fee_structures.create({
       data: {
@@ -97,6 +103,11 @@ export class FeeStructuresService {
     if (!user?.tenant_id) {
       throw new ForbiddenException('User does not have a tenant assigned');
     }
+
+    await assertFeeStructureFksInTenant(this.prisma, user.tenant_id, {
+      academic_year_id: data.academic_year_id as string | undefined,
+      grade_level_id: data.grade_level_id as string | null | undefined,
+    });
 
     return this.prisma.fee_structures.update({
       where: { id, tenant_id: user.tenant_id },

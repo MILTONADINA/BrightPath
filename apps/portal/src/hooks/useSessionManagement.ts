@@ -283,13 +283,14 @@ export function useRecordActivity() {
 }
 
 export function useSessionManagement() {
-  const { data: sessions, isLoading } = useActiveSessions();
+  const { data: sessions, isLoading, error } = useActiveSessions();
   const revokeSession = useRevokeSession();
   const revokeAllOtherSessions = useLogoutAllDevices();
 
   return {
     sessions,
     isLoading,
+    error,
     revokeSession,
     revokeAllOtherSessions,
   };

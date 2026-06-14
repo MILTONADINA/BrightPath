@@ -170,8 +170,9 @@ export class NotificationDeliveryService {
   }
 
   private async sendEmailNotification(n: Notification): Promise<void> {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: n.userId },
+    // Defense-in-depth: lookup scoped to the notification's tenant (R45-01).
+    const user = await this.prisma.profiles.findFirst({
+      where: { id: n.userId, tenant_id: n.tenantId },
       select: { email: true },
     });
     if (!user?.email) throw new Error(`No email on file for user ${n.userId}`);
@@ -185,8 +186,8 @@ export class NotificationDeliveryService {
   }
 
   private async sendSMSNotification(n: Notification): Promise<void> {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: n.userId },
+    const user = await this.prisma.profiles.findFirst({
+      where: { id: n.userId, tenant_id: n.tenantId },
       select: { phone: true },
     });
     if (!user?.phone) throw new Error(`No phone on file for user ${n.userId}`);

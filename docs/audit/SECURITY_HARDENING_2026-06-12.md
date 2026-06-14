@@ -852,3 +852,16 @@ clean. (Backend untouched this round.) 1 HIGH + 1 MED.
 |-----|---------|-----|
 | HIGH | **Portal notifications READ path crashes/mis-renders.** Backend `GET /notifications` emits camelCase (`read`/`createdAt`/`channels`) but the portal types/consumers read snake_case (`is_read`/`created_at`/`channel`) → `NotificationBadge`/`NotificationCenter` crash via `formatDistanceToNow(new Date(undefined))`→RangeError (+ `channel[0]`→TypeError). The green api test (mocking `[{id}]`) hid it. | Added a `mapNotification` boundary mapper in `fetchNotifications` producing the snake_case superset (`is_read`/`status`/`created_at`/`subject`/`body`/`channel`); corrected the `Notification` interface; defensive date/array guards in the consumers. Fixed 3 additional page consumers via the mapper. |
 | MED | **`test-*-connection` edge functions gate only on header-presence** while reading PLATFORM secrets; `test-stripe-connection` disclosed the platform Stripe account identity to any anon-key holder. | New `_shared/test-connection-auth.ts` (`verifyUser` rejects the anon key; `isPlatformAdmin`); all 5 require a verified user, `test-stripe` requires `platform_admin`, the others gate the platform-cred env-fallback behind `platform_admin` and stop reflecting raw provider errors. **Owner: redeploy the 5 edge fns.** |
+
+## Round 45 — convergence sweep (deduped vs rounds 1-44)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 16 = 10 detect + 6
+verify) returned **2 confirmed / 2 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **733 suites / 13004 tests** (cov 99.52/99.39/99.22/81.35, gate
+RC=0); swagger:export typecheck clean; eslint 0; openapi unchanged. (Backend-only round.)
+1 HIGH + 1 MED — both un-swept siblings of already-hardened paths.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`POST /notifications` single-create cross-tenant delivery + existence oracle** — the controller passed client `dto.user_id` unvalidated; delivery did `profiles.findUnique({id})` (no tenant filter) → attacker-controlled email/SMS to a cross-tenant user. The bulk path already validates membership. | Recipient-in-tenant check (`profiles.findFirst({id,tenant_id})`→uniform 404) at the top of `createSingle`; tenant-scoped the delivery lookups (defense-in-depth). |
+| MED | **`POST /students` enrollment side-effect** wrote client `class_section_id`/`academic_year_id` raw (no in-tenant FK check) AND queried the wrong table (`classes` vs `class_sections`) → `grade_level_id` always the nil sentinel. | Call the existing `assertEnrollmentTargetsInTenant` guard before the write; derive `grade_level_id` from the validated `class_sections` row. |

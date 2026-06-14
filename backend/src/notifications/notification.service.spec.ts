@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
+import { NotFoundException } from '@nestjs/common';
 import { NotificationService } from './notification.service';
 import { NotificationPushService } from './notification-push.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
@@ -41,6 +42,7 @@ describe('NotificationService', () => {
     },
     profiles: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
     },
     tenant_settings: {
       findFirst: jest.fn(),
@@ -109,6 +111,13 @@ describe('NotificationService', () => {
       end: string,
       tz: string,
     ) => deliveryService.isInQuietHours(start, end, tz);
+    // R45-01: the email/SMS delivery lookups now use profiles.findFirst (tenant
+    // scoped). Pre-existing delivery tests mock profiles.findUnique, so by
+    // default delegate findFirst -> findUnique; tests that exercise the
+    // recipient-in-tenant membership check override findFirst explicitly.
+    mockPrismaService.profiles.findFirst.mockImplementation((args: unknown) =>
+      mockPrismaService.profiles.findUnique(args),
+    );
   });
 
   afterEach(() => {
@@ -929,7 +938,11 @@ describe('NotificationService', () => {
         created_at: new Date(),
       });
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
+      // profiles.findFirst now backs BOTH the recipient-in-tenant membership
+      // check (select id) and the delivery email/SMS lookups (select
+      // email/phone); a single record satisfies all three selects.
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
+        id: 'u-1',
         email: 'u@e.com',
         phone: '+254700000000',
       });
@@ -988,6 +1001,53 @@ describe('NotificationService', () => {
       expect(arg.data.metadata).toEqual(
         expect.objectContaining({ channelLabel: undefined }),
       );
+    });
+
+    // --- R45-01: recipient-in-tenant validation (cross-tenant IDOR / oracle) ---
+    it('validates the recipient against the caller tenant before delivery', async () => {
+      await service.createSingle({
+        tenantId: 't-1',
+        userId: 'u-1',
+        title: 'Hi',
+        message: 'Body',
+        channelLabel: 'email',
+      });
+      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'u-1', tenant_id: 't-1' },
+        select: { id: true },
+      });
+    });
+
+    it('rejects a foreign-tenant recipient with a uniform 404 and delivers nothing', async () => {
+      // findFirst scoped to the caller tenant returns null for a cross-tenant id.
+      mockPrismaService.profiles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createSingle({
+          tenantId: 't-1',
+          userId: '7b1c3d2e-4f5a-46b7-89c0-1d2e3f4a5b6c',
+          title: 'Attacker title',
+          message: 'Attacker body',
+          channelLabel: 'email',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      // No notification row written and NO email/SMS dispatched cross-tenant.
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
+      expect(mockQueueService.sendEmail).not.toHaveBeenCalled();
+      expect(mockQueueService.sendSMS).not.toHaveBeenCalled();
+    });
+
+    it('does not leak existence: the 404 message is uniform for any miss', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createSingle({
+          tenantId: 't-1',
+          userId: '3a9f8e7d-6c5b-44a3-92b1-0f1e2d3c4b5a',
+          title: 'x',
+          message: 'y',
+        }),
+      ).rejects.toThrow('Recipient not found');
     });
   });
 

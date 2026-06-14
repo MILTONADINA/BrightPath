@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import {
   Notification,
   NotificationPushService,
@@ -7,6 +7,7 @@ import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
 import { NotificationRecordsService } from './notification-records.service';
 import { NotificationTriggersService } from './notification-triggers.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 export type { Notification };
 
@@ -22,6 +23,7 @@ export class NotificationService implements OnModuleInit {
     private readonly preferences: NotificationPreferencesService,
     private readonly records: NotificationRecordsService,
     private readonly triggers: NotificationTriggersService,
+    private readonly prisma: PrismaService,
   ) {}
 
   // Delegates lifecycle hook to the push sub-service which owns Firebase init.
@@ -62,6 +64,16 @@ export class NotificationService implements OnModuleInit {
     channelLabel?: string;
     data?: Record<string, unknown>;
   }): Promise<{ success: boolean }> {
+    // Recipient must belong to the caller's tenant. Mirrors the bulk path's
+    // membership filter (notification-triggers) at the single-create choke
+    // point so the controller AND any other caller are covered. Prisma
+    // bypasses RLS, so this is enforced in code; a uniform 404 on miss avoids
+    // a cross-tenant existence/PII oracle for arbitrary client UUIDs (R45-01).
+    const recipient = await this.prisma.profiles.findFirst({
+      where: { id: input.userId, tenant_id: input.tenantId },
+      select: { id: true },
+    });
+    if (!recipient) throw new NotFoundException('Recipient not found');
     const channel: 'push' | 'email' | 'sms' =
       input.channelLabel === 'email'
         ? 'email'

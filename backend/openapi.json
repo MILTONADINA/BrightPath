@@ -1175,7 +1175,13 @@
                 "holiday",
                 "exam",
                 "event",
-                "meeting"
+                "meeting",
+                "term_start",
+                "term_end",
+                "sports",
+                "cultural",
+                "custom",
+                "assembly"
               ]
             }
           }
@@ -45410,7 +45416,13 @@
               "holiday",
               "exam",
               "event",
-              "meeting"
+              "meeting",
+              "term_start",
+              "term_end",
+              "sports",
+              "cultural",
+              "custom",
+              "assembly"
             ]
           },
           "allDay": {
@@ -45460,7 +45472,13 @@
               "holiday",
               "exam",
               "event",
-              "meeting"
+              "meeting",
+              "term_start",
+              "term_end",
+              "sports",
+              "cultural",
+              "custom",
+              "assembly"
             ]
           },
           "allDay": {

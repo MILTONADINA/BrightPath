@@ -85,7 +85,11 @@ export function useCreateCalendarEvent() {
       const backendEvent = {
         title: event.title, description: event.description || undefined,
         startDate: new Date(event.start_date), endDate: new Date(event.end_date),
-        type: event.event_type as 'academic' | 'holiday' | 'exam' | 'event' | 'meeting',
+        // R40-01: the backend CreateCalendarEventDto enum now accepts the full
+        // set of event types the create dialog offers (incl. custom/term_start/
+        // term_end/sports/cultural/assembly), so send the selected type as-is
+        // instead of a lying narrow cast that misrepresented the runtime value.
+        type: event.event_type,
         location: undefined,
         metadata: { created_by: profile.id, meeting_url: event.meeting_url || undefined, recurrence },
       };

@@ -89,7 +89,7 @@ export default function ITSupportDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>View Critical</Button>
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }} onClick={() => setActiveTab("tickets")}>View Critical</Button>
           </CardContent>
         </Card>
       )}

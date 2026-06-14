@@ -625,3 +625,17 @@ failures)**; eslint 0; real tsc (`tsconfig.app.json`) clean on the changed files
 the ~7399-error pre-existing backlog) so api-drift arity errors fail CI. (2) `lib/api/storage.ts`
 is a legacy `/storage/*` client hitting the same unbuilt backend — migrate to `/files` or remove.
 (3) build the child-assignments + submissions bulk-download backend endpoints (portal degrades honestly until then).
+
+## Round 29 — convergence sweep + EXHAUSTIVE dead-control closure (deduped vs rounds 1-28)
+
+10-lens detection returned **5 confirmed / 5 raw**, all portal wiring. Per the round-16
+strategy a dedicated agent ran an exhaustive portal dead-control sweep. Verified GREEN
+LOCALLY (Docker = CI Linux parity): **full portal vitest GREEN (0 failures)**; eslint 0;
+real tsc (`tsconfig.app.json`) clean on all changed files. Backend untouched. 1 HIGH + 2 MED + 2 LOW + ~13 swept siblings.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Every new calendar-event create **400'd on the follow-up attendee POST**: `CalendarEventDialog` sent `status` (the backend `EventAttendeeItemDto` whitelists `response_status`) + non-whitelisted `department_id`/`class_id`/`role` under `forbidNonWhitelisted`, and with no try/catch the dialog was stranded open after the event was already created. | Rename `status→response_status`, drop the 3 unsupported keys (the backend persists only `user_id`/`attendee_type`/`response_status`/`attended`), align the `EventAttendee` type, and try/catch the attendee POST so a created event always closes the dialog. |
+| MED×2 + LOW | Dead per-row buttons: `UniversityApplications` "View details", librarian `CirculationTab` "Send Reminder", `SubjectCombinations` "View Students" — enabled controls with no handler. | `UniversityApplications` → new read-only detail dialog (full record already loaded); the rest → honest disabled + "coming soon" tooltip (no backend route). |
+| (≈13 swept siblings) | Exhaustive portal dead-control sweep. | Wired where a real target exists (LMS forum→route, IT/Stores→tab, liaison→`window.open`) and honest-disabled the genuinely-unbuilt ones (registrar/liaison/instructor/career/clubs/transport-stops/catering-edit/CAT-grades/homework/plan-edit). |
+| LOW | `useAuditLogs.createAuditLog` POSTed to a non-existent `/security/audit-logs` (GET-only) and passed 3 args to a 1-arg fn — client audit-write silently 404'd. | Repoint to the real `POST /audit-logs` (`AuditController`, `CreateAuditLogDto`); tenant/user derived from the JWT. |

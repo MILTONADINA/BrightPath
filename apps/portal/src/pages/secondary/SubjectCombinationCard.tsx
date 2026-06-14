@@ -57,7 +57,7 @@ export function SubjectCombinationCard({ combo, getStreamColor }: SubjectCombina
               <PeopleIcon sx={{ height: 16, width: 16 }} />
               {combo.student_count || 0} students
             </Box>
-            <Button variant="ghost" size="sm">View Students</Button>
+            <Button variant="ghost" size="sm" disabled title="Student roster view coming soon" aria-label="View Students (coming soon)">View Students</Button>
           </Box>
         </Box>
       </CardContent>

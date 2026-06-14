@@ -24,6 +24,7 @@ import { ErrorState } from '@/components/shared/ErrorState';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { fetchUniversityApplications, createUniversityApplication, type UniversityApplication } from '@/lib/api/institution';
 import ApplicationDialog from '@/components/secondary/ApplicationDialog';
+import ApplicationDetailDialog from '@/components/secondary/ApplicationDetailDialog';
 import { EMPTY_APPLICATION_FORM, type ApplicationFormData } from '@/components/secondary/ApplicationDialog.types';
 import type { Student } from '@/types/models';
 
@@ -45,6 +46,7 @@ const UniversityApplications: React.FC = () => {
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [detailApplication, setDetailApplication] = useState<UniversityApplication | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [formData, setFormData] = useState<ApplicationFormData>(
@@ -233,7 +235,7 @@ const UniversityApplications: React.FC = () => {
                             </TableCell>
                             <TableCell>{getStatusBadge(app.status)}</TableCell>
                             <TableCell>{format(new Date(app.application_date), 'MMM d, yyyy')}</TableCell>
-                            <TableCell><Button variant="ghost" size="sm" aria-label="View application details"><DescriptionIcon sx={{ height: 16, width: 16 }} /></Button></TableCell>
+                            <TableCell><Button variant="ghost" size="sm" aria-label="View application details" onClick={() => setDetailApplication(app)}><DescriptionIcon sx={{ height: 16, width: 16 }} /></Button></TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -275,6 +277,13 @@ const UniversityApplications: React.FC = () => {
         isPending={createMutation.isPending}
         students={students}
         studentsLoading={studentsLoading}
+      />
+
+      <ApplicationDetailDialog
+        open={detailApplication !== null}
+        onOpenChange={(open) => { if (!open) setDetailApplication(null); }}
+        application={detailApplication}
+        studentName={detailApplication ? getStudentName(detailApplication.student_id) : ''}
       />
     </Box>
   );

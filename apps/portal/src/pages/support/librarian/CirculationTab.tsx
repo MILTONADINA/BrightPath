@@ -115,7 +115,7 @@ export function OverdueTab({ overdueLoans, onReturn }: OverdueTabProps) {
                     </Box>
                   </div>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Button size="sm" variant="outline">
+                    <Button size="sm" variant="outline" disabled title="Overdue reminders coming soon" aria-label="Send Reminder (coming soon)">
                       Send Reminder
                     </Button>
                     <Button size="sm" onClick={() => onReturn(loan.id)}>

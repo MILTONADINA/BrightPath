@@ -262,7 +262,7 @@ const LMSDashboard = () => {
                           </span>
                         </Box>
                       </Box>
-                      <Button size="sm" variant="ghost" aria-label={`View ${forum.title}`}>
+                      <Button size="sm" variant="ghost" aria-label={`View ${forum.title}`} onClick={() => navigate(`/lms/forums/${forum.id}`)}>
                         <VisibilityIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </Box>

@@ -99,7 +99,7 @@ export default function StoresDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>View Low Stock Items</Button>
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }} onClick={() => setActiveTab("inventory")}>View Low Stock Items</Button>
           </CardContent>
         </Card>
       )}

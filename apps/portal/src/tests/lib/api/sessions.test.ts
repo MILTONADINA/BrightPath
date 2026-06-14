@@ -620,12 +620,39 @@ describe('Sessions API', () => {
   });
 
   describe('createAuditLog', () => {
-    it('should create audit log', async () => {
-      const log = { tenant_id: 't1', action: 'login' };
-      mockPost.mockResolvedValue({ data: { id: 'al1', ...log } });
-      const res = await createAuditLog(log);
-      expect(mockPost).toHaveBeenCalledWith('/security/audit-logs', log);
+    it('should POST to the real /audit-logs write route (not the GET-only /security/audit-logs)', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'al1', action: 'login' } });
+      const res = await createAuditLog({ action: 'login' });
+      // Must target the registered AuditController write route, never the
+      // GET-only /security/audit-logs (which 404s on POST).
+      expect(mockPost).toHaveBeenCalledWith('/audit-logs', { action: 'login' });
+      expect(mockPost).not.toHaveBeenCalledWith(
+        '/security/audit-logs',
+        expect.anything(),
+      );
       expect(res.id).toBe('al1');
+    });
+
+    it('sends only fields the backend CreateAuditLogDto whitelists and omits empty optionals', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'al2', action: 'void_invoice' } });
+      await createAuditLog({
+        action: 'void_invoice',
+        entity_type: 'invoice',
+        entity_id: '11111111-1111-4111-8111-111111111111',
+        metadata: { correlationId: 'corr-9' },
+      });
+      expect(mockPost).toHaveBeenCalledWith('/audit-logs', {
+        action: 'void_invoice',
+        entity_type: 'invoice',
+        entity_id: '11111111-1111-4111-8111-111111111111',
+        metadata: { correlationId: 'corr-9' },
+      });
+    });
+
+    it('omits empty entity_id/entity_type/metadata so the UUID/whitelist constraints never 400', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'al3', action: 'login' } });
+      await createAuditLog({ action: 'login', entity_id: '', entity_type: '' });
+      expect(mockPost).toHaveBeenCalledWith('/audit-logs', { action: 'login' });
     });
   });
 

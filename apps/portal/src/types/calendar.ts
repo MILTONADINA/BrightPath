@@ -30,11 +30,12 @@ export interface EventAttendee {
   id: string;
   event_id: string;
   user_id?: string;
-  status: "accepted" | "declined" | "tentative" | "pending";
+  // Matches the backend EventAttendeeItemDto (`response_status`, not `status`).
+  // The DTO whitelists only user_id/attendee_type/response_status/attended under
+  // forbidNonWhitelisted, so department_id/class_id/role are intentionally absent.
+  response_status?: "accepted" | "declined" | "tentative" | "pending";
   attendee_type?: "all_staff" | "department" | "role" | "class";
-  department_id?: string;
-  class_id?: string;
-  role?: string;
+  attended?: boolean;
   created_at: string;
   updated_at: string;
 }

@@ -103,43 +103,37 @@ export function CalendarEventDialog({
       reminder_hours_before: formData.reminder_hours_before,
     };
 
-    let eventId: string;
     if (event) {
       await updateMutation.mutateAsync({ id: event.id, ...eventData });
-      eventId = event.id;
     } else {
       const created = await createMutation.mutateAsync(eventData);
-      eventId = created.id;
+      const eventId = created.id;
 
+      // Backend EventAttendeeItemDto whitelists only
+      // { user_id?, attendee_type, response_status?, attended? } under
+      // forbidNonWhitelisted=true, and addAttendees() does not expand a
+      // department/class/role server-side. Send exactly those fields — sending
+      // `status` or department_id/class_id/role here deterministically 400s.
       const attendee: Omit<
         EventAttendee,
         "id" | "event_id" | "tenant_id" | "created_at" | "updated_at"
       > = {
         attendee_type: attendeeSettings.attendee_type,
-        status: "pending",
+        response_status: "pending",
       };
 
-      if (
-        attendeeSettings.attendee_type === "department" &&
-        attendeeSettings.department_id
-      ) {
-        attendee.department_id = attendeeSettings.department_id;
-      } else if (
-        attendeeSettings.attendee_type === "class" &&
-        attendeeSettings.class_id
-      ) {
-        attendee.class_id = attendeeSettings.class_id;
-      } else if (
-        attendeeSettings.attendee_type === "role" &&
-        attendeeSettings.role
-      ) {
-        attendee.role = attendeeSettings.role;
+      // The event is already persisted. Adding attendees is a best-effort
+      // follow-up — if it fails (e.g. transient 4xx/5xx) the event must not be
+      // stranded: surface the error via the mutation's onError toast but still
+      // close the dialog so the user is not stuck on a created-but-open form.
+      try {
+        await addAttendeesMutation.mutateAsync({
+          eventId,
+          attendees: [attendee],
+        });
+      } catch {
+        // onError in useAddEventAttendees already surfaced a toast.
       }
-
-      await addAttendeesMutation.mutateAsync({
-        eventId,
-        attendees: [attendee],
-      });
     }
 
     onOpenChange(false);

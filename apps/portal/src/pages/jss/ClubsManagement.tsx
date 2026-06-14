@@ -258,7 +258,7 @@ const ClubsManagement: React.FC = () => {
                             </Box>
                           </Box>
                           <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1.5, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
-                            <Button variant="outline" size="sm">View Members</Button>
+                            <Button variant="outline" size="sm" disabled title="Member roster view coming soon" aria-label="View Members (coming soon)">View Members</Button>
                           </Box>
                         </Box>
                       </Box>

@@ -15,6 +15,9 @@ describe('RolesController', () => {
     user_roles: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
+      // R30-04: deleteRoleContext resolves the target row's role via findFirst
+      // before the revoke-ceiling check.
+      findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -352,6 +355,12 @@ describe('RolesController', () => {
 
   describe('deleteRoleContext', () => {
     it('deletes only within the caller tenant (deleteMany scoped)', async () => {
+      // R30-04: the revoke path first resolves the target row's role then
+      // ceiling-checks the actor. An admin removing a teacher row is allowed.
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+        role: 'teacher',
+      });
+      asActorRoles('admin'); // revoke ceiling for 'teacher' -> ok
       mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
       const result = await contextsController.deleteRoleContext(
         mockReq,
@@ -363,11 +372,42 @@ describe('RolesController', () => {
       });
     });
 
-    it('404s a cross-tenant id (count 0)', async () => {
-      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 0 });
+    it('404s a cross-tenant id (target row not found in tenant)', async () => {
+      // The fail-closed resolve returns null for a row outside the caller tenant.
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce(null);
       await expect(
         contextsController.deleteRoleContext(mockReq, 'rc-x'),
       ).rejects.toThrow('Role context not found');
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
+    });
+
+    // R30-04: revoke is ceiling-bound. An ADMIN may not delete an OWNER's role
+    // row — without this an admin could strip the incumbent owner and lock them
+    // out via DELETE /auth/roles/contexts/:id. Fail closed: NO delete occurs.
+    it('rejects an ADMIN deleting an owner role row (revoke ceiling)', async () => {
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+        role: 'owner',
+      });
+      asActorRoles('admin'); // revoke ceiling for 'owner' -> Forbidden
+      await expect(
+        contextsController.deleteRoleContext(mockReq, 'rc-owner'),
+      ).rejects.toThrow(
+        'Only a platform admin or owner may grant a platform or governance role',
+      );
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('allows an OWNER to delete an owner role row (governance granter)', async () => {
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+        role: 'owner',
+      });
+      asActorRoles('owner'); // revoke ceiling for 'owner' -> ok
+      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
+      const result = await contextsController.deleteRoleContext(
+        mockReq,
+        'rc-owner',
+      );
+      expect(result).toEqual({ success: true });
     });
   });
 

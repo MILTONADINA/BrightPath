@@ -22,6 +22,11 @@ import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
  * row directly (vertical privilege escalation). The actor's own roles are
  * resolved tenant-scoped from `actorUserId`; the Prisma DB role bypasses RLS so
  * there is no DB-layer backstop.
+ *
+ * R30-04: the ceiling is symmetric — it gates the REVOKE direction too. A lower
+ * tier actor may only remove a role they could themselves grant, so a tenant
+ * ADMIN/PRINCIPAL can no longer strip an `owner`/`platform_admin` role (denial
+ * of authority / privilege-reduction lock-out).
  */
 @Injectable()
 export class UsersRolesAdminService {
@@ -116,6 +121,17 @@ export class UsersRolesAdminService {
 
     const toAdd = desired.filter((r) => !currentSet.has(r));
     const toRemove = [...currentSet].filter((r) => !desired.includes(r));
+
+    // R30-04: the ceiling applies to the REVOKE direction too. Without this an
+    // ADMIN(35) could submit {roles:['admin']} for an OWNER(10) user, pass the
+    // grant ceiling for the kept role, compute toRemove=['owner'], and strip the
+    // owner's row — demoting/locking-out the incumbent without ever escalating
+    // their own role. You may only revoke a role you could grant (i.e. one no
+    // more privileged than your own). Enforce per removed element, fail closed,
+    // BEFORE any write occurs.
+    for (const role of toRemove) {
+      await assertInviterCanGrant(this.prisma, tenant, actorUserId ?? '', role);
+    }
 
     await this.prisma.$transaction(async (tx) => {
       if (toRemove.length > 0) {

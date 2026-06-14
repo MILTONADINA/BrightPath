@@ -193,16 +193,70 @@ describe('Integrations API', () => {
 
   // ===== Bank Account Settings =====
   describe('Bank Account Settings', () => {
-    it('fetchBankAccountSettings returns settings', async () => {
-      const settings = { bank_name: 'KCB', account_number: '123456789' };
-      mockGet.mockResolvedValue({ data: settings });
+    it('fetchBankAccountSettings reads the real finance list route (no 404 /integrations path)', async () => {
+      // R30-03: the read previously hit GET /integrations/bank-accounts/default,
+      // which the backend never registers (404), so saved details never
+      // repopulated the onboarding form. The canonical route is the finance
+      // list — the same module the write (POST /finance/bank-accounts) targets.
+      const rows = [
+        {
+          id: 'acc-1',
+          tenant_id: 't-1',
+          account_name: 'BrightPath School',
+          account_number: '123456789',
+          bank_name: 'KCB',
+          bank_code: 'Westlands',
+          swift_code: 'KCBLKENX',
+          is_primary: true,
+        },
+      ];
+      mockGet.mockResolvedValue({ data: rows });
 
       const result = await fetchBankAccountSettings();
-      expect(mockGet).toHaveBeenCalledWith('/integrations/bank-accounts/default');
-      expect(result).toEqual(settings);
+      expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts');
+      // Must NOT call the dead 404 route.
+      expect(mockGet).not.toHaveBeenCalledWith('/integrations/bank-accounts/default');
+      expect(result).toMatchObject({
+        id: 'acc-1',
+        bank_name: 'KCB',
+        account_name: 'BrightPath School',
+        account_number: '123456789',
+        swift_code: 'KCBLKENX',
+        branch_name: 'Westlands',
+        is_default: true,
+      });
     });
 
-    it('fetchBankAccountSettings returns null when not configured', async () => {
+    it('fetchBankAccountSettings picks the primary account when several exist', async () => {
+      const rows = [
+        { id: 'a', account_name: 'Secondary', account_number: '111', bank_name: 'Equity', is_primary: false },
+        { id: 'b', account_name: 'Primary', account_number: '222', bank_name: 'KCB', is_primary: true },
+      ];
+      mockGet.mockResolvedValue({ data: rows });
+
+      const result = await fetchBankAccountSettings();
+      expect(result?.id).toBe('b');
+      expect(result?.account_name).toBe('Primary');
+    });
+
+    it('fetchBankAccountSettings falls back to the first account when none is flagged primary', async () => {
+      const rows = [
+        { id: 'a', account_name: 'First', account_number: '111', bank_name: 'Equity' },
+        { id: 'b', account_name: 'Second', account_number: '222', bank_name: 'KCB' },
+      ];
+      mockGet.mockResolvedValue({ data: rows });
+
+      const result = await fetchBankAccountSettings();
+      expect(result?.id).toBe('a');
+    });
+
+    it('fetchBankAccountSettings returns null when no accounts are configured', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const result = await fetchBankAccountSettings();
+      expect(result).toBeNull();
+    });
+
+    it('fetchBankAccountSettings returns null when the backend returns null', async () => {
       mockGet.mockResolvedValue({ data: null });
       const result = await fetchBankAccountSettings();
       expect(result).toBeNull();

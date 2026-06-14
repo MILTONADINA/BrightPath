@@ -33,7 +33,7 @@ import { ROLE_HIERARCHY, type AppRole } from '../../auth/app-roles';
  * The guard looks for studentId in these locations (in order):
  * - req.params.studentId
  * - req.params.id (for routes like /students/:id)
- * - req.query.studentId
+ * - req.query.studentId or req.query.student_id (snake_case fallback)
  * - req.body.student_id or req.body.studentId
  */
 @Injectable()
@@ -129,8 +129,11 @@ export class ParentChildGuard implements CanActivate {
     const paramStudentId = request.params?.studentId ?? request.params?.id;
     if (paramStudentId) return paramStudentId;
 
-    // Query string: ?studentId=...
-    const queryStudentId = request.query?.studentId;
+    // Query string: ?studentId=... (camelCase) or ?student_id=... (snake_case).
+    // The portal/dart-sdk wire snake_case on some per-student reads, so the
+    // guard must read both spellings or it would silently no-op on those routes.
+    const queryStudentId =
+      request.query?.studentId ?? request.query?.student_id;
     if (queryStudentId) return queryStudentId;
 
     // Request body: { student_id: ... } or { studentId: ... }

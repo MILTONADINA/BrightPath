@@ -19,6 +19,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { PrePrimaryService } from './services/pre-primary.service';
 import { RecordToiletLogDto } from './dto/institution.dto';
 
@@ -31,12 +32,17 @@ export class InstitutionPrePrimaryToiletLogsController {
 
   @Get('pre-primary/students/:studentId/toilet-logs')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get toilet training logs for a student' })
   @ApiResponse({
     status: 200,
     description: 'Toilet logs returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent not linked to this student',
+  })
   getToiletTrainingLogs(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

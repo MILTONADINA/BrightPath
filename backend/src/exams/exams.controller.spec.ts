@@ -8,6 +8,7 @@ import { ExamsService } from './exams.service';
 import { ExamsSeatingService } from './exams-seating.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('ExamsController', () => {
   let controller: ExamsController;
@@ -61,6 +62,8 @@ describe('ExamsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -314,6 +317,18 @@ describe('ExamsController', () => {
         'es-1',
         'tenant-1',
       );
+    });
+
+    // R-IDOR: this read is role-gated to PARENT/STUDENT and returns a single
+    // student's seating by :studentId. Without ParentChildGuard a parent could
+    // pass any same-tenant student's UUID. Assert the guard is wired.
+    it('is guarded by ParentChildGuard', () => {
+      const guards =
+        (Reflect.getMetadata(
+          '__guards__',
+          ExamsController.prototype.getStudentSeating,
+        ) as unknown[] | undefined) ?? [];
+      expect(guards).toContain(ParentChildGuard);
     });
   });
 

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException } from '@nestjs/common';
 import { BoardingService } from './boarding.service';
 import { BoardingRoomsService } from './boarding-rooms.service';
 import { BoardingAllocationsService } from './boarding-allocations.service';
@@ -252,6 +253,8 @@ describe('BoardingService', () => {
     it('should delete a dormitory after verifying existence', async () => {
       const existing = { id: 'd1', dormitory_rooms: [] };
       mockPrismaService.dormitories.findFirst.mockResolvedValue(existing);
+      // R28-sib: no student bed allocations -> the cascade guard lets it through.
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
       (mockPrismaService.dormitories as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
@@ -259,6 +262,22 @@ describe('BoardingService', () => {
       const result = await service.deleteDormitory('d1', 'tenant-1');
 
       expect(result).toEqual({ count: 1 });
+    });
+
+    it('should throw ConflictException when bed allocations reference the dormitory', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({
+        id: 'd1',
+        dormitory_rooms: [],
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(9);
+      (mockPrismaService.dormitories as any).deleteMany = jest.fn();
+
+      await expect(service.deleteDormitory('d1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(
+        (mockPrismaService.dormitories as any).deleteMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException for non-existent dormitory', async () => {
@@ -343,6 +362,12 @@ describe('BoardingService', () => {
       // BEFORE the existing/room/academic-year logic. Resolve a valid in-tenant
       // student so each test reaches its real assertion.
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      // Default low occupancy so the capacity check passes. The suite uses
+      // jest.clearAllMocks() (which does NOT reset mockResolvedValue
+      // implementations), so a prior describe's count arm (e.g. the R28 cascade
+      // deleteDormitory guard's count=9) would otherwise leak in here. Tests
+      // that exercise the capacity boundary override this locally.
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
     });
 
     it('should allocate bed successfully', async () => {
@@ -963,6 +988,8 @@ describe('BoardingService', () => {
       (mockPrismaService.dormitory_rooms as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 'r1' });
+      // R28-sib: no student bed allocations -> the cascade guard lets it through.
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
       (mockPrismaService.dormitory_rooms as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });

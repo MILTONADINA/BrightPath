@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertProgramInTenant } from './tvet-program-fk-guard';
@@ -71,6 +75,19 @@ export class TvetCompetencyService {
 
   async deleteCompetencyUnit(id: string, tenantId: string) {
     await this.findCompetencyUnitById(id, tenantId);
+    // R28-sib: competency_assessments.unit_id is onDelete: Cascade and
+    // competency_assessments has no deleted_at — it carries real student
+    // results (theory_result, practical_result, overall_result, assessor).
+    // A bare deleteMany on the unit would permanently hard-wipe every student's
+    // competency assessment for it, so block the delete when any exist.
+    const assessments = await this.prisma.competency_assessments.count({
+      where: { unit_id: id, tenant_id: tenantId },
+    });
+    if (assessments > 0) {
+      throw new ConflictException(
+        `Cannot delete competency unit: ${assessments} student assessment(s) reference it. Remove those first.`,
+      );
+    }
     return this.prisma.competency_units.deleteMany({
       where: { id, tenant_id: tenantId },
     });

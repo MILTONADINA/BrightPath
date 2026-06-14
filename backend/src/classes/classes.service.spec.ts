@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException } from '@nestjs/common';
 import { ClassesService } from './classes.service';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -605,6 +606,10 @@ describe('ClassesService', () => {
         findFirst: jest.fn(),
         deleteMany: jest.fn(),
       };
+      (mockPrismaService as any).student_enrollments = {
+        count: jest.fn().mockResolvedValue(0),
+      };
+      (mockPrismaService as any).classes.count = jest.fn().mockResolvedValue(0);
     });
 
     it('should delete a grade level after verifying existence', async () => {
@@ -631,6 +636,37 @@ describe('ClassesService', () => {
       await expect(service.removeGradeLevel('bad', 'tenant-1')).rejects.toThrow(
         'Grade level not found',
       );
+    });
+
+    // R28-01: the second delete path must refuse to cascade-wipe enrollments.
+    it('throws ConflictException (409) when dependent enrollments exist', async () => {
+      (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({
+        id: 'gl1',
+      });
+      (mockPrismaService as any).student_enrollments.count.mockResolvedValue(3);
+      (mockPrismaService as any).classes.count.mockResolvedValue(0);
+
+      await expect(
+        service.removeGradeLevel('gl1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        (mockPrismaService as any).grade_levels.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('throws ConflictException (409) when dependent classes exist', async () => {
+      (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({
+        id: 'gl1',
+      });
+      (mockPrismaService as any).student_enrollments.count.mockResolvedValue(0);
+      (mockPrismaService as any).classes.count.mockResolvedValue(2);
+
+      await expect(
+        service.removeGradeLevel('gl1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        (mockPrismaService as any).grade_levels.deleteMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

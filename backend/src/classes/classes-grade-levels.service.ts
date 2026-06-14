@@ -2,6 +2,7 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -58,6 +59,26 @@ export class ClassesGradeLevelsService {
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Grade level not found');
+    // R28-01: this second delete path (DELETE /classes/grade-levels/:id) missed
+    // the round-9 guard added on academic/grade-levels.service.ts. grade_levels
+    // has no deleted_at (hard-delete only) and student_enrollments.grade_level_id
+    // + classes.grade_level_id are onDelete: Cascade — so a bare deleteMany here
+    // permanently wipes every enrollment and class on the level. Block when
+    // dependent academic records exist (mirrors GradeLevelsService.remove).
+    const [enrollments, classes] = await Promise.all([
+      this.prisma.student_enrollments.count({
+        where: { grade_level_id: id, tenant_id: tenantId },
+      }),
+      this.prisma.classes.count({
+        where: { grade_level_id: id, tenant_id: tenantId },
+      }),
+    ]);
+    const dependents = enrollments + classes;
+    if (dependents > 0) {
+      throw new ConflictException(
+        `Cannot delete grade level: ${dependents} dependent record(s) (enrollments or classes) reference it. Remove those first.`,
+      );
+    }
     return this.prisma.grade_levels.deleteMany({
       where: { id, tenant_id: tenantId },
     });

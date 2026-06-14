@@ -604,3 +604,24 @@ portal tsc clean; eslint 0; `openapi.json` regenerated (hod DTO validation). 2 M
 | MED | The Webhooks admin page destructured `error` from `useWebhooks`, which never returned it, so the honest-error branch was dead and the page showed a **fake working-but-empty manager** even though `fetchWebhookEndpoints` throws `NOT_AVAILABLE` (feature genuinely unbuilt). | `useWebhooks` now surfaces the query `error`; the page renders an honest "not available yet" state. |
 | LOW | The M-Pesa status-poll credit (the parent-reachable `GET /financial/mpesa/status/:id` flip) derived invoice status from a **pre-increment** read written in the same `updateMany` as the increment — the lone remaining stale-status site (a round-10 "migrated" note was never actually applied to the source). | Increment-only `updateMany`, then `setInvoiceStatusFromCurrentPaid` (post-increment re-read), mirroring every sibling crediting path. |
 | LOW (+ sibling) | `CreateAnnouncementDto` accepted unbounded `title`/`content` + un-allowlisted `target_audience`; the `CreateDelegationDto` sibling had unbounded `reason` + non-date-validated `start_date`/`end_date`. | `@MaxLength` + `@IsIn(['all','staff','students'])` (the real read-side allowlist); `@MaxLength`/`@IsDateString` on the delegation DTO. |
+
+## Round 28 — convergence sweep + EXHAUSTIVE cascade-delete-guard closure (deduped vs rounds 1-27)
+
+10-lens detection returned **3 confirmed / 3 raw** (two cascade-delete + one file-upload
+drift). Per the round-16 strategy a dedicated agent then ran an exhaustive backend
+parent-delete sweep. Verified GREEN LOCALLY (Docker = CI Linux parity): backend **723
+suites / 12768 tests** (cov 99.52/99.39/99.25/81.34); **full portal vitest GREEN (0
+failures)**; eslint 0; real tsc (`tsconfig.app.json`) clean on the changed files. 2 HIGH + 1 MED + 3 swept siblings.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `DELETE /classes/grade-levels/:id` (`removeGradeLevel`) `deleteMany`'d `grade_levels` with no dependent guard — `student_enrollments`/`classes` are `onDelete:Cascade` (no `deleted_at`), so it **permanently hard-wiped every enrollment + class** on the level. This was the second delete path the round-9 academic guard missed. | Add the enrollments+classes count → `ConflictException` guard (same as `academic/grade-levels`). |
+| HIGH | Assignment + submission **file upload/delete was fully broken** on the live teacher/student routes: `files-parent.ts` called `uploadFileToStorage('assignments', path, file)` (3 args) against a `(file, path)` signature (the File was dropped), `createAssignmentFileRecord` vs the real `recordAssignmentFile`, and a non-existent `/storage/upload` route. | Rewire the hook to the real api-client signatures + the real presigned `/files` upload flow; honest-degrade the genuinely-unbuilt parent-children + bulk-download pieces. |
+| MED | `DELETE /transport/routes/:id` (`deleteRoute`) cascade-wiped every student `transport_assignments` row (no `deleted_at`) with no guard. | Add a `transport_assignments` count guard (route_stops are pure children, intentionally not blocked). |
+| (3 swept siblings) | The exhaustive backend parent-delete sweep found 3 more genuine unguarded important-data cascades. | Guards added to `tvet-competency.deleteCompetencyUnit` (`competency_assessments`), `boarding-rooms.deleteDormitory` + `deleteRoom` (`bed_allocations`). Defensible lifecycle cascades (timetable entries, vehicle assignments, club memberships, lab maintenance, etc.) documented and left as-is. |
+
+**Owner follow-ups:** (1) the portal `typecheck` script runs `tsc -p tsconfig.json` whose
+`files:[]` compiles **zero files** — switch to `tsc -b`/`tsconfig.app.json` (after triaging
+the ~7399-error pre-existing backlog) so api-drift arity errors fail CI. (2) `lib/api/storage.ts`
+is a legacy `/storage/*` client hitting the same unbuilt backend — migrate to `/files` or remove.
+(3) build the child-assignments + submissions bulk-download backend endpoints (portal degrades honestly until then).

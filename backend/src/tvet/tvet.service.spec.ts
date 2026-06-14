@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException } from '@nestjs/common';
 import { TvetService } from './tvet.service';
 import { TvetCompetencyService } from './tvet-competency.service';
 import { TvetAssessmentsService } from './tvet-assessments.service';
@@ -270,6 +271,7 @@ describe('TvetService', () => {
       mockPrismaService.competency_units.findFirst.mockResolvedValue({
         id: 'cu1',
       });
+      mockPrismaService.competency_assessments.count.mockResolvedValue(0);
       (mockPrismaService.competency_units as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
@@ -285,6 +287,25 @@ describe('TvetService', () => {
       await expect(
         service.deleteCompetencyUnit('nonexistent', 't1'),
       ).rejects.toThrow('Competency unit not found');
+    });
+
+    // R28-sib: refuse to cascade-wipe student competency assessment results.
+    it('throws ConflictException (409) when student assessments reference the unit', async () => {
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      mockPrismaService.competency_assessments.count.mockResolvedValue(4);
+      (mockPrismaService.competency_units as any).deleteMany = jest.fn();
+
+      await expect(
+        service.deleteCompetencyUnit('cu1', 't1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        mockPrismaService.competency_assessments.count,
+      ).toHaveBeenCalledWith({ where: { unit_id: 'cu1', tenant_id: 't1' } });
+      expect(
+        (mockPrismaService.competency_units as any).deleteMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

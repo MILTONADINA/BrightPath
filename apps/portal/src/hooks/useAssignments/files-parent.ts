@@ -20,13 +20,14 @@ export function useUploadAssignmentFile() {
 
       await requirePermission(profile.id, "update", "assignments", assignmentId);
 
-      const fileName = `${Date.now()}_${file.name}`;
-      const storagePath = `assignments/${assignmentId}/${fileName}`;
-
-      const fileUrl = await assignmentsApi.uploadFileToStorage('assignments', storagePath, file);
-      const result = await assignmentsApi.createAssignmentFileRecord(
-        assignmentId, profile.tenant_id, profile.id,
-        { name: file.name, type: file.type, size: file.size }, storagePath, fileUrl
+      // Real backend presigned-URL flow (POST /files/upload-url → PUT → POST
+      // /files/confirm). The confirm step associates the file with the parent
+      // assignment via entityType/entityId — no dead /storage/upload or
+      // /files/record route is involved.
+      const result = await assignmentsApi.uploadFileToStorage(
+        file,
+        "assignment",
+        assignmentId,
       );
 
       await logAuditEvent({
@@ -55,13 +56,12 @@ export function useUploadSubmissionFile() {
 
       await requirePermission(profile.id, "update", "assignment_submissions", submissionId);
 
-      const fileName = `${Date.now()}_${file.name}`;
-      const storagePath = `submissions/${submissionId}/${fileName}`;
-
-      const fileUrl = await assignmentsApi.uploadFileToStorage('submissions', storagePath, file);
-      const result = await assignmentsApi.createSubmissionFileRecord(
-        submissionId, profile.tenant_id, profile.id,
-        { name: file.name, type: file.type, size: file.size }, storagePath, fileUrl
+      // Real backend presigned-URL flow; the confirm step associates the file
+      // with the parent submission via entityType/entityId.
+      const result = await assignmentsApi.uploadFileToStorage(
+        file,
+        "submission",
+        submissionId,
       );
 
       await logAuditEvent({
@@ -86,13 +86,14 @@ export function useDeleteFile() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ fileId, fileType, storagePath }: { fileId: string; fileType: "assignment" | "submission"; storagePath: string }) => {
+    mutationFn: async ({ fileId, fileType }: { fileId: string; fileType: "assignment" | "submission"; storagePath?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "delete", fileType === "assignment" ? "assignment_files" : "submission_files", fileId);
 
-      const bucket = fileType === "assignment" ? "assignments" : "submissions";
-      await assignmentsApi.deleteFileFromStorage(bucket, storagePath);
+      // Real backend DELETE route (/assignments/files/:id or
+      // /assignments/submissions/files/:id). Storage GC is handled
+      // server-side — there is no generic /storage/delete proxy.
       await assignmentsApi.deleteFileRecord(fileId, fileType);
 
       await logAuditEvent({
@@ -118,7 +119,7 @@ export function useParentChildAssignments(childStudentId: string) {
     queryKey: ["parent-child-assignments", childStudentId],
     queryFn: async () => {
       if (!childStudentId || !profile?.tenant_id) return [];
-      return assignmentsApi.fetchParentChildAssignments(childStudentId, profile.tenant_id);
+      return assignmentsApi.fetchParentChildAssignments(childStudentId);
     },
     enabled: !!childStudentId && !!profile?.tenant_id,
   });

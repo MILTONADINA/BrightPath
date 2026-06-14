@@ -121,6 +121,53 @@ describe('SetupDefaultTemplatesDto', () => {
     });
     expect(e.length).toBeGreaterThan(0);
   });
+
+  // R36-02: setupDefaults runs one awaited prisma.communication_templates.create
+  // per element (uncapped fan-out). templates must be capped at 100.
+  const validTemplate = (i: number) => ({
+    name: `T-${i}`,
+    category: 'c',
+    body: 'b',
+    channel: ['email'],
+    variables: ['n'],
+  });
+  it('accepts exactly 100 templates (boundary)', async () => {
+    expect(
+      await errs(SetupDefaultTemplatesDto, {
+        templates: Array.from({ length: 100 }, (_, i) => validTemplate(i)),
+      }),
+    ).toEqual([]);
+  });
+  it('rejects more than 100 templates (@ArrayMaxSize)', async () => {
+    expect(
+      await errs(SetupDefaultTemplatesDto, {
+        templates: Array.from({ length: 101 }, (_, i) => validTemplate(i)),
+      }),
+    ).toContain('templates');
+  });
+  // R36-02: each template's channel/variables are written verbatim — cap at 20.
+  it('rejects more than 20 channels or variables on a template', async () => {
+    expect(
+      await errs(SetupDefaultTemplatesDto, {
+        templates: [
+          {
+            ...validTemplate(0),
+            channel: Array.from({ length: 21 }, () => 'email'),
+          },
+        ],
+      }),
+    ).toContain('channel');
+    expect(
+      await errs(SetupDefaultTemplatesDto, {
+        templates: [
+          {
+            ...validTemplate(0),
+            variables: Array.from({ length: 21 }, (_, i) => `v${i}`),
+          },
+        ],
+      }),
+    ).toContain('variables');
+  });
 });
 
 describe('CommCreateBroadcastDto', () => {

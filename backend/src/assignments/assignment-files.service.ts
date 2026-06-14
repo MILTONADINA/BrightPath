@@ -49,7 +49,18 @@ export class AssignmentFilesService {
     return { id: fileId, deleted: true };
   }
 
-  /** Hard-delete a submission attachment (no deleted_at column). */
+  /**
+   * Hard-delete a submission attachment (no deleted_at column).
+   *
+   * Object-level authz: the Prisma DB role bypasses RLS, so tenant-scope alone
+   * would let a STUDENT JWT permanently delete ANY classmate's submission
+   * attachment by enumerated UUID. If the caller owns a `students` row we
+   * require the ownership chain
+   *   submission_files.submission_id -> assignment_submissions.student_id
+   * to match that student before deleting; otherwise (staff callers, who have
+   * no student record) the @Roles gate plus tenant-scope is sufficient. A
+   * mismatch throws 404 to avoid enumeration disclosure.
+   */
   async removeSubmissionFile(
     fileId: string,
     userId: string,
@@ -57,11 +68,26 @@ export class AssignmentFilesService {
     const tenantId = await this.resolveTenantId(userId);
     const file = await this.prisma.submission_files.findFirst({
       where: { id: fileId, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, submission_id: true },
     });
     if (!file) {
       throw new NotFoundException('Submission file not found');
     }
+
+    const student = await this.prisma.students.findFirst({
+      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (student) {
+      const submission = await this.prisma.assignment_submissions.findFirst({
+        where: { id: file.submission_id, tenant_id: tenantId },
+        select: { student_id: true },
+      });
+      if (submission?.student_id !== student.id) {
+        throw new NotFoundException('Submission file not found');
+      }
+    }
+
     await this.prisma.submission_files.deleteMany({
       where: { id: fileId, tenant_id: tenantId },
     });

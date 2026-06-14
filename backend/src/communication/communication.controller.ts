@@ -57,8 +57,15 @@ export class CommunicationController {
   ) {
     const tenantId = req.user?.tenant_id || '';
     const senderId = req.user?.sub || req.user?.userId || '';
+    // R36-04: the service delivers via `recipients[]` (it writes a
+    // message_recipients row per element). The single-recipient DTO carries
+    // `recipient_id`, so map it into `recipients` — otherwise the message is
+    // created with NO recipient row and is delivered to nobody.
+    const { recipient_id, ...rest } = dto;
     return this.communicationService.sendMessage({
-      ...dto,
+      ...rest,
+      recipients: [recipient_id],
+      recipient_type: 'individual',
       tenant_id: tenantId,
       sender_id: senderId,
     });

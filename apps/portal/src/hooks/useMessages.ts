@@ -78,7 +78,7 @@ export function useMessages(options: UseMessagesOptions = {}) {
             action: "message.sent",
             entityType: "message",
             entityId: result?.id,
-            details: { recipientId: input.recipientId, subject: input.subject }
+            details: { recipientId: input.recipient_id ?? input.recipients?.[0], subject: input.subject }
         });
         return result;
     },

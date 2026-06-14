@@ -43,23 +43,27 @@ describe('api/messages', () => {
 
   // ---- fetchMessages ----
 
-  it('fetchMessages defaults to inbox folder', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'm1' }] });
+  // R36-04: fetchMessages lists from the real GET /communication/messages
+  // (paginated { data, meta }); the old /messages handler required conversationId
+  // and 400'd, leaving the parent inbox permanently empty.
+
+  it('fetchMessages lists from /communication/messages (inbox, no status filter)', async () => {
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'm1' }], meta: {} } });
     const result = await fetchMessages('user1');
-    expect(mockGet).toHaveBeenCalledWith('/messages', { params: { folder: 'inbox' } });
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages', { params: {} });
     expect(result).toHaveLength(1);
   });
 
-  it('fetchMessages passes specified folder', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+  it('fetchMessages sent folder also lists from /communication/messages', async () => {
+    mockGet.mockResolvedValue({ data: { data: [], meta: {} } });
     await fetchMessages('user1', 'sent');
-    expect(mockGet).toHaveBeenCalledWith('/messages', { params: { folder: 'sent' } });
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages', { params: {} });
   });
 
-  it('fetchMessages supports archived folder', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'm2' }, { id: 'm3' }] });
+  it('fetchMessages archived folder maps to status=read', async () => {
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'm2' }, { id: 'm3' }], meta: {} } });
     const result = await fetchMessages('user1', 'archived');
-    expect(mockGet).toHaveBeenCalledWith('/messages', { params: { folder: 'archived' } });
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages', { params: { status: 'read' } });
     expect(result).toHaveLength(2);
   });
 
@@ -86,30 +90,69 @@ describe('api/messages', () => {
 
   // ---- sendMessage ----
 
-  it('sendMessage posts to /messages with input', async () => {
+  // R36-04: sendMessage posts to the real POST /communication/messages
+  // (CommCreateMessageDto: recipient_id/subject/body/priority), mapping the
+  // composer's recipients[]+body payload. The old /messages handler required
+  // conversationId/content/clientMessageId and 400'd on every parent send.
+
+  it('sendMessage posts to /communication/messages mapping the composer recipients[]+body shape', async () => {
     mockPost.mockResolvedValue({ data: { id: 'new-msg', subject: 'Test' } });
-    const input = {
+    const result = await sendMessage({
+      subject: 'Test',
+      body: 'Hello there',
+      recipients: ['r1'],
+      recipient_type: 'individual',
+      priority: 'normal',
+      status: 'sent',
+    });
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith('/communication/messages', {
       recipient_id: 'r1',
       subject: 'Test',
-      content: 'Hello there',
-    };
-    const result = await sendMessage(input);
-    expect(mockPost).toHaveBeenCalledWith('/messages', input);
+      body: 'Hello there',
+      priority: 'normal',
+    });
     expect(result.id).toBe('new-msg');
   });
 
-  it('sendMessage supports optional attachment_urls', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'm10' } });
+  it('sendMessage sends one message per recipient and maps urgent->high + content->body', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'x' } });
     await sendMessage({
-      recipient_id: 'r2',
-      subject: 'With attachment',
-      content: 'See file',
-      attachment_urls: ['https://example.com/file.pdf'],
+      subject: 'Multi',
+      content: 'Body via content',
+      recipients: ['a', 'b'],
+      priority: 'urgent',
     });
-    expect(mockPost).toHaveBeenCalledWith(
-      '/messages',
-      expect.objectContaining({ attachment_urls: ['https://example.com/file.pdf'] })
+    expect(mockPost).toHaveBeenCalledTimes(2);
+    expect(mockPost).toHaveBeenNthCalledWith(1, '/communication/messages', {
+      recipient_id: 'a',
+      subject: 'Multi',
+      body: 'Body via content',
+      priority: 'high',
+    });
+    expect(mockPost).toHaveBeenNthCalledWith(2, '/communication/messages', {
+      recipient_id: 'b',
+      subject: 'Multi',
+      body: 'Body via content',
+      priority: 'high',
+    });
+  });
+
+  it('sendMessage accepts the legacy single recipient_id/content form', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'm10' } });
+    await sendMessage({ recipient_id: 'r2', subject: 'Legacy', content: 'See file' });
+    expect(mockPost).toHaveBeenCalledWith('/communication/messages', {
+      recipient_id: 'r2',
+      subject: 'Legacy',
+      body: 'See file',
+    });
+  });
+
+  it('sendMessage throws when no recipient is specified', async () => {
+    await expect(sendMessage({ subject: 'No one', body: 'x', recipients: [] })).rejects.toThrow(
+      /No recipient/
     );
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- markAsRead / markAsUnread / archiveMessage ----

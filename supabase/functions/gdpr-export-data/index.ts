@@ -6,7 +6,9 @@ import { corsHeaders } from "../_shared/cors.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -14,7 +16,10 @@ serve(async (req: Request) => {
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Missing authorization" }), {
         status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -30,7 +35,10 @@ serve(async (req: Request) => {
     if (!user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -44,10 +52,14 @@ serve(async (req: Request) => {
       .from("user_roles")
       .select()
       .eq("user_id", user.id);
+    // The notifications table keys the user by `recipient_id` (FK ->
+    // public_users.id); there is no `user_id` column, so the pre-fix
+    // .eq("user_id", ...) silently returned the user no notifications in
+    // their GDPR export. R32 sibling sweep.
     const { data: notifications } = await supabase
       .from("notifications")
       .select()
-      .eq("user_id", user.id);
+      .eq("recipient_id", user.id);
     const { data: sessions } = await supabase
       .from("user_sessions")
       .select()
@@ -64,7 +76,10 @@ serve(async (req: Request) => {
 
     return new Response(JSON.stringify({ success: true, data: exportData }), {
       status: 200,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   } catch (error) {
     console.error("GDPR export error:", error);
@@ -72,8 +87,11 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Export failed" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

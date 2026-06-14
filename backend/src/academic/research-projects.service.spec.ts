@@ -9,6 +9,7 @@ describe('ResearchProjectsService', () => {
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
     student_program_enrollments: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn() },
     research_projects: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -26,6 +27,9 @@ describe('ResearchProjectsService', () => {
       ],
     }).compile();
     service = module.get(ResearchProjectsService);
+    // Default: any supervisor/co-supervisor staff id resolves within the tenant.
+    // Cross-tenant regression cases override this to null.
+    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-in-tenant' });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -175,5 +179,120 @@ describe('ResearchProjectsService', () => {
     mockPrisma.research_projects.deleteMany.mockResolvedValue({ count: 1 });
     const res = await service.remove('rp-1', 'user-1');
     expect(res).toEqual({ success: true });
+  });
+
+  describe('cross-tenant (co-)supervisor FK guard (R32-01)', () => {
+    it('create: validates the supervisor against the caller tenant before writing', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
+        id: 'enr-1',
+      });
+      mockPrisma.research_projects.create.mockResolvedValue({ id: 'rp-1' });
+
+      await service.create('user-1', dto);
+
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'sup-1', tenant_id: 't-1', deleted_at: null },
+        select: { id: true },
+      });
+    });
+
+    it('create: 404s when supervisor_id belongs to another tenant (no write)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
+        id: 'enr-1',
+      });
+      // Supervisor is a foreign-tenant staff id -> tenant-scoped lookup misses.
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+
+      await expect(service.create('user-1', dto)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockPrisma.research_projects.create).not.toHaveBeenCalled();
+    });
+
+    it('create: 404s when co_supervisor_id belongs to another tenant (no write)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
+        id: 'enr-1',
+      });
+      // First call (supervisor) resolves in-tenant; second (co-supervisor) is foreign.
+      mockPrisma.staff.findFirst
+        .mockResolvedValueOnce({ id: 'sup-1' })
+        .mockResolvedValueOnce(null);
+
+      await expect(
+        service.create('user-1', { ...dto, co_supervisor_id: 'co-foreign' }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.staff.findFirst).toHaveBeenNthCalledWith(2, {
+        where: { id: 'co-foreign', tenant_id: 't-1', deleted_at: null },
+        select: { id: true },
+      });
+      expect(mockPrisma.research_projects.create).not.toHaveBeenCalled();
+    });
+
+    it('create: a valid in-tenant supervisor proceeds to write', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
+        id: 'enr-1',
+      });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'sup-1' });
+      mockPrisma.research_projects.create.mockResolvedValue({ id: 'rp-ok' });
+
+      await service.create('user-1', dto);
+      expect(mockPrisma.research_projects.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('update: 404s when supervisor_id belongs to another tenant (no write)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update('rp-9', 'user-1', {
+          supervisor_id: 'sup-foreign',
+        } as never),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'sup-foreign', tenant_id: 't-1', deleted_at: null },
+        select: { id: true },
+      });
+      expect(mockPrisma.research_projects.update).not.toHaveBeenCalled();
+    });
+
+    it('update: 404s when co_supervisor_id belongs to another tenant (no write)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update('rp-9', 'user-1', {
+          co_supervisor_id: 'co-foreign',
+        } as never),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.research_projects.update).not.toHaveBeenCalled();
+    });
+
+    it('update: skips the staff guard when neither supervisor field is supplied', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-9' });
+
+      await service.update('rp-9', 'user-1', { status: 'done' } as never);
+      expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.research_projects.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('update: a valid in-tenant supervisor proceeds to write', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'sup-1' });
+      mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-9' });
+
+      await service.update('rp-9', 'user-1', {
+        supervisor_id: 'sup-1',
+      } as never);
+      expect(mockPrisma.research_projects.update).toHaveBeenCalledTimes(1);
+    });
   });
 });

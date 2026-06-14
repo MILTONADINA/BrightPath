@@ -14,8 +14,10 @@ import {
  *
  * Backs the postgraduate research-project register surfaced on the academic
  * settings page. `tenant_id` is always derived from the caller's JWT (never the
- * request body); the parent enrollment and supervisor are tenant-scoped so a
- * caller cannot attach a project to another tenant's records.
+ * request body); the parent enrollment AND both the supervisor and
+ * co-supervisor are tenant-scoped (see `assertStaffInTenant`) so a caller
+ * cannot attach a project to — or a foreign staff member onto — another
+ * tenant's records.
  */
 @Injectable()
 export class ResearchProjectsService {
@@ -32,6 +34,27 @@ export class ResearchProjectsService {
       );
     }
     return profile.tenant_id;
+  }
+
+  /**
+   * Assert a (co-)supervisor staff member belongs to the caller's tenant
+   * before writing the FK. `supervisor_id`/`co_supervisor_id` are client-
+   * supplied FKs to the GLOBAL `staff` table; the Prisma DB role bypasses RLS,
+   * so the DB FK alone would happily accept another tenant's staff id. Mirrors
+   * `assertStudentInTenant` — a uniform 404 for both missing and foreign ids
+   * (no cross-tenant existence oracle).
+   */
+  private async assertStaffInTenant(
+    tenantId: string,
+    staffId: string,
+  ): Promise<void> {
+    const found = await this.prisma.staff.findFirst({
+      where: { id: staffId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!found) {
+      throw new NotFoundException(`Staff member ${staffId} not found`);
+    }
   }
 
   async findAll(userId: string) {
@@ -54,6 +77,14 @@ export class ResearchProjectsService {
     });
     if (!enrollment) {
       throw new NotFoundException('Student program enrollment not found');
+    }
+
+    // Tenant-scope the (co-)supervisor staff FKs: a foreign staff id would
+    // satisfy the DB FK (RLS bypassed) and leak cross-tenant staff PII once a
+    // read includes the staff relation.
+    await this.assertStaffInTenant(tenantId, dto.supervisor_id);
+    if (dto.co_supervisor_id) {
+      await this.assertStaffInTenant(tenantId, dto.co_supervisor_id);
     }
 
     return this.prisma.research_projects.create({
@@ -80,6 +111,15 @@ export class ResearchProjectsService {
     });
     if (!existing) {
       throw new NotFoundException('Research project not found');
+    }
+
+    // Same tenant-scope guard as create: validate any client-supplied staff FK
+    // before it reaches the DB (both are optional on update).
+    if (dto.supervisor_id) {
+      await this.assertStaffInTenant(tenantId, dto.supervisor_id);
+    }
+    if (dto.co_supervisor_id) {
+      await this.assertStaffInTenant(tenantId, dto.co_supervisor_id);
     }
 
     return this.prisma.research_projects.update({

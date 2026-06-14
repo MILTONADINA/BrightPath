@@ -667,3 +667,19 @@ CI Linux parity): backend **723 suites / 12801 tests** (cov 99.52/99.39/99.25/81
 | MED | The `process-notifications` edge fn inserted `{ user_id: recipient_id, title, message, ... }` — omitting the NOT-NULL `recipient_id` and naming non-existent columns → **every insert failed**, yet `processed++` ran unchecked (`{success:true, processed:N, failed:0}`). | Insert the canonical columns (`recipient_id`/`subject`/`body`/`type`/`channel`/`metadata`); gate required fields; only `processed++` on a successful `{error:null}` insert; return `failed`/`errors[]` + 207 on partial. Pure mapper extracted + `deno test`. |
 | MED | Stored XSS: the client-side invoice (`usePdf`) and statement (`useStatementGeneration`) HTML generators interpolated user-controlled names/descriptions/references into HTML rendered via `Blob`+`window.open` with **no escaping**. | New `escapeHtml` helper; escaped every dynamic field in both generators (statement generator extracted to `buildStatementHTML`); regression feeds `<script>`/`<img onerror>` and asserts the escaped entity. |
 | LOW×3 | Orphaned/drifted api-clients: `leave.ts` → non-existent `/university/leave-*`; `announcements.ts` → bare `/announcements*`; `assets.ts` `getAssetStats` → `/assets/stats`. | Repointed to the real routes (`staff/leave/*`, `/communication/announcements`, `/assets/stats/overview`). |
+
+## Round 32 — convergence sweep + EXHAUSTIVE edge-notifications closure (deduped vs rounds 1-31)
+
+NOTE: the first round-32 detection run reported zero but every one of its 10 lenses had failed
+with transient API rate-limiting (a false-zero); it was rejected and re-run. The clean re-run
+returned **8 confirmed / 8 raw** (6 of them the round-31 notification-column/recipient-FK class
+repeated across 4 edge webhooks). Verified GREEN LOCALLY (Docker = CI Linux parity): backend
+**723 suites / 12809 tests** (cov 99.52/99.39/99.25/81.35); **full portal vitest GREEN (0
+failures)**; `deno check` + `deno test` (5/5) + fmt clean; eslint 0; real tsc clean. 7 MED + 1 (low sweep).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | The MTN & Airtel payment-success webhooks inserted a notification with `recipient_id = students.id` (record PK, FK-violates `public_users`) + non-existent `title`/`message` columns → **every mobile-money fee-payment confirmation silently failed** (round-31's bug, in the payment webhooks). | Resolve the paying student's `profile_id`, insert canonical columns, error-check + try/catch — **payment/HMAC/credit logic untouched** (constrained zone). |
+| MED | `research_projects` create/update wrote a client `supervisor_id`/`co_supervisor_id` (FK to the global `staff` table) with no tenant check → a tenant-A admin could attach a tenant-B supervisor (cross-tenant FK + foreign-PII leak on any `include:{staff}`). | New `assertStaffInTenant` guard on both FKs, before create + update. |
+| MED | The portal compose "Add Class Students"/"Add Department Staff" controls + the recipients-list/phone helpers called singular `/communication/recipients/{class,department,phones}` routes the backend never registers (404, silently swallowed). | Repoint the list/phone helpers to the real `GET /communications/recipients/:type`; honest-degrade the class/department controls (backend can't resolve those audiences yet). |
+| (sweep) | `send-whatsapp` delivery-tracking + `whatsapp-webhook` inbound-message stores targeted non-existent `notifications` columns; `gdpr-export-data` read notifications via a non-existent `user_id` (a user's notifications were silently **omitted from their GDPR export**). | Move WhatsApp delivery/inbound logging to the correct `communication_logs` table (the provider/recipient_contact/status schema); fix the GDPR read to `recipient_id`. |

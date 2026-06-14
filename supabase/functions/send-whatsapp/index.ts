@@ -20,6 +20,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { buildWhatsAppLogRow } from "./delivery-log.ts";
 
 interface SendWhatsAppRequest {
   tenant_id: string;
@@ -40,7 +41,9 @@ interface WhatsAppResponse {
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response(null, {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -51,8 +54,11 @@ serve(async (req) => {
         JSON.stringify({ success: false, error: "Authorization required" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -72,8 +78,11 @@ serve(async (req) => {
         JSON.stringify({ success: false, error: "Invalid token" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -98,8 +107,11 @@ serve(async (req) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -115,15 +127,17 @@ serve(async (req) => {
         JSON.stringify({ success: false, error: "Tenant not found" }),
         {
           status: 404,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
     const whatsappConfig = tenant.settings?.whatsapp || {};
     const apiKey = whatsappConfig.api_key || Deno.env.get("WHATSAPP_API_KEY");
-    const phoneNumberId =
-      whatsappConfig.phone_number_id ||
+    const phoneNumberId = whatsappConfig.phone_number_id ||
       Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
     const apiVersion = "v18.0";
 
@@ -141,30 +155,34 @@ serve(async (req) => {
       const formattedPhone = formatPhoneNumber(recipient);
 
       // Generate external message ID for tracking
-      const externalMessageId = `wa_${tenant_id}_${Date.now()}_${Math.random()
-        .toString(36)
-        .substring(7)}`;
+      const externalMessageId = `wa_${tenant_id}_${Date.now()}_${
+        Math.random()
+          .toString(36)
+          .substring(7)
+      }`;
       messageIds.push(externalMessageId);
 
-      // Create notification record with delivery tracking
-      const { data: notification, error: notifError } = await supabase
-        .from("notifications")
-        .insert({
-          tenant_id,
-          user_id: user.id,
-          title: "WhatsApp Message",
-          message: message || `Template: ${template_name}`,
-          type: "whatsapp",
-          channel: "whatsapp",
-          external_message_id: externalMessageId,
-          delivery_status: "pending",
-          recipient_contact: formattedPhone,
-        })
-        .select()
+      // Create delivery-tracking record in `communication_logs` (the table
+      // built for provider/recipient_contact/provider_message_id/status), NOT
+      // `notifications` (whose NOT-NULL columns are recipient_id/subject/body
+      // and which has no external_message_id/delivery_status/recipient_contact
+      // column). R32-06.
+      const { data: deliveryLog, error: logError } = await supabase
+        .from("communication_logs")
+        .insert(
+          buildWhatsAppLogRow(
+            tenant_id,
+            user.id,
+            formattedPhone,
+            message || `Template: ${template_name}`,
+            externalMessageId,
+          ),
+        )
+        .select("id")
         .single();
 
-      if (notifError) {
-        console.error("Failed to create notification record:", notifError);
+      if (logError) {
+        console.error("Failed to create delivery-tracking record:", logError);
       }
 
       // Send via WhatsApp Business API
@@ -172,10 +190,10 @@ serve(async (req) => {
         try {
           const whatsappPayload = template_name
             ? buildTemplatePayload(
-                formattedPhone,
-                template_name,
-                template_params
-              )
+              formattedPhone,
+              template_name,
+              template_params,
+            )
             : buildTextPayload(formattedPhone, message);
 
           const response = await fetch(
@@ -187,7 +205,7 @@ serve(async (req) => {
                 "Content-Type": "application/json",
               },
               body: JSON.stringify(whatsappPayload),
-            }
+            },
           );
 
           const result = await response.json();
@@ -195,48 +213,52 @@ serve(async (req) => {
           if (response.ok && result.messages?.[0]?.id) {
             // Update with actual WhatsApp message ID
             await supabase
-              .from("notifications")
+              .from("communication_logs")
               .update({
-                external_message_id: result.messages[0].id,
-                delivery_status: "sent",
+                provider_message_id: result.messages[0].id,
+                status: "sent",
+                sent_at: new Date().toISOString(),
               })
-              .eq("id", notification?.id);
+              .eq("id", deliveryLog?.id);
           } else {
             // Mark as failed
             await supabase
-              .from("notifications")
+              .from("communication_logs")
               .update({
-                delivery_status: "failed",
-                failed_reason: result.error?.message || "Unknown error",
+                status: "failed",
+                error_message: result.error?.message || "Unknown error",
               })
-              .eq("id", notification?.id);
+              .eq("id", deliveryLog?.id);
 
             errors.push(
               `Failed to send to ${recipient}: ${
                 result.error?.message || "Unknown error"
-              }`
+              }`,
             );
           }
         } catch (apiError) {
+          const apiErrorMessage = apiError instanceof Error
+            ? apiError.message
+            : String(apiError);
           console.error("WhatsApp API error:", apiError);
-          errors.push(`Failed to send to ${recipient}: ${apiError.message}`);
+          errors.push(`Failed to send to ${recipient}: ${apiErrorMessage}`);
 
           await supabase
-            .from("notifications")
+            .from("communication_logs")
             .update({
-              delivery_status: "failed",
-              failed_reason: apiError.message,
+              status: "failed",
+              error_message: apiErrorMessage,
             })
-            .eq("id", notification?.id);
+            .eq("id", deliveryLog?.id);
         }
       } else {
         // Simulation mode - mark as sent
         console.warn(`[SIMULATION] WhatsApp to ${formattedPhone}: ${message}`);
 
         await supabase
-          .from("notifications")
-          .update({ delivery_status: "sent" })
-          .eq("id", notification?.id);
+          .from("communication_logs")
+          .update({ status: "sent", sent_at: new Date().toISOString() })
+          .eq("id", deliveryLog?.id);
       }
     }
 
@@ -255,16 +277,25 @@ serve(async (req) => {
 
     return new Response(JSON.stringify(response), {
       status: errors.length === 0 ? 200 : 207,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   } catch (error) {
     console.error("Error in send-whatsapp function:", error);
     return new Response(
-      JSON.stringify({ success: false, error: "Failed to send WhatsApp message" }),
+      JSON.stringify({
+        success: false,
+        error: "Failed to send WhatsApp message",
+      }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });
@@ -313,18 +344,18 @@ function buildTextPayload(to: string, text: string) {
 function buildTemplatePayload(
   to: string,
   templateName: string,
-  params?: Record<string, string>
+  params?: Record<string, string>,
 ) {
   const components = params
     ? [
-        {
-          type: "body",
-          parameters: Object.values(params).map((value) => ({
-            type: "text",
-            text: value,
-          })),
-        },
-      ]
+      {
+        type: "body",
+        parameters: Object.values(params).map((value) => ({
+          type: "text",
+          text: value,
+        })),
+      },
+    ]
     : [];
 
   return {

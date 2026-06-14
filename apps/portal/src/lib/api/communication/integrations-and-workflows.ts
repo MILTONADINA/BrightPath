@@ -144,25 +144,43 @@ export async function fetchWorkflowExecutions(
 // ============================================================================
 // RECIPIENT RESOLUTION HELPERS
 // ============================================================================
+//
+// GATED: the backend exposes ONLY GET /communications/recipients/:type
+// (type in students|parents|staff) and POST /communications/recipients. There
+// is NO route that resolves recipients by class or by department, and NO
+// phone-by-profile-id lookup. The previous singular `/communication/recipients/
+// class|department|phones` paths were never registered, so every call 404'd and
+// was silently swallowed, leaving "Add Class Students" / "Add Department Staff"
+// as dead controls. Until a backend group-resolution endpoint exists (it would
+// need to join class_section_id / department_id, which the candidate lists do
+// not currently carry), these helpers honest-degrade: they throw the sentinel
+// below WITHOUT firing a guaranteed-404 request, and the compose UI disables the
+// two group controls behind a tooltip rather than pretending to add recipients.
 
-export async function fetchClassEnrollmentIds(classId: string): Promise<string[]> {
-  const { data } = await backendApi.get<string[]>(`/communication/recipients/class/${classId}`);
-  return data;
+/**
+ * Thrown by the class/department recipient-group helpers below. The compose
+ * dialog treats it as "feature not yet available" and disables the control,
+ * rather than surfacing it as an error.
+ */
+export const RECIPIENT_GROUP_RESOLUTION_UNAVAILABLE =
+  'Recipient resolution by class/department is not available — select recipients individually.';
+
+export async function fetchClassEnrollmentIds(_classId: string): Promise<string[]> {
+  // No backend route resolves a class's enrolled recipients (see GATED note).
+  throw new Error(RECIPIENT_GROUP_RESOLUTION_UNAVAILABLE);
 }
 
-export async function fetchDepartmentStaffIds(departmentId: string): Promise<string[]> {
-  const { data } = await backendApi.get<string[]>(`/communication/recipients/department/${departmentId}`);
-  return data;
+export async function fetchDepartmentStaffIds(_departmentId: string): Promise<string[]> {
+  // No backend route resolves a department's staff recipients (see GATED note).
+  throw new Error(RECIPIENT_GROUP_RESOLUTION_UNAVAILABLE);
 }
 
 export async function fetchProfilePhoneNumbers(
-  profileIds: string[]
+  _profileIds: string[]
 ): Promise<Array<{ id: string; phone: string }>> {
-  const { data } = await backendApi.post<Array<{ id: string; phone: string }>>(
-    '/communication/recipients/phones',
-    { profileIds }
-  );
-  return data;
+  // No backend phone-by-profile-id route exists (see GATED note). Throw instead
+  // of firing a guaranteed-404 POST that would be silently swallowed.
+  throw new Error(RECIPIENT_GROUP_RESOLUTION_UNAVAILABLE);
 }
 
 export async function createBulkNotificationRecords(
@@ -198,11 +216,13 @@ export interface RecipientListItem {
   status: 'active' | 'inactive';
 }
 
-export async function fetchAllRecipients(filterType?: string): Promise<RecipientListItem[]> {
-  const { data } = await backendApi.get<RecipientListItem[]>('/communication/recipients', {
-    params: { filterType },
-  });
-  return data;
+export async function fetchAllRecipients(_filterType?: string): Promise<RecipientListItem[]> {
+  // GATED: there is no singular `GET /communication/recipients` list route on the
+  // backend (only the type-based `GET /communications/recipients/:type`, which
+  // returns a different candidate shape without phone/email/status). The old call
+  // 404'd and React Query rendered an empty table anyway. Return [] directly so
+  // the Recipients tab degrades honestly without a guaranteed-404 request.
+  return [];
 }
 
 // ============================================================================

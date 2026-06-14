@@ -20,6 +20,21 @@ import {
 } from "@/components/ui/select";
 import { Box } from "@mui/material";
 
+/** Format a timestamp safely — guards against undefined/invalid created_at so
+ * `new Date(undefined)` (Invalid Date) never throws a RangeError in render. */
+function safeRelativeTime(value?: string): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return formatDistanceToNow(date, { addSuffix: true });
+}
+
+/** First channel as an uppercase initial — tolerant of a missing channel/array. */
+function channelInitial(channel?: string, channels?: string[]): string {
+  const value = channel ?? (Array.isArray(channels) ? channels[0] : undefined);
+  return value && value.length > 0 ? value[0].toUpperCase() : "?";
+}
+
 export function NotificationCenter() {
   const [filter, setFilter] = useState<string>("all");
   const { data: notifications, isLoading, refetch } = useNotifications(100);
@@ -134,7 +149,7 @@ export function NotificationCenter() {
                     <Box sx={{ flexShrink: 0 }}>
                       <Avatar sx={{ height: { sm: 28 }, width: { sm: 28 } }}>
                         <AvatarFallback sx={{ fontSize: '0.75rem' }}>
-                          {notification.channel[0].toUpperCase()}
+                          {channelInitial(notification.channel, notification.channels)}
                         </AvatarFallback>
                       </Avatar>
                     </Box>
@@ -152,7 +167,7 @@ export function NotificationCenter() {
                           </Badge>
                         )}
                         <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
-                          {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
+                          {safeRelativeTime(notification.created_at)}
                         </Badge>
                       </Box>
                       <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary', mb: { sm: 0.75 } }}>

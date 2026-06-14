@@ -2,18 +2,42 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  isPlatformAdmin,
+  serviceClient,
+  verifyUser,
+} from "../_shared/test-connection-auth.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Missing authorization" }), {
-        status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+    // AuthN: verify a real user (reject the anon key / a header-only check).
+    const auth = await verifyUser(req);
+    if ("error" in auth) {
+      return new Response(JSON.stringify({ error: auth.error }), {
+        status: auth.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
+    // Probing the providers uses the PLATFORM env credentials — gate that
+    // behind platform_admin. A non-admin caller must not silently trigger an
+    // outbound probe with the platform's keys.
+    if (!(await isPlatformAdmin(serviceClient(), auth.userId))) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -29,8 +53,11 @@ serve(async (req: Request) => {
         }),
         {
           status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -72,8 +99,11 @@ serve(async (req: Request) => {
         }),
         {
           status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -85,8 +115,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Email test error:", error);
@@ -94,8 +127,11 @@ serve(async (req: Request) => {
       JSON.stringify({ success: false, error: "Connection test failed" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

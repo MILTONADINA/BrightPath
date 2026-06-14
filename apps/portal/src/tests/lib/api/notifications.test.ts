@@ -62,6 +62,85 @@ describe('api/notifications', () => {
     expect(mockGet).toHaveBeenCalledWith('/notifications', { params: { limit: 5 } });
   });
 
+  // R44-02: the backend GET /notifications emits CAMELCASE
+  // { read, createdAt, title, message, channels, userId, tenantId } but the
+  // portal consumers read snake_case is_read/created_at/subject/body/channel/
+  // status. Without the boundary mapper those are all undefined and
+  // `new Date(undefined)` (Invalid Date) throws a RangeError inside
+  // formatDistanceToNow, crashing NotificationBadge/NotificationCenter.
+  it('fetchNotifications maps the camelCase backend row into the snake_case superset', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'a3f5c2e1-1b2c-4d3e-8f9a-0b1c2d3e4f50',
+          tenantId: 'b4e6d3f2-2c3d-4e5f-9a0b-1c2d3e4f5061',
+          userId: 'c5f7e4a3-3d4e-4f60-8a1b-2c3d4e5f6072',
+          title: 'Fee Reminder',
+          message: 'Your term fee is due Friday',
+          type: 'warning',
+          channels: ['email', 'push'],
+          data: { priority: 'high' },
+          read: true,
+          createdAt: '2026-06-14T08:30:00.000Z',
+        },
+      ],
+    });
+
+    const [n] = await fetchNotifications();
+
+    // read -> is_read + derived status
+    expect(n.is_read).toBe(true);
+    expect(n.status).toBe('read');
+    // createdAt -> created_at (a real date string, not undefined)
+    expect(n.created_at).toBe('2026-06-14T08:30:00.000Z');
+    expect(Number.isNaN(new Date(n.created_at).getTime())).toBe(false);
+    // title -> subject ; message -> body
+    expect(n.subject).toBe('Fee Reminder');
+    expect(n.body).toBe('Your term fee is due Friday');
+    // channels -> first channel; array preserved
+    expect(n.channel).toBe('email');
+    expect(n.channels).toEqual(['email', 'push']);
+    // userId/tenantId -> snake_case ; data -> metadata
+    expect(n.user_id).toBe('c5f7e4a3-3d4e-4f60-8a1b-2c3d4e5f6072');
+    expect(n.tenant_id).toBe('b4e6d3f2-2c3d-4e5f-9a0b-1c2d3e4f5061');
+    expect(n.metadata).toEqual({ priority: 'high' });
+  });
+
+  it('fetchNotifications derives status=pending for an unread row and defaults channel to push', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'd6a8f5b4-4e5f-4a71-9b2c-3d4e5f607183',
+          title: 'Welcome',
+          message: 'Hello',
+          read: false,
+          createdAt: '2026-06-14T09:00:00.000Z',
+        },
+      ],
+    });
+
+    const [n] = await fetchNotifications();
+
+    expect(n.is_read).toBe(false);
+    expect(n.status).toBe('pending');
+    // no channels array supplied -> safe default, never undefined[0]
+    expect(n.channel).toBe('push');
+    expect(n.channels).toEqual([]);
+  });
+
+  it('fetchNotifications tolerates a row missing createdAt without producing undefined', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'e7b9a6c5-5f60-4b82-8c3d-4e5f60718294', title: 'X', message: 'Y' }],
+    });
+
+    const [n] = await fetchNotifications();
+
+    // mapper falls back to '' (falsy) instead of undefined so the guarded
+    // formatters in the consumers skip rather than `new Date(undefined)`.
+    expect(n.created_at).toBe('');
+    expect(n.channel).toBe('push');
+  });
+
   // ---- fetchUnreadCount ----
 
   it('fetchUnreadCount returns count from /notifications/unread-count', async () => {

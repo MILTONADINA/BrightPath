@@ -86,9 +86,23 @@ export async function deleteRouteStop(stopId: string): Promise<void> { await bac
 // Student Transport Functions
 // ============================================
 
-export async function fetchRouteStudents(routeId: string): Promise<StudentTransport[]> { const { data } = await backendApi.get<StudentTransport[]>(`/transport/routes/${routeId}/students`); return data; }
-export async function fetchStudentTransport(studentId: string): Promise<(StudentTransport & { route?: TransportRoute }) | null> { const { data } = await backendApi.get<(StudentTransport & { route?: TransportRoute }) | null>(`/transport/students/${studentId}/assignment`); return data; }
+// The real backend exposes a single flat assignments route, GET
+// /transport/assignments (with optional ?routeId= / ?studentId= filters). The
+// nested /transport/routes/:routeId/* and /transport/students/:id/* paths are
+// NOT registered, so these calls were 404 dead-ends (R23-01). The joined student
+// arrives under `students` and the joined route under `transport_routes`.
+export async function fetchRouteStudents(routeId: string): Promise<StudentTransport[]> { const { data } = await backendApi.get<StudentTransport[]>('/transport/assignments', { params: { routeId } }); return data; }
+export async function fetchStudentTransport(studentId: string): Promise<(StudentTransport & { route?: TransportRoute }) | null> {
+  const { data } = await backendApi.get<Array<StudentTransport & { transport_routes?: TransportRoute }>>('/transport/assignments', { params: { studentId } });
+  const assignment = data?.[0];
+  return assignment ? { ...assignment, route: assignment.transport_routes } : null;
+}
 export async function assignStudentToRoute(input: { student_id: string; route_id: string; pickup_stop_id?: string; dropoff_stop_id?: string; uses_morning?: boolean; uses_afternoon?: boolean; start_date?: string }, _tenantId?: string): Promise<StudentTransport> { const { data } = await backendApi.post<StudentTransport>('/transport/assignments', input); return data; }
 export async function removeStudentFromRoute(id: string): Promise<void> { await backendApi.delete(`/transport/assignments/${id}`); }
-export async function fetchRouteAssignments(routeId: string): Promise<{ id: string; student_id: string; route_id: string }[]> { const { data } = await backendApi.get<{ id: string; student_id: string; route_id: string }[]>(`/transport/routes/${routeId}/assignments`); return data; }
+export async function fetchRouteAssignments(routeId: string): Promise<{ id: string; student_id: string; route_id: string; student?: { first_name?: string; last_name?: string; admission_number?: string } }[]> {
+  // GET /transport/assignments?routeId= is the real route; the dialog reads
+  // `assignment.student`, but the backend includes the row under `students`.
+  const { data } = await backendApi.get<Array<{ id: string; student_id: string; route_id: string; students?: { first_name?: string; last_name?: string; admission_number?: string } }>>('/transport/assignments', { params: { routeId } });
+  return (data || []).map(({ students, ...rest }) => ({ ...rest, student: students }));
+}
 export async function fetchTransportStats(_tenantId?: string): Promise<TransportStats> { const { data } = await backendApi.get<TransportStats>('/transport/stats'); return data; }

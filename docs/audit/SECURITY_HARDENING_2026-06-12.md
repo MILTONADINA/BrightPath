@@ -525,3 +525,14 @@ verified GREEN LOCALLY (Docker = CI Linux parity): backend **722 suites / 12746 
 | LOW | `UpdateCalendarEventDto` omitted `@MaxLength(5000)` (description) / `@MaxLength(200)` (location) / `@IsEnum([...])` (type) that `CreateCalendarEventDto` enforces — unbounded strings on the update path stored verbatim + emitted into the iCal export. | Mirror the create-DTO bounds exactly on the update DTO. |
 | LOW | `send-resume-email` edge fn "authenticated" only by the public anon-key presence and relayed to a body-controlled recipient with no rate limit — open email relay (Resend cost/reputation abuse). | Verify the `(email, resume_token)` pair against a genuine pending `signup_intents` row (fail-closed) + per-recipient cooldown + HTML-escape the reflected `signup_step`. |
 | LOW (sibling) | `send-verification-email` edge fn was the identical open-relay shape (body-controlled `to` + 6-digit `code`, anon-key presence check, no rate limit) — surfaced by the round-22 sweep. | SHA-256-verify the supplied `code` against a real unexpired unused `email_otps` row for that recipient (fail-closed 404) + per-recipient 5-per-15-min rate limit + HTML-escape + 503 if the service-role key is absent. |
+
+## Round 23 — convergence sweep (deduped vs rounds 1-22)
+
+10-lens detection + 3-skeptic adversarial verify returned **1 confirmed / 1 raw** —
+convergence near zero (3→1). Fixed + verified GREEN LOCALLY (Docker = CI Linux
+parity): portal typecheck (tsc) clean, eslint 0, **full portal vitest GREEN
+(0 failures)**. Backend/edge/flutter unchanged from round 22. 1 MED.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | The Transport "Assign Students to Route" dialog called `GET /transport/routes/:routeId/assignments`, which the backend never registers (only the flat `GET /transport/assignments?routeId=` exists) → the call 404'd, so the "Current (N)" tab always showed 0 and the "Assign New" list never filtered out already-assigned students (a re-assign hazard). | Repoint `fetchRouteAssignments` to `GET /transport/assignments?routeId=` and map the backend `students` include to the `student` field the dialog reads. Closed the whole cluster: `fetchRouteStudents`/`fetchStudentTransport` (same non-existent namespace, tested against the wrong URL) repointed to the real flat route too (mapping `transport_routes → route`); added regression tests. |

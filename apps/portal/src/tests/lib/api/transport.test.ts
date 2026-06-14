@@ -25,6 +25,7 @@ import {
   createRouteStop,
   fetchRouteStudents,
   fetchStudentTransport,
+  fetchRouteAssignments,
   assignStudentToRoute,
   removeStudentFromRoute,
   fetchTransportStats,
@@ -168,28 +169,50 @@ describe('Transport API', () => {
   // ============================================================================
 
   describe('fetchRouteStudents', () => {
-    it('fetches students assigned to a route', async () => {
+    it('fetches students assigned to a route via the real flat assignments route', async () => {
       const students = [{ id: 'st1', student_id: 'stu-1', route_id: 'r1' }];
       mockGet.mockResolvedValue({ data: students });
       const result = await fetchRouteStudents('r1');
-      expect(mockGet).toHaveBeenCalledWith('/transport/routes/r1/students');
+      // R23-01: the nested /transport/routes/:id/students path does not exist.
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { routeId: 'r1' } });
       expect(result).toHaveLength(1);
     });
   });
 
   describe('fetchStudentTransport', () => {
-    it('fetches transport assignment for a student', async () => {
-      const assignment = { id: 'st1', student_id: 'stu-1', route_id: 'r1', route: { route_name: 'Route A' } };
-      mockGet.mockResolvedValue({ data: assignment });
+    it('fetches a student assignment via the real route and maps transport_routes -> route', async () => {
+      const rows = [{ id: 'st1', student_id: 'stu-1', route_id: 'r1', transport_routes: { route_name: 'Route A' } }];
+      mockGet.mockResolvedValue({ data: rows });
       const result = await fetchStudentTransport('stu-1');
-      expect(mockGet).toHaveBeenCalledWith('/transport/students/stu-1/assignment');
+      // R23-01: /transport/students/:id/assignment does not exist.
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { studentId: 'stu-1' } });
       expect(result?.route?.route_name).toBe('Route A');
     });
 
     it('returns null when no assignment found', async () => {
-      mockGet.mockResolvedValue({ data: null });
+      mockGet.mockResolvedValue({ data: [] });
       const result = await fetchStudentTransport('stu-unknown');
       expect(result).toBeNull();
+    });
+  });
+
+  describe('fetchRouteAssignments (R23-01)', () => {
+    it('uses the real GET /transport/assignments?routeId= route and maps students -> student', async () => {
+      const rows = [{ id: 'a1', student_id: 'stu-1', route_id: 'r1', students: { first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM-1' } }];
+      mockGet.mockResolvedValue({ data: rows });
+      const result = await fetchRouteAssignments('r1');
+      // The dialog reads assignment.student?.first_name and assignment.student_id;
+      // the backend returns the join under `students`. The old nested
+      // /transport/routes/:routeId/assignments path 404'd (always empty -> 0 count).
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { routeId: 'r1' } });
+      expect(result[0].student_id).toBe('stu-1');
+      expect(result[0].student?.first_name).toBe('Ada');
+    });
+
+    it('returns an empty array (not a throw) when there are no assignments', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const result = await fetchRouteAssignments('r1');
+      expect(result).toEqual([]);
     });
   });
 

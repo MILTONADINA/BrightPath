@@ -15,7 +15,10 @@ export class UniversityRegistrarDashboardService {
       await Promise.all([
         this.prisma.students.count({ where: { tenant_id: tenantId } }),
         this.prisma.student_enrollments.count({
-          where: { deleted_at: null, status: 'active' },
+          // R46-02: tenant-scope the active-enrollment count. Without tenant_id
+          // (Prisma bypasses RLS) the registrar dashboard would report the
+          // platform-wide active-enrollment total across every tenant.
+          where: { tenant_id: tenantId, deleted_at: null, status: 'active' },
         }),
         this.prisma.transcript_requests.count({
           where: { tenant_id: tenantId, status: 'pending' },

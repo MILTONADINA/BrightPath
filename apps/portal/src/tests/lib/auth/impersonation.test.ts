@@ -84,12 +84,17 @@ describe('Impersonation', () => {
       mockPost.mockResolvedValue({ data: { session, token: 'impersonation-token-xyz' } });
 
       const result = await startImpersonation('user-target', 'Support request');
+      // R46-05: StartImpersonationDto whitelists ONLY { targetUserId, reason }.
+      // adminUserId (derived server-side) and metadata MUST NOT be sent or the
+      // global forbidNonWhitelisted ValidationPipe 400s the call (feature dead).
       expect(mockPost).toHaveBeenCalledWith('/auth/impersonation/start', {
-        adminUserId: 'admin-1',
         targetUserId: 'user-target',
         reason: 'Support request',
-        metadata: undefined,
       });
+      const startBody = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(Object.keys(startBody).sort()).toEqual(['reason', 'targetUserId']);
+      expect(startBody).not.toHaveProperty('adminUserId');
+      expect(startBody).not.toHaveProperty('metadata');
       expect(result.session.id).toBe('session-1');
       expect(result.token).toBe('impersonation-token-xyz');
       expect(mockSessionStorage.setItem).toHaveBeenCalledWith('impersonation_token', 'impersonation-token-xyz');
@@ -97,7 +102,7 @@ describe('Impersonation', () => {
       expect(mockSessionStorage.setItem).toHaveBeenCalledWith('original_user_id', 'admin-1');
     });
 
-    it('includes metadata when provided', async () => {
+    it('does not send a non-whitelisted metadata key even when metadata is provided', async () => {
       const adminUser = { id: 'admin-1', email: 'admin@example.com' };
       const session = {
         id: 'session-2',
@@ -114,9 +119,11 @@ describe('Impersonation', () => {
 
       const metadata = { ticket: 'SUPP-123' };
       await startImpersonation('user-2', 'Bug investigation', metadata);
-      expect(mockPost).toHaveBeenCalledWith('/auth/impersonation/start', expect.objectContaining({
-        metadata: { ticket: 'SUPP-123' },
-      }));
+      // R46-05: metadata is NOT whitelisted by StartImpersonationDto; the body
+      // must remain exactly { targetUserId, reason }.
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(Object.keys(body).sort()).toEqual(['reason', 'targetUserId']);
+      expect(body).not.toHaveProperty('metadata');
     });
 
     it('throws when user is not authenticated', async () => {
@@ -137,9 +144,12 @@ describe('Impersonation', () => {
       mockPost.mockResolvedValue({ data: {} });
 
       await endImpersonation('session-1');
-      expect(mockPost).toHaveBeenCalledWith('/auth/impersonation/session-1/end', {
-        adminUserId: 'admin-1',
-      });
+      // R46-05: EndImpersonationDto whitelists only an optional `notes`; the admin
+      // is derived from the JWT. adminUserId is non-whitelisted -> must NOT be sent.
+      expect(mockPost).toHaveBeenCalledWith('/auth/impersonation/session-1/end', {});
+      const endBody = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(Object.keys(endBody)).toEqual([]);
+      expect(endBody).not.toHaveProperty('adminUserId');
       expect(mockSessionStorage.removeItem).toHaveBeenCalledWith('impersonation_token');
       expect(mockSessionStorage.removeItem).toHaveBeenCalledWith('impersonation_session_id');
       expect(mockSessionStorage.removeItem).toHaveBeenCalledWith('original_user_id');
@@ -197,11 +207,38 @@ describe('Impersonation', () => {
       mockPost.mockResolvedValue({ data: {} });
 
       await logImpersonationAction('UPDATE', 'student', 'stu-1', { field: 'name' });
+      // R46-05: LogImpersonationActionDto whitelists ONLY { action, details? }.
+      // resource/resourceId/metadata are folded into the `details` string; the
+      // non-whitelisted keys must NOT appear in the body.
       expect(mockPost).toHaveBeenCalledWith('/auth/impersonation/session-1/log-action', {
         action: 'UPDATE',
-        resource: 'student',
-        resourceId: 'stu-1',
-        metadata: { field: 'name' },
+        details: 'student:stu-1 {"field":"name"}',
+      });
+      const logBody = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(Object.keys(logBody).sort()).toEqual(['action', 'details']);
+      expect(logBody).not.toHaveProperty('resource');
+      expect(logBody).not.toHaveProperty('resourceId');
+      expect(logBody).not.toHaveProperty('metadata');
+    });
+
+    it('omits details when only an action is logged (no resource context)', async () => {
+      mockSessionStorage.getItem.mockReturnValue('session-1');
+      mockPost.mockResolvedValue({ data: {} });
+
+      await logImpersonationAction('VIEW', '');
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(Object.keys(body)).toEqual(['action']);
+      expect(body.action).toBe('VIEW');
+    });
+
+    it('builds details with resource only when no resourceId is supplied', async () => {
+      mockSessionStorage.getItem.mockReturnValue('session-1');
+      mockPost.mockResolvedValue({ data: {} });
+
+      await logImpersonationAction('VIEW', 'grade');
+      expect(mockPost).toHaveBeenCalledWith('/auth/impersonation/session-1/log-action', {
+        action: 'VIEW',
+        details: 'grade',
       });
     });
 

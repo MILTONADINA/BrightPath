@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
+import { LibraryCirculationService } from './library-circulation.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -34,7 +35,12 @@ import { BorrowBookDto, CreateReservationDto } from './dto/library.dto';
 @Controller('library')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryCirculationController {
-  constructor(private readonly libraryService: LibraryService) {}
+  constructor(
+    private readonly libraryService: LibraryService,
+    // R46-01: reservation create/cancel route through the circulation service
+    // directly so the caller's `sub` reaches the object-level authz check.
+    private readonly circulationService: LibraryCirculationService,
+  ) {}
 
   // ========== BORROWINGS ==========
   @Post('borrow')
@@ -96,10 +102,11 @@ export class LibraryCirculationController {
   @ApiResponse({ status: 201, description: 'Reservation created' })
   createReservation(@Body() data: CreateReservationDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.libraryService.createReservation({
+    return this.circulationService.createReservation({
       bookId: data.bookId,
       studentId: data.studentId,
       tenantId,
+      userId: req.user?.sub ?? '',
     });
   }
 
@@ -111,7 +118,11 @@ export class LibraryCirculationController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
-    return this.libraryService.cancelReservation(id, req.user?.tenant_id ?? '');
+    return this.circulationService.cancelReservation(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('reservations')

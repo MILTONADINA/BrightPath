@@ -2,12 +2,18 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertNoActiveLibraryDependents } from './library-delete-guard';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class LibraryBooksService {
   constructor(private prisma: PrismaService) {}
 
   async createBook(data: Prisma.library_booksUncheckedCreateInput) {
+    await assertOrganizationInTenant(
+      this.prisma,
+      data.tenant_id as string,
+      data.organization_id as string | undefined,
+    );
     return this.prisma.library_books.create({ data });
   }
 

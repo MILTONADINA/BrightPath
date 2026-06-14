@@ -815,3 +815,17 @@ regenerated. 2 HIGH + 2 MED + 2 LOW.
 | MED | **fee_structures write client `academic_year_id`/`grade_level_id` raw** (cross-tenant FK + include-leak). | New `assertFeeStructureFksInTenant` guard on create + update. |
 | LOW | **batch-operations `records[]` unbounded** into JSONB. | `@ArrayMaxSize(1000)`. |
 | LOW | **6 settings/admin pages have dead `if(error)` branches** — hooks never returned `error`. | Surface `error` from useLocale/useTranslations/useAccessibility/useSessionManagement/useSystemNotifications. |
+
+## Round 42 — convergence sweep (deduped vs rounds 1-41)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 19 = 10 detect + 9
+verify) returned **3 confirmed / 3 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **733 suites / 12996 tests** (cov 99.52/99.39/99.22/81.35, gate
+RC=0); swagger:export typecheck clean; full portal vitest GREEN; eslint 0; openapi
+unchanged. 3 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **`/financial/fee-structures` user-id-as-tenant-id** — the controller passed `req.user.sub` where the service writes it verbatim as `tenant_id` (FK to `tenants`) → create 500s (P2003), reads empty, update/delete no-op. (Distinct from the `/finance/` path fixed in r41.) | Pass `req.user.tenant_id ?? ''` at all 4 sites. |
+| MED | **Client `organization_id` FK written raw** (cross-tenant pollution) in transport (vehicle/driver/route), library (book), and academic/programs creates. | New shared `assertOrganizationInTenant` guard on each create; programs now validates a client-supplied org_id in-tenant. |
+| MED | **`/admin/system-notifications` hard-errors** — `GET /notifications/system` is unbuilt and `fetchSystemNotifications` had no try/catch; the r41 error-surfacing fix turned the silent-empty into a permanent ErrorState. | Honest-degrade `fetchSystemNotifications`→`[]` (+ `markSystemNotificationAsRead`→null no-op), mirroring `fetchNotificationPreferences`. The other 4 r41 hooks hit built routes (correct to surface errors). |

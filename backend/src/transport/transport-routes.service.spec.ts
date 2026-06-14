@@ -24,6 +24,11 @@ describe('TransportRoutesService', () => {
     transport_assignments: {
       count: jest.fn().mockResolvedValue(0),
     },
+    // R42-02: createRoute validates a client-supplied organization_id against
+    // the caller's tenant via assertOrganizationInTenant.
+    organizations: {
+      findFirst: jest.fn(),
+    },
     $transaction: jest.fn((arg: unknown) =>
       typeof arg === 'function'
         ? (arg as (tx: unknown) => unknown)(mockPrismaService)
@@ -55,6 +60,22 @@ describe('TransportRoutesService', () => {
         data,
       });
       expect(result).toEqual({ id: 'r1' });
+    });
+
+    // R42-02 REGRESSION: a foreign-tenant organization_id (in-tenant lookup
+    // returns null) must 404 and must never create the route.
+    it('rejects a foreign-tenant organization_id and does not create', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+      const data = {
+        route_name: 'A',
+        tenant_id: 'tenant-1',
+        organization_id: '22222222-2222-4222-8222-222222222222',
+      } as never;
+
+      await expect(service.createRoute(data)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockPrismaService.transport_routes.create).not.toHaveBeenCalled();
     });
   });
 

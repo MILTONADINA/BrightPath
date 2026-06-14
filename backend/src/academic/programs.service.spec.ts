@@ -73,23 +73,59 @@ describe('ProgramsService', () => {
       );
     });
 
-    it('should use explicit organization_id when provided', async () => {
+    it('should use an explicit in-tenant organization_id when provided', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
+      });
+      // R42-02: the provided organization_id is validated in-tenant (findFirst
+      // scoped by {id, tenant_id}); it resolves to the same row → proceed.
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: '11111111-1111-4111-8111-111111111111',
       });
       mockPrismaService.programs.create.mockResolvedValue({ id: 'prog-1' });
 
       await service.create('user-1', {
         program_name: 'BSc CS',
-        organization_id: 'org-explicit',
+        organization_id: '11111111-1111-4111-8111-111111111111',
       } as any);
 
-      expect(mockPrismaService.organizations.findFirst).not.toHaveBeenCalled();
-      expect(mockPrismaService.programs.create).toHaveBeenCalledWith(
+      // It must NOT fall through to the tenant-default lookup (no bare
+      // {tenant_id}-only query); it validates the supplied id is in-tenant.
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ organization_id: 'org-explicit' }),
+          where: {
+            id: '11111111-1111-4111-8111-111111111111',
+            tenant_id: 'tenant-1',
+          },
         }),
       );
+      expect(mockPrismaService.programs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            organization_id: '11111111-1111-4111-8111-111111111111',
+          }),
+        }),
+      );
+    });
+
+    // R42-02 REGRESSION: a client-supplied organization_id that belongs to
+    // ANOTHER tenant (in-tenant lookup returns null) must be rejected and must
+    // never create the program. Without the guard this row would be written
+    // with a foreign organization_id.
+    it('should reject a foreign-tenant explicit organization_id and not create', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create('user-1', {
+          program_name: 'BSc CS',
+          organization_id: '22222222-2222-4222-8222-222222222222',
+        } as any),
+      ).rejects.toThrow('Organization not found');
+
+      expect(mockPrismaService.programs.create).not.toHaveBeenCalled();
     });
 
     it('should throw when no organization found and none provided', async () => {

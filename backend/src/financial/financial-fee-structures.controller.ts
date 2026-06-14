@@ -67,8 +67,11 @@ export class FinancialFeeStructuresController {
     @Body() body: CreateFeeStructureDto,
   ) {
     if (!req.user?.sub) throw new NotFoundException('User not found');
+    // The service writes this arg verbatim as fee_structures.tenant_id (FKs
+    // tenants(id)) — it must be the caller's tenant, NOT the user id (sub).
+    // Missing tenant fails closed ('' matches nothing / rejected by the FK).
     return this.financialService.createFeeStructure(
-      req.user.sub,
+      req.user.tenant_id ?? '',
       body as unknown as Record<string, unknown>,
     );
   }
@@ -78,7 +81,7 @@ export class FinancialFeeStructuresController {
   @Roles('admin', 'bursar', 'principal')
   findAllFeeStructures(@Request() req: AuthenticatedRequest) {
     if (!req.user?.sub) throw new NotFoundException('User not found');
-    return this.financialService.findAllFeeStructures(req.user.sub);
+    return this.financialService.findAllFeeStructures(req.user.tenant_id ?? '');
   }
 
   @Patch('fee-structures/:id')
@@ -90,7 +93,7 @@ export class FinancialFeeStructuresController {
     @Body() body: UpdateFeeStructureDto,
   ) {
     return this.financialService.updateFeeStructure(
-      req.user.sub,
+      req.user.tenant_id ?? '',
       id,
       body as unknown as Record<string, unknown>,
     );
@@ -103,6 +106,9 @@ export class FinancialFeeStructuresController {
     @Request() req: AuthenticatedRequest,
     @Param('id') id: string,
   ) {
-    return this.financialService.deleteFeeStructure(req.user.sub, id);
+    return this.financialService.deleteFeeStructure(
+      req.user.tenant_id ?? '',
+      id,
+    );
   }
 }

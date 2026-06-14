@@ -693,3 +693,16 @@ confirmed / 1 raw**. Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): 
 | Sev | Finding(s) | Fix |
 |-----|-----------|-----|
 | MED | `POST /attendance/records` (`createRecord`) stamped the caller's `tenant_id` but wrote the client `class_id` with no tenant check — a tenant-A admin/teacher could attach a tenant-B `class_id` (FK satisfied, RLS bypassed), then `findAllRecords`' `include:{classes}` leaked tenant-B class metadata back. The sibling bulk/entry paths were already guarded; this direct path was the outlier. | New `assertClassInTenant` guard (`classes.findFirst({id, tenant_id})` → 404) before the create. |
+
+## Round 34 — convergence sweep (deduped vs rounds 1-33)
+
+10-lens detection (clean run — all lenses executed, no rate-limiting) returned **3
+confirmed / 3 raw**. Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend
+**725 suites / 12834 tests** (cov 99.52/99.39/99.24/81.35); **full portal vitest GREEN
+(0 failures)**; eslint 0; real tsc clean; openapi unchanged. 1 LOW + 2 MED + a DTO @MaxLength sweep.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | The Teacher Messages composer "individual recipient" send was **100% broken** — it POSTed to `/users/profiles/by-ids`, a route the backend never registers (404), aborting every individual send. | The id/email/phone are already loaded in `allParents`; resolve the selected recipients locally by filtering the loaded lists; deleted the dead `fetchProfilesByIds` export. |
+| MED | The Event Attendees page (`/events/attendees`) **permanently showed "No attendees" + no stats** — `events.ts` GET `/events/:id/attendees` & `/events/:id/statistics` don't exist on the backend. | Repoint attendees to the real `GET /calendar/events/:eventId/attendees`; derive stats client-side from the attendees list (no backend statistics route exists). |
+| LOW (+ sweep) | `POST /it-support/tickets` is `@SkipRoles` (any authenticated user) and `CreateTicketDto` had no `@MaxLength` on title/description/category → unbounded strings persisted into `tenant_settings` JSONB (storage-bloat / cheap per-tenant DoS). | Add `@MaxLength` to each field; **exhaustive sweep** added `@MaxLength` to every unbounded free-text field across the it-support / lab / disciplinary module DTOs (counseling verified already bounded). |

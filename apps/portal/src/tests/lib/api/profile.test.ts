@@ -24,7 +24,6 @@ import {
   updateMyConsents,
   markOnboardingComplete,
   fetchPasswordChangeStatus,
-  fetchProfilesByIds,
   fetchProfileById,
   fetchMyOrganizationId,
   markPasswordChanged,
@@ -87,22 +86,6 @@ describe('Profile API Service', () => {
       mockGet.mockRejectedValueOnce(new Error('fail'));
       const result = await fetchPasswordChangeStatus();
       expect(result).toEqual({ must_change_password: false });
-    });
-  });
-
-  describe('fetchProfilesByIds', () => {
-    it('returns empty array for empty ids', async () => {
-      const result = await fetchProfilesByIds([]);
-      expect(result).toEqual([]);
-      expect(mockPost).not.toHaveBeenCalled();
-    });
-
-    it('calls POST /users/profiles/by-ids', async () => {
-      const profiles = [{ id: 'p1', full_name: 'User 1' }];
-      mockPost.mockResolvedValueOnce({ data: profiles });
-      const result = await fetchProfilesByIds(['p1']);
-      expect(mockPost).toHaveBeenCalledWith('/users/profiles/by-ids', { ids: ['p1'] });
-      expect(result).toEqual(profiles);
     });
   });
 

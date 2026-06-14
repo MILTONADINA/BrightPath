@@ -752,3 +752,19 @@ rubrics CRUD + scoring routes); full portal vitest GREEN. 2 MED + 1 LOW.
 | LOW | **Bulk-SMS job marks `completed` on total outage (dormant).** `sendBulkSMS` never threw on all-failed, diverging from the hardened email sibling → a durable job would be marked delivered with zero sends. | Mirror the email guard: `if (sent === 0 && failed > 0) throw`. |
 
 **Owner action (R37-03):** add a `grading_rubrics.is_active` column (PROD migration), then flip `RUBRIC_ACTIVE_TOGGLE_AVAILABLE=true`, restore `is_active` to `UpdateRubricDto`/the write allowlist, and have `listRubrics` honor `activeOnly`.
+
+## Round 38 — convergence sweep (deduped vs rounds 1-37)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 25 = 10 detect + 15
+verify) returned **5 confirmed / 5 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **729 suites / 12906 tests** (cov 99.52/99.38/99.22/81.35, gate
+RC=0); edge deno check + send-whatsapp tests 5/5; full portal vitest GREEN; eslint 0;
+openapi regenerated (leave tenant_id required->optional). 2 HIGH + 3 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`POST /disciplinary/counseling` cross-tenant FK-on-write + PII leak.** `createCounselingSession` did a raw `counseling_sessions.create({data})` with no `student_id` tenant check; the list reader eager-joins student name/admission_number → a teacher in tenant A could plant a tenant-B student and read their PII. (A round-8 ledger note *claimed* this was guarded — the current source had none.) | `assertStudentInTenant` on create AND the update reassignment path (imported from `counseling.helpers`). |
+| HIGH | **`send-whatsapp` edge fn trusts body `tenant_id`** → cross-tenant WhatsApp credential/quota toll-fraud (the lone `authorizeSendCaller` outlier vs send-sms/email/email-ses). | Route through `authorizeSendCaller`; derive tenant from the verified identity; rate-limit user callers (429); fix the stale `send-auth.ts` comment. |
+| MED | **`/counseling/sessions` writes raw client `counselor_id`** (global staff FK) on create+update with no staff-tenant check. | New `counseling.helpers.assertStaffInTenant`, called on both write paths. |
+| MED | **Admin Announcements create dead-write** — page payload (`message`/`type`/`is_published`/`priority:'medium'`) rejected by `CommCreateAnnouncementDto` (forbidNonWhitelisted + missing `content` + bad enum) → 400 every time. | `mapCreateAnnouncementToDto` in `useAnnouncements` (message→content, medium→normal, target_audience default, drop dead fields). |
+| MED | **Staff Leave submit dead-write** — portal sends `days_requested` with no `total_days`/`tenant_id`; DTO requires `total_days`+`tenant_id` and forbids `days_requested` → 400 before the controller back-fills the tenant. | DTO `tenant_id` → `@IsOptional()` (server-authoritative); portal `days_requested`→`total_days` (hook + dialog). |

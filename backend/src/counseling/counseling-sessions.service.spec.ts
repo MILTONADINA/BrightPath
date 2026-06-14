@@ -37,6 +37,7 @@ describe('CounselingSessionsService', () => {
       update: jest.Mock;
     };
     students: { findMany: jest.Mock; findFirst: jest.Mock };
+    staff: { findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -57,6 +58,9 @@ describe('CounselingSessionsService', () => {
           },
         ]),
         findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }),
+      },
+      staff: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'c-1' }),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -81,6 +85,39 @@ describe('CounselingSessionsService', () => {
         tenant_id: TENANT,
       });
       expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a counselor that is not in the caller tenant (404, no insert)', async () => {
+      prisma.staff.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.create(TENANT, {
+          student_id: 'stu-1',
+          counselor_id: 'foreign-c',
+        }),
+      ).rejects.toThrow('Staff member not found');
+      expect(prisma.staff.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'foreign-c',
+        tenant_id: TENANT,
+      });
+      expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+    });
+
+    it('verifies a supplied counselor against the tenant before inserting', async () => {
+      await service.create(TENANT, {
+        student_id: 'stu-1',
+        counselor_id: 'c-1',
+      });
+      expect(prisma.staff.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'c-1',
+        tenant_id: TENANT,
+      });
+      expect(prisma.counseling_sessions.create).toHaveBeenCalled();
+    });
+
+    it('skips the staff check when no counselor is supplied', async () => {
+      await service.create(TENANT, { student_id: 'stu-1' });
+      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(prisma.counseling_sessions.create).toHaveBeenCalled();
     });
 
     it('splits a full ISO date into session_date + session_time', async () => {
@@ -222,6 +259,34 @@ describe('CounselingSessionsService', () => {
       await expect(
         service.update(TENANT, 's-x', { status: 'completed' }),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('rejects reassigning to a counselor outside the caller tenant (404, no update)', async () => {
+      prisma.staff.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.update(TENANT, 's-1', { counselor_id: 'foreign-c' }),
+      ).rejects.toThrow('Staff member not found');
+      expect(prisma.staff.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'foreign-c',
+        tenant_id: TENANT,
+      });
+      expect(prisma.counseling_sessions.update).not.toHaveBeenCalled();
+    });
+
+    it('verifies a reassigned counselor against the tenant before updating', async () => {
+      await service.update(TENANT, 's-1', { counselor_id: 'c-1' });
+      expect(prisma.staff.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'c-1',
+        tenant_id: TENANT,
+      });
+      const data = prisma.counseling_sessions.update.mock.calls[0][0].data;
+      expect(data.counselor_id).toBe('c-1');
+    });
+
+    it('skips the staff check when no counselor is in the patch', async () => {
+      await service.update(TENANT, 's-1', { status: 'completed' });
+      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(prisma.counseling_sessions.update).toHaveBeenCalled();
     });
 
     it('assigns only defined fields and normalises aliases', async () => {

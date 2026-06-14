@@ -20,6 +20,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
 import { buildWhatsAppLogRow } from "./delivery-log.ts";
 
 interface SendWhatsAppRequest {
@@ -47,13 +48,32 @@ serve(async (req) => {
   }
 
   try {
-    // Verify authorization
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
+    // SECURITY (R38-03): verify the caller's JWT (or service-role token) instead
+    // of merely proving SOME user is logged in. A bare supabase.auth.getUser()
+    // does not bind a tenant, so any authenticated user of any tenant/role could
+    // POST {tenant_id:<victim>, to, message} and send WhatsApp using the VICTIM
+    // tenant's paid api_key + consume their quota (toll-fraud / sender-spoof).
+    // For user callers the tenant is derived from the authenticated identity —
+    // never trusted from the body. Trusted service callers (cron) may still pass
+    // the tenant they are processing on behalf of.
+    const auth = await authorizeSendCaller(req);
+    if (auth.kind === "error") {
       return new Response(
-        JSON.stringify({ success: false, error: "Authorization required" }),
+        JSON.stringify({ success: false, error: auth.error }),
         {
-          status: 401,
+          status: auth.status,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    if (auth.kind === "user" && !checkRateLimit(`whatsapp:${auth.userId}`)) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Rate limit exceeded" }),
+        {
+          status: 429,
           headers: {
             ...corsHeaders(req.headers.get("origin")),
             "Content-Type": "application/json",
@@ -62,34 +82,14 @@ serve(async (req) => {
       );
     }
 
-    // Initialize Supabase client
+    // Initialize service-role Supabase client for config/usage/log queries.
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Verify user
-    const token = authHeader.replace("Bearer ", "");
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Invalid token" }),
-        {
-          status: 401,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
-    }
-
     // Parse request body
     const body: SendWhatsAppRequest = await req.json();
     const {
-      tenant_id,
       to,
       message,
       notification_id,
@@ -98,7 +98,15 @@ serve(async (req) => {
       template_params,
     } = body;
 
-    if (!tenant_id || !to || (!message && !template_name)) {
+    // For user callers, bind the send to the caller's OWN tenant (ignore any
+    // body-supplied tenant_id — a cross-tenant IDOR). Trusted service callers
+    // (cron) may still pass the tenant they are processing on behalf of.
+    const tenantId = auth.kind === "user"
+      ? auth.tenantId
+      : (body.tenant_id ?? "");
+    const senderUserId = auth.kind === "user" ? auth.userId : "service";
+
+    if (!tenantId || !to || (!message && !template_name)) {
       return new Response(
         JSON.stringify({
           success: false,
@@ -119,7 +127,7 @@ serve(async (req) => {
     const { data: tenant, error: tenantError } = await supabase
       .from("tenants")
       .select("settings, name")
-      .eq("id", tenant_id)
+      .eq("id", tenantId)
       .single();
 
     if (tenantError || !tenant) {
@@ -155,7 +163,7 @@ serve(async (req) => {
       const formattedPhone = formatPhoneNumber(recipient);
 
       // Generate external message ID for tracking
-      const externalMessageId = `wa_${tenant_id}_${Date.now()}_${
+      const externalMessageId = `wa_${tenantId}_${Date.now()}_${
         Math.random()
           .toString(36)
           .substring(7)
@@ -171,8 +179,8 @@ serve(async (req) => {
         .from("communication_logs")
         .insert(
           buildWhatsAppLogRow(
-            tenant_id,
-            user.id,
+            tenantId,
+            senderUserId,
             formattedPhone,
             message || `Template: ${template_name}`,
             externalMessageId,
@@ -264,7 +272,7 @@ serve(async (req) => {
 
     // Track usage
     await supabase.rpc("increment_usage", {
-      p_tenant_id: tenant_id,
+      p_tenant_id: tenantId,
       p_key: "whatsapp_messages",
       p_amount: recipients.length,
     });

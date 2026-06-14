@@ -51423,7 +51423,7 @@
         "properties": {
           "tenant_id": {
             "type": "string",
-            "description": "Tenant UUID",
+            "description": "Tenant UUID — server-authoritative. The controller stamps this from the verified caller identity AFTER validation, so the client never sends it. @IsOptional() lets the body validate without it; the type stays definite because the controller guarantees it is set before the service runs.",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
           },
           "staff_id": {
@@ -51477,7 +51477,6 @@
           }
         },
         "required": [
-          "tenant_id",
           "staff_id",
           "leave_type",
           "start_date",

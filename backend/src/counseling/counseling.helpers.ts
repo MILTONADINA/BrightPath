@@ -91,6 +91,27 @@ export async function assertStudentInTenant(
   if (!found) throw new NotFoundException(`Student ${studentId} not found`);
 }
 
+/**
+ * Assert a client-supplied counselor (staff) id belongs to the caller's tenant
+ * before writing it onto a counseling session. `counseling_sessions.counselor_id`
+ * is an FK to the GLOBAL staff table and the Prisma DB role bypasses RLS, so a
+ * raw write would otherwise silently bind a session to another tenant's staff.
+ * Returns early on a falsy id (the column is nullable). Yields a uniform 404 for
+ * both missing and foreign ids (no cross-tenant existence oracle).
+ */
+export async function assertStaffInTenant(
+  prisma: PrismaService,
+  tenantId: string,
+  staffId?: string | null,
+): Promise<void> {
+  if (!staffId) return;
+  const found = await prisma.staff.findFirst({
+    where: { id: staffId, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!found) throw new NotFoundException('Staff member not found');
+}
+
 /** Load a single session's student and return the normalised response shape. */
 export async function composeSession(prisma: PrismaService, row: SessionRow) {
   const map = await fetchStudentNames(prisma, row.tenant_id, [row.student_id]);

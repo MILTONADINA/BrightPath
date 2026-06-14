@@ -19,8 +19,9 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+const mutateAsyncSpy = vi.fn().mockResolvedValue({});
 vi.mock('@/hooks/useLeave', () => ({
-  useCreateLeaveRequest: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
+  useCreateLeaveRequest: () => ({ mutateAsync: mutateAsyncSpy, isPending: false }),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -56,7 +57,14 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children }: { children: React.ReactNode }) => <div data-testid="select">{children}</div>,
+  Select: ({ children, onValueChange }: { children: React.ReactNode; onValueChange?: (v: string) => void }) => (
+    <div data-testid="select">
+      <button type="button" data-testid="pick-annual" onClick={() => onValueChange?.('annual')}>
+        pick-annual
+      </button>
+      {children}
+    </div>
+  ),
   SelectContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SelectItem: ({ children, value }: { children: React.ReactNode; value: string }) => <option value={value}>{children}</option>,
   SelectTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -73,7 +81,7 @@ const wrap = (ui: React.ReactElement) =>
     </QueryClientProvider>
   );
 
-const STAFF_ID = '11111111-2222-3333-4444-555555555555';
+const STAFF_ID = '11111111-2222-4333-8444-555555555555';
 
 describe('LeaveRequestDialog', () => {
   it('renders nothing when open=false', () => {
@@ -143,5 +151,22 @@ describe('LeaveRequestDialog', () => {
     wrap(<LeaveRequestDialog open={true} onOpenChange={vi.fn()} staffId={STAFF_ID} />);
     expect(screen.getByText('Cancel')).toBeTruthy();
     expect(screen.getByText('Submit Request')).toBeTruthy();
+  });
+
+  // R38-05: the days field is wired to the backend wire name `total_days`, NOT
+  // `days_requested` — the backend DTO whitelist is total_days, and the global
+  // forbidNonWhitelisted ValidationPipe 400s on days_requested. (The full submit
+  // payload contract — api.post('/staff/leave/requests') carrying total_days and
+  // never days_requested — is asserted in tests/hooks/useLeave.test.ts; here we
+  // verify the component's form field itself was renamed, robustly, without
+  // depending on react-hook-form's uncontrolled-ref reads through the mocked
+  // Input.)
+  it('R38-05: the days field is registered as total_days, not days_requested', () => {
+    wrap(<LeaveRequestDialog open={true} onOpenChange={vi.fn()} staffId={STAFF_ID} />);
+    const daysField = document.getElementById('total_days') as HTMLInputElement | null;
+    expect(daysField).toBeTruthy();
+    expect(daysField!.getAttribute('name')).toBe('total_days');
+    // the stale wire name must be gone
+    expect(document.getElementById('days_requested')).toBeNull();
   });
 });

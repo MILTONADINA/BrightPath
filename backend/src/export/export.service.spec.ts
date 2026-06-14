@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { jsPDF } from 'jspdf';
 
@@ -261,6 +262,12 @@ describe('DataExportService', () => {
       expect(result.extension).toBe('pdf');
       expect(result.data).toBeInstanceOf(Buffer);
     });
+
+    it('rejects an unsupported format with a 400 instead of returning undefined (R26-01)', async () => {
+      await expect(
+        service.exportStudents(students, 'bogus' as unknown as 'csv'),
+      ).rejects.toThrow(BadRequestException);
+    });
   });
 
   // =========================================================================
@@ -317,6 +324,12 @@ describe('DataExportService', () => {
       expect(result.mimeType).toBe('text/csv');
       // Should still have headers
       expect(result.data as string).toContain('subject_name');
+    });
+
+    it('rejects an unsupported format with a 400 instead of returning undefined (R26-01)', async () => {
+      await expect(
+        service.exportGrades(grades, 'bogus' as unknown as 'csv'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 

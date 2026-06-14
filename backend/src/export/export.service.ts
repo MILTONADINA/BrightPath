@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ExportFormatsService } from './export-formats.service';
 
 /**
@@ -105,6 +105,13 @@ export class DataExportService {
           mimeType: 'application/pdf',
           extension: 'pdf',
         };
+      default:
+        // `format` is a path param with no runtime enum guard; an unknown value
+        // would otherwise fall through and return undefined -> the controller's
+        // destructure 500s. Fail closed with a clean 400 (R26-01).
+        throw new BadRequestException(
+          `Unsupported export format '${String(format)}'. Use csv, excel, or pdf.`,
+        );
     }
   }
 
@@ -158,6 +165,10 @@ export class DataExportService {
           mimeType: 'application/pdf',
           extension: 'pdf',
         };
+      default:
+        throw new BadRequestException(
+          `Unsupported export format '${String(format)}'. Use csv, excel, or pdf.`,
+        );
     }
   }
 }

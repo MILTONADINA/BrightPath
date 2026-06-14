@@ -110,6 +110,25 @@ describe('CreateBatchOperationDto', () => {
     expect(errors.find((e) => e.property === 'type')).toBeDefined();
     expect(errors.find((e) => e.property === 'records')).toBeDefined();
   });
+
+  it('accepts an at-cap records array (1000 elements)', async () => {
+    const dto = plainToInstance(CreateBatchOperationDto, {
+      type: 'enrollment',
+      records: Array.from({ length: 1000 }, (_, i) => ({ i })),
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects a records array over the 1000-element cap', async () => {
+    const dto = plainToInstance(CreateBatchOperationDto, {
+      type: 'enrollment',
+      records: Array.from({ length: 1001 }, (_, i) => ({ i })),
+    });
+    const errors = await validate(dto);
+    const recordsError = errors.find((e) => e.property === 'records');
+    expect(recordsError).toBeDefined();
+    expect(recordsError?.constraints).toHaveProperty('arrayMaxSize');
+  });
 });
 
 describe('BatchOperationsQueryDto', () => {

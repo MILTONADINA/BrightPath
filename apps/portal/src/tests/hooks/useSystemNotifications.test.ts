@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as notificationsApi from '@/lib/api/notifications';
 
 vi.mock('@/lib/api/notifications', () => ({
   fetchSystemNotifications: vi.fn().mockResolvedValue([
@@ -66,5 +67,17 @@ describe('useSystemNotifications', () => {
     const { result } = renderHook(() => useSystemNotifications(), { wrapper });
     // During loading, notifications is undefined, unreadCount should be 0
     expect(result.current.unreadCount).toBeGreaterThanOrEqual(0);
+  });
+
+  // R41-06: SystemNotificationsDashboard destructures `error` and renders
+  // <ErrorState/> on it. The hook must surface the query error so a backend
+  // failure shows the error UI instead of silently degrading to empty.
+  it('surfaces the query error when fetchSystemNotifications rejects', async () => {
+    vi.mocked(notificationsApi.fetchSystemNotifications).mockRejectedValueOnce(
+      new Error('boom'),
+    );
+    const { result } = renderHook(() => useSystemNotifications(), { wrapper });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.error).toBeInstanceOf(Error);
   });
 });

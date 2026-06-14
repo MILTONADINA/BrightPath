@@ -33,6 +33,17 @@ export class UpdateFeeStructureDto {
   @MaxLength(10)
   currency?: string;
 
+  @ApiPropertyOptional({ description: 'Billing frequency', maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  billing_frequency?: string;
+
+  @ApiPropertyOptional({ description: 'Whether the fee is mandatory' })
+  @IsOptional()
+  @IsBoolean()
+  is_mandatory?: boolean;
+
   @ApiPropertyOptional({ description: 'Academic year ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()

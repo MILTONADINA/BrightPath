@@ -65,13 +65,27 @@ export class NotificationTriggersService {
         assessment_id: assessmentId,
         tenant_id: tenantId,
       },
-      select: { student_id: true },
+      // R31-01: notifications.recipient_id FKs public_users(id); students.id is
+      // a DIFFERENT namespace and would FK-violate (P2003). Resolve the recipient
+      // identity via students.profile_id (= the user's profiles.id) instead.
+      select: { students: { select: { profile_id: true } } },
       take: 1000,
     });
     if (!grades.length) return 0;
-    const notifs = grades.map((g) => ({
+    // A student can have several grade rows for one assessment (one per subject);
+    // the release alert is per-assessment, so dedupe to one notification per
+    // recipient and skip rows whose student has no linked user identity.
+    const recipientIds = [
+      ...new Set(
+        grades
+          .map((g) => g.students?.profile_id)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    if (!recipientIds.length) return 0;
+    const notifs = recipientIds.map((userId) => ({
       tenantId,
-      userId: g.student_id,
+      userId,
       title: 'Grades Released',
       message: `Grades for ${assessmentName} (${courseName || ''} - ${className || ''}) have been released. View your results now.`,
       type: 'info' as const,
@@ -87,7 +101,7 @@ export class NotificationTriggersService {
     await Promise.allSettled(
       notifs.map((n) => this.delivery.sendNotification(n)),
     );
-    return grades.length;
+    return recipientIds.length;
   }
 
   async notifyGradePosted(

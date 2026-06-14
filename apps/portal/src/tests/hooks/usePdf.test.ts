@@ -44,7 +44,7 @@ vi.mock('sonner', () => ({
   }),
 }));
 
-import { useGenerateReceiptPDF, useSendReceiptEmail, useGenerateInvoicePDF } from '@/hooks/usePdf';
+import { useGenerateReceiptPDF, useSendReceiptEmail, useGenerateInvoicePDF, generateInvoiceHTML } from '@/hooks/usePdf';
 import { toast } from 'sonner';
 
 function createWrapper() {
@@ -210,6 +210,50 @@ describe('usePdf hooks', () => {
 
       await waitFor(() => expect(result.current.isError).toBe(true));
       expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Invoice not found'));
+    });
+  });
+
+  // ========== generateInvoiceHTML — XSS escaping (R31-03) ==========
+  describe('generateInvoiceHTML escapes untrusted values (XSS)', () => {
+    const xssInvoice: any = {
+      id: 'inv-xss',
+      invoice_number: '<script>alert(1)</script>',
+      total_amount: 5000,
+      amount_paid: 2000,
+      paid_amount: 2000,
+      created_at: '2025-01-01',
+      due_date: '2025-02-01',
+      students: {
+        profiles: { full_name: '<img src=x onerror=alert(document.cookie)>' },
+        admission_number: '"><svg/onload=alert(2)>',
+      },
+      invoice_items: [
+        { description: '<iframe src=javascript:alert(3)>', amount: 5000 },
+      ],
+    };
+
+    it('escapes the student name so no raw <img onerror> tag is emitted', () => {
+      const html = generateInvoiceHTML(xssInvoice);
+      expect(html).not.toContain('<img src=x onerror=alert(document.cookie)>');
+      expect(html).toContain('&lt;img src=x onerror=alert(document.cookie)&gt;');
+    });
+
+    it('escapes the invoice number (no raw <script>)', () => {
+      const html = generateInvoiceHTML(xssInvoice);
+      expect(html).not.toContain('<script>alert(1)</script>');
+      expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    });
+
+    it('escapes the admission number including quotes', () => {
+      const html = generateInvoiceHTML(xssInvoice);
+      expect(html).not.toContain('"><svg/onload=alert(2)>');
+      expect(html).toContain('&quot;&gt;&lt;svg/onload=alert(2)&gt;');
+    });
+
+    it('escapes the invoice item description', () => {
+      const html = generateInvoiceHTML(xssInvoice);
+      expect(html).not.toContain('<iframe src=javascript:alert(3)>');
+      expect(html).toContain('&lt;iframe src=javascript:alert(3)&gt;');
     });
   });
 });

@@ -41,10 +41,10 @@ describe('api/announcements', () => {
     mockDelete.mockResolvedValue({});
   });
 
-  it('fetchAnnouncements calls GET /announcements', async () => {
+  it('fetchAnnouncements calls GET /communication/announcements', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'ann1', title: 'School Update' }] });
     const result = await fetchAnnouncements();
-    expect(mockGet).toHaveBeenCalledWith('/announcements', { params: undefined });
+    expect(mockGet).toHaveBeenCalledWith('/communication/announcements', { params: undefined });
     expect(result).toHaveLength(1);
     expect(result[0].title).toBe('School Update');
   });
@@ -52,19 +52,19 @@ describe('api/announcements', () => {
   it('fetchAnnouncements passes filters', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchAnnouncements({ category: 'academic', isPublished: true, limit: 5 });
-    expect(mockGet).toHaveBeenCalledWith('/announcements', {
+    expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
       params: { category: 'academic', isPublished: true, limit: 5 },
     });
   });
 
-  it('fetchAnnouncementById calls GET /announcements/:id', async () => {
+  it('fetchAnnouncementById calls GET /communication/announcements/:id', async () => {
     mockGet.mockResolvedValue({ data: { id: 'ann1', title: 'Exam Notice', content: 'Exams start next week' } });
     const result = await fetchAnnouncementById('ann1');
-    expect(mockGet).toHaveBeenCalledWith('/announcements/ann1');
+    expect(mockGet).toHaveBeenCalledWith('/communication/announcements/ann1');
     expect(result.title).toBe('Exam Notice');
   });
 
-  it('createAnnouncement calls POST /announcements', async () => {
+  it('createAnnouncement calls POST /communication/announcements', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ann1', title: 'Holiday Notice', is_published: false } });
     const result = await createAnnouncement({
       title: 'Holiday Notice',
@@ -72,7 +72,7 @@ describe('api/announcements', () => {
       category: 'holiday',
       target_audience: 'all',
     });
-    expect(mockPost).toHaveBeenCalledWith('/announcements', expect.objectContaining({ title: 'Holiday Notice' }));
+    expect(mockPost).toHaveBeenCalledWith('/communication/announcements', expect.objectContaining({ title: 'Holiday Notice' }));
     expect(result.id).toBe('ann1');
   });
 
@@ -84,14 +84,14 @@ describe('api/announcements', () => {
       category: 'general',
       target_audience: 'students',
     }, 'user123');
-    // authorId is unused in call, POST should still go to /announcements
-    expect(mockPost).toHaveBeenCalledWith('/announcements', expect.any(Object));
+    // authorId is unused in call, POST should still go to /communication/announcements
+    expect(mockPost).toHaveBeenCalledWith('/communication/announcements', expect.any(Object));
   });
 
-  it('updateAnnouncement calls PATCH /announcements/:id', async () => {
+  it('updateAnnouncement calls PATCH /communication/announcements/:id', async () => {
     mockPatch.mockResolvedValue({ data: { id: 'ann1', title: 'Updated Title' } });
     const result = await updateAnnouncement('ann1', { title: 'Updated Title' });
-    expect(mockPatch).toHaveBeenCalledWith('/announcements/ann1', { title: 'Updated Title' });
+    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { title: 'Updated Title' });
     expect(result.title).toBe('Updated Title');
   });
 
@@ -100,37 +100,37 @@ describe('api/announcements', () => {
     expect(mockDelete).toHaveBeenCalledWith('/communication/announcements/ann1');
   });
 
-  it('publishAnnouncement calls POST /announcements/:id/publish', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'ann1', is_published: true } });
+  it('publishAnnouncement PATCHes /communication/announcements/:id with is_active:true', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 'ann1', is_published: true } });
     const result = await publishAnnouncement('ann1');
-    expect(mockPost).toHaveBeenCalledWith('/announcements/ann1/publish');
+    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { is_active: true });
     expect(result.is_published).toBe(true);
   });
 
-  it('unpublishAnnouncement calls POST /announcements/:id/unpublish', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'ann1', is_published: false } });
+  it('unpublishAnnouncement PATCHes /communication/announcements/:id with is_active:false', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 'ann1', is_published: false } });
     const result = await unpublishAnnouncement('ann1');
-    expect(mockPost).toHaveBeenCalledWith('/announcements/ann1/unpublish');
+    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { is_active: false });
     expect(result.is_published).toBe(false);
   });
 
-  it('pinAnnouncement calls PATCH /announcements/:id with is_pinned', async () => {
+  it('pinAnnouncement calls PATCH /communication/announcements/:id with is_pinned', async () => {
     mockPatch.mockResolvedValue({ data: { id: 'ann1', is_pinned: true } });
     const result = await pinAnnouncement('ann1', true);
-    expect(mockPatch).toHaveBeenCalledWith('/announcements/ann1', { is_pinned: true });
+    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { is_pinned: true });
     expect(result.is_pinned).toBe(true);
   });
 
   it('pinAnnouncement can unpin', async () => {
     mockPatch.mockResolvedValue({ data: { id: 'ann1', is_pinned: false } });
     await pinAnnouncement('ann1', false);
-    expect(mockPatch).toHaveBeenCalledWith('/announcements/ann1', { is_pinned: false });
+    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { is_pinned: false });
   });
 
-  it('getActiveAnnouncements calls GET /announcements/active', async () => {
+  it('getActiveAnnouncements calls GET /communication/announcements', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'ann1', is_published: true }] });
     const result = await getActiveAnnouncements();
-    expect(mockGet).toHaveBeenCalledWith('/announcements/active');
+    expect(mockGet).toHaveBeenCalledWith('/communication/announcements');
     expect(result).toHaveLength(1);
   });
 });

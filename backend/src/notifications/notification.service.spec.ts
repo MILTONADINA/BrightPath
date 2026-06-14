@@ -1125,9 +1125,10 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('fanOutGradeRelease', () => {
     it('should send notifications to all students with grades', async () => {
+      // R31-01: recipient resolved via students.profile_id, never students.id.
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's1' },
-        { student_id: 's2' },
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-2' } },
       ]);
       // sendNotification calls
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
@@ -1147,6 +1148,13 @@ describe('NotificationService', () => {
       );
 
       expect(count).toBe(2);
+      const recipientIds =
+        mockPrismaService.notifications.create.mock.calls.map(
+          (c: any[]) => c[0].data.recipient_id,
+        );
+      expect(recipientIds).toEqual(
+        expect.arrayContaining(['profile-1', 'profile-2']),
+      );
     });
 
     it('should return 0 when no grades found', async () => {
@@ -1398,7 +1406,7 @@ describe('NotificationService', () => {
   describe('fanOutGradeRelease — message content', () => {
     it('should include assessment name and course in notification message', async () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's1' },
+        { students: { profile_id: 'profile-1' } },
       ]);
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
@@ -2730,7 +2738,7 @@ describe('NotificationService', () => {
   describe('fanOutGradeRelease — empty strings fallback', () => {
     it('should handle empty courseName and className', async () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's1' },
+        { students: { profile_id: 'profile-1' } },
       ]);
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,

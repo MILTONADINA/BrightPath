@@ -972,10 +972,12 @@ describe('NotificationService', () => {
   });
 
   describe('fanOutGradeRelease', () => {
-    it('should send notifications to all students with grades', async () => {
+    it('should send notifications addressed to each student profile_id (not students.id)', async () => {
+      // R31-01: recipient must be students.profile_id (a public_users.id), never
+      // the students-table PK — the latter FK-violates notifications.recipient_id.
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's1' },
-        { student_id: 's2' },
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-2' } },
       ]);
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
@@ -994,6 +996,89 @@ describe('NotificationService', () => {
 
       expect(count).toBe(2);
       expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(2);
+      const recipientIds =
+        mockPrismaService.notifications.create.mock.calls.map(
+          (c: any[]) => c[0].data.recipient_id,
+        );
+      expect(recipientIds).toEqual(
+        expect.arrayContaining(['profile-1', 'profile-2']),
+      );
+    });
+
+    it('skips grades whose student has no profile_id (null link) and does not count them', async () => {
+      // R31-01: a student with no linked user identity must be skipped, not
+      // counted as notified — otherwise the endpoint reports false success.
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: null } },
+        { students: null },
+      ]);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-1',
+        created_at: new Date(),
+      });
+      const count = await service.fanOutGradeRelease(
+        't1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Class A',
+      );
+
+      expect(count).toBe(1);
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ recipient_id: 'profile-1' }),
+        }),
+      );
+    });
+
+    it('dedupes recipients so a student with multiple grade rows gets one notification', async () => {
+      // A student may have several grade rows for one assessment (one per subject);
+      // the release alert is per-assessment so each recipient is notified once.
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-2' } },
+      ]);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-1',
+        created_at: new Date(),
+      });
+      const count = await service.fanOutGradeRelease(
+        't1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Class A',
+      );
+
+      expect(count).toBe(2);
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns 0 when every student lacks a profile_id', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: null } },
+      ]);
+
+      const count = await service.fanOutGradeRelease(
+        't1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Class A',
+      );
+
+      expect(count).toBe(0);
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
     });
 
     it('should return 0 when no grades found', async () => {

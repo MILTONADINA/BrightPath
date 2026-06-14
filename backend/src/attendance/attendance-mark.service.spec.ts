@@ -219,11 +219,23 @@ describe('AttendanceMarkService', () => {
       expect(notify.notifyAbsence).not.toHaveBeenCalled();
     });
 
-    it('triggers notifyAbsence for absent students with their names', async () => {
+    it('triggers notifyAbsence addressed to each student profile_id (not students.id)', async () => {
+      // R31-01: notifications.recipient_id FKs public_users(id); the absence
+      // alert must target students.profile_id, never the students-table PK.
       setupHappyPath();
       prisma.students.findMany.mockResolvedValue([
-        { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
-        { id: 's2', first_name: 'Grace', last_name: 'Hopper' },
+        {
+          id: 's1',
+          profile_id: 'profile-1',
+          first_name: 'Ada',
+          last_name: 'Lovelace',
+        },
+        {
+          id: 's2',
+          profile_id: 'profile-2',
+          first_name: 'Grace',
+          last_name: 'Hopper',
+        },
       ]);
 
       await service.markBulkAttendance(
@@ -238,26 +250,45 @@ describe('AttendanceMarkService', () => {
 
       expect(notify.notifyAbsence).toHaveBeenCalledTimes(2);
       expect(notify.notifyAbsence).toHaveBeenCalledWith(
-        's1',
+        'profile-1',
         'tenant-1',
         expect.objectContaining({ studentName: 'Ada Lovelace' }),
       );
       expect(notify.notifyAbsence).toHaveBeenCalledWith(
-        's2',
+        'profile-2',
         'tenant-1',
         expect.objectContaining({ studentName: 'Grace Hopper' }),
       );
+      // The students.id PK must never be passed as the recipient.
+      expect(notify.notifyAbsence).not.toHaveBeenCalledWith(
+        's1',
+        expect.anything(),
+        expect.anything(),
+      );
     });
 
-    it('skips notifyAbsence for students whose names cannot be found', async () => {
+    it('skips notifyAbsence for absent students with no linked profile_id', async () => {
+      // R31-01: a student whose profile_id is null has no public_users row to
+      // receive the notification — it must be skipped, not addressed to its PK.
       setupHappyPath();
       // First call is the entry FK guard: both s1 & s2 are valid in-tenant
-      // students. Second call is the absent-notification name fetch, where only
-      // s1's name resolves (s2 missing) — so s2 is skipped for notification.
+      // students. Second call is the absent-notification fetch, where only s1 has
+      // a linked profile_id (s2 is null) — so s2 is skipped for notification.
       prisma.students.findMany
         .mockResolvedValueOnce([{ id: 's1' }, { id: 's2' }])
         .mockResolvedValue([
-          { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
+          {
+            id: 's1',
+            profile_id: 'profile-1',
+            first_name: 'Ada',
+            last_name: 'Lovelace',
+          },
+          {
+            id: 's2',
+            profile_id: null,
+            first_name: 'Grace',
+            last_name: 'Hopper',
+          },
         ]);
 
       await service.markBulkAttendance(
@@ -271,7 +302,7 @@ describe('AttendanceMarkService', () => {
 
       expect(notify.notifyAbsence).toHaveBeenCalledTimes(1);
       expect(notify.notifyAbsence).toHaveBeenCalledWith(
-        's1',
+        'profile-1',
         'tenant-1',
         expect.any(Object),
       );
@@ -280,7 +311,12 @@ describe('AttendanceMarkService', () => {
     it('survives a notifyAbsence rejection without crashing', async () => {
       setupHappyPath();
       prisma.students.findMany.mockResolvedValue([
-        { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
+        {
+          id: 's1',
+          profile_id: 'profile-1',
+          first_name: 'Ada',
+          last_name: 'Lovelace',
+        },
       ]);
       notify.notifyAbsence.mockRejectedValueOnce(
         new Error('SMS provider down'),

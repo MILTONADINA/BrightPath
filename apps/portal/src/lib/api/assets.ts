@@ -133,12 +133,15 @@ export async function getAssetStats(): Promise<{
   maintenance: number;
   retired: number;
 }> {
+  // R31-06: backend route is GET /assets/stats/overview
+  // (AssetsAssignmentsController @Get('stats/overview')); a bare /assets/stats
+  // would fall through to @Get(':id') and 400/404.
   const { data } = await backendApi.get<{
     total: number;
     available: number;
     assigned: number;
     maintenance: number;
     retired: number;
-  }>('/assets/stats');
+  }>('/assets/stats/overview');
   return data;
 }

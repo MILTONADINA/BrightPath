@@ -12,6 +12,8 @@ describe('AssignmentFilesService', () => {
       profiles: { findUnique: jest.fn() },
       assignment_files: { findFirst: jest.fn(), deleteMany: jest.fn() },
       submission_files: { findFirst: jest.fn(), deleteMany: jest.fn() },
+      students: { findFirst: jest.fn() },
+      assignment_submissions: { findFirst: jest.fn() },
       assignment_reminders: { findFirst: jest.fn(), updateMany: jest.fn() },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -60,16 +62,80 @@ describe('AssignmentFilesService', () => {
   });
 
   describe('removeSubmissionFile (hard delete)', () => {
-    it('deletes a tenant-owned submission file', async () => {
-      prisma.submission_files.findFirst.mockResolvedValue({ id: 's1' });
+    it('lets a staff caller (no student record) delete by tenant-scope', async () => {
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 's1',
+        submission_id: 'sub1',
+      });
+      prisma.students.findFirst.mockResolvedValue(null);
       prisma.submission_files.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.removeSubmissionFile('s1', 'u1');
 
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: { profile_id: 'u1', tenant_id: 't1', deleted_at: null },
+        select: { id: true },
+      });
+      // staff path never resolves the submission ownership chain
+      expect(prisma.assignment_submissions.findFirst).not.toHaveBeenCalled();
       expect(prisma.submission_files.deleteMany).toHaveBeenCalledWith({
         where: { id: 's1', tenant_id: 't1' },
       });
       expect(result).toEqual({ id: 's1', deleted: true });
+    });
+
+    it('lets a STUDENT delete their OWN submission file', async () => {
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 's1',
+        submission_id: 'sub1',
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'stu1',
+      });
+      prisma.submission_files.deleteMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.removeSubmissionFile('s1', 'u1');
+
+      expect(prisma.assignment_submissions.findFirst).toHaveBeenCalledWith({
+        where: { id: 'sub1', tenant_id: 't1' },
+        select: { student_id: true },
+      });
+      expect(prisma.submission_files.deleteMany).toHaveBeenCalledWith({
+        where: { id: 's1', tenant_id: 't1' },
+      });
+      expect(result).toEqual({ id: 's1', deleted: true });
+    });
+
+    it('blocks a STUDENT deleting ANOTHER student submission file (404, no delete)', async () => {
+      // horizontal IDOR: file exists in the tenant but belongs to a classmate
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 's1',
+        submission_id: 'sub-other',
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 'stu-classmate',
+      });
+
+      await expect(
+        service.removeSubmissionFile('s1', 'u1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.submission_files.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('blocks a STUDENT when the submission row is missing (404, no delete)', async () => {
+      prisma.submission_files.findFirst.mockResolvedValue({
+        id: 's1',
+        submission_id: 'sub-gone',
+      });
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.removeSubmissionFile('s1', 'u1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.submission_files.deleteMany).not.toHaveBeenCalled();
     });
 
     it('throws 404 when not in caller tenant', async () => {
@@ -77,6 +143,7 @@ describe('AssignmentFilesService', () => {
       await expect(
         service.removeSubmissionFile('s1', 'u1'),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.submission_files.deleteMany).not.toHaveBeenCalled();
     });
   });
 

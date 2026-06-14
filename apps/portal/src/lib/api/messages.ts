@@ -37,9 +37,17 @@ export interface Conversation {
 }
 
 export interface SendMessageInput {
-  recipient_id: string;
+  // The composer pages (ParentMessages, useTeacherMessagesLogic) drive this with
+  // a `recipients[]` + `body` shape; the single `recipient_id`/`content` form is
+  // also accepted. sendMessage() normalises both onto CommCreateMessageDto.
+  recipients?: string[];
+  recipient_id?: string;
   subject: string;
-  content: string;
+  body?: string;
+  content?: string;
+  recipient_type?: string;
+  priority?: 'low' | 'normal' | 'high' | 'urgent';
+  status?: string;
   parent_message_id?: string;
   attachment_urls?: string[];
 }
@@ -52,8 +60,15 @@ export async function fetchMessages(
   _userId: string,
   folder: 'inbox' | 'sent' | 'archived' = 'inbox'
 ): Promise<Message[]> {
-  const { data } = await backendApi.get<Message[]>('/messages', { params: { folder } });
-  return data;
+  // R36-04: the old GET /messages handler (RealTimeMessagesController) REQUIRES a
+  // `conversationId` and rejects `folder` (forbidNonWhitelisted) -> 400 on every
+  // call, so the parent /parent/messages inbox never loaded. The real inbox route
+  // is GET /communication/messages (paginated { data, meta }); an `archived`
+  // folder maps to the read-status filter, otherwise no filter.
+  const params: Record<string, string> = {};
+  if (folder === 'archived') params.status = 'read';
+  const { data } = await backendApi.get('/communication/messages', { params });
+  return asArray<Message>(data);
 }
 
 export async function fetchMessageById(id: string): Promise<Message> {
@@ -70,8 +85,34 @@ export async function sendMessage(
   input: SendMessageInput,
   _senderId?: string
 ): Promise<Message> {
-  const { data } = await backendApi.post<Message>('/messages', input);
-  return data;
+  // R36-04: the old POST /messages handler requires conversationId/content/
+  // clientMessageId (RealTimeMessagesController) and rejected the composer payload
+  // -> 400 on every send. Repoint to POST /communication/messages
+  // (CommCreateMessageDto: { recipient_id, subject, body, priority }). The
+  // composer drives a `recipients[]` shape, so send one message per recipient.
+  const recipientIds =
+    input.recipients && input.recipients.length > 0
+      ? input.recipients
+      : input.recipient_id
+        ? [input.recipient_id]
+        : [];
+  if (recipientIds.length === 0) {
+    throw new Error('No recipient specified');
+  }
+  const body = input.body ?? input.content ?? '';
+  // CommCreateMessageDto.priority is enum ['low','normal','high'] — map 'urgent'.
+  const priority = input.priority === 'urgent' ? 'high' : input.priority;
+  let last: Message | undefined;
+  for (const recipientId of recipientIds) {
+    const { data } = await backendApi.post<Message>('/communication/messages', {
+      recipient_id: recipientId,
+      subject: input.subject,
+      body,
+      ...(priority ? { priority } : {}),
+    });
+    last = data;
+  }
+  return last as Message;
 }
 
 export async function markAsRead(id: string): Promise<void> {

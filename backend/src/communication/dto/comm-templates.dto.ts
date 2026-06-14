@@ -25,11 +25,13 @@ export class SetupTemplateDto {
 
   @ApiProperty({ type: [String] })
   @IsArray()
+  @ArrayMaxSize(20)
   @IsString({ each: true })
   channel!: string[];
 
   @ApiProperty({ type: [String] })
   @IsArray()
+  @ArrayMaxSize(20)
   @IsString({ each: true })
   variables!: string[];
 
@@ -47,6 +49,7 @@ export class SetupTemplateDto {
 export class SetupDefaultTemplatesDto {
   @ApiProperty({ type: [SetupTemplateDto] })
   @IsArray()
+  @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => SetupTemplateDto)
   templates!: SetupTemplateDto[];

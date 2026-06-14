@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildInvoiceUpdateData } from './invoice-update.helper';
 import { buildInvoiceCreateData } from './invoice-create.helper';
+import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
 
 @Injectable()
 export class FinancialFeesService {
@@ -12,6 +13,14 @@ export class FinancialFeesService {
   // ============================================================================
 
   async createFeeStructure(tenantId: string, data: Record<string, unknown>) {
+    // R43-01: validate the client academic_year_id/grade_level_id belong to the
+    // caller's tenant before the write — the parallel finance/ module guarded
+    // this in R41-03 but this financial/ path was the un-swept sibling, and
+    // findAllFeeStructures eager-joins academic_years/grade_levels (include-leak).
+    await assertFeeStructureFksInTenant(this.prisma, tenantId, {
+      academic_year_id: data.academic_year_id as string | undefined,
+      grade_level_id: data.grade_level_id as string | undefined,
+    });
     return this.prisma.fee_structures.create({
       data: {
         tenant_id: tenantId,
@@ -41,6 +50,12 @@ export class FinancialFeesService {
     id: string,
     data: Record<string, unknown>,
   ) {
+    // R43-01: a PATCH that re-points academic_year_id/grade_level_id must also
+    // validate the new FKs are in-tenant (only the present fields are checked).
+    await assertFeeStructureFksInTenant(this.prisma, tenantId, {
+      academic_year_id: data.academic_year_id as string | undefined,
+      grade_level_id: data.grade_level_id as string | undefined,
+    });
     return this.prisma.fee_structures.updateMany({
       where: { id, tenant_id: tenantId },
       data: { ...data, updated_at: new Date() },

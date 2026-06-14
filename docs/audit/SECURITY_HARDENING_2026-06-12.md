@@ -829,3 +829,14 @@ unchanged. 3 MED.
 | MED | **`/financial/fee-structures` user-id-as-tenant-id** — the controller passed `req.user.sub` where the service writes it verbatim as `tenant_id` (FK to `tenants`) → create 500s (P2003), reads empty, update/delete no-op. (Distinct from the `/finance/` path fixed in r41.) | Pass `req.user.tenant_id ?? ''` at all 4 sites. |
 | MED | **Client `organization_id` FK written raw** (cross-tenant pollution) in transport (vehicle/driver/route), library (book), and academic/programs creates. | New shared `assertOrganizationInTenant` guard on each create; programs now validates a client-supplied org_id in-tenant. |
 | MED | **`/admin/system-notifications` hard-errors** — `GET /notifications/system` is unbuilt and `fetchSystemNotifications` had no try/catch; the r41 error-surfacing fix turned the silent-empty into a permanent ErrorState. | Honest-degrade `fetchSystemNotifications`→`[]` (+ `markSystemNotificationAsRead`→null no-op), mirroring `fetchNotificationPreferences`. The other 4 r41 hooks hit built routes (correct to surface errors). |
+
+## Round 43 — convergence sweep (deduped vs rounds 1-42)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 13 = 10 detect + 3
+verify) returned **1 confirmed / 1 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **733 suites / 12999 tests** (cov 99.52/99.39/99.22/81.35, gate
+RC=0); swagger:export typecheck clean; eslint 0; openapi unchanged. 1 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **`financial/` fee-structures create/update wrote client `academic_year_id`/`grade_level_id` raw** (cross-tenant FK + `academic_years`/`grade_levels` include-leak) — the exact class R41-03 closed in the parallel `finance/` module via `assertFeeStructureFksInTenant`, which this `financial/` sibling never imported. (Predicted by the r42 "two parallel fee modules" lesson.) | Import the existing `assertFeeStructureFksInTenant` guard and call it before both `createFeeStructure` and `updateFeeStructure` in `financial-fees.service.ts`. |

@@ -47,6 +47,9 @@ describe('FinancialService', () => {
     academic_years: {
       findFirst: jest.fn(),
     },
+    grade_levels: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -69,6 +72,12 @@ describe('FinancialService', () => {
     }).compile();
 
     service = module.get<FinancialService>(FinancialService);
+
+    // R43-01: the fee-structure FK guard validates academic_year_id/grade_level_id
+    // are in-tenant before create/update. Default both lookups to a found row so
+    // the happy-path tests proceed; the cross-tenant tests override to null.
+    mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+    mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl-1' });
   });
 
   afterEach(() => {
@@ -153,6 +162,33 @@ describe('FinancialService', () => {
         }),
       });
     });
+
+    it('R43-01: rejects a foreign-tenant academic_year_id (404, no write)', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createFeeStructure('t1', {
+          academic_year_id: 'foreign-ay',
+          name: 'X',
+          category: 'tuition',
+          amount: 100,
+        }),
+      ).rejects.toThrow('Academic year not found');
+      expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
+    });
+
+    it('R43-01: rejects a foreign-tenant grade_level_id (404, no write)', async () => {
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createFeeStructure('t1', {
+          academic_year_id: 'ay-1',
+          grade_level_id: 'foreign-gl',
+          name: 'X',
+          category: 'tuition',
+          amount: 100,
+        }),
+      ).rejects.toThrow('Grade level not found');
+      expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('findAllFeeStructures', () => {
@@ -187,6 +223,19 @@ describe('FinancialService', () => {
           updated_at: expect.any(Date),
         }),
       });
+    });
+
+    it('R43-01: rejects re-pointing to a foreign-tenant academic_year_id (no write)', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+      mockPrismaService.fee_structures.updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+      await expect(
+        service.updateFeeStructure('t1', 'fs-1', {
+          academic_year_id: 'foreign-ay',
+        }),
+      ).rejects.toThrow('Academic year not found');
+      expect(mockPrismaService.fee_structures.updateMany).not.toHaveBeenCalled();
     });
   });
 

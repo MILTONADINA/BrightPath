@@ -2,11 +2,12 @@ import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { CreateLeaveRequestDto, LeaveType } from './create-leave-request.dto';
 
-const TENANT = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const STAFF = 'b2c3d4e5-f6a7-8901-bcde-f12345678901';
 
+// R38-05: tenant_id is server-authoritative — the controller stamps it AFTER
+// validation, so the client never sends it. The base payload therefore omits
+// tenant_id and must still validate.
 const base = (overrides: Record<string, unknown> = {}) => ({
-  tenant_id: TENANT,
   staff_id: STAFF,
   leave_type: LeaveType.ANNUAL,
   start_date: '2025-06-01',
@@ -25,6 +26,36 @@ describe('CreateLeaveRequestDto', () => {
     const withoutDoc = plainToInstance(CreateLeaveRequestDto, base());
     expect(await validate(withDoc)).toHaveLength(0);
     expect(await validate(withoutDoc)).toHaveLength(0);
+  });
+
+  // ===================== R38-05 tenant_id server-authoritative =============
+  it('R38-05: validates a payload WITHOUT tenant_id (server-authoritative)', async () => {
+    // The portal never sends tenant_id; the controller stamps it post-validation.
+    const dto = plainToInstance(CreateLeaveRequestDto, base());
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'tenant_id')).toBeUndefined();
+    expect(errors).toHaveLength(0);
+  });
+
+  it('R38-05: still accepts a payload that DOES carry a valid tenant_id', async () => {
+    const dto = plainToInstance(
+      CreateLeaveRequestDto,
+      base({ tenant_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' }),
+    );
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'tenant_id')).toBeUndefined();
+    expect(errors).toHaveLength(0);
+  });
+
+  it('R38-05: rejects a malformed tenant_id when one is supplied', async () => {
+    const dto = plainToInstance(
+      CreateLeaveRequestDto,
+      base({ tenant_id: 'not-a-uuid' }),
+    );
+    const errors = await validate(dto);
+    const tenantError = errors.find((e) => e.property === 'tenant_id');
+    expect(tenantError).toBeDefined();
+    expect(tenantError?.constraints).toHaveProperty('isUuid');
   });
 
   // ===================== R35-03 unbounded free-text =====================

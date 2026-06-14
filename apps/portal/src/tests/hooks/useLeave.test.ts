@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { api } from '@/lib/api';
 
 vi.mock('@/lib/api', () => ({
   api: {
@@ -92,6 +93,33 @@ describe('useCreateLeaveRequest', () => {
     const { result } = renderHook(() => useCreateLeaveRequest(), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  // R38-05: the POST body must match the backend CreateLeaveRequestDto whitelist
+  // — carry `total_days` (>=1) and NEVER the read-only `days_requested` field
+  // (forbidNonWhitelisted would 400 on it) nor a client `tenant_id`.
+  it('R38-05: POSTs total_days (>=1) and never days_requested/tenant_id', async () => {
+    const postMock = vi.mocked(api.post);
+    postMock.mockClear();
+
+    const { result } = renderHook(() => useCreateLeaveRequest(), { wrapper });
+    await result.current.mutateAsync({
+      staff_id: '11111111-1111-4111-8111-111111111111',
+      leave_type: 'annual',
+      start_date: '2025-06-01',
+      end_date: '2025-06-05',
+      total_days: 5,
+      reason: 'Family vacation request',
+    });
+
+    await waitFor(() => expect(postMock).toHaveBeenCalled());
+    const [url, body] = postMock.mock.calls[0];
+    expect(url).toBe('/staff/leave/requests');
+    const payload = body as Record<string, unknown>;
+    expect(payload.total_days).toBe(5);
+    expect(payload.total_days as number).toBeGreaterThanOrEqual(1);
+    expect(payload).not.toHaveProperty('days_requested');
+    expect(payload).not.toHaveProperty('tenant_id');
   });
 });
 

@@ -31,10 +31,16 @@ export enum LeaveStatus {
 }
 
 export class CreateLeaveRequestDto {
-  @ApiProperty({
-    description: 'Tenant UUID',
+  @ApiPropertyOptional({
+    description:
+      'Tenant UUID — server-authoritative. The controller stamps this from ' +
+      'the verified caller identity AFTER validation, so the client never ' +
+      'sends it. @IsOptional() lets the body validate without it; the type ' +
+      'stays definite because the controller guarantees it is set before the ' +
+      'service runs.',
     example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
   })
+  @IsOptional()
   @IsUUID()
   tenant_id!: string;
 

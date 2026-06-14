@@ -1,5 +1,6 @@
 // Shared authorization + rate-limit control point for the privileged
-// message-sending edge functions (send-sms, send-email).
+// message-sending edge functions (send-sms, send-email, send-email-ses,
+// send-whatsapp).
 //
 // SECURITY (R9-23 / R9-24): these functions dispatch real SMS / email through
 // the school's paid Africa's Talking / Infobip / Resend / SendGrid accounts
@@ -9,8 +10,10 @@
 // verify_jwt=true, so any anon-key holder (or any low-privilege authenticated
 // student/parent) could POST {to, message, ...} and trigger billable delivery
 // to arbitrary numbers/addresses (toll-fraud, SMS-bomb, sender-spoofed
-// phishing). The sibling send-whatsapp already calls supabase.auth.getUser();
-// these functions were the outliers.
+// phishing). send-sms / send-email / send-email-ses were the first outliers;
+// send-whatsapp (R38-03) was a later one — it called supabase.auth.getUser()
+// but then trusted the BODY tenant_id, so it now also routes through
+// authorizeSendCaller and derives the tenant from the verified identity.
 //
 // This control point fails CLOSED. A caller is authorized only when EITHER:
 //   1. the bearer token is the trusted SERVICE_ROLE key (internal cron /
@@ -41,12 +44,20 @@ export async function authorizeSendCaller(
 ): Promise<SendAuthResult> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) {
-    return { kind: "error", error: "Missing authorization header", status: 401 };
+    return {
+      kind: "error",
+      error: "Missing authorization header",
+      status: 401,
+    };
   }
 
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
   if (!token) {
-    return { kind: "error", error: "Missing authorization header", status: 401 };
+    return {
+      kind: "error",
+      error: "Missing authorization header",
+      status: 401,
+    };
   }
 
   // 1) Trusted internal service-to-service / cron caller.
@@ -57,8 +68,7 @@ export async function authorizeSendCaller(
 
   // 2) Verify a real user JWT and derive the tenant from the identity.
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const anonKey =
-    Deno.env.get("SUPABASE_ANON_KEY") ??
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
     Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
     "";
 

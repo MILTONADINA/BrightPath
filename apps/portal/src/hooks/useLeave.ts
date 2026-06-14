@@ -45,7 +45,10 @@ export interface CreateLeaveRequestInput {
     leave_type: LeaveRequest['leave_type'];
     start_date: string;
     end_date: string;
-    days_requested: number;
+    // R38-05: the backend CreateLeaveRequestDto whitelists `total_days`
+    // (@IsNumber @Min(1) @Max(366)) and forbids non-whitelisted fields, so the
+    // wire field MUST be `total_days`, not `days_requested` (the read column).
+    total_days: number;
     reason: string;
     attachment_url?: string;
 }
@@ -101,7 +104,7 @@ export function useCreateLeaveRequest() {
                 action: "leave_request.created",
                 entityType: "leave_request",
                 entityId: response.data.id,
-                details: { leaveType: data.leave_type, daysRequested: data.days_requested },
+                details: { leaveType: data.leave_type, daysRequested: data.total_days },
             });
 
             return response.data;

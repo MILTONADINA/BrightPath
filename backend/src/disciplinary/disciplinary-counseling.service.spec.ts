@@ -12,7 +12,15 @@ describe('DisciplinaryCounselingService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    students: {
+      findFirst: jest.fn(),
+    },
   };
+
+  // Real v4 UUIDs (variant nibble [89ab]) so the fixtures read as plausible ids.
+  const TENANT_A = '11111111-1111-4111-8111-111111111111';
+  const STUDENT_A = '22222222-2222-4222-8222-222222222222';
+  const STUDENT_B = '33333333-3333-4333-8333-333333333333';
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -39,13 +47,14 @@ describe('DisciplinaryCounselingService', () => {
   });
 
   describe('createCounselingSession', () => {
-    it('should create a counseling session', async () => {
+    it('should create a counseling session when the student is in-tenant', async () => {
       const data = {
-        tenant_id: 'tenant-1',
-        student_id: 's-1',
+        tenant_id: TENANT_A,
+        student_id: STUDENT_A,
         counselor_id: 'c-1',
         session_type: 'individual',
       };
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: STUDENT_A });
       mockPrismaService.counseling_sessions.create.mockResolvedValue({
         id: 'cs-1',
         ...data,
@@ -54,9 +63,32 @@ describe('DisciplinaryCounselingService', () => {
       const result = await service.createCounselingSession(data as any);
 
       expect(result.id).toBe('cs-1');
+      // The student FK is validated against the caller's tenant before the write.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: STUDENT_A, tenant_id: TENANT_A },
+        select: { id: true },
+      });
       expect(mockPrismaService.counseling_sessions.create).toHaveBeenCalledWith(
         { data },
       );
+    });
+
+    it('should throw NotFound and never create when student_id is foreign-tenant', async () => {
+      // Student belongs to tenant B; resolving it within tenant A returns null.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createCounselingSession({
+          tenant_id: TENANT_A,
+          student_id: STUDENT_B,
+          counselor_id: 'c-1',
+          session_type: 'individual',
+        } as any),
+      ).rejects.toThrow(`Student ${STUDENT_B} not found`);
+
+      expect(
+        mockPrismaService.counseling_sessions.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -208,6 +240,46 @@ describe('DisciplinaryCounselingService', () => {
       await expect(
         service.updateCounselingSession('bad', 'tenant-1', {} as any),
       ).rejects.toThrow('Counseling session not found');
+    });
+
+    it('should validate a reassigned in-tenant student_id before updating', async () => {
+      mockPrismaService.counseling_sessions.findFirst.mockResolvedValue({
+        id: 'cs-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: STUDENT_A });
+      mockPrismaService.counseling_sessions.update.mockResolvedValue({
+        id: 'cs-1',
+      });
+
+      await service.updateCounselingSession('cs-1', TENANT_A, {
+        student_id: STUDENT_A,
+      } as any);
+
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: STUDENT_A, tenant_id: TENANT_A },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.counseling_sessions.update,
+      ).toHaveBeenCalled();
+    });
+
+    it('should throw NotFound and never update on a foreign-tenant student_id', async () => {
+      mockPrismaService.counseling_sessions.findFirst.mockResolvedValue({
+        id: 'cs-1',
+      });
+      // Reassigning to a tenant-B student resolves to null within tenant A.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateCounselingSession('cs-1', TENANT_A, {
+          student_id: STUDENT_B,
+        } as any),
+      ).rejects.toThrow(`Student ${STUDENT_B} not found`);
+
+      expect(
+        mockPrismaService.counseling_sessions.update,
+      ).not.toHaveBeenCalled();
     });
   });
 });

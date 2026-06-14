@@ -28,7 +28,8 @@ const leaveSchema = z.object({
     leave_type: z.enum(['annual', 'sick', 'maternity', 'paternity', 'bereavement', 'study', 'unpaid', 'other']),
     start_date: z.string().min(1, 'Start date is required'),
     end_date: z.string().min(1, 'End date is required'),
-    days_requested: z.number().min(1, 'Must request at least 1 day'),
+    // R38-05: wire field is `total_days` to match the backend DTO whitelist.
+    total_days: z.number().min(1, 'Must request at least 1 day'),
     reason: z.string().min(10, 'Reason must be at least 10 characters'),
     attachment_url: z.string().url().optional().or(z.literal('')),
 });
@@ -48,7 +49,7 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
         resolver: zodResolver(leaveSchema),
         defaultValues: {
             staff_id: staffId,
-            days_requested: 1,
+            total_days: 1,
         },
     });
 
@@ -62,7 +63,7 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
             const end = new Date(watchedEndDate);
             const diffTime = Math.abs(end.getTime() - start.getTime());
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-            form.setValue('days_requested', diffDays);
+            form.setValue('total_days', diffDays);
         }
     }, [watchedStartDate, watchedEndDate, form]);
 
@@ -136,11 +137,11 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
                     </Box>
 
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        <Label htmlFor="days_requested">Days Requested</Label>
+                        <Label htmlFor="total_days">Days Requested</Label>
                         <Input
-                            id="days_requested"
+                            id="total_days"
                             type="number"
-                            {...form.register('days_requested', { valueAsNumber: true })}
+                            {...form.register('total_days', { valueAsNumber: true })}
                             readOnly
                             sx={{ bgcolor: 'grey.50' }}
                         />

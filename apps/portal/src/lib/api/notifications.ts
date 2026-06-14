@@ -149,17 +149,33 @@ export async function updateNotificationPreferences(
 // ============================================
 
 export async function fetchSystemNotifications(): Promise<SystemNotification[]> {
-  const { data } = await backendApi.get<SystemNotification[]>('/notifications/system');
-  return data;
+  // GET /notifications/system is not yet built on the backend (no controller
+  // registers a `system` route). Honest-degrade to an empty list so the
+  // SystemNotificationsDashboard renders its existing "no notifications"
+  // empty state instead of a permanent hard ErrorState. Mirrors
+  // fetchNotificationPreferences degrading to DEFAULT_PREFERENCES.
+  try {
+    const { data } = await backendApi.get<SystemNotification[]>('/notifications/system');
+    return data;
+  } catch {
+    return [];
+  }
 }
 
 export async function markSystemNotificationAsRead(
   notificationId: string
-): Promise<SystemNotification> {
-  const { data } = await backendApi.post<SystemNotification>(
-    `/notifications/system/${notificationId}/read`
-  );
-  return data;
+): Promise<SystemNotification | null> {
+  // Same unbuilt `/notifications/system` route family — degrade to a no-op
+  // (return null) rather than throwing, so a read-mark click on the dashboard
+  // doesn't surface a hard error for an endpoint that isn't wired yet.
+  try {
+    const { data } = await backendApi.post<SystemNotification>(
+      `/notifications/system/${notificationId}/read`
+    );
+    return data;
+  } catch {
+    return null;
+  }
 }
 
 // ============================================

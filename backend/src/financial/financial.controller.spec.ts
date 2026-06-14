@@ -73,8 +73,9 @@ describe('FinancialController', () => {
         name: 'Tuition',
         amount: 5000,
       } as any);
+      // R42-01: the controller delegates with the JWT tenant_id, not the user sub.
       expect(mockFinancialService.createFeeStructure).toHaveBeenCalledWith(
-        'u1',
+        't1',
         expect.any(Object),
       );
       expect(result).toEqual({ id: 'fs1' });
@@ -92,8 +93,9 @@ describe('FinancialController', () => {
         .fn()
         .mockResolvedValue([]);
       await controller.findAllFeeStructures(req);
+      // R42-01: scoped by the JWT tenant_id, not the user sub.
       expect(mockFinancialService.findAllFeeStructures).toHaveBeenCalledWith(
-        'u1',
+        't1',
       );
     });
   });

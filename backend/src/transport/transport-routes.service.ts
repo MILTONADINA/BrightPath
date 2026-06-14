@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class TransportRoutesService {
@@ -12,6 +13,11 @@ export class TransportRoutesService {
 
   // ========== ROUTES ==========
   async createRoute(data: Prisma.transport_routesUncheckedCreateInput) {
+    await assertOrganizationInTenant(
+      this.prisma,
+      data.tenant_id as string,
+      data.organization_id as string | undefined,
+    );
     return this.prisma.transport_routes.create({ data });
   }
 

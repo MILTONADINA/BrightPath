@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertNoProgramDependents } from './academic-delete-guard';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class ProgramsService {
@@ -23,7 +24,10 @@ export class ProgramsService {
       );
     }
 
-    // Get organization_id from the first organization in the tenant if not provided
+    // Get organization_id from the first organization in the tenant if not
+    // provided. R42-02: when the client DOES supply organization_id, validate it
+    // belongs to the caller's tenant (Prisma bypasses RLS) before the write —
+    // otherwise the program row references a foreign tenant's organization.
     let organization_id = data.organization_id;
     if (!organization_id) {
       const org = await this.prisma.organizations.findFirst({
@@ -36,6 +40,12 @@ export class ProgramsService {
         );
       }
       organization_id = org.id;
+    } else {
+      await assertOrganizationInTenant(
+        this.prisma,
+        user.tenant_id,
+        organization_id,
+      );
     }
 
     return this.prisma.programs.create({

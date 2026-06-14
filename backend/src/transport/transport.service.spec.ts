@@ -59,6 +59,11 @@ describe('TransportService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    // R42-02: createVehicle/createDriver/createRoute validate a client-supplied
+    // organization_id against the caller's tenant via assertOrganizationInTenant.
+    organizations: {
+      findFirst: jest.fn(),
+    },
     // Supports BOTH forms: the array form (reorderRouteStops) and the
     // interactive-callback form (assignDriverToVehicle), where the callback
     // receives a tx client — here the same mock prisma proxy.
@@ -112,6 +117,52 @@ describe('TransportService', () => {
       expect(mockPrismaService.transport_vehicles.create).toHaveBeenCalledWith({
         data,
       });
+    });
+
+    it('should create a vehicle with an in-tenant organization_id', async () => {
+      const data = {
+        vehicle_registration: 'KAA 123A',
+        tenant_id: 'tenant-1',
+        organization_id: '11111111-1111-4111-8111-111111111111',
+      };
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: '11111111-1111-4111-8111-111111111111',
+      });
+      mockPrismaService.transport_vehicles.create.mockResolvedValue({
+        id: 'v-1',
+        ...data,
+      });
+
+      await service.createVehicle(data as any);
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: '11111111-1111-4111-8111-111111111111',
+          tenant_id: 'tenant-1',
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.transport_vehicles.create).toHaveBeenCalledWith({
+        data,
+      });
+    });
+
+    // R42-02 REGRESSION: a foreign-tenant organization_id (in-tenant lookup
+    // returns null) must 404 and must never create the vehicle.
+    it('should reject a foreign-tenant organization_id and not create', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createVehicle({
+          vehicle_registration: 'KAA 123A',
+          tenant_id: 'tenant-1',
+          organization_id: '22222222-2222-4222-8222-222222222222',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(
+        mockPrismaService.transport_vehicles.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -246,6 +297,23 @@ describe('TransportService', () => {
         data,
       });
     });
+
+    // R42-02 REGRESSION: a foreign-tenant organization_id must 404 and must
+    // never create the driver.
+    it('should reject a foreign-tenant organization_id and not create', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createDriver({
+          first_name: 'John',
+          last_name: 'Doe',
+          tenant_id: 'tenant-1',
+          organization_id: '22222222-2222-4222-8222-222222222222',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.transport_drivers.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('findAllDrivers', () => {
@@ -369,6 +437,22 @@ describe('TransportService', () => {
       expect(mockPrismaService.transport_routes.create).toHaveBeenCalledWith({
         data,
       });
+    });
+
+    // R42-02 REGRESSION: a foreign-tenant organization_id must 404 and must
+    // never create the route.
+    it('should reject a foreign-tenant organization_id and not create', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createRoute({
+          route_name: 'Route A',
+          tenant_id: 'tenant-1',
+          organization_id: '22222222-2222-4222-8222-222222222222',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.transport_routes.create).not.toHaveBeenCalled();
     });
   });
 

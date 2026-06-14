@@ -54,6 +54,11 @@ describe('LibraryService', () => {
     staff: {
       findFirst: jest.fn(),
     },
+    // R42-02: createBook validates a client-supplied organization_id against
+    // the caller's tenant via assertOrganizationInTenant.
+    organizations: {
+      findFirst: jest.fn(),
+    },
     $transaction: jest.fn(),
   };
 
@@ -196,6 +201,52 @@ describe('LibraryService', () => {
       expect(mockPrismaService.library_books.create).toHaveBeenCalledWith({
         data,
       });
+    });
+
+    it('should create a book with an in-tenant organization_id', async () => {
+      const data = {
+        title: 'Math 101',
+        author: 'Jane',
+        isbn: '123',
+        tenant_id: 'tenant-1',
+        organization_id: '11111111-1111-4111-8111-111111111111',
+      };
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: '11111111-1111-4111-8111-111111111111',
+      });
+      mockPrismaService.library_books.create.mockResolvedValue({
+        id: 'b-1',
+        ...data,
+      });
+
+      await service.createBook(data as any);
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: '11111111-1111-4111-8111-111111111111',
+          tenant_id: 'tenant-1',
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.library_books.create).toHaveBeenCalledWith({
+        data,
+      });
+    });
+
+    // R42-02 REGRESSION: a foreign-tenant organization_id (in-tenant lookup
+    // returns null) must be rejected and must never create the book.
+    it('should reject a foreign-tenant organization_id and not create', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createBook({
+          title: 'Math 101',
+          tenant_id: 'tenant-1',
+          organization_id: '22222222-2222-4222-8222-222222222222',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.library_books.create).not.toHaveBeenCalled();
     });
   });
 

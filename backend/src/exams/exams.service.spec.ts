@@ -28,8 +28,21 @@ describe('ExamsService', () => {
     exam_seating: {
       findMany: jest.fn(),
       createMany: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
+    // R27-02: generateSeating now wraps the seating replace (deleteMany +
+    // createMany) in a single $transaction for idempotent regeneration. The
+    // mock passes the SAME exam_seating jest fns through to the tx client so
+    // existing call-count/argument assertions remain valid.
+    $transaction: jest.fn((cb: any) =>
+      cb({
+        exam_seating: {
+          deleteMany: mockPrismaService.exam_seating.deleteMany,
+          createMany: mockPrismaService.exam_seating.createMany,
+        },
+      }),
+    ),
     students: {
       findMany: jest.fn(),
     },
@@ -635,6 +648,59 @@ describe('ExamsService', () => {
         ]),
       });
       expect(result).toHaveLength(2);
+    });
+
+    // R27-02 regression: exam_seating carries @@unique([entry, student]) AND
+    // @@unique([entry, room, seat_number]). A bare createMany with no prior
+    // delete throws an unhandled Prisma P2002 on any re-generate for the same
+    // entry, so the plan was effectively immutable after first generation.
+    // generateSeating must now wrap a tenant-scoped deleteMany + createMany in
+    // one $transaction so a second call REPLACES the rows idempotently instead
+    // of appending/500-ing. Without the fix there is no deleteMany call and the
+    // duplicate insert would violate the unique constraints.
+    it('R27-02: regenerate replaces existing seating idempotently (deleteMany before createMany, no throw)', async () => {
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+      });
+      mockAllStudentsOwned(['student-1', 'student-2']);
+      mockPrismaService.exam_seating.deleteMany.mockResolvedValue({ count: 2 });
+      mockPrismaService.exam_seating.createMany.mockResolvedValue({ count: 2 });
+      mockPrismaService.exam_seating.findMany.mockResolvedValue([
+        { id: 's-1', room: 'Room A', seat_number: '1' },
+        { id: 's-2', room: 'Room A', seat_number: '2' },
+      ]);
+
+      const input = {
+        exam_timetable_entry_id: 'entry-1',
+        student_ids: ['student-1', 'student-2'],
+        rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
+      };
+
+      // First generation succeeds.
+      await seatingService.generateSeating(input, 'tenant-1');
+
+      // A second generation (e.g. roster/room change) must NOT throw a P2002 —
+      // it replaces the existing rows for this entry.
+      await expect(
+        seatingService.generateSeating(input, 'tenant-1'),
+      ).resolves.toHaveLength(2);
+
+      // The replace happened inside a $transaction, clearing the entry's rows
+      // (scoped to the caller tenant) before re-inserting.
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.exam_seating.deleteMany).toHaveBeenCalledWith({
+        where: {
+          exam_timetable_entry_id: 'entry-1',
+          tenant_id: 'tenant-1',
+        },
+      });
+      // deleteMany ran before createMany on each generate (replace, not append).
+      const deleteOrder =
+        mockPrismaService.exam_seating.deleteMany.mock.invocationCallOrder[0];
+      const createOrder =
+        mockPrismaService.exam_seating.createMany.mock.invocationCallOrder[0];
+      expect(deleteOrder).toBeLessThan(createOrder);
     });
 
     it('should distribute students across multiple rooms', async () => {

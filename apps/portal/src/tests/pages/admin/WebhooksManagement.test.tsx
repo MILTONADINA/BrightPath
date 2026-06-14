@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,12 +13,27 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const webhooksState = vi.hoisted(() => ({
+  current: { webhooks: [] as any, isLoading: false, error: null as Error | null, isError: false },
+}));
+
 vi.mock('@/hooks/useWebhooks', () => ({
-  useWebhooks: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useWebhooks: () => ({
+    ...webhooksState.current,
+    createWebhook: vi.fn(),
+    updateWebhook: vi.fn(),
+    deleteWebhook: vi.fn(),
+  }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ children, title, message, ...props }: any) => (
+    <div data-testid="errorstate" {...props}>
+      <span data-testid="errorstate-title">{title}</span>
+      <span data-testid="errorstate-message">{message}</span>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -68,9 +83,35 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  webhooksState.current = { webhooks: [], isLoading: false, error: null, isError: false };
+});
+
 describe('WebhooksManagement', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<WebhooksManagement />);
     expect(container).toBeTruthy();
+  });
+
+  // Regression for R27-04: when useWebhooks surfaces an error (the feature is
+  // genuinely unbuilt), the page must render the honest "not available" state
+  // instead of the fake working-but-empty manager with an "Add webhook" button.
+  it('renders the honest not-available state when the hook surfaces an error', () => {
+    webhooksState.current.error = new Error('This feature is not available yet.');
+    webhooksState.current.isError = true;
+    const { getByTestId, queryByText } = wrap(<WebhooksManagement />);
+    expect(getByTestId('errorstate')).toBeTruthy();
+    expect(getByTestId('errorstate-title').textContent).toBe('Webhooks are not available yet');
+    // The fake empty manager must NOT render alongside the honest error state.
+    expect(queryByText('No webhook endpoints configured')).toBeNull();
+    expect(queryByText('Add your first webhook')).toBeNull();
+  });
+
+  it('does not leak the raw error object into ErrorState (honest, not scary)', () => {
+    webhooksState.current.error = new Error('This feature is not available yet.');
+    webhooksState.current.isError = true;
+    const { getByTestId } = wrap(<WebhooksManagement />);
+    // No `error` prop is forwarded, so no raw stack/details can surface.
+    expect(getByTestId('errorstate').getAttribute('error')).toBeNull();
   });
 });

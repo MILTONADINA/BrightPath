@@ -1388,7 +1388,11 @@ describe('FinancialService', () => {
         };
         const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 5000 };
         livePrisma.payments.findFirst.mockResolvedValue(payment);
-        livePrisma.invoices.findFirst.mockResolvedValue(invoice);
+        // R27-01: the credit increments first, then setInvoiceStatusFromCurrent
+        // Paid re-reads the FRESH post-increment row to derive status.
+        livePrisma.invoices.findFirst
+          .mockResolvedValueOnce({ id: invoice.id })
+          .mockResolvedValue({ amount_paid: 5000, total_amount: 5000 });
 
         const fetchSpy = jest
           .spyOn(global, 'fetch')
@@ -1405,12 +1409,15 @@ describe('FinancialService', () => {
 
         await liveService.checkMpesaStatus('t1', 'checkout-123');
 
+        // Increment is a standalone write carrying NO inline status...
         expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
           where: { id: 'inv-1', tenant_id: 't1' },
-          data: expect.objectContaining({
-            amount_paid: { increment: 5000 },
-            status: 'paid',
-          }),
+          data: expect.objectContaining({ amount_paid: { increment: 5000 } }),
+        });
+        // ...status is derived from the fresh post-increment total.
+        expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
+          where: { id: 'inv-1', tenant_id: 't1' },
+          data: { status: 'paid' },
         });
 
         fetchSpy.mockRestore();
@@ -1430,7 +1437,10 @@ describe('FinancialService', () => {
         };
         const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 10000 };
         livePrisma.payments.findFirst.mockResolvedValue(payment);
-        livePrisma.invoices.findFirst.mockResolvedValue(invoice);
+        // R27-01: status derived from the fresh post-increment re-read.
+        livePrisma.invoices.findFirst
+          .mockResolvedValueOnce({ id: invoice.id })
+          .mockResolvedValue({ amount_paid: 2000, total_amount: 10000 });
 
         const fetchSpy = jest
           .spyOn(global, 'fetch')
@@ -1449,10 +1459,11 @@ describe('FinancialService', () => {
 
         expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
           where: { id: 'inv-1', tenant_id: 't1' },
-          data: expect.objectContaining({
-            amount_paid: { increment: 2000 },
-            status: 'partial',
-          }),
+          data: expect.objectContaining({ amount_paid: { increment: 2000 } }),
+        });
+        expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
+          where: { id: 'inv-1', tenant_id: 't1' },
+          data: { status: 'partial' },
         });
 
         fetchSpy.mockRestore();

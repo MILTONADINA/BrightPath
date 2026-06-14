@@ -97,7 +97,23 @@ export class ExamsSeatingService {
       if (studentIndex >= studentIds.length) break;
     }
 
-    await this.prisma.exam_seating.createMany({ data: seatingPlan });
+    // R27-02: regenerate must REPLACE, not append. exam_seating carries two
+    // unique constraints (@@unique([exam_timetable_entry_id, student_id]) and
+    // @@unique([exam_timetable_entry_id, room, seat_number])), so a bare
+    // createMany on any re-generate (roster/room change) re-inserts the same
+    // pairs and throws an unhandled P2002 -> 500, leaving the plan effectively
+    // immutable after first generation. Clear the existing rows for this entry
+    // (tenant-scoped) and re-insert inside one $transaction so the operation is
+    // idempotent and atomic.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.exam_seating.deleteMany({
+        where: {
+          exam_timetable_entry_id: input.exam_timetable_entry_id,
+          tenant_id: entry.tenant_id,
+        },
+      });
+      await tx.exam_seating.createMany({ data: seatingPlan });
+    });
     return this.getSeating(input.exam_timetable_entry_id, entry.tenant_id);
   }
 

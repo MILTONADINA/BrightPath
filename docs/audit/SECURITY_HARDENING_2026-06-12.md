@@ -590,3 +590,17 @@ clean; eslint 0; openapi unchanged. 1 HIGH + 1 LOW.
 |-----|-----------|-----|
 | HIGH | Calendar "Create Event" was broken on `/admin/calendar` + `/admin/events`: `useCreateCalendarEvent` POSTed `tenantId` (JWT-derived) + `recurrence` as top-level body keys, which `CreateCalendarEventDto` does not whitelist → `forbidNonWhitelisted` **400 every time** (the event never persisted; the file's own GET path even documents this exact hazard). | Drop `tenantId` (backend derives it) and move `recurrence` inside the whitelisted free-form `metadata`; the create now sends only DTO fields. Regression asserts no top-level `tenantId`/`recurrence`. |
 | LOW | The export `:format` path param has only a TypeScript-union annotation (no runtime guard), and `exportStudents`/`exportGrades` switches have no `default` arm → an unknown format (`GET /export/students/foo`) falls through, returns `undefined`, and the controller's destructure throws → unhandled **500 instead of 400**. | Add a `default:` arm throwing `BadRequestException` to both switches; regression asserts the 400. |
+
+## Round 27 — convergence sweep (deduped vs rounds 1-26)
+
+10-lens detection + 3-skeptic adversarial verify returned **4 confirmed / 4 raw**.
+Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend **723 suites /
+12761 tests** (cov 99.52/99.39/99.25/81.33); **full portal vitest GREEN (0 failures)**;
+portal tsc clean; eslint 0; `openapi.json` regenerated (hod DTO validation). 2 MED + 2 LOW + 1 sibling.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | `POST /exams/seating/generate` was non-idempotent: `generateSeating` `createMany`'d into `exam_seating` (two `@@unique` constraints) with no prior delete → any re-generate (roster/room change) hit an unhandled Prisma **P2002 → 500**, making a seating plan immutable after first generation. | Wrap in `$transaction`: tenant-scoped `deleteMany` for the entry, then `createMany` — regenerate now replaces idempotently. |
+| MED | The Webhooks admin page destructured `error` from `useWebhooks`, which never returned it, so the honest-error branch was dead and the page showed a **fake working-but-empty manager** even though `fetchWebhookEndpoints` throws `NOT_AVAILABLE` (feature genuinely unbuilt). | `useWebhooks` now surfaces the query `error`; the page renders an honest "not available yet" state. |
+| LOW | The M-Pesa status-poll credit (the parent-reachable `GET /financial/mpesa/status/:id` flip) derived invoice status from a **pre-increment** read written in the same `updateMany` as the increment — the lone remaining stale-status site (a round-10 "migrated" note was never actually applied to the source). | Increment-only `updateMany`, then `setInvoiceStatusFromCurrentPaid` (post-increment re-read), mirroring every sibling crediting path. |
+| LOW (+ sibling) | `CreateAnnouncementDto` accepted unbounded `title`/`content` + un-allowlisted `target_audience`; the `CreateDelegationDto` sibling had unbounded `reason` + non-date-validated `start_date`/`end_date`. | `@MaxLength` + `@IsIn(['all','staff','students'])` (the real read-side allowlist); `@MaxLength`/`@IsDateString` on the delegation DTO. |

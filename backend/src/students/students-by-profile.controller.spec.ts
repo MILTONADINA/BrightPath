@@ -131,12 +131,15 @@ describe('StudentsByProfileController', () => {
   });
 
   describe('getStudentIdByProfile', () => {
-    it('should call service with profileId and tenant_id', () => {
+    it('should call service with profileId, tenant_id and caller context', () => {
       mockStudentsService.getStudentIdByProfile.mockResolvedValue({ id: 's1' });
       controller.getStudentIdByProfile('profile-1', mockReq());
+      // The caller context MUST be forwarded so enforceParentChildAccess runs
+      // (the guard is a no-op when caller is undefined).
       expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith(
         'profile-1',
         'tenant-1',
+        { userId: 'user-1', roles: ['admin'] },
       );
     });
 
@@ -146,6 +149,7 @@ describe('StudentsByProfileController', () => {
       expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith(
         'p1',
         '',
+        { userId: 'u1', roles: ['admin'] },
       );
     });
   });

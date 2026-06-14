@@ -45926,6 +45926,11 @@
       "CreateUserDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "Auth user UUID (must reference an existing auth user)",
+            "format": "uuid"
+          },
           "email": {
             "type": "string",
             "description": "User email address"
@@ -45935,11 +45940,6 @@
             "description": "Full name",
             "maxLength": 255
           },
-          "role": {
-            "type": "string",
-            "description": "Role to assign",
-            "maxLength": 100
-          },
           "tenant_id": {
             "type": "string",
             "description": "Tenant ID",
@@ -45947,6 +45947,7 @@
           }
         },
         "required": [
+          "id",
           "email"
         ]
       },
@@ -45957,11 +45958,6 @@
             "type": "string",
             "description": "Full name",
             "maxLength": 255
-          },
-          "role": {
-            "type": "string",
-            "description": "Role",
-            "maxLength": 100
           },
           "phone": {
             "type": "string",

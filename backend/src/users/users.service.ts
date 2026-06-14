@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -30,9 +35,28 @@ export class UsersService {
   // ============================================
 
   async create(tenantId: string, data: Prisma.profilesUncheckedCreateInput) {
-    return this.prisma.profiles.create({
-      data: { ...data, tenant_id: tenantId },
-    });
+    try {
+      return await this.prisma.profiles.create({
+        data: { ...data, tenant_id: tenantId },
+      });
+    } catch (err) {
+      // profiles.id is a non-defaulted FK to the auth user, so a caller-supplied
+      // id that does not reference an existing auth user (P2003) — or a
+      // duplicate id/email (P2002) — must surface as a clean 4xx, not a raw 500.
+      if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        if (err.code === 'P2002') {
+          throw new ConflictException(
+            'A user with this id or email already exists',
+          );
+        }
+        if (err.code === 'P2003' || err.code === 'P2025') {
+          throw new BadRequestException(
+            'id must reference an existing auth user',
+          );
+        }
+      }
+      throw err;
+    }
   }
 
   async findAll(tenantId: string) {

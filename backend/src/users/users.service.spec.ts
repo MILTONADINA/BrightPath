@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { UsersService } from './users.service';
 import { UsersProfileService } from './users-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -89,16 +91,58 @@ describe('UsersService', () => {
   // =========================================================================
   describe('create', () => {
     it('should create a user profile scoped to tenant', async () => {
-      const data = { email: 'new@example.com', full_name: 'New User' };
-      const created = { id: 'u-new', tenant_id: 'tenant-1', ...data };
+      // id is the caller-supplied auth user UUID (profiles.id has no default).
+      const data = {
+        id: 'auth-uuid',
+        email: 'new@example.com',
+        full_name: 'New User',
+      };
+      const created = { tenant_id: 'tenant-1', ...data };
       mockPrismaService.profiles.create.mockResolvedValue(created);
 
       const result = await service.create('tenant-1', data as any);
 
       expect(result.tenant_id).toBe('tenant-1');
       expect(mockPrismaService.profiles.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        data: expect.objectContaining({
+          id: 'auth-uuid',
+          tenant_id: 'tenant-1',
+        }),
       });
+    });
+
+    it('maps a duplicate id/email (P2002) to 409 Conflict', async () => {
+      mockPrismaService.profiles.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('dup', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+
+      await expect(
+        service.create('tenant-1', { id: 'dup', email: 'a@b.c' } as any),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('maps a missing auth-user FK (P2003) to 400 Bad Request', async () => {
+      mockPrismaService.profiles.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('fk', {
+          code: 'P2003',
+          clientVersion: 'test',
+        }),
+      );
+
+      await expect(
+        service.create('tenant-1', { id: 'ghost', email: 'a@b.c' } as any),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rethrows an unknown error unchanged', async () => {
+      mockPrismaService.profiles.create.mockRejectedValue(new Error('boom'));
+
+      await expect(
+        service.create('tenant-1', { id: 'x', email: 'a@b.c' } as any),
+      ).rejects.toThrow('boom');
     });
   });
 

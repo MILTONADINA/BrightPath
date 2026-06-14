@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ConflictException } from '@nestjs/common';
 import { TransportRoutesService } from './transport-routes.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -20,6 +20,9 @@ describe('TransportRoutesService', () => {
       update: jest.fn(),
       updateMany: jest.fn(),
       deleteMany: jest.fn(),
+    },
+    transport_assignments: {
+      count: jest.fn().mockResolvedValue(0),
     },
     $transaction: jest.fn((arg: unknown) =>
       typeof arg === 'function'
@@ -125,10 +128,11 @@ describe('TransportRoutesService', () => {
   });
 
   describe('deleteRoute', () => {
-    it('deletes after asserting tenant ownership', async () => {
+    it('deletes after asserting tenant ownership and zero assignments', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
       });
+      mockPrismaService.transport_assignments.count.mockResolvedValue(0);
       mockPrismaService.transport_routes.deleteMany.mockResolvedValue({
         count: 1,
       });
@@ -143,6 +147,25 @@ describe('TransportRoutesService', () => {
       await expect(
         service.deleteRoute('r1', 'tenant-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(
+        mockPrismaService.transport_routes.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R28-02: refuse to cascade-wipe student transport assignments.
+    it('throws ConflictException (409) when student assignments reference the route', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.transport_assignments.count.mockResolvedValue(5);
+      await expect(
+        service.deleteRoute('r1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        mockPrismaService.transport_assignments.count,
+      ).toHaveBeenCalledWith({
+        where: { route_id: 'r1', tenant_id: 'tenant-1' },
+      });
       expect(
         mockPrismaService.transport_routes.deleteMany,
       ).not.toHaveBeenCalled();

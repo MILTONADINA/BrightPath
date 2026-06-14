@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -58,6 +62,21 @@ export class TransportRoutesService {
 
   async deleteRoute(id: string, tenantId: string) {
     await this.findRouteById(id, tenantId);
+    // R28-02: transport_assignments.route_id is onDelete: Cascade and
+    // transport_assignments has no deleted_at — deleting a route would
+    // permanently hard-wipe every student's transport assignment (which student
+    // rides which route/stop, start/end dates, academic year). That data is
+    // orthogonal to the route's existence (students still need transport when a
+    // route is replaced), so block the delete when active assignments exist.
+    // route_stops are pure children of the route, so they are NOT a blocker.
+    const assignments = await this.prisma.transport_assignments.count({
+      where: { route_id: id, tenant_id: tenantId },
+    });
+    if (assignments > 0) {
+      throw new ConflictException(
+        `Cannot delete route: ${assignments} student transport assignment(s) reference it. Reassign or remove those first.`,
+      );
+    }
     return this.prisma.transport_routes.deleteMany({
       where: { id, tenant_id: tenantId },
     });

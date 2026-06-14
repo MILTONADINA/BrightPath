@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ConflictException } from '@nestjs/common';
 import { BoardingRoomsService } from './boarding-rooms.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -20,6 +20,9 @@ describe('BoardingRoomsService', () => {
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
+    },
+    bed_allocations: {
+      count: jest.fn().mockResolvedValue(0),
     },
   };
 
@@ -108,8 +111,9 @@ describe('BoardingRoomsService', () => {
       expect(mockPrismaService.dormitories.update).not.toHaveBeenCalled();
     });
 
-    it('deleteDormitory deletes after the ownership check', async () => {
+    it('deleteDormitory deletes after the ownership check and zero allocations', async () => {
       mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
       mockPrismaService.dormitories.deleteMany.mockResolvedValue({ count: 1 });
       await service.deleteDormitory('d1', 'tenant-1');
       expect(mockPrismaService.dormitories.deleteMany).toHaveBeenCalledWith({
@@ -122,6 +126,19 @@ describe('BoardingRoomsService', () => {
       await expect(
         service.deleteDormitory('d1', 'tenant-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.dormitories.deleteMany).not.toHaveBeenCalled();
+    });
+
+    // R28-sib: refuse to cascade-wipe student bed allocations.
+    it('deleteDormitory throws ConflictException (409) when bed allocations reference it', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(7);
+      await expect(
+        service.deleteDormitory('d1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockPrismaService.bed_allocations.count).toHaveBeenCalledWith({
+        where: { dormitory_id: 'd1', tenant_id: 'tenant-1' },
+      });
       expect(mockPrismaService.dormitories.deleteMany).not.toHaveBeenCalled();
     });
   });
@@ -249,6 +266,7 @@ describe('BoardingRoomsService', () => {
       mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
         id: 'r1',
       });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
       mockPrismaService.dormitory_rooms.deleteMany.mockResolvedValue({
         count: 1,
       });
@@ -262,6 +280,24 @@ describe('BoardingRoomsService', () => {
         id: 'r1',
         dormitories: { tenant_id: 'tenant-1' },
       });
+    });
+
+    // R28-sib: refuse to cascade-wipe a room's student bed allocations.
+    it('throws ConflictException (409) when bed allocations reference the room', async () => {
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(2);
+
+      await expect(service.deleteRoom('r1', 'tenant-1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(mockPrismaService.bed_allocations.count).toHaveBeenCalledWith({
+        where: { dormitory_room_id: 'r1', tenant_id: 'tenant-1' },
+      });
+      expect(
+        mockPrismaService.dormitory_rooms.deleteMany,
+      ).not.toHaveBeenCalled();
     });
   });
 });

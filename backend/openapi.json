@@ -51104,17 +51104,20 @@
             "type": "number",
             "description": "Total number of leave days",
             "example": 10,
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 366
           },
           "reason": {
             "type": "string",
             "description": "Reason for leave request",
-            "example": "Family vacation"
+            "example": "Family vacation",
+            "maxLength": 2000
           },
           "attachment_url": {
             "type": "string",
             "description": "URL of supporting document",
-            "example": "https://storage.example.com/docs/medical-cert.pdf"
+            "example": "https://storage.example.com/docs/medical-cert.pdf",
+            "maxLength": 2048
           }
         },
         "required": [

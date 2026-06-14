@@ -12,6 +12,7 @@ import { Prisma } from '@prisma/client';
 import { LeaveBalanceService } from './leave-balance.service';
 import { LeaveBalanceTxHelper } from './leave-balance-tx.helper';
 import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
+import { buildLeaveRequestCreateData } from './leave-request-create.helper';
 
 @Injectable()
 export class LeaveRequestsService {
@@ -44,12 +45,11 @@ export class LeaveRequestsService {
       );
     }
 
+    // R35-02: explicit allowlisted column map. The `attachment_url` wire field
+    // is remapped to the real `supporting_document_url` column; spreading the
+    // DTO raw threw Prisma `Unknown argument 'attachment_url'` (500).
     return this.prisma.staff_leave_requests.create({
-      data: {
-        ...createDto,
-        status: LeaveStatus.PENDING,
-        updated_at: new Date(),
-      },
+      data: buildLeaveRequestCreateData(createDto),
     });
   }
 

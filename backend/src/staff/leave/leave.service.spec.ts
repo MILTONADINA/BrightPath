@@ -232,6 +232,76 @@ describe('LeaveService', () => {
 
       expect(result).toEqual({ id: 'lr-9', status: 'pending' });
     });
+
+    // ============ R35-02 DTO-to-column contract regression ============
+    it('R35-02: remaps attachment_url to the real supporting_document_url column and never sends attachment_url to Prisma', async () => {
+      selfStaff();
+      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
+        remaining_days: 10,
+      });
+      mockPrismaService.staff_leave_requests.create.mockResolvedValue({
+        id: 'lr-doc',
+        status: 'pending',
+      });
+
+      await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 3,
+          start_date: '2025-06-01',
+          end_date: '2025-06-03',
+          reason: 'Medical leave',
+          attachment_url: 'https://storage.example.com/docs/cert.pdf',
+        } as any,
+        'u-self',
+      );
+
+      const callArg =
+        mockPrismaService.staff_leave_requests.create.mock.calls[0][0];
+      // The supporting-document URL is persisted on the REAL column...
+      expect(callArg.data.supporting_document_url).toBe(
+        'https://storage.example.com/docs/cert.pdf',
+      );
+      // ...and the non-existent `attachment_url` column key is never written
+      // (a raw spread would have thrown Prisma `Unknown argument`).
+      expect(callArg.data).not.toHaveProperty('attachment_url');
+      // ISO date strings are passed through unchanged (current behaviour).
+      expect(callArg.data.start_date).toBe('2025-06-01');
+      expect(callArg.data.end_date).toBe('2025-06-03');
+      expect(callArg.data.status).toBe('pending');
+    });
+
+    it('R35-02: omitting attachment_url leaves supporting_document_url null and does not crash', async () => {
+      selfStaff();
+      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
+        remaining_days: 10,
+      });
+      mockPrismaService.staff_leave_requests.create.mockResolvedValue({
+        id: 'lr-nodoc',
+        status: 'pending',
+      });
+
+      const result = await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 1,
+          start_date: '2025-06-01',
+          end_date: '2025-06-01',
+          reason: 'Personal',
+        } as any,
+        'u-self',
+      );
+
+      expect(result).toEqual({ id: 'lr-nodoc', status: 'pending' });
+      const callArg =
+        mockPrismaService.staff_leave_requests.create.mock.calls[0][0];
+      expect(callArg.data.supporting_document_url).toBeNull();
+      expect(callArg.data).not.toHaveProperty('attachment_url');
+    });
   });
 
   // =========================================================================

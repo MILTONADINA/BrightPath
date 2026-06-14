@@ -5,7 +5,10 @@ import {
   IsDateString,
   IsNumber,
   IsOptional,
+  IsUrl,
   Min,
+  Max,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -68,23 +71,29 @@ export class CreateLeaveRequestDto {
     description: 'Total number of leave days',
     example: 10,
     minimum: 1,
+    maximum: 366,
   })
   @IsNumber()
   @Min(1)
+  @Max(366)
   total_days!: number;
 
   @ApiProperty({
     description: 'Reason for leave request',
     example: 'Family vacation',
+    maxLength: 2000,
   })
   @IsString()
+  @MaxLength(2000)
   reason!: string;
 
   @ApiPropertyOptional({
     description: 'URL of supporting document',
     example: 'https://storage.example.com/docs/medical-cert.pdf',
+    maxLength: 2048,
   })
-  @IsString()
   @IsOptional()
+  @IsUrl()
+  @MaxLength(2048)
   attachment_url?: string;
 }

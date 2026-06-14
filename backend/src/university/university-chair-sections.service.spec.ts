@@ -7,7 +7,7 @@ describe('UniversityChairSectionsService', () => {
   let service: UniversityChairSectionsService;
 
   const mockPrismaService = {
-    profiles: { findUnique: jest.fn() },
+    profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
     university_courses: { findFirst: jest.fn() },
     course_sections: {
       create: jest.fn(),
@@ -96,6 +96,7 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.course_sections.findFirst.mockResolvedValue({
         id: 'sec-1',
       });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'inst-1' });
       mockPrismaService.course_sections.update.mockResolvedValue({
         id: 'sec-1',
         instructor_id: 'inst-1',
@@ -122,6 +123,50 @@ describe('UniversityChairSectionsService', () => {
         service.updateSection(USER, 'sec-x', { instructor_id: 'inst-1' }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrismaService.course_sections.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a foreign-tenant instructor_id and never updates (R35-01)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: TENANT,
+      });
+      mockPrismaService.course_sections.findFirst.mockResolvedValue({
+        id: 'sec-1',
+      });
+      // Instructor UUID resolves to a row outside the caller tenant.
+      mockPrismaService.profiles.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateSection(USER, 'sec-1', {
+          instructor_id: 'foreign-user',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-user', tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(mockPrismaService.course_sections.update).not.toHaveBeenCalled();
+    });
+
+    it('skips the instructor check when instructor_id is omitted (unassign/other fields)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: TENANT,
+      });
+      mockPrismaService.course_sections.findFirst.mockResolvedValue({
+        id: 'sec-1',
+      });
+      mockPrismaService.course_sections.update.mockResolvedValue({
+        id: 'sec-1',
+        status: 'closed',
+      });
+
+      const result = await service.updateSection(USER, 'sec-1', {
+        status: 'closed',
+      });
+
+      expect(result.status).toBe('closed');
+      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.course_sections.update).toHaveBeenCalled();
     });
   });
 });

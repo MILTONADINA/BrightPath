@@ -3,6 +3,14 @@
  *
  * Handles teams, events, and results.
  * All endpoints are authenticated via JWT - tenant context is derived from token.
+ *
+ * NOTE: every fetcher the hooks call accepts a leading `_tenantId` argument that
+ * the calling hooks pass for cache-key/convention parity (see useSports.ts). It
+ * is NOT forwarded to the backend (tenant is derived from the JWT) — but the
+ * parameter MUST be declared so the real arguments bind to the correct
+ * positions. Omitting it shifts every subsequent argument by one (the round-24
+ * bursar defect class): the tenant UUID would land in the request body and the
+ * real payload would be dropped, silently sending an all-undefined body.
  */
 
 import { backendApi } from './backendApi';
@@ -44,8 +52,21 @@ export interface SportsStats {
 }
 
 export interface CreateEventInput {
+  /** Owning team (UI selection). Not a CreateSportsEventDto field, but used to
+   *  derive the required `name`/`sport` when those are not supplied directly. */
   teamId: string;
+  /** Match category (UI selection); folded into the derived event name. */
   eventType: string;
+  /**
+   * Event title — REQUIRED by the backend CreateSportsEventDto (@IsNotEmpty).
+   * If omitted, the api-client derives one from eventType + opponent.
+   */
+  name?: string;
+  /**
+   * Sport — REQUIRED by the backend CreateSportsEventDto (@IsNotEmpty); the
+   * backend also stores it as `event_type`. Supply the selected team's sport.
+   */
+  sport?: string;
   opponent?: string;
   venue?: string;
   date: string;
@@ -59,7 +80,9 @@ export interface CreateEventInput {
 /**
  * Fetch sports stats.
  */
-export async function fetchSportsStats(): Promise<SportsStats> {
+export async function fetchSportsStats(
+  _tenantId: string
+): Promise<SportsStats> {
   const { data } = await backendApi.get<SportsStats>('/activities/sports/stats');
   return data;
 }
@@ -71,7 +94,9 @@ export async function fetchSportsStats(): Promise<SportsStats> {
 /**
  * Fetch sports teams.
  */
-export async function fetchSportsTeams(): Promise<SportsTeam[]> {
+export async function fetchSportsTeams(
+  _tenantId: string
+): Promise<SportsTeam[]> {
   const { data } = await backendApi.get<SportsTeam[]>('/activities/sports/teams');
   return data;
 }
@@ -97,6 +122,7 @@ export async function createSportsTeam(
  * Fetch sports events.
  */
 export async function fetchSportsEvents(
+  _tenantId: string,
   upcoming = true,
   limit = 15
 ): Promise<SportsEvent[]> {
@@ -111,15 +137,26 @@ export async function fetchSportsEvents(
  * Create a sports event.
  */
 export async function createSportsEvent(
+  _tenantId: string,
   input: CreateEventInput
 ): Promise<SportsEvent> {
+  // The backend CreateSportsEventDto whitelists ONLY: name, sport, opponent,
+  // location, event_date, notes (global ValidationPipe is forbidNonWhitelisted,
+  // so team_id/event_type/venue would be rejected with 400). Map the UI input
+  // onto the real DTO field names/casing. `name` and `sport` are required: fall
+  // back to deriving a sensible title and using the eventType as the sport when
+  // the caller has not supplied them.
+  const derivedName =
+    input.name ||
+    [input.eventType, input.opponent].filter(Boolean).join(' vs ') ||
+    input.eventType;
   const { data } = await backendApi.post<SportsEvent>(
     '/activities/sports/events',
     {
-      team_id: input.teamId,
-      event_type: input.eventType,
+      name: derivedName,
+      sport: input.sport ?? input.eventType,
       opponent: input.opponent,
-      venue: input.venue,
+      location: input.venue,
       event_date: input.date,
       notes: input.notes,
     }

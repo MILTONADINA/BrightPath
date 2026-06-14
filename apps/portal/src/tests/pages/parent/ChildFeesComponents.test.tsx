@@ -90,6 +90,31 @@ describe('InvoicesTable', () => {
     const { getByTestId } = wrap(<InvoicesTable isLoading={false} invoices={invoices} childName="John Doe" />);
     expect(getByTestId('table')).toBeTruthy();
   });
+
+  // R25-02: a part-paid invoice must render the REAL Paid and Balance, never 0 /
+  // full-total. formatCurrency is mocked to echo `KES ${n}`, so we can assert the
+  // exact money strings appear in the table.
+  it('renders the real Paid and Balance for a part-paid invoice (R25-02)', () => {
+    const invoices = [{
+      id: 'inv1',
+      invoice_number: 'INV-001',
+      description: 'Term 1 Fees',
+      due_date: '2025-03-01',
+      total_amount: 5000,
+      paid_amount: 2000,
+      status: 'partial',
+    }];
+    const { getByText, queryByText } = wrap(
+      <InvoicesTable isLoading={false} invoices={invoices} childName="John Doe" />,
+    );
+    // Amount, Paid and Balance cells render the real figures.
+    expect(getByText('KES 5000')).toBeTruthy(); // total
+    expect(getByText('KES 2000')).toBeTruthy(); // paid (would be "KES 0" if mis-read)
+    expect(getByText('KES 3000')).toBeTruthy(); // balance = total - paid
+    // Regression guard: Paid must not collapse to 0 and Balance must not be the
+    // full face value.
+    expect(queryByText('KES 0')).toBeNull();
+  });
 });
 
 describe('PaymentHistoryTable', () => {

@@ -3,9 +3,11 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+// R25-SWEEP: the hook now uses the REAL api-client function getDashboardStats()
+// (GET /analytics/dashboard/stats). The previous mock fabricated a non-existent
+// `fetchDashboardStats`, masking a runtime "is not a function" crash in production.
 vi.mock('@/lib/api/analytics', () => ({
-  fetchDashboardStats: vi.fn().mockResolvedValue({ totalStudents: 50, totalStaff: 10 }),
-  fetchRecentNotifications: vi.fn().mockResolvedValue([{ id: '1', message: 'Test' }]),
+  getDashboardStats: vi.fn().mockResolvedValue({ totalStudents: 50, totalStaff: 10 }),
   fetchDashboardOverview: vi.fn().mockResolvedValue({}),
   fetchRecentAlerts: vi.fn().mockResolvedValue([]),
 }));
@@ -21,6 +23,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 import { useDashboardStats, useRecentActivities } from '@/hooks/useDashboardStats';
+import * as analyticsApi from '@/lib/api/analytics';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -42,6 +45,16 @@ describe('useDashboardStats', () => {
     const { result } = renderHook(() => useDashboardStats(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toBeDefined();
+  });
+
+  // R25-SWEEP regression: must call the REAL getDashboardStats() (no args — tenant
+  // and school come from the JWT), not a phantom fetchDashboardStats(tenant, school).
+  it('calls the real getDashboardStats() with no positional args', async () => {
+    vi.mocked(analyticsApi.getDashboardStats).mockClear();
+    const { result } = renderHook(() => useDashboardStats(), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(analyticsApi.getDashboardStats).toHaveBeenCalledWith();
+    expect(analyticsApi.getDashboardStats).not.toHaveBeenCalledWith('t1', 's1');
   });
 
   it('useRecentActivities returns defined result', () => {

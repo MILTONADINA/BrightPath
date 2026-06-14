@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -39,6 +39,11 @@ import {
   useApproveAllocation,
   useCreateAllocation,
 } from '@/hooks/useWarden';
+import * as wardenApi from '@/lib/api/warden';
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -110,5 +115,17 @@ describe('useCreateAllocation', () => {
   it('starts in idle state', () => {
     const { result } = renderHook(() => useCreateAllocation(), { wrapper });
     expect(result.current.isPending).toBe(false);
+  });
+
+  // R25-08: the hook passes (tenant_id, input). createAllocation must receive
+  // the tenant id FIRST so the real CreateAllocationInput is not discarded.
+  it('calls createAllocation with the tenant id first', async () => {
+    const { result } = renderHook(() => useCreateAllocation(), { wrapper });
+    const input = { studentId: 's1', hostelId: 'bh1', roomNumber: 'R101' };
+    result.current.mutate(input);
+    await waitFor(() =>
+      expect(wardenApi.createAllocation).toHaveBeenCalled()
+    );
+    expect(wardenApi.createAllocation).toHaveBeenCalledWith('t1', input);
   });
 });

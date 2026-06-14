@@ -87,6 +87,66 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result[0].invoice_number).toBe('INV-001');
   });
 
+  it('getChildInvoices calls GET /finance/students/:id/invoices', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await studentPortalService.getChildInvoices('s1', 't1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices');
+  });
+
+  it('getChildInvoices maps the real wire columns (amount_paid -> paid_amount) so Paid is not 0 (R25-02)', async () => {
+    // Backend returns RAW Prisma invoices rows: total_amount / amount_paid /
+    // balance (Decimal -> JSON strings). There is NO paid_amount column. Before
+    // the fix the client returned the row unmapped, so inv.paid_amount was
+    // undefined and the parent ChildFees page rendered Paid=0 / full balance.
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'inv1',
+          invoice_number: 'INV-001',
+          total_amount: '5000.00',
+          amount_paid: '2000.00',
+          balance: '3000.00',
+          status: 'partial',
+          due_date: '2026-03-01',
+          created_at: '2026-01-01',
+          description: null,
+          terms: null,
+          academic_years: null,
+        },
+      ],
+    });
+    const result = await studentPortalService.getChildInvoices('s1', 't1');
+    // paid_amount must be the real amount_paid coerced from the Decimal string,
+    // NOT undefined/0.
+    expect(result[0].paid_amount).toBe(2000);
+    expect(result[0].total_amount).toBe(5000);
+    expect(result[0].balance).toBe(3000);
+    // No phantom field leaks the raw column name onward.
+    expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
+  });
+
+  it('getChildInvoices derives balance when the column is absent', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'inv2',
+          invoice_number: 'INV-002',
+          total_amount: 8000,
+          amount_paid: 8000,
+          status: 'paid',
+          due_date: null,
+          created_at: '2026-01-01',
+          description: null,
+          terms: null,
+          academic_years: null,
+        },
+      ],
+    });
+    const result = await studentPortalService.getChildInvoices('s2', 't1');
+    expect(result[0].paid_amount).toBe(8000);
+    expect(result[0].balance).toBe(0);
+  });
+
   it('getStudentPayments calls GET /finance/payments/by-invoices with invoiceIds', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'pay1' }] });
     const result = await studentPortalService.getStudentPayments(['inv1', 'inv2'], 't1');

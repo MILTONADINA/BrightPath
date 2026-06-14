@@ -26,7 +26,9 @@ export function useOfflinePacks(classId?: string) {
 
   const { data: packs, isLoading } = useQuery({
     queryKey: ["offline-packs", classId, profile?.tenant_id],
-    queryFn: async () => { if (!profile?.tenant_id) return []; return offlineApi.fetchOfflinePacks(profile.tenant_id, classId); },
+    // fetchOfflinePacks(classId?) derives tenant from the JWT — passing tenant_id
+    // leading pushed classId into a dropped slot (classId filter = tenant UUID).
+    queryFn: async () => { if (!profile?.tenant_id) return []; return offlineApi.fetchOfflinePacks(classId); },
     enabled: !!profile?.tenant_id,
   });
 

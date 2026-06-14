@@ -40,14 +40,14 @@ export function usePaymentGatewaySettings() {
     try {
       setIsLoading(true);
 
-      // Load M-Pesa settings
-      const mpesa = await financialApi.fetchMpesaSettings(profile.tenant_id);
+      // Load M-Pesa settings (tenant is derived from the JWT — no tenant arg).
+      const mpesa = await financialApi.fetchMpesaSettings();
       if (mpesa) {
         setMpesaSettings(mpesa);
       }
 
-      // Load Stripe settings
-      const stripe = await financialApi.fetchStripeSettings(profile.tenant_id);
+      // Load Stripe settings (tenant is derived from the JWT — no tenant arg).
+      const stripe = await financialApi.fetchStripeSettings();
       if (stripe) {
         setStripeSettings(stripe);
       }
@@ -71,7 +71,9 @@ export function usePaymentGatewaySettings() {
 
     setIsSaving(true);
     try {
-      await financialApi.upsertMpesaSettings(profile.tenant_id, settings);
+      // upsertMpesaSettings(settings) derives tenant from the JWT — passing
+      // tenant_id leading sent the UUID as the body, so the settings were never saved.
+      await financialApi.upsertMpesaSettings(settings);
       setMpesaSettings(settings);
       toast.success("M-Pesa settings saved successfully");
       return { success: true };
@@ -92,7 +94,9 @@ export function usePaymentGatewaySettings() {
 
     setIsSaving(true);
     try {
-      await financialApi.upsertStripeSettings(profile.tenant_id, settings);
+      // upsertStripeSettings(settings) derives tenant from the JWT — passing
+      // tenant_id leading sent the UUID as the body, so the settings were never saved.
+      await financialApi.upsertStripeSettings(settings);
       setStripeSettings(settings);
       toast.success("Stripe settings saved successfully");
       return { success: true };

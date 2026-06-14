@@ -7,6 +7,25 @@
 import { backendApi } from '../backendApi';
 import { studentPortalService as core } from './core';
 
+// Raw `invoices` row from the backend: money columns are `total_amount`,
+// `amount_paid`, DB-derived `balance` (Decimal -> JSON strings). NO `paid_amount`.
+interface RawChildInvoiceRow {
+  id: string;
+  invoice_number: string;
+  total_amount?: number | string | null;
+  amount_paid?: number | string | null;
+  balance?: number | string | null;
+  status: string;
+  due_date: string | null;
+  created_at: string;
+  description: string | null;
+  academic_years?: { name: string } | null;
+  terms?: { name: string } | null;
+}
+// Portal shape: backend `amount_paid` is exposed as `paid_amount`.
+type ChildInvoice = Omit<RawChildInvoiceRow, 'total_amount' | 'amount_paid' | 'balance'> &
+  { total_amount: number; paid_amount: number; balance: number };
+
 // Extend the core service object with communication methods
 Object.assign(core, {
   /**
@@ -87,33 +106,27 @@ Object.assign(core, {
   },
 
   /**
-   * Get invoices for a child (parent view)
+   * Get invoices for a child (parent view).
+   *
+   * Backend returns RAW Prisma `invoices` rows: money columns are `total_amount`,
+   * `amount_paid` and the DB-derived `balance` (Decimal -> JSON strings). There is
+   * NO `paid_amount` column. Map `amount_paid -> paid_amount` here (mirroring
+   * bursar.ts mapInvoiceRow) so ChildFees reads real Paid/Balance, not `0`.
    */
-  async getChildInvoices(studentId: string, _tenantId: string): Promise<{
-    id: string;
-    invoice_number: string;
-    total_amount: number;
-    paid_amount: number;
-    status: string;
-    due_date: string | null;
-    created_at: string;
-    description: string | null;
-    academic_years?: { name: string } | null;
-    terms?: { name: string } | null;
-  }[]> {
-    const { data } = await backendApi.get<{
-      id: string;
-      invoice_number: string;
-      total_amount: number;
-      paid_amount: number;
-      status: string;
-      due_date: string | null;
-      created_at: string;
-      description: string | null;
-      academic_years?: { name: string } | null;
-      terms?: { name: string } | null;
-    }[]>(`/finance/students/${studentId}/invoices`);
-    return data;
+  async getChildInvoices(studentId: string, _tenantId: string): Promise<ChildInvoice[]> {
+    const { data } = await backendApi.get<RawChildInvoiceRow[]>(
+      `/finance/students/${studentId}/invoices`,
+    );
+    return (data ?? []).map(({ amount_paid, ...row }) => {
+      const total = Number(row.total_amount ?? 0);
+      const paid = Number(amount_paid ?? 0);
+      return {
+        ...row,
+        total_amount: total,
+        paid_amount: paid,
+        balance: row.balance != null ? Number(row.balance) : total - paid,
+      };
+    });
   },
 
   /**

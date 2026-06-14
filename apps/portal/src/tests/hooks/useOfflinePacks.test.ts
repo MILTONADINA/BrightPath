@@ -57,6 +57,7 @@ import {
   useCreatePackForPage,
 } from '@/hooks/useOfflinePacks';
 import { createOfflinePack as createPackForPage } from '@/lib/api/offlinePacks';
+import { fetchOfflinePacks } from '@/lib/api/offline';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -92,6 +93,17 @@ describe('useOfflinePacks', () => {
   it('accepts optional classId param', () => {
     const { result } = renderHook(() => useOfflinePacks('class1'), { wrapper });
     expect(result.current).toBeDefined();
+  });
+
+  // R25-SWEEP regression: fetchOfflinePacks(classId?) derives tenant from the JWT.
+  // The previous call passed (tenant_id, classId), so the tenant UUID became the
+  // classId filter (→ wrong/0 packs) and the real classId was dropped.
+  it('calls fetchOfflinePacks with classId only (never tenant_id leading)', async () => {
+    vi.mocked(fetchOfflinePacks).mockClear();
+    renderHook(() => useOfflinePacks('class1'), { wrapper });
+    await waitFor(() => expect(fetchOfflinePacks).toHaveBeenCalled());
+    expect(fetchOfflinePacks).toHaveBeenCalledWith('class1');
+    expect(fetchOfflinePacks).not.toHaveBeenCalledWith('t1', 'class1');
   });
 });
 

@@ -118,7 +118,12 @@ describe('usePaymentGatewaySettings', () => {
       });
 
       expect(saveResult?.success).toBe(true);
-      expect(mockUpsertMpesaSettings).toHaveBeenCalledWith('tenant-1', newSettings);
+      // R25-SWEEP regression: upsertMpesaSettings(settings) derives tenant from the
+      // JWT. The previous call passed (tenant_id, settings) so the UUID became the
+      // POST body and the real settings were silently never saved. The settings
+      // object MUST be the first (and only) arg — never the tenant id.
+      expect(mockUpsertMpesaSettings).toHaveBeenCalledWith(newSettings);
+      expect(mockUpsertMpesaSettings).not.toHaveBeenCalledWith('tenant-1', newSettings);
       expect(toast.success).toHaveBeenCalledWith('M-Pesa settings saved successfully');
     });
 
@@ -174,6 +179,11 @@ describe('usePaymentGatewaySettings', () => {
       });
 
       expect(saveResult?.success).toBe(true);
+      // R25-SWEEP regression: upsertStripeSettings(settings) must receive the
+      // settings as its first arg (tenant comes from the JWT). Passing tenant_id
+      // leading sent the UUID as the body, so Stripe settings were never saved.
+      expect(mockUpsertStripeSettings).toHaveBeenCalledWith(stripeSettings);
+      expect(mockUpsertStripeSettings).not.toHaveBeenCalledWith('tenant-1', stripeSettings);
       expect(toast.success).toHaveBeenCalledWith('Stripe settings saved successfully');
     });
   });

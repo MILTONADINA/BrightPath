@@ -550,3 +550,30 @@ portal tsc clean; eslint 0; openapi unchanged. 1 HIGH (+ 2 siblings).
 | HIGH | The Bursar Dashboard "Outstanding Accounts" card was permanently empty: `fetchOutstandingAccounts` called `GET /finance/invoices?status=pending,partial,overdue`, but `InvoicesQueryService.findAll` did an EXACT-match `where.status = status` (no row equals the literal comma-string) → always `[]` → bursar always saw "All fees collected" and "Send Reminder" was dead. Even with rows, the portal `Invoice` type read `amount`/`paid_amount` while the backend returns `total_amount`/`amount_paid` → every balance rendered 0. | Repoint to the dedicated `GET /finance/invoices/unpaid` (filters `status IN OUTSTANDING_INVOICE_STATUSES` + joins the student); align the bursar `Invoice` type + boundary-map `total_amount`/`amount_paid` (Decimal-string coerced); Dashboard balance reads `total_amount`. |
 | HIGH (sibling) | `InvoicesQueryService.findAll` never comma-split status (the payments path already does) — a latent trap for any caller. | New `invoice-status-filter.util` expands `a,b,c` → `{ in: [...] }` (single status stays exact); backend spec proves it. |
 | (sibling) | The three bursar api-client fetchers took `(limit)` only, but the hooks call `(tenant_id, limit)` — so a tenant UUID was passed positionally as `limit`. | Added the leading `_tenantId` param to match the call-sites. |
+
+## Round 25 — convergence sweep + EXHAUSTIVE silent-dead-data closure (deduped vs rounds 1-24)
+
+The round-24 silent-dead-data lens (HTTP 200 + empty/zero/wrong data, invisible to crash/404
+crawlers) surfaced **10 confirmed / 15 raw** of the same class across the least-audited
+support/admin dashboards. (Note: the workflow's adversarial verify was partly **rate-limited**,
+so each finding was independently re-confirmed against the schema/route/signature before fixing.)
+Per the round-16 strategy, a dedicated agent then ran an **exhaustive portfolio-wide sweep** to
+close the whole class. Verified GREEN LOCALLY (Docker = CI Linux parity): **full portal vitest
+2238 files (0 failures)**, portal tsc clean, eslint 0. Backend untouched. **41+ portal files.**
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Nurse/Health medical-records pages read `blood_type`/`allergies`/`chronic_conditions` (+ `students.profiles.full_name`, `emergency_contact_*`) but the real `student_medical_records` columns are `blood_group`/`known_allergies`/`medical_conditions`/`emergency_medical_contact` (+ `students.first_name/last_name`) → a nurse saw **blank Allergies for a student with a recorded life-threatening allergy**. | Align both pages to the real columns (mirror the working `nurse/MedicalRecords.tsx`). |
+| HIGH | Parent ChildFees (and the `parent/fees.ts` + `parent/student-data.ts` siblings) read `paid_amount` off invoice rows carrying `amount_paid` → Paid=0 / full balance owed even when paid. | Boundary-map `amount_paid → paid_amount` + `total_amount` (Decimal-string coerced), derive `balance`; the raw column no longer leaks. |
+| HIGH | Procurement "Create Requisition" + Sports "Create Event" + **M-Pesa/Stripe gateway-settings save** were silently broken: the hooks call `fn(tenant_id, input)` but the fetchers took `(input)` only, so the tenant UUID was POSTed as the body (all-undefined → 400, or settings **never saved**). | Add the leading `_tenantId` param to every affected fetcher to match the call-sites (mirror the round-24 bursar fix). |
+| HIGH | `useDashboardStats` called `analyticsApi.fetchDashboardStats(...)`, which does not exist in the barrel → **runtime "is not a function" crash** in the live StatsOverview dashboard. | Repoint to the real `getDashboardStats()` (`GET /analytics/dashboard/stats`); degrade the unused recent-activities path honestly. |
+| MED×N | Endemic positional-arg arg-shift across matron/warden/lab-tech/disciplinary/offline-packs/translations/payment-plans/fee-reminders hooks (tenant UUID landing in `limit`/`search`/`studentId`/body → 0 rows / dropped filters / failed writes); plus matron/warden field-name + dead-route (`PATCH /boarding/exeats/:id`, `data.totalAllocations`, `dorm.gender`) and DTO body-name mismatches (sports/warden/fee-reminder templates). | Fixed every site to the real signature/route/field/DTO; regression tests pinned per file. |
+
+**Owner-only follow-ups (genuinely UNBUILT backend — NOT silently mis-"fixed"):** the sweep
+confirmed several portal hooks call routes the backend never registers — impersonation-audit
+(`GET /security/impersonation/logs|stats`), university course-credits/GPA/transcripts
+(`/grades/students/:id/enrollments|gpa`, `/grades/transcripts/requests`), grade-scale-snapshots,
+and predictive-analytics risk GETs (`/analytics/risk/scores|alerts`). These fail gracefully today
+(error/empty state, no crash); they need backend implementation **or** honest portal degradation
+in a follow-up. The orphaned `useAnalytics.ts` hook (functions missing from the barrel) should be
+deleted or wired.

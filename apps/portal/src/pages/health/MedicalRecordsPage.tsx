@@ -17,7 +17,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface MedicalRecord { id: string; student_id: string; blood_type?: string; allergies?: string; chronic_conditions?: string; emergency_contact?: string; insurance_provider?: string; medical_notes?: string; created_at: string; students?: { first_name: string; last_name: string }; }
+interface MedicalRecord { id: string; student_id: string; blood_group?: string; known_allergies?: string; medical_conditions?: string; emergency_medical_contact?: string; insurance_provider?: string; medical_notes?: string; created_at: string; students?: { first_name: string; last_name: string }; }
 
 export default function MedicalRecordsPage() {
 
@@ -38,8 +38,8 @@ export default function MedicalRecordsPage() {
     );
   }
   const typedRecords = (records || []) as unknown as MedicalRecord[];
-  const withAllergies = typedRecords.filter(r => r.allergies && r.allergies.trim().length > 0);
-  const withConditions = typedRecords.filter(r => r.chronic_conditions && r.chronic_conditions.trim().length > 0);
+  const withAllergies = typedRecords.filter(r => r.known_allergies && r.known_allergies.trim().length > 0);
+  const withConditions = typedRecords.filter(r => r.medical_conditions && r.medical_conditions.trim().length > 0);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -86,9 +86,9 @@ export default function MedicalRecordsPage() {
                 {typedRecords.map((record) => (
                   <TableRow key={record.id}>
                     <TableCell sx={{ fontWeight: 500 }}><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />{record.students ? `${record.students.first_name} ${record.students.last_name}` : record.student_id}</Box></TableCell>
-                    <TableCell>{record.blood_type ? <Badge variant="outline">{record.blood_type}</Badge> : "-"}</TableCell>
-                    <TableCell>{record.allergies ? <Badge variant="destructive" sx={{ fontSize: '0.75rem' }}>{record.allergies.length > 20 ? record.allergies.substring(0, 20) + "..." : record.allergies}</Badge> : "-"}</TableCell>
-                    <TableCell>{record.chronic_conditions ? <Box component="span" sx={{ fontSize: '0.875rem' }}>{record.chronic_conditions.length > 25 ? record.chronic_conditions.substring(0, 25) + "..." : record.chronic_conditions}</Box> : "-"}</TableCell>
+                    <TableCell>{record.blood_group ? <Badge variant="outline">{record.blood_group}</Badge> : "-"}</TableCell>
+                    <TableCell>{record.known_allergies ? <Badge variant="destructive" sx={{ fontSize: '0.75rem' }}>{record.known_allergies.length > 20 ? record.known_allergies.substring(0, 20) + "..." : record.known_allergies}</Badge> : "-"}</TableCell>
+                    <TableCell>{record.medical_conditions ? <Box component="span" sx={{ fontSize: '0.875rem' }}>{record.medical_conditions.length > 25 ? record.medical_conditions.substring(0, 25) + "..." : record.medical_conditions}</Box> : "-"}</TableCell>
                     <TableCell>{record.insurance_provider || "-"}</TableCell>
                     <TableCell>{format(new Date(record.created_at), "MMM d, yyyy")}</TableCell>
                   </TableRow>

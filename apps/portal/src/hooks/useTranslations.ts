@@ -18,7 +18,9 @@ export function useTranslations(localeCode?: string) {
 
   const { data: translations, isLoading } = useQuery({
     queryKey: ["translations", profile?.tenant_id, localeCode],
-    queryFn: async () => { if (!profile?.tenant_id) return []; return tenantApi.fetchTranslations(profile.tenant_id, localeCode); },
+    // fetchTranslations(language?) derives tenant from the JWT — passing tenant_id
+    // leading sent the UUID as the `language` filter and dropped the real localeCode.
+    queryFn: async () => { if (!profile?.tenant_id) return []; return tenantApi.fetchTranslations(localeCode); },
     enabled: !!profile?.tenant_id,
   });
 

@@ -34,7 +34,9 @@ export function useFeeReminderLogs(filters?: {
     queryKey: ["fee-reminder-logs", profile?.tenant_id, filters],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return financialApi.fetchFeeReminderLogs(profile.tenant_id, filters);
+      // fetchFeeReminderLogs(ruleId?, limit?) derives tenant from the JWT — passing
+      // tenant_id leading misrouted ruleId/limit, so map the filters explicitly.
+      return financialApi.fetchFeeReminderLogs(filters?.ruleId, filters?.limit);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -60,7 +62,9 @@ export function useMessageTemplates(category?: financialApi.MessageTemplateCateg
     queryKey: ["message-templates", profile?.tenant_id, category],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return financialApi.fetchMessageTemplates(profile.tenant_id, category);
+      // fetchMessageTemplates(type?) derives tenant from the JWT — passing tenant_id
+      // leading pushed the category into a dropped slot.
+      return financialApi.fetchMessageTemplates(category);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -76,7 +80,17 @@ export function useCreateMessageTemplate() {
 
       await requirePermission(profile.id, "create", "message_templates");
 
-      const result = await financialApi.createMessageTemplate(profile.tenant_id, input);
+      // createMessageTemplate(template) derives tenant from the JWT — passing
+      // tenant_id leading sent the UUID as the body and dropped the real template.
+      // The backend template `type` is the channel (the hook calls it `category`).
+      const result = await financialApi.createMessageTemplate({
+        name: input.name,
+        type: input.category,
+        subject: input.subject,
+        body: input.body,
+        variables: input.variables ?? [],
+        is_default: input.is_default ?? false,
+      });
 
       await logAuditEvent({
         userId: profile.id,

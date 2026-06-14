@@ -14,7 +14,7 @@ export function useLabStats() {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["lab-stats", profile?.tenant_id],
-    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant"); return labApi.fetchLabStats(profile.tenant_id); },
+    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant"); return labApi.fetchLabStats(); },
     enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000,
   });
@@ -24,7 +24,9 @@ export function useLabEquipment(searchTerm?: string, limit?: number) {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["lab-equipment", profile?.tenant_id, searchTerm, limit],
-    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant"); return labApi.fetchLabEquipment(profile.tenant_id, searchTerm, limit); },
+    // fetchLabEquipment(searchTerm?, limit?) derives tenant from the JWT — passing
+    // tenant_id leading pushed searchTerm/limit out of slot (search = tenant UUID).
+    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant"); return labApi.fetchLabEquipment(searchTerm, limit); },
     enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000,
   });
@@ -50,7 +52,9 @@ export function useLabMaintenance(limit?: number) {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["lab-maintenance", profile?.tenant_id, limit],
-    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant"); return labApi.fetchLabMaintenance(profile.tenant_id, limit); },
+    // fetchLabMaintenance(limit?) derives tenant from the JWT — passing tenant_id
+    // leading put the UUID into `limit`, so the real limit was dropped.
+    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant"); return labApi.fetchLabMaintenance(limit); },
     enabled: !!profile?.tenant_id,
     staleTime: 2 * 60 * 1000,
   });
@@ -63,7 +67,9 @@ export function useScheduleLabMaintenance() {
     mutationFn: async (input: labApi.CreateMaintenanceInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "lab_maintenance");
-      const result = await labApi.createLabMaintenance(profile.tenant_id, input);
+      // createLabMaintenance(input) derives tenant from the JWT — passing tenant_id
+      // leading sent the UUID as the body and dropped the real maintenance input.
+      const result = await labApi.createLabMaintenance(input);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "maintenance.scheduled", entityType: "lab_maintenance", entityId: result?.id });
       return result;
     },
@@ -92,7 +98,7 @@ export function useLabChemicals() {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["lab-chemicals", profile?.tenant_id],
-    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant"); return labApi.fetchLabChemicals(profile.tenant_id); },
+    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant"); return labApi.fetchLabChemicals(); },
     enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000,
   });

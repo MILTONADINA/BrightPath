@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as labApi from '@/lib/api/labTech';
 
 vi.mock('@/lib/api/labTech', () => ({
   fetchLabStats: vi.fn().mockResolvedValue({ totalEquipment: 10, available: 8, underMaintenance: 2 }),
@@ -68,6 +69,17 @@ describe('useLabEquipment', () => {
     const { result } = renderHook(() => useLabEquipment('microscope', 10), { wrapper });
     expect(result.current).toBeDefined();
   });
+
+  // R25-SWEEP regression: fetchLabEquipment(searchTerm?, limit?) derives tenant
+  // from the JWT. The previous call passed (tenant_id, searchTerm, limit) so the
+  // tenant UUID became the search term (→ 0 rows). searchTerm/limit MUST lead.
+  it('calls fetchLabEquipment with searchTerm/limit (never tenant_id leading)', async () => {
+    vi.mocked(labApi.fetchLabEquipment).mockClear();
+    renderHook(() => useLabEquipment('microscope', 10), { wrapper });
+    await waitFor(() => expect(labApi.fetchLabEquipment).toHaveBeenCalled());
+    expect(labApi.fetchLabEquipment).toHaveBeenCalledWith('microscope', 10);
+    expect(labApi.fetchLabEquipment).not.toHaveBeenCalledWith('t1', 'microscope', 10);
+  });
 });
 
 describe('useLabMaintenance', () => {
@@ -75,6 +87,16 @@ describe('useLabMaintenance', () => {
     const { result } = renderHook(() => useLabMaintenance(), { wrapper });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('data');
+  });
+
+  // R25-SWEEP regression: fetchLabMaintenance(limit?) derives tenant from the JWT.
+  // The previous call passed (tenant_id, limit) so the tenant UUID became `limit`.
+  it('calls fetchLabMaintenance with limit only (never tenant_id leading)', async () => {
+    vi.mocked(labApi.fetchLabMaintenance).mockClear();
+    renderHook(() => useLabMaintenance(25), { wrapper });
+    await waitFor(() => expect(labApi.fetchLabMaintenance).toHaveBeenCalled());
+    expect(labApi.fetchLabMaintenance).toHaveBeenCalledWith(25);
+    expect(labApi.fetchLabMaintenance).not.toHaveBeenCalledWith('t1', 25);
   });
 });
 
@@ -99,6 +121,25 @@ describe('useScheduleLabMaintenance', () => {
     const { result } = renderHook(() => useScheduleLabMaintenance(), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  // R25-SWEEP regression: createLabMaintenance(input) derives tenant from the JWT.
+  // The previous call passed (tenant_id, input) so the UUID became the request body
+  // and the real maintenance input was dropped. `input` MUST be the only arg.
+  it('calls createLabMaintenance with the input only (never tenant_id leading)', async () => {
+    vi.mocked(labApi.createLabMaintenance).mockClear();
+    const input = {
+      equipmentId: 'eq1',
+      type: 'calibration',
+      description: 'Annual',
+      scheduledDate: '2026-07-01',
+    };
+    const { result } = renderHook(() => useScheduleLabMaintenance(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync(input);
+    });
+    expect(labApi.createLabMaintenance).toHaveBeenCalledWith(input);
+    expect(labApi.createLabMaintenance).not.toHaveBeenCalledWith('t1', input);
   });
 });
 

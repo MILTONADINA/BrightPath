@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as disciplinaryApi from '@/lib/api/disciplinary';
 
 vi.mock('@/lib/api/disciplinary', () => ({
   fetchIncidentsWithFilters: vi.fn().mockResolvedValue([
@@ -104,6 +105,37 @@ describe('useDisciplinary', () => {
     const { result } = renderHook(() => useSanctions(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(Array.isArray(result.current.data)).toBe(true);
+  });
+
+  // R25-SWEEP regression: the disciplinary list fetchers derive tenant from the
+  // JWT and take `filters` as their first arg. The previous calls passed
+  // (tenant_id, filters), so the tenant UUID became `filters` (which axios spread
+  // as a garbage query param) and the real filters were silently dropped.
+  it('useIncidents passes filters as the first arg (never tenant_id leading)', async () => {
+    vi.mocked(disciplinaryApi.fetchIncidentsWithFilters).mockClear();
+    const filters = { studentId: 'stu1', status: 'open' };
+    renderHook(() => useIncidents(filters), { wrapper });
+    await waitFor(() => expect(disciplinaryApi.fetchIncidentsWithFilters).toHaveBeenCalled());
+    expect(disciplinaryApi.fetchIncidentsWithFilters).toHaveBeenCalledWith(filters);
+    expect(disciplinaryApi.fetchIncidentsWithFilters).not.toHaveBeenCalledWith('t1', filters);
+  });
+
+  it('useHearings passes filters as the first arg (never tenant_id leading)', async () => {
+    vi.mocked(disciplinaryApi.fetchHearings).mockClear();
+    const filters = { status: 'scheduled' };
+    renderHook(() => useHearings(filters), { wrapper });
+    await waitFor(() => expect(disciplinaryApi.fetchHearings).toHaveBeenCalled());
+    expect(disciplinaryApi.fetchHearings).toHaveBeenCalledWith(filters);
+    expect(disciplinaryApi.fetchHearings).not.toHaveBeenCalledWith('t1', filters);
+  });
+
+  it('useSanctions passes filters as the first arg (never tenant_id leading)', async () => {
+    vi.mocked(disciplinaryApi.fetchSanctions).mockClear();
+    const filters = { active: true };
+    renderHook(() => useSanctions(filters), { wrapper });
+    await waitFor(() => expect(disciplinaryApi.fetchSanctions).toHaveBeenCalled());
+    expect(disciplinaryApi.fetchSanctions).toHaveBeenCalledWith(filters);
+    expect(disciplinaryApi.fetchSanctions).not.toHaveBeenCalledWith('t1', filters);
   });
 
   it('useDisciplinaryStats returns defined result', () => {

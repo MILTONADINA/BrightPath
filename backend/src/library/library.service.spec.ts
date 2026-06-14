@@ -696,6 +696,7 @@ describe('LibraryService', () => {
         bookId: 'b-1',
         studentId: 's-1',
         tenantId: 'tenant-1',
+        userId: 'u-1',
       });
 
       expect(result).toEqual(expected);
@@ -719,6 +720,7 @@ describe('LibraryService', () => {
           bookId: 'b-1',
           studentId: 's-1',
           tenantId: 'tenant-1',
+          userId: 'u-1',
         }),
       ).rejects.toThrow(BadRequestException);
     });
@@ -731,6 +733,7 @@ describe('LibraryService', () => {
           bookId: 'bad-id',
           studentId: 's-1',
           tenantId: 'tenant-1',
+          userId: 'u-1',
         }),
       ).rejects.toThrow(NotFoundException);
     });
@@ -750,6 +753,7 @@ describe('LibraryService', () => {
           bookId: 'b-1',
           studentId: 'foreign-student',
           tenantId: 'tenant-1',
+          userId: 'u-1',
         }),
       ).rejects.toThrow(NotFoundException);
 
@@ -774,7 +778,7 @@ describe('LibraryService', () => {
         status: 'cancelled',
       });
 
-      const result = await service.cancelReservation('res-1', 'tenant-1');
+      const result = await service.cancelReservation('res-1', 'tenant-1', 'u-1');
 
       expect(result.status).toBe('cancelled');
       expect(
@@ -789,7 +793,7 @@ describe('LibraryService', () => {
       mockPrismaService.library_reservations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.cancelReservation('bad-id', 'tenant-1'),
+        service.cancelReservation('bad-id', 'tenant-1', 'u-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });

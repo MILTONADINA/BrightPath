@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryCirculationController } from './library-circulation.controller';
 import { LibraryService } from './library.service';
+import { LibraryCirculationService } from './library-circulation.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -16,6 +17,13 @@ describe('LibraryCirculationController', () => {
     findReservations: jest.fn(),
   };
 
+  // R46-01: reservation create/cancel now route through the circulation
+  // service directly so the caller's `sub` reaches the object-level authz.
+  const mockCirculation = {
+    createReservation: jest.fn(),
+    cancelReservation: jest.fn(),
+  };
+
   const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
   const reqNoUser = () => ({}) as any;
@@ -23,7 +31,10 @@ describe('LibraryCirculationController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LibraryCirculationController],
-      providers: [{ provide: LibraryService, useValue: mockService }],
+      providers: [
+        { provide: LibraryService, useValue: mockService },
+        { provide: LibraryCirculationService, useValue: mockCirculation },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -43,6 +54,7 @@ describe('LibraryCirculationController', () => {
   });
 
   const getSvc = () => controller['libraryService'] as any;
+  const getCirc = () => controller['circulationService'] as any;
 
   describe('borrowings', () => {
     it('should borrow a book', () => {
@@ -82,18 +94,31 @@ describe('LibraryCirculationController', () => {
   });
 
   describe('reservations', () => {
-    it('should create a reservation', () => {
-      mockService.createReservation.mockResolvedValue({ id: 'r1' });
+    it('should create a reservation through the circulation service', async () => {
+      mockCirculation.createReservation.mockResolvedValue({ id: 'r1' });
       const dto: any = { bookId: 'b1', studentId: 's1' };
-      expect(controller.createReservation(dto, req)).resolves.toEqual({
+      await expect(controller.createReservation(dto, req)).resolves.toEqual({
         id: 'r1',
+      });
+      // R46-01: the caller sub must be forwarded for object-level authz.
+      expect(mockCirculation.createReservation).toHaveBeenCalledWith({
+        bookId: 'b1',
+        studentId: 's1',
+        tenantId: 't1',
+        userId: 'u1',
       });
     });
 
-    it('should cancel a reservation', async () => {
-      mockService.cancelReservation.mockResolvedValue({ cancelled: true });
+    it('should cancel a reservation forwarding the caller sub', async () => {
+      mockCirculation.cancelReservation.mockResolvedValue({ cancelled: true });
       const result = await controller.cancelReservation('r1', req);
       expect(result).toEqual({ cancelled: true });
+      // R46-01: (id, tenantId, userId) — userId enables ownership enforcement.
+      expect(mockCirculation.cancelReservation).toHaveBeenCalledWith(
+        'r1',
+        't1',
+        'u1',
+      );
     });
 
     it('should list reservations with studentId', async () => {
@@ -142,23 +167,23 @@ describe('LibraryCirculationController', () => {
   });
 
   describe('branch: createReservation with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().createReservation = jest.fn().mockResolvedValue({});
+    it('should fall back to empty string but still forward the sub', async () => {
+      getCirc().createReservation = jest.fn().mockResolvedValue({});
       await controller.createReservation(
         { bookId: 'b1', studentId: 's1' } as any,
         noTenantReq(),
       );
-      expect(getSvc().createReservation).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: '' }),
+      expect(getCirc().createReservation).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: '', userId: 'u1' }),
       );
     });
   });
 
   describe('branch: cancelReservation with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().cancelReservation = jest.fn().mockResolvedValue({});
+    it('should fall back to empty tenant but still forward the sub', async () => {
+      getCirc().cancelReservation = jest.fn().mockResolvedValue({});
       await controller.cancelReservation('r1', noTenantReq());
-      expect(getSvc().cancelReservation).toHaveBeenCalledWith('r1', '');
+      expect(getCirc().cancelReservation).toHaveBeenCalledWith('r1', '', 'u1');
     });
   });
 
@@ -195,20 +220,20 @@ describe('LibraryCirculationController', () => {
   });
 
   it('createReservation with undefined req.user', () => {
-    getSvc().createReservation = jest.fn().mockResolvedValue({});
+    getCirc().createReservation = jest.fn().mockResolvedValue({});
     controller.createReservation(
       { bookId: 'b1', studentId: 's1' } as any,
       reqNoUser(),
     );
-    expect(getSvc().createReservation).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: '' }),
+    expect(getCirc().createReservation).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: '', userId: '' }),
     );
   });
 
   it('cancelReservation with undefined req.user', () => {
-    getSvc().cancelReservation = jest.fn().mockResolvedValue({});
+    getCirc().cancelReservation = jest.fn().mockResolvedValue({});
     controller.cancelReservation('res1', reqNoUser());
-    expect(getSvc().cancelReservation).toHaveBeenCalledWith('res1', '');
+    expect(getCirc().cancelReservation).toHaveBeenCalledWith('res1', '', '');
   });
 
   it('findReservations with undefined req.user', () => {

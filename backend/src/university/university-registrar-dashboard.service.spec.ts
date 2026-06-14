@@ -60,6 +60,21 @@ describe('UniversityRegistrarDashboardService', () => {
 
       expect(result.activeEnrollments).toBe(0);
     });
+
+    // R46-02: the active-enrollment count MUST be tenant-scoped. Without
+    // tenant_id (Prisma bypasses RLS) it would report the platform-wide total
+    // across every tenant.
+    it('tenant-scopes the active-enrollment count (R46-02)', async () => {
+      mockPrismaService.students.count.mockResolvedValue(5);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(3);
+      mockPrismaService.transcript_requests.count.mockResolvedValue(1);
+
+      await service.getRegistrarStats(TENANT);
+
+      expect(mockPrismaService.student_enrollments.count).toHaveBeenCalledWith({
+        where: { tenant_id: TENANT, deleted_at: null, status: 'active' },
+      });
+    });
   });
 
   // =========================================================================

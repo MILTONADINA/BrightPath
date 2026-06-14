@@ -865,3 +865,21 @@ RC=0); swagger:export typecheck clean; eslint 0; openapi unchanged. (Backend-onl
 |-----|---------|-----|
 | HIGH | **`POST /notifications` single-create cross-tenant delivery + existence oracle** — the controller passed client `dto.user_id` unvalidated; delivery did `profiles.findUnique({id})` (no tenant filter) → attacker-controlled email/SMS to a cross-tenant user. The bulk path already validates membership. | Recipient-in-tenant check (`profiles.findFirst({id,tenant_id})`→uniform 404) at the top of `createSingle`; tenant-scoped the delivery lookups (defense-in-depth). |
 | MED | **`POST /students` enrollment side-effect** wrote client `class_section_id`/`academic_year_id` raw (no in-tenant FK check) AND queried the wrong table (`classes` vs `class_sections`) → `grade_level_id` always the nil sentinel. | Call the existing `assertEnrollmentTargetsInTenant` guard before the write; derive `grade_level_id` from the validated `class_sections` row. |
+
+## Round 46 — convergence sweep (deduped vs rounds 1-45)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 25 = 10 detect + 15
+verify) returned **5 confirmed / 5 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **734 suites / 13014 tests** (cov 99.52/99.39/99.22/81.36, gate
+RC=0); swagger:export typecheck clean; edge deno check+fmt+8 tests; full portal vitest
+GREEN; eslint 0; openapi unchanged. 2 HIGH + 3 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`send-invitation-email` edge fn = authenticated open email relay** (anon-key holder could relay arbitrary phishing HTML via the platform Resend/SendGrid). | `authorizeSendCaller` gate (reject anon), HTML-escape reflected fields, `isHttpUrl` validation, per-recipient rate limit. (Extracted the pure helpers to a non-serving module for testability.) |
+| HIGH | **Portal impersonation start/end/log-action 400** (non-whitelisted bodies → admin/owner support-impersonation feature completely dead). | Align the portal bodies to the backend DTOs (`{targetUserId,reason}` / `{}` / `{action,details}`). |
+| MED | **Library reservation horizontal IDOR** — a STUDENT could cancel any reservation / reserve in another student's name (no caller-ownership check). | Forward `req.user.sub`; require `reservation.student_id === caller.students.id` for student callers; pin the borrower on create. |
+| MED | **University registrar `student_enrollments.count` missing `tenant_id`** → platform-wide active-enrollment count leaked. | Add `tenant_id` to the count where-clause. |
+| MED | **Alumni 'Record Donation' dead-write** (POST `/alumni/donations` 404s). | Repoint to the real `POST /alumni/:alumniId/contributions`. |
+
+**Owner action:** redeploy the `send-invitation-email` edge function.

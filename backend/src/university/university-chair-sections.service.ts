@@ -8,6 +8,7 @@ import {
   CreateChairSectionDto,
   UpdateChairSectionDto,
 } from './dto/university-chair-sections.dto';
+import { assertInstructorInTenant } from './university-fk-guards';
 
 /**
  * UniversityChairSectionsService — create/update course_sections for the
@@ -70,6 +71,11 @@ export class UniversityChairSectionsService {
     if (!existing) {
       throw new NotFoundException('Section not found for this tenant');
     }
+
+    // The client-supplied instructor (an FK to the global users table that
+    // Prisma reads bypassing RLS) must belong to the caller's tenant, else a
+    // foreign user's email leaks via the dean dashboard's eager users join.
+    await assertInstructorInTenant(this.prisma, tenantId, dto.instructor_id);
 
     return this.prisma.course_sections.update({
       where: { id: sectionId },

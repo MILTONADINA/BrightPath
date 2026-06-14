@@ -536,3 +536,17 @@ parity): portal typecheck (tsc) clean, eslint 0, **full portal vitest GREEN
 | Sev | Finding(s) | Fix |
 |-----|-----------|-----|
 | MED | The Transport "Assign Students to Route" dialog called `GET /transport/routes/:routeId/assignments`, which the backend never registers (only the flat `GET /transport/assignments?routeId=` exists) → the call 404'd, so the "Current (N)" tab always showed 0 and the "Assign New" list never filtered out already-assigned students (a re-assign hazard). | Repoint `fetchRouteAssignments` to `GET /transport/assignments?routeId=` and map the backend `students` include to the `student` field the dialog reads. Closed the whole cluster: `fetchRouteStudents`/`fetchStudentTransport` (same non-existent namespace, tested against the wrong URL) repointed to the real flat route too (mapping `transport_routes → route`); added regression tests. |
+
+## Round 24 — convergence sweep (deduped vs rounds 1-23)
+
+10-lens detection + 3-skeptic adversarial verify returned **1 confirmed / 1 raw** —
+a HIGH that the route crawler is blind to (HTTP 200 + empty list, no crash/404).
+Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend **722 suites /
+12747 tests** (cov 99.52/99.39/99.24/81.33); **full portal vitest GREEN (0 failures)**;
+portal tsc clean; eslint 0; openapi unchanged. 1 HIGH (+ 2 siblings).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | The Bursar Dashboard "Outstanding Accounts" card was permanently empty: `fetchOutstandingAccounts` called `GET /finance/invoices?status=pending,partial,overdue`, but `InvoicesQueryService.findAll` did an EXACT-match `where.status = status` (no row equals the literal comma-string) → always `[]` → bursar always saw "All fees collected" and "Send Reminder" was dead. Even with rows, the portal `Invoice` type read `amount`/`paid_amount` while the backend returns `total_amount`/`amount_paid` → every balance rendered 0. | Repoint to the dedicated `GET /finance/invoices/unpaid` (filters `status IN OUTSTANDING_INVOICE_STATUSES` + joins the student); align the bursar `Invoice` type + boundary-map `total_amount`/`amount_paid` (Decimal-string coerced); Dashboard balance reads `total_amount`. |
+| HIGH (sibling) | `InvoicesQueryService.findAll` never comma-split status (the payments path already does) — a latent trap for any caller. | New `invoice-status-filter.util` expands `a,b,c` → `{ in: [...] }` (single status stays exact); backend spec proves it. |
+| (sibling) | The three bursar api-client fetchers took `(limit)` only, but the hooks call `(tenant_id, limit)` — so a tenant UUID was passed positionally as `limit`. | Added the leading `_tenantId` param to match the call-sites. |

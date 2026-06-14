@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import { invoiceStatusFilter } from './invoice-status-filter.util';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -17,16 +18,15 @@ export class InvoicesQueryService {
       select: { tenant_id: true },
     });
 
-    if (!user?.tenant_id) {
-      return [];
-    }
+    if (!user?.tenant_id) return [];
 
     const where: Prisma.invoicesWhereInput = {
       tenant_id: user.tenant_id,
       deleted_at: null,
     };
     if (studentId) where.student_id = studentId;
-    if (status) where.status = status;
+    // Expand a comma-joined status list to `IN (...)`; mirrors the payments path.
+    if (status) where.status = invoiceStatusFilter(status);
 
     return this.prisma.invoices.findMany({
       where,

@@ -327,6 +327,26 @@ describe('InvoicesService', () => {
       );
     });
 
+    // R24-01: a comma-joined status list must expand to a Prisma `IN (...)`
+    // match. The old exact-match `where.status = 'pending,partial,overdue'`
+    // could never equal a single-status row, silently returning [].
+    it('expands a comma-joined status list to an IN match', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      await service.findAll(userId, undefined, 'pending,partial,overdue');
+
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { in: ['pending', 'partial', 'overdue'] },
+          }),
+        }),
+      );
+    });
+
     it('should return empty array when user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(profileNoTenant);
 

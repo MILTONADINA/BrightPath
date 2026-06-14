@@ -577,3 +577,16 @@ and predictive-analytics risk GETs (`/analytics/risk/scores|alerts`). These fail
 (error/empty state, no crash); they need backend implementation **or** honest portal degradation
 in a follow-up. The orphaned `useAnalytics.ts` hook (functions missing from the barrel) should be
 deleted or wired.
+
+## Round 26 — convergence sweep (deduped vs rounds 1-25)
+
+10-lens detection + 3-skeptic adversarial verify returned **2 confirmed / 2 raw** —
+convergence dropped back (the round-25 silent-dead-data sweep held). Fixed + verified
+GREEN LOCALLY (Docker = CI Linux parity): backend **722 suites / 12749 tests**
+(cov 99.52/99.39/99.24/81.33); **full portal vitest GREEN (0 failures)**; portal tsc
+clean; eslint 0; openapi unchanged. 1 HIGH + 1 LOW.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Calendar "Create Event" was broken on `/admin/calendar` + `/admin/events`: `useCreateCalendarEvent` POSTed `tenantId` (JWT-derived) + `recurrence` as top-level body keys, which `CreateCalendarEventDto` does not whitelist → `forbidNonWhitelisted` **400 every time** (the event never persisted; the file's own GET path even documents this exact hazard). | Drop `tenantId` (backend derives it) and move `recurrence` inside the whitelisted free-form `metadata`; the create now sends only DTO fields. Regression asserts no top-level `tenantId`/`recurrence`. |
+| LOW | The export `:format` path param has only a TypeScript-union annotation (no runtime guard), and `exportStudents`/`exportGrades` switches have no `default` arm → an unknown format (`GET /export/students/foo`) falls through, returns `undefined`, and the controller's destructure throws → unhandled **500 instead of 400**. | Add a `default:` arm throwing `BadRequestException` to both switches; regression asserts the 400. |

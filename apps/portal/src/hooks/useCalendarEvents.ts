@@ -74,12 +74,20 @@ export function useCreateCalendarEvent() {
 
       await requirePermission(profile.id, "create", "calendar_events");
 
+      const recurrence = event.recurrence_rule
+        ? (() => { try { return JSON.parse(event.recurrence_rule!); } catch { return undefined; } })()
+        : undefined;
+      // CreateCalendarEventDto whitelists only {title,description,startDate,
+      // endDate,type,allDay,location,metadata} under forbidNonWhitelisted, so
+      // tenantId (the backend derives it from the JWT) and recurrence must NOT
+      // be top-level keys — sending them 400s the create. recurrence rides
+      // inside the free-form metadata (R26-02).
       const backendEvent = {
-        tenantId: profile.tenant_id, title: event.title, description: event.description || undefined,
+        title: event.title, description: event.description || undefined,
         startDate: new Date(event.start_date), endDate: new Date(event.end_date),
         type: event.event_type as 'academic' | 'holiday' | 'exam' | 'event' | 'meeting',
-        location: undefined, metadata: { created_by: profile.id, meeting_url: event.meeting_url || undefined },
-        recurrence: event.recurrence_rule ? (() => { try { return JSON.parse(event.recurrence_rule!); } catch { return undefined; } })() : undefined,
+        location: undefined,
+        metadata: { created_by: profile.id, meeting_url: event.meeting_url || undefined, recurrence },
       };
 
       const response = await backendApi.post<{
@@ -96,7 +104,7 @@ export function useCreateCalendarEvent() {
         id: response.data.id, tenant_id: response.data.tenantId, title: response.data.title,
         description: response.data.description || null, event_type: response.data.type,
         start_date: new Date(response.data.startDate).toISOString(), end_date: new Date(response.data.endDate).toISOString(),
-        is_recurring: !!backendEvent.recurrence, recurrence_rule: backendEvent.recurrence ? JSON.stringify(backendEvent.recurrence) : null,
+        is_recurring: !!recurrence, recurrence_rule: recurrence ? JSON.stringify(recurrence) : null,
         color: null, is_public_holiday: false, country_code: null, class_id: null, created_by: profile.id,
         created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
         meeting_url: event.meeting_url || null, meeting_platform: event.meeting_platform || null,

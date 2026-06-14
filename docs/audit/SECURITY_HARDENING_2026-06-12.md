@@ -840,3 +840,15 @@ RC=0); swagger:export typecheck clean; eslint 0; openapi unchanged. 1 MED.
 | Sev | Finding | Fix |
 |-----|---------|-----|
 | MED | **`financial/` fee-structures create/update wrote client `academic_year_id`/`grade_level_id` raw** (cross-tenant FK + `academic_years`/`grade_levels` include-leak) — the exact class R41-03 closed in the parallel `finance/` module via `assertFeeStructureFksInTenant`, which this `financial/` sibling never imported. (Predicted by the r42 "two parallel fee modules" lesson.) | Import the existing `assertFeeStructureFksInTenant` guard and call it before both `createFeeStructure` and `updateFeeStructure` in `financial-fees.service.ts`. |
+
+## Round 44 — convergence sweep (deduped vs rounds 1-43)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 16 = 10 detect + 6
+verify) returned **2 confirmed / 2 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): edge deno check + fmt + 24 tests; full portal vitest GREEN; eslint 0; tsc
+clean. (Backend untouched this round.) 1 HIGH + 1 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Portal notifications READ path crashes/mis-renders.** Backend `GET /notifications` emits camelCase (`read`/`createdAt`/`channels`) but the portal types/consumers read snake_case (`is_read`/`created_at`/`channel`) → `NotificationBadge`/`NotificationCenter` crash via `formatDistanceToNow(new Date(undefined))`→RangeError (+ `channel[0]`→TypeError). The green api test (mocking `[{id}]`) hid it. | Added a `mapNotification` boundary mapper in `fetchNotifications` producing the snake_case superset (`is_read`/`status`/`created_at`/`subject`/`body`/`channel`); corrected the `Notification` interface; defensive date/array guards in the consumers. Fixed 3 additional page consumers via the mapper. |
+| MED | **`test-*-connection` edge functions gate only on header-presence** while reading PLATFORM secrets; `test-stripe-connection` disclosed the platform Stripe account identity to any anon-key holder. | New `_shared/test-connection-auth.ts` (`verifyUser` rejects the anon key; `isPlatformAdmin`); all 5 require a verified user, `test-stripe` requires `platform_admin`, the others gate the platform-cred env-fallback behind `platform_admin` and stop reflecting raw provider errors. **Owner: redeploy the 5 edge fns.** |

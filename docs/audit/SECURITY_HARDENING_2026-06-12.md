@@ -736,3 +736,19 @@ openapi delta in this config); full portal vitest GREEN. 1 HIGH + 1 MED + 2 LOW.
 | MED | **Horizontal IDOR on submission attachments.** `DELETE /assignments/submissions/files/:fileId` is `@Roles(...,STUDENT)` but `removeSubmissionFile` scoped only by `tenant_id` → any STUDENT could permanently hard-delete (no `deleted_at`) any classmate's submission file by enumerated UUID. | If the caller owns a `students` row, require `submission_files.submission_id`→`assignment_submissions.student_id === caller.students.id` before delete (else 404); staff keep tenant-scope. |
 | LOW | **Unbounded `templates[]`** on `POST /communication/templates/defaults` → uncapped awaited per-element `create()` loop. | `@ArrayMaxSize(100)` on templates + `@ArrayMaxSize(20)` on inner channels/variables. |
 | LOW | **Unbounded `items[]`** on `POST /finance/invoices` → uncapped nested `invoiceItems.create`. | `@ArrayMaxSize(200)` on items. (Swept all 25 `@ValidateNested` array DTOs; only these two qualified.) |
+
+## Round 37 — convergence sweep (deduped vs rounds 1-36)
+
+10-lens detection (CLEAN run — all 10 lenses executed; 2 stalled+retried successfully;
+agentCount 19 = 10 detect + 9 verify) returned **3 confirmed / 3 raw**. Fixed + verified
+GREEN LOCALLY (Docker = CI Linux parity): backend **729 suites / 12891 tests** (cov
+99.52/99.38/99.22/81.35, gate RC=0); eslint 0; openapi regenerated (+356 lines: new
+rubrics CRUD + scoring routes); full portal vitest GREEN. 2 MED + 1 LOW.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **`POST /students/counseling-sessions` cross-tenant FK-on-write.** `createCounselingSession` spread `...data` (raw client `student_id`/`counselor_id`) into the create with only a tenant stamp; the weakly-typed DTO used bare `@IsString()` + unbounded free-text. An ADMIN/TEACHER of tenant A could attach a confidential counseling record to a tenant-B student/staff (Prisma bypasses RLS). | New `students-profile.helpers.buildCounselingSessionData` asserts `assertStudentInTenant` + (when present) `assertStaffInTenant` then builds an explicit allowlisted map; DTO tightened (`@IsUUID`, `@MaxLength`, `@IsDateString`). Mirrors the already-guarded `counseling/` sibling. |
+| MED | **Rubrics authoring dead-end / silent-empty stub.** Portal Create/Edit/Duplicate/scoring POST/PATCH'd `/rubrics` routes the backend never registered (only GET+DELETE), and `listRubrics` returned a hardcoded `[]` despite the tables existing. | **Built the real backend**: `listRubrics` (real query), `GET /rubrics/:id` (nested criteria+levels), `POST /rubrics` (nested transaction, `points/sort_order`→`max_points/order_index`), `PATCH /rubrics/:id`, and `/rubrics/submissions/*` scoring (tenant-FK-validated, server-stamped grading) — split into `rubrics-write`/`rubrics-scoring` services+controller. **Owner-gated**: `grading_rubrics` has no `is_active` column → only the active-toggle is gated behind `RUBRIC_ACTIVE_TOGGLE_AVAILABLE=false` (coming-soon tooltip; `is_active` stripped from PATCH) pending a migration. |
+| LOW | **Bulk-SMS job marks `completed` on total outage (dormant).** `sendBulkSMS` never threw on all-failed, diverging from the hardened email sibling → a durable job would be marked delivered with zero sends. | Mirror the email guard: `if (sent === 0 && failed > 0) throw`. |
+
+**Owner action (R37-03):** add a `grading_rubrics.is_active` column (PROD migration), then flip `RUBRIC_ACTIVE_TOGGLE_AVAILABLE=true`, restore `is_active` to `UpdateRubricDto`/the write allowlist, and have `listRubrics` honor `activeOnly`.

@@ -115,6 +115,16 @@ export class SmsProcessor {
     }
 
     this.logger.log(`Bulk SMS complete: ${sent} sent, ${failed} failed`);
+
+    // If every recipient failed (e.g. the provider is fully down), throw so the
+    // durable job retries instead of being marked 'completed'. A partial batch
+    // returns its counts (re-running would re-send to already-delivered ones).
+    if (sent === 0 && failed > 0) {
+      throw new Error(
+        `Bulk SMS delivery failed for all ${failed} recipient(s)`,
+      );
+    }
+
     return { sent, failed };
   }
 }

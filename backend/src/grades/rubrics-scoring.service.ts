@@ -1,0 +1,163 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { SaveRubricScoreDto } from './dto/save-rubric-score.dto';
+
+/**
+ * RubricsScoringService — per-criterion scoring of an assignment submission.
+ * Split out of RubricsService to respect the 200-line god-file limit. The
+ * Prisma DB role bypasses RLS, so every read/write is tenant-scoped in code and
+ * every client-supplied FK (submission_id/criteria_id/level_id) is validated to
+ * belong to the caller tenant BEFORE the write.
+ */
+@Injectable()
+export class RubricsScoringService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Resolve the caller's tenant from their user id (req.user.sub). */
+  private async resolveTenantId(userId: string): Promise<string> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!profile?.tenant_id) {
+      throw new BadRequestException(
+        'User not found or not associated with a tenant',
+      );
+    }
+    return profile.tenant_id;
+  }
+
+  /** 404 unless the submission exists in the caller's tenant. */
+  private async assertSubmissionInTenant(
+    submissionId: string,
+    tenantId: string,
+  ): Promise<void> {
+    const submission = await this.prisma.assignment_submissions.findFirst({
+      where: { id: submissionId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!submission) {
+      throw new NotFoundException('Submission not found');
+    }
+  }
+
+  /** List the rubric scores recorded for a submission, with criterion+level. */
+  async listScores(submissionId: string, userId: string) {
+    const tenantId = await this.resolveTenantId(userId);
+    await this.assertSubmissionInTenant(submissionId, tenantId);
+
+    const scores = await this.prisma.submission_rubric_scores.findMany({
+      // prisma-scan-allow-unbounded: all per-criterion scores of this one
+      // submission are needed to render the grading sheet; a cap would hide rows.
+      where: { submission_id: submissionId, tenant_id: tenantId },
+    });
+
+    return Promise.all(
+      scores.map(async (score) => {
+        const criteria = await this.prisma.rubric_criteria.findFirst({
+          where: { id: score.criteria_id, tenant_id: tenantId },
+        });
+        const level = score.level_id
+          ? await this.prisma.rubric_levels.findFirst({
+              where: { id: score.level_id, tenant_id: tenantId },
+            })
+          : null;
+        return { ...score, criteria, level };
+      }),
+    );
+  }
+
+  /**
+   * Upsert one criterion score for a submission. submission_id (route param),
+   * criteria_id and (when present) level_id are all tenant-validated before the
+   * write; graded_by/graded_at are stamped server-side from the JWT. There is
+   * no DB unique on (submission_id, criteria_id), so we match-then-update.
+   */
+  async saveScore(
+    submissionId: string,
+    dto: SaveRubricScoreDto,
+    userId: string,
+  ) {
+    const tenantId = await this.resolveTenantId(userId);
+    await this.assertSubmissionInTenant(submissionId, tenantId);
+
+    const criteria = await this.prisma.rubric_criteria.findFirst({
+      where: { id: dto.criteria_id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!criteria) {
+      throw new NotFoundException('Rubric criterion not found');
+    }
+
+    if (dto.level_id) {
+      const level = await this.prisma.rubric_levels.findFirst({
+        where: { id: dto.level_id, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!level) {
+        throw new NotFoundException('Rubric level not found');
+      }
+    }
+
+    const existing = await this.prisma.submission_rubric_scores.findFirst({
+      where: {
+        submission_id: submissionId,
+        criteria_id: dto.criteria_id,
+        tenant_id: tenantId,
+      },
+      select: { id: true },
+    });
+
+    const data = {
+      level_id: dto.level_id ?? null,
+      points_awarded: dto.points_awarded,
+      feedback: dto.feedback ?? null,
+      graded_by: userId || null,
+      graded_at: new Date(),
+      updated_at: new Date(),
+    };
+
+    if (existing) {
+      return this.prisma.submission_rubric_scores.update({
+        where: { id: existing.id },
+        data,
+      });
+    }
+
+    return this.prisma.submission_rubric_scores.create({
+      data: {
+        tenant_id: tenantId,
+        submission_id: submissionId,
+        criteria_id: dto.criteria_id,
+        ...data,
+      },
+    });
+  }
+
+  /** Sum points_awarded across a submission's rubric scores. */
+  async calculate(
+    submissionId: string,
+    userId: string,
+  ): Promise<{ totalScore: number }> {
+    const tenantId = await this.resolveTenantId(userId);
+    await this.assertSubmissionInTenant(submissionId, tenantId);
+
+    const scores = await this.prisma.submission_rubric_scores.findMany({
+      // prisma-scan-allow-unbounded: the total is the sum over ALL of this
+      // submission's scores; a cap would silently undercount the grade.
+      where: { submission_id: submissionId, tenant_id: tenantId },
+      select: { points_awarded: true },
+    });
+
+    const totalScore = scores.reduce(
+      (sum, score) => sum + Number(score.points_awarded ?? 0),
+      0,
+    );
+
+    return { totalScore };
+  }
+}

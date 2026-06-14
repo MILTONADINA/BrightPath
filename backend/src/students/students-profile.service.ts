@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import { buildCounselingSessionData } from './students-profile.helpers';
 
 /**
  * Caller context used to enforce parent-child linkage on profile reads.
@@ -105,12 +106,13 @@ export class StudentsProfileService {
         'User tenant not found',
       );
 
-    return this.prisma.counseling_sessions.create({
-      data: {
-        ...data,
-        tenant_id: user.tenant_id,
-      },
-    });
+    // FK-on-write tenant validation + explicit allowlist (no raw `...data`).
+    const createData = await buildCounselingSessionData(
+      this.prisma,
+      user.tenant_id,
+      data,
+    );
+    return this.prisma.counseling_sessions.create({ data: createData });
   }
 
   async getCoursesCount(studentId: string, tenantId: string) {

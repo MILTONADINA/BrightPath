@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { StudentsProfileService } from './students-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -212,5 +212,112 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
       expect(result).toBeNull();
       expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01)', () => {
+  let service: StudentsProfileService;
+  let prisma: {
+    profiles: { findUnique: jest.Mock };
+    students: { findFirst: jest.Mock };
+    staff: { findFirst: jest.Mock };
+    counseling_sessions: { create: jest.Mock };
+  };
+
+  const baseDto = {
+    student_id: 'student-1',
+    counselor_id: 'staff-1',
+    reason: 'Academic stress',
+    session_date: '2026-04-27',
+    notes: 'follow up',
+  };
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      },
+      students: { findFirst: jest.fn() },
+      staff: { findFirst: jest.fn() },
+      counseling_sessions: {
+        create: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+      },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        StudentsProfileService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(StudentsProfileService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('writes only allowlisted columns with the caller-resolved tenant', async () => {
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    const result = await service.createCounselingSession(
+      baseDto as never,
+      'user-1',
+    );
+    expect(result).toEqual({ id: 'cs-1' });
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: 'student-1', tenant_id: 'tenant-1' },
+      select: { id: true },
+    });
+    expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+      where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+      select: { id: true },
+    });
+    expect(prisma.counseling_sessions.create).toHaveBeenCalledWith({
+      data: {
+        tenant_id: 'tenant-1',
+        student_id: 'student-1',
+        counselor_id: 'staff-1',
+        session_type: null,
+        session_date: '2026-04-27',
+        session_time: null,
+        reason: 'Academic stress',
+        notes: 'follow up',
+      },
+    });
+  });
+
+  it('rejects a foreign-tenant student_id with 404 and never writes', async () => {
+    prisma.students.findFirst.mockResolvedValue(null); // not in tenant-1
+    await expect(
+      service.createCounselingSession(baseDto as never, 'user-1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a foreign-tenant counselor_id with 404 and never writes', async () => {
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+    prisma.staff.findFirst.mockResolvedValue(null); // not in tenant-1
+    await expect(
+      service.createCounselingSession(baseDto as never, 'user-1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('skips the staff guard when no counselor_id is supplied', async () => {
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+    const { counselor_id, ...noCounselor } = baseDto;
+    void counselor_id;
+    await service.createCounselingSession(noCounselor as never, 'user-1');
+    expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+    expect(prisma.counseling_sessions.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ counselor_id: null }),
+    });
+  });
+
+  it('throws TENANT_NOT_FOUND when the caller has no tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    await expect(
+      service.createCounselingSession(baseDto as never, 'orphan'),
+    ).rejects.toThrow('User tenant not found');
+    expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
   });
 });

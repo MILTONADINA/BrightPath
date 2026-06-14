@@ -6,40 +6,64 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Grading rubric row shape mirrored from the portal's
- * Database['public']['Tables']['grading_rubrics']['Row'] contract.
- */
-export interface GradingRubric {
-  id: string;
-  tenant_id: string;
-  name: string;
-  description: string | null;
-  max_points: number;
-  is_active: boolean;
-  is_template: boolean;
-  created_by: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-/**
- * RubricsService — backs GET /rubrics.
+ * RubricsService — backs GET /rubrics and GET /rubrics/:id.
  *
- * There is no `grading_rubrics` table in the Prisma schema yet, so this
- * returns a well-formed EMPTY list (the exact shape the portal expects)
- * rather than inventing a table/migration. The portal renders its empty
- * state from this. When the table lands, swap the body for a real query.
+ * The grading_rubrics / rubric_criteria / rubric_levels tables exist; this
+ * queries them tenant-scoped. There is NO is_active column yet (owner-gated
+ * migration), so the `activeOnly` filter is accepted but inert for now.
  */
 @Injectable()
 export class RubricsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // eslint-disable-next-line @typescript-eslint/require-await
-  async listRubrics(
-    _tenantId: string,
-    _activeOnly?: boolean,
-  ): Promise<GradingRubric[]> {
-    return [];
+  /**
+   * List the caller-tenant's grading rubrics, newest first. `activeOnly` is
+   * accepted for forward-compat but inert: grading_rubrics has no is_active
+   * column yet (owner-gated migration), so it cannot narrow the result set.
+   */
+  listRubrics(tenantId: string, _activeOnly?: boolean) {
+    return this.prisma.grading_rubrics.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  }
+
+  /**
+   * Fetch one rubric with its nested criteria (each with their levels), both
+   * ordered by order_index. Tenant-scoped via findFirst-404. Shaped as
+   * { ...rubric, criteria: [{ ...criterion, levels: [...] }] } (RubricWithDetails).
+   */
+  async getRubricDetails(id: string, userId: string) {
+    const tenantId = await this.resolveTenantId(userId);
+
+    const rubric = await this.prisma.grading_rubrics.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!rubric) {
+      throw new NotFoundException('Grading rubric not found');
+    }
+
+    const criteria = await this.prisma.rubric_criteria.findMany({
+      // prisma-scan-allow-unbounded: a rubric's full criteria set must render;
+      // a cap would drop authored rows from the detail view.
+      where: { rubric_id: id, tenant_id: tenantId },
+      orderBy: { order_index: 'asc' },
+    });
+
+    const criteriaWithLevels = await Promise.all(
+      criteria.map(async (criterion) => {
+        const levels = await this.prisma.rubric_levels.findMany({
+          // prisma-scan-allow-unbounded: all performance levels of this one
+          // criterion are needed to render its scoring scale.
+          where: { criteria_id: criterion.id, tenant_id: tenantId },
+          orderBy: { order_index: 'asc' },
+        });
+        return { ...criterion, levels };
+      }),
+    );
+
+    return { ...rubric, criteria: criteriaWithLevels };
   }
 
   /** Resolve the caller's tenant from their user id (req.user.sub). */

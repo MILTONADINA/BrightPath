@@ -51600,11 +51600,13 @@
           },
           "cover_image_url": {
             "type": "string",
-            "description": "URL to cover image"
+            "description": "URL to cover image",
+            "maxLength": 2048
           },
           "notes": {
             "type": "string",
-            "description": "Additional notes"
+            "description": "Additional notes",
+            "maxLength": 2000
           }
         },
         "required": [
@@ -51692,11 +51694,13 @@
           },
           "cover_image_url": {
             "type": "string",
-            "description": "URL to cover image"
+            "description": "URL to cover image",
+            "maxLength": 2048
           },
           "notes": {
             "type": "string",
-            "description": "Additional notes"
+            "description": "Additional notes",
+            "maxLength": 2000
           }
         }
       },
@@ -51758,7 +51762,8 @@
         "properties": {
           "reason": {
             "type": "string",
-            "description": "Reason for waiving the fine"
+            "description": "Reason for waiving the fine",
+            "maxLength": 1000
           }
         },
         "required": [
@@ -56036,19 +56041,23 @@
         "properties": {
           "title": {
             "type": "string",
-            "description": "Assessment title"
+            "description": "Assessment title",
+            "maxLength": 200
           },
           "type": {
             "type": "string",
-            "description": "Assessment type (e.g. quiz, exam, cat)"
+            "description": "Assessment type (e.g. quiz, exam, cat)",
+            "maxLength": 50
           },
           "class_id": {
             "type": "string",
-            "description": "Class ID this assessment belongs to"
+            "description": "Class ID this assessment belongs to",
+            "format": "uuid"
           },
           "subject_id": {
             "type": "string",
-            "description": "Subject ID this assessment belongs to"
+            "description": "Subject ID this assessment belongs to",
+            "format": "uuid"
           },
           "date": {
             "type": "string",
@@ -56060,7 +56069,8 @@
           },
           "term_id": {
             "type": "string",
-            "description": "Term ID this assessment belongs to"
+            "description": "Term ID this assessment belongs to",
+            "format": "uuid"
           }
         },
         "required": [
@@ -56105,19 +56115,23 @@
         "properties": {
           "title": {
             "type": "string",
-            "description": "Homework title"
+            "description": "Homework title",
+            "maxLength": 200
           },
           "description": {
             "type": "string",
-            "description": "Homework description"
+            "description": "Homework description",
+            "maxLength": 10000
           },
           "class_id": {
             "type": "string",
-            "description": "Class ID this homework is assigned to"
+            "description": "Class ID this homework is assigned to",
+            "format": "uuid"
           },
           "subject_id": {
             "type": "string",
-            "description": "Subject ID this homework belongs to"
+            "description": "Subject ID this homework belongs to",
+            "format": "uuid"
           },
           "due_date": {
             "type": "string",
@@ -56261,35 +56275,43 @@
         "properties": {
           "title": {
             "type": "string",
-            "description": "Assignment title"
+            "description": "Assignment title",
+            "maxLength": 200
           },
           "description": {
             "type": "string",
-            "description": "Assignment description"
+            "description": "Assignment description",
+            "maxLength": 10000
           },
           "instructions": {
             "type": "string",
-            "description": "Detailed instructions for the assignment"
+            "description": "Detailed instructions for the assignment",
+            "maxLength": 10000
           },
           "assignment_type": {
             "type": "string",
-            "description": "Type of assignment (e.g. homework, project)"
+            "description": "Type of assignment (e.g. homework, project)",
+            "maxLength": 100
           },
           "course_id": {
             "type": "string",
-            "description": "Course identifier"
+            "description": "Course identifier",
+            "format": "uuid"
           },
           "class_section_id": {
             "type": "string",
-            "description": "Class section identifier (mapped to class_id)"
+            "description": "Class section identifier (mapped to class_id)",
+            "format": "uuid"
           },
           "subject_id": {
             "type": "string",
-            "description": "Subject identifier"
+            "description": "Subject identifier",
+            "format": "uuid"
           },
           "term_id": {
             "type": "string",
-            "description": "Term identifier"
+            "description": "Term identifier",
+            "format": "uuid"
           },
           "due_date": {
             "type": "string",
@@ -56301,7 +56323,8 @@
           },
           "status": {
             "type": "string",
-            "description": "Assignment status (e.g. draft, published)"
+            "description": "Assignment status (e.g. draft, published)",
+            "maxLength": 50
           }
         },
         "required": [
@@ -56319,35 +56342,43 @@
         "properties": {
           "title": {
             "type": "string",
-            "description": "Assignment title"
+            "description": "Assignment title",
+            "maxLength": 200
           },
           "description": {
             "type": "string",
-            "description": "Assignment description"
+            "description": "Assignment description",
+            "maxLength": 10000
           },
           "instructions": {
             "type": "string",
-            "description": "Detailed instructions for the assignment"
+            "description": "Detailed instructions for the assignment",
+            "maxLength": 10000
           },
           "assignment_type": {
             "type": "string",
-            "description": "Type of assignment (e.g. homework, project)"
+            "description": "Type of assignment (e.g. homework, project)",
+            "maxLength": 100
           },
           "course_id": {
             "type": "string",
-            "description": "Course identifier"
+            "description": "Course identifier",
+            "format": "uuid"
           },
           "class_section_id": {
             "type": "string",
-            "description": "Class section identifier (mapped to class_id)"
+            "description": "Class section identifier (mapped to class_id)",
+            "format": "uuid"
           },
           "subject_id": {
             "type": "string",
-            "description": "Subject identifier"
+            "description": "Subject identifier",
+            "format": "uuid"
           },
           "term_id": {
             "type": "string",
-            "description": "Term identifier"
+            "description": "Term identifier",
+            "format": "uuid"
           },
           "due_date": {
             "type": "string",
@@ -56359,7 +56390,8 @@
           },
           "status": {
             "type": "string",
-            "description": "Assignment status (e.g. draft, published)"
+            "description": "Assignment status (e.g. draft, published)",
+            "maxLength": 50
           }
         }
       },
@@ -56731,6 +56763,11 @@
             "description": "Teacher ID",
             "format": "uuid"
           },
+          "period_number": {
+            "type": "number",
+            "description": "Period number (1-based)",
+            "example": 1
+          },
           "day_of_week": {
             "type": "string",
             "description": "Day of week",
@@ -56761,6 +56798,8 @@
         },
         "required": [
           "timetable_id",
+          "class_section_id",
+          "period_number",
           "day_of_week",
           "start_time",
           "end_time"

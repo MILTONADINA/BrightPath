@@ -8,6 +8,7 @@ import {
   IsUUID,
   IsNumber,
   IsEnum,
+  IsUrl,
   MaxLength,
   IsNotEmpty,
   Min,
@@ -145,14 +146,16 @@ export class CreateBookDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'URL to cover image' })
+  @ApiPropertyOptional({ description: 'URL to cover image', maxLength: 2048 })
   @IsOptional()
-  @IsString()
+  @IsUrl()
+  @MaxLength(2048)
   cover_image_url?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -257,14 +260,16 @@ export class UpdateBookDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'URL to cover image' })
+  @ApiPropertyOptional({ description: 'URL to cover image', maxLength: 2048 })
   @IsOptional()
-  @IsString()
+  @IsUrl()
+  @MaxLength(2048)
   cover_image_url?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -306,8 +311,9 @@ export class CreateReservationDto {
 // ============ FINES ============
 
 export class WaiveFineDto {
-  @ApiProperty({ description: 'Reason for waiving the fine' })
+  @ApiProperty({ description: 'Reason for waiving the fine', maxLength: 1000 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(1000)
   reason!: string;
 }

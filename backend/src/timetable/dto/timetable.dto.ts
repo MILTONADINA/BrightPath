@@ -11,9 +11,12 @@ import {
   IsBoolean,
   IsEnum,
   IsNotEmpty,
+  IsInt,
+  Min,
   MaxLength,
   Matches,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 // ============ TIMETABLE CRUD ============
 
@@ -109,10 +112,13 @@ export class CreateTimetableEntryDto {
   @IsUUID()
   timetable_id!: string;
 
-  @ApiPropertyOptional({ description: 'Class section ID', format: 'uuid' })
-  @IsOptional()
+  // REQUIRED: timetable_entries.class_section_id is a NOT-NULL @db.Uuid column
+  // with no default. Marking it optional let the create/bulk paths POST a body
+  // the DB then rejected with a PrismaClientValidationError 500 instead of a
+  // clean 400. (R39-04)
+  @ApiProperty({ description: 'Class section ID', format: 'uuid' })
   @IsUUID()
-  class_section_id?: string;
+  class_section_id!: string;
 
   @ApiPropertyOptional({ description: 'Subject ID', format: 'uuid' })
   @IsOptional()
@@ -123,6 +129,17 @@ export class CreateTimetableEntryDto {
   @IsOptional()
   @IsUUID()
   teacher_id?: string;
+
+  // REQUIRED: timetable_entries.period_number is a NOT-NULL Int column with no
+  // default. The DTO previously omitted it entirely, so under the global
+  // whitelist+forbidNonWhitelisted ValidationPipe a portal POST carrying
+  // period_number 400'd, and even a stripped body could not satisfy the
+  // NOT-NULL column. (R39-04)
+  @ApiProperty({ description: 'Period number (1-based)', example: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  period_number!: number;
 
   @ApiProperty({
     description: 'Day of week',

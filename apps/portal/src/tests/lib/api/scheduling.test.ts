@@ -28,6 +28,7 @@ import {
   getTimetableStats,
   fetchTimetableEntries,
   createTimetableEntry,
+  createScheduleEntry,
   deleteTimetableEntry,
   clearTimetable,
   getTeacherSchedule,
@@ -143,6 +144,32 @@ describe('api/scheduling', () => {
     });
     expect(mockPost).toHaveBeenCalledWith('/timetables/entries', expect.any(Object));
     expect(result.id).toBe('e1');
+  });
+
+  // R39-04: ScheduleCreator's Add-Entry posts `class_id`, but the backend
+  // CreateTimetableEntryDto whitelists `class_section_id` (NOT `class_id`) under
+  // forbidNonWhitelisted and requires the NOT-NULL period_number. createScheduleEntry
+  // must map class_id -> class_section_id and keep period_number, never leaking
+  // the raw class_id (which would 400 every create). Fails against the pre-fix map.
+  it('createScheduleEntry maps class_id -> class_section_id and keeps period_number (no class_id leaked)', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'e1' } });
+    await createScheduleEntry({
+      timetable_id: '11111111-1111-4111-8111-111111111111',
+      class_id: '22222222-2222-4222-8222-222222222222',
+      subject_id: '33333333-3333-4333-8333-333333333333',
+      teacher_id: null,
+      day_of_week: 'monday',
+      period_number: 3,
+      start_time: '08:00',
+      end_time: '08:40',
+      room: 'Lab 1',
+    });
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    const [url, body] = mockPost.mock.calls[0] as [string, Record<string, unknown>];
+    expect(url).toBe('/timetables/entries');
+    expect(body.class_section_id).toBe('22222222-2222-4222-8222-222222222222');
+    expect(body.period_number).toBe(3);
+    expect(body).not.toHaveProperty('class_id');
   });
 
   it('deleteTimetableEntry calls DELETE /timetables/entries/:id', async () => {

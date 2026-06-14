@@ -768,3 +768,19 @@ openapi regenerated (leave tenant_id required->optional). 2 HIGH + 3 MED.
 | MED | **`/counseling/sessions` writes raw client `counselor_id`** (global staff FK) on create+update with no staff-tenant check. | New `counseling.helpers.assertStaffInTenant`, called on both write paths. |
 | MED | **Admin Announcements create dead-write** — page payload (`message`/`type`/`is_published`/`priority:'medium'`) rejected by `CommCreateAnnouncementDto` (forbidNonWhitelisted + missing `content` + bad enum) → 400 every time. | `mapCreateAnnouncementToDto` in `useAnnouncements` (message→content, medium→normal, target_audience default, drop dead fields). |
 | MED | **Staff Leave submit dead-write** — portal sends `days_requested` with no `total_days`/`tenant_id`; DTO requires `total_days`+`tenant_id` and forbids `days_requested` → 400 before the controller back-fills the tenant. | DTO `tenant_id` → `@IsOptional()` (server-authoritative); portal `days_requested`→`total_days` (hook + dialog). |
+
+## Round 39 — convergence sweep (deduped vs rounds 1-38)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 22 = 10 detect + 12
+verify) returned **4 confirmed / 4 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **730 suites / 12951 tests** (cov 99.52/99.39/99.22/81.35, gate
+RC=0); full portal vitest GREEN; eslint 0; openapi regenerated. 1 HIGH + 3 LOW.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **ScheduleCreator 'Add Entry' dead-write.** The page POSTed `class_id`/`period_number` that `CreateTimetableEntryDto` rejects (forbidNonWhitelisted) → 400 every create; the DTO was also missing the NOT-NULL `period_number` and marked the NOT-NULL `class_section_id` optional, so the single `POST /timetables/entries` could never create; and the page read `entry.classes?.name` while the backend returns `class_sections` (blank class column). | DTO: add required `period_number` (@IsInt @Min 1), make `class_section_id` required. Portal: map `class_id`→`class_section_id`; read `class_sections` (ScheduleCreator + the `AdvancedScheduling` sibling). |
+| LOW | **Self-service leave cancel always 404s** — filtered `staff_leave_requests.staff_id` by `req.user.sub` (auth user id) but the column is the staff PK. | New `LeaveSelfStaffHelper.resolveSelfStaffId` (maps sub→staff.id via user_id/profile_id); cancel resolves the PK first. |
+| LOW | **`CreateAssignmentDto` unbounded free-text + untyped due_date/FKs** (TEACHER-exposed storage-bloat DoS + 500-leak). | `@MaxLength`/`@IsDateString`/`@IsUUID`. **Swept** the same class into the teacher `CreateHomeworkDto` + `CreateTeacherAssessmentDto`. |
+| LOW | **Library `CreateBook`/`UpdateBook`/`WaiveFineDto`** leave `cover_image_url`/`notes`/`reason` unbounded. | `@IsUrl()+@MaxLength(2048)` / `@MaxLength(2000)` / `@MaxLength(1000)`. |
+
+**Owner action (R39-04):** the `period_number`/`class_section_id` requirement also unblocks the single-entry POST that was previously impossible to satisfy.

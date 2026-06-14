@@ -85,4 +85,45 @@ describe('LeaveSelfStaffHelper', () => {
       helper.assertSelf('staff-1', 'tenant-1', 'u-self'),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
+
+  // =========================================================================
+  // resolveSelfStaffId (R39-01) — sub -> staff PK for the self-service cancel.
+  // staff_leave_requests.staff_id is staff.id, NOT the JWT sub, so the cancel
+  // ownership filter must use the resolved PK or it always 404s for the owner.
+  // =========================================================================
+  describe('resolveSelfStaffId', () => {
+    it('returns the staff PK for the caller matched by user_id, scoped to tenant', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-pk-1' });
+
+      await expect(
+        helper.resolveSelfStaffId('u-self', 'tenant-1'),
+      ).resolves.toBe('staff-pk-1');
+
+      // OR-matched on user_id/profile_id, tenant-scoped, soft-delete aware
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [{ user_id: 'u-self' }, { profile_id: 'u-self' }],
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+    });
+
+    it('returns the staff PK for a caller matched by profile_id', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-pk-2' });
+
+      await expect(
+        helper.resolveSelfStaffId('u-profile', 'tenant-1'),
+      ).resolves.toBe('staff-pk-2');
+    });
+
+    it('throws NotFoundException when the sub maps to no staff row in-tenant', async () => {
+      prisma.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        helper.resolveSelfStaffId('u-orphan', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
 });

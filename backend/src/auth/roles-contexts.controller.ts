@@ -19,6 +19,7 @@ import { Roles, UserRole } from './roles.decorator';
 import { normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import { assertActorCanRevokeRoleContext } from './revoke-role-ceiling';
 import {
   CreateRoleContextDto,
   UpdateRoleContextDto,
@@ -41,18 +42,14 @@ export class RolesContextsController {
   /**
    * Validate + canonicalise the role AND enforce the role ceiling (R20-05): the
    * actor may not grant a role more privileged than their own. assertInviterCanGrant
-   * resolves the actor's roles tenant-scoped and rejects unknown roles (BadRequest),
-   * subsuming the R7-22 catalogue check. Without it an ADMIN caller could mint an
-   * owner/platform_admin row (@Roles only gates WHO may call; Prisma bypasses RLS).
+   * resolves the actor's roles tenant-scoped and rejects unknown roles (BadRequest;
+   * @Roles only gates WHO may call, and Prisma bypasses RLS).
    */
   private async grantableRole(role: string, tenantId: string, actor?: string) {
     await assertInviterCanGrant(this.prisma, tenantId, actor ?? '', role);
     return normalizeRole(role) as string;
   }
 
-  /**
-   * Get all role contexts for the tenant
-   */
   @Get('contexts')
   @ApiOperation({ summary: 'Get all role contexts for the tenant' })
   @Roles(UserRole.ADMIN)
@@ -68,9 +65,6 @@ export class RolesContextsController {
     });
   }
 
-  /**
-   * Create a new role context
-   */
   @Post('contexts')
   @ApiOperation({ summary: 'Create a new role context' })
   @Roles(UserRole.ADMIN)
@@ -96,9 +90,6 @@ export class RolesContextsController {
     });
   }
 
-  /**
-   * Update a role context
-   */
   @Patch('contexts/:id')
   @ApiOperation({ summary: 'Update a role context' })
   @Roles(UserRole.ADMIN)
@@ -127,9 +118,6 @@ export class RolesContextsController {
     return this.prisma.user_roles.findUnique({ where: { id } });
   }
 
-  /**
-   * Delete a role context
-   */
   @Delete('contexts/:id')
   @ApiOperation({ summary: 'Delete a role context' })
   @Roles(UserRole.ADMIN)
@@ -139,6 +127,15 @@ export class RolesContextsController {
   ) {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new ForbiddenException('No tenant context');
+    // R30-04: revoking is ceiling-bound. Resolve the target row's role and
+    // require the actor to be able to grant it, else an ADMIN could strip an
+    // owner/platform_admin row. Fail closed (missing row -> NotFound).
+    await assertActorCanRevokeRoleContext(
+      this.prisma,
+      tenantId,
+      req.user.sub,
+      id,
+    );
     const res = await this.prisma.user_roles.deleteMany({
       where: { id, tenant_id: tenantId },
     });

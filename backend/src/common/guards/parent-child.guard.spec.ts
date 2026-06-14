@@ -181,6 +181,38 @@ describe('ParentChildGuard', () => {
     expect(prisma.guardians.findFirst).toHaveBeenCalled();
   });
 
+  // R-IDOR: the snake_case ?student_id fallback. The portal/dart-sdk wire
+  // ?student_id (not ?studentId) on several per-student reads; before the
+  // extractor read it, the guard silently no-opped and a parent could read any
+  // same-tenant child's data via ?student_id. These two assert the fallback.
+  it('should allow parent access when student_id is in query params (snake_case)', async () => {
+    prisma.guardians.findFirst.mockResolvedValue({ id: 'guardian-1' });
+
+    const context = createMockContext({
+      user: { sub: 'parent-user-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent'],
+      query: { student_id: 'student-1' },
+    });
+
+    const result = await guard.canActivate(context);
+    expect(result).toBe(true);
+    expect(prisma.guardians.findFirst).toHaveBeenCalled();
+  });
+
+  it('should DENY a parent NOT linked to a student supplied via ?student_id', async () => {
+    prisma.guardians.findFirst.mockResolvedValue(null);
+
+    const context = createMockContext({
+      user: { sub: 'parent-user-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent'],
+      query: { student_id: 'other-student-1' },
+    });
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
   // ============ PARENT ACCESS DENIED ============
 
   it('should deny parent access when NOT linked to student', async () => {

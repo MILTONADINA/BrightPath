@@ -10,6 +10,7 @@ import { ActivitiesService } from './activities.service';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('ActivitiesController', () => {
   // Proxy controller that merges all sub-controllers — tests reference `controller.*`
@@ -77,6 +78,8 @@ describe('ActivitiesController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -528,6 +531,18 @@ describe('ActivitiesController', () => {
         'tenant-1',
       );
       return expect(result).resolves.toEqual([]);
+    });
+
+    // R-IDOR: this read is role-gated to PARENT/STUDENT and returns a single
+    // student's activities by :studentId. Without ParentChildGuard a parent
+    // could pass any same-tenant student's UUID. Assert the guard is wired.
+    it('is guarded by ParentChildGuard', () => {
+      const guards =
+        (Reflect.getMetadata(
+          '__guards__',
+          ActivitiesSportsController.prototype.getStudentActivities,
+        ) as unknown[] | undefined) ?? [];
+      expect(guards).toContain(ParentChildGuard);
     });
   });
 

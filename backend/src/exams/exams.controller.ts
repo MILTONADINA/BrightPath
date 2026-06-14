@@ -23,6 +23,7 @@ import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   CreateExamTimetableEntryDto,
   GenerateSeatingDto,
@@ -97,8 +98,13 @@ export class ExamsController {
 
   @Get('student/:studentId/seating')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get seating assignment for a specific student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent not linked to this student',
+  })
   getStudentSeating(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query('exam_session_id') examSessionId: string,

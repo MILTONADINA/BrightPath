@@ -105,13 +105,47 @@ export interface BankAccountSettings {
   is_default: boolean;
 }
 
+/**
+ * Read shape of an item in `GET /finance/bank-accounts` (backend
+ * FinanceBankAccountsService.toDto). The backend stores bank accounts under the
+ * finance module — there is no `/integrations/bank-accounts/default` route. The
+ * list returns one entry per account; the onboarding form wants the primary one.
+ */
+interface BankAccountListItem {
+  id: string;
+  tenant_id?: string;
+  account_name?: string | null;
+  account_number?: string | null;
+  bank_name?: string | null;
+  bank_code?: string | null;
+  swift_code?: string | null;
+  is_primary?: boolean | null;
+}
+
 export async function fetchBankAccountSettings(
   _tenantId?: string
 ): Promise<BankAccountSettings | null> {
-  const { data } = await backendApi.get<BankAccountSettings | null>(
-    '/integrations/bank-accounts/default'
-  );
-  return data;
+  // Read the canonical finance route (the write counterpart posts here too).
+  // No `/default` sub-route exists, so fetch the list and pick the primary
+  // account (falling back to the first). Returns null when none are configured.
+  const { data } = await backendApi.get<BankAccountListItem[] | null>('/finance/bank-accounts');
+  const accounts = Array.isArray(data) ? data : [];
+  if (accounts.length === 0) return null;
+
+  const primary = accounts.find((a) => a.is_primary) ?? accounts[0];
+  return {
+    id: primary.id,
+    tenant_id: primary.tenant_id,
+    bank_name: primary.bank_name ?? '',
+    account_name: primary.account_name ?? '',
+    account_number: primary.account_number ?? '',
+    swift_code: primary.swift_code ?? undefined,
+    branch_name: primary.bank_code ?? undefined,
+    currency: 'KES',
+    country_code: 'KE',
+    is_active: true,
+    is_default: primary.is_primary ?? true,
+  };
 }
 
 export async function saveBankAccountSettings(

@@ -639,3 +639,17 @@ real tsc (`tsconfig.app.json`) clean on all changed files. Backend untouched. 1 
 | MED×2 + LOW | Dead per-row buttons: `UniversityApplications` "View details", librarian `CirculationTab` "Send Reminder", `SubjectCombinations` "View Students" — enabled controls with no handler. | `UniversityApplications` → new read-only detail dialog (full record already loaded); the rest → honest disabled + "coming soon" tooltip (no backend route). |
 | (≈13 swept siblings) | Exhaustive portal dead-control sweep. | Wired where a real target exists (LMS forum→route, IT/Stores→tab, liaison→`window.open`) and honest-disabled the genuinely-unbuilt ones (registrar/liaison/instructor/career/clubs/transport-stops/catering-edit/CAT-grades/homework/plan-edit). |
 | LOW | `useAuditLogs.createAuditLog` POSTed to a non-existent `/security/audit-logs` (GET-only) and passed 3 args to a 1-arg fn — client audit-write silently 404'd. | Repoint to the real `POST /audit-logs` (`AuditController`, `CreateAuditLogDto`); tenant/user derived from the JWT. |
+
+## Round 30 — convergence sweep + EXHAUSTIVE IDOR-guard + role-revoke closure (deduped vs rounds 1-29)
+
+10-lens detection returned **4 confirmed / 4 raw**. The two cross-family IDOR HIGHs
+triggered an exhaustive `ParentChildGuard` sweep (incl. a follow-up agent for siblings
+in other modules). Verified GREEN LOCALLY (Docker = CI Linux parity): backend **723
+suites / 12798 tests** (cov 99.52/99.39/99.25/81.35); **full portal vitest GREEN (0
+failures)**; eslint 0; real tsc clean; `openapi.json` regenerated. 3 HIGH + 1 MED + ~8 swept siblings.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Cross-family IDOR: a PARENT/STUDENT could read **any same-tenant child's** certificates & achievements (`students-profile`) and pre-primary feeding/activity/toilet logs — `@Roles(...,PARENT,STUDENT)` per-student reads with **no `ParentChildGuard`**, tenant-scoped only (RLS is bypassed). One read (`activity-reports`) also **leaked the whole tenant** when `studentId` was omitted. | Add `@UseGuards(ParentChildGuard)` to every genuine per-student parent read (certs/achievements + pre-primary activity/feeding/milestones/toilet-logs + secondary course-registrations + jss practical-scores/career-interests + primary kcpe-progress + exams student-seating + activities student-list); extend the guard to read snake-case `?student_id`; require a `student_id` for non-staff callers so an empty value can't return the tenant. |
+| HIGH | Role-REVOKE ceiling bypass: round-20 guarded only role **grants**; the revoke direction (`setRoles` `toRemove` `deleteMany`, `roles-contexts.deleteRoleContext`) was unguarded → a tenant ADMIN/PRINCIPAL could **strip an OWNER/platform_admin role** and lock out the incumbent. | New `revoke-role-ceiling` (`assertInviterCanGrant` per removed role): you may only revoke a role you could grant; fail closed. |
+| MED | `fetchBankAccountSettings` GET'd a non-existent `/integrations/bank-accounts/default` (404) → saved bank details never repopulated the onboarding form. | Repoint to the real `finance/bank-accounts` controller route. |

@@ -22,6 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -32,7 +33,12 @@ export class StudentsProfileController {
 
   @Get(':id/certificates')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get certificates for a student' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent/student not linked to this student',
+  })
   getCertificates(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
@@ -42,7 +48,12 @@ export class StudentsProfileController {
 
   @Get(':id/achievements')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get achievements for a student' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent/student not linked to this student',
+  })
   getAchievements(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,

@@ -11621,8 +11621,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "403": {
+            "description": "Parent/student not linked to this student"
           }
         },
         "security": [
@@ -11650,8 +11650,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "403": {
+            "description": "Parent/student not linked to this student"
           }
         },
         "security": [
@@ -24499,11 +24499,8 @@
           "200": {
             "description": "List of student activities"
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "404": {
-            "description": "Student not found"
+          "403": {
+            "description": "Parent not linked"
           }
         },
         "security": [
@@ -25690,6 +25687,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Parent not linked to this student"
           }
         },
         "security": [
@@ -25766,6 +25766,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Parent not linked to this student"
           }
         },
         "security": [
@@ -25868,6 +25871,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Parent not linked to this student"
           }
         },
         "security": [
@@ -25952,6 +25958,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Parent not linked to this student"
           }
         },
         "security": [
@@ -26052,6 +26061,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Parent not linked to this student"
           }
         },
         "security": [
@@ -26304,6 +26316,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Parent not linked to this student"
           }
         },
         "security": [
@@ -26436,6 +26451,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Parent not linked to this student"
           }
         },
         "security": [
@@ -27283,6 +27301,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Parent/student not linked to this student"
           }
         },
         "security": [
@@ -32060,8 +32081,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "403": {
+            "description": "Parent not linked to this student"
           }
         },
         "security": [

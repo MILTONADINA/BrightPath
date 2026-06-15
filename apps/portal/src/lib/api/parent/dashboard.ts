@@ -111,10 +111,13 @@ export interface ParentProfileData {
 }
 
 /**
- * Fetch parent profile data by user ID
+ * Fetch parent profile data. Self-read: the backend derives the target user
+ * from the JWT, so the canonical route is GET /users/me/profile (a parent can
+ * only read their own profile). The `_userId` arg is kept for the existing call
+ * shape but is no longer sent in the path.
  */
-export async function fetchParentProfile(userId: string): Promise<ParentProfileData | null> {
-  const { data } = await backendApi.get<ParentProfileData | null>(`/users/${userId}/profile`);
+export async function fetchParentProfile(_userId: string): Promise<ParentProfileData | null> {
+  const { data } = await backendApi.get<ParentProfileData | null>(`/users/me/profile`);
   return data;
 }
 
@@ -131,13 +134,15 @@ export interface NotificationPreferences {
 }
 
 /**
- * Fetch notification preferences for a user
+ * Fetch notification preferences. Self-read via GET /users/me/notification-preferences
+ * (the backend resolves the caller from the JWT). The `_userId` arg is kept for
+ * the existing call shape but is no longer sent in the path.
  */
 export async function fetchNotificationPreferences(
-  userId: string
+  _userId: string
 ): Promise<NotificationPreferences | null> {
   const { data } = await backendApi.get<NotificationPreferences | null>(
-    `/users/${userId}/notification-preferences`
+    `/users/me/notification-preferences`
   );
   return data;
 }

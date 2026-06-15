@@ -47,7 +47,7 @@ describe('ProfilesController', () => {
 
 describe('UsersNotificationPreferencesController', () => {
   let controller: UsersNotificationPreferencesController;
-  const mockService = { upsert: jest.fn() };
+  const mockService = { upsert: jest.fn(), getForUser: jest.fn() };
   const caller = { sub: 'me-1', tenant_id: 'tenant-1' };
 
   beforeEach(async () => {
@@ -69,6 +69,13 @@ describe('UsersNotificationPreferencesController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('getMine reads the caller own preferences (never a path id)', async () => {
+    mockService.getForUser.mockResolvedValue({ email_enabled: true });
+    const result = await controller.getMine(caller);
+    expect(mockService.getForUser).toHaveBeenCalledWith('me-1');
+    expect(result).toEqual({ email_enabled: true });
+  });
 
   it('upsertSelf targets the caller sub', () => {
     controller.upsertSelf(caller, { email_enabled: true });

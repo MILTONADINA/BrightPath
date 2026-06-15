@@ -117,12 +117,13 @@ describe('StaffService', () => {
         user_id: 'auth-user-1',
         staff_number: 'STAFF-001',
       };
+      const staffCreateMock = jest.fn().mockResolvedValue(mockStaff);
       (mockPrismaService as any).$transaction = jest
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
-            staff: { create: jest.fn().mockResolvedValue(mockStaff) },
+            staff: { create: staffCreateMock },
             organizations: {
               findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
             },
@@ -141,6 +142,17 @@ describe('StaffService', () => {
       const result = await service.create(dto, 'creator-1', 'tenant-1');
 
       expect(result).toEqual(mockStaff);
+      // Lock the round-62 fix: the staff row MUST stamp profile_id with the
+      // auth user id so the profile_id-joined `profiles` relation (the only
+      // name/email/phone source the HR directory renders + searches) resolves.
+      expect(staffCreateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            user_id: 'auth-user-1',
+            profile_id: 'auth-user-1',
+          }),
+        }),
+      );
     });
 
     it('should throw BadRequestException when auth user creation fails', async () => {

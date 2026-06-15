@@ -1,7 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ValidationPipe, ArgumentMetadata } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
+import { ROLES_KEY } from '../auth/roles.decorator';
 import {
   FinancialInvoicesController,
   CreateInvoiceDto,
@@ -73,6 +75,62 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'user-1',
         body,
+      );
+    });
+  });
+
+  // R63: the student role must be granted on the two READ routes so a
+  // logged-in student's "Pay fees" flow (Flutter) no longer 403s on its own
+  // fees. The service family-scopes a non-staff caller to their OWN records.
+  describe('student-role read access (R63)', () => {
+    const reflector = new Reflector();
+
+    it("GET /financial/invoices grants 'student'", () => {
+      const roles = reflector.get<string[]>(
+        ROLES_KEY,
+        FinancialInvoicesController.prototype.findAllInvoices,
+      );
+      expect(roles).toContain('student');
+      // existing roles preserved
+      expect(roles).toEqual(
+        expect.arrayContaining(['admin', 'bursar', 'principal', 'parent']),
+      );
+    });
+
+    it("GET /financial/invoices/:id grants 'student'", () => {
+      const roles = reflector.get<string[]>(
+        ROLES_KEY,
+        FinancialInvoicesController.prototype.findOneInvoice,
+      );
+      expect(roles).toContain('student');
+    });
+
+    it("createInvoice + updateInvoice still EXCLUDE 'student' (write stays staff-only)", () => {
+      const createRoles = reflector.get<string[]>(
+        ROLES_KEY,
+        FinancialInvoicesController.prototype.createInvoice,
+      );
+      const updateRoles = reflector.get<string[]>(
+        ROLES_KEY,
+        FinancialInvoicesController.prototype.updateInvoice,
+      );
+      expect(createRoles).not.toContain('student');
+      expect(createRoles).not.toContain('parent');
+      expect(updateRoles).not.toContain('student');
+      expect(updateRoles).not.toContain('parent');
+    });
+
+    it('student: list call forwards the caller sub as parentScopeUserId', () => {
+      financial.findAllInvoices.mockReturnValue([]);
+      const studentReq = {
+        user: { sub: 'stu-1', tenant_id: 'tenant-1' },
+        userRoles: ['student'],
+      } as any;
+      controller.findAllInvoices(studentReq);
+      expect(financial.findAllInvoices).toHaveBeenCalledWith(
+        'tenant-1',
+        { studentId: undefined, status: undefined },
+        'stu-1',
       );
     });
   });

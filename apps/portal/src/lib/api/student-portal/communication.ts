@@ -159,9 +159,10 @@ Object.assign(core, {
   },
 
   /**
-   * Get parent profile
+   * Get parent profile (self-read; backend resolves the caller from the JWT, so
+   * `_userId` is no longer sent in the path).
    */
-  async getParentProfile(userId: string): Promise<{
+  async getParentProfile(_userId: string): Promise<{
     id: string;
     full_name: string | null;
     email: string | null;
@@ -174,14 +175,14 @@ Object.assign(core, {
       email: string | null;
       phone: string | null;
       [key: string]: unknown;
-    } | null>(`/users/profile/${userId}`);
+    } | null>(`/users/me/profile`);
     return data;
   },
 
   /**
-   * Get notification preferences
+   * Get notification preferences (self-read via GET /users/me/notification-preferences).
    */
-  async getNotificationPreferences(userId: string): Promise<{
+  async getNotificationPreferences(_userId: string): Promise<{
     email_enabled?: boolean;
     sms_enabled?: boolean;
     whatsapp_enabled?: boolean;
@@ -196,7 +197,7 @@ Object.assign(core, {
       marketing_enabled?: boolean;
       photo_consent?: boolean;
       data_sharing_consent?: boolean;
-    } | null>(`/users/profile/${userId}/notification-preferences`);
+    } | null>(`/users/me/notification-preferences`);
     return data;
   },
 

@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { buildInvoiceUpdateData } from './invoice-update.helper';
 import { buildInvoiceCreateData } from './invoice-create.helper';
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
+import { childStudentIds } from './financial-child-scope.helper';
 
 @Injectable()
 export class FinancialFeesService {
@@ -110,7 +111,11 @@ export class FinancialFeesService {
     if (query.studentId) where.student_id = query.studentId;
     if (query.status) where.status = query.status;
     if (parentScopeUserId) {
-      const childIds = await this.childStudentIds(tenantId, parentScopeUserId);
+      const childIds = await childStudentIds(
+        this.prisma,
+        tenantId,
+        parentScopeUserId,
+      );
       // Intersect with any requested studentId; fail closed if none linked.
       if (query.studentId) {
         if (!childIds.includes(query.studentId as string)) return [];
@@ -133,20 +138,11 @@ export class FinancialFeesService {
     });
   }
 
-  /** student_ids linked to the given guardian user (parent → their children). */
-  private async childStudentIds(
+  async findOneInvoice(
     tenantId: string,
-    userId: string,
-  ): Promise<string[]> {
-    const links = await this.prisma.student_guardians.findMany({
-      where: { tenant_id: tenantId, guardians: { user_id: userId } },
-      select: { student_id: true },
-      take: 100,
-    });
-    return links.map((l) => l.student_id);
-  }
-
-  async findOneInvoice(tenantId: string, id: string, parentScopeUserId?: string) {
+    id: string,
+    parentScopeUserId?: string,
+  ) {
     const invoice = await this.prisma.invoices.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
@@ -161,7 +157,11 @@ export class FinancialFeesService {
     // not-found so this is not an existence oracle.
     if (parentScopeUserId) {
       if (!invoice) return null;
-      const childIds = await this.childStudentIds(tenantId, parentScopeUserId);
+      const childIds = await childStudentIds(
+        this.prisma,
+        tenantId,
+        parentScopeUserId,
+      );
       if (!invoice.student_id || !childIds.includes(invoice.student_id)) {
         return null;
       }

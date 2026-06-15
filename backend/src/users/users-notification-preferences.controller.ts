@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Param,
@@ -26,14 +27,16 @@ interface AuthenticatedUser {
 }
 
 /**
- * Self-service notification preference upserts used by the parent dashboard and
- * student portal:
+ * Self-service notification preference read + upserts used by the parent
+ * dashboard and student portal:
+ *   GET  /users/me/notification-preferences
  *   POST /users/notification-preferences
  *   POST /users/:userId/notification-preferences
  *
- * Both forms update the CALLER's own preferences (JWT sub); the :userId param is
- * accepted for the portal's URL shape but never used as the write target, so a
- * user can only change their own settings.
+ * The GET self-read lets the portal profile pages pre-populate every control;
+ * the POST forms update the CALLER's own preferences (JWT sub). The :userId
+ * param is accepted for the portal's URL shape but never used as the write
+ * target, so a user can only ever read/change their own settings.
  *
  * NOTE: routes are registered on a dedicated controller (not UsersController) so
  * the `notification-preferences` static segment is matched before any `:id`
@@ -45,6 +48,16 @@ interface AuthenticatedUser {
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UsersNotificationPreferencesController {
   constructor(private readonly service: UsersNotificationPreferencesService) {}
+
+  @Get('me/notification-preferences')
+  @SkipRoles() // Any authenticated user may read their own preferences
+  @ApiOperation({
+    summary: 'Get the current user notification + consent preferences',
+  })
+  @ApiResponse({ status: 200, description: 'Preferences returned' })
+  getMine(@CurrentUser() user: AuthenticatedUser) {
+    return this.service.getForUser(user.sub);
+  }
 
   @Post('notification-preferences')
   @SkipRoles() // Any authenticated user may update their own preferences

@@ -149,10 +149,26 @@ export async function fetchStudentFees(studentId: string): Promise<StudentFee[]>
 
 /**
  * Fetch student payments
+ *
+ * R63: there is NO GET /finance/students/:id/payments backend route (404). Derive
+ * the list from the student/parent-accessible GET /finance/students/:id/summary
+ * (@Roles ADMIN,FINANCE,STUDENT,PARENT + ParentChildGuard), which already returns
+ * { invoices, payments, summary }. Coalesce the reference field at the boundary —
+ * the payments row carries payment_reference / receipt_number, not reference_number.
  */
 export async function fetchStudentPayments(studentId: string): Promise<StudentPayment[]> {
-  const { data } = await backendApi.get<StudentPayment[]>(`/finance/students/${studentId}/payments`);
-  return data;
+  const { data } = await backendApi.get<{
+    payments?: Array<
+      StudentPayment & {
+        payment_reference?: string | null;
+        receipt_number?: string | null;
+      }
+    >;
+  }>(`/finance/students/${studentId}/summary`);
+  return (data?.payments || []).map((p) => ({
+    ...p,
+    reference_number: p.reference_number ?? p.payment_reference ?? p.receipt_number ?? undefined,
+  }));
 }
 
 /**

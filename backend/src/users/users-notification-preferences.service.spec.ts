@@ -6,7 +6,7 @@ describe('UsersNotificationPreferencesService', () => {
   let service: UsersNotificationPreferencesService;
 
   const mockPrisma = {
-    notification_preferences: { upsert: jest.fn() },
+    notification_preferences: { upsert: jest.fn(), findUnique: jest.fn() },
     profiles: { findUnique: jest.fn(), update: jest.fn() },
     // F-040: callback-form $transaction runs the body with the tx client
     // (here the same mock), so the two writes commit atomically.
@@ -26,6 +26,54 @@ describe('UsersNotificationPreferencesService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('getForUser merges channel toggles with profiles.consents flags', async () => {
+    mockPrisma.notification_preferences.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+      email_enabled: true,
+      sms_enabled: false,
+      whatsapp_enabled: true,
+    });
+    mockPrisma.profiles.findUnique.mockResolvedValue({
+      consents: { marketing: true, photo_consent: false },
+    });
+
+    const result = await service.getForUser('user-1');
+
+    expect(mockPrisma.notification_preferences.findUnique).toHaveBeenCalledWith(
+      {
+        where: { user_id: 'user-1' },
+      },
+    );
+    expect(result).toEqual({
+      user_id: 'user-1',
+      tenant_id: 'tenant-1',
+      email_enabled: true,
+      sms_enabled: false,
+      whatsapp_enabled: true,
+      marketing_enabled: true,
+      photo_consent: false,
+      data_sharing_consent: false,
+    });
+  });
+
+  it('getForUser returns safe defaults when no prefs row exists', async () => {
+    mockPrisma.notification_preferences.findUnique.mockResolvedValue(null);
+    mockPrisma.profiles.findUnique.mockResolvedValue(null);
+
+    const result = await service.getForUser('user-1');
+
+    expect(result).toEqual({
+      user_id: 'user-1',
+      tenant_id: null,
+      email_enabled: true,
+      sms_enabled: false,
+      whatsapp_enabled: false,
+      marketing_enabled: false,
+      photo_consent: false,
+      data_sharing_consent: false,
+    });
+  });
 
   it('maps the parent payload (*_notifications) onto channel columns', async () => {
     mockPrisma.notification_preferences.upsert.mockResolvedValue({ id: 'p1' });

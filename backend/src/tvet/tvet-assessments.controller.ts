@@ -3,11 +3,11 @@ import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Re
 // prettier-ignore
 import { ApiTags, ApiOperation, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { TvetService } from './tvet.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { TvetIndustryFacade } from './tvet-industry.facade';
 // prettier-ignore
 import { CreateCompetencyAssessmentDto, UpdateCompetencyAssessmentDto, AssessmentsQueryDto } from './dto/tvet.dto';
@@ -37,7 +37,7 @@ export class TvetAssessmentsController {
       ...dto,
       tenant_id: tenantId,
       assessor_id: assessorId,
-    } as unknown as Prisma.competency_assessmentsUncheckedCreateInput);
+    });
   }
 
   @Get('assessments')
@@ -65,7 +65,7 @@ export class TvetAssessmentsController {
   ) {
     return this.tvetService.updateCompetencyAssessment(
       id,
-      dto as unknown as Prisma.competency_assessmentsUncheckedUpdateInput,
+      dto,
       req.user?.tenant_id ?? '',
     );
   }
@@ -87,6 +87,8 @@ export class TvetAssessmentsController {
   // ========== STUDENT PROGRESS ==========
   @Get('students/:studentId/progress')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
+  // ParentChildGuard: STUDENT may only read own progress (cross-family IDOR guard)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get student competency progress for a program' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   getStudentProgress(

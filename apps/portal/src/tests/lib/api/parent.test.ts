@@ -148,7 +148,7 @@ describe('Parent API', () => {
 
       const result = await fetchParentProfile('u-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/users/u-1/profile');
+      expect(mockGet).toHaveBeenCalledWith('/users/me/profile');
       expect(result).toEqual(profile);
     });
 
@@ -167,7 +167,7 @@ describe('Parent API', () => {
 
       const result = await fetchNotificationPreferences('u-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/users/u-1/notification-preferences');
+      expect(mockGet).toHaveBeenCalledWith('/users/me/notification-preferences');
       expect(result).toEqual(prefs);
     });
   });
@@ -584,14 +584,44 @@ describe('Parent API', () => {
   });
 
   describe('fetchStudentPayments', () => {
-    it('should fetch student payments', async () => {
-      const payments = [{ id: 'pay-1', amount: 5000, payment_method: 'mpesa' }];
-      mockGet.mockResolvedValue({ data: payments } as any);
+    it('derives payments from the parent-accessible summary route (no dead /payments route)', async () => {
+      // R63: GET /finance/students/:id/payments does not exist (404). The list is
+      // derived from GET /finance/students/:id/summary which returns { payments }.
+      mockGet.mockResolvedValue({
+        data: {
+          payments: [
+            {
+              id: 'pay-1',
+              amount: '5000',
+              payment_method: 'mpesa',
+              payment_reference: 'MPX123',
+              payment_date: '2026-06-01',
+              status: 'completed',
+            },
+          ],
+        },
+      } as any);
 
       const result = await fetchStudentPayments('stu-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/payments');
-      expect(result).toEqual(payments);
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/summary');
+      expect(result).toEqual([
+        {
+          id: 'pay-1',
+          amount: 5000,
+          payment_method: 'mpesa',
+          // payment_reference is coalesced into the field the UI reads
+          transaction_reference: 'MPX123',
+          payment_date: '2026-06-01',
+          status: 'completed',
+        },
+      ]);
+    });
+
+    it('returns an empty list when the summary has no payments', async () => {
+      mockGet.mockResolvedValue({ data: { invoices: [] } } as any);
+      const result = await fetchStudentPayments('stu-1');
+      expect(result).toEqual([]);
     });
   });
 

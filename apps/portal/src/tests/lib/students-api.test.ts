@@ -377,11 +377,19 @@ describe('Students API', () => {
   });
 
   describe('fetchStudentPayments', () => {
-    it('should fetch payments for a student', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'p1', amount: 50 }] } as never);
+    it('derives payments from the student/parent-accessible summary route', async () => {
+      // R63: no GET /finance/students/:id/payments route exists; read { payments }
+      // off GET /finance/students/:id/summary instead.
+      mockGet.mockResolvedValue({ data: { payments: [{ id: 'p1', amount: 50 }] } } as never);
       const result = await fetchStudentPayments('s1');
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/payments');
-      expect(result).toEqual([{ id: 'p1', amount: 50 }]);
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/summary');
+      expect(result).toEqual([{ id: 'p1', amount: 50, reference_number: undefined }]);
+    });
+
+    it('returns an empty list when the summary carries no payments', async () => {
+      mockGet.mockResolvedValue({ data: { invoices: [] } } as never);
+      const result = await fetchStudentPayments('s1');
+      expect(result).toEqual([]);
     });
   });
 

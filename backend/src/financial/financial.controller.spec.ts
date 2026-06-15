@@ -187,6 +187,35 @@ describe('FinancialController', () => {
       mockFinancialService.getReceipt = jest.fn().mockResolvedValue({});
       controller.getReceipt({ user: { sub: 'u1' } } as any, 'p1');
     });
+
+    it('staff caller passes undefined parent scope (sees all)', () => {
+      mockFinancialService.getReceipt = jest.fn().mockResolvedValue({});
+      controller.getReceipt(
+        { user: { sub: 'u1', tenant_id: 't1' }, userRoles: ['bursar'] } as any,
+        'p1',
+      );
+      expect(mockFinancialService.getReceipt).toHaveBeenCalledWith(
+        't1',
+        'p1',
+        undefined,
+      );
+    });
+
+    it('parent caller is scoped to their own sub (R55-01 IDOR fix)', () => {
+      mockFinancialService.getReceipt = jest.fn().mockResolvedValue({});
+      controller.getReceipt(
+        {
+          user: { sub: 'parent-1', tenant_id: 't1' },
+          userRoles: ['parent'],
+        } as any,
+        'p1',
+      );
+      expect(mockFinancialService.getReceipt).toHaveBeenCalledWith(
+        't1',
+        'p1',
+        'parent-1',
+      );
+    });
   });
 
   // =========================================================================

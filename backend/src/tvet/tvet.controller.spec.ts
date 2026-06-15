@@ -10,6 +10,7 @@ import { TvetAttachmentsService } from './tvet-attachments.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Request } from 'express';
 
 describe('TvetController', () => {
@@ -108,6 +109,8 @@ describe('TvetController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -467,6 +470,21 @@ describe('TvetController', () => {
         'tenant-1',
         'prog1',
       );
+    });
+  });
+
+  // R-IDOR: GET /tvet/students/:studentId/progress is role-gated to STUDENT.
+  // Without ParentChildGuard a STUDENT JWT could iterate studentId and read any
+  // same-tenant student's competency progress (Prisma role bypasses RLS, only
+  // tenant_id scoped the query). Lock the guard at the handler level.
+  describe('ParentChildGuard wired on getStudentProgress (cross-family IDOR)', () => {
+    it('guards GET students/:studentId/progress', () => {
+      const guards =
+        (Reflect.getMetadata(
+          '__guards__',
+          TvetAssessmentsController.prototype.getStudentProgress,
+        ) as unknown[] | undefined) ?? [];
+      expect(guards).toContain(ParentChildGuard);
     });
   });
 

@@ -83,6 +83,12 @@ export class StaffCoreService {
         const staff = await tx.staff.create({
           data: {
             user_id: userId,
+            // The name/email/phone HR directory renders + searches the staff row
+            // via the profile_id-joined `profiles` relation (a sibling of `users`,
+            // NOT staff.users.profiles). The profiles row above is upserted keyed
+            // by `userId`, so profile_id MUST be stamped with the same id or the
+            // relation resolves null and the staff renders blank/unsearchable.
+            profile_id: userId,
             tenant_id: tenantId,
             staff_number: staffNumber,
             employee_type: createStaffDto.employeeType || 'full_time',

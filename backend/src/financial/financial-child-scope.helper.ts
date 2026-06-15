@@ -1,0 +1,101 @@
+import { PrismaService } from '../prisma/prisma.service';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+
+// Roles that see ALL students' financial records (no per-family scoping). Any
+// caller WITHOUT one of these (i.e. parent/student only) is scoped to their own
+// children. Shared by the financial invoice + payment-receipt controllers.
+const FINANCIAL_STAFF_ROLES = [
+  'admin',
+  'bursar',
+  'finance',
+  'principal',
+  'school_admin',
+  'owner',
+  'teacher',
+  'hod',
+];
+
+/**
+ * Resolve the parent-scope user id for a financial read: undefined for staff
+ * (full tenant access), the caller's own sub for a parent/student (restricts
+ * the read to their OWN children). Centralised so the invoice and receipt
+ * controllers apply identical isolation.
+ */
+export function resolveParentScope(
+  req: AuthenticatedRequest,
+): string | undefined {
+  const roles = req.userRoles ?? [];
+  const isStaff = roles.some((r) => FINANCIAL_STAFF_ROLES.includes(r));
+  return !isStaff ? req.user.sub : undefined;
+}
+
+/**
+ * student_ids the given end-user (parent OR student) may read, tenant-scoped.
+ * Shared by the financial invoice + payment-receipt reads so a parent/student
+ * caller is restricted to their OWN family (anti cross-family IDOR). Extracted
+ * from FinancialFeesService.childStudentIds so the payments service can reuse
+ * the exact same scoping query without duplicating it.
+ *
+ * R63: a STUDENT is not a guardian of themselves — their identity maps to a
+ * `students` row via `students.profile_id == userId`, NOT through
+ * `student_guardians`. The guardian-link query alone therefore returned [] for a
+ * student caller, so `GET /financial/invoices` (and the single-invoice fetch)
+ * silently showed a logged-in student ZERO of their own fees — the dead
+ * student-payments flow. We now union the caller's OWN student row(s) with any
+ * guardian-linked children, mirroring resolveAccessibleStudentIds (the M-Pesa
+ * gateway scope) so both read paths agree. A parent has no own-student row, so
+ * the self arm is a no-op for them (parent scoping is unchanged).
+ */
+export async function childStudentIds(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<string[]> {
+  const [selfRows, links] = await Promise.all([
+    prisma.students.findMany({
+      where: { profile_id: userId, tenant_id: tenantId }, // prisma-scan-allow-unbounded: own student rows are inherently bounded (~1)
+      select: { id: true },
+    }),
+    prisma.student_guardians.findMany({
+      where: { tenant_id: tenantId, guardians: { user_id: userId } },
+      select: { student_id: true },
+      take: 100,
+    }),
+  ]);
+  const ids = new Set<string>();
+  for (const s of selfRows) ids.add(s.id);
+  for (const l of links) ids.add(l.student_id);
+  return [...ids];
+}
+
+/**
+ * Tenant-scoped payment-receipt fetch with optional parent/student family
+ * scoping. R55-01: GET /financial/payments/:id/receipt is parent-reachable
+ * (admin/bursar/principal/parent) but had no per-family scoping, so a guessed
+ * payment id leaked another family's student name/email/phone (students.profiles
+ * join) + the linked invoice — the round-49 /financial/invoices/:id cross-family
+ * parent IDOR on the un-swept payments-receipt sibling. When parentScopeUserId
+ * is set (the caller is parent/student, not staff) the receipt is returned only
+ * when its student is one of the caller's OWN children; otherwise null is
+ * returned — the SAME value as not-found, so this is not an existence oracle
+ * (mirrors FinancialFeesService.findOneInvoice).
+ */
+export async function getReceiptScoped(
+  prisma: PrismaService,
+  tenantId: string,
+  id: string,
+  parentScopeUserId?: string,
+) {
+  const payment = await prisma.payments.findFirst({
+    where: { id, tenant_id: tenantId },
+    include: { students: { include: { profiles: true } }, invoices: true },
+  });
+  if (parentScopeUserId) {
+    if (!payment) return null;
+    const childIds = await childStudentIds(prisma, tenantId, parentScopeUserId);
+    if (!payment.student_id || !childIds.includes(payment.student_id)) {
+      return null;
+    }
+  }
+  return payment;
+}

@@ -16,6 +16,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { resolveParentScope } from './financial-child-scope.helper';
 import {
   IsNotEmpty,
   IsNumber,
@@ -84,7 +85,13 @@ export class FinancialInvoicesController {
 
   @Get('invoices')
   @ApiOperation({ summary: 'List all invoices' })
-  @Roles('admin', 'bursar', 'principal', 'parent')
+  // R63: 'student' is granted so a logged-in student can read their OWN fees
+  // (the Flutter student "Pay fees" flow hit a hard 403 here). The service
+  // family-scopes a non-staff caller via resolveParentScope → childStudentIds,
+  // which now unions the student's own students.id, so a student sees only their
+  // own invoices (never another family's). Mirrors the grades/timetable
+  // self-service routes.
+  @Roles('admin', 'bursar', 'principal', 'parent', 'student')
   @UseGuards(ParentChildGuard)
   findAllInvoices(
     @Request() req: AuthenticatedRequest,
@@ -94,13 +101,17 @@ export class FinancialInvoicesController {
     return this.financialService.findAllInvoices(
       req.user.tenant_id ?? '',
       { studentId, status },
-      this.resolveParentScope(req),
+      resolveParentScope(req),
     );
   }
 
   @Get('invoices/:id')
   @ApiOperation({ summary: 'Get invoice by ID' })
-  @Roles('admin', 'bursar', 'principal', 'parent')
+  // R63: 'student' added for self-service parity with the list route. The
+  // service (findOneInvoice) family-scopes a non-staff caller via
+  // resolveParentScope → childStudentIds and returns the SAME null as not-found
+  // for an invoice outside the caller's family, so this is not an IDOR oracle.
+  @Roles('admin', 'bursar', 'principal', 'parent', 'student')
   findOneInvoice(
     @Request() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -108,29 +119,8 @@ export class FinancialInvoicesController {
     return this.financialService.findOneInvoice(
       req.user.tenant_id ?? '',
       id,
-      this.resolveParentScope(req),
+      resolveParentScope(req),
     );
-  }
-
-  // R21/R49-01: a parent/student (no staff role) is scoped to their OWN
-  // children; staff see all. Shared by the invoice list + single-fetch so both
-  // apply the same parent-child isolation (the single-fetch previously did not,
-  // leaking another family's invoice + guardian PII by guessed id).
-  private resolveParentScope(req: AuthenticatedRequest): string | undefined {
-    const roles = req.userRoles ?? [];
-    const isStaff = roles.some((r) =>
-      [
-        'admin',
-        'bursar',
-        'finance',
-        'principal',
-        'school_admin',
-        'owner',
-        'teacher',
-        'hod',
-      ].includes(r),
-    );
-    return !isStaff ? req.user.sub : undefined;
   }
 
   @Patch('invoices/:id')

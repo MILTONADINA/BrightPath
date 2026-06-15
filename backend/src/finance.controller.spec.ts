@@ -17,6 +17,7 @@ import { RefundsService } from './finance/refunds.service';
 import { PrismaService } from './prisma/prisma.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
+import { ParentChildGuard } from './common/guards/parent-child.guard';
 
 describe('FinanceController', () => {
   // FinanceController is now an intentionally empty shell; all routes live
@@ -586,6 +587,22 @@ describe('FinanceController', () => {
         dto,
       );
       expect(result).toEqual({ id: 'pp-1' });
+    });
+
+    // R55-sib cross-family write IDOR: POST /finance/payment-plans grants PARENT
+    // and dto.studentId is client-supplied, but the route has no `:studentId`
+    // path param so the round-30 per-student READ sweep never bound a guard to
+    // it. Without ParentChildGuard a parent could create an active plan +
+    // installment schedule against ANOTHER in-tenant family's child (the service
+    // tenant-check blocks cross-tenant, not cross-family). Lock the guard at the
+    // handler level; the guard reads body.studentId and verifies the link.
+    it('wires ParentChildGuard on createPaymentPlan (cross-family write IDOR)', () => {
+      const guards =
+        (Reflect.getMetadata(
+          '__guards__',
+          FinanceStudentFinanceController.prototype.createPaymentPlan,
+        ) as unknown[] | undefined) ?? [];
+      expect(guards).toContain(ParentChildGuard);
     });
   });
 

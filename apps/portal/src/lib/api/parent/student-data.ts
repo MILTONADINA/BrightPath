@@ -92,8 +92,31 @@ export async function fetchStudentInvoices(studentId: string): Promise<StudentIn
 }
 
 export async function fetchStudentPayments(studentId: string): Promise<StudentPayment[]> {
-  const { data } = await backendApi.get<StudentPayment[]>(`/finance/students/${studentId}/payments`);
-  return data;
+  // R63: there is NO GET /finance/students/:id/payments backend route (404). The
+  // parent/student-accessible source of truth is GET /finance/students/:id/summary
+  // (@Roles ADMIN,FINANCE,STUDENT,PARENT + ParentChildGuard), which already returns
+  // { invoices, payments, summary }. Derive the payment list from it so the parent
+  // "Recent Payments" card shows real data. Map the boundary: the payments row has
+  // payment_reference / receipt_number (NOT transaction_reference), so coalesce to
+  // populate the field the UI reads instead of rendering a permanent "N/A".
+  const { data } = await backendApi.get<{
+    payments?: Array<
+      Omit<StudentPayment, 'transaction_reference'> & {
+        transaction_reference?: string | null;
+        payment_reference?: string | null;
+        receipt_number?: string | null;
+      }
+    >;
+  }>(`/finance/students/${studentId}/summary`);
+  return (data?.payments || []).map((p) => ({
+    id: p.id,
+    amount: Number(p.amount) || 0,
+    payment_method: p.payment_method,
+    transaction_reference:
+      p.transaction_reference ?? p.payment_reference ?? p.receipt_number ?? null,
+    payment_date: p.payment_date,
+    status: p.status,
+  }));
 }
 
 // ============================================================================

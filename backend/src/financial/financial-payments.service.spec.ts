@@ -25,6 +25,16 @@ describe('FinancialPaymentsService', () => {
     // invoice-less path: validates the DTO student_id belongs to this tenant.
     students: {
       findFirst: jest.fn(),
+      // R63: childStudentIds() now also resolves the caller's OWN student row
+      // (students.profile_id == userId) so a STUDENT can read their own
+      // receipt/invoices. A parent has no own-student row, so this returns []
+      // and parent scoping is unchanged.
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    // R55-01: childStudentIds() resolves the parent's linked children for the
+    // getReceipt parent-scope (cross-family IDOR guard).
+    student_guardians: {
+      findMany: jest.fn(),
     },
   };
 
@@ -572,6 +582,75 @@ describe('FinancialPaymentsService', () => {
           invoices: true,
         },
       });
+    });
+
+    it('staff (no parent scope) skips the child filter', async () => {
+      const receipt = { id: 'pay-1', student_id: 'other-stu' };
+      mockPrismaService.payments.findFirst.mockResolvedValue(receipt);
+
+      const result = await service.getReceipt('t1', 'pay-1');
+
+      expect(result).toEqual(receipt);
+      expect(
+        mockPrismaService.student_guardians.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('parent reading own child receipt is allowed', async () => {
+      const receipt = { id: 'pay-1', student_id: 'my-child' };
+      mockPrismaService.payments.findFirst.mockResolvedValue(receipt);
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'my-child' },
+      ]);
+
+      const result = await service.getReceipt('t1', 'pay-1', 'parent-user');
+
+      expect(result).toEqual(receipt);
+      expect(mockPrismaService.student_guardians.findMany).toHaveBeenCalledWith(
+        {
+          where: { tenant_id: 't1', guardians: { user_id: 'parent-user' } },
+          select: { student_id: true },
+          take: 100,
+        },
+      );
+    });
+
+    it('parent reading ANOTHER family receipt returns null (IDOR closed)', async () => {
+      const receipt = { id: 'pay-1', student_id: 'not-my-child' };
+      mockPrismaService.payments.findFirst.mockResolvedValue(receipt);
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'my-child' },
+      ]);
+
+      const result = await service.getReceipt('t1', 'pay-1', 'parent-user');
+
+      expect(result).toBeNull();
+    });
+
+    it('parent scope: missing payment returns null without an existence oracle', async () => {
+      mockPrismaService.payments.findFirst.mockResolvedValue(null);
+
+      const result = await service.getReceipt('t1', 'pay-x', 'parent-user');
+
+      expect(result).toBeNull();
+      // Short-circuits before the child lookup when no payment row exists.
+      expect(
+        mockPrismaService.student_guardians.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('parent scope: payment with null student_id returns null', async () => {
+      mockPrismaService.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        student_id: null,
+      });
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'my-child' },
+      ]);
+
+      const result = await service.getReceipt('t1', 'pay-1', 'parent-user');
+
+      expect(result).toBeNull();
     });
   });
 

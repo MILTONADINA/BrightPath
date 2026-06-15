@@ -153,11 +153,17 @@ describe('api/students', () => {
     expect(result[0].amount).toBe(5000);
   });
 
-  it('fetchStudentPayments calls GET /finance/students/:id/payments', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'pay1', amount: 2000 }] });
+  it('fetchStudentPayments derives from GET /finance/students/:id/summary (no dead /payments route)', async () => {
+    // R63: GET /finance/students/:id/payments does not exist; the list is read
+    // from the student/parent-accessible summary route which returns { payments }.
+    mockGet.mockResolvedValue({
+      data: { payments: [{ id: 'pay1', amount: 2000, payment_reference: 'R1' }] },
+    });
     const result = await fetchStudentPayments('s1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/payments');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/summary');
     expect(result[0].amount).toBe(2000);
+    // payment_reference is coalesced into reference_number at the boundary
+    expect(result[0].reference_number).toBe('R1');
   });
 
   it('fetchStudentAttendance calls GET /attendance/student/:id with date params', async () => {

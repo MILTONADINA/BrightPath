@@ -16,6 +16,10 @@ export interface LeaveRequest {
     leave_type: 'annual' | 'sick' | 'maternity' | 'paternity' | 'bereavement' | 'study' | 'unpaid' | 'other';
     start_date: string;
     end_date: string;
+    // R58: the backend Int column is `total_days`; days_requested is the
+    // mapped read field the HR pages render. The fetch maps total_days ->
+    // days_requested (the prior pages read days_requested = undefined -> blank).
+    total_days?: number;
     days_requested: number;
     reason: string;
     status: 'pending' | 'approved' | 'rejected' | 'cancelled';
@@ -25,6 +29,19 @@ export interface LeaveRequest {
     rejection_reason?: string;
     created_at: string;
     updated_at: string;
+    // R58: the findAll include nests the staff profile so the HR pages resolve
+    // the staff NAME (staff has no first_name/last_name — names are on profiles).
+    staff?: {
+        id: string;
+        staff_number?: string;
+        profiles?: { full_name?: string } | null;
+    } | null;
+}
+
+// R58: map the raw backend row (total_days) to the field the HR pages read
+// (days_requested), preserving the nested staff for the name column.
+function mapLeaveRequest(r: LeaveRequest): LeaveRequest {
+    return { ...r, days_requested: r.days_requested ?? r.total_days ?? 0 };
 }
 
 export interface LeaveBalance {
@@ -59,7 +76,7 @@ export function useLeaveRequests(status?: LeaveRequest['status']) {
         queryFn: async () => {
             const params = status ? `?status=${status}` : '';
             const response = await api.get<LeaveRequest[]>(`/staff/leave/requests${params}`);
-            return response.data;
+            return (response.data || []).map(mapLeaveRequest);
         },
     });
 }
@@ -69,7 +86,7 @@ export function useLeaveRequestsByStaff(staffId: string) {
         queryKey: ['leave-requests', 'staff', staffId],
         queryFn: async () => {
             const response = await api.get<LeaveRequest[]>(`/staff/leave/requests/staff/${staffId}`);
-            return response.data;
+            return (response.data || []).map(mapLeaveRequest);
         },
         enabled: !!staffId,
     });

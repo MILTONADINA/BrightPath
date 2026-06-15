@@ -1073,3 +1073,18 @@ vitest **2242 files / 20068 tests**.
 HIGH crashers are WRONG/non-existent column names (yield undefined), not merely-nullable
 fields (`new Date(null)` = epoch, no throw). The recon-sweep closes this sub-class; every
 fix uses the correct column name + a defensive guard so a future null also can't crash.
+
+## Round 58 — convergence sweep (deduped vs rounds 1-57; FK-on-write + date-crash classes now closed)
+
+Genuine run (journal-verified: 10 detect lenses ran, 16 results / 0 died) returned
+**2 confirmed / 2 raw** (1 LOW + 1 MED) — isolated instances of the resilience +
+non-date read-render classes. Fixed + verified GREEN: backend **740 suites / 13121
+tests** (cov 99.48/99.35/99.22/81.33, RC=0); edge deno check + fmt; swagger typecheck
+clean + openapi UNCHANGED; full portal vitest **2242 files / 20069 tests**; eslint 0.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| LOW | **bulk-import-execute counted a row as created when the insert silently failed** — importStaff/importParent/importGrade/importFee did bare `await supabase.from(...).insert()` with no `{ error }` check (the Supabase client returns `{ error }`, it doesn't throw), so a failed insert AFTER the auth user was created left an orphaned loginable account + an inflated `created` count. | Check `{ error }` + throw on all 5 inserts (mirrors importStudent + gdpr-delete-data). Also fixed the pre-existing `.catch` type error on the import_logs write. |
+| MED | **HR Leave pages showed blank "Days" + "undefined undefined" staff names** — pages read `days_requested` (the Int column is `total_days`) and `staff.first_name`/`last_name` (staff has none — names are on `profiles.full_name`, which the include omitted). | Backend `findAll`/`findByStaff` now nest `staff.profiles.full_name`; the `useLeave` fetch maps `total_days`→`days_requested`; StaffLeaveRequests reads `staff.profiles.full_name`. Regression test feeds the real backend row. |
+
+**Owner action:** redeploy the bulk-import-execute edge function.

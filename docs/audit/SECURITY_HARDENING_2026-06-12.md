@@ -1088,3 +1088,31 @@ clean + openapi UNCHANGED; full portal vitest **2242 files / 20069 tests**; esli
 | MED | **HR Leave pages showed blank "Days" + "undefined undefined" staff names** — pages read `days_requested` (the Int column is `total_days`) and `staff.first_name`/`last_name` (staff has none — names are on `profiles.full_name`, which the include omitted). | Backend `findAll`/`findByStaff` now nest `staff.profiles.full_name`; the `useLeave` fetch maps `total_days`→`days_requested`; StaffLeaveRequests reads `staff.profiles.full_name`. Regression test feeds the real backend row. |
 
 **Owner action:** redeploy the bulk-import-execute edge function.
+
+## Round 59 — read-render sweep (staff-name + timetable sub-classes) + subscription mobile-money rounding
+
+Genuine run (journal-verified 25 results / 0 died) returned **5 confirmed**; a read-only
+recon then enumerated **11 more** sites in the two recurring read-render sub-classes
+(staff names nested under `profiles`; timetable `day_of_week`/nested subject-teacher). A
+7-agent fan-out fixed all 16 file-disjoint sites. Verified GREEN across ALL four surfaces:
+backend 740/13121 (unchanged — no backend source touched); edge deno check + fmt; flutter
+analyze + 5 teacher-dashboard tests; full portal vitest **2242 files / 20082 tests**; eslint 0.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **HR Staff Directory crashed on any populated tenant** — `member.first_name[0]` on a staff row whose name is nested under `profiles` → "Cannot read properties of undefined". | Read `profiles.full_name` (safe initials) + `employment_status`. |
+| MED | **Subscription MTN/Airtel mobile-money rounding** (sibling of R48-02, subscription path) — charged `Math.round(amount)` but stored the unrounded amount, so the webhook ±0.01 guard rejected a genuine fractional payment (collected-but-not-credited). | Store `Math.round(amount)` in both initiators' pending rows. |
+| MED | **Teacher dashboard schedule strip** (flutter) crashed/empty — `day_of_week as int` (it's a day-NAME string) + flat `subject_name`. | Map the day-name via the shared `weekdayFromDayOfWeek`; read nested `subjects.name`. |
+| MED | **Staff-name drift (8 sites)** — StaffDirectory, StaffAssignments, StaffDashboard, LeaveManagementComponents, ManageSlotsTab, InvigilatorSchedule, transport drivers, + the wrong-nesting `staff.users.profiles.full_name` (StaffTable, Selectors, TeacherAssignmentsTab — profiles is a SIBLING of users, so always "Unknown"). | Read the correct nested `staff.profiles.full_name` (or the invigilator's `staff.users.first_name`); resolve teacher names via the loaded staff list where the relation isn't included. |
+| MED | **Timetable drift** — ClassTimetable (`day` vs `day_of_week`; flat subject/teacher) permanently empty; ManageSlotsTab (`day_of_week` as int label; `courses` vs `subjects`). | Filter by `day_of_week`; read nested `subjects.name` / `staff.profiles.full_name`. |
+
+Every read-render test was rewritten to feed the REAL backend row shape (the fabricated
+flat/mis-nested fixtures were why these shipped green).
+
+**Honest-degradation (documented, NOT broken — do not re-report):** three list views render
+a GUARDED "-" for an optional name column because the list query omits the staff join —
+StaffDashboard dept Head (`departments.head_of_department_id` has no clean staff relation),
+ActivitiesTable coordinator, FormStreaming class-teacher. No crash, no wrong data; populating
+them needs a follow-up backend staff lookup.
+
+**Owner action:** none new (mtn/airtel initiator redeploy if not on Git CD).

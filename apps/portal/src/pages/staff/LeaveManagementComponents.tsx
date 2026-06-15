@@ -50,7 +50,11 @@ export interface LeaveRequest {
     reason?: string;
     status: 'pending' | 'approved' | 'rejected';
     rejection_reason?: string;
-    staff?: { users?: { profiles?: { full_name?: string } } };
+    // Backend leave-requests.service returns staff:{ id, staff_number,
+    // profiles:{ full_name } } — profiles is a SIBLING of users on the staff
+    // row, NOT nested under users. The previous users.profiles.full_name shape
+    // was fabricated, so the staff name rendered blank on every leave request.
+    staff?: { id?: string; staff_number?: string; profiles?: { full_name?: string } | null } | null;
 }
 
 export function LeaveRequestsList({
@@ -102,7 +106,7 @@ export function LeaveRequestsList({
                                     <Box sx={{ flex: 1 }}>
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                                             <Box component="h4" sx={{ fontWeight: 600 }}>
-                                                {request.staff?.users?.profiles?.full_name}
+                                                {request.staff?.profiles?.full_name || request.staff?.staff_number || '—'}
                                             </Box>
                                             <Badge variant={
                                                 request.status === 'approved' ? 'default' :

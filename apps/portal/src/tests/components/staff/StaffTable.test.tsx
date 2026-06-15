@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,12 +15,19 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
+// Mutable so individual tests can flip mobile vs. desktop without re-mocking.
+const mobileState = { value: true };
 vi.mock('@/hooks/useMobile', () => ({
-  useIsMobile: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useIsMobile: () => mobileState.value,
 }));
 
+// Mutable so the regression test can inject a real backend staff row while the
+// default keeps the original loading state for the smoke test.
+const staffState: { value: any } = {
+  value: { data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() },
+};
 vi.mock('@/hooks/queries/useStaff', () => ({
-  useStaff: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStaff: () => staffState.value,
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -51,8 +58,49 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StaffTable', () => {
+  afterEach(() => {
+    cleanup();
+    // Restore defaults for the next test.
+    mobileState.value = true;
+    staffState.value = { data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() };
+  });
+
   it('renders StaffTable without crashing', () => {
     const { container } = wrap(<StaffTable searchQuery={undefined as any} roleFilter={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  it('resolves staff name and phone from staff.profiles (sibling of users)', () => {
+    // Regression: the table read staff.users.profiles.full_name / .phone (wrong
+    // nesting) which is always undefined → "Unknown" / "—". The real backend row
+    // nests `profiles` as a SIBLING of `users` (Prisma include { users, profiles }),
+    // so the resolved name and phone must render in the desktop table.
+    mobileState.value = false; // desktop table path renders the mapped fields directly
+    staffState.value = {
+      data: [
+        {
+          id: 's1',
+          staff_number: 'EMP-001',
+          designation: 'teacher',
+          employment_status: 'active',
+          created_at: '2025-01-01T00:00:00Z',
+          users: { email: 'grace@school.test' },
+          profiles: { full_name: 'Grace Mwangi', phone: '+254700111222' },
+        },
+      ],
+      isLoading: false,
+      error: null,
+      mutate: vi.fn(),
+      mutateAsync: vi.fn(),
+      isPending: false,
+      refetch: vi.fn(),
+    };
+
+    wrap(<StaffTable searchQuery="" roleFilter="all" />);
+
+    expect(screen.getByText('Grace Mwangi')).toBeInTheDocument();
+    expect(screen.getByText('+254700111222')).toBeInTheDocument();
+    // The broken-nesting fallback must NOT appear for a row that has a profile.
+    expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
   });
 });

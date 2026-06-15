@@ -57,15 +57,25 @@ export function ManageSlotsTab() {
     setIsCreateDialogOpen(true);
   };
 
-  const getDayColor = (day: number) => {
-    const colors: Record<number, "default" | "destructive" | "outline" | "secondary"> = {
-      1: "default",
-      2: "secondary",
-      3: "outline",
-      4: "secondary",
-      5: "default",
+  // day_of_week is a String day-NAME ('monday'..'sunday'), NOT an integer —
+  // key the badge color and label off the lowercased name (the old number-keyed
+  // map never matched, so the badge rendered "Day monday" with the default color).
+  const getDayColor = (day: string | null | undefined) => {
+    const colors: Record<string, "default" | "destructive" | "outline" | "secondary"> = {
+      monday: "default",
+      tuesday: "secondary",
+      wednesday: "outline",
+      thursday: "secondary",
+      friday: "default",
+      saturday: "outline",
+      sunday: "secondary",
     };
-    return colors[day] || "default";
+    return colors[String(day ?? "").toLowerCase()] || "default";
+  };
+
+  const getDayLabel = (day: string | null | undefined) => {
+    const match = DAYS_OF_WEEK.find((d) => d.value === String(day ?? "").toLowerCase());
+    return match?.label || "—";
   };
 
   return (
@@ -152,17 +162,17 @@ export function ManageSlotsTab() {
                   <TableRow key={slot.id}>
                     <TableCell>
                       <Badge variant={getDayColor(slot.day_of_week)}>
-                        Day {slot.day_of_week}
+                        {getDayLabel(slot.day_of_week)}
                       </Badge>
                     </TableCell>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                       {slot.start_time} - {slot.end_time}
                     </TableCell>
-                    <TableCell>{slot.class_sections?.name}</TableCell>
+                    <TableCell>{slot.class_sections?.name || "—"}</TableCell>
                     <TableCell>
-                      {slot.courses ? `${slot.courses.code} - ${slot.courses.name}` : "N/A"}
+                      {slot.subjects ? `${slot.subjects.code} - ${slot.subjects.name}` : "N/A"}
                     </TableCell>
-                    <TableCell>{slot.profiles?.full_name || "No teacher"}</TableCell>
+                    <TableCell>{slot.staff?.profiles?.full_name || "No teacher"}</TableCell>
                     <TableCell>{slot.room || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>

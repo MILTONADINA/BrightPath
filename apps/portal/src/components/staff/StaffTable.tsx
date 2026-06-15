@@ -39,10 +39,10 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   // Transform staff data for the table
   const staffList = (staff || []).map(member => ({
     id: member.id,
-    full_name: member.users?.profiles?.full_name || "Unknown",
+    full_name: member.profiles?.full_name || "Unknown",
     username: member.staff_number || "—",
     email: member.users?.email || "No Email",
-    phone: member.users?.profiles?.phone || "—",
+    phone: member.profiles?.phone || "—",
     roles: [member.designation || 'staff'], // Using designation as role proxy or fetch roles separately
     temp_password: null, 
     isPending: member.employment_status === 'on_leave', // Example logic or false

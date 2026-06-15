@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,17 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// REAL backend row shape: GET /staff/:id/assignments returns subject_assignments
+// rows with nested `subjects` + `classes` relations (Prisma include) — there is
+// NO flat subject_name/class_name/periods_per_week/room. The fabricated flat
+// fixture is exactly why the field-drift bug shipped green.
+const mockAssignments = [
+  { id: 'a1', subjects: { name: 'Mathematics' }, classes: { name: 'Grade 5A', room_number: 'R-101' } },
+  { id: 'a2', subjects: { name: 'English' }, classes: { name: 'Grade 6B', room_number: null } },
+];
+
 vi.mock('@/hooks/queries/useStaff', () => ({
-  useStaffAssignments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStaffAssignments: (staffId: string) => ({ data: staffId ? mockAssignments : [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -43,7 +52,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -61,5 +70,27 @@ describe('StaffAssignmentsPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<StaffAssignmentsPage />);
     expect(container).toBeTruthy();
+  });
+
+  // Regression: resolves nested subjects.name / classes.name / classes.room_number
+  // from the real subject_assignments row shape — not the dead flat fields.
+  it('renders subject + class + room from the nested backend row shape', () => {
+    const { getByTestId, getByText, queryByText } = wrap(<StaffAssignmentsPage />);
+
+    fireEvent.change(getByTestId('input'), { target: { value: 'staff-1' } });
+
+    // Nested relation values are resolved and rendered.
+    expect(getByText('Mathematics')).toBeTruthy();
+    expect(getByText('Grade 5A')).toBeTruthy();
+    expect(getByText('R-101')).toBeTruthy();
+    expect(getByText('English')).toBeTruthy();
+    expect(getByText('Grade 6B')).toBeTruthy();
+
+    // Dead columns (periods_per_week, raw academic_year, year header) are gone.
+    expect(queryByText('Periods/Week')).toBeNull();
+    expect(queryByText('Year')).toBeNull();
+
+    // Missing room_number falls back to the em-dash, never blank/undefined.
+    expect(getByText('—')).toBeTruthy();
   });
 });

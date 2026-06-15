@@ -18,7 +18,18 @@ import { useClassTimetable } from "@/hooks/queries/useLibraryTransport";
 
 import Box from "@mui/material/Box";
 
-interface TimetableEntry { id: string; day: string; start_time: string; end_time: string; subject_name: string; teacher_name?: string; room?: string; }
+// Mirrors the backend getClassSchedule() row (timetable_entries with nested
+// includes). day_of_week is a lowercase day-NAME ('monday'..'sunday'); the
+// subject lives on subjects.name and the teacher on staff.profiles.full_name.
+interface TimetableEntry {
+  id: string;
+  day_of_week: string;
+  start_time: string;
+  end_time: string;
+  room?: string | null;
+  subjects?: { name?: string | null } | null;
+  staff?: { profiles?: { full_name?: string | null } | null } | null;
+}
 
 export default function ClassTimetable() {
 
@@ -45,7 +56,7 @@ export default function ClassTimetable() {
       {classId && !isLoading && (
         <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {days.map(day => {
-            const dayEntries = typedTimetable.filter(e => e.day === day);
+            const dayEntries = typedTimetable.filter(e => e.day_of_week === day.toLowerCase());
             return (
               <Card key={day}>
                 <CardHeader sx={{ pb: 1 }}>
@@ -54,14 +65,18 @@ export default function ClassTimetable() {
                 <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   {dayEntries.length > 0 ? dayEntries
                     .sort((a, b) => a.start_time.localeCompare(b.start_time))
-                    .map(entry => (
-                      <Box key={entry.id} sx={{ p: 1, bgcolor: 'action.hover', borderRadius: '8px', fontSize: '0.875rem' }}>
-                        <Box sx={{ fontWeight: 500 }}>{entry.subject_name}</Box>
-                        <Box sx={{ color: 'text.secondary' }}>{entry.start_time} - {entry.end_time}</Box>
-                        {entry.teacher_name && <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{entry.teacher_name}</Box>}
-                        {entry.room && <Badge variant="outline" sx={{ mt: 0.5 }}>{entry.room}</Badge>}
-                      </Box>
-                    )) : (<Box sx={{ textAlign: 'center', color: 'text.secondary', fontSize: '0.875rem', py: 2 }}>No classes</Box>)}
+                    .map(entry => {
+                      const subjectName = entry.subjects?.name ?? '—';
+                      const teacherName = entry.staff?.profiles?.full_name ?? '';
+                      return (
+                        <Box key={entry.id} sx={{ p: 1, bgcolor: 'action.hover', borderRadius: '8px', fontSize: '0.875rem' }}>
+                          <Box sx={{ fontWeight: 500 }}>{subjectName}</Box>
+                          <Box sx={{ color: 'text.secondary' }}>{entry.start_time} - {entry.end_time}</Box>
+                          {teacherName && <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{teacherName}</Box>}
+                          {entry.room && <Badge variant="outline" sx={{ mt: 0.5 }}>{entry.room}</Badge>}
+                        </Box>
+                      );
+                    }) : (<Box sx={{ textAlign: 'center', color: 'text.secondary', fontSize: '0.875rem', py: 2 }}>No classes</Box>)}
                 </CardContent>
               </Card>
             );

@@ -44,8 +44,10 @@ vi.mock('@/lib/api/transport', () => ({
 }));
 
 vi.mock('@/lib/api/staff', () => ({
+  // R59: REAL backend shape — GET /staff includes { users, profiles } as
+  // SIBLINGS; the name is on profiles.full_name, NOT users.profiles.full_name.
   fetchStaff: vi.fn().mockResolvedValue([
-    { id: 's1', staff_number: 'STF001', employment_status: 'active', designation: 'driver', users: { profiles: { full_name: 'John Driver' } } },
+    { id: 's1', staff_number: 'STF001', employment_status: 'active', designation: 'driver', profiles: { full_name: 'John Driver' } },
   ]),
 }));
 

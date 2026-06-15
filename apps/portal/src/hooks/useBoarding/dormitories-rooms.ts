@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Dormitory, DormitoryRoom } from './types';
+import { mapDormitory, mapDormitoryRoom } from './mappers';
 
 export function useDormitories(filters?: { type?: string; status?: string }) {
   return useQuery({
@@ -19,8 +20,11 @@ export function useDormitories(filters?: { type?: string; status?: string }) {
       if (filters?.status) params.append("status", filters.status);
       const { data } = await backendApi.get(`/boarding/dormitories?${params}`);
       // backendApi already unwraps the {success,data} envelope, so `data` is
-      // the array (or a paginated {data,meta}); tolerate both shapes.
-      return (Array.isArray(data) ? data : (data?.data ?? [])) as Dormitory[];
+      // the array (or a paginated {data,meta}); tolerate both shapes. Map the
+      // backend columns (is_active/gender_restriction/building_number) into the
+      // status/dormitory_type/location fields the pages read.
+      const rows = (Array.isArray(data) ? data : (data?.data ?? [])) as Record<string, unknown>[];
+      return rows.map(mapDormitory) as Dormitory[];
     },
   });
 }
@@ -112,7 +116,9 @@ export function useDormitoryRooms(dormitoryId?: string) {
       const params = new URLSearchParams();
       if (dormitoryId) params.append("dormitoryId", dormitoryId);
       const { data } = await backendApi.get(`/boarding/rooms?${params}`);
-      return (Array.isArray(data) ? data : (data?.data ?? [])) as DormitoryRoom[];
+      // Map backend `floor_number` → `floor` so the rooms tab renders the floor.
+      const rows = (Array.isArray(data) ? data : (data?.data ?? [])) as Record<string, unknown>[];
+      return rows.map(mapDormitoryRoom) as DormitoryRoom[];
     },
   });
 }

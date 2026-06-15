@@ -1024,3 +1024,29 @@ clean + openapi delta scoped to UpdateCompetencyAssessmentDto; eslint 0. Backend
 **LESSON:** when a class re-surfaces every round (FK-on-write: r42, r53, r55), do an
 EXHAUSTIVE recon-driven sweep to CLOSE it, not whack-a-mole. The recon confirmed the
 codebase is otherwise consistently guarded — only these stragglers remained.
+
+## Round 56 — genuine run after throttle clearance (6 confirmed: read-render + edge drift)
+
+⚠️ The first two round-56 attempts were FALSE-ZEROs (weekly-limit, then transient
+burst-throttle — both refused per the journal-verify discipline). The genuine re-run
+(throttle cleared) found **6 confirmed / 6 raw** (CLEAN run, agentCount 28; journal:
+10 detect + 18 verify started/returned, 0 died). Includes **3 HIGH crashes on real data**
+that green tests hid by feeding fabricated frontend-shaped fixtures. Fixed + verified
+GREEN across ALL four surfaces (each agent change independently re-verified): backend
+**740 suites / 13121 tests** (cov 99.48/99.35/99.22/81.33, RC=0); swagger typecheck clean +
+openapi UNCHANGED; edge deno check + 21 tests; flutter analyze + 14 timetable tests;
+full portal vitest **2242 files / 20073 tests**; eslint 0.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Native timetable screen crashed on real data** — `day_of_week` cast `as int` but the backend returns a lowercase day-NAME string → Dart `_TypeError`; subject/teacher read flat keys the backend nests. | Map the day-name string → 1..7; read nested `subjects.name` / `staff.profiles.full_name`; rewrote the tests to the real backend shape. |
+| HIGH | **Boarding exeat tab crashed** — read `departure_date`/`expected_return_date` (cols are `leave_start`/`leave_end`) → `format(new Date(undefined))` throws. | Read-side mapper `leave_start`→`departure_date` + defensive date guard. |
+| HIGH | **Librarian circulation tab crashed** — read `borrowed_at`/`issued_at` (col is `borrowed_date`) → `format(new Date(undefined))` throws. | Map `borrowed_date` + a `fmtDate` guard helper. |
+| MED | **Fee-reminder dispatch edge fn read non-existent rule columns** (`trigger_type`/`channel`/`min_amount_due`/`last_run_at`) + wrong invoice filter (`status:'unpaid'`/`balance_due`) → root cause of register SG-25 (reminders never send / fire on wrong invoices). | Rewrite to `days_before_due`/`days_after_due` window, `status IN [sent,partial]` + `balance>0`, `reminder_type` channel; removed the phantom `last_run_at` write. |
+| MED | **Boarding dormitory read-drift** — `dormitory_type`/`status`/`location`/`floor` read columns the backend never returns → blank Type/Status + permanently-0 active count. | Mappers: `is_active`→`status`, `gender_restriction`→`dormitory_type`, `building_number`→`location`, `floor_number`→`floor`. |
+| LOW | **Procurement PO rows showed a blank supplier name** — portal reads `po.suppliers.name` but `listOrders` returned no suppliers join. | Backend batches `suppliers.findMany` and attaches `suppliers:{name}`. |
+
+**LESSON:** "tests passing ≠ product working" — all 3 crashes shipped GREEN because the
+tests fed fabricated frontend-shaped data, not the real backend row. Every read-render
+test was rewritten to the REAL backend shape. Also: refuse false-zero rounds (weekly
+limit / transient throttle) — journal-verify all 10 lenses ran before trusting any result.

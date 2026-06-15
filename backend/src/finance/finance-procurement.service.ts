@@ -143,6 +143,20 @@ export class FinanceProcurementService {
       take: 200,
       orderBy: { created_at: 'desc' },
     });
+    // purchase_orders carries only a scalar supplier_id (no @relation), so the
+    // supplier name is resolved here and attached so the portal's read of
+    // `po.suppliers?.name` renders instead of a blank cell.
+    const ids = [
+      ...new Set(rows.map((o) => o.supplier_id).filter((id): id is string => !!id)),
+    ];
+    const names = new Map<string, string>();
+    if (ids.length) {
+      const sups = await this.prisma.suppliers.findMany({
+        where: { id: { in: ids }, tenant_id: t },
+        select: { id: true, name: true },
+      });
+      for (const s of sups) names.set(s.id, s.name);
+    }
     return rows.map((o) => ({
       id: o.id,
       tenant_id: o.tenant_id,
@@ -152,6 +166,9 @@ export class FinanceProcurementService {
       status: o.status ?? 'pending',
       order_date: o.order_date,
       expected_delivery: o.expected_delivery ?? null,
+      suppliers: o.supplier_id
+        ? { name: names.get(o.supplier_id) ?? null }
+        : null,
     }));
   }
 

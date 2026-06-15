@@ -122,7 +122,8 @@ describe('FinanceProcurementService', () => {
     ).not.toHaveProperty('approved_by');
   });
 
-  it('listOrders + listSuppliers map their shapes', async () => {
+  it('listOrders attaches the resolved supplier name (real backend shape)', async () => {
+    // Real purchase_orders row: scalar supplier_id only, NO nested relation.
     prisma.purchase_orders.findMany.mockResolvedValueOnce([
       {
         id: 'o1',
@@ -132,12 +133,43 @@ describe('FinanceProcurementService', () => {
         total_amount: 9000,
         status: 'pending',
         order_date: null,
+        expected_delivery: null,
       },
     ]);
-    expect((await service.listOrders(U))[0]).toMatchObject({
+    prisma.suppliers.findMany.mockResolvedValueOnce([{ id: 's1', name: 'Acme' }]);
+    const res = await service.listOrders(U);
+    expect(res[0]).toMatchObject({
       po_number: 'PO1',
       total_amount: 9000,
+      suppliers: { name: 'Acme' },
     });
+    // suppliers resolved by the supplier_ids present, scoped to tenant.
+    expect(prisma.suppliers.findMany.mock.calls[0][0].where).toEqual({
+      id: { in: ['s1'] },
+      tenant_id: T,
+    });
+  });
+
+  it('listOrders renders null supplier block when supplier_id is absent', async () => {
+    prisma.purchase_orders.findMany.mockResolvedValueOnce([
+      {
+        id: 'o2',
+        tenant_id: T,
+        po_number: 'PO2',
+        supplier_id: null,
+        total_amount: 100,
+        status: 'pending',
+        order_date: null,
+        expected_delivery: null,
+      },
+    ]);
+    const res = await service.listOrders(U);
+    expect(res[0].suppliers).toBeNull();
+    // No supplier_ids -> no lookup issued.
+    expect(prisma.suppliers.findMany).not.toHaveBeenCalled();
+  });
+
+  it('listSuppliers maps its shape', async () => {
     prisma.suppliers.findMany.mockResolvedValueOnce([
       { id: 's1', tenant_id: T, name: 'Acme', rating: 4.5, is_active: true },
     ]);

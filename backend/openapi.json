@@ -53516,34 +53516,54 @@
             "description": "Student ID",
             "format": "uuid"
           },
+          "enrollment_id": {
+            "type": "string",
+            "description": "TVET program enrollment ID (derived from the student if omitted)",
+            "format": "uuid"
+          },
           "company_name": {
             "type": "string",
-            "description": "Company/organization name"
+            "description": "Company/organization name",
+            "maxLength": 255
           },
-          "supervisor_id": {
+          "company_address": {
             "type": "string",
-            "description": "Supervisor ID",
-            "format": "uuid"
+            "description": "Company address"
+          },
+          "supervisor_name": {
+            "type": "string",
+            "description": "Supervisor name",
+            "maxLength": 255
+          },
+          "supervisor_phone": {
+            "type": "string",
+            "description": "Supervisor phone",
+            "maxLength": 20
+          },
+          "supervisor_email": {
+            "type": "string",
+            "description": "Supervisor email",
+            "maxLength": 255
           },
           "start_date": {
             "type": "string",
-            "description": "Start date"
+            "description": "Start date (ISO)"
           },
           "end_date": {
             "type": "string",
-            "description": "End date"
+            "description": "End date (ISO)"
           },
           "status": {
             "type": "string",
-            "description": "Status"
-          },
-          "notes": {
-            "type": "string",
-            "description": "Notes"
+            "description": "Status",
+            "maxLength": 50
           }
         },
         "required": [
-          "student_id"
+          "student_id",
+          "company_name",
+          "start_date",
+          "end_date"
         ]
       },
       "UpdateAttachmentDto": {
@@ -53816,51 +53836,49 @@
       "CreateActivityDto": {
         "type": "object",
         "properties": {
-          "name": {
+          "activity_name": {
             "type": "string",
             "description": "Activity name",
             "example": "Chess Club"
+          },
+          "activity_type": {
+            "type": "string",
+            "description": "Activity type/category",
+            "example": "clubs"
           },
           "description": {
             "type": "string",
             "description": "Activity description"
           },
-          "category": {
+          "coordinator_id": {
             "type": "string",
-            "description": "Category",
-            "example": "clubs"
+            "description": "Coordinator (staff) ID",
+            "format": "uuid"
+          },
+          "meeting_schedule": {
+            "type": "string",
+            "description": "Meeting schedule",
+            "example": "Tue 4-5pm"
+          },
+          "location": {
+            "type": "string",
+            "description": "Location/venue",
+            "maxLength": 255
+          },
+          "max_participants": {
+            "type": "number",
+            "description": "Max members",
+            "minimum": 1
           },
           "status": {
             "type": "string",
             "description": "Status",
-            "enum": [
-              "active",
-              "inactive",
-              "suspended"
-            ]
-          },
-          "max_participants": {
-            "type": "number",
-            "description": "Max participants",
-            "minimum": 1
-          },
-          "patron_id": {
-            "type": "string",
-            "description": "Patron/Supervisor ID",
-            "format": "uuid"
-          },
-          "schedule": {
-            "type": "string",
-            "description": "Schedule description",
-            "example": "Tuesdays 4-5pm"
-          },
-          "venue": {
-            "type": "string",
-            "description": "Venue/location"
+            "maxLength": 50
           }
         },
         "required": [
-          "name"
+          "activity_name",
+          "activity_type"
         ]
       },
       "UpdateActivityDto": {

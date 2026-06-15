@@ -175,34 +175,57 @@ export class AssessmentsQueryDto {
 
 // ============ INDUSTRY ATTACHMENTS ============
 
+// R51-01: fields mirror the portal "Create Attachment" form + the real
+// industry_attachments columns. enrollment_id is the required FK (derived from
+// the student server-side when omitted); supervisor_phone/email map to the
+// company_contact_* columns. company_name/start_date/end_date are NOT-NULL.
 export class CreateAttachmentDto {
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
   student_id!: string;
-  @ApiPropertyOptional({ description: 'Company/organization name' })
-  @IsOptional()
-  @IsString()
-  company_name?: string;
-  @ApiPropertyOptional({ description: 'Supervisor ID', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'TVET program enrollment ID (derived from the student if omitted)',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
-  supervisor_id?: string;
-  @ApiPropertyOptional({ description: 'Start date' })
-  @IsOptional()
-  @IsDateString()
-  start_date?: string;
-  @ApiPropertyOptional({ description: 'End date' })
-  @IsOptional()
-  @IsDateString()
-  end_date?: string;
-  @ApiPropertyOptional({ description: 'Status' })
+  enrollment_id?: string;
+  @ApiProperty({ description: 'Company/organization name', maxLength: 255 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  company_name!: string;
+  @ApiPropertyOptional({ description: 'Company address' })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
+  company_address?: string;
+  @ApiPropertyOptional({ description: 'Supervisor name', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  supervisor_name?: string;
+  @ApiPropertyOptional({ description: 'Supervisor phone', maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  supervisor_phone?: string;
+  @ApiPropertyOptional({ description: 'Supervisor email', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  supervisor_email?: string;
+  @ApiProperty({ description: 'Start date (ISO)' })
+  @IsDateString()
+  start_date!: string;
+  @ApiProperty({ description: 'End date (ISO)' })
+  @IsDateString()
+  end_date!: string;
+  @ApiPropertyOptional({ description: 'Status', maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
   status?: string;
-  @ApiPropertyOptional({ description: 'Notes' })
-  @IsOptional()
-  @IsString()
-  notes?: string;
 }
 
 export class UpdateAttachmentDto {

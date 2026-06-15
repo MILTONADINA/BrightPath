@@ -48,7 +48,9 @@ export interface FinancialReport {
 export interface ReportTemplate {
   id: string;
   tenant_id: string;
-  organization_id: string | null;
+  // R51-04: server-synthesized read-only field (no report_templates column +
+  // omitted from the backend create DTO), so it is optional on the create input.
+  organization_id?: string | null;
   name: string;
   description: string | null;
   report_type: 'finance' | 'academic' | 'attendance' | 'enrollment' | 'custom';

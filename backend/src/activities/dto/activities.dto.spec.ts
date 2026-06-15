@@ -10,12 +10,16 @@ const VALID_UUID = '11111111-2222-4333-8444-555555555555';
 
 describe('CreateActivityDto', () => {
   it('should pass with valid data', async () => {
-    const dto = plainToInstance(CreateActivityDto, { name: 'Chess Club' });
+    // R51-02: schema-aligned required fields (activity_name + activity_type).
+    const dto = plainToInstance(CreateActivityDto, {
+      activity_name: 'Chess Club',
+      activity_type: 'club',
+    });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
 
-  it('should fail without name', async () => {
+  it('should fail without activity_name/activity_type', async () => {
     const dto = plainToInstance(CreateActivityDto, {});
     const errors = await validate(dto);
     expect(errors.length).toBeGreaterThan(0);
@@ -79,7 +83,8 @@ describe('AwardHousePointsDto.points bounds (R8-26)', () => {
 describe('CreateActivityDto.max_participants bounds (R8-26 sweep)', () => {
   async function maxErrors(value: unknown) {
     const dto = plainToInstance(CreateActivityDto, {
-      name: 'Chess Club',
+      activity_name: 'Chess Club',
+      activity_type: 'club',
       max_participants: value,
     });
     const errors = await validate(dto);
@@ -98,11 +103,12 @@ describe('CreateActivityDto.max_participants bounds (R8-26 sweep)', () => {
     expect(await maxErrors(100_001)).toBe(true);
   });
 
-  it('does not flag a valid uuid patron alongside bounded participants', async () => {
+  it('does not flag a valid coordinator uuid alongside bounded participants', async () => {
     const dto = plainToInstance(CreateActivityDto, {
-      name: 'Chess Club',
+      activity_name: 'Chess Club',
+      activity_type: 'club',
       max_participants: 25,
-      patron_id: VALID_UUID,
+      coordinator_id: VALID_UUID,
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);

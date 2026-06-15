@@ -2,14 +2,56 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
+export interface ActivityCreateInput {
+  tenant_id: string;
+  activity_name: string;
+  activity_type: string;
+  description?: string;
+  coordinator_id?: string;
+  meeting_schedule?: string;
+  location?: string;
+  max_participants?: number;
+  status?: string;
+}
+
 @Injectable()
 export class ActivitiesCoreService {
   constructor(private prisma: PrismaService) {}
 
-  async createActivity(
-    data: Prisma.extra_curricular_activitiesUncheckedCreateInput,
-  ) {
-    return this.prisma.extra_curricular_activities.create({ data });
+  // R51-02: realign the wire to the real extra_curricular_activities columns and
+  // resolve/validate the FKs. organization_id is a required NOT-NULL FK derived
+  // from the tenant; coordinator_id is a client-supplied staff FK validated
+  // in-tenant (Prisma bypasses RLS). The old raw `{...dto}` spread 400'd (DTO
+  // names name/category/patron_id/venue/schedule diverged from the columns) or
+  // 500'd (missing required organization_id/activity_name/activity_type) on
+  // every create. max_participants maps to the max_members column.
+  async createActivity(data: ActivityCreateInput) {
+    const org = await this.prisma.organizations.findFirst({
+      where: { tenant_id: data.tenant_id },
+      select: { id: true },
+    });
+    if (!org) throw new NotFoundException('Organization not found for tenant');
+    if (data.coordinator_id) {
+      const staff = await this.prisma.staff.findFirst({
+        where: { id: data.coordinator_id, tenant_id: data.tenant_id },
+        select: { id: true },
+      });
+      if (!staff) throw new NotFoundException('Coordinator not found');
+    }
+    return this.prisma.extra_curricular_activities.create({
+      data: {
+        tenant_id: data.tenant_id,
+        organization_id: org.id,
+        activity_name: data.activity_name,
+        activity_type: data.activity_type,
+        description: data.description ?? null,
+        coordinator_id: data.coordinator_id ?? null,
+        meeting_schedule: data.meeting_schedule ?? null,
+        location: data.location ?? null,
+        max_members: data.max_participants ?? null,
+        ...(data.status ? { status: data.status } : {}),
+      },
+    });
   }
 
   async findAllActivities(

@@ -115,6 +115,12 @@ export class TvetAssessmentsService {
       where: { id },
       data: {
         ...data,
+        // assessment_date arrives as a YYYY-MM-DD string from the DTO; the
+        // column is @db.Date, so normalise to a UTC-midnight Date (mirror
+        // createCompetencyAssessment) — a raw string would fail the write.
+        ...(typeof data.assessment_date === 'string' && {
+          assessment_date: toDateOnly(data.assessment_date),
+        }),
         ...(overallResult && { overall_result: overallResult }),
         updated_at: new Date(),
       },

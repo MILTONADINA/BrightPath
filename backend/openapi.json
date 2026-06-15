@@ -53494,17 +53494,31 @@
       "UpdateCompetencyAssessmentDto": {
         "type": "object",
         "properties": {
-          "result": {
+          "theory_result": {
             "type": "string",
-            "description": "Result"
+            "description": "Theory result",
+            "enum": [
+              "competent",
+              "not_yet_competent",
+              "absent"
+            ]
           },
-          "score": {
-            "type": "number",
-            "description": "Score"
-          },
-          "notes": {
+          "practical_result": {
             "type": "string",
-            "description": "Notes"
+            "description": "Practical result",
+            "enum": [
+              "competent",
+              "not_yet_competent",
+              "absent"
+            ]
+          },
+          "assessment_date": {
+            "type": "string",
+            "description": "Assessment date"
+          },
+          "feedback": {
+            "type": "string",
+            "description": "Assessor feedback"
           }
         }
       },

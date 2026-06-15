@@ -13,6 +13,9 @@ describe('CourseMaterialsWriteController + Service', () => {
 
   const mockPrisma = {
     organizations: { findFirst: jest.fn() },
+    courses: { findFirst: jest.fn() },
+    subjects: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
     course_materials: {
       create: jest.fn(),
       findFirst: jest.fn(),
@@ -51,6 +54,7 @@ describe('CourseMaterialsWriteController + Service', () => {
 
   it('creates a material deriving tenant+uploader from JWT and mapping fields', async () => {
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+    mockPrisma.courses.findFirst.mockResolvedValue({ id: 'course-1' });
     mockPrisma.course_materials.create.mockResolvedValue({ id: 'mat-1' });
 
     await controller.create(
@@ -110,6 +114,29 @@ describe('CourseMaterialsWriteController + Service', () => {
     await expect(
       service.create({ title: 'x' }, 'tenant-1', 'user-1'),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('rejects a cross-tenant course_id and does not create', async () => {
+    mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+    // FK belongs to another tenant -> in-tenant lookup returns null.
+    mockPrisma.courses.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.create(
+        { title: 'x', course_id: '22222222-2222-2222-2222-222222222222' },
+        'tenant-1',
+        'user-1',
+      ),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(mockPrisma.courses.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: '22222222-2222-2222-2222-222222222222',
+        tenant_id: 'tenant-1',
+      },
+      select: { id: true },
+    });
+    expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
   });
 
   it('rejects create with empty tenant context', async () => {

@@ -18,6 +18,9 @@ describe('InvitationsManagementService', () => {
       upsert: jest.fn(),
       findUnique: jest.fn(),
     },
+    organizations: {
+      findFirst: jest.fn(),
+    },
   };
   const mockEmail = { sendEmail: jest.fn() };
   const mockConfig = { get: jest.fn() };
@@ -106,6 +109,7 @@ describe('InvitationsManagementService', () => {
 
     it('forces the JWT tenant onto the upserted profile', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
+      mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
       mockPrisma.profiles.upsert.mockResolvedValue({ id: 'u1' });
       await service.createInvitationProfile('tenant-1', {
         id: 'u1',
@@ -144,6 +148,20 @@ describe('InvitationsManagementService', () => {
           email: 'm@evil.com',
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.profiles.upsert).not.toHaveBeenCalled();
+    });
+
+    it('404s when school_id (org FK) is not in the caller tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+      mockPrisma.organizations.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createInvitationProfile('tenant-1', {
+          id: 'u1',
+          school_id: 'foreign-org',
+          full_name: 'A',
+          email: 'a@b.com',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrisma.profiles.upsert).not.toHaveBeenCalled();
     });
   });

@@ -15,7 +15,11 @@ describe('SecondaryService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
-    subject_combinations: { findMany: jest.fn(), create: jest.fn() },
+    subject_combinations: {
+      findMany: jest.fn(),
+      create: jest.fn(),
+      findFirst: jest.fn(),
+    },
     prefect_board: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -63,9 +67,13 @@ describe('SecondaryService', () => {
     // no-ops, so these facade tests exercise the unchanged tenant-scoped reads.
     mockPrisma.user_roles.findMany.mockResolvedValue([]);
     // R16-01: appointPrefect / createUniversityApplication / createCareerAssessment /
-    // registerSubjectCombination now FK-guard the body student_id. Default to an
-    // in-tenant student so the facade write tests reach the create.
+    // registerSubjectCombination now FK-guards the body student_id +
+    // combination_id. Default both to an in-tenant row so the facade write tests
+    // reach the create.
     mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+    mockPrisma.subject_combinations.findFirst.mockResolvedValue({
+      id: 'comb-1',
+    });
   });
 
   it('should be defined', () => {
@@ -701,9 +709,10 @@ describe('SecondaryService', () => {
       ).rejects.toThrow('Student is already registered for this combination');
     });
 
-    it('uses provided academic_year_id instead of looking up active year', async () => {
+    it('uses (and validates in-tenant) a provided academic_year_id instead of the active-year lookup', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'custom-ay' });
       mockPrisma.student_subject_combinations.create.mockResolvedValue({
         id: 'ssc-2',
       });
@@ -713,7 +722,13 @@ describe('SecondaryService', () => {
         academic_year_id: 'custom-ay',
       } as any);
 
-      expect(mockPrisma.academic_years.findFirst).not.toHaveBeenCalled();
+      // R55: a provided academic_year_id is validated in-tenant (by id), not
+      // resolved via the active-year lookup, then written.
+      expect(mockPrisma.academic_years.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: 'custom-ay' }),
+        }),
+      );
       expect(
         mockPrisma.student_subject_combinations.create,
       ).toHaveBeenCalledWith(

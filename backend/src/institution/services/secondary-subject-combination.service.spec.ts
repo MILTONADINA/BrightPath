@@ -23,6 +23,7 @@ describe('SecondarySubjectCombinationService', () => {
       update: jest.fn(),
     },
     academic_years: { findFirst: jest.fn() },
+    subject_combinations: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -91,6 +92,9 @@ describe('SecondarySubjectCombinationService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue({
+        id: 'combo-1',
+      });
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
       mockPrisma.student_subject_combinations.create.mockResolvedValue({
         id: 'ssc-1',
@@ -119,6 +123,12 @@ describe('SecondarySubjectCombinationService', () => {
 
     it('uses provided academic_year_id instead of looking up active year', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue({
+        id: 'combo-1',
+      });
+      // Provided academic_year_id is now tenant-validated via the FK guard, so
+      // findFirst resolves the supplied id rather than looking up the active year.
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'custom-ay' });
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
       mockPrisma.student_subject_combinations.create.mockResolvedValue({
         id: 'ssc-2',
@@ -129,7 +139,17 @@ describe('SecondarySubjectCombinationService', () => {
         academic_year_id: 'custom-ay',
       } as any);
 
-      expect(mockPrisma.academic_years.findFirst).not.toHaveBeenCalled();
+      // The active-year lookup ({ is_current: true }) is skipped; only the FK
+      // guard queries academic_years (by the supplied id).
+      expect(mockPrisma.academic_years.findFirst).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ is_current: true }),
+        }),
+      );
+      expect(mockPrisma.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: 'custom-ay', tenant_id: tenantId },
+        select: { id: true },
+      });
       expect(
         mockPrisma.student_subject_combinations.create,
       ).toHaveBeenCalledWith(
@@ -153,6 +173,28 @@ describe('SecondarySubjectCombinationService', () => {
       ).rejects.toThrow('not found');
       expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-stu', tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(
+        mockPrisma.student_subject_combinations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    // Client-FK-on-write: a foreign-tenant combination_id (required not-null FK)
+    // must 404 before the create, since Prisma bypasses RLS.
+    it('rejects a foreign-tenant combination_id and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'foreign-combo',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.subject_combinations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-combo', tenant_id: tenantId },
         select: { id: true },
       });
       expect(

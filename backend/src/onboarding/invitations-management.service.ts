@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 /**
  * Tenant-scoped invitation listing + resend for the staff-management UI.
@@ -64,6 +65,9 @@ export class InvitationsManagementService {
     if (existing && existing.tenant_id !== tenant) {
       throw new ForbiddenException('Profile belongs to another tenant');
     }
+    // school_id and organization_id both derive from the client-supplied
+    // data.school_id (a cross-tenant FK to organizations); reject a foreign org.
+    await assertOrganizationInTenant(this.prisma, tenant, data.school_id);
     const profileData = {
       tenant_id: tenant,
       school_id: data.school_id ?? null,

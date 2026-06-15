@@ -108,10 +108,12 @@ describe('MiscEmailWhitelistService', () => {
 describe('MiscContractOverridesService', () => {
   let service: MiscContractOverridesService;
   const prisma = {
+    profiles: { findUnique: jest.fn() },
     contract_overrides: {
       findMany: jest.fn(),
       create: jest.fn(),
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
     },
@@ -126,6 +128,8 @@ describe('MiscContractOverridesService', () => {
     }).compile();
     service = module.get(MiscContractOverridesService);
     jest.clearAllMocks();
+    // Caller resolves to tenant t9 by default for the happy-path tests.
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't9' });
   });
 
   it('create maps feature_key -> override_type and packs new_value', async () => {
@@ -139,8 +143,10 @@ describe('MiscContractOverridesService', () => {
       created_at: new Date(),
       updated_at: new Date(),
     });
+    // dto.tenant_id is the attacker-supplied target; the write must IGNORE it
+    // and stamp the caller's resolved tenant (t9) instead.
     const res = await service.create('u1', {
-      tenant_id: 't9',
+      tenant_id: 'attacker-tenant',
       feature_key: 'max_seats',
       is_enabled: true,
       override_value: 5,
@@ -210,15 +216,30 @@ describe('MiscContractOverridesService', () => {
   });
 
   it('update 404s when the override is missing', async () => {
-    prisma.contract_overrides.findUnique.mockResolvedValueOnce(null);
-    await expect(service.update('o1', { is_enabled: false })).rejects.toThrow(
-      NotFoundException,
+    prisma.contract_overrides.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.update('u1', 'o1', { is_enabled: false }),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.contract_overrides.update).not.toHaveBeenCalled();
+  });
+
+  it('update rejects a cross-tenant override id with NotFound and does not write', async () => {
+    // The override exists but belongs to another tenant -> the tenant-scoped
+    // findFirst returns null, so the write must never fire.
+    prisma.contract_overrides.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.update('u1', 'other-tenant-override', { is_enabled: false }),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.contract_overrides.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'other-tenant-override', tenant_id: 't9' },
+      }),
     );
     expect(prisma.contract_overrides.update).not.toHaveBeenCalled();
   });
 
   it('update merges new values over prior new_value JSON', async () => {
-    prisma.contract_overrides.findUnique.mockResolvedValueOnce({
+    prisma.contract_overrides.findFirst.mockResolvedValueOnce({
       id: 'o1',
       tenant_id: 't9',
       override_type: 'max_seats',
@@ -249,7 +270,7 @@ describe('MiscContractOverridesService', () => {
       updated_at: new Date(),
     });
 
-    const res = await service.update('o1', {
+    const res = await service.update('u1', 'o1', {
       is_enabled: false,
       override_value: 10,
       reason: 'new',
@@ -268,7 +289,7 @@ describe('MiscContractOverridesService', () => {
   });
 
   it('update keeps prior values when the dto omits fields', async () => {
-    prisma.contract_overrides.findUnique.mockResolvedValueOnce({
+    prisma.contract_overrides.findFirst.mockResolvedValueOnce({
       id: 'o1',
       tenant_id: 't9',
       override_type: 'max_seats',
@@ -289,7 +310,7 @@ describe('MiscContractOverridesService', () => {
       updated_at: new Date(),
     });
 
-    await service.update('o1', {});
+    await service.update('u1', 'o1', {});
 
     const data = prisma.contract_overrides.update.mock.calls[0][0].data;
     // feature_key omitted -> falls back to existing.override_type.
@@ -304,15 +325,19 @@ describe('MiscContractOverridesService', () => {
     expect(data.expiry_date).toBeUndefined();
   });
 
-  it('remove 404s when missing', async () => {
-    prisma.contract_overrides.findUnique.mockResolvedValueOnce(null);
-    await expect(service.remove('o1')).rejects.toThrow(NotFoundException);
+  it('remove 404s when not in the caller tenant', async () => {
+    prisma.contract_overrides.findFirst.mockResolvedValueOnce(null);
+    await expect(service.remove('u1', 'o1')).rejects.toThrow(NotFoundException);
+    expect(prisma.contract_overrides.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'o1', tenant_id: 't9' } }),
+    );
+    expect(prisma.contract_overrides.delete).not.toHaveBeenCalled();
   });
 
   it('remove hard-deletes (no soft-delete column)', async () => {
-    prisma.contract_overrides.findUnique.mockResolvedValueOnce({ id: 'o1' });
+    prisma.contract_overrides.findFirst.mockResolvedValueOnce({ id: 'o1' });
     prisma.contract_overrides.delete.mockResolvedValue({});
-    const res = await service.remove('o1');
+    const res = await service.remove('u1', 'o1');
     expect(res).toEqual({ success: true });
     expect(prisma.contract_overrides.delete).toHaveBeenCalledWith({
       where: { id: 'o1' },

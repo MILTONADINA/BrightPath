@@ -4,6 +4,7 @@ import { InvoicesQueryService } from './invoices-query.service';
 import { InvoicesAnalyticsService } from './invoices-analytics.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
+import { NotFoundException } from '@nestjs/common';
 
 describe('InvoicesService', () => {
   let service: InvoicesService;
@@ -33,6 +34,12 @@ describe('InvoicesService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    academic_years: {
+      findFirst: jest.fn(),
+    },
+    terms: {
+      findFirst: jest.fn(),
+    },
     grade_levels: {
       findMany: jest.fn(),
     },
@@ -56,6 +63,11 @@ describe('InvoicesService', () => {
     // Default to a same-tenant student so the unrelated create assertions pass;
     // tests that exercise the cross-tenant guard override this to null.
     mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+    // client-FK-on-write: create() validates academic_year_id (and term_id when
+    // present) belong to the caller tenant. Default both to a same-tenant row so
+    // the unrelated create assertions pass; the cross-tenant tests override these.
+    mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+    mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'term-1' });
   });
 
   afterEach(() => {
@@ -136,6 +148,28 @@ describe('InvoicesService', () => {
           items: [{ description: 'Tuition Fee', amount: 15000 }],
         } as any),
       ).rejects.toThrow(DomainException);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    // client-FK-on-write: academic_year_id (REQUIRED FK) must belong to the
+    // caller tenant. A cross-tenant id ⇒ guard returns null ⇒ NotFound, no create.
+    it('rejects an academic_year_id that does not belong to the caller tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-FOREIGN-AY',
+          student_id: 'stu-1',
+          academic_year_id: 'foreign-ay',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          total_amount: 15000,
+          items: [{ description: 'Tuition Fee', amount: 15000 }],
+        } as any),
+      ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
     });
 

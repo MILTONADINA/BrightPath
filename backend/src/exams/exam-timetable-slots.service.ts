@@ -67,6 +67,15 @@ export class ExamTimetableSlotsService {
     if (!course) {
       throw new NotFoundException('Course not found for this tenant');
     }
+    if (dto.invigilator_id) {
+      const invigilator = await this.prisma.staff.findFirst({
+        where: { id: dto.invigilator_id, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!invigilator) {
+        throw new NotFoundException('Invigilator not found');
+      }
+    }
 
     return this.prisma.exam_timetable_slots.create({
       data: {
@@ -107,6 +116,15 @@ export class ExamTimetableSlotsService {
       });
       if (!course) {
         throw new NotFoundException('Course not found for this tenant');
+      }
+    }
+    if (dto.invigilator_id) {
+      const invigilator = await this.prisma.staff.findFirst({
+        where: { id: dto.invigilator_id, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!invigilator) {
+        throw new NotFoundException('Invigilator not found');
       }
     }
 

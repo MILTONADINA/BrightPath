@@ -305,6 +305,12 @@ describe('OwnerService', () => {
   });
 
   describe('createSchool', () => {
+    beforeEach(() => {
+      // R55: createSchool now validates the organization is in the caller's
+      // tenant (assertOrganizationInTenant) before the write.
+      mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+    });
+
     it('should create a school with all fields', async () => {
       const schoolData = {
         name: 'New School',

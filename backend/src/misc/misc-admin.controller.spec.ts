@@ -66,16 +66,16 @@ describe('MiscAdminController', () => {
     expect(overrides.create).toHaveBeenCalledWith('u1', dto);
   });
 
-  it('updateOverride delegates with the id and dto', () => {
+  it('updateOverride delegates with the caller sub, id and dto', () => {
     overrides.update.mockReturnValue({ id: 'o1' });
     const dto: any = { value: 5 };
-    expect(controller.updateOverride('o1', dto)).toEqual({ id: 'o1' });
-    expect(overrides.update).toHaveBeenCalledWith('o1', dto);
+    expect(controller.updateOverride('o1', dto, user)).toEqual({ id: 'o1' });
+    expect(overrides.update).toHaveBeenCalledWith('u1', 'o1', dto);
   });
 
-  it('removeOverride delegates with the id', () => {
+  it('removeOverride delegates with the caller sub and id', () => {
     overrides.remove.mockReturnValue({ success: true });
-    expect(controller.removeOverride('o1')).toEqual({ success: true });
-    expect(overrides.remove).toHaveBeenCalledWith('o1');
+    expect(controller.removeOverride('o1', user)).toEqual({ success: true });
+    expect(overrides.remove).toHaveBeenCalledWith('u1', 'o1');
   });
 });

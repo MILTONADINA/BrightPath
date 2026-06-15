@@ -43,6 +43,17 @@ export class UniversityChairSectionsService {
       throw new NotFoundException('Course not found for this tenant');
     }
 
+    // academic_year_id is a REQUIRED NOT-NULL FK to academic_years that Prisma
+    // writes with the DB role bypassing RLS, so an unvalidated client value
+    // would let a tenant-A caller reference a tenant-B academic year.
+    const academicYear = await this.prisma.academic_years.findFirst({
+      where: { id: dto.academicYearId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!academicYear) {
+      throw new NotFoundException('Academic year not found');
+    }
+
     return this.prisma.course_sections.create({
       data: {
         tenant_id: tenantId,

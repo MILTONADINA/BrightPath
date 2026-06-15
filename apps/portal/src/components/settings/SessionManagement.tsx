@@ -105,7 +105,7 @@ export function SessionManagement() {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                         <span>
-                          Last active {format(new Date(session.last_active), "PPp")}
+                          Last active {session.last_active_at ? format(new Date(session.last_active_at), "PPp") : "—"}
                         </span>
                       </Box>
                     </Box>

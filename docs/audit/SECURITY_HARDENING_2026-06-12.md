@@ -1050,3 +1050,26 @@ full portal vitest **2242 files / 20073 tests**; eslint 0.
 tests fed fabricated frontend-shaped data, not the real backend row. Every read-render
 test was rewritten to the REAL backend shape. Also: refuse false-zero rounds (weekly
 limit / transient throttle) — journal-verify all 10 lenses ran before trusting any result.
+
+## Round 57 — exhaustive date-render CRASH-vector sweep (recon-driven)
+
+Following round 55's strategy (when a class recurs, recon-sweep to CLOSE it rather than
+sample): a read-only recon enumerated the ENTIRE `format(new Date(field))` crash vector
+across portal + Flutter. It found **6 more HIGH crash sites** (date renders fed by a
+wrong/non-existent backend column name → `undefined` → `format()` throws → page crash) +
+1 MED latent guard, all hidden by tests feeding fabricated data. Flutter confirmed CLEAN
+for this vector. Fixed + verified GREEN (portal-only): eslint 0; tsc clean; full portal
+vitest **2242 files / 20068 tests**.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **3 session pages crashed** — SessionManagement (`last_active`), SessionManagementPage + SessionManagementDashboard (`last_activity_at`); backend emits `last_active_at` → undefined → `format()` throws on every render. | Normalize the hook + pages to `last_active_at` (the real backend field, also set in the synthetic fallback) + date guards. |
+| HIGH | **ScheduledJobsTable crashed on any row** — read `job.next_run_at`; the `scheduled_jobs` columns are `next_run`/`last_run`. | Read `next_run`/`last_run` + guard. |
+| HIGH | **DepartmentDelegations crashed on every row** — read `delegation.granted_at`; the columns are `start_date`/`end_date`. | Read `start_date`/`end_date` + guards. |
+| HIGH | **SubscriptionPlanCard crashed whenever a plan existed** — read `effective_date` + `template_snapshot.features` + `monthly_price`/`cadence`, NONE of which `GET /finance/plan-instances` returns (it provides `plan_name`/`start_date`/`end_date`/`status`). | Rewrote the card to the real backend shape with date guards; simplified the view's prop massaging; rewrote the test (it had fed fabricated rich data — the exact reason the crash shipped green). |
+| MED | **SubscriptionManagementDialog** had the same `effective_date` latent crash (currently unmounted — no prod caller). | Guard the date render. |
+
+**LESSON:** `new Date(undefined)` → Invalid Date → date-fns `format()` THROWS. The true
+HIGH crashers are WRONG/non-existent column names (yield undefined), not merely-nullable
+fields (`new Date(null)` = epoch, no throw). The recon-sweep closes this sub-class; every
+fix uses the correct column name + a defensive guard so a future null also can't crash.

@@ -22,7 +22,10 @@ export interface Session {
   user_id: string;
   created_at: string;
   updated_at: string;
-  last_activity_at: string;
+  // R57: the backend (GET /security/sessions/:id/details) emits last_active_at;
+  // the prior last_activity_at was never populated for real sessions, so the
+  // session pages read undefined -> format(new Date(undefined)) crashed.
+  last_active_at: string;
   ip_address?: string;
   user_agent?: string;
   device_type?: "desktop" | "mobile" | "tablet" | "unknown";
@@ -118,7 +121,7 @@ export function useActiveSessions() {
             user_id: user.id,
             created_at: currentSession.created_at || new Date().toISOString(),
             updated_at: new Date().toISOString(),
-            last_activity_at: new Date().toISOString(),
+            last_active_at: new Date().toISOString(),
             user_agent: navigator.userAgent,
             device_type: parsed.device as Session["device_type"],
             browser: parsed.browser,

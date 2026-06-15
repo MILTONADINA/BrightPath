@@ -19,7 +19,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Session { id: string; device_type?: string; browser?: string; os?: string; ip_address?: string; last_activity_at: string; is_current: boolean }
+interface Session { id: string; device_type?: string; browser?: string; os?: string; ip_address?: string; last_active_at: string; is_current: boolean }
 
 export default function SessionManagementDashboard() {
   const { sessions, isLoading, settings, revokeSession, logoutAllDevices, error } = useSessionManagement();
@@ -102,7 +102,7 @@ export default function SessionManagementDashboard() {
                     </TableCell>
                     <TableCell>{s.browser} / {s.os}</TableCell>
                     <TableCell>{s.ip_address || "-"}</TableCell>
-                    <TableCell>{format(new Date(s.last_activity_at), "MMM d, h:mm a")}</TableCell>
+                    <TableCell>{s.last_active_at ? format(new Date(s.last_active_at), "MMM d, h:mm a") : "—"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       {!s.is_current && <Button size="sm" variant="outline" onClick={() => revokeSession(s.id)}>Revoke</Button>}
                     </TableCell>

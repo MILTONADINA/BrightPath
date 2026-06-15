@@ -4,6 +4,7 @@ import {
   CreateEquipmentDto,
   CreateChemicalDto,
   CreateMaintenanceDto,
+  UpdateChemicalDto,
 } from './lab.dto';
 
 async function errorsFor<T extends object>(
@@ -67,6 +68,12 @@ describe('CreateEquipmentDto free-text bounds (R34-01 sibling)', () => {
       await errorsFor(CreateEquipmentDto, { ...base, notes: 'a'.repeat(5001) }),
     ).toContain('notes');
   });
+
+  it('rejects a negative purchase_price (@Min(0))', async () => {
+    expect(
+      await errorsFor(CreateEquipmentDto, { ...base, purchase_price: -1 }),
+    ).toContain('purchase_price');
+  });
 });
 
 describe('CreateChemicalDto free-text bounds', () => {
@@ -88,6 +95,20 @@ describe('CreateChemicalDto free-text bounds', () => {
         storage_requirements: 'a'.repeat(5001),
       }),
     ).toContain('storage_requirements');
+  });
+
+  it('rejects a negative quantity (@Min(0)) — would corrupt low-stock filter', async () => {
+    expect(
+      await errorsFor(CreateChemicalDto, { ...base, quantity: -5 }),
+    ).toContain('quantity');
+  });
+});
+
+describe('UpdateChemicalDto numeric bounds', () => {
+  it('rejects a negative quantity (@Min(0))', async () => {
+    expect(await errorsFor(UpdateChemicalDto, { quantity: -5 })).toContain(
+      'quantity',
+    );
   });
 });
 
@@ -114,5 +135,11 @@ describe('CreateMaintenanceDto free-text bounds', () => {
         description: 'a'.repeat(5001),
       }),
     ).toContain('description');
+  });
+
+  it('rejects a negative cost (@Min(0))', async () => {
+    expect(
+      await errorsFor(CreateMaintenanceDto, { ...base, cost: -1 }),
+    ).toContain('cost');
   });
 });

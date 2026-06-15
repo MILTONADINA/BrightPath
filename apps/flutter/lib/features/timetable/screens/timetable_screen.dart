@@ -1,16 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/api/api_client.dart';
+import '../providers/timetable_view_provider.dart';
 
-/// Timetable data from GET /timetables/entries
-final timetableProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final api = ref.read(apiClientProvider);
-  final response = await api.get<dynamic>('/timetables/entries');
-  final data = response.data;
-  if (data is List) return data.cast<Map<String, dynamic>>();
-  if (data is Map && data['data'] is List) return (data['data'] as List).cast<Map<String, dynamic>>();
-  return [];
-});
+export '../providers/timetable_view_provider.dart' show timetableProvider;
 
 class TimetableScreen extends ConsumerStatefulWidget {
   const TimetableScreen({super.key});

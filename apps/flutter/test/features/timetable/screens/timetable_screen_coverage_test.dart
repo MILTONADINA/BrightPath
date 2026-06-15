@@ -36,6 +36,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -43,6 +44,19 @@ import '../../../helpers/fake_secure_storage.dart';
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/// A staff [AuthNotifier] so the real `timetableProvider` takes its staff
+/// branch (`GET /timetables/entries`) — the branch the failing-API error tests
+/// drive. (The provider is now role-aware: students/parents resolve their own
+/// schedule and would not hit that endpoint.)
+class _StaffAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['teacher'],
+        tenantId: 'tenant-1',
+      );
+}
 
 /// Wraps [TimetableScreen] in a MaterialApp with the given provider overrides.
 Widget _app({required List<Override> overrides}) => ProviderScope(
@@ -64,6 +78,7 @@ Widget _appWithFailingApi() => _app(
         apiClientProvider.overrideWithValue(
           ApiClient(storage: FakeSecureStorage()),
         ),
+        authProvider.overrideWith(() => _StaffAuth()),
       ],
     );
 

@@ -172,6 +172,13 @@ describe('SecurityController', () => {
     });
   });
 
+  // NOTE: these self-service handlers are reached at runtime via the literal
+  // `sessions/me/*` routes, which MUST be declared in the controller BEFORE the
+  // parameterized `sessions/:userId/*` admin routes (Express matches in
+  // declaration order). These direct-call unit tests exercise the handler logic
+  // but do NOT catch a route-ordering regression — if a new `:userId` route is
+  // ever added above the `me/*` routes, `sessions/me/terminate-others` would be
+  // shadowed by the admin handler. Keep the literal `me/*` routes first.
   describe('terminateMyOtherSessions', () => {
     it('should terminate other sessions for current user (self-service)', async () => {
       mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({

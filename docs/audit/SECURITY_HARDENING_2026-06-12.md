@@ -1116,3 +1116,31 @@ ActivitiesTable coordinator, FormStreaming class-teacher. No crash, no wrong dat
 them needs a follow-up backend staff lookup.
 
 **Owner action:** none new (mtn/airtel initiator redeploy if not on Git CD).
+
+## Round 60 — native self-service access (student/parent 403) + dead-write + DTO bounds + route ordering
+
+Genuine run (journal-verified: 10 detect lenses ran, all returned valid; 0 died) returned
+**6 confirmed** spanning two native-workflow breaks (student/parent grades + timetable both
+hard-403'd), an exam dead-write, a session-terminate route-ordering bug, and two missing
+input-bound classes. Fixed + verified GREEN across all four surfaces: backend **736 suites /
+13062 tests** (coverage gate met, RC=0, run with `--maxWorkers=2` to avoid Docker OOM);
+swagger:export regenerated `openapi.json` cleanly (full webpack typecheck passed); backend +
+portal eslint 0; flutter analyze clean + **2043 tests**; full portal vitest re-run alone
+**~20082 tests** (the first concurrent run with the backend coverage job flaked 11 under
+memory pressure — each confirmed passing in isolation).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Student & parent grade viewing always 403'd** — the flutter `gradesProvider` (shared by GradesScreen and the parent-dashboard "recent grades" card) unconditionally called the staff-only `GET /grades/assessments`, so every student/parent got a hard 403 — a core native workflow was 100% broken. | Role-branch `gradesProvider`: staff keep the assessments feed; a student resolves their own `students.id` (`/students/by-profile/:id/id`) then reads `GET /grades/student/:id`; a parent resolves every linked child (`/parents/:id/linked-students`) and reads each child's grades. New shared `self_scope.dart` resolvers reuse already-shipped, ParentChildGuard-protected routes (ownership stays server-side). Enriched rows are flattened to the keys the screen renders. |
+| HIGH | **Student timetable always 403'd** — the flutter `timetableProvider` (also reused by the teacher dashboard) unconditionally called staff-only `GET /timetables/entries`. | Role-branch: staff keep the entries feed; a student resolves their active `class_section_id` then reads `GET /timetables/class/:id/schedule` (already `@Roles(...STUDENT)`, identical nested shape — no screen change). Parents get a calm empty schedule (route is student-scoped) rather than a 403. |
+| HIGH | **Exam AssessmentsManager Create/Edit dead-write (400 on every submit)** — the portal sent `max_marks`/`is_published` (non-whitelisted: the DTO field is `total_marks`, and `is_published` isn't on the DTO), and the DTO required `tenant_id` + `subject_id`/`class_section_id`/`term_id` that the form never sends (and that the service ignores / are nullable columns), so `forbidNonWhitelisted` + missing-required 400'd every create/edit. | Portal sends `total_marks` (drops `is_published`); DTO makes `tenant_id` (service resolves it server-side, R8-03) + the three nullable FKs + `total_marks` optional. The FK guard already skips an absent id, so no cross-tenant leak. openapi regenerated. |
+| MED | **Session-terminate route shadowing** — `@Post('sessions/:userId/terminate-others')` was declared before the literal `sessions/me/terminate-others` / `sessions/me/terminate-all`, so Express matched `me` as a `:userId` param and the self-service routes were unreachable (degrading to the admin-scoped path). | Reordered so the literal `me/*` routes precede the `:userId/*` param route. |
+| LOW | **Alumni Donations DTO unbounded** — amount had no numeric bounds and free-text fields no length caps, so an out-of-range/oversized payload reached the DB. | `@Min(0)/@Max(1e9)/@IsNumber({maxDecimalPlaces:2})` on amount; `@MaxLength` on each free-text field at the ACTUAL column width (contribution_type 50, currency 3, purpose 255, payment_method 50, description 2000). New bounds spec. |
+| LOW | **Lab Chemical DTO unbounded** — `purchase_price`/`cost`/`quantity` (Create + Update) accepted negatives. | `@Min(0)` on all three across both DTOs; spec extended. |
+
+**Self-service design note:** the fix routes student/parent reads through existing shipped,
+tenant-guarded endpoints via client-side role-branching + a shared `self_scope.dart` resolver,
+rather than new backend endpoints — lower risk (reuses the tested ParentChildGuard linkage,
+no cross-module DI / openapi surface) and it fixes the parent dashboard card in the same change.
+
+**Owner action:** none new.

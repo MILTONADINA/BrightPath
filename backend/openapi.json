@@ -3005,45 +3005,6 @@
         ]
       }
     },
-    "/api/v1/security/sessions/{userId}/terminate-others": {
-      "post": {
-        "operationId": "SecurityController_terminateOthers",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TerminateOtherSessionsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Terminate all other sessions for a user",
-        "tags": [
-          "Security"
-        ]
-      }
-    },
     "/api/v1/security/sessions/me/terminate-others": {
       "post": {
         "operationId": "SecurityController_terminateMyOtherSessions",
@@ -3095,6 +3056,45 @@
           }
         ],
         "summary": "Terminate all sessions for the current user (self-service)",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/sessions/{userId}/terminate-others": {
+      "post": {
+        "operationId": "SecurityController_terminateOthers",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminateOtherSessionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Terminate all other sessions for a user",
         "tags": [
           "Security"
         ]
@@ -51015,7 +51015,7 @@
         "properties": {
           "tenant_id": {
             "type": "string",
-            "description": "Tenant identifier",
+            "description": "Tenant identifier (ignored; resolved server-side)",
             "format": "uuid"
           },
           "name": {
@@ -51081,13 +51081,8 @@
           }
         },
         "required": [
-          "tenant_id",
           "name",
-          "type",
-          "subject_id",
-          "class_section_id",
-          "term_id",
-          "total_marks"
+          "type"
         ]
       },
       "UpdateAssessmentDto": {
@@ -51095,7 +51090,7 @@
         "properties": {
           "tenant_id": {
             "type": "string",
-            "description": "Tenant identifier",
+            "description": "Tenant identifier (ignored; resolved server-side)",
             "format": "uuid"
           },
           "name": {
@@ -52272,11 +52267,13 @@
           "contribution_type": {
             "type": "string",
             "description": "Contribution type",
-            "example": "financial"
+            "example": "financial",
+            "maxLength": 50
           },
           "description": {
             "type": "string",
-            "description": "Description of the contribution"
+            "description": "Description of the contribution",
+            "maxLength": 2000
           },
           "amount": {
             "type": "number",
@@ -52290,15 +52287,18 @@
           "currency": {
             "type": "string",
             "description": "Currency code",
-            "example": "KES"
+            "example": "KES",
+            "maxLength": 3
           },
           "purpose": {
             "type": "string",
-            "description": "Purpose of contribution"
+            "description": "Purpose of contribution",
+            "maxLength": 255
           },
           "payment_method": {
             "type": "string",
-            "description": "Payment method"
+            "description": "Payment method",
+            "maxLength": 50
           }
         },
         "required": [

@@ -916,3 +916,20 @@ portal vitest 2242 files / 20065 tests**.
 | LOW | **M-Pesa STK push rounded the charged amount but stored the unrounded one** — on a fractional invoice balance the mpesa-webhook stored-vs-callback amount check (±0.01) rejected the genuine callback → money collected but the invoice never credited. | Persist the same `Math.round(dto.amount)` the push charges (whole-shilling consistency). |
 
 **Owner action:** none new (Email/SSO backend routes are an honest-degraded future build).
+
+## Round 49 — convergence sweep (deduped vs rounds 1-48)
+
+10-lens detection (CLEAN run — all 10 lenses executed, agentCount 16 = 10 detect +
+2×3 verify; logs "Detect: 2 raw candidates across 10 lenses" / "Verify: 2/2 survived",
+`<failures>` empty of `[detect:*]`) returned **2 confirmed / 2 raw — both MED**. Fixed +
+verified GREEN LOCALLY (Docker = CI Linux parity): backend **739 suites / 13102 tests**
+(cov 99.52/99.38/99.22/81.36, gate RC=0); swagger:export typecheck clean + openapi
+UNCHANGED (internal scoping, no contract change); eslint 0 (backend + portal); **full
+portal vitest 2242 files / 20065 tests**.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **GET /financial/invoices/:id cross-family IDOR** — the route granted the `parent` role but, unlike its sibling list endpoint (which applies `ParentChildGuard` + `parentScopeUserId`), applied no parent-child scoping, so a parent could read ANY invoice in the tenant by guessed UUID — financial record + the `students.profiles` join (other family's name/email/phone). | Extracted a shared `resolveParentScope` helper; the single-fetch now passes the scope and the service returns null (same as not-found — no oracle) for an invoice that is not one of the caller's children. |
+| MED | **Staff self-service "Request Leave" submit was a dead write** — `staff/crud.ts createLeaveRequest` POSTed camelCase keys (`staffId`/`leaveType`/…) and omitted the required `total_days`, so every submission 400'd against the snake_case `CreateLeaveRequestDto` (a distinct path from the round-38 `useLeave` fix). | Send the snake_case DTO fields + derive `total_days` from the inclusive date range (mirrors the LeaveRequestDialog formula). |
+
+**Owner action:** none new.

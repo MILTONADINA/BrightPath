@@ -168,7 +168,10 @@ describe('Staff API Service', () => {
   // ============ Leave Management ============
 
   describe('createLeaveRequest', () => {
-    it('calls POST /staff/leave/requests with mapped fields', async () => {
+    // R49-02: the backend CreateLeaveRequestDto whitelists snake_case fields +
+    // a required total_days; the previous camelCase body 400'd. The body must
+    // be snake_case with an inclusive total_days derived from the date range.
+    it('calls POST /staff/leave/requests with the snake_case DTO + total_days', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'pending' } });
       const result = await createLeaveRequest({
         staff_id: 's1',
@@ -178,10 +181,11 @@ describe('Staff API Service', () => {
         reason: 'Vacation',
       });
       expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests', {
-        staffId: 's1',
-        leaveType: 'annual',
-        startDate: '2025-01-01',
-        endDate: '2025-01-05',
+        staff_id: 's1',
+        leave_type: 'annual',
+        start_date: '2025-01-01',
+        end_date: '2025-01-05',
+        total_days: 5,
         reason: 'Vacation',
       });
       expect(result.status).toBe('pending');

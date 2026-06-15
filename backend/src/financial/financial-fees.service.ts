@@ -146,14 +146,27 @@ export class FinancialFeesService {
     return links.map((l) => l.student_id);
   }
 
-  async findOneInvoice(tenantId: string, id: string) {
-    return this.prisma.invoices.findFirst({
+  async findOneInvoice(tenantId: string, id: string, parentScopeUserId?: string) {
+    const invoice = await this.prisma.invoices.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
         students: { include: { profiles: true } },
         invoiceItems: true,
       },
     });
+    // R49-01: a parent/student caller may only read an invoice for one of their
+    // OWN children. The list endpoint already scopes this way; the single-fetch
+    // did not, so a guessed invoice id leaked another family's financial record
+    // + guardian PII (the students.profiles join). Return the same null as
+    // not-found so this is not an existence oracle.
+    if (parentScopeUserId) {
+      if (!invoice) return null;
+      const childIds = await this.childStudentIds(tenantId, parentScopeUserId);
+      if (!invoice.student_id || !childIds.includes(invoice.student_id)) {
+        return null;
+      }
+    }
+    return invoice;
   }
 
   async updateInvoice(

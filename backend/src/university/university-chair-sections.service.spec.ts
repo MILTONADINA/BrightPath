@@ -9,6 +9,7 @@ describe('UniversityChairSectionsService', () => {
   const mockPrismaService = {
     profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
     university_courses: { findFirst: jest.fn() },
+    academic_years: { findFirst: jest.fn() },
     course_sections: {
       create: jest.fn(),
       update: jest.fn(),
@@ -49,6 +50,9 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.university_courses.findFirst.mockResolvedValue({
         id: dto.courseId,
       });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: dto.academicYearId,
+      });
       mockPrismaService.course_sections.create.mockResolvedValue({
         id: 'sec-1',
       });
@@ -84,6 +88,27 @@ describe('UniversityChairSectionsService', () => {
       await expect(service.createSection(USER, dto)).rejects.toBeInstanceOf(
         NotFoundException,
       );
+      expect(mockPrismaService.course_sections.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a foreign-tenant academic_year_id and never creates', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: TENANT,
+      });
+      mockPrismaService.university_courses.findFirst.mockResolvedValue({
+        id: dto.courseId,
+      });
+      // Academic year UUID resolves to a row outside the caller tenant.
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(service.createSection(USER, dto)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+
+      expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: dto.academicYearId, tenant_id: TENANT },
+        select: { id: true },
+      });
       expect(mockPrismaService.course_sections.create).not.toHaveBeenCalled();
     });
   });

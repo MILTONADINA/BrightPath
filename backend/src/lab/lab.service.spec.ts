@@ -23,6 +23,11 @@ describe('LabService', () => {
       update: jest.fn(),
       count: jest.fn(),
     },
+    // R42-xx: createEquipment now validates the optional client organization_id
+    // FK against the caller's tenant before the write.
+    organizations: {
+      findFirst: jest.fn(),
+    },
     // F-040: array-form $transaction resolves each PrismaPromise in the batch.
     $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
@@ -52,9 +57,14 @@ describe('LabService', () => {
       const data = {
         name: 'Microscope',
         tenant_id: 'tenant-1',
+        organization_id: 'org-1',
         status: 'available',
         category: 'optical',
       };
+      // R42-xx: organization FK guard resolves in-tenant on the happy path.
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
       mockPrismaService.lab_equipment.create.mockResolvedValue({
         id: 'eq-1',
         ...data,
@@ -66,6 +76,29 @@ describe('LabService', () => {
         data,
       });
       expect(result.id).toBe('eq-1');
+    });
+
+    // R42-xx: organization_id is a client-supplied FK into the cross-tenant
+    // organizations table. A tenant-A caller must not be able to stamp equipment
+    // that references tenant-B's organization. The guard's findFirst returns null
+    // for a foreign org, so the create must reject and never write.
+    it('rejects equipment referencing an organization outside the caller tenant', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createEquipment({
+          name: 'Microscope',
+          tenant_id: 'tenant-a',
+          organization_id: 'org-of-tenant-b',
+        } as any),
+      ).rejects.toThrow('Organization not found');
+
+      expect(mockPrismaService.lab_equipment.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'org-of-tenant-b', tenant_id: 'tenant-a' },
+        }),
+      );
     });
   });
 

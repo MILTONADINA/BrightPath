@@ -72,6 +72,27 @@ export class SecondarySubjectCombinationService {
       );
     }
 
+    // Cross-tenant FK guard (client-FK-on-write): combination_id is a REQUIRED
+    // not-null FK and academic_year_id an optional FK. Prisma bypasses RLS, so a
+    // foreign-tenant id supplied in the body would otherwise be written raw,
+    // stamping a tenant_id=A row that references tenant-B rows.
+    const combination = await this.prisma.subject_combinations.findFirst({
+      where: { id: data.combination_id, tenant_id: profile.tenant_id },
+      select: { id: true },
+    });
+    if (!combination) {
+      throw new NotFoundException('Subject combination not found');
+    }
+    if (academicYearId) {
+      const academicYear = await this.prisma.academic_years.findFirst({
+        where: { id: academicYearId, tenant_id: profile.tenant_id },
+        select: { id: true },
+      });
+      if (!academicYear) {
+        throw new NotFoundException('Academic year not found');
+      }
+    }
+
     return this.prisma.student_subject_combinations.create({
       data: {
         tenant_id: profile.tenant_id,

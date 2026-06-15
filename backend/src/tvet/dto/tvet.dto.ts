@@ -140,19 +140,37 @@ export class CreateCompetencyAssessmentDto {
   attempt_number?: number;
 }
 
+// R32-01: the prior fields (result/score/notes) are NOT columns on
+// competency_assessments — they were spread verbatim into prisma.update via
+// `...data`, sending unknown arguments and throwing PrismaClientValidationError
+// (-> 500) on any PATCH /tvet/assessments/:id. Realign to the REAL columns,
+// matching CreateCompetencyAssessmentDto's validators/types (all optional for
+// an update). The service recomputes overall_result when theory/practical move.
 export class UpdateCompetencyAssessmentDto {
-  @ApiPropertyOptional({ description: 'Result' })
+  @ApiPropertyOptional({
+    description: 'Theory result',
+    enum: ['competent', 'not_yet_competent', 'absent'],
+  })
   @IsOptional()
   @IsString()
-  result?: string;
-  @ApiPropertyOptional({ description: 'Score' })
-  @IsOptional()
-  @IsNumber()
-  score?: number;
-  @ApiPropertyOptional({ description: 'Notes' })
+  @MaxLength(50)
+  theory_result?: string;
+  @ApiPropertyOptional({
+    description: 'Practical result',
+    enum: ['competent', 'not_yet_competent', 'absent'],
+  })
   @IsOptional()
   @IsString()
-  notes?: string;
+  @MaxLength(50)
+  practical_result?: string;
+  @ApiPropertyOptional({ description: 'Assessment date' })
+  @IsOptional()
+  @IsDateString()
+  assessment_date?: string;
+  @ApiPropertyOptional({ description: 'Assessor feedback' })
+  @IsOptional()
+  @IsString()
+  feedback?: string;
 }
 
 export class AssessmentsQueryDto {
@@ -184,7 +202,8 @@ export class CreateAttachmentDto {
   @IsUUID()
   student_id!: string;
   @ApiPropertyOptional({
-    description: 'TVET program enrollment ID (derived from the student if omitted)',
+    description:
+      'TVET program enrollment ID (derived from the student if omitted)',
     format: 'uuid',
   })
   @IsOptional()

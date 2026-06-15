@@ -95,15 +95,19 @@ export class MiscAdminController {
   updateOverride(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateContractOverrideDto,
+    @CurrentUser() user: { sub: string },
   ) {
-    return this.overrides.update(id, dto);
+    return this.overrides.update(user.sub, id, dto);
   }
 
   @Delete('contract-overrides/:id')
   @Roles(UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'Delete a per-tenant contract override' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  removeOverride(@Param('id', ParseUUIDPipe) id: string) {
-    return this.overrides.remove(id);
+  removeOverride(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.overrides.remove(user.sub, id);
   }
 }

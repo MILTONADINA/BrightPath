@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -69,6 +69,27 @@ export class InvoicesService {
       invoiceData.discount_amount,
       invoiceData.total_amount,
     );
+
+    // client-FK-on-write: academic_year_id (REQUIRED NOT-NULL FK) and term_id
+    // (optional FK) are client-supplied; the Prisma role bypasses RLS so a
+    // tenant-A caller could reference a tenant-B academic_year/term. Validate
+    // both belong to the caller tenant BEFORE the create.
+    const academicYear = await this.prisma.academic_years.findFirst({
+      where: { id: academic_year_id, tenant_id: user.tenant_id },
+      select: { id: true },
+    });
+    if (!academicYear) {
+      throw new NotFoundException('Academic year not found');
+    }
+    if (invoiceData.term_id) {
+      const term = await this.prisma.terms.findFirst({
+        where: { id: invoiceData.term_id, tenant_id: user.tenant_id },
+        select: { id: true },
+      });
+      if (!term) {
+        throw new NotFoundException('Term not found');
+      }
+    }
 
     return this.prisma.invoices.create({
       data: {

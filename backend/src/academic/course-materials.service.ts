@@ -33,6 +33,34 @@ export class CourseMaterialsService {
       );
     }
 
+    if (dto.course_id) {
+      const course = await this.prisma.courses.findFirst({
+        where: { id: dto.course_id, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!course) {
+        throw new NotFoundException('Course not found');
+      }
+    }
+    if (dto.subject_id) {
+      const subject = await this.prisma.subjects.findFirst({
+        where: { id: dto.subject_id, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!subject) {
+        throw new NotFoundException('Subject not found');
+      }
+    }
+    if (dto.class_id) {
+      const klass = await this.prisma.classes.findFirst({
+        where: { id: dto.class_id, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!klass) {
+        throw new NotFoundException('Class not found');
+      }
+    }
+
     return this.prisma.course_materials.create({
       data: {
         tenant_id: tenantId,

@@ -999,3 +999,28 @@ openapi UNCHANGED; eslint 0; full portal vitest 2242/20065.
 
 **LESSON:** round 46 fixed the alumni WRITE paths but not the READ renders — a fixed
 write does not imply a working read. The loop is NOT done.
+
+## Round 55 — exhaustive client-FK-on-write sweep + tvet UPDATE dead-write
+
+The fresh sweep returned **13 raw / 6 confirmed** (the VERIFY stage was heavily
+rate-limited — 6 is a floor). All 6 were the recurring classes: 4 client-FK-on-write
+siblings + 1 dup + 1 DTO-drift dead-write. Rather than fix one site per round, a
+read-only recon enumerated **every** remaining un-guarded FK-on-write site, and a
+10-agent fan-out closed the whole class + the tvet UPDATE dead-write + an adjacent IDOR.
+Fixed + verified GREEN (each agent's change independently re-verified): backend
+**740 suites / 13119 tests** (cov 99.48/99.35/99.22/81.33, gate RC=0); swagger typecheck
+clean + openapi delta scoped to UpdateCompetencyAssessmentDto; eslint 0. Backend-only.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **PATCH /tvet/assessments/:id dead write** — `UpdateCompetencyAssessmentDto` declared `result`/`score`/`notes`, none of which are `competency_assessments` columns → every PATCH 500'd (`Unknown argument result`). | Realign the DTO to `theory_result`/`practical_result`/`feedback`/`assessment_date` (mirror the create DTO); service recomputes `overall_result`. |
+| LOW | **lab `createEquipment` wrote a client `organization_id` FK** with no in-tenant guard. | `assertOrganizationInTenant`. |
+| LOW | **university-chair-sections `createSection` wrote a client `academic_year_id` FK** (NOT-NULL) unvalidated. | `academic_years.findFirst({id,tenant_id})` → 404. |
+| LOW | **finance `invoices.create` wrote client `academic_year_id` + `term_id` FKs** unvalidated. | in-tenant findFirst guards on both. |
+| LOW | **academic `course-materials.create` wrote client `course_id`/`subject_id`/`class_id` FKs** unvalidated. | per-FK in-tenant findFirst guards. |
+| LOW | **(recon-found siblings)** onboarding `createInvitationProfile` (school_id/organization_id), owner `createSchool` (organization_id), exam-timetable-slots create/update (invigilator_id), secondary-subject-combination `register` (academic_year_id/combination_id) all wrote client FKs unvalidated. | in-tenant guards on each. |
+| LOW | **misc-contract-overrides IDOR** — update/remove used `findUnique({id})` (no tenant scope) + create trusted body `tenant_id`. | tenant-scoped `findFirst({id,tenant_id})` + tenant from the JWT (threaded through the controller). |
+
+**LESSON:** when a class re-surfaces every round (FK-on-write: r42, r53, r55), do an
+EXHAUSTIVE recon-driven sweep to CLOSE it, not whack-a-mole. The recon confirmed the
+codebase is otherwise consistently guarded — only these stragglers remained.

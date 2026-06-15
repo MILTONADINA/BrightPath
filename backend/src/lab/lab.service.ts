@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { LabChemicalsService } from './lab-chemicals.service';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class LabService {
@@ -13,6 +14,18 @@ export class LabService {
   // ========== LAB EQUIPMENT ==========
 
   async createEquipment(data: Prisma.lab_equipmentUncheckedCreateInput) {
+    // R42-xx: the optional body organization_id is a client-supplied FK into the
+    // cross-tenant organizations table. The DB role bypasses RLS and the FK only
+    // requires the org to exist in SOME tenant, so without this a tenant-A caller
+    // could stamp tenant_id=A equipment that references tenant-B's organization
+    // (leaking its existence / corrupting org-scoped reporting). No-op when null.
+    await assertOrganizationInTenant(
+      this.prisma,
+      String(data.tenant_id),
+      typeof data.organization_id === 'string'
+        ? data.organization_id
+        : undefined,
+    );
     return this.prisma.lab_equipment.create({ data });
   }
 

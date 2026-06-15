@@ -267,7 +267,7 @@ describe('TvetController', () => {
 
   describe('updateAssessment', () => {
     it('should call service with id, dto, and tenant_id', () => {
-      const dto = { result: 'competent' } as any;
+      const dto = { theory_result: 'competent' } as any;
       controller.updateAssessment('a1', dto, mockReq());
       expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
         'a1',

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OnboardingService } from '../onboarding/onboarding.service';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class OwnerSchoolsService {
@@ -71,6 +72,10 @@ export class OwnerSchoolsService {
       type?: string;
     },
   ) {
+    // organization_id comes from a path param; verify it belongs to the caller's
+    // tenant before the BYPASSRLS write so a tenant-A owner cannot anchor a school
+    // under a tenant-B organization. No-op when null/undefined.
+    await assertOrganizationInTenant(this.prisma, tenantId, organizationId);
     return this.prisma.schools.create({
       data: {
         name: data.name,

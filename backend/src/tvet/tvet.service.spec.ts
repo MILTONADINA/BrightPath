@@ -548,6 +548,32 @@ describe('TvetService', () => {
         ),
       ).rejects.toThrow('Competency assessment not found');
     });
+
+    // R32-01: realigned DTO writes the REAL columns. feedback passes through
+    // untouched and a YYYY-MM-DD assessment_date is normalised to a @db.Date
+    // Date — proves no unknown Prisma argument is spread into the update.
+    it('persists feedback and normalises assessment_date on update', async () => {
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'ca1',
+      });
+      mockPrismaService.competency_assessments.update.mockResolvedValue({
+        id: 'ca1',
+      });
+
+      await service.updateCompetencyAssessment(
+        'ca1',
+        { feedback: 'great work', assessment_date: '2026-03-15' } as any,
+        't1',
+      );
+
+      const call =
+        mockPrismaService.competency_assessments.update.mock.calls[0][0];
+      expect(call.data.feedback).toBe('great work');
+      expect(call.data.assessment_date).toBeInstanceOf(Date);
+      expect((call.data.assessment_date as Date).toISOString()).toBe(
+        '2026-03-15T00:00:00.000Z',
+      );
+    });
   });
 
   describe('deleteCompetencyAssessment', () => {
@@ -1092,7 +1118,7 @@ describe('TvetService', () => {
       await expect(
         service.updateCompetencyAssessment(
           'ca1',
-          { notes: 'test' } as any,
+          { feedback: 'test' } as any,
           't1',
         ),
       ).rejects.toThrow('Competency assessment not found');

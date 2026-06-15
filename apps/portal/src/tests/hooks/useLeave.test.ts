@@ -60,6 +60,34 @@ describe('useLeaveRequests', () => {
     const { result } = renderHook(() => useLeaveRequests('pending'), { wrapper });
     expect(result.current).toBeDefined();
   });
+
+  // R58: the backend returns the RAW row (Int total_days + nested
+  // staff.profiles.full_name). The mapper must surface days_requested (the field
+  // the HR pages read) and preserve the staff profile for the name column —
+  // the prior pages read days_requested/staff.first_name = undefined.
+  it('maps the real backend row (total_days -> days_requested, staff profile preserved)', async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: [
+        {
+          id: 'lr1',
+          tenant_id: 't1',
+          staff_id: 'st1',
+          leave_type: 'annual',
+          start_date: '2026-01-01',
+          end_date: '2026-01-05',
+          total_days: 5,
+          reason: 'Vacation',
+          status: 'pending',
+          staff: { id: 'st1', staff_number: 'EMP-1', profiles: { full_name: 'Jane Doe' } },
+        },
+      ],
+    });
+    const { result } = renderHook(() => useLeaveRequests(), { wrapper });
+    await waitFor(() => expect(result.current.data?.length).toBe(1));
+    const row = result.current.data![0];
+    expect(row.days_requested).toBe(5);
+    expect(row.staff?.profiles?.full_name).toBe('Jane Doe');
+  });
 });
 
 describe('useLeaveRequestsByStaff', () => {

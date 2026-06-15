@@ -20,7 +20,9 @@ interface ImportRequest {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -30,8 +32,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing authorization header" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -47,7 +52,10 @@ serve(async (req: Request) => {
     if (!user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -59,7 +67,10 @@ serve(async (req: Request) => {
     if (!profile?.tenant_id) {
       return new Response(JSON.stringify({ error: "No tenant context" }), {
         status: 400,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -75,8 +86,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Insufficient privilege to import records" }),
         {
           status: 403,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -88,8 +102,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing required fields" }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -117,11 +134,23 @@ serve(async (req: Request) => {
             results.created++;
             break;
           case "staff":
-            await importStaff(supabase, row, profile.tenant_id, profile.role, options);
+            await importStaff(
+              supabase,
+              row,
+              profile.tenant_id,
+              profile.role,
+              options,
+            );
             results.created++;
             break;
           case "parents":
-            await importParent(supabase, row, profile.tenant_id, profile.role, options);
+            await importParent(
+              supabase,
+              row,
+              profile.tenant_id,
+              profile.role,
+              options,
+            );
             results.created++;
             break;
           case "grades":
@@ -136,12 +165,18 @@ serve(async (req: Request) => {
       } catch (error) {
         results.failed++;
         console.error(`Import row ${i + 1} failed:`, error);
-        results.errors.push({ row: i + 1, error: "Import failed for this row" });
+        results.errors.push({
+          row: i + 1,
+          error: "Import failed for this row",
+        });
       }
     }
 
-    // Log import
-    await supabase
+    // Log import (best-effort — the audit write must never fail the import).
+    // R58: the Supabase query builder has no `.catch` (it returns { error }, it
+    // does not reject), so the prior `.catch(() => {})` was a type error and did
+    // not actually swallow anything; await it and ignore the result instead.
+    const { error: logError } = await supabase
       .from("import_logs")
       .insert({
         tenant_id: profile.tenant_id,
@@ -152,8 +187,10 @@ serve(async (req: Request) => {
         updated: results.updated,
         failed: results.failed,
         errors: results.errors,
-      })
-      .catch(() => {});
+      });
+    if (logError) {
+      console.warn(`import_logs write failed: ${logError.message}`);
+    }
 
     return new Response(
       JSON.stringify({
@@ -162,8 +199,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Import error:", error);
@@ -171,8 +211,11 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Import failed" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });
@@ -187,7 +230,7 @@ async function importStudent(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
   tenantId: string,
-  _options: ImportOptions
+  _options: ImportOptions,
 ) {
   const studentData = {
     tenant_id: tenantId,
@@ -208,7 +251,7 @@ async function importStaff(
   row: Record<string, unknown>,
   tenantId: string,
   callerRole: string | null | undefined,
-  _options: ImportOptions
+  _options: ImportOptions,
 ) {
   // Per-row role gate (R7-12): the caller may only mint a staff role whose
   // authority is <= their own. Fails closed (canInviteRole) on an unknown or
@@ -220,8 +263,8 @@ async function importStaff(
   }
 
   // Create auth user first
-  const { data: authUser, error: authError } =
-    await supabase.auth.admin.createUser({
+  const { data: authUser, error: authError } = await supabase.auth.admin
+    .createUser({
       email: row.email as string,
       password: generateTempPassword(),
       email_confirm: false,
@@ -229,8 +272,12 @@ async function importStaff(
 
   if (authError) throw new Error(authError.message);
 
-  // Create profile
-  await supabase.from("profiles").insert({
+  // Create profile. R58: the Supabase client returns { error } on a failed
+  // insert instead of throwing, so an unchecked insert would leave the
+  // already-created (loginable) auth account orphaned AND still be tallied as a
+  // successful create. Check { error } and throw (mirrors importStudent + the
+  // gdpr-delete-data R9-21 pattern) so the per-row catch records a failure.
+  const { error: profileError } = await supabase.from("profiles").insert({
     id: authUser.user.id,
     tenant_id: tenantId,
     email: row.email,
@@ -239,14 +286,16 @@ async function importStaff(
     role: targetRole,
     is_active: true,
   });
+  if (profileError) throw new Error(profileError.message);
 
   // Create staff record
-  await supabase.from("staff").insert({
+  const { error: staffError } = await supabase.from("staff").insert({
     profile_id: authUser.user.id,
     tenant_id: tenantId,
     employee_id: row.employee_id || null,
     department_id: row.department || null,
   });
+  if (staffError) throw new Error(staffError.message);
 }
 
 async function importParent(
@@ -254,18 +303,20 @@ async function importParent(
   row: Record<string, unknown>,
   tenantId: string,
   callerRole: string | null | undefined,
-  _options: ImportOptions
+  _options: ImportOptions,
 ) {
   // Per-row role gate (R7-12): parents sit at the lowest creatable tier, but we
   // still verify the caller has the authority to provision accounts at all
   // (fails closed for non-management callers who somehow reach this path).
   const roleGate = canInviteRole(callerRole, "parent");
   if (!roleGate.ok) {
-    throw new Error(roleGate.reason || "Not permitted to create parent accounts");
+    throw new Error(
+      roleGate.reason || "Not permitted to create parent accounts",
+    );
   }
 
-  const { data: authUser, error: authError } =
-    await supabase.auth.admin.createUser({
+  const { data: authUser, error: authError } = await supabase.auth.admin
+    .createUser({
       email: row.email as string,
       password: generateTempPassword(),
       email_confirm: false,
@@ -273,7 +324,9 @@ async function importParent(
 
   if (authError) throw new Error(authError.message);
 
-  await supabase.from("profiles").insert({
+  // R58: check { error } so a failed profile insert does not leave the
+  // already-created auth account orphaned + falsely counted as a success.
+  const { error: parentProfileError } = await supabase.from("profiles").insert({
     id: authUser.user.id,
     tenant_id: tenantId,
     email: row.email,
@@ -283,14 +336,16 @@ async function importParent(
     phone: row.phone || null,
     is_active: true,
   });
+  if (parentProfileError) throw new Error(parentProfileError.message);
 }
 
 async function importGrade(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
-  tenantId: string
+  tenantId: string,
 ) {
-  await supabase.from("grades").insert({
+  // R58: check { error } so a failed insert is not counted as a created row.
+  const { error: gradeError } = await supabase.from("grades").insert({
     tenant_id: tenantId,
     student_id: row.student_id,
     subject_id: row.subject_id,
@@ -299,14 +354,16 @@ async function importGrade(
     grade: row.grade || null,
     remarks: row.remarks || null,
   });
+  if (gradeError) throw new Error(gradeError.message);
 }
 
 async function importFee(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
-  tenantId: string
+  tenantId: string,
 ) {
-  await supabase.from("fee_items").insert({
+  // R58: check { error } so a failed insert is not counted as a created row.
+  const { error: feeError } = await supabase.from("fee_items").insert({
     tenant_id: tenantId,
     student_id: row.student_id,
     amount: row.amount,
@@ -315,6 +372,7 @@ async function importFee(
     description: row.description || null,
     status: "pending",
   });
+  if (feeError) throw new Error(feeError.message);
 }
 
 function generateAdmissionNumber(): string {

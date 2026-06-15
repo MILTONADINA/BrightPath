@@ -77,7 +77,19 @@ export class StudentsProfileController {
   }
 
   @Get(':id/courses-count')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  // R62-05: a STUDENT may read their OWN courses count and a PARENT their
+  // child's — the student dashboard's "My Courses" stat reads this. ParentChildGuard
+  // (reads the :id param as the studentId) verifies student-self / guardian link;
+  // staff (hierarchy < 80) short-circuit. Without STUDENT/PARENT here the stat
+  // 403'd and silently rendered 0 for every student.
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.PRINCIPAL,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get number of courses a student is enrolled in' })
   getCoursesCount(
     @Param('id', ParseUUIDPipe) id: string,

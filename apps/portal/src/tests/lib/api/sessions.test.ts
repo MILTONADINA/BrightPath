@@ -733,7 +733,7 @@ describe('Sessions API', () => {
     it('should setup MFA', async () => {
       mockPost.mockResolvedValue({ data: { secret: 'abc' } });
       const res = await setupMFASettings('u1', 'totp');
-      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/setup', { method: 'totp' });
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/enable', { method: 'totp' });
       expect(res.secret).toBe('abc');
     });
   });

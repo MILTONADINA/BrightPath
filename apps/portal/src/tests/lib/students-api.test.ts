@@ -329,7 +329,7 @@ describe('Students API', () => {
     it('should return courses count', async () => {
       mockGet.mockResolvedValue({ data: { count: 5 } } as never);
       const result = await fetchStudentCoursesCount('s1');
-      expect(mockGet).toHaveBeenCalledWith('/students/s1/courses/count');
+      expect(mockGet).toHaveBeenCalledWith('/students/s1/courses-count');
       expect(result).toBe(5);
     });
   });

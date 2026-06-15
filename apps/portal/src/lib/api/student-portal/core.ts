@@ -144,8 +144,10 @@ export const studentPortalService = {
    * Get courses count for a student
    */
   async getCoursesCount(studentId: string, _tenantId: string): Promise<number> {
+    // R62-05: the backend route is `:id/courses-count` (hyphen), not
+    // `/courses/count` — the old path 404'd so the dashboard stat was always 0.
     const { data } = await backendApi.get<{ count: number }>(
-      `/students/${studentId}/courses/count`
+      `/students/${studentId}/courses-count`
     );
     return data.count;
   },

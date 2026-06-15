@@ -4,6 +4,7 @@ import { TvetService } from './tvet.service';
 import { TvetCompetencyService } from './tvet-competency.service';
 import { TvetAssessmentsService } from './tvet-assessments.service';
 import { TvetAttachmentsService } from './tvet-attachments.service';
+import { TvetLogbookService } from './tvet-logbook.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('TvetService', () => {
@@ -38,6 +39,7 @@ describe('TvetService', () => {
     },
     attachment_logbooks: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       count: jest.fn(),
@@ -82,6 +84,7 @@ describe('TvetService', () => {
         TvetCompetencyService,
         TvetAssessmentsService,
         TvetAttachmentsService,
+        TvetLogbookService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -825,16 +828,27 @@ describe('TvetService', () => {
 
   // ===== LOGBOOK ENTRIES =====
 
+  // Staff caller context — isStudentOnlyCaller is false so the R62 self-check
+  // bypasses and the existing happy-paths exercise the core logic.
+  const staffOwner = (tenantId = 't1') => ({
+    userId: 'u-staff',
+    userRoles: ['admin'],
+    tenantId,
+  });
+
   describe('addLogbookEntry', () => {
     it('should create a logbook entry', async () => {
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'ia1',
+      });
       mockPrismaService.attachment_logbooks.create.mockResolvedValue({
         id: 'lb1',
       });
 
-      const result = await service.addLogbookEntry({
-        attachment_id: 'ia1',
-        tenant_id: 't1',
-      } as any);
+      const result = await service.addLogbookEntry(
+        { attachment_id: 'ia1', tenant_id: 't1' } as any,
+        staffOwner(),
+      );
 
       expect(result.id).toBe('lb1');
     });
@@ -847,7 +861,7 @@ describe('TvetService', () => {
         { id: 'lb2' },
       ]);
 
-      const result = await service.findLogbookEntries('ia1');
+      const result = await service.findLogbookEntries('ia1', 't1');
 
       expect(result).toHaveLength(2);
     });
@@ -855,9 +869,9 @@ describe('TvetService', () => {
 
   describe('updateLogbookEntry', () => {
     it('should update a logbook entry', async () => {
-      (mockPrismaService.attachment_logbooks as any).findFirst = jest
-        .fn()
-        .mockResolvedValue({ id: 'lb1' });
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue({
+        id: 'lb1',
+      });
       mockPrismaService.attachment_logbooks.update.mockResolvedValue({
         id: 'lb1',
         activities: 'Updated',
@@ -866,7 +880,7 @@ describe('TvetService', () => {
       const result = await service.updateLogbookEntry(
         'lb1',
         { activities: 'Updated' } as any,
-        't1',
+        staffOwner(),
       );
 
       expect(result.activities).toBe('Updated');
@@ -874,17 +888,15 @@ describe('TvetService', () => {
 
     it('should throw ForbiddenException when no tenantId', async () => {
       await expect(
-        service.updateLogbookEntry('lb1', {} as any, ''),
+        service.updateLogbookEntry('lb1', {} as any, staffOwner('')),
       ).rejects.toThrow('Tenant context required');
     });
 
     it('should throw NotFoundException when entry not found', async () => {
-      (mockPrismaService.attachment_logbooks as any).findFirst = jest
-        .fn()
-        .mockResolvedValue(null);
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateLogbookEntry('nonexistent', {} as any, 't1'),
+        service.updateLogbookEntry('nonexistent', {} as any, staffOwner()),
       ).rejects.toThrow('Logbook entry not found');
     });
   });
@@ -1142,7 +1154,11 @@ describe('TvetService', () => {
   describe('updateLogbookEntry — no tenantId', () => {
     it('should throw ForbiddenException when tenantId is empty', async () => {
       await expect(
-        service.updateLogbookEntry('lb1', {} as any, ''),
+        service.updateLogbookEntry('lb1', {} as any, {
+          userId: 'u-staff',
+          userRoles: ['admin'],
+          tenantId: '',
+        }),
       ).rejects.toThrow('Tenant context required');
     });
 
@@ -1150,7 +1166,11 @@ describe('TvetService', () => {
       mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateLogbookEntry('lb1', {} as any, 't1'),
+        service.updateLogbookEntry('lb1', {} as any, {
+          userId: 'u-staff',
+          userRoles: ['admin'],
+          tenantId: 't1',
+        }),
       ).rejects.toThrow('Logbook entry not found');
     });
   });

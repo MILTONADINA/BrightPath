@@ -48,8 +48,11 @@ Object.assign(principalPortalService, {
     const { data } = await backendApi.get<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]>('/communication/announcements', { params: { limit, sort: 'created_at:desc' } }); return data || [];
   },
 
-  async sendAnnouncement(tenantId: string, authorId: string, title: string, content: string, targetAudience: string): Promise<string> {
-    const { data } = await backendApi.post<{ id: string }>('/communication/announcements', { tenantId, authorId, title: title.trim(), content: content.trim(), targetAudience, priority: "normal" }); return data.id;
+  async sendAnnouncement(_tenantId: string, _authorId: string, title: string, content: string, targetAudience: string): Promise<string> {
+    // tenant_id and created_by (author) are derived server-side from the JWT —
+    // never sent by the client (forbidNonWhitelisted would 400). The
+    // CommCreateAnnouncementDto whitelists snake_case `target_audience`.
+    const { data } = await backendApi.post<{ id: string }>('/communication/announcements', { title: title.trim(), content: content.trim(), target_audience: targetAudience, priority: "normal" }); return data.id;
   },
 });
 

@@ -42,7 +42,11 @@ class Invoice {
         dueDate: DateTime.parse(json['due_date'] as String),
         issueDate: json['issue_date'] != null ? DateTime.parse(json['issue_date'] as String) : null,
         notes: json['notes'] as String?,
-        items: (json['invoice_items'] as List?)
+        // Backend GET /financial/invoices includes the Prisma relation
+        // `invoiceItems` (model invoices: `invoiceItems invoice_items[]`), so the
+        // JSON key is camelCase `invoiceItems` — there is no snake_case response
+        // transform. Accept the legacy `invoice_items` shape too for resilience.
+        items: ((json['invoiceItems'] ?? json['invoice_items']) as List?)
                 ?.map((e) => InvoiceItem.fromJson(e as Map<String, dynamic>))
                 .toList() ??
             [],

@@ -94,11 +94,16 @@ export async function fetchPasswordChangeStatus(): Promise<{ must_change_passwor
 }
 
 /**
- * Fetch a single profile by ID
+ * Fetch a single profile by ID.
+ *
+ * Hits the tenant-scoped admin route GET /users/:id (UsersAdminController.findOne),
+ * which 404s when the id is not in the caller's tenant. The legacy
+ * /users/profiles/:id path was never routed and always 404'd, so callers
+ * (e.g. AssignHODDialog's "Current HOD" panel) silently got null.
  */
 export async function fetchProfileById(id: string): Promise<Profile | null> {
   try {
-    const { data } = await backendApi.get<Profile>(`/users/profiles/${id}`);
+    const { data } = await backendApi.get<Profile>(`/users/${id}`);
     return data;
   } catch {
     return null;

@@ -30,19 +30,30 @@ describe('TvetLogbookEntriesController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('createLogbookEntry forwards JWT tenant and dto', () => {
+  it('createLogbookEntry forwards the caller ownership context and dto', () => {
     logbook.createLogbookEntry.mockReturnValue({ id: 'le-1' });
-    const req = { user: { tenant_id: 't-1', sub: 'u-1' } } as never;
+    const req = {
+      user: { tenant_id: 't-1', sub: 'u-1' },
+      userRoles: ['student'],
+    } as never;
     const dto = { attachment_id: 'a-1', entry: 'Did X' } as never;
     controller.createLogbookEntry(dto, req);
-    expect(logbook.createLogbookEntry).toHaveBeenCalledWith('t-1', dto);
+    // R62: the caller's sub + roles travel with the request so the service can
+    // enforce student self-ownership; tenant comes from the JWT, not the body.
+    expect(logbook.createLogbookEntry).toHaveBeenCalledWith(
+      { userId: 'u-1', userRoles: ['student'], tenantId: 't-1' },
+      dto,
+    );
   });
 
-  it('createLogbookEntry defaults tenant to empty when JWT omits it', () => {
+  it('createLogbookEntry defaults tenant/roles to empty when JWT omits them', () => {
     logbook.createLogbookEntry.mockReturnValue({});
     const req = { user: { sub: 'u-2' } } as never;
     const dto = { attachment_id: 'a-2', entry: 'Did Y' } as never;
     controller.createLogbookEntry(dto, req);
-    expect(logbook.createLogbookEntry).toHaveBeenCalledWith('', dto);
+    expect(logbook.createLogbookEntry).toHaveBeenCalledWith(
+      { userId: 'u-2', userRoles: [], tenantId: '' },
+      dto,
+    );
   });
 });

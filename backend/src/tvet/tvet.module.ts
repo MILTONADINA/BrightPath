@@ -8,6 +8,7 @@ import { TvetIndustryController } from './tvet-industry.controller';
 import { TvetUnitInstructorController } from './tvet-unit-instructor.controller';
 import { TvetService } from './tvet.service';
 import { TvetUnitInstructorService } from './tvet-unit-instructor.service';
+import { TvetLogbookService } from './tvet-logbook.service';
 import { TvetLogbookEntriesService } from './tvet-logbook-entries.service';
 import { TvetCompetencyService } from './tvet-competency.service';
 import { TvetAssessmentsService } from './tvet-assessments.service';
@@ -31,6 +32,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   ],
   providers: [
     TvetService,
+    TvetLogbookService,
     TvetLogbookEntriesService,
     TvetCompetencyService,
     TvetAssessmentsService,

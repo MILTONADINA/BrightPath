@@ -15,6 +15,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetLogbookEntriesService } from './tvet-logbook-entries.service';
+import { ownerContext } from './tvet-attachments.helpers';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -43,6 +44,6 @@ export class TvetLogbookEntriesController {
     @Body() dto: CreateLogbookEntriesDto,
     @Req() req: Request,
   ) {
-    return this.logbook.createLogbookEntry(req.user?.tenant_id ?? '', dto);
+    return this.logbook.createLogbookEntry(ownerContext(req), dto);
   }
 }

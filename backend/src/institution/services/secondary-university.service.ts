@@ -7,43 +7,20 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentOwned } from './institution-student-guard';
 import { validateParentChildAccess } from '../../common/guards/parent-child.guard';
-import { ROLE_HIERARCHY } from '../../auth/app-roles';
+import {
+  isParentOrStudentOnly,
+  resolveRestrictedRoles,
+  assertOwnStudentScope,
+} from './secondary-university-idor-guard';
 import {
   CreateUniversityApplicationDto,
   UpdateUniversityApplicationDto,
   CreateCareerAssessmentDto,
 } from '../dto/institution.dto';
 
-// A caller holding only parent/student-tier roles (hierarchy level >= 80) may
-// reach only their own / their child's records. Any staff role flips this off.
-function isParentOrStudentOnly(roles: string[]): boolean {
-  if (roles.length === 0) return false;
-  return roles.every((r) => (ROLE_HIERARCHY[r] ?? -1) >= 80);
-}
-
 @Injectable()
 export class SecondaryUniversityService {
   constructor(private readonly prisma: PrismaService) {}
-
-  // The controller does not thread req.userRoles into these read services, so
-  // the horizontal-IDOR guard resolves the caller's roles itself from
-  // user_roles (tenant-scoped). An explicit override short-circuits the lookup.
-  private async resolveRoles(
-    userId: string,
-    tenantId: string,
-    override?: string[],
-  ): Promise<string[]> {
-    if (override && override.length > 0) return override;
-    // Empty roles ⇒ non-restricted (staff/internal): the guard no-ops. A real
-    // STUDENT/PARENT always has a tenant user_roles row (RolesGuard authorizes
-    // the route from the same table), so the IDOR check fires for them.
-    const rows = await this.prisma.user_roles.findMany({
-      where: { user_id: userId, tenant_id: tenantId },
-      select: { role: true },
-      take: 100,
-    });
-    return rows.map((r) => r.role);
-  }
 
   async getUniversityApplications(
     userId: string,
@@ -59,7 +36,8 @@ export class SecondaryUniversityService {
     // Horizontal IDOR guard: a STUDENT/PARENT caller may only read their own (or
     // their child's) applications and must name a studentId they own; without
     // one they would otherwise see every application in the tenant.
-    const roles = await this.resolveRoles(
+    const roles = await resolveRestrictedRoles(
+      this.prisma,
       userId,
       profile.tenant_id,
       rolesOverride,
@@ -130,8 +108,27 @@ export class SecondaryUniversityService {
     // secondary-prefect.service.ts removePrefect / jss-clubs.service.ts.
     const application = await this.prisma.university_applications.findFirst({
       where: { id, tenant_id: profile.tenant_id },
+      select: { student_id: true },
     });
     if (!application) throw new NotFoundException('Application not found');
+
+    // Horizontal IDOR guard: tenant-scope alone still lets a STUDENT/PARENT
+    // enumerate any in-tenant application id and overwrite its status/notes
+    // (e.g. a peer's status → 'rejected', or counselor notes). A parent/student
+    // -only caller may mutate only their own / their child's application; staff
+    // short-circuit. Mirrors the read-side guard above.
+    const roles = await resolveRestrictedRoles(
+      this.prisma,
+      userId,
+      profile.tenant_id,
+    );
+    await assertOwnStudentScope(
+      this.prisma,
+      userId,
+      application.student_id,
+      roles,
+      profile.tenant_id,
+    );
 
     return this.prisma.university_applications.update({
       where: { id },
@@ -151,7 +148,8 @@ export class SecondaryUniversityService {
 
     // Horizontal IDOR guard: a STUDENT/PARENT may only read their own / their
     // child's assessments. Staff short-circuit inside the helper.
-    const roles = await this.resolveRoles(
+    const roles = await resolveRestrictedRoles(
+      this.prisma,
       userId,
       profile.tenant_id,
       rolesOverride,

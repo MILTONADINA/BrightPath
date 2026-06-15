@@ -54,8 +54,26 @@ describe('BoardingExeatMessController', () => {
         departure_date: '2024-06-01',
       } as any;
       controller.createExeat(data, mockReq());
+      // Caller sub + DB-resolved roles are forwarded so the service can assert
+      // a PARENT caller is linked to student_id (cross-family child-safety).
       expect(mockBoardingService.createExeatRequest).toHaveBeenCalledWith(
         expect.objectContaining({ student_id: 's1', tenant_id: 'tenant-1' }),
+        'user-1',
+        [],
+      );
+    });
+
+    it('forwards req.userRoles to the service (parent-child guard input)', () => {
+      const data = { student_id: 's1' } as any;
+      const req = {
+        user: { tenant_id: 'tenant-1', sub: 'parent-1' },
+        userRoles: ['parent'],
+      } as unknown as Request;
+      controller.createExeat(data, req as any);
+      expect(mockBoardingService.createExeatRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ student_id: 's1', tenant_id: 'tenant-1' }),
+        'parent-1',
+        ['parent'],
       );
     });
 

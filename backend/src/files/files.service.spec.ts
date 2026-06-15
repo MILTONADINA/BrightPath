@@ -75,6 +75,14 @@ describe('FilesService', () => {
         },
       ),
     },
+    // Used by validateParentChildAccess (file IDOR ownership check).
+    // Default to null (not self / not linked) — individual tests override.
+    students: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    guardians: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
   };
 
   const mockSupabaseService = {
@@ -356,6 +364,137 @@ describe('FilesService', () => {
       await expect(
         service.getFile(confirmed.id, 'other-tenant'),
       ).rejects.toThrow(/not found/i);
+    });
+  });
+
+  // =========================================================================
+  // getFile — within-tenant horizontal IDOR ownership scoping
+  // =========================================================================
+
+  describe('getFile — ownership scoping (IDOR)', () => {
+    const seedFile = async (
+      uploadedBy: string,
+      opts: { entityType?: string; entityId?: string } = {},
+    ) => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest
+              .fn()
+              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://url' } }),
+          }),
+        },
+      });
+      const confirmed = await service.confirmUpload(
+        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+        'tenant-1',
+        uploadedBy,
+        'report.pdf',
+        'application/pdf',
+        2048,
+      );
+      // confirmUpload does not persist entityType/entityId via the test mock's
+      // create shape unless passed in the DTO; set them directly on the row.
+      const row = rows.get(confirmed.id)!;
+      if (opts.entityType !== undefined) row.entity_type = opts.entityType;
+      if (opts.entityId !== undefined) row.entity_id = opts.entityId;
+      return confirmed;
+    };
+
+    it('lets a STAFF caller read any file (hierarchy short-circuit)', async () => {
+      const confirmed = await seedFile('uploader-1');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'teacher-9',
+        roles: ['teacher'],
+      });
+      expect(result.id).toBe(confirmed.id);
+    });
+
+    it('lets a non-staff caller read a file they uploaded', async () => {
+      const confirmed = await seedFile('parent-7');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'parent-7',
+        roles: ['parent'],
+      });
+      expect(result.uploadedBy).toBe('parent-7');
+    });
+
+    it('404s when a non-staff caller did not upload and owns no linked student', async () => {
+      const confirmed = await seedFile('other-parent', {
+        entityType: 'student',
+        entityId: 'stu-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.guardians.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'parent-7',
+          roles: ['parent'],
+        }),
+      ).rejects.toThrow(/not found/i);
+    });
+
+    it('lets a STUDENT read a file attached to their OWN student record', async () => {
+      const confirmed = await seedFile('teacher-9', {
+        entityType: 'student',
+        entityId: 'stu-1',
+      });
+      // isStudentSelf: students.findFirst resolves the self row.
+      mockPrismaService.students.findFirst.mockResolvedValueOnce({
+        id: 'stu-1',
+      });
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'student-1',
+        roles: ['student'],
+      });
+      expect(result.id).toBe(confirmed.id);
+    });
+
+    it('lets a PARENT read a file attached to their linked child', async () => {
+      const confirmed = await seedFile('teacher-9', {
+        entityType: 'student',
+        entityId: 'stu-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.guardians.findFirst.mockResolvedValueOnce({
+        id: 'guardian-1',
+      });
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'parent-7',
+        roles: ['parent'],
+      });
+      expect(result.id).toBe(confirmed.id);
+    });
+
+    it('404s for a non-student entity_type even when non-staff', async () => {
+      const confirmed = await seedFile('other-user', {
+        entityType: 'staff',
+        entityId: 'stf-1',
+      });
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'parent-7',
+          roles: ['parent'],
+        }),
+      ).rejects.toThrow(/not found/i);
+    });
+
+    it('does not scope when no caller is provided (staff controller path)', async () => {
+      const confirmed = await seedFile('someone-else');
+      const result = await service.getFile(confirmed.id, 'tenant-1');
+      expect(result.id).toBe(confirmed.id);
+    });
+
+    it('does not scope when caller has no roles (empty roles array)', async () => {
+      const confirmed = await seedFile('someone-else');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'x',
+        roles: [],
+      });
+      expect(result.id).toBe(confirmed.id);
     });
   });
 

@@ -1,7 +1,8 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import { ROLE_HIERARCHY } from '../auth/app-roles';
 
 /**
  * R8-21 (sibling): assert the parent industry attachment belongs to the
@@ -22,6 +23,107 @@ export async function assertAttachmentInTenant(
     select: { id: true },
   });
   if (!found) throw new NotFoundException('Attachment not found');
+}
+
+/**
+ * Caller is a "student-only" identity (no staff role) when every attached role
+ * sits at or below the end-user tier (hierarchy level >= 80: parent=80,
+ * student=100). Staff roles are < 80 and bypass the self-check. An empty role
+ * set is treated as NOT student-only so we never restrict an un-roled service
+ * caller. Mirrors ParentChildGuard.isParentOrStudentOnly / validateParentChildAccess.
+ */
+function isStudentOnlyCaller(userRoles: string[]): boolean {
+  if (userRoles.length === 0) return false;
+  return userRoles.every((role) => {
+    const level = ROLE_HIERARCHY[role];
+    return level !== undefined && level >= 80;
+  });
+}
+
+export interface AttachmentOwnershipContext {
+  userId: string;
+  userRoles: string[];
+  tenantId: string;
+}
+
+/**
+ * Build the caller's AttachmentOwnershipContext from the authenticated request.
+ * `userRoles` is attached by RolesGuard (the canonical, alias-normalised set);
+ * `tenant_id`/`sub` come from the verified JWT — never from the body.
+ */
+export function ownerContext(req: {
+  user?: { sub?: string; tenant_id?: string };
+  userRoles?: string[];
+}): AttachmentOwnershipContext {
+  return {
+    userId: req.user?.sub ?? '',
+    userRoles: req.userRoles ?? [],
+    tenantId: req.user?.tenant_id ?? '',
+  };
+}
+
+/**
+ * R62 (within-tenant write IDOR): the logbook write/edit routes grant STUDENT.
+ * assertAttachmentInTenant only proves the parent attachment is in the caller's
+ * tenant — within a tenant any student could enumerate a classmate's
+ * attachmentId and POST/PATCH logbook content onto it (which supervisors then
+ * approve). For a student-only caller, require the parent attachment's student
+ * to be owned by THIS auth user: the students row whose id == attachment.student_id
+ * must have profile_id == userId (tenant-scoped). Staff callers bypass. Yields a
+ * uniform 403 — never an existence oracle for another trainee's attachment.
+ * Mirrors ParentChildGuard.isStudentSelf.
+ */
+export async function assertAttachmentOwnedBySelf(
+  prisma: PrismaService,
+  ctx: AttachmentOwnershipContext,
+  attachmentId: string,
+): Promise<void> {
+  if (!isStudentOnlyCaller(ctx.userRoles)) return; // staff: full access
+  const attachment = await prisma.industry_attachments.findFirst({
+    where: { id: attachmentId, tenant_id: ctx.tenantId },
+    select: { student_id: true },
+  });
+  // The tenant check (assertAttachmentInTenant) runs alongside this and owns the
+  // 404 for a missing/foreign attachment; here a missing row is simply not the
+  // caller's own.
+  const ownsAttachment =
+    attachment !== null &&
+    (await prisma.students.findFirst({
+      where: {
+        id: attachment.student_id,
+        profile_id: ctx.userId,
+        tenant_id: ctx.tenantId,
+      },
+      select: { id: true },
+    })) !== null;
+  if (!ownsAttachment) {
+    throw new ForbiddenException(
+      'You can only modify the logbook for your own attachment',
+    );
+  }
+}
+
+/**
+ * Self-ownership check keyed by a logbook ENTRY id (the PATCH /logbook/:id
+ * route). Resolves the entry's parent attachment_id (tenant-scoped) then defers
+ * to assertAttachmentOwnedBySelf. Staff callers bypass.
+ */
+export async function assertLogbookEntryOwnedBySelf(
+  prisma: PrismaService,
+  ctx: AttachmentOwnershipContext,
+  logbookId: string,
+): Promise<void> {
+  if (!isStudentOnlyCaller(ctx.userRoles)) return; // staff: full access
+  const entry = await prisma.attachment_logbooks.findFirst({
+    where: { id: logbookId, tenant_id: ctx.tenantId },
+    select: { attachment_id: true },
+  });
+  if (!entry) {
+    throw new ForbiddenException(
+      'You can only modify the logbook for your own attachment',
+    );
+  }
+  await assertAttachmentOwnedBySelf(prisma, ctx, entry.attachment_id);
 }
 
 export interface AttachmentCreateInput {

@@ -1193,3 +1193,19 @@ First round run as **parallel dynamic workflows**: a 16-lens batched detect→3-
 **Architecture note:** the loop now runs as parallel dynamic workflows — `.wf-round-full.js` (detect→verify→fix pipeline) / `.wf-fix.js` (parallel fix fan-out) — batched in groups of ≤5 because the server enforces a global burst-throttle (~8-10 concurrent agents; 16-at-once = 0 swept).
 
 **Owner action:** redeploy `initiate-mpesa-payment` (r62, still pending); no new edge work this round.
+
+## Round 64 — combined pipeline workflow (detect→verify→FIX in one): more missed-ParentChildGuard IDOR + dead-writes + money correctness
+
+First round run as the **single combined `.wf-round64-full.js` pipeline** (detect→verify→fix in one workflow, file-grouped fix fan-out). Journal-verified: 69 agents, **0 rate-limit deaths**; **13 confirmed → all 13 fixed in-workflow, 0 blocked**. Central verification caught 1 slip (a `toBe(-0)` Object.is mismatch). Verified GREEN: backend **746 suites / 13183 tests + coverage gate 99.48/99.35/99.22/81.37**; backend eslint 0; flutter analyze + 132 payments tests; portal tsc 0 + full vitest; no edge changes (no deno). (openapi unaffected — only @Roles metadata changed, which isn't in the spec.)
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`POST /boarding/exeats` PARENT cross-family write IDOR** — a parent could file a boarding leave/release request (with an attacker-chosen pickup person) for ANY in-tenant student; the service did only a tenant check, no guardian linkage. Another missed sibling of the ParentChildGuard family. | `validateParentChildAccess` for parent-only callers before the create. |
+| MED | **`GET /files/:id` within-tenant horizontal IDOR** — STUDENT/PARENT could read any tenant file's metadata + stored URL (incl. medical attachments) scoped only by tenant_id. | Non-staff callers are scoped to files they uploaded / whose entity resolves to their own (or their child's) record. |
+| HIGH | **Within-tenant write IDORs** — `PATCH /institution/secondary/university-applications/:id` + the TVET logbook write/edit routes let a student edit another student's record. | Self-ownership guards (`secondary-university-idor-guard`, `tvet-logbook.service` ownership assertions). |
+| MED | **`verifyReceipt` completed→non-money downgrade leaked an over-credit** — flipping a money-received receipt to rejected/failed didn't reverse the prior invoice credit. | New `receipt-status-write` helper reverses the credit exactly-once (status-guarded compare-and-set). Also: the payment-method breakdown now sums only `status:completed`. |
+| MED | **Portal/native dead-writes + dead-routes** — principal "Release Grades" + Broadcast "Send Announcement" sent an unwhitelisted `tenantId` (400); Academic Add/Edit Program form-shape drift; AssignHOD "Current HOD" + tertiary Program Catalog hit dead routes; flutter `Invoice.fromJson` read snake_case `invoice_items` not the backend's camelCase `invoiceItems`; `/analytics/dashboard/stats` excluded management roles the native home needs. | Bodies/paths/roles corrected to the real backend contract; flutter reads `invoiceItems`. |
+
+**Architecture:** this round proved the **single combined pipeline** (detect→verify→fix) end-to-end — one workflow per round, file-grouped fix fan-out (no same-file conflicts), 0 throttle deaths, all 13 fixed; the orchestrator only central-verifies + commits.
+
+**Owner action:** redeploy `initiate-mpesa-payment` (r62 carryover); none new.

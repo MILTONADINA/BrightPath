@@ -46,9 +46,10 @@ describe('SecondaryUniversityService', () => {
     it('resolves the application tenant-scoped before updating', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.university_applications.findFirst.mockResolvedValue({
-        id: 'app-1',
-        tenant_id: tenantId,
+        student_id: 'stu-1',
       });
+      // Staff caller: resolveRestrictedRoles returns admin, guard no-ops.
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
       mockPrisma.university_applications.update.mockResolvedValue({
         id: 'app-1',
         status: 'accepted',
@@ -62,12 +63,53 @@ describe('SecondaryUniversityService', () => {
       expect(mockPrisma.university_applications.findFirst).toHaveBeenCalledWith(
         {
           where: { id: 'app-1', tenant_id: tenantId },
+          select: { student_id: true },
         },
       );
       expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
         where: { id: 'app-1' },
         data: { status: 'accepted', notes: 'ok' },
       });
+    });
+
+    // R62 — within-tenant horizontal write IDOR: a STUDENT cannot overwrite a
+    // peer's in-tenant application even after the tenant-scoped findFirst.
+    it('forbids a STUDENT updating a non-owned in-tenant application', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findFirst.mockResolvedValue({
+        student_id: 'other-student',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      // Not their own students row, and no guardian link.
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateUniversityApplication(userId, 'peer-app', {
+          status: 'rejected',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.university_applications.update).not.toHaveBeenCalled();
+    });
+
+    it('allows a STUDENT updating their own application', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findFirst.mockResolvedValue({
+        student_id: 'self-student',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      // students.findFirst by {id, profile_id} resolves -> self.
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-student' });
+      mockPrisma.university_applications.update.mockResolvedValue({
+        id: 'own-app',
+        status: 'submitted',
+      });
+
+      await service.updateUniversityApplication(userId, 'own-app', {
+        status: 'submitted',
+      });
+
+      expect(mockPrisma.university_applications.update).toHaveBeenCalled();
     });
 
     it('throws NotFound and never updates a foreign-tenant application (IDOR)', async () => {

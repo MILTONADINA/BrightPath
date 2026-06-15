@@ -272,11 +272,22 @@ describe('admin API', () => {
   });
 
   // ---- Programs Management ----
-  it('fetchProgramsWithDetails maps response', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'p1', name: 'CS', code: 'CS101', is_active: true }] });
+  it('fetchProgramsWithDetails maps the backend program_* fields', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'p1',
+          program_name: 'CS',
+          program_code: 'CS101',
+          program_type: 'undergraduate',
+          is_active: true,
+        },
+      ],
+    });
     const result = await fetchProgramsWithDetails('t1');
     expect(result[0].program_name).toBe('CS');
     expect(result[0].program_code).toBe('CS101');
+    expect(result[0].program_type).toBe('undergraduate');
   });
 
   it('fetchProgramEnrollmentCounts returns counts', async () => {
@@ -285,10 +296,28 @@ describe('admin API', () => {
     expect(result.p1).toBe(50);
   });
 
-  it('saveProgramWithDetails creates new program', async () => {
+  it('saveProgramWithDetails creates new program with the DTO contract', async () => {
     mockPost.mockResolvedValue({});
-    await saveProgramWithDetails('t1', 's1', { program_code: 'CS101', program_name: 'CS' } as never);
-    expect(mockPost).toHaveBeenCalled();
+    await saveProgramWithDetails('t1', 's1', {
+      program_code: 'CS101',
+      program_name: 'CS',
+      program_type: 'undergraduate',
+      duration_years: '4',
+      credit_hours_required: '120',
+    } as never);
+    const [path, body] = mockPost.mock.calls[0];
+    expect(path).toBe('/academic/programs');
+    // Required program_* fields are sent; numeric coercion applied; no tenant_id.
+    expect(body).toMatchObject({
+      program_code: 'CS101',
+      program_name: 'CS',
+      program_type: 'undergraduate',
+      duration_years: 4,
+      credit_hours_required: 120,
+    });
+    expect(body).not.toHaveProperty('tenant_id');
+    expect(body).not.toHaveProperty('name');
+    expect(body).not.toHaveProperty('code');
   });
 
   it('saveProgramWithDetails updates existing program', async () => {

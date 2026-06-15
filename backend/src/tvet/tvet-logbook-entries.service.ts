@@ -4,19 +4,25 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assertAttachmentOwnedBySelf,
+  AttachmentOwnershipContext,
+} from './tvet-attachments.helpers';
 
 /**
  * TvetLogbookEntriesService — tenant-scoped create for the flat
  * /tvet/logbook-entries route (attachment id arrives in the body). Verifies the
  * attachment belongs to the caller's tenant before inserting, then stamps
- * tenant_id from the JWT (never the body).
+ * tenant_id from the JWT (never the body). The route grants STUDENT, so a
+ * student-only caller is additionally restricted to their OWN attachment (R62
+ * within-tenant write IDOR); staff callers bypass.
  */
 @Injectable()
 export class TvetLogbookEntriesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async createLogbookEntry(
-    tenantId: string,
+    owner: AttachmentOwnershipContext,
     input: {
       attachment_id: string;
       entry_date: string;
@@ -26,12 +32,15 @@ export class TvetLogbookEntriesService {
       supervisor_comments?: string;
     },
   ) {
+    const tenantId = owner.tenantId;
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const attachment = await this.prisma.industry_attachments.findFirst({
       where: { id: input.attachment_id, tenant_id: tenantId },
       select: { id: true },
     });
     if (!attachment) throw new NotFoundException('Attachment not found');
+    // R62: a student caller may only add entries to their OWN attachment.
+    await assertAttachmentOwnedBySelf(this.prisma, owner, input.attachment_id);
     return this.prisma.attachment_logbooks.create({
       data: {
         tenant_id: tenantId,

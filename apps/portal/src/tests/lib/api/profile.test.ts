@@ -94,7 +94,9 @@ describe('Profile API Service', () => {
       const profile = { id: 'p1', full_name: 'Test' };
       mockGet.mockResolvedValueOnce({ data: profile });
       const result = await fetchProfileById('p1');
-      expect(mockGet).toHaveBeenCalledWith('/users/profiles/p1');
+      // Routed to the tenant-scoped GET /users/:id (UsersAdminController.findOne),
+      // NOT the legacy /users/profiles/:id which was never routed and always 404'd.
+      expect(mockGet).toHaveBeenCalledWith('/users/p1');
       expect(result).toEqual(profile);
     });
 

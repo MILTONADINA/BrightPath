@@ -8,6 +8,7 @@ import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
 import { VoidInvoiceDto } from './dto/void-invoice.dto';
 import { VerifyReceiptStatusDto } from './dto/verify-receipt-status.dto';
 import { creditInvoice } from './credit-invoice';
+import { writeNonMoneyReceiptStatus } from './receipt-status-write';
 import { deliverInvoiceReminder } from './finance-reminder-delivery.helper';
 
 /**
@@ -180,15 +181,20 @@ export class FinanceInvoiceActionsService {
         return { success: true, id: receiptId, status: 'completed' };
       }
 
-      // Non-money statuses (verified / rejected / flagged / pending / failed)
-      // never credit, so there is no double-credit window — a plain scoped
-      // update is sufficient (the read above already enforced tenant +
-      // soft-delete scope).
-      await tx.payments.update({
-        where: { id: receiptId },
-        data: { status: dto.status, ...notesPatch, updated_at: new Date() },
-      });
-      return { success: true, id: receiptId, status: dto.status };
+      // Non-money statuses never credit going IN, but a receipt that WAS
+      // money-received and had already credited the invoice can be downgraded
+      // here (chargeback / bounced cheque / fraud); writeNonMoneyReceiptStatus
+      // reverses that prior credit exactly-once via a status-guarded claim so
+      // the invoice is not left over-credited and falsely paid (R6-20 mirror).
+      const status = await writeNonMoneyReceiptStatus(
+        tx,
+        t,
+        receiptId,
+        dto.status,
+        receipt,
+        notesPatch,
+      );
+      return { success: true, id: receiptId, status };
     });
   }
 }

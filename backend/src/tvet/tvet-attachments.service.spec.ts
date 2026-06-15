@@ -63,9 +63,11 @@ describe('TvetAttachmentsService', () => {
     // derive the student's enrollment + map supervisor_* to the real columns.
     it('derives the enrollment + maps the wire fields to the real columns', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
-      mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue({
-        id: 'enr-1',
-      });
+      mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
+        {
+          id: 'enr-1',
+        },
+      );
       mockPrismaService.industry_attachments.create.mockResolvedValue({
         id: 'att-1',
       });
@@ -82,8 +84,8 @@ describe('TvetAttachmentsService', () => {
       });
 
       expect(result).toEqual({ id: 'att-1' });
-      const data = mockPrismaService.industry_attachments.create.mock.calls[0][0]
-        .data;
+      const data =
+        mockPrismaService.industry_attachments.create.mock.calls[0][0].data;
       expect(data.enrollment_id).toBe('enr-1');
       expect(data.company_contact_phone).toBe('0700');
       expect(data.company_contact_email).toBe('jane@acme.test');
@@ -109,82 +111,6 @@ describe('TvetAttachmentsService', () => {
       expect(
         mockPrismaService.industry_attachments.create,
       ).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('addLogbookEntry (R8-21 sibling cross-tenant FK on create)', () => {
-    // attachment_id comes from the URL and is a client FK; the parent
-    // attachment must belong to the caller's tenant before the child write.
-    it('rejects a logbook entry on an attachment outside the tenant', async () => {
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue(null);
-
-      await expect(
-        service.addLogbookEntry({
-          tenant_id: 'tenant-a',
-          attachment_id: 'att-of-tenant-b',
-        } as never),
-      ).rejects.toThrow('Attachment not found');
-
-      expect(
-        mockPrismaService.attachment_logbooks.create,
-      ).not.toHaveBeenCalled();
-      expect(
-        mockPrismaService.industry_attachments.findFirst,
-      ).toHaveBeenCalledWith({
-        where: { id: 'att-of-tenant-b', tenant_id: 'tenant-a' },
-        select: { id: true },
-      });
-    });
-
-    it('creates the logbook entry once the attachment is owned by the tenant', async () => {
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'att-1',
-      });
-      mockPrismaService.attachment_logbooks.create.mockResolvedValue({
-        id: 'lb-1',
-      });
-
-      const result = await service.addLogbookEntry({
-        tenant_id: 'tenant-a',
-        attachment_id: 'att-1',
-      } as never);
-
-      expect(result).toEqual({ id: 'lb-1' });
-      expect(mockPrismaService.attachment_logbooks.create).toHaveBeenCalled();
-    });
-  });
-
-  describe('findLogbookEntries (R4-04 cross-tenant read IDOR)', () => {
-    it('scopes the query by the caller tenant_id, not just attachment_id', async () => {
-      mockPrismaService.attachment_logbooks.findMany.mockResolvedValue([
-        { id: 'lb1' },
-      ]);
-
-      await service.findLogbookEntries('att-b', 'tenant-a');
-
-      // Regression guard: WITHOUT the tenant filter the where clause would be
-      // only { attachment_id }, letting tenant A read tenant B's logbook.
-      expect(
-        mockPrismaService.attachment_logbooks.findMany,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { attachment_id: 'att-b', tenant_id: 'tenant-a' },
-        }),
-      );
-    });
-
-    it('fails closed when tenant context is missing (matches no rows)', async () => {
-      mockPrismaService.attachment_logbooks.findMany.mockResolvedValue([]);
-
-      await service.findLogbookEntries('att-b');
-
-      expect(
-        mockPrismaService.attachment_logbooks.findMany,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { attachment_id: 'att-b', tenant_id: '' },
-        }),
-      );
     });
   });
 });

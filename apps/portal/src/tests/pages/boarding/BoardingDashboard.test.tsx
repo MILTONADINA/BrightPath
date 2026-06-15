@@ -63,10 +63,10 @@ vi.mock('@/components/ui/tabs', () => ({
   TabsTrigger: ({ children }: any) => <button>{children}</button>,
 }));
 
-vi.mock('date-fns', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('date-fns')>();
-  return { ...actual, format: () => 'Jan 1, 2026' };
-});
+// NOTE: date-fns `format` is intentionally NOT mocked so the regression test
+// below exercises the REAL render path. The page guards undefined/invalid
+// dates via its own fmtDate helper; if that guard regressed, format() would
+// throw "Invalid time value" and the render would crash.
 
 vi.mock('@mui/material/Box', () => ({
   default: ({ children, component: C = 'div', ...props }: any) => <C {...props}>{children}</C>,
@@ -133,14 +133,44 @@ describe('BoardingDashboard', () => {
     expect(screen.getByTestId('error-state')).toBeTruthy();
   });
 
-  it('renders dormitory rows when data is present', () => {
+  it('renders dormitory rows from the mapped hook shape', () => {
+    // The useDormitories hook maps backend rows (is_active/gender_restriction)
+    // into status/dormitory_type, so the page receives this mapped shape.
     mockUseDormitories.mockReturnValueOnce({
       data: [
-        { id: 'd1', name: 'Blue House', dormitory_type: 'male', capacity: 50, status: 'active' },
+        { id: 'd1', name: 'Blue House', dormitory_type: 'male', capacity: 50, status: 'active', is_active: true, gender_restriction: 'male', building_number: 'B1' },
       ],
       isLoading: false,
     } as any);
     render(<BoardingDashboard />, { wrapper: Wrapper });
     expect(screen.getByText('Blue House')).toBeTruthy();
+    // active-count filter (d.status === 'active') must count this dorm
+    const active = screen.getByText('Active').closest('[data-testid="card"]');
+    expect(active?.textContent).toContain('1');
+  });
+
+  it('regression: renders exeat rows from the REAL backend/mapped shape without crashing on dates', () => {
+    // Mapped shape: useExeatRequests maps backend leave_start/leave_end into
+    // departure_date/expected_return_date. Feed a real ISO departure_date and a
+    // MISSING expected_return_date (in-progress exeat) — the page must not call
+    // new Date(undefined)/format() and crash. date-fns format is NOT mocked here.
+    mockUseExeatRequests.mockReturnValueOnce({
+      data: [
+        {
+          id: 'e1',
+          student_id: 's1',
+          status: 'pending',
+          reason: 'Medical',
+          departure_date: '2026-06-10T09:00:00.000Z',
+          expected_return_date: undefined,
+          students: { first_name: 'Ada', last_name: 'Obi' },
+        },
+      ],
+      isLoading: false,
+      error: null,
+    } as any);
+    expect(() => render(<BoardingDashboard />, { wrapper: Wrapper })).not.toThrow();
+    // Missing expected_return_date renders the em-dash fallback, not a crash.
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(1);
   });
 });

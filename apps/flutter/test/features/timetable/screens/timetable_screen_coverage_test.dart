@@ -7,11 +7,17 @@
 //   * loading state (CircularProgressIndicator)
 //   * error state (icon + 'Failed to load timetable' + Retry FilledButton)
 //   * Retry tap -> ref.invalidate(timetableProvider) flips back to loading
-//   * data state with entries: grouping by day_of_week, per-day sort by
-//     start_time, the populated tab vs the 'No classes scheduled' empty tab
-//   * _TimeSlotCard field branches: subject_name vs subject fallback vs
-//     'Class' default, teacher/room subtitle present vs absent, and the
-//     start_time substring(0,5) vs short-string branch
+//   * data state with entries: grouping by the day-NAME day_of_week string,
+//     per-day sort by start_time, the populated tab vs the 'No classes
+//     scheduled' empty tab
+//   * _TimeSlotCard field branches: nested subjects.name vs 'Class' default,
+//     nested staff.profiles.full_name teacher, teacher/room subtitle present
+//     vs absent, and the start_time substring(0,5) vs short-string branch
+//
+// Fixtures match the REAL backend shape from GET /timetables/entries:
+// `day_of_week` is a lowercase day NAME ('monday'..'sunday'); subject and
+// teacher are NESTED (subjects.name, staff.profiles.full_name); `room` is a
+// real scalar column. Entries whose day_of_week is unrecognised are skipped.
 //
 // The data / empty branches override `timetableProvider` directly with canned
 // values (deterministic, no network). The error / retry branch uses a real
@@ -147,14 +153,16 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      // Only Monday (day 1) has a class; every other tab is empty.
+      // Only Monday has a class; every other tab is empty.
       await tester.pumpWidget(
         _appWithData(const [
           {
-            'day_of_week': 1,
+            'day_of_week': 'monday',
             'start_time': '08:00:00',
-            'subject_name': 'Mathematics',
-            'teacher_name': 'Mr. Bello',
+            'subjects': {'name': 'Mathematics'},
+            'staff': {
+              'profiles': {'full_name': 'Mr. Bello'},
+            },
             'room': 'R12',
           },
         ]),
@@ -183,17 +191,21 @@ void main() {
       await tester.pumpWidget(
         _appWithData(const [
           {
-            'day_of_week': 1,
+            'day_of_week': 'monday',
             'start_time': '10:30:00',
-            'subject_name': 'History',
-            'teacher_name': 'Ms. Cole',
+            'subjects': {'name': 'History'},
+            'staff': {
+              'profiles': {'full_name': 'Ms. Cole'},
+            },
             'room': 'R5',
           },
           {
-            'day_of_week': 1,
+            'day_of_week': 'monday',
             'start_time': '08:00:00',
-            'subject_name': 'Mathematics',
-            'teacher_name': 'Mr. Bello',
+            'subjects': {'name': 'Mathematics'},
+            'staff': {
+              'profiles': {'full_name': 'Mr. Bello'},
+            },
             'room': 'R12',
           },
         ]),
@@ -216,25 +228,26 @@ void main() {
   });
 
   group('_TimeSlotCard field-fallback branches', () {
-    testWidgets('uses subject fallback, then default, and short start_time',
+    testWidgets('uses default label, room-only subtitle, and short start_time',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
         _appWithData(const [
-          // No subject_name -> uses `subject` fallback. teacher/room absent ->
+          // Nested subjects.name present (real shape). teacher/room absent ->
           // no subtitle. start_time shorter than 5 chars -> printed as-is.
           {
-            'day_of_week': 1,
+            'day_of_week': 'monday',
             'start_time': '9:0',
-            'subject': 'Science',
+            'subjects': {'name': 'Science'},
           },
-          // No subject_name and no subject -> default label 'Class'. Only a
-          // room (no teacher) -> subtitle is '· Room A' branch.
+          // No subjects object (and no flat fallback) -> default label 'Class'.
+          // Only a room (no teacher / staff is null) -> '· Room A' branch.
           {
-            'day_of_week': 1,
+            'day_of_week': 'monday',
             'start_time': '11:00:00',
+            'staff': null,
             'room': 'Room A',
           },
         ]),
@@ -244,9 +257,11 @@ void main() {
       await tester.tap(find.text('Mon'));
       await tester.pumpAndSettle();
 
-      // subject fallback used.
+      // No _TypeError on the real / partial shapes.
+      expect(tester.takeException(), isNull);
+      // nested subject name used.
       expect(find.text('Science'), findsOneWidget);
-      // default label when neither subject_name nor subject present.
+      // default label when neither nested subjects.name nor flat fallback present.
       expect(find.text('Class'), findsOneWidget);
       // short start_time printed verbatim (no substring crash).
       expect(find.text('9:0'), findsOneWidget);
@@ -254,16 +269,24 @@ void main() {
       expect(find.text(' · Room A'), findsOneWidget);
     });
 
-    testWidgets('entry missing day_of_week defaults into Monday', (tester) async {
+    testWidgets('entry with an unrecognised day_of_week is skipped (no crash)',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      // No day_of_week key -> grouped under default day 1 (Monday).
+      // A 'monday' entry renders; an entry with a missing/garbage day_of_week
+      // is dropped from the grouping instead of crashing or defaulting in.
       await tester.pumpWidget(
         _appWithData(const [
           {
+            'day_of_week': 'monday',
             'start_time': '07:45:00',
-            'subject_name': 'Assembly',
+            'subjects': {'name': 'Assembly'},
+          },
+          {
+            // no day_of_week key at all
+            'start_time': '08:00:00',
+            'subjects': {'name': 'Orphaned'},
           },
         ]),
       );
@@ -272,8 +295,11 @@ void main() {
       await tester.tap(find.text('Mon'));
       await tester.pumpAndSettle();
 
+      expect(tester.takeException(), isNull);
       expect(find.text('Assembly'), findsOneWidget);
       expect(find.text('07:45'), findsOneWidget);
+      // The dayless entry is not grouped into any weekday tab.
+      expect(find.text('Orphaned'), findsNothing);
     });
   });
 }

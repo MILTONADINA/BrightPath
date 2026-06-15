@@ -12,6 +12,31 @@ import { format } from "date-fns";
 import { LibraryBorrowing } from "@/hooks/queries/useLibrary";
 import Box from "@mui/material/Box";
 
+// Defensive date render: the backend only sends borrowed_date / due_date /
+// returned_date. Never call format(new Date(undefined)) — guard and fall back
+// to an em dash so a missing/invalid date can never crash the dashboard.
+function fmtDate(value?: string | null): string {
+  if (!value) return "—";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "—" : format(d, "PP");
+}
+
+// Guard the overdue comparison so a missing/invalid due_date is treated as
+// not-overdue rather than producing an Invalid Date comparison.
+function isOverdue(dueDate?: string | null): boolean {
+  if (!dueDate) return false;
+  const d = new Date(dueDate);
+  return !Number.isNaN(d.getTime()) && d < new Date();
+}
+
+// The backend does not include a borrower/student record on borrowing rows, so
+// render a humanized borrower-type label instead of empty/undefined cells.
+function borrowerLabel(loan: LibraryBorrowing): string {
+  if (loan.borrower_type === "staff") return "Staff member";
+  if (loan.borrower_type === "student") return "Student";
+  return "Borrower";
+}
+
 interface CirculationTabProps {
   recentLoans: LibraryBorrowing[] | undefined;
   onReturn: (id: string) => void;
@@ -34,18 +59,18 @@ export function CirculationTab({ recentLoans, onReturn }: CirculationTabProps) {
               <Box
                 key={loan.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                 <div>
-                  <Box component="p" sx={{ fontWeight: 500 }}>{loan.book?.title || loan.library_books?.title}</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{loan.library_books?.title || "Untitled book"}</Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {loan.student?.first_name} {loan.student?.last_name}
+                    {borrowerLabel(loan)}
                   </Box>
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                    Issued: {format(new Date(loan.borrowed_at || loan.issued_at), "PP")} &bull; Due: {format(new Date(loan.due_date), "PP")}
+                    Issued: {fmtDate(loan.borrowed_date)} &bull; Due: {fmtDate(loan.due_date)}
                   </Box>
                 </div>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  {loan.returned_at ? (
+                  {loan.returned_date || loan.status === 'returned' ? (
                     <Badge variant="secondary">Returned</Badge>
-                  ) : new Date(loan.due_date) < new Date() ? (
+                  ) : isOverdue(loan.due_date) ? (
                     <>
                       <Badge variant="destructive">Overdue</Badge>
                       <Button size="sm" onClick={() => onReturn(loan.id)}>
@@ -82,8 +107,10 @@ interface OverdueTabProps {
 }
 
 export function OverdueTab({ overdueLoans, onReturn }: OverdueTabProps) {
-  const getOverdueStatus = (dueDate: string) => {
+  const getOverdueStatus = (dueDate?: string | null) => {
+    if (!dueDate) return 0;
     const due = new Date(dueDate);
+    if (Number.isNaN(due.getTime())) return 0;
     const today = new Date();
     return Math.floor((today.getTime() - due.getTime()) / (1000 * 60 * 60 * 24));
   };
@@ -106,9 +133,9 @@ export function OverdueTab({ overdueLoans, onReturn }: OverdueTabProps) {
                 <Box
                   key={loan.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'red.200', borderRadius: '8px', bgcolor: 'red.50' }}>
                   <div>
-                    <Box component="p" sx={{ fontWeight: 500 }}>{loan.book?.title || loan.library_books?.title}</Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{loan.library_books?.title || "Untitled book"}</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {loan.student?.first_name} {loan.student?.last_name}
+                      {borrowerLabel(loan)}
                     </Box>
                     <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main', fontWeight: 500 }}>
                       {daysOverdue} day{daysOverdue !== 1 ? "s" : ""} overdue

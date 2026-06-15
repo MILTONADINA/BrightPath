@@ -29,37 +29,59 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+// REAL backend row shape from GET /library/borrowings:
+// the library_borrowings columns (borrowed_date / due_date / returned_date /
+// status / borrower_type) plus the `include: { library_books: true }` relation.
+// There is NO borrowed_at / issued_at / returned_at column and NO student/book
+// include — the previous test fabricated those, which is why the crash shipped
+// green. Feeding the real shape reproduces (and now guards against) the crash.
 const activeLoan = {
   id: 'loan1',
-  borrowed_at: '2026-04-01',
-  issued_at: '2026-04-01',
+  tenant_id: 't1',
+  book_id: 'b1',
+  borrower_type: 'student' as const,
+  borrower_id: 'stud1',
+  borrowed_date: '2026-04-01',
   due_date: '2099-04-30',
-  returned_at: null,
-  book: { title: 'Things Fall Apart' },
-  library_books: { title: 'Things Fall Apart' },
-  student: { first_name: 'Alice', last_name: 'Kamau' },
+  returned_date: null,
+  status: 'borrowed' as const,
+  fine_amount: 0,
+  fine_paid: false,
+  issued_by: 'lib1',
+  created_at: '2026-04-01',
+  updated_at: '2026-04-01',
+  library_books: { id: 'b1', title: 'Things Fall Apart' },
 };
 
 const returnedLoan = {
+  ...activeLoan,
   id: 'loan2',
-  borrowed_at: '2026-03-01',
-  issued_at: '2026-03-01',
+  book_id: 'b2',
+  borrowed_date: '2026-03-01',
   due_date: '2026-03-15',
-  returned_at: '2026-03-14',
-  book: { title: 'Arrow of God' },
-  library_books: { title: 'Arrow of God' },
-  student: { first_name: 'Bob', last_name: 'Osei' },
+  returned_date: '2026-03-14',
+  status: 'returned' as const,
+  library_books: { id: 'b2', title: 'Arrow of God' },
 };
 
 const overdueLoan = {
+  ...activeLoan,
   id: 'loan3',
-  borrowed_at: '2026-03-01',
-  issued_at: '2026-03-01',
+  book_id: 'b3',
+  borrowed_date: '2026-03-01',
   due_date: '2025-01-01',
-  returned_at: null,
-  book: { title: 'Weep Not, Child' },
-  library_books: { title: 'Weep Not, Child' },
-  student: { first_name: 'Carol', last_name: 'Mwangi' },
+  returned_date: null,
+  status: 'borrowed' as const,
+  library_books: { id: 'b3', title: 'Weep Not, Child' },
+};
+
+// A degenerate row with no library_books include and missing dates — the kind of
+// shape that previously crashed via format(new Date(undefined)).
+const sparseLoan = {
+  ...activeLoan,
+  id: 'loan4',
+  library_books: null,
+  borrowed_date: undefined as unknown as string,
 };
 
 describe('CirculationTab', () => {
@@ -78,9 +100,23 @@ describe('CirculationTab', () => {
     expect(getByText('Things Fall Apart')).toBeTruthy();
   });
 
-  it('renders borrower name', () => {
+  it('renders a humanized borrower label (backend does not include a student record)', () => {
     const { getByText } = wrap(<CirculationTab recentLoans={[activeLoan]} onReturn={vi.fn()} />);
-    expect(getByText('Alice Kamau')).toBeTruthy();
+    expect(getByText('Student')).toBeTruthy();
+  });
+
+  it('renders the issued/due dates from borrowed_date + due_date without crashing (real backend shape)', () => {
+    const { getByText } = wrap(<CirculationTab recentLoans={[activeLoan]} onReturn={vi.fn()} />);
+    // date-fns "PP" format of 2026-04-01 / 2099-04-30
+    expect(getByText(/Issued: Apr 1, 2026/)).toBeTruthy();
+    expect(getByText(/Due: Apr 30, 2099/)).toBeTruthy();
+  });
+
+  it('does not crash and shows an em-dash when borrowed_date is missing and library_books is null', () => {
+    const { getByText, container } = wrap(<CirculationTab recentLoans={[sparseLoan]} onReturn={vi.fn()} />);
+    expect(container).toBeTruthy();
+    expect(getByText('Untitled book')).toBeTruthy();
+    expect(getByText(/Issued: —/)).toBeTruthy();
   });
 
   it('shows Returned badge for returned loan', () => {

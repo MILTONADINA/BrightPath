@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { BedAllocation, ExeatRequest } from './types';
+import { mapExeatRequest } from './mappers';
 
 export function useBedAllocations(filters?: { roomId?: string; studentId?: string; status?: string }) {
   return useQuery({
@@ -106,7 +107,11 @@ export function useExeatRequests(filters?: { studentId?: string; status?: string
       if (filters?.fromDate) params.append("fromDate", filters.fromDate);
       if (filters?.toDate) params.append("toDate", filters.toDate);
       const { data } = await backendApi.get(`/boarding/exeats?${params}`);
-      return (Array.isArray(data) ? data : (data?.data ?? [])) as ExeatRequest[];
+      // backendApi already unwraps the {success,data} envelope; tolerate a bare
+      // array or a paginated {data,meta}. Map backend leave_start/leave_end →
+      // departure_date/expected_return_date so the page's date reads resolve.
+      const rows = (Array.isArray(data) ? data : (data?.data ?? [])) as Record<string, unknown>[];
+      return rows.map(mapExeatRequest) as ExeatRequest[];
     },
   });
 }

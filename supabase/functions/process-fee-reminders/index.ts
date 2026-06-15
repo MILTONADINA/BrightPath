@@ -8,8 +8,8 @@ import {
 import { corsHeaders } from "../_shared/cors.ts";
 import {
   aggregateInvoiceStatus,
-  deliveryOutcomeFromInvoke,
   type DeliveryOutcome,
+  deliveryOutcomeFromInvoke,
 } from "./delivery-result.ts";
 
 interface ProcessRequest {
@@ -19,16 +19,21 @@ interface ProcessRequest {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
     // --- Cron secret check ---
-    const cronSecret = req.headers.get('X-Cron-Secret');
-    if (cronSecret !== Deno.env.get('CRON_SECRET')) {
-      return new Response('Unauthorized', {
+    const cronSecret = req.headers.get("X-Cron-Secret");
+    if (cronSecret !== Deno.env.get("CRON_SECRET")) {
+      return new Response("Unauthorized", {
         status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
@@ -67,8 +72,20 @@ serve(async (req: Request) => {
 
     for (const rule of rules || []) {
       try {
-        // Find invoices matching rule criteria
-        let invoiceQuery = supabase
+        // Resolve the due_date this rule targets from the REAL schema columns
+        // (fee_reminder_rules has days_before_due / days_after_due — there are
+        // no trigger interval columns). A rule with neither set has no window
+        // and is skipped.
+        const targetDueDate = resolveRuleDueDate(rule, today);
+        if (!targetDueDate) {
+          results.processed++;
+          continue;
+        }
+
+        // Find unpaid invoices for this rule's due_date window. "Unpaid" is
+        // status IN ('sent','partial') (NOT 'draft'/'paid') AND a positive
+        // remaining `balance` (the real Decimal column on invoices).
+        const { data: invoices } = await supabase
           .from("invoices")
           .select(
             `
@@ -78,35 +95,12 @@ serve(async (req: Request) => {
               last_name,
               profile:profiles(email, phone)
             )
-          `
+          `,
           )
           .eq("tenant_id", rule.tenant_id)
-          .eq("status", "unpaid")
-          .gte("balance_due", rule.min_amount_due || 0);
-
-        // Apply trigger logic
-        if (rule.trigger_type === "days_before_due") {
-          const targetDate = new Date(today);
-          targetDate.setDate(targetDate.getDate() + rule.trigger_days);
-          invoiceQuery = invoiceQuery.eq(
-            "due_date",
-            targetDate.toISOString().split("T")[0]
-          );
-        } else if (rule.trigger_type === "days_after_due") {
-          const targetDate = new Date(today);
-          targetDate.setDate(targetDate.getDate() - rule.trigger_days);
-          invoiceQuery = invoiceQuery.eq(
-            "due_date",
-            targetDate.toISOString().split("T")[0]
-          );
-        } else if (rule.trigger_type === "on_due_date") {
-          invoiceQuery = invoiceQuery.eq(
-            "due_date",
-            today.toISOString().split("T")[0]
-          );
-        }
-
-        const { data: invoices } = await invoiceQuery;
+          .in("status", ["sent", "partial"])
+          .gt("balance", 0)
+          .eq("due_date", targetDueDate);
 
         for (const invoice of invoices || []) {
           if (dry_run) {
@@ -114,10 +108,12 @@ serve(async (req: Request) => {
             continue;
           }
 
-          // Send reminder via configured channels, tracking the REAL outcome
-          // of each attempt. A channel that threw or whose provider reported
-          // failure must NOT be recorded as a delivered reminder (R5-21).
-          const channels = rule.channel || ["sms"];
+          // Send reminder via the configured channel, tracking the REAL
+          // outcome of each attempt. A channel that threw or whose provider
+          // reported failure must NOT be recorded as a delivered reminder
+          // (R5-21). The real column is `reminder_type` (a single string,
+          // 'email' | 'sms') — there is NO `channel` array on the rule.
+          const channels = [rule.reminder_type || "email"];
           const outcomes: DeliveryOutcome[] = [];
           for (const channel of channels) {
             try {
@@ -127,12 +123,14 @@ serve(async (req: Request) => {
                   invoice,
                   rule,
                   tenant_id: rule.tenant_id,
-                })
+                }),
               );
             } catch (err) {
               outcomes.push("failed");
               results.errors.push(
-                `Failed to send ${channel} for invoice ${invoice.id}: ${err instanceof Error ? err.message : String(err)}`
+                `Failed to send ${channel} for invoice ${invoice.id}: ${
+                  err instanceof Error ? err.message : String(err)
+                }`,
               );
             }
           }
@@ -146,7 +144,7 @@ serve(async (req: Request) => {
           } else if (status === "failed") {
             results.reminders_failed++;
             results.errors.push(
-              `No channel delivered the reminder for invoice ${invoice.id}`
+              `No channel delivered the reminder for invoice ${invoice.id}`,
             );
           } else {
             results.reminders_skipped++;
@@ -171,18 +169,21 @@ serve(async (req: Request) => {
         results.processed++;
       } catch (err) {
         results.errors.push(
-          `Rule ${rule.id} failed: ${err instanceof Error ? err.message : String(err)}`
+          `Rule ${rule.id} failed: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
         );
       }
     }
 
-    // Update last run time
+    // NOTE: fee_reminder_rules has no run-timestamp column — do not write a
+    // phantom column. The run is recorded via the fee_reminder_logs rows
+    // inserted above and the response payload below; log a run marker only.
     if (!dry_run && rules?.length) {
-      const ruleIds = rules.map((r) => r.id);
-      await supabase
-        .from("fee_reminder_rules")
-        .update({ last_run_at: new Date().toISOString() })
-        .in("id", ruleIds);
+      console.log(
+        `process-fee-reminders run: ${rules.length} rule(s), ` +
+          `${results.reminders_sent} sent, ${results.reminders_failed} failed`,
+      );
     }
 
     return new Response(
@@ -197,8 +198,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Process fee reminders error:", error);
@@ -206,15 +210,19 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Processing failed" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });
 
 interface InvoiceWithStudent {
   id: string;
-  balance_due: number;
+  balance?: number | null;
+  due_date?: string | null;
   student_id: string;
   student?: {
     first_name?: string;
@@ -223,13 +231,33 @@ interface InvoiceWithStudent {
   } | null;
 }
 
+// Mirrors the REAL fee_reminder_rules columns (backend/prisma/schema.prisma):
+// days_before_due / days_after_due drive the window; reminder_type is the
+// single channel. No trigger/channel-array/min-amount columns exist on it.
 interface ReminderRule {
   id: string;
   tenant_id: string;
-  trigger_type: string;
-  trigger_days: number;
-  channel?: string[];
-  min_amount_due?: number;
+  days_before_due?: number | null;
+  days_after_due?: number | null;
+  reminder_type?: string | null;
+}
+
+// Resolve the due_date (YYYY-MM-DD) a rule targets. A rule fires either N days
+// BEFORE the due date (days_before_due) or N days AFTER it (days_after_due).
+// days_before_due takes precedence if both are set. Returns null when neither
+// is configured (no window — nothing to send).
+function resolveRuleDueDate(rule: ReminderRule, today: Date): string | null {
+  const target = new Date(today);
+  if (rule.days_before_due != null) {
+    // Reminder due in N days: due_date === today + days_before_due.
+    target.setDate(target.getDate() + rule.days_before_due);
+  } else if (rule.days_after_due != null) {
+    // Overdue by N days: due_date === today - days_after_due.
+    target.setDate(target.getDate() - rule.days_after_due);
+  } else {
+    return null;
+  }
+  return target.toISOString().split("T")[0];
 }
 
 // Returns the real delivery outcome for ONE channel. "skipped" means no
@@ -243,17 +271,22 @@ async function sendReminder(
     invoice: InvoiceWithStudent;
     rule: ReminderRule;
     tenant_id: string;
-  }
+  },
 ): Promise<DeliveryOutcome> {
   const { channel, invoice, rule } = params;
   const studentName = `${invoice.student?.first_name || ""} ${
     invoice.student?.last_name || ""
   }`.trim();
-  const message = `Dear Parent, this is a reminder that ${studentName}'s school fee of KES ${
-    invoice.balance_due
-  } is ${
-    rule.trigger_type === "days_after_due" ? "overdue" : "due"
-  }. Please make payment to avoid any inconvenience.`;
+  // Overdue when the rule fires AFTER the due date (days_after_due is set and
+  // no days_before_due). The real remaining amount is the `balance` column.
+  // Guard against a missing balance so the message never renders
+  // "KES undefined".
+  const isOverdue = rule.days_after_due != null && rule.days_before_due == null;
+  const balance = invoice.balance ?? 0;
+  const message =
+    `Dear Parent, this is a reminder that ${studentName}'s school fee of KES ${balance} is ${
+      isOverdue ? "overdue" : "due"
+    }. Please make payment to avoid any inconvenience.`;
 
   if (channel === "sms") {
     const phone = invoice.student?.profile?.phone;

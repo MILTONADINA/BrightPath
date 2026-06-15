@@ -19,6 +19,31 @@ class TimetableScreen extends ConsumerStatefulWidget {
   ConsumerState<TimetableScreen> createState() => _TimetableScreenState();
 }
 
+/// Maps a backend `day_of_week` value to a 1..7 weekday number (Mon..Sun).
+///
+/// GET /timetables/entries returns raw `timetable_entries` rows where
+/// `day_of_week` is a lowercase day NAME string ('monday'..'sunday') —
+/// NOT an int. We tolerate the occasional numeric string ('1'..'7') and
+/// mixed casing/whitespace so the screen never throws on real data.
+int? weekdayFromDayOfWeek(dynamic raw) {
+  if (raw is int) return (raw >= 1 && raw <= 7) ? raw : null;
+  if (raw is! String) return null;
+  final value = raw.trim().toLowerCase();
+  const names = <String, int>{
+    'monday': 1,
+    'tuesday': 2,
+    'wednesday': 3,
+    'thursday': 4,
+    'friday': 5,
+    'saturday': 6,
+    'sunday': 7,
+  };
+  if (names.containsKey(value)) return names[value];
+  final asInt = int.tryParse(value);
+  if (asInt != null && asInt >= 1 && asInt <= 7) return asInt;
+  return null;
+}
+
 class _TimetableScreenState extends ConsumerState<TimetableScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
@@ -65,10 +90,14 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> with SingleTi
           ),
         ),
         data: (entries) {
-          // Group entries by day_of_week
+          // Group entries by day_of_week. The backend sends a lowercase day
+          // NAME string ('monday'..'sunday'), so map it to a 1..7 weekday
+          // number. Entries with an unrecognised day are skipped rather than
+          // crashing the screen.
           final byDay = <int, List<Map<String, dynamic>>>{};
           for (final entry in entries) {
-            final day = entry['day_of_week'] as int? ?? 1;
+            final day = weekdayFromDayOfWeek(entry['day_of_week']);
+            if (day == null) continue;
             (byDay[day] ??= []).add(entry);
           }
           // Sort each day by start_time
@@ -108,8 +137,19 @@ class _TimeSlotCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final startTime = slot['start_time'] as String? ?? '';
-    final subject = slot['subject_name'] as String? ?? slot['subject'] as String? ?? 'Class';
-    final teacher = slot['teacher_name'] as String? ?? '';
+    // The backend nests the subject (subjects.name) and the teacher
+    // (staff.profiles.full_name) — there is NO flat subject_name/teacher_name.
+    // Fall back to any legacy flat keys, then to a sensible default.
+    final subjects = slot['subjects'];
+    final subject = (subjects is Map ? subjects['name'] as String? : null) ??
+        slot['subject_name'] as String? ??
+        slot['subject'] as String? ??
+        'Class';
+    final staff = slot['staff'];
+    final profiles = staff is Map ? staff['profiles'] : null;
+    final teacher = (profiles is Map ? profiles['full_name'] as String? : null) ??
+        slot['teacher_name'] as String? ??
+        '';
     final room = slot['room'] as String? ?? '';
 
     return Padding(

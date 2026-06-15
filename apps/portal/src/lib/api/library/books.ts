@@ -15,12 +15,17 @@ export interface LibraryBook {
     cover_image_url?: string | null; notes?: string | null; created_at: string; updated_at: string;
 }
 
+// Matches the real backend row from GET /library/borrowings: the columns on
+// the library_borrowings table plus the `include: { library_books: true }`
+// relation. There is NO borrowed_at / issued_at / returned_at column and NO
+// borrower/student include — render code must use these fields only.
 export interface LibraryBorrowing {
     id: string; tenant_id: string; book_id: string; borrower_type: 'student' | 'staff';
     borrower_id: string; borrowed_date: string; due_date: string; returned_date?: string | null;
     status: 'borrowed' | 'returned' | 'overdue' | 'lost'; condition_at_return?: string | null;
     fine_amount: number; fine_paid: boolean; notes?: string | null; issued_by: string;
     returned_to?: string | null; created_at: string; updated_at: string;
+    library_books?: { id?: string; title?: string | null } | null;
 }
 
 export async function addBook(input: Omit<LibraryBook, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>): Promise<LibraryBook> {

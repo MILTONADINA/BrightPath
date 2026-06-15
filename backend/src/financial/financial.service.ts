@@ -57,8 +57,8 @@ export class FinancialService {
     return this.feesSvc.findAllInvoices(tenantId, query, parentScopeUserId);
   }
 
-  findOneInvoice(tenantId: string, id: string) {
-    return this.feesSvc.findOneInvoice(tenantId, id);
+  findOneInvoice(tenantId: string, id: string, parentScopeUserId?: string) {
+    return this.feesSvc.findOneInvoice(tenantId, id, parentScopeUserId);
   }
 
   updateInvoice(tenantId: string, id: string, data: Record<string, unknown>) {

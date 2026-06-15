@@ -91,8 +91,32 @@ export class FinancialInvoicesController {
     @Query('studentId') studentId?: string,
     @Query('status') status?: string,
   ) {
-    // A parent/student (no staff role) must only see their own children's
-    // invoices — otherwise omitting studentId would leak every student's.
+    return this.financialService.findAllInvoices(
+      req.user.tenant_id ?? '',
+      { studentId, status },
+      this.resolveParentScope(req),
+    );
+  }
+
+  @Get('invoices/:id')
+  @ApiOperation({ summary: 'Get invoice by ID' })
+  @Roles('admin', 'bursar', 'principal', 'parent')
+  findOneInvoice(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
+    return this.financialService.findOneInvoice(
+      req.user.tenant_id ?? '',
+      id,
+      this.resolveParentScope(req),
+    );
+  }
+
+  // R21/R49-01: a parent/student (no staff role) is scoped to their OWN
+  // children; staff see all. Shared by the invoice list + single-fetch so both
+  // apply the same parent-child isolation (the single-fetch previously did not,
+  // leaking another family's invoice + guardian PII by guessed id).
+  private resolveParentScope(req: AuthenticatedRequest): string | undefined {
     const roles = req.userRoles ?? [];
     const isStaff = roles.some((r) =>
       [
@@ -106,22 +130,7 @@ export class FinancialInvoicesController {
         'hod',
       ].includes(r),
     );
-    const parentScopeUserId = !isStaff ? req.user.sub : undefined;
-    return this.financialService.findAllInvoices(
-      req.user.tenant_id ?? '',
-      { studentId, status },
-      parentScopeUserId,
-    );
-  }
-
-  @Get('invoices/:id')
-  @ApiOperation({ summary: 'Get invoice by ID' })
-  @Roles('admin', 'bursar', 'principal', 'parent')
-  findOneInvoice(
-    @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
-  ) {
-    return this.financialService.findOneInvoice(req.user.tenant_id ?? '', id);
+    return !isStaff ? req.user.sub : undefined;
   }
 
   @Patch('invoices/:id')

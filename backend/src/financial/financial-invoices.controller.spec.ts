@@ -113,14 +113,31 @@ describe('FinancialInvoicesController', () => {
   });
 
   describe('findOneInvoice', () => {
-    it('passes user and id', () => {
+    it('staff: passes user and id with no parent scope', () => {
       financial.findOneInvoice.mockReturnValue({ id: 'inv-1' });
       const result = controller.findOneInvoice(req(), 'inv-1');
       expect(financial.findOneInvoice).toHaveBeenCalledWith(
         'tenant-1',
         'inv-1',
+        undefined,
       );
       expect(result).toEqual({ id: 'inv-1' });
+    });
+
+    // R49-01: a parent must be scoped to their own children on the single
+    // fetch too (the service returns null for a non-child invoice).
+    it('parent: scopes to the caller (passes parentScopeUserId)', () => {
+      financial.findOneInvoice.mockReturnValue({ id: 'inv-1' });
+      const parentReq = {
+        user: { sub: 'parent-1', tenant_id: 'tenant-1' },
+        userRoles: ['parent'],
+      } as any;
+      controller.findOneInvoice(parentReq, 'inv-1');
+      expect(financial.findOneInvoice).toHaveBeenCalledWith(
+        'tenant-1',
+        'inv-1',
+        'parent-1',
+      );
     });
   });
 

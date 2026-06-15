@@ -471,6 +471,29 @@ describe('FinancialService', () => {
         },
       });
     });
+
+    // R49-01: a parent must only read an invoice for one of their OWN children.
+    it('parent: returns the invoice when it belongs to one of their children', async () => {
+      const inv = { id: 'inv-1', tenant_id: 't1', student_id: 'child-1' };
+      mockPrismaService.invoices.findFirst.mockResolvedValue(inv);
+      (mockPrismaService as any).student_guardians = {
+        findMany: jest.fn().mockResolvedValue([{ student_id: 'child-1' }]),
+      };
+
+      const result = await service.findOneInvoice('t1', 'inv-1', 'parent-1');
+      expect(result).toEqual(inv);
+    });
+
+    it('parent: returns null for an invoice that is NOT their child (IDOR)', async () => {
+      const inv = { id: 'inv-2', tenant_id: 't1', student_id: 'other-family' };
+      mockPrismaService.invoices.findFirst.mockResolvedValue(inv);
+      (mockPrismaService as any).student_guardians = {
+        findMany: jest.fn().mockResolvedValue([{ student_id: 'child-1' }]),
+      };
+
+      const result = await service.findOneInvoice('t1', 'inv-2', 'parent-1');
+      expect(result).toBeNull();
+    });
   });
 
   describe('updateInvoice', () => {

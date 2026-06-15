@@ -45123,10 +45123,10 @@
           },
           "message": {
             "type": "string",
-            "description": "SMS message content"
+            "description": "SMS message content (max 1600 chars)"
           },
           "filterIds": {
-            "description": "Filter identifiers for the recipient group",
+            "description": "Filter identifiers for the recipient group (max 200 UUIDs)",
             "type": "array",
             "items": {
               "type": "string"

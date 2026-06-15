@@ -1144,3 +1144,18 @@ rather than new backend endpoints — lower risk (reuses the tested ParentChildG
 no cross-module DI / openapi surface) and it fixes the parent dashboard card in the same change.
 
 **Owner action:** none new.
+
+## Round 61 — bulk-SMS cost-amplification bound (detect run was rate-limited — partial)
+
+The round-61 detect run was **incomplete**: 9 of 10 lenses died on a transient server-side
+burst-throttle ("temporarily limiting requests · not your usage limit"), so only the
+`validation` lens swept. It surfaced **1 confirmed finding** (3/3 skeptics). Fixed + verified
+GREEN: backend jest **5 suites / 67 tests** (incl. a new bounds spec asserting the validators
+fire); eslint 0; `openapi.json` regenerated. A genuine full 10-lens sweep is re-run as round 62
+once the throttle clears (the 9 un-swept lenses are re-covered there — no coverage lost).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **`SendBulkSmsDto.message` had no `@MaxLength`** while its in-file sibling `SendSmsDto.message` caps at 1600 for exactly this reason — an authenticated TEACHER+ caller could POST an arbitrarily long body to `POST /sms/send-bulk`, fanned out across a server-resolved group (`all_parents` = the whole tenant parent list), multiplying billable Africa's Talking segment count per recipient (cost-amplification). | `@MaxLength(1600)` on `message` (mirrors the sibling + cost comment). Also bounded `filterIds` — each id triggers a per-id recipient-resolution DB query — with `@ArrayMaxSize(200)` + `@IsUUID('all', { each: true })` (the only consumers use them as class/grade UUIDs; `custom` ignores them). |
+
+**Owner action:** none new.

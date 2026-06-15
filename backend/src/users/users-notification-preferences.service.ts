@@ -15,6 +15,44 @@ import { UpsertUserNotificationPreferencesDto } from './dto/user-notification-pr
 export class UsersNotificationPreferencesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Self-read of the caller's notification + consent preferences. Merges the
+   * channel toggles from public.notification_preferences with the consent flags
+   * stored in profiles.consents so the portal's parent/student profile pages can
+   * pre-populate every control from a single call. Always reads the caller's own
+   * id (JWT sub) — a user can only ever see their own preferences.
+   *
+   * Returns sensible defaults (matching the create branch of upsert) when no row
+   * exists yet, so the UI renders the same state a fresh upsert would produce.
+   */
+  async getForUser(userId: string) {
+    const [prefs, profile] = await Promise.all([
+      this.prisma.notification_preferences.findUnique({
+        where: { user_id: userId },
+      }),
+      this.prisma.profiles.findUnique({
+        where: { id: userId },
+        select: { consents: true },
+      }),
+    ]);
+
+    const consents =
+      profile?.consents && typeof profile.consents === 'object'
+        ? (profile.consents as Record<string, unknown>)
+        : {};
+
+    return {
+      user_id: userId,
+      tenant_id: prefs?.tenant_id ?? null,
+      email_enabled: prefs?.email_enabled ?? true,
+      sms_enabled: prefs?.sms_enabled ?? false,
+      whatsapp_enabled: prefs?.whatsapp_enabled ?? false,
+      marketing_enabled: consents.marketing === true,
+      photo_consent: consents.photo_consent === true,
+      data_sharing_consent: consents.data_sharing_consent === true,
+    };
+  }
+
   async upsert(
     userId: string,
     dto: UpsertUserNotificationPreferencesDto,

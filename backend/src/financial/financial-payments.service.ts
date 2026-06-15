@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolvePaymentStudentId } from './financial-payment-student.helper';
+import { getReceiptScoped } from './financial-child-scope.helper';
 import {
   invoiceStatusForPaid,
   OUTSTANDING_INVOICE_STATUSES,
@@ -135,11 +136,10 @@ export class FinancialPaymentsService {
     });
   }
 
-  async getReceipt(tenantId: string, id: string) {
-    return this.prisma.payments.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: { students: { include: { profiles: true } }, invoices: true },
-    });
+  // R55-01: parent-reachable receipt read — restrict a parent/student caller to
+  // their OWN children (anti cross-family IDOR). See getReceiptScoped.
+  async getReceipt(tenantId: string, id: string, parentScopeUserId?: string) {
+    return getReceiptScoped(this.prisma, tenantId, id, parentScopeUserId);
   }
 
   // ============================================================================

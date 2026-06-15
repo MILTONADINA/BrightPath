@@ -207,15 +207,26 @@ export const studentPortalService = {
   },
 
   /**
-   * Get timetable entries for class sections
+   * Get timetable entries across a student's class sections.
+   *
+   * R63: `/timetable/by-classes` never existed (every timetable controller is
+   * `@Controller('timetables')`, plural), so the whole Student Materials page
+   * silently dead-ended at this top-of-chain 404. The real route is the
+   * per-class schedule `GET /timetables/class/:id/schedule` (STUDENT-role-gated,
+   * each row includes its `subjects`). Fan out per class section and flatten so
+   * the caller can aggregate the unique subjects exactly as before.
    */
   async getLegacyTimetableEntries(classIds: string[]): Promise<unknown[]> {
     if (classIds.length === 0) return [];
-    const { data } = await backendApi.get<unknown[]>(
-      '/timetable/by-classes',
-      { params: { classIds: classIds.join(',') } }
+    const schedules = await Promise.all(
+      classIds.map(async (classSectionId) => {
+        const { data } = await backendApi.get<unknown[]>(
+          `/timetables/class/${classSectionId}/schedule`
+        );
+        return data ?? [];
+      })
     );
-    return data;
+    return schedules.flat();
   },
 
   /**

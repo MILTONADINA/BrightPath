@@ -9,9 +9,13 @@ class PaymentApi {
 
   /// Fetch unpaid invoices for a student.
   ///
-  /// Calls the parent/student-capable endpoint GET /financial/invoices
-  /// (camelCase `studentId` query param; the backend's FinancialInvoicesController
-  /// scopes parents/students to their own children via ParentChildGuard).
+  /// Calls GET /financial/invoices (camelCase `studentId` query param). The
+  /// backend's FinancialInvoicesController grants this read to admin/bursar/
+  /// principal/parent AND `student` (R63 — the student role was previously
+  /// missing, so a logged-in student's "Pay fees" flow hit a hard 403). It
+  /// family-scopes any non-staff caller to their OWN records: a parent to their
+  /// linked children and a student to their own invoices (childStudentIds unions
+  /// the caller's students.profile_id == sub row), so no cross-family leak.
   ///
   /// When [studentId] is the placeholder `'current'`, the param is omitted so the
   /// backend resolves the authenticated caller's own children (parentScopeUserId)

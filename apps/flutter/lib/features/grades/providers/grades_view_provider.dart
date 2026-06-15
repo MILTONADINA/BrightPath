@@ -66,14 +66,23 @@ final gradesProvider =
   return const <Map<String, dynamic>>[];
 });
 
-/// Flatten an enriched `/grades/student/:id` row (nested `subjects` /
-/// `assessments`) into the flat keys the grades screen renders, preserving any
-/// already-flat values the backend may send.
+/// Flatten an enriched `/grades/student/:id` row (raw `grades` row with nested
+/// `subjects` / `assessments`) into the flat keys the grades screen and the
+/// parent-dashboard card render, preserving any already-flat values the backend
+/// may send.
+///
+/// The self-service feed returns the raw `grades` row, whose score column is
+/// `marks_obtained` (a Postgres `Decimal` that JSON-serializes to a string),
+/// whereas the staff assessments feed aliases that column to `score`. Both the
+/// grades screen and the parent dashboard read the flat `score` key, so we must
+/// surface `marks_obtained` under `score` (coerced to a num) or every student
+/// and parent would render 0% for every assessment.
 Map<String, dynamic> flattenGrade(Map<String, dynamic> g) {
   final subjects = g['subjects'];
   final assessments = g['assessments'];
   return {
     ...g,
+    'score': _asNum(g['score']) ?? _asNum(g['marks_obtained']),
     'total_marks': g['total_marks'] ??
         (assessments is Map ? assessments['max_marks'] : null) ??
         100,
@@ -82,4 +91,13 @@ Map<String, dynamic> flattenGrade(Map<String, dynamic> g) {
     'name': g['name'] ?? (assessments is Map ? assessments['name'] : null),
     'teacher_name': g['teacher_name'] ?? '',
   };
+}
+
+/// Coerce a JSON value to a [num]. Prisma `Decimal` columns (e.g.
+/// `marks_obtained`) arrive as strings like `"85.00"`, so accept both numeric
+/// and string forms; anything else (incl. null) yields null.
+num? _asNum(dynamic v) {
+  if (v is num) return v;
+  if (v is String) return num.tryParse(v);
+  return null;
 }

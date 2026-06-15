@@ -14,6 +14,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { resolveParentScope } from './financial-child-scope.helper';
 import {
   IsNotEmpty,
   IsString,
@@ -69,9 +70,8 @@ export class FinancialController {
   @ApiOperation({ summary: 'Get fee statistics' })
   @Roles('admin', 'bursar', 'principal')
   getFeeStats(@Request() req: AuthenticatedRequest) {
-    // tenant comes from the JWT, never the user id. Coerce null -> '' so a
-    // missing tenant fails closed (Prisma drops a `tenant_id: undefined`
-    // filter and would otherwise return EVERY tenant's rows).
+    // tenant from the JWT (never the user id); null -> '' fails closed so a
+    // missing tenant can't drop the filter and return every tenant's rows.
     return this.financialService.getFeeStats(req.user.tenant_id ?? '');
   }
 
@@ -105,7 +105,14 @@ export class FinancialController {
   @ApiOperation({ summary: 'Get payment receipt' })
   @Roles('admin', 'bursar', 'principal', 'parent')
   getReceipt(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
-    return this.financialService.getReceipt(req.user.tenant_id ?? '', id);
+    // R55-01: :id is a PAYMENT id (not a studentId) so ParentChildGuard would
+    // misfire — scope at the service. resolveParentScope restricts a
+    // parent/student to their OWN children's receipts (cross-family IDOR fix).
+    return this.financialService.getReceipt(
+      req.user.tenant_id ?? '',
+      id,
+      resolveParentScope(req),
+    );
   }
 
   // ============================================================================

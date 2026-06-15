@@ -115,6 +115,14 @@ export class FinanceStudentFinanceController {
   }
 
   @Post('payment-plans')
+  // R55-sib: this write grants PARENT but has no `:studentId` path param, so the
+  // round-30 per-student READ sweep never bound a guard to it. dto.studentId is
+  // client-supplied — without ParentChildGuard a parent could create an active
+  // plan + installment schedule against ANOTHER in-tenant family's child (the
+  // service tenant-check blocks cross-tenant but not cross-family). The guard
+  // reads body.studentId (its extractStudentId body fallback) and verifies the
+  // parent is linked; staff roles (ADMIN/BURSAR, level < 80) pass through.
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Create a payment plan' })
   @Roles(UserRole.ADMIN, UserRole.BURSAR, UserRole.PARENT)
   async createPaymentPlan(

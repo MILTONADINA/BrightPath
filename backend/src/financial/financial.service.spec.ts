@@ -40,6 +40,11 @@ describe('FinancialService', () => {
     },
     students: {
       findFirst: jest.fn(),
+      // R63: childStudentIds now also resolves the caller's OWN student row
+      // (students.profile_id == userId) so a STUDENT sees their own invoices.
+      // Defaults to [] (the parent case) per-test below; the student case
+      // overrides it.
+      findMany: jest.fn().mockResolvedValue([]),
     },
     guardians: {
       findFirst: jest.fn(),
@@ -76,7 +81,9 @@ describe('FinancialService', () => {
     // R43-01: the fee-structure FK guard validates academic_year_id/grade_level_id
     // are in-tenant before create/update. Default both lookups to a found row so
     // the happy-path tests proceed; the cross-tenant tests override to null.
-    mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+    mockPrismaService.academic_years.findFirst.mockResolvedValue({
+      id: 'ay-1',
+    });
     mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl-1' });
   });
 
@@ -235,7 +242,9 @@ describe('FinancialService', () => {
           academic_year_id: 'foreign-ay',
         }),
       ).rejects.toThrow('Academic year not found');
-      expect(mockPrismaService.fee_structures.updateMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.fee_structures.updateMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -452,6 +461,23 @@ describe('FinancialService', () => {
       );
       expect(result).toEqual([]);
       expect(mockPrismaService.invoices.findMany).not.toHaveBeenCalled();
+    });
+
+    // R63: a STUDENT (not a guardian of themselves) must read their OWN
+    // invoices. childStudentIds unions the caller's students.profile_id row, so
+    // the scope is their own students.id even with no guardian links.
+    it('student scope: restricts to the OWN student row (no guardian links)', async () => {
+      mockPrismaService.students.findMany.mockResolvedValueOnce([
+        { id: 'me-stu' },
+      ]);
+      (mockPrismaService as any).student_guardians = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      await service.findAllInvoices('t1', {}, 'stu-user');
+      expect(
+        mockPrismaService.invoices.findMany.mock.calls[0][0].where,
+      ).toEqual({ tenant_id: 't1', student_id: { in: ['me-stu'] } });
     });
   });
 

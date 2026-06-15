@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { FinanceGatewayPaymentsController } from './finance-gateway-payments.controller';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
@@ -6,6 +7,7 @@ import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
 
 const req = { user: { sub: 'u-1' } } as unknown as Request;
 
@@ -88,4 +90,31 @@ describe('FinanceGatewayPaymentsController', () => {
       amount: 1,
     });
   });
+
+  // R63: a logged-in STUDENT must be able to initiate/poll a fee payment for
+  // their OWN invoice (the Flutter "Pay fees" flow). Without 'student' in
+  // PAY_ROLES every gateway call 403'd. Ownership is still enforced per-charge
+  // server-side (assertCallerLinkedToInvoiceStudent / resolveAccessibleStudentIds).
+  describe('PAY_ROLES grant the student role (R63)', () => {
+    const reflector = new Reflector();
+    const handlers: Array<[string, (...a: any[]) => unknown]> = [
+      ['mpesa', controllerProto('mpesa')],
+      ['mpesaStatus', controllerProto('mpesaStatus')],
+      ['stripe', controllerProto('stripe')],
+      ['mtn', controllerProto('mtn')],
+      ['airtel', controllerProto('airtel')],
+    ];
+
+    it.each(handlers)("%s grants 'student' (and keeps parent)", (_name, fn) => {
+      const roles = reflector.get<string[]>(ROLES_KEY, fn);
+      expect(roles).toContain('student');
+      expect(roles).toContain('parent');
+    });
+  });
 });
+
+function controllerProto(method: keyof FinanceGatewayPaymentsController) {
+  return FinanceGatewayPaymentsController.prototype[method] as (
+    ...a: any[]
+  ) => unknown;
+}

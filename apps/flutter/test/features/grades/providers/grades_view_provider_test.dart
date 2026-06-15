@@ -74,9 +74,11 @@ void main() {
           'data': {'id': 'stu-1'},
         },
         '/grades/student/stu-1': {
+          // Real backend shape: the raw `grades` row aliases nothing — its
+          // score column is `marks_obtained`, a Decimal serialized as a string.
           'data': [
             {
-              'score': 80,
+              'marks_obtained': '80.00',
               'subjects': {'name': 'Mathematics'},
               'assessments': {'name': 'Mid Term', 'max_marks': 50},
             },
@@ -95,6 +97,8 @@ void main() {
       expect(g['subject_name'], 'Mathematics');
       expect(g['total_marks'], 50);
       expect(g['name'], 'Mid Term');
+      // marks_obtained ("80.00") must be surfaced under `score` as a num so the
+      // screen and parent card don't render 0%.
       expect(g['score'], 80);
       expect(g['teacher_name'], '');
     });
@@ -119,7 +123,7 @@ void main() {
         '/grades/student/c1': {
           'data': [
             {
-              'score': 1,
+              'marks_obtained': '1.00',
               'subjects': {'name': 'A'},
             },
           ],
@@ -127,7 +131,7 @@ void main() {
         '/grades/student/c2': {
           'data': [
             {
-              'score': 2,
+              'marks_obtained': '2.00',
               'subjects': {'name': 'B'},
             },
           ],
@@ -139,6 +143,8 @@ void main() {
 
       expect(grades.length, 2);
       expect(grades.map((g) => g['subject_name']), ['A', 'B']);
+      // marks_obtained must be surfaced as numeric `score` for the parent card.
+      expect(grades.map((g) => g['score']), [1, 2]);
     });
 
     test('no signed-in user yields empty', () async {
@@ -156,6 +162,30 @@ void main() {
       expect(flat['subject_name'], 'Sci');
       expect(flat['total_marks'], 100);
       expect(flat['teacher_name'], '');
+      expect(flat['score'], 9);
+    });
+
+    test('maps Decimal-string marks_obtained to a numeric score', () {
+      // The raw /grades/student/:id row has no `score`; the score lives in
+      // `marks_obtained` (Postgres Decimal → JSON string). Without coercion the
+      // screen renders 0% for every assessment.
+      final flat = flattenGrade({'marks_obtained': '85.50'});
+      expect(flat['score'], 85.5);
+    });
+
+    test('maps numeric marks_obtained to score', () {
+      final flat = flattenGrade({'marks_obtained': 73});
+      expect(flat['score'], 73);
+    });
+
+    test('prefers an already-flat numeric score over marks_obtained', () {
+      final flat = flattenGrade({'score': 40, 'marks_obtained': '99.00'});
+      expect(flat['score'], 40);
+    });
+
+    test('yields null score when neither key is present', () {
+      final flat = flattenGrade({'subject_name': 'Sci'});
+      expect(flat['score'], isNull);
     });
   });
 }

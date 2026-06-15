@@ -2877,6 +2877,26 @@
         ]
       }
     },
+    "/api/v1/users/me/notification-preferences": {
+      "get": {
+        "operationId": "UsersNotificationPreferencesController_getMine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Preferences returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the current user notification + consent preferences",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/api/v1/users/notification-preferences": {
       "post": {
         "operationId": "UsersNotificationPreferencesController_upsertSelf",
@@ -18713,6 +18733,36 @@
         ]
       }
     },
+    "/api/v1/library/borrowings/student/{studentId}": {
+      "get": {
+        "operationId": "LibraryStudentController_findStudentBorrowings",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Borrowing records for the student"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List borrowing records for a specific student",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
     "/api/v1/library/fines": {
       "get": {
         "operationId": "LibraryFinesController_findFines",
@@ -26807,6 +26857,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Parent/student not linked to this student"
           }
         },
         "security": [

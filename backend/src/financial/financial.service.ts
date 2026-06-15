@@ -81,8 +81,8 @@ export class FinancialService {
     return this.paymentsSvc.findAllPayments(tenantId, query);
   }
 
-  getReceipt(tenantId: string, id: string) {
-    return this.paymentsSvc.getReceipt(tenantId, id);
+  getReceipt(tenantId: string, id: string, parentScopeUserId?: string) {
+    return this.paymentsSvc.getReceipt(tenantId, id, parentScopeUserId);
   }
 
   // ============================================================================

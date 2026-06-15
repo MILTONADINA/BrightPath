@@ -174,13 +174,21 @@ describe('api/student-portal - studentPortalService', () => {
 
   // ---- Timetable ----
 
-  it('getLegacyTimetableEntries calls GET /timetable/by-classes with joined classIds', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'e1' }] });
+  it('getLegacyTimetableEntries fans out to the per-class schedule route and flattens', async () => {
+    // R63: must hit the real plural `/timetables/class/:id/schedule` route per
+    // class section (the old `/timetable/by-classes` was a 404 that silently
+    // dead-ended the whole Student Materials page).
+    mockGet
+      .mockResolvedValueOnce({ data: [{ id: 'e1', subjects: { id: 'su1' } }] })
+      .mockResolvedValueOnce({ data: [{ id: 'e2', subjects: { id: 'su2' } }] });
     const result = await studentPortalService.getLegacyTimetableEntries(['cs1', 'cs2']);
-    expect(mockGet).toHaveBeenCalledWith('/timetable/by-classes', {
-      params: { classIds: 'cs1,cs2' },
-    });
-    expect(result).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/timetables/class/cs1/schedule');
+    expect(mockGet).toHaveBeenCalledWith('/timetables/class/cs2/schedule');
+    expect(mockGet).not.toHaveBeenCalledWith(
+      '/timetable/by-classes',
+      expect.anything(),
+    );
+    expect(result).toHaveLength(2);
   });
 
   it('getLegacyTimetableEntries returns empty array when classIds is empty', async () => {

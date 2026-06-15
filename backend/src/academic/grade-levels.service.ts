@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class GradeLevelsService {
@@ -23,11 +24,19 @@ export class GradeLevelsService {
       );
     }
 
+    // R53-01: organization_id is a client-supplied FK to the cross-tenant
+    // organizations table; the Prisma DB role bypasses RLS, so validate it
+    // belongs to the caller's tenant before the write (no-op when absent).
+    await assertOrganizationInTenant(
+      this.prisma,
+      user.tenant_id,
+      data.organization_id,
+    );
+
     return this.prisma.grade_levels.create({
       data: {
         ...data,
         tenant_id: user.tenant_id,
-        // organization_id is optional in schema, accept from data if provided
       },
     });
   }
@@ -71,6 +80,14 @@ export class GradeLevelsService {
     data: Prisma.grade_levelsUncheckedUpdateInput,
   ) {
     await this.findOne(id, tenantId);
+    // R53-01: validate a re-pointed organization_id stays in the caller's tenant.
+    await assertOrganizationInTenant(
+      this.prisma,
+      tenantId,
+      typeof data.organization_id === 'string'
+        ? data.organization_id
+        : undefined,
+    );
     return this.prisma.grade_levels.update({ where: { id }, data });
   }
 

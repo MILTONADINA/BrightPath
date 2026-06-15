@@ -37,7 +37,7 @@ export function StaffSelector({
             <SelectContent>
                 {staff?.map((member) => (
                     <SelectItem key={member.id} value={member.id}>
-                        {member.users?.profiles?.full_name || member.staff_number}
+                        {member.profiles?.full_name || member.staff_number}
                     </SelectItem>
                 ))}
             </SelectContent>

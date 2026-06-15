@@ -16,7 +16,9 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
-  useInvigilatorAssignments: () => ({ data: [], isLoading: false }),
+  // R59: a controllable mock — AllInvigilationAssignments renders the name via
+  // the child InvigilatorsList, which reads this hook (NOT the timetable prop).
+  useInvigilatorAssignments: vi.fn(() => ({ data: [], isLoading: false })),
   useAssignInvigilator: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
 }));
 
@@ -62,6 +64,7 @@ import {
   UnassignedExams,
   AssignInvigilatorDialog,
 } from '@/pages/exam/InvigilatorScheduleComponents';
+import { useInvigilatorAssignments } from '@/hooks/queries/useAdvancedFeatures';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -79,10 +82,12 @@ const mockEntry = {
   invigilator_assignments: [],
 };
 
+// REAL backend shape: getInvigilatorAssignments returns
+// staff:{ users:{ first_name, last_name } } — NOT users.profiles.full_name.
 const mockAssignment = {
   id: 'inv1',
   exam_timetable_entry: mockEntry,
-  staff: { users: { profiles: { full_name: 'John Doe' } } },
+  staff: { users: { first_name: 'John', last_name: 'Doe' } },
   role: 'invigilator' as const,
   room: 'Room 1',
 };
@@ -108,6 +113,18 @@ describe('AllInvigilationAssignments', () => {
   it('renders empty list', () => {
     const { container } = wrap(<AllInvigilationAssignments timetable={[]} />);
     expect(container).toBeTruthy();
+  });
+
+  // Regression: InvigilatorsList resolves the name from the REAL backend shape
+  // staff.users.first_name + last_name. The old render read
+  // staff.users.profiles.full_name (a fabricated path), so the invigilator name
+  // was always blank against live data.
+  it('renders invigilator name from staff.users.first_name/last_name', () => {
+    // InvigilatorsList resolves the name via the useInvigilatorAssignments hook,
+    // so feed the REAL backend row (staff.users.first_name/last_name) through it.
+    vi.mocked(useInvigilatorAssignments).mockReturnValue({ data: [mockAssignment], isLoading: false } as never);
+    const { getByText } = wrap(<AllInvigilationAssignments timetable={[mockEntry as any]} />);
+    expect(getByText('John Doe')).toBeTruthy();
   });
 });
 

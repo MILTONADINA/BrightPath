@@ -17,8 +17,29 @@ import { useStaff, useStaffStats } from "@/hooks/queries/useStaff";
 
 import Box from "@mui/material/Box";
 
-interface StaffMember { id: string; first_name: string; last_name: string; email: string; role: string; department?: string; status: string; phone?: string; }
+/**
+ * Real backend `staff` row shape (GET /staff, include: { users, profiles }).
+ * Name/email/phone live on the NESTED `profiles` relation (sibling of `users`);
+ * the staff row itself only carries scalar HR columns. There are no flat
+ * first_name/last_name/email/role/status fields — reading those crashes.
+ */
+interface StaffMember {
+  id: string;
+  staff_number?: string | null;
+  employee_type?: string | null;
+  designation?: string | null;
+  department?: string | null;
+  employment_status?: string | null;
+  profiles?: { full_name?: string | null; email?: string | null; phone?: string | null } | null;
+}
 interface StaffStats { total: number; activeCount: number; teacherCount: number; adminCount: number; }
+
+/** Derive up-to-2-char initials from a full name, guarding empty/missing names. */
+function getInitials(name?: string | null): string {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "—";
+  return parts.map((p) => p[0]).join("").toUpperCase().slice(0, 2);
+}
 
 export default function StaffDirectory() {
   const { data: staff, isLoading, error: staffError } = useStaff();
@@ -39,12 +60,12 @@ export default function StaffDirectory() {
       />
     );
   }
-  const typedStaff = (staff || []) as unknown as StaffMember[];
+  const typedStaff = (Array.isArray(staff) ? staff : []) as StaffMember[];
   const typedStats = (stats || { total: 0, activeCount: 0, teacherCount: 0, adminCount: 0 }) as StaffStats;
-  const activeStaff = typedStaff.filter(s => s.status === "active");
-  const teachers = typedStaff.filter(s => s.role === "teacher");
+  const activeStaff = typedStaff.filter(s => s.employment_status === "active");
+  const teachers = typedStaff.filter(s => s.employee_type === "teaching");
 
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", on_leave: "warning" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", on_leave: "warning", probation: "warning", terminated: "destructive" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -86,17 +107,20 @@ export default function StaffDirectory() {
         <CardContent>
           {typedStaff.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead>Department</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Type</TableHead><TableHead>Department</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedStaff.map((member) => (
+                {typedStaff.map((member) => {
+                  const fullName = member.profiles?.full_name?.trim() || member.staff_number || "—";
+                  return (
                   <TableRow key={member.id}>
-                    <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><Avatar sx={{ height: 32, width: 32 }}><AvatarFallback>{member.first_name[0]}{member.last_name[0]}</AvatarFallback></Avatar><Box component="span" sx={{ fontWeight: 500 }}>{member.first_name} {member.last_name}</Box></Box></TableCell>
-                    <TableCell>{member.email}</TableCell>
-                    <TableCell><Badge variant="outline">{member.role}</Badge></TableCell>
-                    <TableCell>{member.department || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[member.status] || "outline"}>{member.status}</Badge></TableCell>
+                    <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><Avatar sx={{ height: 32, width: 32 }}><AvatarFallback>{getInitials(member.profiles?.full_name)}</AvatarFallback></Avatar><Box component="span" sx={{ fontWeight: 500 }}>{fullName}</Box></Box></TableCell>
+                    <TableCell>{member.profiles?.email || "—"}</TableCell>
+                    <TableCell><Badge variant="outline">{member.employee_type || "—"}</Badge></TableCell>
+                    <TableCell>{member.department || "—"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[member.employment_status || ""] || "outline"}>{member.employment_status || "—"}</Badge></TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><PersonIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No staff members</p></Box>)}

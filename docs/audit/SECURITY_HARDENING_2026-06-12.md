@@ -983,3 +983,19 @@ the masterpiece standard.** Fixed + verified GREEN: backend **739 suites / 13107
 **LESSON (reinforced again):** round 52's lone genuine zero was, like round 50's, NOT
 reproducible — round 53 found 1 real defect. The loop is NOT done; two CONSECUTIVE
 clean rounds remain the bar.
+
+## Round 54 — fresh round (2 confirmed: alumni read-side field drift)
+
+After round 53's grade_levels fix, the fresh sweep found **2 confirmed / 2 raw — both
+MED** (CLEAN run, agentCount 16 = 10 detect + 2×3 verify). Both are the silent-dead-data
+read-drift class in the least-audited alumni module. Fixed + verified GREEN: backend
+**739 suites / 13107 tests** (cov 99.52/99.38/99.22/81.36, RC=0); swagger typecheck clean +
+openapi UNCHANGED; eslint 0; full portal vitest 2242/20065.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **Alumni Donations table rendered blank/garbled rows** — the portal reads `donation_type`/`donation_date`/`is_anonymous` but the `alumni_contributions` columns are `contribution_type`/`contribution_date`/`anonymous`, and the donor name read `alumni.students.*` which the service never nested → blank type/date, anonymous never masked, donor shown as "undefined undefined". (Round 46 fixed the donation CREATE, not this READ render.) | Read-side mapper in `fetchAlumniDonations` (`contribution_*`→`donation_*`) + backend `findContributions` now nests `alumni.students`. |
+| MED | **Alumni Events tab rendered blank titles + empty badge** — the portal reads `event.title`/`event_type` but the `alumni_events` column is `event_name` and there is NO `event_type` column → every event card showed a blank title + empty badge. | Map `event_name`→`title` in `fetchAlumniEvents`; default the non-existent `event_type` to `'other'`. |
+
+**LESSON:** round 46 fixed the alumni WRITE paths but not the READ renders — a fixed
+write does not imply a working read. The loop is NOT done.

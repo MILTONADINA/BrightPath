@@ -198,11 +198,23 @@ describe('api/alumni', () => {
     expect(mockPost).toHaveBeenCalledWith('/alumni/donations/don1/thank-you');
   });
 
-  it('fetchAlumniDonations calls GET /alumni/donations', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'don1' }] });
+  it('fetchAlumniDonations GETs /alumni/donations and maps the contribution_* columns', async () => {
+    // R54-01: backend columns are contribution_type/contribution_date/anonymous.
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'don1',
+          contribution_type: 'monetary',
+          contribution_date: '2026-01-01',
+          anonymous: true,
+        },
+      ],
+    });
     const result = await fetchAlumniDonations({ alumniId: 'al1' });
     expect(mockGet).toHaveBeenCalledWith('/alumni/donations', { params: { alumniId: 'al1' } });
-    expect(result).toHaveLength(1);
+    expect(result[0].donation_type).toBe('monetary');
+    expect(result[0].donation_date).toBe('2026-01-01');
+    expect(result[0].is_anonymous).toBe(true);
   });
 
   it('getAlumniDonationStats calls GET /alumni/donations/stats', async () => {
@@ -231,11 +243,13 @@ describe('api/alumni', () => {
     expect(result.title).toBe('Reunion 2026');
   });
 
-  it('fetchAlumniEvents calls GET /alumni/events', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'ev1', title: 'Networking' }] });
+  it('fetchAlumniEvents GETs /alumni/events and maps event_name -> title', async () => {
+    // R54-02: backend column is event_name (no title/event_type column).
+    mockGet.mockResolvedValue({ data: [{ id: 'ev1', event_name: 'Networking' }] });
     const result = await fetchAlumniEvents({ isPublished: true, limit: 5 });
     expect(mockGet).toHaveBeenCalledWith('/alumni/events', { params: { isPublished: true, limit: 5 } });
     expect(result[0].title).toBe('Networking');
+    expect(result[0].event_type).toBe('other');
   });
 
   // ---- Statistics ----

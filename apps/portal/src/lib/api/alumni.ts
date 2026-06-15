@@ -188,8 +188,17 @@ export async function fetchAlumniDonations(params: {
   year?: number;
   isAnonymous?: boolean;
 } = {}) {
-  const { data } = await backendApi.get('/alumni/donations', { params });
-  return data;
+  const { data } = await backendApi.get<Record<string, unknown>[]>('/alumni/donations', { params });
+  // R54-01: the alumni_contributions columns are contribution_type/
+  // contribution_date/anonymous (NOT donation_type/donation_date/is_anonymous),
+  // so the raw rows rendered blank type/date + never masked anonymous donors.
+  // Map them to the shape the Donations table reads.
+  return (Array.isArray(data) ? data : []).map((d) => ({
+    ...d,
+    donation_type: d.contribution_type ?? d.donation_type,
+    donation_date: d.contribution_date ?? d.donation_date,
+    is_anonymous: d.anonymous ?? d.is_anonymous ?? false,
+  }));
 }
 
 export async function getAlumniDonationStats(year?: number): Promise<{
@@ -232,8 +241,15 @@ export async function fetchAlumniEvents(params: {
   fromDate?: string;
   limit?: number;
 } = {}): Promise<AlumniEvent[]> {
-  const { data } = await backendApi.get<AlumniEvent[]>('/alumni/events', { params });
-  return data;
+  const { data } = await backendApi.get<Record<string, unknown>[]>('/alumni/events', { params });
+  // R54-02: the alumni_events column is event_name (there is NO title or
+  // event_type column), so the raw rows rendered blank titles + an empty badge.
+  // Map event_name -> title; event_type is not stored, default to 'other'.
+  return (Array.isArray(data) ? data : []).map((e) => ({
+    ...e,
+    title: e.event_name ?? e.title,
+    event_type: e.event_type ?? 'other',
+  })) as unknown as AlumniEvent[];
 }
 
 // ============================================

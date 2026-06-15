@@ -3,6 +3,7 @@ import {
   IsArray,
   IsEnum,
   IsOptional,
+  IsUUID,
   ValidateNested,
   ArrayMaxSize,
   ArrayMinSize,
@@ -60,15 +61,25 @@ export class SendBulkSmsDto {
   @IsEnum(['all_parents', 'class', 'grade_level', 'custom'])
   recipientType!: 'all_parents' | 'class' | 'grade_level' | 'custom';
 
-  @ApiProperty({ description: 'SMS message content' })
+  // R61-01: cap the bulk body too — this path fans the message out across a
+  // SERVER-resolved group (all_parents = the whole tenant parent list), so an
+  // unbounded body inflates billable segment count on EVERY recipient. Mirrors
+  // the SendSmsDto.message cap (the single-message path was already hardened).
+  @ApiProperty({ description: 'SMS message content (max 1600 chars)' })
   @IsString()
+  @MaxLength(1600)
   message!: string;
 
+  // R61-01: each id triggers a per-id recipient-resolution DB query
+  // (class/grade_level), so bound the array size and require UUIDs (the only
+  // consumers use them as class_section_id/grade_level_id; 'custom' ignores them).
   @ApiPropertyOptional({
-    description: 'Filter identifiers for the recipient group',
+    description: 'Filter identifiers for the recipient group (max 200 UUIDs)',
     type: [String],
   })
   @IsArray()
   @IsOptional()
+  @ArrayMaxSize(200)
+  @IsUUID('all', { each: true })
   filterIds?: string[];
 }

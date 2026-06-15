@@ -181,7 +181,7 @@ export class FinanceGatewayPaymentsService {
         t,
         dto.invoiceId,
         ctx.studentId,
-        dto.amount,
+        Math.round(dto.amount), // R48-02: store what is actually charged (the STK push above also rounds) so the mpesa-webhook stored-vs-callback amount check (±0.01) matches on a fractional-balance pay
         'mpesa',
         reference,
       );

@@ -32,6 +32,7 @@ import {
 import { prodConsole } from "@/lib/production-logger";
 import { MpesaConfigCard, MpesaFormState } from "./IntegrationsMpesaConfig";
 import { ApiKeysCard } from "./IntegrationsApiKeys";
+import { EMAIL_INTEGRATION_AVAILABLE, SSO_INTEGRATION_AVAILABLE } from "@/lib/api/settings/integrations";
 
 export default function Integrations() {
   const { t } = useTranslation();
@@ -108,12 +109,15 @@ export default function Integrations() {
     }
   };
 
+  // R48-04: Email & SSO have no backend routes yet, so their cards/dialogs are
+  // honestly degraded (disabled + "coming soon") instead of advertising a fake
+  // 'active' status and firing Save/Test POSTs that always 404.
   const integrations = [
-    { id: 'mpesa', name: 'M-Pesa', description: 'Accept fee payments via M-Pesa', icon: SmartphoneIcon, status: mpesaSettings?.is_configured ? 'active' : 'inactive' },
-    { id: 'whatsapp', name: 'WhatsApp Business', description: 'Send messages via WhatsApp', icon: ChatIcon, status: 'inactive' },
-    { id: 'sms', name: 'SMS Gateway', description: 'Send SMS notifications', icon: SmartphoneIcon, status: 'inactive' },
-    { id: 'email', name: 'Email Service', description: 'Send email notifications', icon: MailIcon, status: 'active' },
-    { id: 'sso', name: 'Single Sign-On', description: 'Enable SSO authentication', icon: VpnKeyIcon, status: 'inactive' },
+    { id: 'mpesa', name: 'M-Pesa', description: 'Accept fee payments via M-Pesa', icon: SmartphoneIcon, status: mpesaSettings?.is_configured ? 'active' : 'inactive', comingSoon: false },
+    { id: 'whatsapp', name: 'WhatsApp Business', description: 'Send messages via WhatsApp', icon: ChatIcon, status: 'inactive', comingSoon: false },
+    { id: 'sms', name: 'SMS Gateway', description: 'Send SMS notifications', icon: SmartphoneIcon, status: 'inactive', comingSoon: false },
+    { id: 'email', name: 'Email Service', description: 'Send email notifications', icon: MailIcon, status: 'inactive', comingSoon: !EMAIL_INTEGRATION_AVAILABLE },
+    { id: 'sso', name: 'Single Sign-On', description: 'Enable SSO authentication', icon: VpnKeyIcon, status: 'inactive', comingSoon: !SSO_INTEGRATION_AVAILABLE },
   ];
 
   return (
@@ -124,6 +128,7 @@ export default function Integrations() {
         {integrations.map((integration) => {
           const Icon = integration.icon;
           const isActive = integration.status === 'active';
+          const comingSoon = integration.comingSoon;
           return (
             <Card key={integration.id}>
               <CardHeader>
@@ -132,13 +137,14 @@ export default function Integrations() {
                     <Box sx={{ p: 1, borderRadius: '8px', bgcolor: 'action.selected' }}><Icon sx={{ height: 20, width: 20 }} /></Box>
                     <Box><CardTitle sx={{ fontSize: '1.125rem' }}>{integration.name}</CardTitle><CardDescription>{integration.description}</CardDescription></Box>
                   </Box>
-                  <Badge variant={isActive ? 'default' : 'outline'}>
-                    {isActive ? (<><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Active</>) : (<><CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Inactive</>)}
+                  <Badge variant={isActive && !comingSoon ? 'default' : 'outline'}>
+                    {comingSoon ? 'Coming soon' : isActive ? (<><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Active</>) : (<><CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Inactive</>)}
                   </Badge>
                 </Box>
               </CardHeader>
               <CardContent>
-                <Button variant={isActive ? 'outline' : 'default'} sx={{ width: '100%' }} onClick={() => {
+                <Button variant={isActive ? 'outline' : 'default'} sx={{ width: '100%' }} disabled={comingSoon} onClick={() => {
+                  if (comingSoon) { toast.info(t("integrations.configurationComingSoon", { name: integration.name })); return; }
                   if (integration.id === 'mpesa') mpesaConfigRef.current?.scrollIntoView({ behavior: 'smooth' });
                   else if (integration.id === 'sms') setSmsDialogOpen(true);
                   else if (integration.id === 'whatsapp') setWhatsappDialogOpen(true);
@@ -146,7 +152,7 @@ export default function Integrations() {
                   else if (integration.id === 'email') setEmailDialogOpen(true);
                   else toast.info(t("integrations.configurationComingSoon", { name: integration.name }));
                 }}>
-                  {isActive ? 'Configure' : 'Set Up'}
+                  {comingSoon ? 'Coming soon' : isActive ? 'Configure' : 'Set Up'}
                 </Button>
               </CardContent>
             </Card>

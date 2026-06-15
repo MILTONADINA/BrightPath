@@ -378,11 +378,13 @@ describe('Settings API', () => {
   });
 
   describe('upsertSsoSettings', () => {
-    it('should post SSO settings', async () => {
-      mockPost.mockResolvedValue({ data: { provider_type: 'saml' } });
-      const res = await upsertSsoSettings({ provider_type: 'saml', is_enabled: true, tenant_id: 't1' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/sso', expect.objectContaining({ provider_type: 'saml' }));
-      expect(res.provider_type).toBe('saml');
+    // R48-04: the backend has no /settings/integrations/sso route, so this fails
+    // closed with a clear message instead of firing a dead 404 POST.
+    it('fails closed without firing a dead POST', async () => {
+      await expect(
+        upsertSsoSettings({ provider_type: 'saml', is_enabled: true, tenant_id: 't1' }),
+      ).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -405,20 +407,21 @@ describe('Settings API', () => {
   });
 
   describe('upsertEmailSettings', () => {
-    it('should post email settings', async () => {
-      mockPost.mockResolvedValue({ data: { provider: 'smtp' } });
-      const res = await upsertEmailSettings({ provider: 'smtp', is_enabled: true, tenant_id: 't1' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/email', expect.objectContaining({ provider: 'smtp' }));
-      expect(res.provider).toBe('smtp');
+    // R48-04: the backend has no /settings/integrations/email route, so this
+    // fails closed with a clear message instead of firing a dead 404 POST.
+    it('fails closed without firing a dead POST', async () => {
+      await expect(
+        upsertEmailSettings({ provider: 'smtp', is_enabled: true, tenant_id: 't1' }),
+      ).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('testEmailConnection', () => {
-    it('should test email connection', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } });
-      const res = await testEmailConnection({ host: 'smtp.test.com' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/email/test', { host: 'smtp.test.com' });
-      expect(res.success).toBe(true);
+    // R48-04: the backend has no /settings/integrations/email/test route.
+    it('fails closed without firing a dead POST', async () => {
+      await expect(testEmailConnection({ host: 'smtp.test.com' })).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

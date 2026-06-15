@@ -107,6 +107,28 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(prisma.payments.create).toHaveBeenCalled();
   });
 
+  it('initiateMpesa stores the ROUNDED charge amount on a fractional balance (R48-02)', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
+    mockedAxios.get.mockResolvedValueOnce({ data: { access_token: 'tok' } } as any);
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { CheckoutRequestID: 'ws_CO_456' },
+    } as any);
+
+    await service.initiateMpesa(
+      U,
+      { invoiceId: 'inv-1', phoneNumber: '254700', amount: 250.5 },
+      1_700_000_000_000,
+    );
+
+    // M-Pesa collects whole shillings; the pending row MUST store the SAME
+    // rounded value the STK push charges, else the mpesa-webhook stored-vs-
+    // callback amount check (±0.01) rejects a genuine payment.
+    const pushBody = mockedAxios.post.mock.calls[0][1] as any;
+    expect(pushBody.Amount).toBe(251);
+    const stored = prisma.payments.create.mock.calls[0][0].data;
+    expect(stored.amount).toBe(251);
+  });
+
   it('initiateMpesa fails gracefully on a gateway error (logs, no payments row)', async () => {
     const errSpy = jest
       .spyOn(Logger.prototype, 'error')

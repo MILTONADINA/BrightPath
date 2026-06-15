@@ -16,6 +16,7 @@ describe('MiscEnrollmentHistoryService', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     students: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
     enrollment_history: {
       updateMany: jest.fn(),
       findMany: jest.fn(),
@@ -35,6 +36,7 @@ describe('MiscEnrollmentHistoryService', () => {
     jest.clearAllMocks();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
     prisma.students.findFirst.mockResolvedValue({ id: 's1' });
+    prisma.classes.findFirst.mockResolvedValue({ id: 'c1' });
   });
 
   it('throws Forbidden when no tenant', async () => {
@@ -59,6 +61,33 @@ describe('MiscEnrollmentHistoryService', () => {
         exit_reason: 'moved',
       }),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  // R48-01: the class FKs are client-supplied and enrollment_history has no DB
+  // FK to classes, so a cross-tenant class must be rejected BEFORE the write.
+  it('404s transfer when the target class is not in the tenant', async () => {
+    prisma.classes.findFirst.mockResolvedValue(null);
+    await expect(
+      service.transfer('u1', {
+        student_id: 's1',
+        from_class_id: 'c1',
+        to_class_id: 'foreign-class',
+        exit_reason: 'moved',
+      }),
+    ).rejects.toThrow(NotFoundException);
+    expect(tx.enrollment_history.create).not.toHaveBeenCalled();
+  });
+
+  it('404s repeat when the class is not in the tenant', async () => {
+    prisma.classes.findFirst.mockResolvedValue(null);
+    await expect(
+      service.repeat('u1', {
+        student_id: 's1',
+        class_id: 'foreign-class',
+        exit_reason: 'retained',
+      }),
+    ).rejects.toThrow(NotFoundException);
+    expect(tx.enrollment_history.create).not.toHaveBeenCalled();
   });
 
   it('transfer closes old placement and opens a new one', async () => {

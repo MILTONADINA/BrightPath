@@ -32,6 +32,13 @@ import {
   fetchGoogleCourses,
   fetchGoogleGrades,
 } from '@/lib/api/integrations';
+import {
+  EMAIL_INTEGRATION_AVAILABLE,
+  SSO_INTEGRATION_AVAILABLE,
+  upsertEmailSettings,
+  testEmailConnection,
+  upsertSsoSettings,
+} from '@/lib/api/settings/integrations';
 
 describe('Integrations API', () => {
   beforeEach(() => {
@@ -375,6 +382,31 @@ describe('Integrations API', () => {
     it('fetchGoogleGrades throws on API error', async () => {
       mockFetch.mockResolvedValue({ ok: false, status: 403 });
       await expect(fetchGoogleGrades('bad-token')).rejects.toThrow('Failed to fetch assignments');
+    });
+  });
+
+  // ===== Email & SSO (R48-04: no backend routes -> honest-degrade) =====
+  describe('Email & SSO honest-degrade (R48-04)', () => {
+    it('exposes both integrations as unavailable (no backend routes built)', () => {
+      expect(EMAIL_INTEGRATION_AVAILABLE).toBe(false);
+      expect(SSO_INTEGRATION_AVAILABLE).toBe(false);
+    });
+
+    it('upsertEmailSettings fails closed without firing a dead 404 POST', async () => {
+      await expect(upsertEmailSettings({})).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('testEmailConnection fails closed without firing a dead 404 POST', async () => {
+      await expect(testEmailConnection({})).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('upsertSsoSettings fails closed without firing a dead 404 POST', async () => {
+      await expect(
+        upsertSsoSettings({ tenant_id: 't1', provider_type: 'oauth', is_enabled: true }),
+      ).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

@@ -49088,15 +49088,6 @@
             "description": "Last name",
             "maxLength": 100
           },
-          "email": {
-            "type": "string",
-            "description": "Email address"
-          },
-          "phone": {
-            "type": "string",
-            "description": "Phone number",
-            "maxLength": 20
-          },
           "date_of_birth": {
             "type": "string",
             "description": "Date of birth (ISO string)"
@@ -49105,16 +49096,6 @@
             "type": "string",
             "description": "Gender",
             "maxLength": 20
-          },
-          "address": {
-            "type": "string",
-            "description": "Address",
-            "maxLength": 500
-          },
-          "class_section_id": {
-            "type": "string",
-            "description": "Class section ID",
-            "format": "uuid"
           },
           "admission_number": {
             "type": "string",

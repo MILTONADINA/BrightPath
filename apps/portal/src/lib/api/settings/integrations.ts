@@ -145,6 +145,11 @@ export interface EmailSettings {
   is_enabled: boolean;
 }
 
+// R48-04: backend exposes only /settings/integrations/{sms,mpesa,whatsapp} (no
+// email/sso routes) — gate these dead 404'ing writes behind availability flags.
+export const EMAIL_INTEGRATION_AVAILABLE = false;
+export const SSO_INTEGRATION_AVAILABLE = false;
+
 export async function fetchEmailSettings(): Promise<EmailSettings | null> {
   try {
     const { data } = await backendApi.get<EmailSettings | null>('/settings/integrations/email');
@@ -157,6 +162,7 @@ export async function fetchEmailSettings(): Promise<EmailSettings | null> {
 export async function upsertEmailSettings(
   input: Partial<EmailSettings>
 ): Promise<EmailSettings> {
+  if (!EMAIL_INTEGRATION_AVAILABLE) throw new Error('Email integration is not available yet');
   const { data } = await backendApi.post<EmailSettings>('/settings/integrations/email', input);
   return data;
 }
@@ -164,6 +170,7 @@ export async function upsertEmailSettings(
 export async function testEmailConnection(
   config: Record<string, unknown>
 ): Promise<{ success: boolean; message?: string }> {
+  if (!EMAIL_INTEGRATION_AVAILABLE) throw new Error('Email integration is not available yet');
   const { data } = await backendApi.post<{ success: boolean; message?: string }>(
     '/settings/integrations/email/test',
     config
@@ -203,6 +210,7 @@ export async function fetchSsoSettings(): Promise<SsoSettings | null> {
 export async function upsertSsoSettings(
   input: Partial<SsoSettings>
 ): Promise<SsoSettings> {
+  if (!SSO_INTEGRATION_AVAILABLE) throw new Error('SSO integration is not available yet');
   const { data } = await backendApi.post<SsoSettings>('/settings/integrations/sso', input);
   return data;
 }

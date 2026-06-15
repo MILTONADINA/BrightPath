@@ -897,3 +897,22 @@ openapi regen (user-DTO delta only). Backend-only round.
 |-----|---------|-----|
 | LOW | **GET /students/by-profile/:profileId/id skipped the parent-child linkage guard** its two sibling handlers enforce — the handler called `getStudentIdByProfile(profileId, tenantId)` with only two args, omitting the caller context, and `enforceParentChildAccess` is a no-op when `caller` is undefined. A PARENT/STUDENT could resolve any in-tenant student's record id (tenant-scoped UUID oracle, no cross-tenant leak). | Forward `{ userId: req.user.sub, roles: req.userRoles }` as the third arg, matching the two siblings. |
 | LOW | **POST /users & PATCH /users/:id (UsersAdminController) accepted a `role` field that maps to no `profiles` column, and POST never supplied the non-defaulted `id`** → every documented request 500'd (`Unknown argument role` / `Argument id is missing`). No client used these admin endpoints, so impact was a dishonest-contract + dead-create defect. | Removed the dead `role` field from both DTOs (roles are granted via `/user-roles`, ceiling-enforced — there is no `profiles.role`); made the auth-user `id` a required `@IsUUID` on create; mapped Prisma P2002/P2003/P2025 to clean 409/400 instead of a raw 500. |
+
+## Round 48 — convergence sweep (deduped vs rounds 1-47)
+
+10-lens detection (CLEAN run — all 10 lenses executed, agentCount 22 = 10 detect +
+4×3 verify; logs "Detect: 4 raw candidates across 10 lenses" / "Verify: 4/4 survived",
+`<failures>` empty of `[detect:*]`) returned **4 confirmed / 4 raw — 2 MED + 2 LOW**.
+Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend **739 suites /
+13099 tests** (cov 99.52/99.39/99.22/81.36, gate RC=0); swagger:export typecheck clean
++ openapi regen (UpdateStudentDto delta only); eslint 0 (backend + portal); **full
+portal vitest 2242 files / 20065 tests**.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **PATCH /students/:id 500'd on the documented body** — UpdateStudentDto declared `email`/`phone`/`address`/`class_section_id`, none of which are `students` columns (contact lives on `guardian_*`; class placement is the `student_enrollments` join), and the service spread the DTO raw into `prisma.students.update` → `PrismaClientValidationError` → unhandled 500. | Removed the 4 phantom fields from the DTO (the edit form never sends them; a direct caller now gets a clean 400 via `forbidNonWhitelisted` instead of a 500). |
+| MED | **Email & SSO integration dialogs were dead UI** — Save/Test POSTed to `/settings/integrations/email[/test]` and `/sso`, which the backend never registers (only sms/mpesa/whatsapp exist), so every save hard-404'd; the Email card even advertised a fake `status: 'active'`. | Honest-degrade: `EMAIL_INTEGRATION_AVAILABLE`/`SSO_INTEGRATION_AVAILABLE` flags gate the cards (disabled + "Coming soon", no dead POST) and the write helpers fail closed; removed the fake active status. |
+| LOW | **enrollment_history transfer/repeat wrote client class FKs without tenant validation** — `assertStudent` ran but `class_id`/`to_class_id`/`from_class_id` were written raw; `enrollment_history` has no DB FK to `classes` and Prisma bypasses RLS → a placement row could reference another tenant's class. | Added a tenant-scoped `assertClass` (mirroring `assertStudent`) before the create. |
+| LOW | **M-Pesa STK push rounded the charged amount but stored the unrounded one** — on a fractional invoice balance the mpesa-webhook stored-vs-callback amount check (±0.01) rejected the genuine callback → money collected but the invoice never credited. | Persist the same `Math.round(dto.amount)` the push charges (whole-shilling consistency). |
+
+**Owner action:** none new (Email/SSO backend routes are an honest-degraded future build).

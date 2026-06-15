@@ -39,9 +39,25 @@ export class MiscEnrollmentHistoryService {
     }
   }
 
+  // The class FKs (from_class_id/to_class_id/class_id) are client-supplied and
+  // enrollment_history has no DB FK to classes, while the Prisma DB role
+  // bypasses RLS — so without this check a caller could write a placement row
+  // pointing at another tenant's class. (classes has no deleted_at column.)
+  private async assertClass(classId: string, tenantId: string) {
+    const klass = await this.prisma.classes.findFirst({
+      where: { id: classId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!klass) {
+      throw new NotFoundException('Class not found');
+    }
+  }
+
   async transfer(userId: string, dto: TransferEnrollmentDto) {
     const tenantId = await this.resolveTenant(userId);
     await this.assertStudent(dto.student_id, tenantId);
+    await this.assertClass(dto.from_class_id, tenantId);
+    await this.assertClass(dto.to_class_id, tenantId);
     const now = dto.transfer_date ? new Date(dto.transfer_date) : new Date();
 
     return this.prisma.$transaction(async (tx) => {
@@ -78,6 +94,7 @@ export class MiscEnrollmentHistoryService {
   async repeat(userId: string, dto: RepeatEnrollmentDto) {
     const tenantId = await this.resolveTenant(userId);
     await this.assertStudent(dto.student_id, tenantId);
+    await this.assertClass(dto.class_id, tenantId);
     const now = new Date();
 
     return this.prisma.$transaction(async (tx) => {

@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/api/sessions', () => ({
   getAuthSession: mocks.getAuthSession,
   fetchUserSessionsWithDetails: vi.fn().mockResolvedValue([
-    { id: 'sess1', user_id: 'u1', is_current: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_activity_at: '2026-01-01T00:00:00Z' },
+    { id: 'sess1', user_id: 'u1', is_current: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_active_at: '2026-01-01T00:00:00Z' },
   ]),
   fetchTenantSessionSettings: vi.fn().mockResolvedValue({
     idle_timeout_minutes: 30,

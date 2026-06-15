@@ -13,8 +13,11 @@ interface ScheduledJob {
   name: string;
   description: string;
   cron: string;
-  next_run_at: string;
-  last_run_at?: string;
+  // R57: the scheduled_jobs table columns are next_run / last_run (NOT
+  // next_run_at / last_run_at) — reading the *_at names yielded undefined and
+  // format(new Date(undefined)) crashed the table on any row.
+  next_run?: string | null;
+  last_run?: string | null;
   last_status?: "success" | "failed" | "running";
   last_duration_ms?: number;
   is_enabled: boolean;
@@ -65,11 +68,11 @@ export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCa
                 </TableCell>
                 <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{job.cron}</TableCell>
                 <TableCell sx={{ fontSize: '0.875rem' }}>
-                  {format(new Date(job.next_run_at), "MMM d, h:mm a")}
+                  {job.next_run ? format(new Date(job.next_run), "MMM d, h:mm a") : "—"}
                 </TableCell>
                 <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  {job.last_run_at
-                    ? formatDistanceToNow(new Date(job.last_run_at), { addSuffix: true })
+                  {job.last_run
+                    ? formatDistanceToNow(new Date(job.last_run), { addSuffix: true })
                     : "Never"}
                 </TableCell>
                 <TableCell>

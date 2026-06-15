@@ -86,7 +86,10 @@ export function SubscriptionManagementDialog({
               <div>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Start Date</Box>
                 <Box component="p" sx={{ fontWeight: 500 }}>
-                  {format(new Date(subscription.effective_date), "MMM d, yyyy")}
+                  {/* R57: guard the date — effective_date may be undefined (this
+                      dialog is currently unmounted; this prevents a latent
+                      format(new Date(undefined)) crash if it is ever wired). */}
+                  {subscription.effective_date ? format(new Date(subscription.effective_date), "MMM d, yyyy") : "—"}
                 </Box>
               </div>
               <div>

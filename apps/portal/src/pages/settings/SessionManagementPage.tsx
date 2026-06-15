@@ -20,7 +20,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Session { id: string; device_type?: string; browser?: string; os?: string; ip_address?: string; location?: string; last_activity_at: string; is_current: boolean; }
+interface Session { id: string; device_type?: string; browser?: string; os?: string; ip_address?: string; location?: string; last_active_at: string; is_current: boolean; }
 
 export default function SessionManagementPage() {
 
@@ -119,7 +119,7 @@ export default function SessionManagementPage() {
                     <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{getDeviceIcon(session.device_type)}<Box component="span" sx={{ textTransform: 'capitalize' }}>{session.device_type || "Unknown"}</Box></Box></TableCell>
                     <TableCell>{session.browser || "Unknown"} / {session.os || "Unknown"}</TableCell>
                     <TableCell>{session.location || session.ip_address || "Unknown"}</TableCell>
-                    <TableCell>{format(new Date(session.last_activity_at), "MMM d, HH:mm")}</TableCell>
+                    <TableCell>{session.last_active_at ? format(new Date(session.last_active_at), "MMM d, HH:mm") : "—"}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}><Button size="sm" variant="destructive" onClick={() => revokeSession.mutate(session.id)}>Logout</Button></TableCell>
                   </TableRow>
                 ))}

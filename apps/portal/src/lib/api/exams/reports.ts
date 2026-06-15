@@ -147,14 +147,16 @@ export async function createAssessment(
     _tenantId: string,
     data: AssessmentFormData
 ): Promise<void> {
+    // R60-05: the backend DTO field is `total_marks` (mapped to the
+    // assessments.max_marks column) — sending `max_marks` was non-whitelisted
+    // and `is_published` is not on the DTO, so every Create 400'd.
     await backendApi.post('/assessments', {
         name: data.name,
         type: data.type,
-        max_marks: data.max_marks,
+        total_marks: data.max_marks,
         weight: data.weight || null,
         due_date: data.due_date || null,
         term_id: data.term_id || null,
-        is_published: false,
     });
 }
 
@@ -166,10 +168,12 @@ export async function updateAssessment(
     assessmentId: string,
     data: AssessmentFormData
 ): Promise<void> {
+    // R60-05: the backend DTO field is `total_marks` (PartialType of the create
+    // DTO), not `max_marks` — sending `max_marks` was non-whitelisted -> 400.
     await backendApi.patch(`/assessments/${assessmentId}`, {
         name: data.name,
         type: data.type,
-        max_marks: data.max_marks,
+        total_marks: data.max_marks,
         weight: data.weight || null,
         due_date: data.due_date || null,
         term_id: data.term_id || null,

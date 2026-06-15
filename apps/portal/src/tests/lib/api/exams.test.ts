@@ -349,7 +349,7 @@ describe('exams API', () => {
     it('createAssessment posts assessment', async () => {
       mockPost.mockResolvedValue({});
       await createAssessment('t1', { name: 'Quiz 1', type: 'quiz', max_marks: 50, weight: 10, due_date: '2026-06-01', term_id: 'term1' });
-      expect(mockPost).toHaveBeenCalledWith('/assessments', expect.objectContaining({ name: 'Quiz 1', is_published: false }));
+      expect(mockPost).toHaveBeenCalledWith('/assessments', expect.objectContaining({ name: 'Quiz 1', total_marks: 50 }));
     });
 
     it('updateAssessment patches assessment', async () => {

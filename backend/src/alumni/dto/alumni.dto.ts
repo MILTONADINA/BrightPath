@@ -9,6 +9,8 @@ import {
   IsNotEmpty,
   IsBoolean,
   MaxLength,
+  Min,
+  Max,
 } from 'class-validator';
 
 // ============ ALUMNI ============
@@ -142,19 +144,30 @@ export class UpdateEmploymentDto {
 // ============ CONTRIBUTIONS ============
 
 export class CreateContributionDto {
-  @ApiProperty({ description: 'Contribution type', example: 'financial' })
+  @ApiProperty({
+    description: 'Contribution type',
+    example: 'financial',
+    maxLength: 50,
+  })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(50)
   contribution_type!: string;
 
-  @ApiProperty({ description: 'Description of the contribution' })
+  @ApiProperty({
+    description: 'Description of the contribution',
+    maxLength: 2000,
+  })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   description!: string;
 
   @ApiPropertyOptional({ description: 'Amount', example: 50000 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1_000_000_000)
   amount?: number;
 
   @ApiPropertyOptional({ description: 'Date of contribution' })
@@ -162,19 +175,29 @@ export class CreateContributionDto {
   @IsDateString()
   contribution_date?: string;
 
-  @ApiPropertyOptional({ description: 'Currency code', example: 'KES' })
+  @ApiPropertyOptional({
+    description: 'Currency code',
+    example: 'KES',
+    maxLength: 3,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(3)
   currency?: string;
 
-  @ApiPropertyOptional({ description: 'Purpose of contribution' })
+  @ApiPropertyOptional({
+    description: 'Purpose of contribution',
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   purpose?: string;
 
-  @ApiPropertyOptional({ description: 'Payment method' })
+  @ApiPropertyOptional({ description: 'Payment method', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   payment_method?: string;
 }
 

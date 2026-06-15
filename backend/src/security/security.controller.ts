@@ -57,18 +57,14 @@ export class SecurityController {
     const userId = (req.user as { sub?: string })?.sub ?? '';
     return this.securityService.executeTerminateSession(sessionId, userId);
   }
-  @Post('sessions/:userId/terminate-others')
-  @ApiOperation({ summary: 'Terminate all other sessions for a user' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async terminateOthers(
-    @Param('userId', ParseUUIDPipe) userId: string,
-    @Body() dto: TerminateOtherSessionsDto,
-  ) {
-    return this.securityService.executeTerminateAllOtherSessions(
-      userId,
-      dto.currentSessionId,
-    );
-  }
+
+  // ROUTE ORDER MATTERS: the literal `sessions/me/*` self-service routes MUST be
+  // declared BEFORE the parameterized `sessions/:userId/*` admin routes. Express
+  // matches in declaration order, so if `:userId` came first, POST
+  // `sessions/me/terminate-others` would resolve to the admin handler with
+  // userId='me' (403 for non-admins / 404 from SameTenantUserGuard) and the
+  // @SkipRoles self-service handlers below would be dead. Any NEW `:userId`
+  // route must always be added AFTER these literal `me/*` routes.
 
   /**
    * Self-service: terminate all OTHER sessions for the current user.
@@ -106,5 +102,18 @@ export class SecurityController {
   async terminateAllMySessions(@Req() req: Request) {
     const userId = (req.user as { sub?: string })?.sub ?? '';
     return this.securityService.terminateAllSessions(userId);
+  }
+
+  @Post('sessions/:userId/terminate-others')
+  @ApiOperation({ summary: 'Terminate all other sessions for a user' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  async terminateOthers(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: TerminateOtherSessionsDto,
+  ) {
+    return this.securityService.executeTerminateAllOtherSessions(
+      userId,
+      dto.currentSessionId,
+    );
   }
 }

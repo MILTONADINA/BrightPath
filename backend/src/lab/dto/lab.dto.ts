@@ -7,6 +7,7 @@ import {
   IsDateString,
   IsNotEmpty,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 // ============ EQUIPMENT ============
@@ -58,6 +59,7 @@ export class CreateEquipmentDto {
   @ApiPropertyOptional({ description: 'Purchase price' })
   @IsOptional()
   @IsNumber()
+  @Min(0)
   purchase_price?: number;
 
   @ApiPropertyOptional({ description: 'Warranty expiry date' })
@@ -166,6 +168,7 @@ export class CreateMaintenanceDto {
   @ApiPropertyOptional({ description: 'Cost estimate', example: 5000 })
   @IsOptional()
   @IsNumber()
+  @Min(0)
   cost?: number;
 
   @ApiPropertyOptional({ description: 'Notes' })
@@ -199,6 +202,7 @@ export class CreateChemicalDto {
   @ApiPropertyOptional({ description: 'Quantity in stock', example: 50 })
   @IsOptional()
   @IsNumber()
+  @Min(0)
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit of measurement', example: 'mL' })
@@ -262,6 +266,7 @@ export class UpdateChemicalDto {
   @ApiPropertyOptional({ description: 'Quantity in stock' })
   @IsOptional()
   @IsNumber()
+  @Min(0)
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit of measurement' })

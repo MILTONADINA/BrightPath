@@ -351,7 +351,7 @@ describe('Parent API', () => {
 
       const result = await fetchStudentClassInfo('stu-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/students/stu-1/class-info');
+      expect(mockGet).toHaveBeenCalledWith('/parents/student/stu-1/class-info');
       expect(result).toEqual(info);
     });
 
@@ -370,7 +370,7 @@ describe('Parent API', () => {
 
       const result = await fetchPrincipal('school-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/organization/schools/school-1/principal');
+      expect(mockGet).toHaveBeenCalledWith('/parents/school/school-1/principal');
       expect(result).toEqual(principal);
     });
 

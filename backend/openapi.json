@@ -3384,7 +3384,7 @@
     },
     "/api/v1/security/devices/{userId}/trusted": {
       "get": {
-        "operationId": "SecurityMfaController_getTrustedDevices",
+        "operationId": "SecurityDevicesController_getTrustedDevices",
         "parameters": [
           {
             "name": "userId",
@@ -37864,6 +37864,64 @@
           }
         ],
         "summary": "Grant consent for a child",
+        "tags": [
+          "Parents"
+        ]
+      }
+    },
+    "/api/v1/parents/student/{studentId}/class-info": {
+      "get": {
+        "operationId": "ParentsProfileController_getStudentClassInfo",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a student's class section + class teacher (parent messaging)",
+        "tags": [
+          "Parents"
+        ]
+      }
+    },
+    "/api/v1/parents/school/{organizationId}/principal": {
+      "get": {
+        "operationId": "ParentsProfileController_getSchoolPrincipal",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the school principal (parent messaging)",
         "tags": [
           "Parents"
         ]

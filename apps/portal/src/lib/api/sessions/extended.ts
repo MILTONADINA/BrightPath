@@ -253,8 +253,11 @@ export async function setupMFASettings(
   userId: string,
   method: 'totp' | 'sms' | 'email'
 ): Promise<{ secret?: string; qrCode?: string }> {
+  // R62-06: the backend enrollment route is `:userId/enable` (returns the
+  // secret + QR + backup codes); there is no `/setup` route, so the old path
+  // 404'd and the routed MFA Settings page could never enroll an authenticator.
   const { data } = await backendApi.post<{ secret?: string; qrCode?: string }>(
-    `/security/mfa/${userId}/setup`,
+    `/security/mfa/${userId}/enable`,
     { method }
   );
   return data;

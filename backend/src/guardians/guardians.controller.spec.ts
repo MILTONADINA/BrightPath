@@ -5,6 +5,7 @@ import { GuardiansLinksController } from './guardians-links.controller';
 import { GuardiansService } from './guardians.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('GuardiansController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -35,6 +36,8 @@ describe('GuardiansController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

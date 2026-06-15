@@ -139,12 +139,6 @@ describe('SecurityMfaController', () => {
     expect(securityService.disableMFA).toHaveBeenCalledWith('u-1');
   });
 
-  it('getTrustedDevices forwards the userId', async () => {
-    securityService.fetchTrustedDevices.mockResolvedValue([]);
-    await controller.getTrustedDevices('u-1');
-    expect(securityService.fetchTrustedDevices).toHaveBeenCalledWith('u-1');
-  });
-
   it('regenerateBackupCodes forwards userId + tenant from JWT', async () => {
     backupCodes.regenerate.mockResolvedValue(['code-1']);
     const res = await controller.regenerateBackupCodes('u-1', reqFor('u-1'));

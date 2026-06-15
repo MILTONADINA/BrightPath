@@ -108,7 +108,8 @@ export async function fetchStudentProfile(profileId: string): Promise<StudentPro
  * Fetch student courses count
  */
 export async function fetchStudentCoursesCount(studentId: string, _tenantId?: string): Promise<number> {
-  const { data } = await backendApi.get<{ count: number }>(`/students/${studentId}/courses/count`);
+  // R62-05: backend route is `:id/courses-count` (hyphen); `/courses/count` 404'd.
+  const { data } = await backendApi.get<{ count: number }>(`/students/${studentId}/courses-count`);
   return data.count;
 }
 

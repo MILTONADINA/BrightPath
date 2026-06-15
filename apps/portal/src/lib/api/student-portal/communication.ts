@@ -274,7 +274,7 @@ Object.assign(core, {
         subject: string;
       }[];
       className: string;
-    } | null>(`/students/${studentId}/class-info`);
+    } | null>(`/parents/student/${studentId}/class-info`);
     return data;
   },
 
@@ -290,7 +290,7 @@ Object.assign(core, {
       id: string;
       name: string;
       email: string;
-    } | null>(`/organization/schools/${schoolId}/principal`);
+    } | null>(`/parents/school/${schoolId}/principal`);
     return data;
   }
 });

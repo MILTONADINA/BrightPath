@@ -518,23 +518,7 @@ describe('SecurityController', () => {
 
   // ========== DEVICES ==========
 
-  describe('getTrustedDevices', () => {
-    it('should return trusted devices for a user', async () => {
-      const devices = [{ id: 'd-1', name: 'iPhone 15' }];
-      mockSecurityService.fetchTrustedDevices.mockResolvedValue(devices);
-      const result = await controller.getTrustedDevices('user-1');
-      expect(result).toEqual(devices);
-      expect(mockSecurityService.fetchTrustedDevices).toHaveBeenCalledWith(
-        'user-1',
-      );
-    });
-
-    it('should return empty array when no trusted devices', async () => {
-      mockSecurityService.fetchTrustedDevices.mockResolvedValue([]);
-      const result = await controller.getTrustedDevices('user-1');
-      expect(result).toEqual([]);
-    });
-  });
+  // getTrustedDevices moved to SecurityDevicesController (security-devices.controller.spec.ts)
 
   // ========== AUDIT LOGS ==========
 

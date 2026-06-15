@@ -23,6 +23,7 @@ import { CreateGuardianDto } from './dto/create-guardian.dto';
 import { UpdateGuardianDto } from './dto/update-guardian.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 @ApiTags('Guardians')
@@ -61,6 +62,11 @@ export class GuardiansController {
 
   @Get('student/:studentId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT)
+  // R62-01: a PARENT may read ONLY their own child's guardians. ParentChildGuard
+  // reads the :studentId param and verifies the caller's guardian link (staff
+  // roles < hierarchy 80 short-circuit); without it a parent could enumerate any
+  // in-tenant classmate's studentId and read other families' guardian PII.
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get guardians for a specific student' })
   @ApiResponse({
     status: 200,
@@ -88,7 +94,12 @@ export class GuardiansController {
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT)
+  // R62-01: staff-only. `:id` is a GUARDIAN id (not a studentId), so
+  // ParentChildGuard cannot scope it; and the parent self-service flow reads its
+  // child's guardians via GET /guardians/student/:studentId, never an arbitrary
+  // guardian by id. Dropping PARENT here closes the cross-family PII enumeration
+  // (GET /guardians/:id returned any in-tenant guardian + joined student names).
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get a guardian by ID' })
   @ApiResponse({ status: 200, description: 'Guardian details returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

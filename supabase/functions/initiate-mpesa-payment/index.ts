@@ -5,10 +5,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 
 // CORS configuration - allowed origins
-const allowedOrigins = ["http://localhost:5173", "http://localhost:3000", "https://brightpath.app", "https://schoolhub.africa"];
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "https://brightpath.app",
+  "https://schoolhub.africa",
+];
 const getCorsHeaders = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0],
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Origin": origin && allowedOrigins.includes(origin)
+    ? origin
+    : allowedOrigins[0],
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
 });
 
 interface MpesaRequest {
@@ -35,7 +43,7 @@ interface StkPushResponse {
 serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   const corsHeaders = getCorsHeaders(origin);
-  
+
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -49,7 +57,7 @@ serve(async (req: Request) => {
         {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
@@ -58,23 +66,24 @@ serve(async (req: Request) => {
     const supabaseKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabaseClient = createClient(supabaseUrlAuth, supabaseKeyAuth);
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token);
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authError } = await supabaseClient.auth
+      .getUser(token);
     if (authError || !user) {
       return new Response(
         JSON.stringify({ error: "Unauthorized" }),
         {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
     // Get user's tenant_id from profile
     const { data: userProfile } = await supabaseClient
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
+      .from("profiles")
+      .select("tenant_id")
+      .eq("id", user.id)
       .single();
 
     const userTenantId = userProfile?.tenant_id;
@@ -92,7 +101,7 @@ serve(async (req: Request) => {
         {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
@@ -137,13 +146,14 @@ serve(async (req: Request) => {
     if (recentPending && recentPending.length > 0) {
       return new Response(
         JSON.stringify({
-          error: "A payment for this invoice is already being processed. Please wait 2 minutes before retrying.",
+          error:
+            "A payment for this invoice is already being processed. Please wait 2 minutes before retrying.",
           code: "PAYMENT_COOLDOWN",
         }),
         {
           status: 429,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
@@ -162,7 +172,9 @@ serve(async (req: Request) => {
     // success or insert a fabricated payment row (mirrors the backend
     // FinancialMpesaService fail-closed posture — MPESA_NOT_CONFIGURED).
     if (!consumerKey || !consumerSecret) {
-      console.error("[initiate-mpesa-payment] M-Pesa credentials not configured — failing closed");
+      console.error(
+        "[initiate-mpesa-payment] M-Pesa credentials not configured — failing closed",
+      );
       return new Response(
         JSON.stringify({
           error: "M-Pesa payment provider is not configured.",
@@ -171,15 +183,14 @@ serve(async (req: Request) => {
         {
           status: 503,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
     // Production mode - call Daraja API
-    const baseUrl =
-      environment === "production"
-        ? "https://api.safaricom.co.ke"
-        : "https://sandbox.safaricom.co.ke";
+    const baseUrl = environment === "production"
+      ? "https://api.safaricom.co.ke"
+      : "https://sandbox.safaricom.co.ke";
 
     // Step 1: Get access token
     const authString = btoa(`${consumerKey}:${consumerSecret}`);
@@ -190,7 +201,7 @@ serve(async (req: Request) => {
         headers: {
           Authorization: `Basic ${authString}`,
         },
-      }
+      },
     );
 
     if (!tokenResponse.ok) {
@@ -214,11 +225,10 @@ serve(async (req: Request) => {
       PartyA: formattedPhone,
       PartyB: shortcode,
       PhoneNumber: formattedPhone,
-      CallBackURL:
-        callbackUrl ||
+      CallBackURL: callbackUrl ||
         `${Deno.env.get("SUPABASE_URL")}/functions/v1/mpesa-callback`,
-      AccountReference:
-        account_reference || `INV-${invoice_id.substring(0, 8)}`,
+      AccountReference: account_reference ||
+        `INV-${invoice_id.substring(0, 8)}`,
       TransactionDesc: description || "School Fee Payment",
     };
 
@@ -231,7 +241,7 @@ serve(async (req: Request) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(stkPushPayload),
-      }
+      },
     );
 
     const stkData: StkPushResponse = await stkResponse.json();
@@ -256,7 +266,12 @@ serve(async (req: Request) => {
       .from("subscription_payments")
       .insert({
         invoice_id,
-        amount,
+        // R62-02: store the SAME rounded value that was charged to Daraja
+        // (Amount: Math.round(amount) above). Storing the unrounded fractional
+        // total here disagrees with the charge by up to ~1 unit on every
+        // fractional-total invoice — the sibling MTN/Airtel initiators were
+        // aligned to the rounded store in round 59.
+        amount: Math.round(amount),
         currency: "KES",
         payment_method: "mpesa",
         payment_reference: stkData.CheckoutRequestID,
@@ -281,7 +296,7 @@ serve(async (req: Request) => {
         {
           status: 502,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
@@ -295,7 +310,7 @@ serve(async (req: Request) => {
       {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      },
     );
   } catch (error) {
     console.error("M-Pesa payment error:", error);
@@ -306,7 +321,7 @@ serve(async (req: Request) => {
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      },
     );
   }
 });

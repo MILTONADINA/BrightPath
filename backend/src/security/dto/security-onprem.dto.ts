@@ -7,6 +7,8 @@ import {
   Max,
   IsIn,
   IsArray,
+  ArrayMaxSize,
+  IsDateString,
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -60,7 +62,9 @@ export class CreateApiKeyDto {
 
   @ApiProperty({ description: 'Permission scopes', type: [String] })
   @IsArray()
+  @ArrayMaxSize(50)
   @IsString({ each: true })
+  @MaxLength(100, { each: true })
   permissions!: string[];
 
   @ApiPropertyOptional({ description: 'Requests-per-hour rate limit' })
@@ -72,6 +76,11 @@ export class CreateApiKeyDto {
 
   @ApiPropertyOptional({ description: 'ISO expiry timestamp' })
   @IsOptional()
-  @IsString()
+  // R62-03: @IsDateString (not @IsString) — the service does
+  // `new Date(input.expires_at)` and persists it to the api_keys.expires_at
+  // DateTime column, so a non-date string would write an Invalid Date and make
+  // Prisma throw an unhandled 500 instead of a clean 400. Mirrors the sibling
+  // clinic/immunization/security-ops ISO-timestamp DTOs.
+  @IsDateString()
   expires_at?: string;
 }

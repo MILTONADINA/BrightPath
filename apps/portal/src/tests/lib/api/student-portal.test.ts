@@ -48,10 +48,10 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result).toBeNull();
   });
 
-  it('getCoursesCount calls GET /students/:id/courses/count and returns count', async () => {
+  it('getCoursesCount calls GET /students/:id/courses-count and returns count', async () => {
     mockGet.mockResolvedValue({ data: { count: 6 } });
     const result = await studentPortalService.getCoursesCount('s1', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/students/s1/courses/count');
+    expect(mockGet).toHaveBeenCalledWith('/students/s1/courses-count');
     expect(result).toBe(6);
   });
 

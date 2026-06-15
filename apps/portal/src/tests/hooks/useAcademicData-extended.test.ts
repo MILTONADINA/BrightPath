@@ -267,7 +267,7 @@ describe('useAcademicData Extended', () => {
       const { result } = renderHook(() => useCreateProgram(), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ name: 'Science', code: null, level: 'secondary', description: null });
+        result.current.mutate({ name: 'Science', level: 'secondary', duration_years: 4 });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));

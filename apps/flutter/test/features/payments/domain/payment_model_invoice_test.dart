@@ -41,7 +41,10 @@ void main() {
       'status': 'partial',
       'currency': 'KES',
       'due_date': '2024-12-31T00:00:00.000Z',
-      'invoice_items': [
+      // Real backend GET /financial/invoices emits the Prisma relation under the
+      // camelCase key `invoiceItems` (model invoices: invoiceItems
+      // invoice_items[]); there is no snake_case response transform.
+      'invoiceItems': [
         {'id': 'item-1', 'description': 'Tuition', 'amount': 12000.0},
         {'id': 'item-2', 'description': 'Transport', 'amount': 3000.0},
       ],
@@ -67,12 +70,23 @@ void main() {
       expect(invoice.dueDate.day, 31);
     });
 
-    test('fromJson parses nested invoice_items', () {
+    test('fromJson parses nested invoiceItems (backend camelCase relation key)', () {
       final invoice = Invoice.fromJson(baseJson);
       expect(invoice.items.length, 2);
       expect(invoice.items[0].id, 'item-1');
       expect(invoice.items[0].description, 'Tuition');
       expect(invoice.items[1].amount, 3000.0);
+    });
+
+    test('fromJson still parses legacy snake_case invoice_items key', () {
+      final json = Map<String, dynamic>.from(baseJson)..remove('invoiceItems');
+      json['invoice_items'] = [
+        {'id': 'legacy-1', 'description': 'Legacy', 'amount': 999.0},
+      ];
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.items.length, 1);
+      expect(invoice.items[0].id, 'legacy-1');
+      expect(invoice.items[0].amount, 999.0);
     });
 
     test('fromJson parses optional issue_date', () {
@@ -108,8 +122,8 @@ void main() {
       expect(invoice.status, 'pending');
     });
 
-    test('fromJson yields empty items list when invoice_items absent', () {
-      final json = Map<String, dynamic>.from(baseJson)..remove('invoice_items');
+    test('fromJson yields empty items list when invoiceItems absent', () {
+      final json = Map<String, dynamic>.from(baseJson)..remove('invoiceItems');
       final invoice = Invoice.fromJson(json);
       expect(invoice.items, isEmpty);
     });

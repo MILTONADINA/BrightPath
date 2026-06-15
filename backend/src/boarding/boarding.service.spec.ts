@@ -4,6 +4,7 @@ import { BoardingService } from './boarding.service';
 import { BoardingRoomsService } from './boarding-rooms.service';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
+import { BoardingStatsService } from './boarding-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('BoardingService', () => {
@@ -51,6 +52,9 @@ describe('BoardingService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    guardians: {
+      findFirst: jest.fn(),
+    },
     hostel_allocations: {
       findFirst: jest.fn(),
     },
@@ -71,6 +75,7 @@ describe('BoardingService', () => {
         BoardingRoomsService,
         BoardingAllocationsService,
         BoardingExeatService,
+        BoardingStatsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -696,6 +701,83 @@ describe('BoardingService', () => {
         } as any),
       ).rejects.toThrow('Student not found');
       expect(mockPrismaService.exeat_requests.create).not.toHaveBeenCalled();
+    });
+
+    // Cross-family child-safety guard: a PARENT-only caller may only file an
+    // exeat for a child they are linked to; an unlinked classmate's child 403s.
+    it('rejects a PARENT-only caller not linked to the student (cross-family)', async () => {
+      mockPrismaService.students.findFirst
+        // tenant guard: student is in-tenant
+        .mockResolvedValueOnce({ id: 's1' })
+        // self-check inside validateParentChildAccess: caller is not the student
+        .mockResolvedValueOnce(null);
+      // no guardian link for this parent → ForbiddenException
+      mockPrismaService.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createExeatRequest(
+          {
+            student_id: 's1',
+            tenant_id: 'tenant-1',
+            reason: 'Family',
+            leave_start: new Date(),
+          } as any,
+          'parent-user',
+          ['parent'],
+        ),
+      ).rejects.toThrow("You can only access your own children's data");
+      expect(mockPrismaService.exeat_requests.create).not.toHaveBeenCalled();
+    });
+
+    it('allows a PARENT-only caller linked to the student (guardian link)', async () => {
+      const data = {
+        student_id: 's1',
+        tenant_id: 'tenant-1',
+        reason: 'Family',
+        leave_start: new Date(),
+      };
+      mockPrismaService.students.findFirst
+        .mockResolvedValueOnce({ id: 's1' }) // tenant guard
+        .mockResolvedValueOnce(null); // not the student themselves
+      mockPrismaService.guardians.findFirst.mockResolvedValue({ id: 'g1' });
+      mockPrismaService.exeat_requests.create.mockResolvedValue({
+        id: 'exeat-1',
+        ...data,
+      });
+
+      await service.createExeatRequest(data as any, 'parent-user', ['parent']);
+
+      expect(mockPrismaService.guardians.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            user_id: 'parent-user',
+            tenant_id: 'tenant-1',
+          }),
+        }),
+      );
+      expect(mockPrismaService.exeat_requests.create).toHaveBeenCalled();
+    });
+
+    it('lets a staff caller bypass the parent-child guard (hierarchy < 80)', async () => {
+      const data = {
+        student_id: 's1',
+        tenant_id: 'tenant-1',
+        reason: 'Family',
+        leave_start: new Date(),
+      };
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.exeat_requests.create.mockResolvedValue({
+        id: 'exeat-1',
+        ...data,
+      });
+
+      await service.createExeatRequest(data as any, 'teacher-user', [
+        'teacher',
+      ]);
+
+      // Staff short-circuit: no guardian lookup, write proceeds.
+      expect(mockPrismaService.guardians.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.exeat_requests.create).toHaveBeenCalled();
     });
   });
 

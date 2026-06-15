@@ -3,7 +3,11 @@ import { Prisma } from '@prisma/client';
 import { TvetCompetencyService } from './tvet-competency.service';
 import { TvetAssessmentsService } from './tvet-assessments.service';
 import { TvetAttachmentsService } from './tvet-attachments.service';
-import { AttachmentCreateInput } from './tvet-attachments.helpers';
+import { TvetLogbookService } from './tvet-logbook.service';
+import {
+  AttachmentCreateInput,
+  AttachmentOwnershipContext,
+} from './tvet-attachments.helpers';
 
 // TvetService — thin facade delegating to focused sub-services.
 @Injectable()
@@ -12,6 +16,7 @@ export class TvetService {
     private readonly competency: TvetCompetencyService,
     private readonly assessments: TvetAssessmentsService,
     private readonly attachments: TvetAttachmentsService,
+    private readonly logbook: TvetLogbookService,
   ) {}
 
   // ---- COMPETENCY UNITS ----
@@ -126,20 +131,23 @@ export class TvetService {
   }
 
   // ---- LOGBOOKS ----
-  addLogbookEntry(data: Prisma.attachment_logbooksUncheckedCreateInput) {
-    return this.attachments.addLogbookEntry(data);
+  addLogbookEntry(
+    data: Prisma.attachment_logbooksUncheckedCreateInput,
+    owner: AttachmentOwnershipContext,
+  ) {
+    return this.logbook.addLogbookEntry(data, owner);
   }
-  findLogbookEntries(attachmentId: string) {
-    return this.attachments.findLogbookEntries(attachmentId);
+  findLogbookEntries(attachmentId: string, tenantId = '') {
+    return this.logbook.findLogbookEntries(attachmentId, tenantId);
   }
   updateLogbookEntry(
     id: string,
     data: Prisma.attachment_logbooksUncheckedUpdateInput,
-    tenantId: string,
+    owner: AttachmentOwnershipContext,
   ) {
-    return this.attachments.updateLogbookEntry(id, data, tenantId);
+    return this.logbook.updateLogbookEntry(id, data, owner);
   }
   approveLogbookEntry(id: string, approverId: string, tenantId: string) {
-    return this.attachments.approveLogbookEntry(id, approverId, tenantId);
+    return this.logbook.approveLogbookEntry(id, approverId, tenantId);
   }
 }

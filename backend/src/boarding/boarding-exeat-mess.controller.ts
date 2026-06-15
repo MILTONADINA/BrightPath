@@ -36,13 +36,20 @@ export class BoardingExeatMessController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT)
   @ApiOperation({ summary: 'Create a new exeat (leave) request' })
   @ApiResponse({ status: 201, description: 'Exeat request created' })
-  createExeat(@Body() data: CreateExeatRequestDto, @Req() req: Request) {
+  createExeat(
+    @Body() data: CreateExeatRequestDto,
+    @Req() req: Request & { userRoles?: string[] },
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.boardingService.createExeatRequest({
-      ...data,
-      tenant_id: tenantId,
-    });
+    // Pass the caller identity + DB-resolved roles (set by RolesGuard) so the
+    // service can assert a PARENT caller is linked to data.student_id before
+    // filing a leave/release request — staff short-circuit inside the helper.
+    return this.boardingService.createExeatRequest(
+      { ...data, tenant_id: tenantId },
+      req.user?.sub ?? '',
+      req.userRoles ?? [],
+    );
   }
 
   @Get('exeats')

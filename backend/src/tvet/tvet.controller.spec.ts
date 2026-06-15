@@ -6,7 +6,6 @@ import { TvetAttachmentsController } from './tvet-attachments.controller';
 import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
 import { TvetService } from './tvet.service';
-import { TvetAttachmentsService } from './tvet-attachments.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -46,12 +45,6 @@ describe('TvetController', () => {
     updateLogbookEntry: jest.fn(),
     approveLogbookEntry: jest.fn(),
     getStudentCompetencyProgress: jest.fn(),
-  };
-
-  // TvetAttachmentsService is injected directly by the logbook controller for
-  // the tenant-scoped findLogbookEntries read (R4-04).
-  const mockAttachmentsService = {
-    findLogbookEntries: jest.fn(),
   };
 
   // TvetIndustryFacade methods: trades, partners, stats, and reporting.
@@ -99,10 +92,6 @@ describe('TvetController', () => {
       ],
       providers: [
         { provide: TvetService, useValue: mockTvetService },
-        {
-          provide: TvetAttachmentsService,
-          useValue: mockAttachmentsService,
-        },
         { provide: TvetIndustryFacade, useValue: mockIndustryFacade },
       ],
     })
@@ -397,14 +386,17 @@ describe('TvetController', () => {
 
   // ========== LOGBOOK ==========
   describe('addLogbookEntry', () => {
-    it('should call service with attachment_id and tenant_id merged', () => {
+    it('should call service with attachment_id, tenant_id, and owner context', () => {
       const dto = { date: '2024-06-01', activities: 'Welding practice' } as any;
       controller.addLogbookEntry('att1', dto, mockReq());
+      // R62: the caller's ownership context (sub + roles + tenant) is forwarded
+      // so the service can enforce student self-ownership of the attachment.
       expect(mockTvetService.addLogbookEntry).toHaveBeenCalledWith(
         expect.objectContaining({
           attachment_id: 'att1',
           tenant_id: 'tenant-1',
         }),
+        { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
     });
 
@@ -419,12 +411,12 @@ describe('TvetController', () => {
   describe('findLogbookEntries', () => {
     it('should scope the read by the caller tenant_id (R4-04 IDOR)', () => {
       controller.findLogbookEntries('att1', mockReq());
-      expect(mockAttachmentsService.findLogbookEntries).toHaveBeenCalledWith(
+      // The facade forwards the tenant to TvetLogbookService.findLogbookEntries,
+      // which always filters by tenant_id (no unscoped read).
+      expect(mockTvetService.findLogbookEntries).toHaveBeenCalledWith(
         'att1',
         'tenant-1',
       );
-      // Must NOT route through the unscoped single-arg delegation.
-      expect(mockTvetService.findLogbookEntries).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when tenant_id is empty', () => {
@@ -432,18 +424,20 @@ describe('TvetController', () => {
       expect(() => controller.findLogbookEntries('att1', req)).toThrow(
         BadRequestException,
       );
-      expect(mockAttachmentsService.findLogbookEntries).not.toHaveBeenCalled();
+      expect(mockTvetService.findLogbookEntries).not.toHaveBeenCalled();
     });
   });
 
   describe('updateLogbookEntry', () => {
-    it('should call service with id, dto, and tenant_id', () => {
+    it('should call service with id, dto, and owner context', () => {
       const dto = { activities: 'Updated activities' } as any;
       controller.updateLogbookEntry('lb1', dto, mockReq());
+      // R62: ownership context carries the caller sub + roles + tenant for the
+      // student self-ownership check on the parent attachment.
       expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith(
         'lb1',
         expect.anything(),
-        'tenant-1',
+        { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
     });
   });
@@ -903,13 +897,13 @@ describe('TvetController', () => {
       ).toThrow(BadRequestException);
     });
 
-    // updateLogbookEntry — tenant_id ?? ''
+    // updateLogbookEntry — tenant_id ?? '' (owner context carries empty tenant)
     it('updateLogbookEntry with missing tenant_id', () => {
       controller.updateLogbookEntry('id1', {} as any, reqNoTenant());
       expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith(
         'id1',
         expect.anything(),
-        '',
+        { userId: 'u1', userRoles: [], tenantId: '' },
       );
     });
 
@@ -1294,7 +1288,7 @@ describe('TvetController', () => {
       expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith(
         'lb1',
         expect.anything(),
-        'tenant-1',
+        { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
     });
 
@@ -1468,6 +1462,7 @@ describe('TvetController', () => {
           attachment_id: 'att1',
           tenant_id: 'tenant-1',
         }),
+        { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
     });
 

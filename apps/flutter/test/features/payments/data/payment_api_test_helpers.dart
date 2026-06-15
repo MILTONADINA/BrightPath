@@ -58,5 +58,7 @@ Map<String, dynamic> invoiceJson({
       'status': status,
       'currency': 'KES',
       'due_date': '2025-06-30T00:00:00.000Z',
-      'invoice_items': <Map<String, dynamic>>[],
+      // Matches the real backend GET /financial/invoices shape: the Prisma
+      // relation key is camelCase `invoiceItems` (no snake_case transform).
+      'invoiceItems': <Map<String, dynamic>>[],
     };

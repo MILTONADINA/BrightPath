@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { BoardingRoomsService } from './boarding-rooms.service';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
+import { BoardingStatsService } from './boarding-stats.service';
 
 @Injectable()
 export class BoardingService {
@@ -10,6 +11,7 @@ export class BoardingService {
     private rooms: BoardingRoomsService,
     private allocations: BoardingAllocationsService,
     private exeat: BoardingExeatService,
+    private stats: BoardingStatsService,
   ) {}
 
   // ========== DORMITORIES ==========
@@ -72,8 +74,12 @@ export class BoardingService {
   }
 
   // ========== EXEAT REQUESTS ==========
-  createExeatRequest(data: Prisma.exeat_requestsUncheckedCreateInput) {
-    return this.exeat.createExeatRequest(data);
+  createExeatRequest(
+    data: Prisma.exeat_requestsUncheckedCreateInput,
+    callerSub?: string,
+    callerRoles?: string[],
+  ) {
+    return this.exeat.createExeatRequest(data, callerSub, callerRoles);
   }
   findExeatRequests(
     tenantId: string,
@@ -111,6 +117,6 @@ export class BoardingService {
 
   // ========== STATS ==========
   getBoardingStats(tenantId: string) {
-    return this.exeat.getBoardingStats(tenantId);
+    return this.stats.getBoardingStats(tenantId);
   }
 }

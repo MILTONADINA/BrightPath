@@ -9,6 +9,7 @@ describe('TvetLogbookEntriesService', () => {
   const mockPrismaService = {
     industry_attachments: { findFirst: jest.fn() },
     attachment_logbooks: { create: jest.fn() },
+    students: { findFirst: jest.fn() },
   };
 
   const input = {
@@ -17,6 +18,13 @@ describe('TvetLogbookEntriesService', () => {
     activities_description: 'Wired a panel',
     skills_learned: 'Crimping',
   };
+
+  // Staff caller — the R62 self-check bypasses for non-student roles.
+  const staffOwner = (tenantId = 't1') => ({
+    userId: 'u-staff',
+    userRoles: ['admin'],
+    tenantId,
+  });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -39,7 +47,7 @@ describe('TvetLogbookEntriesService', () => {
       id: 'lb1',
     });
 
-    const result = await service.createLogbookEntry('t1', input);
+    const result = await service.createLogbookEntry(staffOwner(), input);
 
     expect(result.id).toBe('lb1');
     expect(mockPrismaService.attachment_logbooks.create).toHaveBeenCalledWith({
@@ -52,9 +60,9 @@ describe('TvetLogbookEntriesService', () => {
   });
 
   it('rejects with Forbidden when no tenant context', async () => {
-    await expect(service.createLogbookEntry('', input)).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.createLogbookEntry(staffOwner(''), input),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(
       mockPrismaService.industry_attachments.findFirst,
     ).not.toHaveBeenCalled();
@@ -64,11 +72,65 @@ describe('TvetLogbookEntriesService', () => {
     mockPrismaService.industry_attachments.findFirst.mockResolvedValue(null);
 
     await expect(
-      service.createLogbookEntry('t1', {
+      service.createLogbookEntry(staffOwner(), {
         ...input,
         attachment_id: 'ia-other',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(mockPrismaService.attachment_logbooks.create).not.toHaveBeenCalled();
+  });
+
+  // R62 (within-tenant write IDOR): the route grants STUDENT. A student-only
+  // caller may only write to the logbook of THEIR OWN attachment — the
+  // attachment's student must be owned by this auth user (students.profile_id ==
+  // caller sub). A classmate's in-tenant attachment is rejected with 403.
+  describe('R62 student self-ownership', () => {
+    const studentOwner = {
+      userId: 'auth-student-1',
+      userRoles: ['student'],
+      tenantId: 't1',
+    };
+
+    it("rejects a student adding an entry to a classmate's attachment (403)", async () => {
+      mockPrismaService.industry_attachments.findFirst
+        // tenant gate in the service
+        .mockResolvedValueOnce({ id: 'ia1' })
+        // ownership resolve in assertAttachmentOwnedBySelf
+        .mockResolvedValueOnce({ student_id: 'classmate' });
+      // the caller does not own the classmate's student row
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createLogbookEntry(studentOwner, input),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(
+        mockPrismaService.attachment_logbooks.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('allows a student writing to their OWN attachment', async () => {
+      mockPrismaService.industry_attachments.findFirst
+        .mockResolvedValueOnce({ id: 'ia1' })
+        .mockResolvedValueOnce({ student_id: 'own-student' });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'own-student',
+      });
+      mockPrismaService.attachment_logbooks.create.mockResolvedValue({
+        id: 'lb1',
+      });
+
+      const result = await service.createLogbookEntry(studentOwner, input);
+
+      expect(result.id).toBe('lb1');
+      // ownership resolved against the caller's profile_id, tenant-scoped.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'own-student',
+          profile_id: 'auth-student-1',
+          tenant_id: 't1',
+        },
+        select: { id: true },
+      });
+    });
   });
 });

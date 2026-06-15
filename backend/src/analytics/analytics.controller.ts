@@ -14,6 +14,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { DASHBOARD_STATS_ROLES } from './dashboard-stats-roles';
 
 export class TrackOnboardingEventDto {
   @ApiProperty({ description: 'Event name' })
@@ -41,12 +42,7 @@ export class AnalyticsController {
   @ApiOperation({ summary: 'Get dashboard statistics' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.PRINCIPAL,
-    UserRole.SCHOOL_ADMIN,
-  )
+  @Roles(...DASHBOARD_STATS_ROLES)
   async getDashboardStats(@CurrentUser() user: { userId: string }) {
     return this.statsService.getDashboardStats(user.userId);
   }

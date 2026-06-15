@@ -184,10 +184,11 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   // ---- publishAssessments ----
 
-  it('publishAssessments patches /grades/assessments/publish', async () => {
+  it('publishAssessments patches /grades/assessments/publish with assessmentIds only', async () => {
+    // PublishAssessmentsDto whitelists ONLY `assessmentIds`; tenant is derived
+    // from the JWT. Sending `tenantId` in the body trips forbidNonWhitelisted → 400.
     await principalPortalService.publishAssessments('tenant1', ['a1', 'a2']);
     expect(mockPatch).toHaveBeenCalledWith('/grades/assessments/publish', {
-      tenantId: 'tenant1',
       assessmentIds: ['a1', 'a2'],
     });
   });
@@ -233,12 +234,13 @@ describe('api/principal-portal (principalPortalService)', () => {
       '  Please pay your fees by Friday  ',
       'parents'
     );
+    // tenant_id and created_by are derived server-side from the JWT and must
+    // NOT be in the body — under forbidNonWhitelisted any unknown property 400s.
+    // The DTO whitelists snake_case `target_audience`, not camelCase.
     expect(mockPost).toHaveBeenCalledWith('/communication/announcements', {
-      tenantId: 'tenant1',
-      authorId: 'author1',
       title: 'Fee Reminder',
       content: 'Please pay your fees by Friday',
-      targetAudience: 'parents',
+      target_audience: 'parents',
       priority: 'normal',
     });
     expect(result).toBe('ann1');

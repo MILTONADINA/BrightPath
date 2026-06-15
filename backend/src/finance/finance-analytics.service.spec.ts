@@ -104,6 +104,16 @@ describe('FinanceAnalyticsService', () => {
     expect(res[1].percentage).toBe(25);
   });
 
+  it('paymentMethods rolls up only settled (status:completed) payments', async () => {
+    prisma.payments.groupBy.mockResolvedValueOnce([]);
+    await service.paymentMethods(U);
+    expect(prisma.payments.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: T, status: 'completed' },
+      }),
+    );
+  });
+
   it('paymentAnalytics derives pending/overdue from total - paid', async () => {
     prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 8000 } });
     prisma.invoices.aggregate.mockImplementation((arg: any) =>
@@ -125,6 +135,12 @@ describe('FinanceAnalyticsService', () => {
     expect(res.payment_method_breakdown).toEqual([
       { method: 'cash', amount: 8000, count: 2 },
     ]);
+    // The method breakdown is a collected-money rollup: only settled rows.
+    expect(prisma.payments.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: T, status: 'completed' },
+      }),
+    );
   });
 
   it('every method degrades safely without a tenant', async () => {

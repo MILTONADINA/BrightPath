@@ -335,6 +335,129 @@ describe('FinanceInvoiceActionsService', () => {
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
+  // --- R62: completed→non-money downgrade must REVERSE the prior credit ---
+
+  it('R62: re-verifying a completed (credited) receipt to rejected reverses the credit exactly once', async () => {
+    // The receipt was already 'completed' — it had incremented amount_paid.
+    // A chargeback/fraud re-verify to 'rejected' must DECREMENT the invoice,
+    // not leave it over-credited and falsely paid.
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'completed',
+      amount: 250,
+    });
+    // The status-guarded downgrade claim wins (row was money-received).
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
+    // creditInvoice re-reads the post-decrement total: 250 - 250 = 0 of 250.
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      amount_paid: 0,
+      total_amount: 250,
+    });
+    const res = await service.verifyReceipt(U, 'pay-1', {
+      status: 'rejected',
+      notes: 'chargeback',
+    });
+    expect(res).toEqual({ success: true, id: 'pay-1', status: 'rejected' });
+    // The downgrade is a compare-and-set: only flips a row STILL at its
+    // money-received status, scoped to tenant + soft-delete + this receipt id.
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'pay-1',
+        tenant_id: T,
+        deleted_at: null,
+        status: 'completed',
+      },
+      data: expect.objectContaining({
+        status: 'rejected',
+        notes: 'chargeback',
+      }),
+    });
+    // The plain (un-guarded) update path must NOT have been taken.
+    expect(prisma.payments.update).not.toHaveBeenCalled();
+    // creditInvoice ran with a NEGATIVE amount: amount_paid decremented by 250.
+    expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+      where: { id: 'inv-1', tenant_id: T },
+      data: { amount_paid: { increment: -250 } },
+    });
+    // ...and the invoice status was recomputed from the post-decrement total.
+    expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+      where: { id: 'inv-1', tenant_id: T },
+      data: { status: expect.any(String) },
+    });
+  });
+
+  it('R62: a paid receipt flipped to failed also reverses (paid is money-received too)', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'paid',
+      amount: 80,
+    });
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      amount_paid: 20,
+      total_amount: 100,
+    });
+    await service.verifyReceipt(U, 'pay-1', { status: 'failed' });
+    expect(prisma.payments.updateMany.mock.calls[0][0].where.status).toBe(
+      'paid',
+    );
+    expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+      where: { id: 'inv-1', tenant_id: T },
+      data: { amount_paid: { increment: -80 } },
+    });
+  });
+
+  it('R62: a LOST downgrade claim (count 0) reverses nothing — exactly-once under concurrency', async () => {
+    // Two concurrent downgrades: the loser matches 0 rows (status already moved
+    // off its money-received value) and must NOT double-reverse the credit.
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'completed',
+      amount: 250,
+    });
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
+    const res = await service.verifyReceipt(U, 'pay-1', { status: 'rejected' });
+    expect(res).toEqual({ success: true, id: 'pay-1', status: 'rejected' });
+    // No decrement happened because the claim was lost.
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('R62: downgrading a completed receipt with NO linked invoice reverses nothing', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: null,
+      status: 'completed',
+      amount: 250,
+    });
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
+    const res = await service.verifyReceipt(U, 'pay-1', { status: 'rejected' });
+    expect(res.status).toBe('rejected');
+    // No invoice to back the credit out of → plain update path is taken.
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(prisma.payments.update).toHaveBeenCalledWith({
+      where: { id: 'pay-1' },
+      data: expect.objectContaining({ status: 'rejected' }),
+    });
+  });
+
+  it('R62: a non-money receipt (never credited) flipped to another non-money status takes the plain update path (no reversal)', async () => {
+    // status 'verified' never credited, so flipping it to 'rejected' must NOT
+    // touch the invoice and must use the plain scoped update.
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'verified',
+      amount: 250,
+    });
+    const res = await service.verifyReceipt(U, 'pay-1', { status: 'rejected' });
+    expect(res.status).toBe('rejected');
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(prisma.payments.update).toHaveBeenCalledWith({
+      where: { id: 'pay-1' },
+      data: expect.objectContaining({ status: 'rejected' }),
+    });
+    // The status-guarded downgrade claim must NOT have been used.
+    expect(prisma.payments.updateMany).not.toHaveBeenCalled();
+  });
+
   it('every action forbids a user without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     await expect(service.cancelInvoice(U, 'inv-1')).rejects.toThrow(

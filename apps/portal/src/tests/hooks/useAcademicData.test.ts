@@ -254,12 +254,29 @@ describe('useAcademicData Hooks', () => {
   // ========== PROGRAMS ==========
 
   describe('usePrograms', () => {
-    it('should fetch programs', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'p1', name: 'Primary' }] });
+    it('should fetch and map backend program rows to the simple form shape', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          {
+            id: 'p1',
+            program_name: 'Primary',
+            program_code: 'PRIM-01',
+            program_type: 'Primary School',
+            duration_years: 6,
+          },
+        ],
+      });
       const { result } = renderHook(() => usePrograms(), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([{ id: 'p1', name: 'Primary' }]);
+      // Backend program_name/program_type/program_code are surfaced as name/level/code.
+      expect(result.current.data?.[0]).toMatchObject({
+        id: 'p1',
+        name: 'Primary',
+        level: 'Primary School',
+        code: 'PRIM-01',
+        duration_years: 6,
+      });
       expect(mockGet).toHaveBeenCalledWith('/academic/programs');
     });
 
@@ -273,37 +290,47 @@ describe('useAcademicData Hooks', () => {
   });
 
   describe('useCreateProgram', () => {
-    it('should create program', async () => {
+    it('should map the simple form onto the CreateProgramDto contract', async () => {
       mockPost.mockResolvedValue({ data: { id: 'p1' } });
       const { result } = renderHook(() => useCreateProgram(), { wrapper });
 
       await act(async () => {
         result.current.mutate({
           name: 'Secondary',
-          code: 'SEC',
-          level: 'secondary',
-          description: 'Secondary program',
+          level: 'Secondary School',
+          duration_years: 4,
         });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockPost).toHaveBeenCalledWith('/academic/programs', expect.objectContaining({
-        name: 'Secondary',
-      }));
+      // Required program_name/program_type/duration_years are sent; a code is
+      // derived; no unknown name/level fields that forbidNonWhitelisted rejects.
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(body).toMatchObject({
+        program_name: 'Secondary',
+        program_type: 'Secondary School',
+        duration_years: 4,
+      });
+      expect(body.program_code).toEqual(expect.stringMatching(/^SECONDAR-/));
+      expect(body).not.toHaveProperty('name');
+      expect(body).not.toHaveProperty('level');
     });
   });
 
   describe('useUpdateProgram', () => {
-    it('should update program', async () => {
+    it('should map the partial edit onto the UpdateProgramDto contract', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'p1' } });
       const { result } = renderHook(() => useUpdateProgram(), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ id: 'p1', data: { name: 'Updated' } });
+        result.current.mutate({ id: 'p1', data: { name: 'Updated', level: 'High School' } });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockPatch).toHaveBeenCalledWith('/academic/programs/p1', { name: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/academic/programs/p1', {
+        program_name: 'Updated',
+        program_type: 'High School',
+      });
     });
   });
 

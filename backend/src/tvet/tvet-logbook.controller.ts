@@ -19,8 +19,8 @@ import {
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { TvetService } from './tvet.service';
-import { TvetAttachmentsService } from './tvet-attachments.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
+import { ownerContext } from './tvet-attachments.helpers';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -37,7 +37,6 @@ import { CreateLogbookEntryDto, UpdateLogbookEntryDto } from './dto/tvet.dto';
 export class TvetLogbookController {
   constructor(
     private readonly tvetService: TvetService,
-    private readonly attachments: TvetAttachmentsService,
     private readonly industry: TvetIndustryFacade,
   ) {}
 
@@ -53,11 +52,14 @@ export class TvetLogbookController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.addLogbookEntry({
-      ...dto,
-      attachment_id: attachmentId,
-      tenant_id: tenantId,
-    } as unknown as Prisma.attachment_logbooksUncheckedCreateInput);
+    return this.tvetService.addLogbookEntry(
+      {
+        ...dto,
+        attachment_id: attachmentId,
+        tenant_id: tenantId,
+      } as unknown as Prisma.attachment_logbooksUncheckedCreateInput,
+      ownerContext(req),
+    );
   }
 
   @Get('attachments/:attachmentId/logbook')
@@ -70,7 +72,7 @@ export class TvetLogbookController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.attachments.findLogbookEntries(attachmentId, tenantId);
+    return this.tvetService.findLogbookEntries(attachmentId, tenantId);
   }
 
   @Patch('logbook/:id')
@@ -82,11 +84,7 @@ export class TvetLogbookController {
     @Body() dto: UpdateLogbookEntryDto,
     @Req() req: Request,
   ) {
-    return this.tvetService.updateLogbookEntry(
-      id,
-      dto,
-      req.user?.tenant_id ?? '',
-    );
+    return this.tvetService.updateLogbookEntry(id, dto, ownerContext(req));
   }
 
   @Post('logbook/:id/approve')

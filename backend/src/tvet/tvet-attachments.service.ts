@@ -2,12 +2,10 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
-  assertAttachmentInTenant,
   resolveAttachmentCreateData,
   AttachmentCreateInput,
 } from './tvet-attachments.helpers';
@@ -142,57 +140,6 @@ export class TvetAttachmentsService {
         status: 'completed',
         updated_at: new Date(),
       },
-    });
-  }
-
-  async addLogbookEntry(data: Prisma.attachment_logbooksUncheckedCreateInput) {
-    // R8-21 (sibling): the URL-supplied attachment_id is a client FK — confirm
-    // the parent attachment is in the caller's tenant before the create.
-    await assertAttachmentInTenant(
-      this.prisma,
-      String(data.tenant_id),
-      String(data.attachment_id),
-    );
-    return this.prisma.attachment_logbooks.create({ data });
-  }
-
-  async findLogbookEntries(attachmentId: string, tenantId = '') {
-    // Fail-closed tenant scope (R4-04): always filter by tenant_id so a caller
-    // in tenant A cannot read tenant B's logbook by passing a foreign
-    // attachmentId. An empty tenant context matches no rows (no leak) rather
-    // than returning every tenant's entries.
-    return this.prisma.attachment_logbooks.findMany({
-      where: { attachment_id: attachmentId, tenant_id: tenantId },
-      orderBy: { entry_date: 'desc' },
-      take: 100,
-    });
-  }
-
-  async updateLogbookEntry(
-    id: string,
-    data: Prisma.attachment_logbooksUncheckedUpdateInput,
-    tenantId: string,
-  ) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.attachment_logbooks.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new NotFoundException('Logbook entry not found');
-    return this.prisma.attachment_logbooks.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
-  }
-
-  async approveLogbookEntry(id: string, approverId: string, tenantId: string) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.attachment_logbooks.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new NotFoundException('Logbook entry not found');
-    return this.prisma.attachment_logbooks.update({
-      where: { id },
-      data: { supervisor_comments: `Approved by ${approverId}` },
     });
   }
 }

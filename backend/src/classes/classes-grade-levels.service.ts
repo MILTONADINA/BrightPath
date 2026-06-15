@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 /**
  * ClassesGradeLevelsService — grade level CRUD + student count split from ClassesService.
@@ -37,6 +38,14 @@ export class ClassesGradeLevelsService {
     });
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // R53-01: client-supplied organization_id is a cross-tenant FK; validate it
+    // in the caller's tenant before the write (Prisma bypasses RLS; no-op when absent).
+    await assertOrganizationInTenant(
+      this.prisma,
+      user.tenant_id,
+      data.organization_id,
+    );
+
     return this.prisma.grade_levels.create({
       data: { ...data, tenant_id: user.tenant_id },
     });
@@ -51,6 +60,14 @@ export class ClassesGradeLevelsService {
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Grade level not found');
+    // R53-01: validate a re-pointed organization_id stays in the caller's tenant.
+    await assertOrganizationInTenant(
+      this.prisma,
+      tenantId,
+      typeof data.organization_id === 'string'
+        ? data.organization_id
+        : undefined,
+    );
     return this.prisma.grade_levels.update({ where: { id }, data });
   }
 

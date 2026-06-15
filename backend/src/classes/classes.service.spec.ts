@@ -529,6 +529,27 @@ describe('ClassesService', () => {
         service.createGradeLevel('bad-user', { name: 'X' } as any),
       ).rejects.toThrow('Tenant not found');
     });
+
+    // R53-01: a client organization_id pointing at another tenant's org must be
+    // rejected BEFORE the write (Prisma bypasses RLS).
+    it('rejects a cross-tenant organization_id', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      (mockPrismaService as any).organizations.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.createGradeLevel('user-1', {
+          name: 'Grade 1',
+          organization_id: 'foreign-org',
+        } as any),
+      ).rejects.toThrow(/not found/i);
+      expect(
+        (mockPrismaService as any).grade_levels.create,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================

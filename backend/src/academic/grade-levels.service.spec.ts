@@ -20,6 +20,7 @@ describe('GradeLevelsService', () => {
     profiles: {
       findUnique: jest.fn(),
     },
+    organizations: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -94,6 +95,24 @@ describe('GradeLevelsService', () => {
         tenant_id: null,
       });
       await expect(service.create('user-1', {} as any)).rejects.toThrow();
+    });
+
+    // R53-01: a client organization_id pointing at another tenant's org must be
+    // rejected BEFORE the write (Prisma bypasses RLS).
+    it('rejects a cross-tenant organization_id', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create('user-1', {
+          name: 'Grade 1',
+          level: 1,
+          organization_id: 'foreign-org',
+        } as any),
+      ).rejects.toThrow(/not found/i);
+      expect(mockPrismaService.grade_levels.create).not.toHaveBeenCalled();
     });
   });
 

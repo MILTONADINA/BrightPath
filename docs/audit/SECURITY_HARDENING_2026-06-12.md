@@ -962,3 +962,24 @@ eslint 0; full portal vitest 2242/20065.
 
 **LESSON (reinforced):** two clean rounds minimum — round 50's lone zero was a
 sampling artifact; round 51 caught 4 real defects. The loop is NOT done.
+
+## Round 52 — clean round (verified GENUINE zero, again NOT reproducible)
+
+10-lens detection returned **0 raw / 0 confirmed** (journal-verified genuine: 10 lenses
+started + returned valid `{findings:[]}`, 0 died, transcripts 303–390 KB). Per the
+two-clean-rounds discipline, ran a confirmatory round 53 — which again broke the zero.
+
+## Round 53 — CONFIRMATORY round (broke the round-52 zero → 1 confirmed)
+
+The confirmatory round found **1 confirmed / 1 raw — LOW** (CLEAN run, agentCount 13 =
+10 detect + 1×3 verify). **Same pattern as round 50→51: a genuine zero is still not
+the masterpiece standard.** Fixed + verified GREEN: backend **739 suites / 13107 tests**
+(cov 99.52/99.38/99.22/81.36, RC=0); swagger typecheck clean + openapi UNCHANGED; eslint 0.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| LOW | **grade_levels create/update wrote a client `organization_id` FK with no in-tenant validation** — the un-guarded sibling of the round-42 organization-tenant-guard class, in BOTH the academic + classes create paths AND both update paths. An ADMIN could write a grade level referencing another tenant's organization (Prisma bypasses RLS; data-integrity, no PII leak → LOW). | Call the existing `assertOrganizationInTenant` before each of the 4 writes (no-op when `organization_id` is absent). |
+
+**LESSON (reinforced again):** round 52's lone genuine zero was, like round 50's, NOT
+reproducible — round 53 found 1 real defect. The loop is NOT done; two CONSECUTIVE
+clean rounds remain the bar.

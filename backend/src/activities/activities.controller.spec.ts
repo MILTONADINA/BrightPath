@@ -166,11 +166,17 @@ describe('ActivitiesController', () => {
 
   describe('createActivity', () => {
     it('should call service.createActivity with dto enriched with tenant_id', () => {
-      const dto = { name: 'Chess Club', category: 'academic' } as any;
+      const dto = {
+        activity_name: 'Chess Club',
+        activity_type: 'academic',
+      } as any;
       mockActivitiesService.createActivity.mockResolvedValue({ id: 'act-1' });
       const result = controller.createActivity(dto, mockReq);
       expect(mockActivitiesService.createActivity).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Chess Club', tenant_id: 'tenant-1' }),
+        expect.objectContaining({
+          activity_name: 'Chess Club',
+          tenant_id: 'tenant-1',
+        }),
       );
       return expect(result).resolves.toEqual({ id: 'act-1' });
     });

@@ -82,11 +82,16 @@ export class FeatureFlagsAdminService {
       throw new NotFoundException(`Feature flag '${featureKey}' not found`);
     }
 
+    // R51-03: the real column is `is_enabled` (baseline migration +
+    // feature-flags-core read paths + the parallel OrganizationFeatureFlags
+    // write all use it); writing `enabled` made every POST
+    // /feature-flags/:key/override 500 ("column enabled does not exist") and
+    // never persist the override.
     await this.prisma.$executeRaw`
-      INSERT INTO tenant_feature_overrides (tenant_id, feature_key, enabled)
+      INSERT INTO tenant_feature_overrides (tenant_id, feature_key, is_enabled)
       VALUES (${tenantId}::uuid, ${featureKey}, ${enabled})
       ON CONFLICT (tenant_id, feature_key)
-      DO UPDATE SET enabled = ${enabled}, updated_at = NOW()
+      DO UPDATE SET is_enabled = ${enabled}, updated_at = NOW()
     `;
 
     this.core.invalidateCacheForTenant(tenantId, featureKey);

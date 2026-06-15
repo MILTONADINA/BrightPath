@@ -933,3 +933,32 @@ portal vitest 2242 files / 20065 tests**.
 | MED | **Staff self-service "Request Leave" submit was a dead write** — `staff/crud.ts createLeaveRequest` POSTed camelCase keys (`staffId`/`leaveType`/…) and omitted the required `total_days`, so every submission 400'd against the snake_case `CreateLeaveRequestDto` (a distinct path from the round-38 `useLeave` fix). | Send the snake_case DTO fields + derive `total_days` from the inclusive date range (mirrors the LeaveRequestDialog formula). |
 
 **Owner action:** none new.
+
+## Round 50 — first clean round (verified GENUINE zero)
+
+10-lens detection returned **0 raw / 0 confirmed**. Empirically verified NOT a
+false-zero via the run journal: all 10 detect lenses started + returned a valid
+`{findings: []}` (0 null/died; transcripts 320–573 KB each = real exploration),
+agentCount 10, log "Detect: 0 raw candidates across 10 lenses". Per the
+two-clean-rounds-minimum discipline, did NOT declare victory — ran a confirmatory
+round 51 (below), which broke the zero.
+
+## Round 51 — CONFIRMATORY round (broke the round-50 zero → 4 confirmed)
+
+The confirmatory round's fresh agents found **4 confirmed / 4 raw — all MED**
+(CLEAN run, agentCount 22 = 10 detect + 4×3 verify; "Detect: 4 raw across 10
+lenses" / "Verify: 4/4"). **This is exactly why a single zero is not the
+masterpiece standard** — round 50 missed 4 fully-broken "Create" features. Fixed +
+verified GREEN: backend **739 suites / 13105 tests** (cov 99.52/99.38/99.22/81.37,
+RC=0); swagger typecheck clean + openapi delta scoped to the 2 rewritten DTOs;
+eslint 0; full portal vitest 2242/20065.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **POST /tvet/attachments dead write** — `CreateAttachmentDto` omitted the required NOT-NULL `enrollment_id` FK, had phantom `supervisor_id`/`notes`, and the portal sent `company_address`/`supervisor_*` the DTO rejected → 400/500 on every create. | DTO matches the portal wire; the service derives/validates the enrollment FK in-tenant + maps `supervisor_phone`/`email` to the `company_contact_*` columns (helper extraction). |
+| MED | **POST /activities dead write** — `CreateActivityDto` names (`name`/`category`/`patron_id`/`venue`/`schedule`) diverged from the schema and omitted the required NOT-NULL `organization_id`. | DTO → schema columns (`activity_name`/`activity_type`/...); the service derives `organization_id` from the tenant, validates `coordinator_id` in-tenant, maps `max_participants`→`max_members`; both portal hooks aligned. |
+| MED | **Per-tenant feature-flag override 500'd** — `setTenantOverride` wrote a nonexistent `enabled` column (the real column is `is_enabled`, per the baseline migration + read paths + the parallel write path). | Write `is_enabled`. |
+| MED | **Report-template "Create" dead write** — the portal sent `organization_id` the backend DTO omits → `forbidNonWhitelisted` 400. | Drop `organization_id` (a server-synthesized read field) from both create bodies. |
+
+**LESSON (reinforced):** two clean rounds minimum — round 50's lone zero was a
+sampling artifact; round 51 caught 4 real defects. The loop is NOT done.

@@ -24,55 +24,58 @@ const HOUSE_POINTS_MAX = 10_000;
 
 // ============ ACTIVITIES ============
 
+// R51-02: fields mirror the real extra_curricular_activities columns + the
+// portal create forms. organization_id is derived server-side (required NOT-NULL
+// FK); max_participants maps to the max_members column. The old name/category/
+// patron_id/schedule/venue names diverged from the schema and 400'd/500'd every
+// create.
 export class CreateActivityDto {
   @ApiProperty({ description: 'Activity name', example: 'Chess Club' })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(200)
-  name!: string;
+  @MaxLength(255)
+  activity_name!: string;
+
+  @ApiProperty({ description: 'Activity type/category', example: 'clubs' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  activity_type!: string;
 
   @ApiPropertyOptional({ description: 'Activity description' })
   @IsOptional()
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Category', example: 'clubs' })
+  @ApiPropertyOptional({ description: 'Coordinator (staff) ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  coordinator_id?: string;
+
+  @ApiPropertyOptional({ description: 'Meeting schedule', example: 'Tue 4-5pm' })
   @IsOptional()
   @IsString()
-  category?: string;
+  @MaxLength(255)
+  meeting_schedule?: string;
 
-  @ApiPropertyOptional({
-    description: 'Status',
-    enum: ['active', 'inactive', 'suspended'],
-  })
+  @ApiPropertyOptional({ description: 'Location/venue', maxLength: 255 })
   @IsOptional()
-  @IsEnum(['active', 'inactive', 'suspended'])
-  status?: string;
+  @IsString()
+  @MaxLength(255)
+  location?: string;
 
-  @ApiPropertyOptional({ description: 'Max participants', minimum: 1 })
+  @ApiPropertyOptional({ description: 'Max members', minimum: 1 })
   @IsOptional()
   @IsNumber()
   @Min(1)
   @Max(100_000, { message: 'max_participants cannot exceed 100,000' })
   max_participants?: number;
 
-  @ApiPropertyOptional({ description: 'Patron/Supervisor ID', format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  patron_id?: string;
-
-  @ApiPropertyOptional({
-    description: 'Schedule description',
-    example: 'Tuesdays 4-5pm',
-  })
+  @ApiPropertyOptional({ description: 'Status', maxLength: 50 })
   @IsOptional()
   @IsString()
-  schedule?: string;
-
-  @ApiPropertyOptional({ description: 'Venue/location' })
-  @IsOptional()
-  @IsString()
-  venue?: string;
+  @MaxLength(50)
+  status?: string;
 }
 
 export class UpdateActivityDto {

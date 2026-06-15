@@ -67,7 +67,6 @@ export default function ReportTemplates() {
       name: formData.name,
       description: formData.description || null,
       report_type: formData.report_type,
-      organization_id: null,
       query_config: {},
       visualization_config: {},
       filters: {},

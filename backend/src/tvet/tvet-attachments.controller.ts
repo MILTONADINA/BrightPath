@@ -18,7 +18,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { TvetService } from './tvet.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -48,10 +47,7 @@ export class TvetAttachmentsController {
   createAttachment(@Body() dto: CreateAttachmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.createAttachment({
-      ...dto,
-      tenant_id: tenantId,
-    } as unknown as Prisma.industry_attachmentsUncheckedCreateInput);
+    return this.tvetService.createAttachment({ ...dto, tenant_id: tenantId });
   }
 
   @Get('attachments')

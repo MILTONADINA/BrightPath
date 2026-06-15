@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { TvetCompetencyService } from './tvet-competency.service';
 import { TvetAssessmentsService } from './tvet-assessments.service';
 import { TvetAttachmentsService } from './tvet-attachments.service';
+import { AttachmentCreateInput } from './tvet-attachments.helpers';
 
 // TvetService — thin facade delegating to focused sub-services.
 @Injectable()
@@ -79,7 +80,7 @@ export class TvetService {
   }
 
   // ---- ATTACHMENTS ----
-  createAttachment(data: Prisma.industry_attachmentsUncheckedCreateInput) {
+  createAttachment(data: AttachmentCreateInput) {
     return this.attachments.createAttachment(data);
   }
   findAttachments(

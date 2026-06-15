@@ -55,6 +55,12 @@ describe('ActivitiesService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    organizations: {
+      findFirst: jest.fn(),
+    },
+    staff: {
+      findFirst: jest.fn(),
+    },
     sports_teams: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -144,24 +150,61 @@ describe('ActivitiesService', () => {
   // createActivity
   // =========================================================================
   describe('createActivity', () => {
-    it('should create and return an activity', async () => {
-      const input = {
+    // R51-02: organization_id is derived from the tenant (required NOT-NULL FK);
+    // coordinator_id is validated in-tenant; max_participants maps to max_members.
+    it('derives organization_id + maps the fields then creates', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.extra_curricular_activities.create.mockResolvedValue({
+        id: 'a1',
+      });
+
+      const result = await service.createActivity({
         tenant_id: 'tenant-1',
         activity_name: 'Chess Club',
         activity_type: 'club',
+        max_participants: 30,
         status: 'active',
-      };
-      const created = { id: 'a1', ...input };
-      mockPrismaService.extra_curricular_activities.create.mockResolvedValue(
-        created,
-      );
+      });
 
-      const result = await service.createActivity(input as any);
+      expect(result).toEqual({ id: 'a1' });
+      const data =
+        mockPrismaService.extra_curricular_activities.create.mock.calls[0][0]
+          .data;
+      expect(data.organization_id).toBe('org-1');
+      expect(data.activity_name).toBe('Chess Club');
+      expect(data.max_members).toBe(30);
+      expect(data).not.toHaveProperty('max_participants');
+    });
 
-      expect(result).toEqual(created);
+    it('404s when the tenant has no organization', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createActivity({
+          tenant_id: 'tenant-1',
+          activity_name: 'X',
+          activity_type: 'club',
+        }),
+      ).rejects.toThrow(/organization/i);
       expect(
         mockPrismaService.extra_curricular_activities.create,
-      ).toHaveBeenCalledWith({ data: input });
+      ).not.toHaveBeenCalled();
+    });
+
+    it('404s when the coordinator is not in the tenant', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createActivity({
+          tenant_id: 'tenant-1',
+          activity_name: 'X',
+          activity_type: 'club',
+          coordinator_id: 'foreign-staff',
+        }),
+      ).rejects.toThrow(/coordinator/i);
     });
   });
 

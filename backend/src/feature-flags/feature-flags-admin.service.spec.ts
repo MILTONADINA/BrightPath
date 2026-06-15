@@ -204,7 +204,9 @@ describe('FeatureFlagsAdminService', () => {
 
     it('upserts the override and invalidates the tenant cache', async () => {
       const values: any[] = [];
-      prisma.$executeRaw.mockImplementation((_strings: any, ...args: any[]) => {
+      let sql = '';
+      prisma.$executeRaw.mockImplementation((strings: any, ...args: any[]) => {
+        sql = (strings as string[]).join('?');
         values.push(...args);
         return Promise.resolve(1);
       });
@@ -216,6 +218,10 @@ describe('FeatureFlagsAdminService', () => {
         true,
       );
 
+      // R51-03: the real column is `is_enabled` (the bare `enabled` column does
+      // not exist -> Postgres rejected every override write with a 500).
+      expect(sql).toMatch(/\(tenant_id, feature_key, is_enabled\)/);
+      expect(sql).toMatch(/DO UPDATE SET is_enabled =/);
       // order: tenantId, featureKey, enabled, enabled (DO UPDATE)
       expect(values[0]).toBe('tenant-1');
       expect(values[1]).toBe('bulk-sms');

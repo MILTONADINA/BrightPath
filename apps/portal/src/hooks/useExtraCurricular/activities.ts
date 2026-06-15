@@ -46,7 +46,17 @@ export function useCreateActivity() {
     mutationFn: async (activity: Partial<Activity>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "extra_curricular_activities");
-      const { data } = await backendApi.post("/activities", activity);
+      // R51-02: map the legacy form fields (name/category/schedule) to the
+      // schema-aligned CreateActivityDto (activity_name/activity_type/
+      // meeting_schedule); the old raw body 400'd against forbidNonWhitelisted.
+      const { data } = await backendApi.post("/activities", {
+        activity_name: activity.name,
+        activity_type: activity.category,
+        description: activity.description,
+        meeting_schedule: activity.schedule,
+        location: activity.location,
+        max_participants: activity.max_participants,
+      });
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "activity.created", entityType: "activity", entityId: data.data?.id,

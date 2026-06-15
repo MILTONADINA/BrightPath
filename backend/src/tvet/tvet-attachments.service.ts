@@ -6,24 +6,23 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
-import { assertAttachmentInTenant } from './tvet-attachments.helpers';
+import {
+  assertAttachmentInTenant,
+  resolveAttachmentCreateData,
+  AttachmentCreateInput,
+} from './tvet-attachments.helpers';
 
 @Injectable()
 export class TvetAttachmentsService {
   constructor(private prisma: PrismaService) {}
 
-  async createAttachment(
-    data: Prisma.industry_attachmentsUncheckedCreateInput,
-  ) {
-    // R8-21: the body student_id is a client-supplied FK — validate it belongs
-    // to the caller's tenant before the create. The DB role bypasses RLS and
-    // the FK only requires the student to exist in SOME tenant, so without this
-    // a tenant-A caller could place an attachment against tenant-B's student
-    // (row stamped tenant A); findAttachments then joins students by FK id and
-    // leaks tenant-B's full student record. 404s on a missing/foreign id.
-    await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
-    return this.prisma.industry_attachments.create({ data });
+  // R51-01: resolveAttachmentCreateData validates the student + the required
+  // enrollment FK in the caller's tenant (R8-21) and maps the wire fields to the
+  // real columns — the old raw spread 500'd on every call (missing enrollment_id
+  // + unknown supervisor_id/notes args).
+  async createAttachment(data: AttachmentCreateInput) {
+    const createData = await resolveAttachmentCreateData(this.prisma, data);
+    return this.prisma.industry_attachments.create({ data: createData });
   }
 
   async findAttachments(

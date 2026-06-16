@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
 import { Textarea } from "@/components/ui/textarea";
-import { useInvoices } from "@/hooks/useFees";
+import { useCreateInvoice } from "@/hooks/useFees";
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
 
@@ -55,7 +55,8 @@ export default function CreateInvoiceDialog() {
   // after a successful create or when the dialog is reopened for a new invoice.
   const [clientRequestId, setClientRequestId] = useState(() => crypto.randomUUID());
   const { toast } = useToast();
-  const { createInvoice, isCreating } = useInvoices();
+  const createInvoiceMut = useCreateInvoice();
+  const isCreating = createInvoiceMut.isPending;
   const { profile } = useAuth();
 
   const form = useForm<InvoiceFormData>({
@@ -93,7 +94,7 @@ export default function CreateInvoiceDialog() {
     // replay carries the same number AND the same client_request_id; the backend
     // dedups on the key first, the number second.
     const invoiceNumber = `INV-${clientRequestId.split("-")[0].toUpperCase()}`;
-    createInvoice({
+    createInvoiceMut.mutate({
       student_id: values.student_id,
       invoice_number: invoiceNumber,
       client_request_id: clientRequestId,

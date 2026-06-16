@@ -272,6 +272,22 @@ describe('PrePrimaryService', () => {
 
       expect(result).toHaveLength(1);
     });
+
+    it('should exclude soft-deleted students from the active list', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const findMany = jest.fn().mockResolvedValue([{ id: 's1' }]);
+      (mockPrismaService as any).students = { findMany };
+
+      await service.getActiveStudents('user-1');
+
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', deleted_at: null },
+        }),
+      );
+    });
   });
 
   // =========================================================================

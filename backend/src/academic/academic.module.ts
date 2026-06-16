@@ -12,6 +12,7 @@ import { AcademicCoursesController } from '../academic-courses.controller';
 import { SubjectsController } from './subjects.controller';
 import { SubjectsAdminController } from './subjects-admin.controller';
 import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
+import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
 import { SubjectsWithdrawController } from './subjects-withdraw.controller';
 import { ResearchProjectsController } from './research-projects.controller';
 import { ResearchProjectsService } from './research-projects.service';
@@ -44,6 +45,7 @@ import { AcademicYearsCompatController } from './academic-years-compat.controlle
     ProgramsService,
     ResearchProjectsService,
     CourseMaterialsService,
+    SubjectsEnrollmentsService,
   ],
   exports: [
     AcademicYearsService,

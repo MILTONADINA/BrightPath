@@ -2,10 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { backendApi } from '@/lib/api/backend-api-client';
 
-vi.mock('@/lib/api', () => ({
-  api: {
+// R73: the hooks call backendApi (axios instance, envelope auto-unwrapped),
+// NOT the resource-namespace `api` object which has no .get/.post.
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
     get: vi.fn().mockResolvedValue({ data: [] }),
     post: vi.fn().mockResolvedValue({ data: { id: 'lr1' } }),
     patch: vi.fn().mockResolvedValue({ data: {} }),
@@ -66,7 +68,7 @@ describe('useLeaveRequests', () => {
   // the HR pages read) and preserve the staff profile for the name column —
   // the prior pages read days_requested/staff.first_name = undefined.
   it('maps the real backend row (total_days -> days_requested, staff profile preserved)', async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({
+    vi.mocked(backendApi.get).mockResolvedValueOnce({
       data: [
         {
           id: 'lr1',
@@ -127,7 +129,7 @@ describe('useCreateLeaveRequest', () => {
   // — carry `total_days` (>=1) and NEVER the read-only `days_requested` field
   // (forbidNonWhitelisted would 400 on it) nor a client `tenant_id`.
   it('R38-05: POSTs total_days (>=1) and never days_requested/tenant_id', async () => {
-    const postMock = vi.mocked(api.post);
+    const postMock = vi.mocked(backendApi.post);
     postMock.mockClear();
 
     const { result } = renderHook(() => useCreateLeaveRequest(), { wrapper });

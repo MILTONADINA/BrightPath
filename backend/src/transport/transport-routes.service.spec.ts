@@ -207,6 +207,43 @@ describe('TransportRoutesService', () => {
       expect(arg.data.tenant_id).toBe('tenant-1');
     });
 
+    // R73: route_stops.pickup_time/dropoff_time are @db.Time(6). A bare "HH:mm"
+    // string must be converted to a full Date before the create or Prisma's
+    // query engine 500s at runtime.
+    it('converts a bare HH:mm pickup/dropoff time to a Date for prisma', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.route_stops.create.mockResolvedValue({ id: 'st1' });
+      await service.addRouteStop('r1', 'tenant-1', {
+        stop_name: 'Stop A',
+        pickup_time: '07:15',
+        dropoff_time: '07:45',
+      } as never);
+      const arg = mockPrismaService.route_stops.create.mock.calls[0][0];
+      expect(arg.data.pickup_time).toBeInstanceOf(Date);
+      expect(arg.data.pickup_time.toISOString()).toBe(
+        '1970-01-01T07:15:00.000Z',
+      );
+      expect(arg.data.dropoff_time).toBeInstanceOf(Date);
+      expect(arg.data.dropoff_time.toISOString()).toBe(
+        '1970-01-01T07:45:00.000Z',
+      );
+    });
+
+    it('leaves time fields undefined when not supplied', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.route_stops.create.mockResolvedValue({ id: 'st1' });
+      await service.addRouteStop('r1', 'tenant-1', {
+        stop_name: 'Stop A',
+      } as never);
+      const arg = mockPrismaService.route_stops.create.mock.calls[0][0];
+      expect(arg.data.pickup_time).toBeUndefined();
+      expect(arg.data.dropoff_time).toBeUndefined();
+    });
+
     it('404s when the route is not in the tenant', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
       await expect(
@@ -227,6 +264,37 @@ describe('TransportRoutesService', () => {
         where: { id: 'st1' },
         data: { stop_name: 'B' },
       });
+    });
+
+    // R73: a bare "HH:mm" on update must also be converted to a Date.
+    it('converts supplied HH:mm times to Dates on update', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.update.mockResolvedValue({ id: 'st1' });
+      await service.updateRouteStop('st1', 'tenant-1', {
+        pickup_time: '08:00',
+        dropoff_time: '08:30',
+      } as never);
+      const arg = mockPrismaService.route_stops.update.mock.calls[0][0];
+      expect(arg.data.pickup_time).toBeInstanceOf(Date);
+      expect(arg.data.pickup_time.toISOString()).toBe(
+        '1970-01-01T08:00:00.000Z',
+      );
+      expect(arg.data.dropoff_time).toBeInstanceOf(Date);
+      expect(arg.data.dropoff_time.toISOString()).toBe(
+        '1970-01-01T08:30:00.000Z',
+      );
+    });
+
+    it('does not touch time fields when they are not supplied on update', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      mockPrismaService.route_stops.update.mockResolvedValue({ id: 'st1' });
+      await service.updateRouteStop('st1', 'tenant-1', {
+        stop_order: 3,
+      } as never);
+      const arg = mockPrismaService.route_stops.update.mock.calls[0][0];
+      expect(arg.data).toEqual({ stop_order: 3 });
+      expect('pickup_time' in arg.data).toBe(false);
+      expect('dropoff_time' in arg.data).toBe(false);
     });
 
     it('404s when the stop is not in the tenant', async () => {

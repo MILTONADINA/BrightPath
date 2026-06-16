@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useInvoices, useFeeProfiles } from "@/hooks/useFees";
+import { useCreateInvoice, useFeeProfiles } from "@/hooks/useFees";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
 import { InvoiceNotificationOptions } from "./InvoiceNotificationOptions";
@@ -38,7 +38,8 @@ interface CreateInvoiceDialogProps {
 }
 
 export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogProps) {
-  const { createInvoice, isCreating } = useInvoices();
+  const createInvoiceMut = useCreateInvoice();
+  const isCreating = createInvoiceMut.isPending;
   const { data: students } = useStudents();
   const { data: terms } = useTerms();
   const { feeStructures: feeProfiles } = useFeeProfiles();
@@ -83,7 +84,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
 
     const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
 
-    createInvoice({
+    createInvoiceMut.mutate({
       student_id: formData.student_id,
       term_id: formData.term_id,
       due_date: formData.due_date,
@@ -98,7 +99,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
           due_date: "",
           notes: "",
         });
-        setItems([{ description: "", amount: 0 }]);
+        setItems([{ description: "", amount: 0, id: crypto.randomUUID() }]);
         setSendNotification(true);
         setSendEmail(true);
         setSendSMS(false);

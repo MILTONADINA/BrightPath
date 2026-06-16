@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { backendApi } from '@/lib/api/backend-api-client';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
@@ -75,8 +75,9 @@ export function useLeaveRequests(status?: LeaveRequest['status']) {
         queryKey: ['leave-requests', status],
         queryFn: async () => {
             const params = status ? `?status=${status}` : '';
-            const response = await api.get<LeaveRequest[]>(`/staff/leave/requests${params}`);
-            return (response.data || []).map(mapLeaveRequest);
+            const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests${params}`);
+            const rows = Array.isArray(data) ? data : (((data as unknown) as { data?: LeaveRequest[] })?.data ?? []);
+            return rows.map(mapLeaveRequest);
         },
     });
 }
@@ -85,8 +86,9 @@ export function useLeaveRequestsByStaff(staffId: string) {
     return useQuery({
         queryKey: ['leave-requests', 'staff', staffId],
         queryFn: async () => {
-            const response = await api.get<LeaveRequest[]>(`/staff/leave/requests/staff/${staffId}`);
-            return (response.data || []).map(mapLeaveRequest);
+            const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests/staff/${staffId}`);
+            const rows = Array.isArray(data) ? data : (((data as unknown) as { data?: LeaveRequest[] })?.data ?? []);
+            return rows.map(mapLeaveRequest);
         },
         enabled: !!staffId,
     });
@@ -96,8 +98,8 @@ export function useLeaveBalance(staffId: string) {
     return useQuery({
         queryKey: ['leave-balance', staffId],
         queryFn: async () => {
-            const response = await api.get<LeaveBalance[]>(`/staff/leave/balance/${staffId}`);
-            return response.data;
+            const { data } = await backendApi.get<LeaveBalance[]>(`/staff/leave/balance/${staffId}`);
+            return Array.isArray(data) ? data : (((data as unknown) as { data?: LeaveBalance[] })?.data ?? []);
         },
         enabled: !!staffId,
     });
@@ -113,18 +115,19 @@ export function useCreateLeaveRequest() {
 
             await requirePermission(profile.id, "create", "leave_requests");
 
-            const response = await api.post<LeaveRequest>('/staff/leave/requests', data);
+            const { data: res } = await backendApi.post<LeaveRequest>('/staff/leave/requests', data);
+            const leaveRequest = (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
 
             await logAuditEvent({
                 userId: profile.id,
                 tenantId: profile.tenant_id,
                 action: "leave_request.created",
                 entityType: "leave_request",
-                entityId: response.data.id,
+                entityId: leaveRequest.id,
                 details: { leaveType: data.leave_type, daysRequested: data.total_days },
             });
 
-            return response.data;
+            return leaveRequest;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
@@ -148,7 +151,7 @@ export function useApproveLeave() {
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const response = await api.post<LeaveRequest>(`/staff/leave/requests/${id}/approve`);
+            const { data: res } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/approve`);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -159,7 +162,7 @@ export function useApproveLeave() {
                 details: { approved: true },
             });
 
-            return response.data;
+            return (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
@@ -183,7 +186,7 @@ export function useRejectLeave() {
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const response = await api.post<LeaveRequest>(`/staff/leave/requests/${id}/reject`, { reason });
+            const { data: res } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/reject`, { reason });
 
             await logAuditEvent({
                 userId: profile.id,
@@ -194,7 +197,7 @@ export function useRejectLeave() {
                 details: { rejected: true, reason },
             });
 
-            return response.data;
+            return (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
@@ -217,7 +220,7 @@ export function useCancelLeave() {
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const response = await api.post<LeaveRequest>(`/staff/leave/requests/${id}/cancel`);
+            const { data: res } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/cancel`);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -228,7 +231,7 @@ export function useCancelLeave() {
                 details: { cancelled: true },
             });
 
-            return response.data;
+            return (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['leave-requests'] });

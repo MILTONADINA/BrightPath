@@ -125,12 +125,11 @@ export function assertCanGrantRole(
  * stays under the backend god-file limit. Throws BadRequest/Forbidden on any
  * violation; returns void when the grant is allowed.
  */
-export async function assertInviterCanGrant(
+export async function resolveInviterRoles(
   prisma: PrismaService,
   tenantId: string,
   invitedByUserId: string,
-  invitedRole: string,
-): Promise<void> {
+): Promise<string[]> {
   // Fail closed on a missing inviter / tenant — Prisma treats an `undefined`
   // filter value as "no filter", which would otherwise resolve roles across
   // OTHER users in the tenant and silently elevate the ceiling.
@@ -142,8 +141,19 @@ export async function assertInviterCanGrant(
     select: { role: true },
     take: 100,
   });
-  assertCanGrantRole(
-    inviterRoleRows.map((r) => r.role),
-    invitedRole,
+  return inviterRoleRows.map((r) => r.role);
+}
+
+export async function assertInviterCanGrant(
+  prisma: PrismaService,
+  tenantId: string,
+  invitedByUserId: string,
+  invitedRole: string,
+): Promise<void> {
+  const inviterRoles = await resolveInviterRoles(
+    prisma,
+    tenantId,
+    invitedByUserId,
   );
+  assertCanGrantRole(inviterRoles, invitedRole);
 }

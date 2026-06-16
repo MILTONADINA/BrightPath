@@ -5,7 +5,11 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { isValidRole } from '../auth/app-roles';
-import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
+import {
+  assertInviterCanGrant,
+  resolveInviterRoles,
+  assertCanGrantRole,
+} from '../onboarding/invitation-role-ceiling';
 
 /**
  * Tenant-scoped role-mutation helpers for the admin user/role management UI.
@@ -105,11 +109,6 @@ export class UsersRolesAdminService {
     const desired = Array.from(
       new Set(roles.map((r) => this.assertValidRole(r))),
     );
-    // R20-05: the actor may not grant ANY role in the desired set that is more
-    // privileged than their own — enforce the ceiling per element (fail closed).
-    for (const role of desired) {
-      await assertInviterCanGrant(this.prisma, tenant, actorUserId ?? '', role);
-    }
 
     const current = await this.prisma.user_roles.findMany({
       // prisma-scan-allow-unbounded: one user's role rows are inherently bounded
@@ -122,15 +121,22 @@ export class UsersRolesAdminService {
     const toAdd = desired.filter((r) => !currentSet.has(r));
     const toRemove = [...currentSet].filter((r) => !desired.includes(r));
 
-    // R30-04: the ceiling applies to the REVOKE direction too. Without this an
-    // ADMIN(35) could submit {roles:['admin']} for an OWNER(10) user, pass the
-    // grant ceiling for the kept role, compute toRemove=['owner'], and strip the
-    // owner's row — demoting/locking-out the incumbent without ever escalating
-    // their own role. You may only revoke a role you could grant (i.e. one no
-    // more privileged than your own). Enforce per removed element, fail closed,
-    // BEFORE any write occurs.
-    for (const role of toRemove) {
-      await assertInviterCanGrant(this.prisma, tenant, actorUserId ?? '', role);
+    // R20-05 + R30-04: the actor may not GRANT nor REVOKE any role more
+    // privileged than their own (the revoke ceiling stops an ADMIN submitting
+    // {roles:['admin']} for an OWNER and stripping the owner row). Enforce the
+    // ceiling for every affected role, fail closed, BEFORE any write.
+    // R73-19: resolve the inviter's roles ONCE (was a DB round-trip per desired
+    // AND per removed role); the ceiling check is pure/in-memory thereafter.
+    const rolesToCheck = [...new Set([...desired, ...toRemove])];
+    if (rolesToCheck.length > 0) {
+      const inviterRoles = await resolveInviterRoles(
+        this.prisma,
+        tenant,
+        actorUserId ?? '',
+      );
+      for (const role of rolesToCheck) {
+        assertCanGrantRole(inviterRoles, role);
+      }
     }
 
     await this.prisma.$transaction(async (tx) => {

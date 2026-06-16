@@ -11,9 +11,13 @@ import {
   IsArray,
   IsDateString,
   IsNotEmpty,
+  Matches,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+
+// HH:mm or HH:mm:ss — @db.Time(6) columns reject anything else at runtime.
+const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 import { Type } from 'class-transformer';
 
 // ============ VEHICLES ============
@@ -364,14 +368,16 @@ export class CreateRouteStopDto {
   @IsInt()
   stop_order!: number;
 
-  @ApiPropertyOptional({ description: 'Pickup time' })
+  @ApiPropertyOptional({ description: 'Pickup time (HH:mm or HH:mm:ss)' })
   @IsOptional()
   @IsString()
+  @Matches(TIME_REGEX, { message: 'pickup_time must be HH:mm or HH:mm:ss' })
   pickup_time?: string;
 
-  @ApiPropertyOptional({ description: 'Dropoff time' })
+  @ApiPropertyOptional({ description: 'Dropoff time (HH:mm or HH:mm:ss)' })
   @IsOptional()
   @IsString()
+  @Matches(TIME_REGEX, { message: 'dropoff_time must be HH:mm or HH:mm:ss' })
   dropoff_time?: string;
 
   @ApiPropertyOptional({ description: 'Location description' })
@@ -391,14 +397,16 @@ export class UpdateRouteStopDto {
   @IsInt()
   stop_order?: number;
 
-  @ApiPropertyOptional({ description: 'Pickup time' })
+  @ApiPropertyOptional({ description: 'Pickup time (HH:mm or HH:mm:ss)' })
   @IsOptional()
   @IsString()
+  @Matches(TIME_REGEX, { message: 'pickup_time must be HH:mm or HH:mm:ss' })
   pickup_time?: string;
 
-  @ApiPropertyOptional({ description: 'Dropoff time' })
+  @ApiPropertyOptional({ description: 'Dropoff time (HH:mm or HH:mm:ss)' })
   @IsOptional()
   @IsString()
+  @Matches(TIME_REGEX, { message: 'dropoff_time must be HH:mm or HH:mm:ss' })
   dropoff_time?: string;
 
   @ApiPropertyOptional({ description: 'Location description' })

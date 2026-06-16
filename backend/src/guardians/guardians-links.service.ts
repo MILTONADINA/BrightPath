@@ -22,7 +22,11 @@ export class GuardiansLinksService {
     }
 
     const student = await this.prisma.students.findFirst({
-      where: { id: linkDto.student_id, tenant_id: linkDto.tenant_id },
+      where: {
+        id: linkDto.student_id,
+        tenant_id: linkDto.tenant_id,
+        deleted_at: null,
+      },
     });
     if (!student) {
       throw new NotFoundException('Student not found');

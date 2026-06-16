@@ -36,10 +36,15 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useFeeStructures, type FeeStructure, type CreateFeeStructureInput } from "@/hooks/useFees";
+import { useFeeStructures, useCreateFeeStructure, useAcademicYearsDirect, type FeeStructure } from "@/hooks/useFees";
 
 import Box from "@mui/material/Box";
 import type { SxProps, Theme } from "@mui/material/styles";
+
+type NewFeeForm = {
+  name: string; amount: number; is_active: boolean;
+  category: FeeStructure["category"]; frequency: FeeStructure["billing_frequency"];
+};
 
 const categoryColors: Record<string, SxProps<Theme>> = {
   tuition: { bgcolor: 'info.light', color: 'info.main' },
@@ -61,32 +66,34 @@ const frequencyLabels: Record<string, string> = {
   monthly: "Monthly",
 };
 
+const EMPTY_FEE: NewFeeForm = { name: "", amount: 0, category: "tuition", frequency: "per_term", is_active: true };
+
 export default function FeeStructureManagement() {
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [newFee, setNewFee] = useState<CreateFeeStructureInput>({
-    name: "",
-    amount: 0,
-    category: "tuition",
-    frequency: "per_term",
-    is_active: true,
-  });
+  const [newFee, setNewFee] = useState<NewFeeForm>(EMPTY_FEE);
 
-  const { feeStructures, isLoading, createFeeStructure, isCreating, error } = useFeeStructures();
+  const { data: feeStructures, isLoading, error } = useFeeStructures();
+  const createFeeStructure = useCreateFeeStructure();
+  const isCreating = createFeeStructure.isPending;
+  const { data: academicYears } = useAcademicYearsDirect();
 
-  const handleCreate = () => {
-    createFeeStructure(newFee, {
-      onSuccess: () => {
-        setShowCreateDialog(false);
-        setNewFee({
-          name: "",
-          amount: 0,
-          category: "tuition",
-          frequency: "per_term",
-          is_active: true,
-        });
-      },
+  const handleCreate = async () => {
+    const academicYearId =
+      academicYears?.find((y) => y.is_current)?.id ?? academicYears?.[0]?.id;
+    if (!academicYearId) return;
+
+    await createFeeStructure.mutateAsync({
+      academic_year_id: academicYearId,
+      name: newFee.name,
+      amount: newFee.amount,
+      category: newFee.category,
+      billing_frequency: newFee.frequency,
+      is_mandatory: true,
+      is_active: newFee.is_active,
     });
+    setShowCreateDialog(false);
+    setNewFee(EMPTY_FEE);
   };
 
   if (isLoading) {
@@ -186,7 +193,7 @@ export default function FeeStructureManagement() {
                       </Badge>
                     </TableCell>
                     <TableCell>KES {fee.amount.toLocaleString()}</TableCell>
-                    <TableCell>{frequencyLabels[fee.frequency] || fee.frequency}</TableCell>
+                    <TableCell>{frequencyLabels[fee.billing_frequency] || fee.billing_frequency}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={fee.is_active ? "default" : "secondary"}>
                         {fee.is_active ? "Active" : "Inactive"}
@@ -236,7 +243,7 @@ export default function FeeStructureManagement() {
                 <Label htmlFor="category">Category</Label>
                 <Select
                   value={newFee.category}
-                  onValueChange={(value) => setNewFee({ ...newFee, category: value as CreateFeeStructureInput["category"] })}
+                  onValueChange={(value) => setNewFee({ ...newFee, category: value as NewFeeForm["category"] })}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -258,7 +265,7 @@ export default function FeeStructureManagement() {
                 <Label htmlFor="frequency">Frequency</Label>
                 <Select
                   value={newFee.frequency}
-                  onValueChange={(value) => setNewFee({ ...newFee, frequency: value as CreateFeeStructureInput["frequency"] })}
+                  onValueChange={(value) => setNewFee({ ...newFee, frequency: value as NewFeeForm["frequency"] })}
                 >
                   <SelectTrigger>
                     <SelectValue />

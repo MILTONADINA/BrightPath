@@ -7,6 +7,7 @@ import {
   IsNotEmpty,
   IsArray,
   ArrayMaxSize,
+  Matches,
   MaxLength,
 } from 'class-validator';
 
@@ -186,9 +187,12 @@ export class CreateHearingDto {
   @MaxLength(200)
   venue?: string;
 
-  @ApiPropertyOptional({ description: 'Hearing time' })
+  @ApiPropertyOptional({ description: 'Hearing time (HH:mm or HH:mm:ss)' })
   @IsOptional()
   @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, {
+    message: 'hearing_time must be HH:mm or HH:mm:ss',
+  })
   @MaxLength(100)
   hearing_time?: string;
 

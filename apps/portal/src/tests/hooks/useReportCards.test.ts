@@ -29,8 +29,10 @@ const { mockApiGet } = vi.hoisted(() => ({
   mockApiGet: vi.fn().mockResolvedValue({ data: new Blob(['pdf-content']) }),
 }));
 
-vi.mock('@/lib/api', () => ({
-  api: {
+// R73: the hook calls backendApi (axios instance), NOT the resource-namespace
+// `api` object. The blob download reads response.data (a Blob) directly.
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
     get: mockApiGet,
     post: vi.fn().mockResolvedValue({ data: {} }),
     patch: vi.fn().mockResolvedValue({}),

@@ -265,6 +265,16 @@ describe('GuardiansService', () => {
       const result = await service.linkToStudent(linkDto as any);
 
       expect(result.id).toBe('link-1');
+      // R73 #15: the student guard must exclude soft-deleted students.
+      expect(
+        (mockPrismaService as any).students.findFirst,
+      ).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          id: 's-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        }),
+      });
       expect(mockPrismaService.student_guardians.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           guardian_id: 'g-1',
@@ -272,6 +282,30 @@ describe('GuardiansService', () => {
           updated_at: expect.any(Date),
         }),
       });
+    });
+
+    it('should throw NotFoundException when the student is soft-deleted (R73 #15)', async () => {
+      const mockGuardian = {
+        id: 'g-1',
+        tenant_id: 'tenant-1',
+        student_guardians: [],
+        users: null,
+      };
+      mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
+      // findFirst applies deleted_at: null, so a soft-deleted student → no row.
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(
+        (mockPrismaService as any).students.findFirst,
+      ).toHaveBeenCalledWith({
+        where: expect.objectContaining({ deleted_at: null }),
+      });
+      expect(mockPrismaService.student_guardians.create).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when guardian does not exist', async () => {

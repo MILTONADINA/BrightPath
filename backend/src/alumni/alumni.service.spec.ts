@@ -584,6 +584,14 @@ describe('AlumniService', () => {
       const result = await service.convertToAlumni('stu-1', 'tenant-1', 2025);
 
       expect(result.graduation_year).toBe(2025);
+      // R73 #16: the student guard must exclude soft-deleted students.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          id: 'stu-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        }),
+      });
     });
 
     it('should throw NotFoundException when student not found', async () => {
@@ -592,6 +600,19 @@ describe('AlumniService', () => {
       await expect(
         service.convertToAlumni('bad-stu', 'tenant-1', 2025),
       ).rejects.toThrow('Student not found');
+    });
+
+    it('should throw NotFoundException when the student is soft-deleted (R73 #16)', async () => {
+      // findFirst applies deleted_at: null, so a soft-deleted student → no row.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.convertToAlumni('stu-1', 'tenant-1', 2025),
+      ).rejects.toThrow('Student not found');
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({ deleted_at: null }),
+      });
+      expect(mockPrismaService.alumni.create).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when already converted', async () => {

@@ -46,7 +46,7 @@ export class ReportCardEmailService {
     const tenantId = await this.resolveTenant(userId);
 
     const student = await this.prisma.students.findFirst({
-      where: { id: dto.studentId, tenant_id: tenantId },
+      where: { id: dto.studentId, tenant_id: tenantId, deleted_at: null },
       select: { id: true, first_name: true, last_name: true },
     });
     if (!student) throw new NotFoundException('Student not found');

@@ -34,58 +34,80 @@ export class GradesTeacherPerformanceService {
     );
     if (pairs.length === 0) return [];
 
-    return Promise.all(pairs.map((pair) => this.buildRow(pair, tenantId)));
-  }
-
-  private async buildRow(
-    pair: {
-      class_section_id: string;
-      subject_id: string;
-      class_sections: { name: string } | null;
-      subjects: { name: string } | null;
-    },
-    tenantId: string,
-  ): Promise<TeacherClassPerformance> {
-    const gradeWhere = {
+    // R73-18: batch what was 4 queries PER (class,subject) pair (up to ~800 for
+    // a busy teacher) into 3 grouped queries total. The `in`-filtered groupBy is
+    // a superset of the real pairs (cross-product), but only the real pairs are
+    // read back from the Maps, so extra groups are harmless and each group's
+    // aggregate is exact for its own (class_section_id, subject_id).
+    const classIds = [...new Set(pairs.map((p) => p.class_section_id))];
+    const subjectIds = [...new Set(pairs.map((p) => p.subject_id))];
+    const gradeScope = {
       tenant_id: tenantId,
-      class_section_id: pair.class_section_id,
-      subject_id: pair.subject_id,
       deleted_at: null,
+      class_section_id: { in: classIds },
+      subject_id: { in: subjectIds },
     };
 
-    const [agg, studentCount, passCount, totalGraded] = await Promise.all([
-      this.prisma.grades.aggregate({
-        where: gradeWhere,
+    const [gradeAgg, passAgg, enrollAgg] = await Promise.all([
+      this.prisma.grades.groupBy({
+        by: ['class_section_id', 'subject_id'],
+        where: gradeScope,
         _avg: { percentage: true },
+        _count: { _all: true },
       }),
-      this.prisma.student_enrollments.count({
+      this.prisma.grades.groupBy({
+        by: ['class_section_id', 'subject_id'],
+        where: { ...gradeScope, percentage: { gte: PASS_PERCENTAGE } },
+        _count: { _all: true },
+      }),
+      this.prisma.student_enrollments.groupBy({
+        by: ['class_section_id'],
         where: {
-          deleted_at: null,
           tenant_id: tenantId,
-          class_section_id: pair.class_section_id,
+          deleted_at: null,
           status: 'enrolled',
+          class_section_id: { in: classIds },
         },
+        _count: { _all: true },
       }),
-      this.prisma.grades.count({
-        where: { ...gradeWhere, percentage: { gte: PASS_PERCENTAGE } },
-      }),
-      this.prisma.grades.count({ where: gradeWhere }),
     ]);
 
-    const averageScore =
-      agg._avg.percentage != null
-        ? Math.round(Number(agg._avg.percentage) * 100) / 100
-        : 0;
-    const passRate =
-      totalGraded > 0 ? Math.round((passCount / totalGraded) * 10000) / 100 : 0;
+    const pairKey = (c: string, s: string) => `${c}__${s}`;
+    const aggByPair = new Map(
+      gradeAgg.map((g) => [pairKey(g.class_section_id, g.subject_id), g]),
+    );
+    const passByPair = new Map(
+      passAgg.map((g) => [
+        pairKey(g.class_section_id, g.subject_id),
+        g._count._all,
+      ]),
+    );
+    const studentByClass = new Map(
+      enrollAgg.map((e) => [e.class_section_id, e._count._all]),
+    );
 
-    return {
-      classId: pair.class_section_id,
-      className: pair.class_sections?.name ?? '',
-      subjectName: pair.subjects?.name ?? '',
-      averageScore,
-      studentCount,
-      passRate,
-    };
+    return pairs.map((pair) => {
+      const agg = aggByPair.get(
+        pairKey(pair.class_section_id, pair.subject_id),
+      );
+      const totalGraded = agg?._count._all ?? 0;
+      const passCount =
+        passByPair.get(pairKey(pair.class_section_id, pair.subject_id)) ?? 0;
+      const avgPct = agg?._avg.percentage;
+      const averageScore =
+        avgPct != null ? Math.round(Number(avgPct) * 100) / 100 : 0;
+      const passRate =
+        totalGraded > 0
+          ? Math.round((passCount / totalGraded) * 10000) / 100
+          : 0;
+      return {
+        classId: pair.class_section_id,
+        className: pair.class_sections?.name ?? '',
+        subjectName: pair.subjects?.name ?? '',
+        averageScore,
+        studentCount: studentByClass.get(pair.class_section_id) ?? 0,
+        passRate,
+      };
+    });
   }
 }

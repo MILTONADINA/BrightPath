@@ -8,11 +8,14 @@ import {
   CreateLeaveRequestDto,
   LeaveStatus,
 } from './dto/create-leave-request.dto';
-import { Prisma } from '@prisma/client';
 import { LeaveBalanceService } from './leave-balance.service';
 import { LeaveBalanceTxHelper } from './leave-balance-tx.helper';
 import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 import { buildLeaveRequestCreateData } from './leave-request-create.helper';
+import {
+  findAllLeaveRequests,
+  findLeaveRequestsByStaff,
+} from './leave-requests-query.helper';
 
 @Injectable()
 export class LeaveRequestsService {
@@ -53,47 +56,16 @@ export class LeaveRequestsService {
     });
   }
 
-  async findAll(tenantId: string, status?: LeaveStatus) {
-    const where: Prisma.staff_leave_requestsWhereInput = {
-      tenant_id: tenantId,
-    };
-    if (status) where.status = status;
-
-    return this.prisma.staff_leave_requests.findMany({
-      where,
-      include: {
-        staff: {
-          select: {
-            id: true,
-            staff_number: true,
-            profiles: { select: { full_name: true } },
-          },
-        },
-      }, // R58: nest profiles for the staff name
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+  findAll(tenantId: string, status?: LeaveStatus) {
+    return findAllLeaveRequests(this.prisma, tenantId, status);
   }
 
   findAllRequests(tenantId: string, status?: LeaveStatus) {
     return this.findAll(tenantId, status);
   }
 
-  async findByStaff(staffId: string, tenantId: string) {
-    return this.prisma.staff_leave_requests.findMany({
-      where: { staff_id: staffId, tenant_id: tenantId },
-      include: {
-        staff: {
-          select: {
-            id: true,
-            staff_number: true,
-            profiles: { select: { full_name: true } },
-          },
-        },
-      }, // R58: nest profiles for the staff name
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+  findByStaff(staffId: string, tenantId: string) {
+    return findLeaveRequestsByStaff(this.prisma, staffId, tenantId);
   }
 
   async approve(id: string, tenantId: string, approverId: string) {

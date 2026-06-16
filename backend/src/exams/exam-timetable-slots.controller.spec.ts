@@ -4,6 +4,7 @@ import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
 import { PracticeTestResultsService } from './practice-test-results.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('ExamTimetableSlotsController', () => {
   let controller: ExamTimetableSlotsController;
@@ -27,6 +28,8 @@ describe('ExamTimetableSlotsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(ExamTimetableSlotsController);
@@ -70,6 +73,14 @@ describe('ExamTimetableSlotsController', () => {
       id: 'r1',
     });
     expect(practice.submit).toHaveBeenCalledWith('u1', dto);
+  });
+
+  it('guards submitPracticeResult with ParentChildGuard (per-student write IDOR)', () => {
+    const guards = Reflect.getMetadata(
+      '__guards__',
+      ExamTimetableSlotsController.prototype.submitPracticeResult,
+    );
+    expect(guards).toContain(ParentChildGuard);
   });
 
   it('falls back to an empty subject when the JWT user is absent', async () => {

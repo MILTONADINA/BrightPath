@@ -26,7 +26,7 @@ export class CalendarEventsService {
       description: row.description ?? undefined,
       startDate: new Date(row.start_date),
       endDate: new Date(row.end_date),
-      type: row.event_type as CalendarEvent['type'],
+      type: row.event_type,
       location: row.location ?? undefined,
       recurrence: row.recurrence_pattern
         ? (row.recurrence_pattern as unknown as CalendarEvent['recurrence'])

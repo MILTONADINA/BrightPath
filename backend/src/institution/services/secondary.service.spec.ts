@@ -714,7 +714,9 @@ describe('SecondaryService', () => {
     it('uses (and validates in-tenant) a provided academic_year_id instead of the active-year lookup', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
-      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'custom-ay' });
+      mockPrisma.academic_years.findFirst.mockResolvedValue({
+        id: 'custom-ay',
+      });
       mockPrisma.student_subject_combinations.create.mockResolvedValue({
         id: 'ssc-2',
       });

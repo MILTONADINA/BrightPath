@@ -155,5 +155,4 @@ export class SecondaryUniversityService {
       data: { status: data.status, notes: data.notes },
     });
   }
-
 }

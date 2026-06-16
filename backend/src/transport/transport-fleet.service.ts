@@ -11,8 +11,8 @@ export class TransportFleetService {
   async createVehicle(data: Prisma.transport_vehiclesUncheckedCreateInput) {
     await assertOrganizationInTenant(
       this.prisma,
-      data.tenant_id as string,
-      data.organization_id as string | undefined,
+      data.tenant_id,
+      data.organization_id,
     );
     return this.prisma.transport_vehicles.create({ data });
   }
@@ -86,8 +86,8 @@ export class TransportFleetService {
   async createDriver(data: Prisma.transport_driversUncheckedCreateInput) {
     await assertOrganizationInTenant(
       this.prisma,
-      data.tenant_id as string,
-      data.organization_id as string | undefined,
+      data.tenant_id,
+      data.organization_id,
     );
     return this.prisma.transport_drivers.create({ data });
   }

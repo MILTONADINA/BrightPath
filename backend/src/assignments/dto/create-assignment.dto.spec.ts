@@ -89,9 +89,9 @@ describe('CreateAssignmentDto bounds & types (R39-02)', () => {
   });
 
   it('rejects an over-length title (>200)', async () => {
-    expect(await errorsFor({ title: 'a'.repeat(201) }, 'title')).not.toHaveLength(
-      0,
-    );
+    expect(
+      await errorsFor({ title: 'a'.repeat(201) }, 'title'),
+    ).not.toHaveLength(0);
   });
 
   it('rejects an over-length description (>10000)', async () => {
@@ -113,23 +113,23 @@ describe('CreateAssignmentDto bounds & types (R39-02)', () => {
   });
 
   it('rejects an over-length status (>50)', async () => {
-    expect(await errorsFor({ status: 'a'.repeat(51) }, 'status')).not.toHaveLength(
-      0,
-    );
+    expect(
+      await errorsFor({ status: 'a'.repeat(51) }, 'status'),
+    ).not.toHaveLength(0);
   });
 
   it('rejects a non-ISO due_date', async () => {
-    expect(await errorsFor({ due_date: 'not-a-date' }, 'due_date')).not.toHaveLength(
-      0,
-    );
+    expect(
+      await errorsFor({ due_date: 'not-a-date' }, 'due_date'),
+    ).not.toHaveLength(0);
   });
 
-  it.each([
-    ['course_id'],
-    ['class_section_id'],
-    ['subject_id'],
-    ['term_id'],
-  ])('rejects a non-UUID %s', async (prop) => {
-    expect(await errorsFor({ [prop]: 'not-a-uuid' }, prop)).not.toHaveLength(0);
-  });
+  it.each([['course_id'], ['class_section_id'], ['subject_id'], ['term_id']])(
+    'rejects a non-UUID %s',
+    async (prop) => {
+      expect(await errorsFor({ [prop]: 'not-a-uuid' }, prop)).not.toHaveLength(
+        0,
+      );
+    },
+  );
 });

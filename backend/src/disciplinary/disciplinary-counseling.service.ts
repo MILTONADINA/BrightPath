@@ -15,11 +15,7 @@ export class DisciplinaryCounselingService {
     // client-supplied student_id. Prisma bypasses RLS, so verify the student
     // belongs to the caller's tenant before stamping a confidential row against
     // it (and before findCounselingSessions leaks its name via the include).
-    await assertStudentInTenant(
-      this.prisma,
-      data.tenant_id as string,
-      data.student_id as string,
-    );
+    await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
     return this.prisma.counseling_sessions.create({ data });
   }
 

@@ -457,10 +457,14 @@ describe('ActivitiesService', () => {
       // The service must translate them: start_time→session_time (@db.Time),
       // start_time+end_time→duration_minutes, location→location (real),
       // notes→description, status→outcome. session_date→@db.Date midnight.
-      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue({
-        id: 'a1',
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
+      mockPrismaService.activity_sessions.create.mockResolvedValue({
+        id: 's1',
       });
-      mockPrismaService.activity_sessions.create.mockResolvedValue({ id: 's1' });
 
       await service.createSession({
         tenant_id: 'tenant-1',
@@ -495,10 +499,14 @@ describe('ActivitiesService', () => {
     });
 
     it('omits session_time and duration when no times are supplied', async () => {
-      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue({
-        id: 'a1',
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
+      mockPrismaService.activity_sessions.create.mockResolvedValue({
+        id: 's1',
       });
-      mockPrismaService.activity_sessions.create.mockResolvedValue({ id: 's1' });
 
       await service.createSession({
         tenant_id: 'tenant-1',
@@ -730,7 +738,9 @@ describe('ActivitiesService', () => {
       (mockPrismaService.activity_sessions as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 's1', tenant_id: 'tenant-1' });
-      mockPrismaService.activity_sessions.update.mockResolvedValue({ id: 's1' });
+      mockPrismaService.activity_sessions.update.mockResolvedValue({
+        id: 's1',
+      });
 
       await service.updateSession('s1', 'tenant-1', {
         start_time: '09:00',

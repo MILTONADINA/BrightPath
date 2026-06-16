@@ -147,11 +147,17 @@ export class FinanceProcurementService {
     // supplier name is resolved here and attached so the portal's read of
     // `po.suppliers?.name` renders instead of a blank cell.
     const ids = [
-      ...new Set(rows.map((o) => o.supplier_id).filter((id): id is string => !!id)),
+      ...new Set(
+        rows.map((o) => o.supplier_id).filter((id): id is string => !!id),
+      ),
     ];
     const names = new Map<string, string>();
     if (ids.length) {
       const sups = await this.prisma.suppliers.findMany({
+        // prisma-scan-allow-unbounded: bounded by `id: { in: ids }`, and ids is
+        // derived from `rows` which is already capped at take:200 — so this
+        // resolves at most 200 supplier names. A blanket take would risk
+        // silently dropping a name and rendering a blank supplier cell.
         where: { id: { in: ids }, tenant_id: t },
         select: { id: true, name: true },
       });

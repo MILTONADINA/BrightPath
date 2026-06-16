@@ -25,6 +25,7 @@ import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
 import { PracticeTestResultsService } from './practice-test-results.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateExamSlotDto,
@@ -110,9 +111,15 @@ export class ExamTimetableSlotsController {
     UserRole.EXAM_OFFICER,
     UserRole.STUDENT,
   )
+  // ParentChildGuard forces a STUDENT caller to own the body studentId (the
+  // guard reads req.body.studentId): without it, a student could attribute a
+  // fabricated practice-test result to ANY in-tenant student by enumerating
+  // UUIDs. Staff roles (hierarchy < 80) short-circuit through unaffected.
+  @UseGuards(ParentChildGuard)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Submit a practice-test attempt result' })
   @ApiResponse({ status: 201, description: 'Result persisted' })
+  @ApiResponse({ status: 403, description: 'Not your own student record' })
   @ApiResponse({ status: 404, description: 'Student not found for tenant' })
   submitPracticeResult(
     @Body() dto: SubmitPracticeTestResultDto,

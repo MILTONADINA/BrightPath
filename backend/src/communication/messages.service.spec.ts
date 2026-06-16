@@ -118,8 +118,16 @@ describe('Communication MessagesService', () => {
         mockPrismaService.message_recipients.createMany,
       ).toHaveBeenCalledWith({
         data: [
-          { tenant_id: 'tenant-1', message_id: 'msg-1', recipient_id: 'user-2' },
-          { tenant_id: 'tenant-1', message_id: 'msg-1', recipient_id: 'user-3' },
+          {
+            tenant_id: 'tenant-1',
+            message_id: 'msg-1',
+            recipient_id: 'user-2',
+          },
+          {
+            tenant_id: 'tenant-1',
+            message_id: 'msg-1',
+            recipient_id: 'user-3',
+          },
         ],
       });
     });
@@ -150,7 +158,11 @@ describe('Communication MessagesService', () => {
         mockPrismaService.message_recipients.createMany,
       ).toHaveBeenCalledWith({
         data: [
-          { tenant_id: 'tenant-1', message_id: 'msg-9', recipient_id: 'user-2' },
+          {
+            tenant_id: 'tenant-1',
+            message_id: 'msg-9',
+            recipient_id: 'user-2',
+          },
         ],
       });
     });

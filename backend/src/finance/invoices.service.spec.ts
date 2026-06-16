@@ -66,7 +66,9 @@ describe('InvoicesService', () => {
     // client-FK-on-write: create() validates academic_year_id (and term_id when
     // present) belong to the caller tenant. Default both to a same-tenant row so
     // the unrelated create assertions pass; the cross-tenant tests override these.
-    mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+    mockPrismaService.academic_years.findFirst.mockResolvedValue({
+      id: 'ay-1',
+    });
     mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'term-1' });
   });
 

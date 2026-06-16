@@ -78,13 +78,15 @@ describe('CreateTeacherAssessmentDto', () => {
   }
 
   it('rejects an over-length title (>200)', async () => {
-    expect(await errorsFor({ title: 'a'.repeat(201) }, 'title')).not.toHaveLength(
-      0,
-    );
+    expect(
+      await errorsFor({ title: 'a'.repeat(201) }, 'title'),
+    ).not.toHaveLength(0);
   });
 
   it('rejects an over-length type (>50)', async () => {
-    expect(await errorsFor({ type: 'a'.repeat(51) }, 'type')).not.toHaveLength(0);
+    expect(await errorsFor({ type: 'a'.repeat(51) }, 'type')).not.toHaveLength(
+      0,
+    );
   });
 
   it('rejects a non-ISO date', async () => {
@@ -94,7 +96,9 @@ describe('CreateTeacherAssessmentDto', () => {
   it.each([['class_id'], ['subject_id'], ['term_id']])(
     'rejects a non-UUID %s',
     async (prop) => {
-      expect(await errorsFor({ [prop]: 'not-a-uuid' }, prop)).not.toHaveLength(0);
+      expect(await errorsFor({ [prop]: 'not-a-uuid' }, prop)).not.toHaveLength(
+        0,
+      );
     },
   );
 });

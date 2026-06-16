@@ -17,7 +17,6 @@ import {
   ApiBearerAuth,
   ApiParam,
 } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
 import { UsersService } from './users.service';
 import { UsersRolesService } from './users-roles.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -64,10 +63,7 @@ export class UsersAdminController {
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   create(@CurrentUser() user: AuthenticatedUser, @Body() data: CreateUserDto) {
     const tenantId = user.tenant_id ?? '';
-    return this.usersService.create(
-      tenantId,
-      data as unknown as Prisma.profilesUncheckedCreateInput,
-    );
+    return this.usersService.create(tenantId, data);
   }
 
   @Get()

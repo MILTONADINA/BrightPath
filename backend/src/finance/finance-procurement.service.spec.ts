@@ -136,7 +136,9 @@ describe('FinanceProcurementService', () => {
         expected_delivery: null,
       },
     ]);
-    prisma.suppliers.findMany.mockResolvedValueOnce([{ id: 's1', name: 'Acme' }]);
+    prisma.suppliers.findMany.mockResolvedValueOnce([
+      { id: 's1', name: 'Acme' },
+    ]);
     const res = await service.listOrders(U);
     expect(res[0]).toMatchObject({
       po_number: 'PO1',

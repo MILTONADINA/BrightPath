@@ -58,11 +58,11 @@ export function useCreateDormitory() {
         tenantId: profile.tenant_id,
         action: "dormitory.created",
         entityType: "dormitory",
-        entityId: data.data?.id,
+        entityId: (data?.data ?? data)?.id,
         details: { name: dormitory.name },
       });
 
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dormitories"] });
@@ -96,7 +96,7 @@ export function useUpdateDormitory() {
         details: { name: dormitory.name },
       });
 
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dormitories"] });
@@ -141,11 +141,11 @@ export function useCreateRoom() {
         tenantId: profile.tenant_id,
         action: "room.created",
         entityType: "dormitory_room",
-        entityId: data.data?.id,
+        entityId: (data?.data ?? data)?.id,
         details: { roomNumber: room.room_number, dormitoryId: room.dormitory_id },
       });
 
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dormitory-rooms"] });

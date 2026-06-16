@@ -12,6 +12,7 @@ import {
   IsEnum,
   IsNotEmpty,
   IsInt,
+  IsDateString,
   Min,
   MaxLength,
   Matches,
@@ -30,15 +31,52 @@ export class CreateTimetableDto {
   @MaxLength(200)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Academic year ID', format: 'uuid' })
+  // timetables.organization_id is a NOT-NULL FK but is NOT trusted from the
+  // client — the service stamps it from the caller's tenant (mirrors the
+  // activities/course-materials org-resolution pattern). Accepted-but-ignored
+  // here only so the portal's existing payload (which sends organization_id)
+  // passes the global whitelist instead of 400-ing.
+  @ApiPropertyOptional({
+    description: 'Organization ID (ignored; resolved from tenant server-side)',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
-  academic_year_id?: string;
+  organization_id?: string;
+
+  // timetables.academic_year_id is a NOT-NULL FK with no default.
+  @ApiProperty({ description: 'Academic year ID', format: 'uuid' })
+  @IsUUID()
+  academic_year_id!: string;
 
   @ApiPropertyOptional({ description: 'Term ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
   term_id?: string;
+
+  // timetables.type is a NOT-NULL VarChar(50) with no default.
+  @ApiProperty({
+    description: 'Timetable type',
+    example: 'class',
+    maxLength: 50,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  type!: string;
+
+  // timetables.effective_from is a NOT-NULL Date with no default.
+  @ApiProperty({ description: 'Effective from (date)', example: '2026-01-06' })
+  @IsDateString()
+  effective_from!: string;
+
+  @ApiPropertyOptional({
+    description: 'Effective to (date)',
+    example: '2026-04-10',
+  })
+  @IsOptional()
+  @IsDateString()
+  effective_to?: string;
 
   @ApiPropertyOptional({
     description: 'Whether this timetable is active',
@@ -47,11 +85,6 @@ export class CreateTimetableDto {
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
-
-  @ApiPropertyOptional({ description: 'Description' })
-  @IsOptional()
-  @IsString()
-  description?: string;
 }
 
 export class UpdateTimetableDto {
@@ -71,15 +104,26 @@ export class UpdateTimetableDto {
   @IsUUID()
   term_id?: string;
 
+  @ApiPropertyOptional({ description: 'Timetable type', maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  type?: string;
+
+  @ApiPropertyOptional({ description: 'Effective from (date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_from?: string;
+
+  @ApiPropertyOptional({ description: 'Effective to (date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_to?: string;
+
   @ApiPropertyOptional({ description: 'Active status' })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
-
-  @ApiPropertyOptional({ description: 'Description' })
-  @IsOptional()
-  @IsString()
-  description?: string;
 }
 
 export class TimetableQueryDto {

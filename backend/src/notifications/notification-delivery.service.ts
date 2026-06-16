@@ -79,19 +79,11 @@ export class NotificationDeliveryService {
         if (ch === 'sms' && !prefs.sms_enabled) return false;
         return true;
       });
-      if (p.quiet_hours_enabled) {
-        const quietStart = (p.quiet_hours_start as string) || '22:00';
-        const quietEnd = (p.quiet_hours_end as string) || '07:00';
-        const timezone = (p.timezone as string) || 'UTC';
-        if (this.isInQuietHours(quietStart, quietEnd, timezone)) {
-          this.logger.debug(
-            `Quiet hours active for user ${notification.userId}, suppressing push/SMS`,
-          );
-          notification.channels = notification.channels.filter(
-            (ch) => ch !== 'push' && ch !== 'sms',
-          );
-        }
-      }
+      // NOTE: quiet-hours suppression is intentionally NOT applied here. The
+      // notification_preferences table has no quiet_hours_*/timezone columns,
+      // so any read of them is always undefined and the gate could never fire.
+      // Re-enable via an owner-gated migration that adds the columns + DTO
+      // fields before reinstating an isInQuietHours() filter (helper retained).
       if (notification.channels.length === 0) {
         this.logger.debug(
           `All channels disabled for user ${notification.userId}`,

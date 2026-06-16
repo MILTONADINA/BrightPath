@@ -46,18 +46,19 @@ export function NotificationSettings() {
     }
 
     try {
+      // Payload mirrors UpdateNotificationPreferencesDto EXACTLY. The backend
+      // ValidationPipe runs forbidNonWhitelisted, so any extra/misnamed key
+      // (e.g. the old grades_notifications or quiet_hours_*) is rejected with a
+      // 400. Quiet-hours has no backing column yet, so it stays local-only.
       await saveNotificationPreferences({
         email_enabled: settings.emailGrades || settings.emailAttendance || settings.emailFees,
         sms_enabled: settings.smsGrades || settings.smsAttendance || settings.smsFees,
         push_enabled: settings.pushGrades || settings.pushAttendance || settings.pushFees,
         whatsapp_enabled: settings.whatsappGrades || settings.whatsappAttendance || settings.whatsappFees,
         attendance_notifications: settings.emailAttendance || settings.smsAttendance || settings.pushAttendance,
-        grades_notifications: settings.emailGrades || settings.smsGrades || settings.pushGrades,
+        grade_notifications: settings.emailGrades || settings.smsGrades || settings.pushGrades,
         fee_notifications: settings.emailFees || settings.smsFees || settings.pushFees,
         announcement_notifications: settings.emailAnnouncements || settings.smsAnnouncements || settings.pushAnnouncements,
-        quiet_hours_enabled: settings.quietHours,
-        quiet_hours_start: settings.quietStart,
-        quiet_hours_end: settings.quietEnd,
       });
 
       toast.success("Notification settings saved successfully");

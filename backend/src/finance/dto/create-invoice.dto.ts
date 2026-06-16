@@ -136,6 +136,23 @@ export class CreateInvoiceWithItemsDto {
   @IsString()
   notes?: string;
 
+  // R72-13: optional client-minted idempotency key. CreateInvoiceDialog mints a
+  // FRESH invoice_number per submit (INV-${Date.now()}), so @@unique([tenant_id,
+  // invoice_number]) NEVER collides on a double-click / offline-replay and the
+  // student gets double-billed. When the client supplies a stable UUID here, the
+  // service stamps it as the row's PK so a replay collides on the PK (durable
+  // backstop) and short-circuits idempotently to the existing invoice. Mirrors
+  // financial/CreateInvoiceDto.client_request_id (R71-03).
+  @ApiPropertyOptional({
+    description:
+      'Client-minted idempotency key (UUID). Sent once per logical create; a ' +
+      'retry/replay with the same value returns the existing invoice instead of ' +
+      'billing the student twice.',
+  })
+  @IsOptional()
+  @IsUUID()
+  client_request_id?: string;
+
   @ApiPropertyOptional({
     description: 'Invoice line items',
     type: [InvoiceItemDto],

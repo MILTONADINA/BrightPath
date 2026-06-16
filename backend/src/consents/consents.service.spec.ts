@@ -88,6 +88,42 @@ describe('ConsentsService', () => {
       expect(mockPrisma.$executeRaw).toHaveBeenCalled();
     });
 
+    it('grants consent (no pre-existing active record) — checkConsent miss then INSERT', async () => {
+      // checkConsent returns no rows -> proceed to INSERT.
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValueOnce([]);
+      mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(1);
+
+      const result = await service.grantConsent(
+        'user-1',
+        'tenant-1',
+        'analytics',
+      );
+
+      expect(result).toEqual({ success: true });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+    });
+
+    // R72-15: data_processing_consents has NO @@unique, so a double-grant wrote a
+    // SECOND active consent row, duplicating the GDPR ledger. A re-grant of an
+    // ALREADY-ACTIVE consent must short-circuit to success WITHOUT a second INSERT.
+    it('is idempotent: a re-grant of an active consent does NOT insert a duplicate row', async () => {
+      // checkConsent finds an existing active consent row.
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 'existing-consent' }]);
+      mockPrisma.$executeRaw = jest.fn();
+
+      const result = await service.grantConsent(
+        'user-1',
+        'tenant-1',
+        'analytics',
+      );
+
+      expect(result).toEqual({ success: true });
+      // No INSERT issued — the ledger is not duplicated.
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
     it('defaults to version 1.0 when not provided', async () => {
       mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(1);
 

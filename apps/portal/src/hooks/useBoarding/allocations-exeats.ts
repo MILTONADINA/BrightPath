@@ -45,11 +45,11 @@ export function useAllocateBed() {
         tenantId: profile.tenant_id,
         action: "bed.allocated",
         entityType: "bed_allocation",
-        entityId: response.data.data?.id,
+        entityId: (response.data?.data ?? response.data)?.id,
         details: { studentId: data.studentId, roomId: data.roomId },
       });
 
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bed-allocations"] });
@@ -84,7 +84,7 @@ export function useEndBedAllocation() {
         details: { endDate },
       });
 
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bed-allocations"] });
@@ -134,11 +134,11 @@ export function useCreateExeatRequest() {
         tenantId: profile.tenant_id,
         action: "exeat.created",
         entityType: "exeat_request",
-        entityId: data.data?.id,
+        entityId: (data?.data ?? data)?.id,
         details: { studentId: request.student_id },
       });
 
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
@@ -172,7 +172,7 @@ export function useApproveExeat() {
         details: { approved: true },
       });
 
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
@@ -206,7 +206,7 @@ export function useRejectExeat() {
         details: { rejected: true, reason },
       });
 
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
@@ -240,7 +240,7 @@ export function useRecordExeatReturn() {
         details: { returned: true },
       });
 
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });

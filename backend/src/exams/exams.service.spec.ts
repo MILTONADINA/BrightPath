@@ -58,6 +58,10 @@ describe('ExamsService', () => {
     academic_years: {
       findFirst: jest.fn(),
     },
+    // exam_sessions.organization_id is stamped from the tenant on createSession.
+    organizations: {
+      findFirst: jest.fn(),
+    },
     staff: {
       findFirst: jest.fn(),
     },
@@ -110,6 +114,9 @@ describe('ExamsService', () => {
     // cross-tenant 404.
     mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'ok' });
     mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.organizations.findFirst.mockResolvedValue({
+      id: 'org-1',
+    });
     mockPrismaService.exam_sessions.findFirst.mockResolvedValue({ id: 'ok' });
     mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'ok' });
     mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
@@ -128,28 +135,41 @@ describe('ExamsService', () => {
 
   describe('createSession', () => {
     it('should create an exam session with draft status', async () => {
-      const sessionData = {
+      // createSession(dto, tenantId, userId): tenant_id is no longer taken from
+      // the body — it is the 2nd arg, and organization_id is stamped from it.
+      const dto = {
         name: 'End of Term 1',
-        tenant_id: 'tenant-1',
         academic_year_id: 'year-1',
-        start_date: new Date('2025-03-01'),
-        end_date: new Date('2025-03-15'),
+        start_date: '2025-03-01',
+        end_date: '2025-03-15',
       };
       const mockSession = {
         id: 'session-1',
-        ...sessionData,
+        ...dto,
+        tenant_id: 'tenant-1',
         status: 'draft',
         created_by: 'user-1',
       };
       mockPrismaService.exam_sessions.create.mockResolvedValue(mockSession);
 
-      const result = await service.createSession(sessionData as any, 'user-1');
+      const result = await service.createSession(
+        dto as any,
+        'tenant-1',
+        'user-1',
+      );
 
       expect(result.status).toBe('draft');
       expect(result.created_by).toBe('user-1');
+      // organization_id is resolved from the tenant (NOT-NULL FK), not the body.
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(mockPrismaService.exam_sessions.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
             status: 'draft',
             created_by: 'user-1',
           }),
@@ -174,9 +194,9 @@ describe('ExamsService', () => {
         service.createSession(
           {
             name: 'Mid-Term',
-            tenant_id: 'attacker-tenant',
             academic_year_id: 'victim-year',
           } as any,
+          'attacker-tenant',
           'user-1',
         ),
       ).rejects.toThrow(NotFoundException);
@@ -195,10 +215,10 @@ describe('ExamsService', () => {
         service.createSession(
           {
             name: 'Mid-Term',
-            tenant_id: 'attacker-tenant',
             academic_year_id: 'own-year',
             term_id: 'victim-term',
           } as any,
+          'attacker-tenant',
           'user-1',
         ),
       ).rejects.toThrow(NotFoundException);
@@ -426,10 +446,15 @@ describe('ExamsService', () => {
 
   describe('createTimetableEntry', () => {
     it('should create a timetable entry with tenant_id', async () => {
+      // All NOT-NULL columns are now required on the DTO; start/end times are
+      // HH:MM strings the service coerces to @db.Time(6) Date values.
       const data = {
         exam_session_id: 'session-1',
         subject_id: 'subj-1',
-        exam_date: new Date(),
+        exam_date: '2026-03-28',
+        start_time: '08:00',
+        end_time: '10:00',
+        duration_minutes: 120,
       };
       const mockEntry = { id: 'entry-1', ...data, tenant_id: 'tenant-1' };
       mockPrismaService.exam_timetable_entries.create.mockResolvedValue(
@@ -446,7 +471,15 @@ describe('ExamsService', () => {
         mockPrismaService.exam_timetable_entries.create,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            exam_session_id: 'session-1',
+            subject_id: 'subj-1',
+            duration_minutes: 120,
+            // HH:MM coerced to a fixed-epoch UTC Date for the Time column.
+            start_time: new Date('1970-01-01T08:00:00Z'),
+            end_time: new Date('1970-01-01T10:00:00Z'),
+          }),
         }),
       );
     });

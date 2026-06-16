@@ -3,14 +3,19 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const mockGet = vi.fn().mockResolvedValue({ data: { data: [] } });
+// Mock the REAL post-interceptor shape — backendApi already unwraps the
+// {success,data} envelope, so requests resolve to the bare payload
+// (`{ data: <entity|array> }`), not the pre-interceptor double-wrapped
+// `{ data: { data: <entity> } }`. The old double-wrapped mock masked the
+// mutation hooks' `data.data` / `response.data.data` double-unwrap.
+const mockGet = vi.fn().mockResolvedValue({ data: [] });
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
-    post: vi.fn().mockResolvedValue({ data: { data: { id: 'item-1' } } }),
-    put: vi.fn().mockResolvedValue({ data: { data: { id: 'item-1' } } }),
-    patch: vi.fn().mockResolvedValue({ data: { data: {} } }),
+    post: vi.fn().mockResolvedValue({ data: { id: 'item-1' } }),
+    put: vi.fn().mockResolvedValue({ data: { id: 'item-1' } }),
+    patch: vi.fn().mockResolvedValue({ data: {} }),
     delete: vi.fn().mockResolvedValue({}),
   },
 }));
@@ -62,6 +67,7 @@ import {
   useUniversityHostels,
   useMessBills,
 } from '@/hooks/useBoarding';
+import { backendApi } from '@/lib/backend-api';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -182,6 +188,29 @@ describe('useBoarding — mutation hooks', () => {
     expect(result.current).toBeDefined();
     expect(typeof result.current.mutate).toBe('function');
   });
+
+  // Return-value assertions: prove the mutation surfaces the unwrapped entity
+  // from the real post-interceptor shape (`response.data` / `data` is the bare
+  // row), not `response.data.data` / `data.data` (undefined under the bug).
+  it('useAllocateBed returns the unwrapped allocation row (not response.data.data)', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'alloc-9', bed_number: 'B2' },
+    });
+    const { result } = renderHook(() => useAllocateBed(), { wrapper });
+    const value = await result.current.mutateAsync({
+      studentId: 's1', roomId: 'r1', bedNumber: 'B2', startDate: '2026-06-16',
+    });
+    expect(value).toEqual({ id: 'alloc-9', bed_number: 'B2' });
+  });
+
+  it('useCreateExeatRequest returns the unwrapped exeat row (not data.data)', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'exeat-7', status: 'pending' },
+    });
+    const { result } = renderHook(() => useCreateExeatRequest(), { wrapper });
+    const value = await result.current.mutateAsync({ student_id: 's1' });
+    expect(value).toEqual({ id: 'exeat-7', status: 'pending' });
+  });
 });
 
 // These tests feed the REAL backend row shape (verified Prisma columns) and
@@ -191,28 +220,26 @@ describe('useBoarding — mutation hooks', () => {
 describe('useBoarding — read-side mappers (real backend shape)', () => {
   it('useDormitories maps is_active/gender_restriction/building_number → status/dormitory_type/location', async () => {
     mockGet.mockResolvedValueOnce({
-      data: {
-        data: [
-          {
-            id: 'd1',
-            name: 'Blue House',
-            capacity: 50,
-            gender_restriction: 'male',
-            building_number: 'Block A',
-            floor_count: 3,
-            is_active: true,
-          },
-          {
-            id: 'd2',
-            name: 'Red House',
-            capacity: 40,
-            gender_restriction: 'female',
-            building_number: 'Block B',
-            floor_count: 2,
-            is_active: false,
-          },
-        ],
-      },
+      data: [
+        {
+          id: 'd1',
+          name: 'Blue House',
+          capacity: 50,
+          gender_restriction: 'male',
+          building_number: 'Block A',
+          floor_count: 3,
+          is_active: true,
+        },
+        {
+          id: 'd2',
+          name: 'Red House',
+          capacity: 40,
+          gender_restriction: 'female',
+          building_number: 'Block B',
+          floor_count: 2,
+          is_active: false,
+        },
+      ],
     });
     const { result } = renderHook(() => useDormitories(), { wrapper });
     await waitFor(() => expect(result.current.data?.length).toBe(2));
@@ -228,11 +255,9 @@ describe('useBoarding — read-side mappers (real backend shape)', () => {
 
   it('useDormitoryRooms maps backend floor_number → floor', async () => {
     mockGet.mockResolvedValueOnce({
-      data: {
-        data: [
-          { id: 'r1', dormitory_id: 'd1', room_number: '101', floor_number: 2, capacity: 4, room_type: 'standard' },
-        ],
-      },
+      data: [
+        { id: 'r1', dormitory_id: 'd1', room_number: '101', floor_number: 2, capacity: 4, room_type: 'standard' },
+      ],
     });
     const { result } = renderHook(() => useDormitoryRooms('d1'), { wrapper });
     await waitFor(() => expect(result.current.data?.length).toBe(1));
@@ -241,19 +266,17 @@ describe('useBoarding — read-side mappers (real backend shape)', () => {
 
   it('useExeatRequests maps backend leave_start/leave_end → departure_date/expected_return_date', async () => {
     mockGet.mockResolvedValueOnce({
-      data: {
-        data: [
-          {
-            id: 'e1',
-            student_id: 's1',
-            status: 'pending',
-            reason: 'Medical',
-            leave_start: '2026-06-10T09:00:00.000Z',
-            leave_end: '2026-06-12T18:00:00.000Z',
-            students: { first_name: 'Ada', last_name: 'Obi' },
-          },
-        ],
-      },
+      data: [
+        {
+          id: 'e1',
+          student_id: 's1',
+          status: 'pending',
+          reason: 'Medical',
+          leave_start: '2026-06-10T09:00:00.000Z',
+          leave_end: '2026-06-12T18:00:00.000Z',
+          students: { first_name: 'Ada', last_name: 'Obi' },
+        },
+      ],
     });
     const { result } = renderHook(() => useExeatRequests(), { wrapper });
     await waitFor(() => expect(result.current.data?.length).toBe(1));

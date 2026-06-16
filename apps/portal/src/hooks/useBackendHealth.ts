@@ -49,20 +49,25 @@ async function checkBackendDeepHealth(): Promise<BackendHealthStatus> {
   const startTime = performance.now();
   
   try {
-    const response = await backendApi.get<{
-      status: string;
-      database: string;
-      timestamp: string;
-    }>('/health/db', {
-      timeout: 10000, // 10 second timeout for deep health checks
-    });
-    
+    // R72-17: GET /health/db does NOT exist (404 → the catch below always
+    // returned "offline"/"disconnected", so the Backend Health Dashboard
+    // permanently mis-reported a healthy backend as down). Use the real probe
+    // GET /health/database/connectivity, which returns HTTP 200 { connected }.
+    // (We deliberately avoid /health/detailed: it returns 503 on ANY degradation,
+    // which axios would throw and fall into the offline catch even when the DB is
+    // up.)
+    const response = await backendApi.get<{ connected: boolean }>(
+      '/health/database/connectivity',
+      { timeout: 10000 },
+    );
+
     const latencyMs = Math.round(performance.now() - startTime);
-    
+    const connected = (response.data as { connected?: boolean })?.connected === true;
+
     return {
-      status: response.data.status === 'ok' ? 'ok' : 'degraded',
-      database: response.data.database === 'connected' ? 'connected' : 'disconnected',
-      timestamp: response.data.timestamp,
+      status: connected ? 'ok' : 'degraded',
+      database: connected ? 'connected' : 'disconnected',
+      timestamp: new Date().toISOString(),
       latencyMs,
     };
   } catch {

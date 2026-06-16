@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -16,6 +16,10 @@ import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 import { InvoicesQueryService } from './invoices-query.service';
 import { InvoicesAnalyticsService } from './invoices-analytics.service';
 import { deriveInvoiceTotals } from './invoice-totals';
+import {
+  findExistingFinanceInvoice,
+  assertInvoiceFksInTenant,
+} from './invoice-idempotency.helper';
 
 @Injectable()
 export class InvoicesService {
@@ -38,15 +42,18 @@ export class InvoicesService {
       );
     }
 
-    const { items, academic_year_id, student_id, ...invoiceData } = data;
+    const {
+      items,
+      academic_year_id,
+      student_id,
+      client_request_id,
+      ...invoiceData
+    } = data;
 
-    // R9-07: the client supplies student_id; tenant_id is stamped from the JWT.
-    // Without a membership check a caller could invoice against ANOTHER tenant's
-    // student (the FK only requires the row to exist in SOME tenant because the DB
-    // role bypasses RLS), and getPdfData()/exportInvoices() then join that foreign
-    // student's first/last name, admission number, full_name + email — a
-    // cross-tenant PII leak. Validate the student belongs to the caller tenant
-    // (and is not soft-deleted) BEFORE the create, mirroring assertStudentInTenant.
+    // R9-07: validate the client student_id belongs to the caller tenant BEFORE
+    // the create (the FK is satisfied by ANY tenant's student because the DB role
+    // bypasses RLS, and getPdfData()/exportInvoices() would then leak that foreign
+    // student's PII). Excludes soft-deleted; mirrors assertStudentInTenant.
     const student = await this.prisma.students.findFirst({
       where: { id: student_id, tenant_id: user.tenant_id, deleted_at: null },
       select: { id: true },
@@ -58,11 +65,8 @@ export class InvoicesService {
       );
     }
 
-    // R6-19: total_amount is the anchor every downstream money check uses
-    // (payments cap at total_amount - amount_paid; outstanding = total_amount -
-    // amount_paid). Never trust the client's subtotal/discount/total verbatim —
-    // derive them from the line items and reject a client total that disagrees,
-    // otherwise the ledger and the printed invoice silently diverge.
+    // R6-19: derive subtotal/discount/total from the line items and reject a
+    // client total that disagrees (never trust the client money fields verbatim).
     const { subtotal, discount_amount, total_amount } = deriveInvoiceTotals(
       items,
       invoiceData.subtotal,
@@ -70,35 +74,40 @@ export class InvoicesService {
       invoiceData.total_amount,
     );
 
-    // client-FK-on-write: academic_year_id (REQUIRED NOT-NULL FK) and term_id
-    // (optional FK) are client-supplied; the Prisma role bypasses RLS so a
-    // tenant-A caller could reference a tenant-B academic_year/term. Validate
-    // both belong to the caller tenant BEFORE the create.
-    const academicYear = await this.prisma.academic_years.findFirst({
-      where: { id: academic_year_id, tenant_id: user.tenant_id },
-      select: { id: true },
-    });
-    if (!academicYear) {
-      throw new NotFoundException('Academic year not found');
-    }
-    if (invoiceData.term_id) {
-      const term = await this.prisma.terms.findFirst({
-        where: { id: invoiceData.term_id, tenant_id: user.tenant_id },
-        select: { id: true },
-      });
-      if (!term) {
-        throw new NotFoundException('Term not found');
-      }
-    }
+    // client-FK-on-write: academic_year_id / term_id must be in-tenant. See helper.
+    await assertInvoiceFksInTenant(
+      this.prisma,
+      user.tenant_id,
+      academic_year_id,
+      invoiceData.term_id,
+    );
+
+    // R72-13: idempotency BEFORE the create — the portal mints a fresh
+    // invoice_number each submit so the unique never collides on a replay and the
+    // student is double-billed. Short-circuit to the existing row. See helper.
+    const dueDate = new Date(invoiceData.due_date);
+    const existing = await findExistingFinanceInvoice(
+      this.prisma,
+      user.tenant_id,
+      {
+        clientRequestId: client_request_id,
+        studentId: student_id,
+        totalAmount: total_amount,
+        dueDate,
+      },
+    );
+    if (existing) return existing;
 
     return this.prisma.invoices.create({
       data: {
+        // Stamp the client key as the row PK (durable replay backstop).
+        ...(client_request_id ? { id: client_request_id } : {}),
         ...invoiceData,
         subtotal,
         discount_amount,
         total_amount,
         issue_date: new Date(invoiceData.issue_date),
-        due_date: new Date(invoiceData.due_date),
+        due_date: dueDate,
         academic_year_id,
         student_id,
         created_by: userId,
@@ -117,9 +126,7 @@ export class InvoicesService {
               }
             : undefined,
       },
-      include: {
-        invoiceItems: true,
-      },
+      include: { invoiceItems: true },
     });
   }
 

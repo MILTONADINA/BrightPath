@@ -19,8 +19,8 @@ describe('RubricsScoringService', () => {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },
       assignment_submissions: { findFirst: jest.fn() },
-      rubric_criteria: { findFirst: jest.fn() },
-      rubric_levels: { findFirst: jest.fn() },
+      rubric_criteria: { findFirst: jest.fn(), findMany: jest.fn() },
+      rubric_levels: { findFirst: jest.fn(), findMany: jest.fn() },
       submission_rubric_scores: {
         findMany: jest.fn(),
         findFirst: jest.fn(),
@@ -52,8 +52,12 @@ describe('RubricsScoringService', () => {
         { id: 'sc1', criteria_id: 'c1', level_id: 'l1' },
         { id: 'sc2', criteria_id: 'c2', level_id: null },
       ]);
-      prisma.rubric_criteria.findFirst.mockResolvedValue({ id: 'c1' });
-      prisma.rubric_levels.findFirst.mockResolvedValue({ id: 'l1' });
+      // R72-16: criteria + levels are now batched into ONE findMany each.
+      prisma.rubric_criteria.findMany.mockResolvedValue([
+        { id: 'c1' },
+        { id: 'c2' },
+      ]);
+      prisma.rubric_levels.findMany.mockResolvedValue([{ id: 'l1' }]);
 
       const result = await service.listScores('s1', 'u1');
 
@@ -61,8 +65,13 @@ describe('RubricsScoringService', () => {
         where: { id: 's1', tenant_id: 't1' },
         select: { id: true },
       });
+      expect(result[0].criteria).toEqual({ id: 'c1' });
       expect(result[0].level).toEqual({ id: 'l1' });
+      expect(result[1].criteria).toEqual({ id: 'c2' });
       expect(result[1].level).toBeNull();
+      // batched — one query each, not a per-score findFirst pair.
+      expect(prisma.rubric_criteria.findMany).toHaveBeenCalledTimes(1);
+      expect(prisma.rubric_levels.findMany).toHaveBeenCalledTimes(1);
     });
 
     it('throws 404 when the submission is not in the caller tenant', async () => {

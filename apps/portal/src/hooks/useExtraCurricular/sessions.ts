@@ -39,10 +39,10 @@ export function useCreateActivitySession() {
       const { data } = await backendApi.post(`/activities/${activityId}/sessions`, session);
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
-        action: "activity.session_created", entityType: "activity_session", entityId: data.data?.id,
+        action: "activity.session_created", entityType: "activity_session", entityId: (data?.data ?? data)?.id,
         details: { activityId, date: session.session_date },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activity-sessions"] });
@@ -67,7 +67,7 @@ export function useCancelSession() {
         action: "activity.session_cancelled", entityType: "activity_session", entityId: id,
         details: { reason },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activity-sessions"] });
@@ -92,7 +92,7 @@ export function useRecordSessionAttendance() {
         action: "activity.attendance_recorded", entityType: "activity_session", entityId: id,
         details: { attendeeCount: attendees.length },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activity-sessions"] });

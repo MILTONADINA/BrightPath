@@ -60,7 +60,11 @@ describe('RubricsService', () => {
         name: 'R',
       });
       prisma.rubric_criteria.findMany.mockResolvedValue([{ id: 'c1' }]);
-      prisma.rubric_levels.findMany.mockResolvedValue([{ id: 'l1' }]);
+      // R72-16: levels are now fetched in ONE query keyed by criteria_id IN[...]
+      // and grouped in memory, so the rows carry criteria_id.
+      prisma.rubric_levels.findMany.mockResolvedValue([
+        { id: 'l1', criteria_id: 'c1' },
+      ]);
 
       const result = await service.getRubricDetails('r1', 'u1');
 
@@ -72,13 +76,14 @@ describe('RubricsService', () => {
         orderBy: { order_index: 'asc' },
       });
       expect(prisma.rubric_levels.findMany).toHaveBeenCalledWith({
-        where: { criteria_id: 'c1', tenant_id: 't1' },
+        where: { criteria_id: { in: ['c1'] }, tenant_id: 't1' },
         orderBy: { order_index: 'asc' },
       });
+      expect(prisma.rubric_levels.findMany).toHaveBeenCalledTimes(1);
       expect(result).toEqual({
         id: 'r1',
         name: 'R',
-        criteria: [{ id: 'c1', levels: [{ id: 'l1' }] }],
+        criteria: [{ id: 'c1', levels: [{ id: 'l1', criteria_id: 'c1' }] }],
       });
     });
 

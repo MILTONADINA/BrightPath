@@ -73,11 +73,7 @@ export class PlatformTenantsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateTenantDto,
   ) {
-    return this.platformService.updateTenant(
-      id,
-      data as unknown as Record<string, unknown>,
-      req.user?.sub,
-    );
+    return this.platformService.updateTenant(id, data, req.user?.sub);
   }
 
   @Get('tenants/:id/analytics')

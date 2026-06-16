@@ -1,30 +1,24 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertInvigilatorRefsInTenant } from './exam-tenant-guard';
 import {
-  assertSessionRefsInTenant,
-  assertTimetableEntryRefsInTenant,
-  assertInvigilatorRefsInTenant,
-} from './exam-tenant-guard';
+  CreateExamSessionDto,
+  CreateExamTimetableEntryDto,
+} from './dto/exams.dto';
+import {
+  createExamSessionForTenant,
+  createExamTimetableEntryForTenant,
+} from './exams-create.helper';
 
 @Injectable()
 export class ExamsSessionsService {
   constructor(private prisma: PrismaService) {}
 
-  async createSession(
-    data: Prisma.exam_sessionsUncheckedCreateInput,
-    userId: string,
-  ) {
-    // R12-03: the controller stamps tenant_id from the JWT; validate the
-    // client-supplied academic_year_id / term_id belong to that tenant before
-    // the write (Prisma bypasses RLS, so a foreign FK would otherwise persist).
-    await assertSessionRefsInTenant(this.prisma, data.tenant_id, {
-      academic_year_id: data.academic_year_id,
-      term_id: data.term_id,
-    });
-    return this.prisma.exam_sessions.create({
-      data: { ...data, created_by: userId, status: 'draft' },
-    });
+  createSession(dto: CreateExamSessionDto, tenantId: string, userId: string) {
+    // FK guards, org-stamp and the explicit allowlist live in the helper to keep
+    // this service under the backend god-file line limit (R12-03).
+    return createExamSessionForTenant(this.prisma, dto, tenantId, userId);
   }
 
   async findAllSessions(tenantId: string, academicYearId?: string) {
@@ -60,19 +54,10 @@ export class ExamsSessionsService {
     return this.prisma.exam_sessions.update({ where: { id }, data });
   }
 
-  async createTimetableEntry(
-    data: Prisma.exam_timetable_entriesUncheckedCreateInput,
-    tenantId: string,
-  ) {
-    // R12-02: validate the required exam_session_id and optional subject_id
-    // against the caller's tenant before stamping tenant_id and writing.
-    await assertTimetableEntryRefsInTenant(this.prisma, tenantId, {
-      exam_session_id: data.exam_session_id,
-      subject_id: data.subject_id,
-    });
-    return this.prisma.exam_timetable_entries.create({
-      data: { ...data, tenant_id: tenantId },
-    });
+  createTimetableEntry(dto: CreateExamTimetableEntryDto, tenantId: string) {
+    // FK guards, time coercion and the explicit allowlist live in the helper
+    // (R12-02). All NOT-NULL columns are now required on the DTO.
+    return createExamTimetableEntryForTenant(this.prisma, dto, tenantId);
   }
 
   async getTimetable(sessionId: string, tenantId: string) {

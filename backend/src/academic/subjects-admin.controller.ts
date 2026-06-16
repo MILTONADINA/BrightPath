@@ -53,12 +53,18 @@ export class SubjectsAdminController {
     @Request() req: AuthenticatedRequest,
     @Body() data: CreateSubjectDto,
   ) {
-    return this.prisma.subjects.create({
-      data: {
-        ...data,
-        tenant_id: req.user.tenant_id,
-      } as unknown as Prisma.subjectsUncheckedCreateInput,
-    });
+    // Explicit allowlist (no `{ ...dto } as unknown as Prisma` spread) so a DTO
+    // field that drifts from a real subjects column fails tsc instead of being
+    // silently spread into the create.
+    const create: Prisma.subjectsUncheckedCreateInput = {
+      tenant_id: req.user.tenant_id ?? '',
+      name: data.name,
+      code: data.code,
+      description: data.description,
+      category: data.category,
+      is_active: data.is_active,
+    };
+    return this.prisma.subjects.create({ data: create });
   }
 
   /**
@@ -79,9 +85,18 @@ export class SubjectsAdminController {
     @Body() data: UpdateSubjectDto,
   ) {
     const tenantId = req.user.tenant_id;
+    // Explicit allowlist mirrors the create path — keeps the write honest if the
+    // UpdateSubjectDto and the subjects columns ever drift apart.
+    const update: Prisma.subjectsUncheckedUpdateInput = {
+      name: data.name,
+      code: data.code,
+      description: data.description,
+      category: data.category,
+      is_active: data.is_active,
+    };
     return this.prisma.subjects.updateMany({
       where: { id, ...(tenantId ? { tenant_id: tenantId } : {}) },
-      data: data,
+      data: update,
     });
   }
 

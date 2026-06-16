@@ -70,6 +70,14 @@ describe('InvoicesService', () => {
       id: 'ay-1',
     });
     mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'term-1' });
+    // R72-13: idempotency lookup defaults to no existing row so the create
+    // assertions below are not short-circuited. Dedup tests override this.
+    // Some later tests reassign mockPrismaService.invoices wholesale, so ensure
+    // findFirst exists before stubbing it.
+    if (typeof mockPrismaService.invoices.findFirst !== 'function') {
+      (mockPrismaService.invoices as any).findFirst = jest.fn();
+    }
+    mockPrismaService.invoices.findFirst.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -318,6 +326,93 @@ describe('InvoicesService', () => {
           items: [{ description: 'Tuition', amount: 30000 }],
         } as any),
       ).rejects.toThrow(/cannot exceed subtotal/i);
+    });
+
+    // R72-13: a double-click / offline-replay must NOT double-bill. When the
+    // client supplies a stable client_request_id, the service looks up the row by
+    // that PK and returns the existing invoice instead of creating a second one.
+    it('returns the existing invoice (no second create) when client_request_id replays', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      const existing = { id: 'idem-key-1', invoiceItems: [] };
+      mockPrismaService.invoices.findFirst.mockResolvedValue(existing);
+
+      const result = await service.create(userId, {
+        invoice_number: 'INV-REPLAY',
+        client_request_id: 'idem-key-1',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+        items: [{ description: 'Tuition Fee', amount: 15000 }],
+      } as any);
+
+      expect(result).toBe(existing);
+      // The idempotency lookup was keyed by the client request id (PK) + tenant.
+      expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'idem-key-1', tenant_id: tenantId },
+        }),
+      );
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    // R72-13: when no client key is sent, a keyless double-submit still dedupes on
+    // the natural key (student + total + due date + pending + not soft-deleted).
+    it('dedupes a keyless replay on the natural key and skips the second create', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      const existing = { id: 'inv-existing', invoiceItems: [] };
+      mockPrismaService.invoices.findFirst.mockResolvedValue(existing);
+
+      const result = await service.create(userId, {
+        invoice_number: 'INV-NK',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+        items: [{ description: 'Tuition Fee', amount: 15000 }],
+      } as any);
+
+      expect(result).toBe(existing);
+      const where =
+        mockPrismaService.invoices.findFirst.mock.calls.at(-1)![0].where;
+      expect(where).toMatchObject({
+        tenant_id: tenantId,
+        student_id: 'stu-1',
+        total_amount: 15000,
+        status: 'pending',
+        deleted_at: null,
+      });
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    // R72-13: a fresh create stamps the row PK with the client_request_id so a
+    // racing replay that passes the read collides on the primary key.
+    it('stamps the row id with client_request_id on a fresh create (PK backstop)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findFirst.mockResolvedValue(null);
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'idem-key-2' });
+
+      await service.create(userId, {
+        invoice_number: 'INV-STAMP',
+        client_request_id: 'idem-key-2',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+        items: [{ description: 'Tuition Fee', amount: 15000 }],
+      } as any);
+
+      const callData = mockPrismaService.invoices.create.mock.calls[0][0].data;
+      expect(callData.id).toBe('idem-key-2');
     });
   });
 

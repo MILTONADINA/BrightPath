@@ -4,7 +4,6 @@ import {
   IsUUID,
   IsDateString,
   IsOptional,
-  IsEnum,
   ValidateBy,
   ValidationOptions,
 } from 'class-validator';
@@ -57,14 +56,6 @@ export class CreateAttendanceRecordDto {
   @IsOptional()
   @IsUUID()
   term_id?: string;
-
-  @ApiPropertyOptional({
-    description: 'Session type',
-    enum: ['morning', 'afternoon', 'full_day', 'lesson'],
-  })
-  @IsOptional()
-  @IsEnum(['morning', 'afternoon', 'full_day', 'lesson'])
-  session_type?: string;
 
   @ApiPropertyOptional({
     description: 'Subject ID (if lesson-level attendance)',

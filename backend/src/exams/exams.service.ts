@@ -4,6 +4,10 @@ import { ExamsSessionsService } from './exams-sessions.service';
 import { ExamsSeatingService } from './exams-seating.service';
 import { ExamsReportsService } from './exams-reports.service';
 import { ExamsCompletenessService } from './exams-completeness.service';
+import {
+  CreateExamSessionDto,
+  CreateExamTimetableEntryDto,
+} from './dto/exams.dto';
 
 /**
  * ExamsService — thin facade delegating to focused sub-services.
@@ -19,11 +23,8 @@ export class ExamsService {
   ) {}
 
   // ---- SESSIONS ----
-  createSession(
-    data: Prisma.exam_sessionsUncheckedCreateInput,
-    userId: string,
-  ) {
-    return this.sessions.createSession(data, userId);
+  createSession(dto: CreateExamSessionDto, tenantId: string, userId: string) {
+    return this.sessions.createSession(dto, tenantId, userId);
   }
   findAllSessions(tenantId: string, academicYearId?: string) {
     return this.sessions.findAllSessions(tenantId, academicYearId);
@@ -38,11 +39,8 @@ export class ExamsService {
   ) {
     return this.sessions.updateSession(id, tenantId, data);
   }
-  createTimetableEntry(
-    data: Prisma.exam_timetable_entriesUncheckedCreateInput,
-    tenantId: string,
-  ) {
-    return this.sessions.createTimetableEntry(data, tenantId);
+  createTimetableEntry(dto: CreateExamTimetableEntryDto, tenantId: string) {
+    return this.sessions.createTimetableEntry(dto, tenantId);
   }
   getTimetable(sessionId: string, tenantId: string) {
     return this.sessions.getTimetable(sessionId, tenantId);

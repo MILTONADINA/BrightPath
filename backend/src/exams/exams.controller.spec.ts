@@ -94,21 +94,23 @@ describe('ExamsController', () => {
         { name: 'Midterm' } as any,
         mockReq,
       );
+      // createSession(dto, tenantId, userId): tenant comes from the JWT (2nd arg).
       expect(mockExamsService.createSession).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Midterm', tenant_id: 'tenant-1' }),
+        expect.objectContaining({ name: 'Midterm' }),
+        'tenant-1',
         'user-1',
       );
       return expect(result).resolves.toEqual({ id: 'es-1' });
     });
 
-    it('should overwrite a spoofed body tenant_id with the JWT tenant_id', () => {
+    it('should use the JWT tenant_id, never a body-supplied one', () => {
       mockExamsService.createSession.mockResolvedValue({ id: 'es-1' });
-      sessionsController.createSession(
-        { name: 'Midterm', tenant_id: 'attacker-tenant' } as any,
-        mockReq,
-      );
+      // organization_id / tenant_id are resolved/stamped server-side from the
+      // JWT tenant arg; any body value is ignored by the service.
+      sessionsController.createSession({ name: 'Midterm' } as any, mockReq);
       expect(mockExamsService.createSession).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 'tenant-1' }),
+        expect.any(Object),
+        'tenant-1',
         'user-1',
       );
     });
@@ -815,7 +817,8 @@ describe('ExamsController', () => {
       mockExamsService.createSession.mockResolvedValue({});
       sessionsController.createSession({} as any, mockReq);
       expect(mockExamsService.createSession).toHaveBeenCalledWith(
-        { tenant_id: 'tenant-1' },
+        {},
+        'tenant-1',
         'user-1',
       );
     });

@@ -5,8 +5,14 @@ import { CreateExamSessionDto, RoomDto, GenerateSeatingDto } from './exams.dto';
 
 describe('CreateExamSessionDto', () => {
   it('should pass with valid data', async () => {
+    // academic_year_id, start_date and end_date are NOT-NULL columns and are now
+    // required on the DTO so a missing value 400s cleanly instead of 500-ing at
+    // the DB. organization_id is stamped server-side and is not required here.
     const dto = plainToInstance(CreateExamSessionDto, {
       name: 'Mid-Term Exams',
+      academic_year_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+      start_date: '2026-03-25',
+      end_date: '2026-04-05',
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
@@ -16,6 +22,17 @@ describe('CreateExamSessionDto', () => {
     const dto = plainToInstance(CreateExamSessionDto, {});
     const errors = await validate(dto);
     expect(errors.length).toBeGreaterThan(0);
+  });
+
+  it('should fail without the NOT-NULL academic_year_id / start_date / end_date', async () => {
+    const dto = plainToInstance(CreateExamSessionDto, {
+      name: 'Mid-Term Exams',
+    });
+    const errors = await validate(dto);
+    const failed = errors.map((e) => e.property);
+    expect(failed).toEqual(
+      expect.arrayContaining(['academic_year_id', 'start_date', 'end_date']),
+    );
   });
 });
 

@@ -89,7 +89,9 @@ export class AttendanceService {
 
   updateRecord(
     id: string,
-    data: Prisma.attendance_recordsUncheckedUpdateInput,
+    // R72-05: the records service now takes an explicit allowlist (no
+    // session_type phantom), so the facade must use the same narrowed shape.
+    data: { date?: string; status?: string; notes?: string },
     tenantId: string,
   ) {
     return this.recordsSvc.updateRecord(id, data, tenantId);

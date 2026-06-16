@@ -99,6 +99,18 @@ describe('useExtraCurricular', () => {
     expect(result.current).toHaveProperty('isPending');
   });
 
+  // Return-value assertion: proves the mutation surfaces the unwrapped entity
+  // from the real post-interceptor shape (`data` is the bare row), not
+  // `data.data` (undefined under the double-unwrap bug).
+  it('useCreateActivity returns the unwrapped activity row (not data.data)', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'act-9', activity_name: 'Chess Club' },
+    });
+    const { result } = renderHook(() => useCreateActivity(), { wrapper });
+    const value = await result.current.mutateAsync({ name: 'Chess Club' });
+    expect(value).toEqual({ id: 'act-9', activity_name: 'Chess Club' });
+  });
+
   it('useUpdateActivity returns mutation', () => {
     const { result } = renderHook(() => useUpdateActivity(), { wrapper });
     expect(result.current).toBeDefined();
@@ -115,6 +127,15 @@ describe('useExtraCurricular', () => {
     const { result } = renderHook(() => useEnrollInActivity(), { wrapper });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('mutate');
+  });
+
+  it('useEnrollInActivity returns the unwrapped participation row (not data.data)', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'part-3', activity_id: 'act-1' },
+    });
+    const { result } = renderHook(() => useEnrollInActivity(), { wrapper });
+    const value = await result.current.mutateAsync({ activityId: 'act-1', studentId: 's1' });
+    expect(value).toEqual({ id: 'part-3', activity_id: 'act-1' });
   });
 
   it('useActivitySessions returns query result', () => {

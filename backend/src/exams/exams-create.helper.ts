@@ -1,0 +1,90 @@
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
+import {
+  assertSessionRefsInTenant,
+  assertTimetableEntryRefsInTenant,
+} from './exam-tenant-guard';
+import {
+  CreateExamSessionDto,
+  CreateExamTimetableEntryDto,
+} from './dto/exams.dto';
+
+/**
+ * Build + persist an exam session from the validated CreateExamSessionDto.
+ *
+ * Lives in its own file so ExamsSessionsService stays under the backend
+ * god-file line limit. Two drift defences:
+ *  - organization_id is a NOT-NULL FK the client must NOT supply — it is stamped
+ *    from the caller's tenant (resolveTenantOrganizationId).
+ *  - the write is an explicit typed allowlist (no `{ ...dto }` /
+ *    `as unknown as Prisma` spread), so a DTO field that drifts from a real
+ *    exam_sessions column fails tsc.
+ */
+export async function createExamSessionForTenant(
+  prisma: PrismaService,
+  dto: CreateExamSessionDto,
+  tenantId: string,
+  userId: string,
+) {
+  // R12-03: validate the client-supplied academic_year_id / term_id belong to
+  // the caller's tenant before the write (Prisma bypasses RLS).
+  await assertSessionRefsInTenant(prisma, tenantId, {
+    academic_year_id: dto.academic_year_id,
+    term_id: dto.term_id,
+  });
+  const organizationId = await resolveTenantOrganizationId(prisma, tenantId);
+  const data: Prisma.exam_sessionsUncheckedCreateInput = {
+    tenant_id: tenantId,
+    organization_id: organizationId,
+    academic_year_id: dto.academic_year_id,
+    term_id: dto.term_id,
+    name: dto.name,
+    exam_type: dto.exam_type,
+    start_date: dto.start_date,
+    end_date: dto.end_date,
+    status: dto.status ?? 'draft',
+    created_by: userId,
+  };
+  return prisma.exam_sessions.create({ data });
+}
+
+/**
+ * Build + persist an exam timetable entry from the validated DTO. tenant_id is
+ * stamped server-side; the NOT-NULL columns are now required on the DTO so an
+ * omitted value 400s cleanly instead of 500-ing at the DB. Explicit allowlist
+ * keeps the entry write honest against future column drift.
+ */
+export async function createExamTimetableEntryForTenant(
+  prisma: PrismaService,
+  dto: CreateExamTimetableEntryDto,
+  tenantId: string,
+) {
+  // R12-02: validate exam_session_id and subject_id against the caller's tenant.
+  await assertTimetableEntryRefsInTenant(prisma, tenantId, {
+    exam_session_id: dto.exam_session_id,
+    subject_id: dto.subject_id,
+  });
+  const data: Prisma.exam_timetable_entriesUncheckedCreateInput = {
+    tenant_id: tenantId,
+    exam_session_id: dto.exam_session_id,
+    subject_id: dto.subject_id,
+    exam_date: dto.exam_date,
+    start_time: timeToDate(dto.start_time),
+    end_time: timeToDate(dto.end_time),
+    duration_minutes: dto.duration_minutes,
+    venue: dto.venue,
+  };
+  return prisma.exam_timetable_entries.create({ data });
+}
+
+/**
+ * exam_timetable_entries.start_time / end_time are @db.Time(6) columns. Prisma
+ * maps a Time column through a JS Date whose date part is ignored, so coerce the
+ * HH:MM wire value to a Date on a fixed epoch day (UTC) — the same shape the
+ * Prisma client expects for a bare time-of-day.
+ */
+function timeToDate(value: string): Date {
+  const full = /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
+  return new Date(`1970-01-01T${full}Z`);
+}

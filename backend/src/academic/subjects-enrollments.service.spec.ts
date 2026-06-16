@@ -63,18 +63,22 @@ describe('SubjectsEnrollmentsService', () => {
     const result = await service.enroll('t-1', dto);
 
     expect(result).toEqual({ id: 'enr-1' });
-    expect(mockPrisma.student_course_enrollments.findFirst).toHaveBeenCalledWith(
-      {
-        where: { student_id: 's-1', course_id: 'c-1', tenant_id: 't-1' },
-      },
-    );
+    expect(
+      mockPrisma.student_course_enrollments.findFirst,
+    ).toHaveBeenCalledWith({
+      where: { student_id: 's-1', course_id: 'c-1', tenant_id: 't-1' },
+    });
     expect(mockPrisma.student_course_enrollments.create).toHaveBeenCalledTimes(
       1,
     );
   });
 
   it('returns the existing row and does NOT create a duplicate on retry', async () => {
-    const existing = { id: 'enr-existing', student_id: 's-1', course_id: 'c-1' };
+    const existing = {
+      id: 'enr-existing',
+      student_id: 's-1',
+      course_id: 'c-1',
+    };
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
     mockPrisma.student_course_enrollments.findFirst.mockResolvedValue(existing);
 

@@ -7,6 +7,10 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentOwned } from './institution-student-guard';
 import {
+  resolveRestrictedRoles,
+  assertOwnStudentScope,
+} from './secondary-university-idor-guard';
+import {
   RegisterSubjectCombinationDto,
   WithdrawSubjectCombinationDto,
 } from '../dto/institution.dto';
@@ -48,6 +52,25 @@ export class SecondarySubjectCombinationService {
     if (data.student_id) {
       await assertStudentOwned(this.prisma, targetStudentId, profile.tenant_id);
     }
+
+    // Horizontal IDOR guard: @Roles includes STUDENT, and assertStudentOwned only
+    // checks tenant membership (not caller ownership). Without this a STUDENT/PARENT
+    // could POST a peer's student_id and create an 'active' subject-combination
+    // registration in that peer's name. A parent/student-only caller may register
+    // only their own / their child's combination; staff short-circuit inside the
+    // helper. Mirrors secondary-university.service.ts updateUniversityApplication.
+    const roles = await resolveRestrictedRoles(
+      this.prisma,
+      userId,
+      profile.tenant_id,
+    );
+    await assertOwnStudentScope(
+      this.prisma,
+      userId,
+      targetStudentId,
+      roles,
+      profile.tenant_id,
+    );
 
     let academicYearId = data.academic_year_id;
     if (!academicYearId) {
@@ -121,6 +144,24 @@ export class SecondarySubjectCombinationService {
       });
 
     if (!registration) throw new NotFoundException('Registration not found');
+
+    // Horizontal IDOR guard: @Roles includes STUDENT and the lookup is tenant-only,
+    // so a STUDENT/PARENT could enumerate any in-tenant registration_id and withdraw
+    // a classmate's registration (academic-record tampering). A parent/student-only
+    // caller may withdraw only their own / their child's registration; staff
+    // short-circuit. Mirrors secondary-university.service.ts updateUniversityApplication.
+    const roles = await resolveRestrictedRoles(
+      this.prisma,
+      userId,
+      profile.tenant_id,
+    );
+    await assertOwnStudentScope(
+      this.prisma,
+      userId,
+      registration.student_id,
+      roles,
+      profile.tenant_id,
+    );
 
     return this.prisma.student_subject_combinations.update({
       where: { id: data.registration_id },

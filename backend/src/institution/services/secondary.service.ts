@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SecondaryPrefectService } from './secondary-prefect.service';
 import { SecondaryUniversityService } from './secondary-university.service';
+import { SecondaryCareerAssessmentService } from './secondary-career-assessment.service';
 import { SecondaryCareerListService } from './secondary-career-list.service';
 import { SecondarySubjectCombinationService } from './secondary-subject-combination.service';
 import {
@@ -19,6 +20,7 @@ export class SecondaryService {
   constructor(
     private prefect: SecondaryPrefectService,
     private university: SecondaryUniversityService,
+    private careerAssessment: SecondaryCareerAssessmentService,
     private careerList: SecondaryCareerListService,
     private subjectCombination: SecondarySubjectCombinationService,
   ) {}
@@ -72,7 +74,7 @@ export class SecondaryService {
     return this.university.updateUniversityApplication(userId, id, data);
   }
   getCareerAssessments(userId: string, studentId: string) {
-    return this.university.getCareerAssessments(userId, studentId);
+    return this.careerAssessment.getCareerAssessments(userId, studentId);
   }
   listCareerAssessments(userId: string, limit?: number) {
     return this.careerList.listCareerAssessments(userId, limit);
@@ -81,7 +83,7 @@ export class SecondaryService {
     return this.careerList.getCareerStats(userId);
   }
   createCareerAssessment(userId: string, data: CreateCareerAssessmentDto) {
-    return this.university.createCareerAssessment(userId, data);
+    return this.careerAssessment.createCareerAssessment(userId, data);
   }
   getStudentSubjectRegistrations(userId: string, studentId?: string) {
     return this.subjectCombination.getStudentSubjectRegistrations(

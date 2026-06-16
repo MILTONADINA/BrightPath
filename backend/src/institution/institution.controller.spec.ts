@@ -2470,6 +2470,46 @@ describe('InstitutionController', () => {
     });
   });
 
+  // ===== Horizontal write IDOR: STUDENT-writable routes that key on a body
+  // student_id and only tenant-check it (never ownership) must carry
+  // ParentChildGuard, exactly like their sibling reads. Without it a STUDENT
+  // JWT could PATCH/POST a same-tenant peer's UUID and clobber that peer's row
+  // (kcpe progress, career interest, club membership). RolesGuard alone admits
+  // any STUDENT; assertStudentInTenant is tenant-membership only. =====
+  describe('ParentChildGuard wired on per-student STUDENT writes (write-IDOR)', () => {
+    const guardsForMethod = (
+      ctor: { prototype: Record<string, unknown> },
+      method: string,
+    ): unknown[] =>
+      (Reflect.getMetadata('__guards__', ctor.prototype[method]) as
+        | unknown[]
+        | undefined) ?? [];
+
+    it('guards PATCH primary/kcpe-progress', () => {
+      expect(
+        guardsForMethod(InstitutionPrimaryController, 'updateKCPEProgress'),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards POST jss/career-interests', () => {
+      expect(
+        guardsForMethod(InstitutionJssCareerController, 'recordCareerInterest'),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards POST junior-secondary/clubs/join', () => {
+      expect(
+        guardsForMethod(InstitutionJssClubsController, 'joinClub'),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards POST junior-secondary/clubs/leave', () => {
+      expect(
+        guardsForMethod(InstitutionJssClubsController, 'leaveClub'),
+      ).toContain(ParentChildGuard);
+    });
+  });
+
   // The guard only constrains a student_id that is supplied; a parent omitting
   // student_id would otherwise leak EVERY child's rows tenant-wide (the service
   // drops the student filter), so the handler must reject a missing student_id

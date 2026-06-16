@@ -891,5 +891,25 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
       expect((await service.getReportByTerm('u-1', 't')).totalExpected).toBe(0);
     });
+
+    it('sumTotalForStudent delegates to the unbounded invoices aggregate (R62)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 't-1',
+      });
+      mockPrismaService.invoices.aggregate = jest
+        .fn()
+        .mockResolvedValue({ _sum: { total_amount: 250000 } });
+      const total = await service.sumTotalForStudent('u-1', 's-1');
+      expect(total).toBe(250000);
+      expect(mockPrismaService.invoices.aggregate).toHaveBeenCalledWith({
+        where: { tenant_id: 't-1', student_id: 's-1', deleted_at: null },
+        _sum: { total_amount: true },
+      });
+    });
+
+    it('sumTotalForStudent returns 0 without a tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      expect(await service.sumTotalForStudent('u-1', 's-1')).toBe(0);
+    });
   });
 });

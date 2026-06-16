@@ -152,7 +152,12 @@ export class FinanceStudentsService {
     // aggregate ONLY status:'completed' (mirroring finance-analytics.service.ts
     // mrr/paymentAnalytics) across ALL rows — the aggregate is unbounded, so the
     // 100-row display cap cannot silently truncate the collected total.
-    const [invoices, payments, paidAgg] = await Promise.all([
+    // R62: totalInvoiced MUST mirror that — derive it from an UNBOUNDED invoices
+    // aggregate (like invoices-query getStats), NOT a reduce over the 100-row
+    // display array. A student with >100 lifetime invoices (fee-types x terms x
+    // years) would otherwise sum only the 100 most-recent while totalPaid stays
+    // full, understating (and possibly negating) totalOutstanding.
+    const [invoices, payments, invoicedAgg, paidAgg] = await Promise.all([
       this.prisma.invoices.findMany({
         where,
         take: 100,
@@ -163,15 +168,16 @@ export class FinanceStudentsService {
         take: 100,
         orderBy: { created_at: 'desc' },
       }),
+      this.prisma.invoices.aggregate({
+        where,
+        _sum: { total_amount: true },
+      }),
       this.prisma.payments.aggregate({
         where: { tenant_id: t, student_id: studentId, status: 'completed' },
         _sum: { amount: true },
       }),
     ]);
-    const totalInvoiced = invoices.reduce(
-      (s, i) => s + Number(i.total_amount ?? 0),
-      0,
-    );
+    const totalInvoiced = Number(invoicedAgg._sum.total_amount ?? 0);
     const totalPaid = Number(paidAgg._sum.amount ?? 0);
     return {
       invoices,

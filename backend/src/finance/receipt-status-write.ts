@@ -51,7 +51,10 @@ export async function writeNonMoneyReceiptStatus(
         id: receiptId,
         tenant_id: tenantId,
         deleted_at: null,
-        status: receipt.status,
+        // isMoneyReceived(receipt.status) above guarantees a non-null
+        // 'completed'/'paid' here; `?? undefined` only satisfies the Prisma
+        // where type (string | undefined, not null) and is a runtime no-op.
+        status: receipt.status ?? undefined,
       },
       data: { status: newStatus, ...notesPatch, updated_at: new Date() },
     });

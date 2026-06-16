@@ -15,7 +15,6 @@ import {
 import {
   CreateUniversityApplicationDto,
   UpdateUniversityApplicationDto,
-  CreateCareerAssessmentDto,
 } from '../dto/institution.dto';
 
 @Injectable()
@@ -76,6 +75,27 @@ export class SecondaryUniversityService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
     await assertStudentOwned(this.prisma, data.student_id, profile.tenant_id);
+
+    // Horizontal IDOR guard: this POST is @Roles(... STUDENT) with no
+    // ParentChildGuard and assertStudentOwned only checks tenant membership (not
+    // caller ownership). Without this a STUDENT/PARENT could POST a peer's
+    // student_id and create a university application in that peer's name (later
+    // surfaced via getUniversityApplications include:{students:{profiles}}). A
+    // parent/student-only caller may create only their own / their child's
+    // application; staff short-circuit. Mirrors updateUniversityApplication (R64).
+    const roles = await resolveRestrictedRoles(
+      this.prisma,
+      userId,
+      profile.tenant_id,
+    );
+    await assertOwnStudentScope(
+      this.prisma,
+      userId,
+      data.student_id ?? userId,
+      roles,
+      profile.tenant_id,
+    );
+
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
     });
@@ -136,62 +156,4 @@ export class SecondaryUniversityService {
     });
   }
 
-  async getCareerAssessments(
-    userId: string,
-    studentId: string,
-    rolesOverride?: string[],
-  ) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-
-    // Horizontal IDOR guard: a STUDENT/PARENT may only read their own / their
-    // child's assessments. Staff short-circuit inside the helper.
-    const roles = await resolveRestrictedRoles(
-      this.prisma,
-      userId,
-      profile.tenant_id,
-      rolesOverride,
-    );
-    await validateParentChildAccess(
-      this.prisma,
-      userId,
-      studentId,
-      roles,
-      profile.tenant_id,
-    );
-
-    return this.prisma.career_assessments.findMany({
-      where: { tenant_id: profile.tenant_id, student_id: studentId },
-      orderBy: { assessment_date: 'desc' },
-      take: 100,
-    });
-  }
-
-  async createCareerAssessment(
-    userId: string,
-    data: CreateCareerAssessmentDto,
-  ) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-    await assertStudentOwned(this.prisma, data.student_id, profile.tenant_id);
-
-    return this.prisma.career_assessments.create({
-      data: {
-        tenant_id: profile.tenant_id,
-        student_id: data.student_id,
-        assessment_date: data.assessment_date
-          ? new Date(data.assessment_date)
-          : new Date(),
-        assessment_type: data.assessment_type,
-        results: data.results
-          ? (JSON.parse(data.results) as Prisma.InputJsonValue)
-          : {},
-        recommended_careers: data.recommendations ? [data.recommendations] : [],
-      },
-    });
-  }
 }

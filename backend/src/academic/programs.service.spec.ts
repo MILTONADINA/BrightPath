@@ -23,6 +23,7 @@ describe('ProgramsService', () => {
     },
     student_program_enrollments: {
       count: jest.fn(),
+      groupBy: jest.fn(),
     },
     competency_units: {
       count: jest.fn(),
@@ -239,6 +240,56 @@ describe('ProgramsService', () => {
       await expect(service.remove('bad', 'tenant-1')).rejects.toThrow(
         'Program not found',
       );
+    });
+  });
+
+  describe('getEnrollmentCounts', () => {
+    it('returns a tenant-scoped program_id -> active count map', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.student_program_enrollments.groupBy.mockResolvedValue([
+        { program_id: 'prog-1', _count: { _all: 42 } },
+        { program_id: 'prog-2', _count: { _all: 7 } },
+      ]);
+
+      const result = await service.getEnrollmentCounts('user-1');
+
+      expect(result).toEqual({ 'prog-1': 42, 'prog-2': 7 });
+      // Counts only ACTIVE enrollments and is scoped to the caller's tenant —
+      // never trusts a body/query tenant_id.
+      expect(
+        mockPrismaService.student_program_enrollments.groupBy,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['program_id'],
+          where: { tenant_id: 'tenant-1', status: 'active' },
+          _count: { _all: true },
+        }),
+      );
+    });
+
+    it('returns an empty map when no active enrollments exist', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.student_program_enrollments.groupBy.mockResolvedValue(
+        [],
+      );
+
+      const result = await service.getEnrollmentCounts('user-1');
+
+      expect(result).toEqual({});
+    });
+
+    it('throws when the caller has no tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      await expect(service.getEnrollmentCounts('user-1')).rejects.toThrow(
+        'User not found or not associated with a tenant',
+      );
+      expect(
+        mockPrismaService.student_program_enrollments.groupBy,
+      ).not.toHaveBeenCalled();
     });
   });
 

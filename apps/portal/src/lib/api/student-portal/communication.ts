@@ -6,6 +6,11 @@
 
 import { backendApi } from '../backendApi';
 import { studentPortalService as core } from './core';
+import {
+  mapAnnouncementRow,
+  type RawAnnouncementRow,
+  type StudentAnnouncement,
+} from './announcement-mapper';
 
 // Raw `invoices` row from the backend: money columns are `total_amount`,
 // `amount_paid`, DB-derived `balance` (Decimal -> JSON strings). NO `paid_amount`.
@@ -29,34 +34,21 @@ type ChildInvoice = Omit<RawChildInvoiceRow, 'total_amount' | 'amount_paid' | 'b
 // Extend the core service object with communication methods
 Object.assign(core, {
   /**
-   * Get announcements for a tenant
+   * Get announcements for a tenant.
+   *
+   * The backend returns RAW Prisma `announcements` rows (`title`/`content`,
+   * author joined as `users.{first_name,last_name}`), NOT `subject`/`body`/
+   * `profiles`. mapAnnouncementRow translates the wire columns to the shape the
+   * StudentAnnouncements page renders — otherwise every card and the detail
+   * dialog show a blank heading + body (silent dead data).
    */
-  async getAnnouncements(_tenantId: string): Promise<{
-    id: string;
-    subject: string;
-    body: string;
-    type: string;
-    priority?: string;
-    created_at: string;
-    sent_at?: string;
-    profiles?: { full_name: string } | null;
-  }[]> {
+  async getAnnouncements(_tenantId: string): Promise<StudentAnnouncement[]> {
     // The backend paginates announcements as { data, meta } — unwrap the array.
-    const { data } = await backendApi.get<{
-      data: {
-        id: string;
-        subject: string;
-        body: string;
-        type: string;
-        priority?: string;
-        created_at: string;
-        sent_at?: string;
-        profiles?: { full_name: string } | null;
-      }[];
-    }>('/communication/announcements', {
-      params: { type: 'announcement', limit: 50 }
-    });
-    return data?.data ?? [];
+    const { data } = await backendApi.get<{ data: RawAnnouncementRow[] }>(
+      '/communication/announcements',
+      { params: { type: 'announcement', limit: 50 } },
+    );
+    return (data?.data ?? []).map(mapAnnouncementRow);
   },
 
   /**

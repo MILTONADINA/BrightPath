@@ -80,6 +80,38 @@ export class ProgramsService {
     });
   }
 
+  /**
+   * Active student enrollment counts keyed by program_id, tenant-scoped.
+   * Powers the admin ProgramsManagement "Total Enrollments" stat and the
+   * per-program count column. Resolves tenant from the caller (mirrors
+   * findAll) so the body/query never supplies tenant_id. Returns a plain
+   * Record<programId, count>; programs with no active enrollment are absent
+   * (the client defaults missing keys to 0).
+   */
+  async getEnrollmentCounts(userId: string): Promise<Record<string, number>> {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user || !user.tenant_id) {
+      throw new BadRequestException(
+        'User not found or not associated with a tenant',
+      );
+    }
+
+    const grouped = await this.prisma.student_program_enrollments.groupBy({
+      by: ['program_id'],
+      where: { tenant_id: user.tenant_id, status: 'active' },
+      _count: { _all: true },
+    });
+
+    return grouped.reduce<Record<string, number>>((acc, row) => {
+      acc[row.program_id] = row._count._all;
+      return acc;
+    }, {});
+  }
+
   async findOne(id: string, tenantId: string) {
     const program = await this.prisma.programs.findFirst({
       where: { id, tenant_id: tenantId },

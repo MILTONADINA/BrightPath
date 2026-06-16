@@ -1,5 +1,9 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  resolveRestrictedRoles,
+  assertOwnStudentScope,
+} from './secondary-university-idor-guard';
 
 /**
  * R18-02: validate the client-supplied `patron_id` FK on a `student_clubs` write
@@ -31,4 +35,35 @@ export async function assertPatronInTenant(
     select: { id: true },
   });
   if (!staff) throw new NotFoundException('Club patron not found');
+}
+
+/**
+ * Resolve the target `students.id` for a STUDENT-callable club join/leave write
+ * with a horizontal-IDOR guard.
+ *
+ * `JoinClubDto`/`LeaveClubDto` carry an optional `student_id` that was only
+ * tenant-validated downstream, so a STUDENT could supply a classmate's
+ * `students.id` to forge or remove that peer's `club_memberships` row — these
+ * routes have no ParentChildGuard. Resolve the caller's tenant-scoped roles and,
+ * for a parent/student-only caller, assert the resolved `studentId` is their own
+ * (or their child's) record. Staff short-circuit inside `assertOwnStudentScope`
+ * but still get the tenant-existence 404 below. Mirrors
+ * SecondaryUniversityService's `assertOwnStudentScope` usage; kept here so
+ * JssClubsService stays under the backend god-file line limit.
+ */
+export async function resolveOwnedStudentId(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+  suppliedStudentId?: string,
+): Promise<string> {
+  const studentId = suppliedStudentId ?? userId;
+  const roles = await resolveRestrictedRoles(prisma, userId, tenantId);
+  await assertOwnStudentScope(prisma, userId, studentId, roles, tenantId);
+  const student = await prisma.students.findFirst({
+    where: { id: studentId, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!student) throw new NotFoundException('Student not found');
+  return studentId;
 }

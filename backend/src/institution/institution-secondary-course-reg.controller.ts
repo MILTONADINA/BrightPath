@@ -57,6 +57,7 @@ export class InstitutionSecondaryCourseRegController {
 
   @Post('secondary/course-registrations')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Register for a subject combination' })
   @ApiResponse({
     status: 201,
@@ -64,6 +65,10 @@ export class InstitutionSecondaryCourseRegController {
   })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent/student not linked to this student',
+  })
   registerSubjectCombination(
     @Request() req: AuthenticatedRequest,
     @Body() data: RegisterSubjectCombinationDto,

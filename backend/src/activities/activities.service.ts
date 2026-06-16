@@ -5,7 +5,11 @@ import {
   ActivityCreateInput,
 } from './activities-core.service';
 import { ActivitiesParticipationService } from './activities-participation.service';
-import { ActivitiesSessionsService } from './activities-sessions.service';
+import {
+  ActivitiesSessionsService,
+  SessionCreateInput,
+  SessionUpdateInput,
+} from './activities-sessions.service';
 
 @Injectable()
 export class ActivitiesService {
@@ -84,7 +88,7 @@ export class ActivitiesService {
   }
 
   // ── Sessions ─────────────────────────────────────────────────────────
-  createSession(data: Prisma.activity_sessionsUncheckedCreateInput) {
+  createSession(data: SessionCreateInput) {
     return this.sessionsService.createSession(data);
   }
 
@@ -100,11 +104,7 @@ export class ActivitiesService {
     return this.sessionsService.findSessions(tenantId, filters);
   }
 
-  updateSession(
-    id: string,
-    tenantId: string,
-    data: Prisma.activity_sessionsUncheckedUpdateInput,
-  ) {
+  updateSession(id: string, tenantId: string, data: SessionUpdateInput) {
     return this.sessionsService.updateSession(id, tenantId, data);
   }
 

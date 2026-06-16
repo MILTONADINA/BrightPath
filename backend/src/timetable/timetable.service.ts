@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { TimetableSchedulesService } from './timetable-schedules.service';
 import { TimetableStatsService } from './timetable-stats.service';
+import { TimetableActivationService } from './timetable-activation.service';
 import { assertTimetableFksInTenant } from './timetable-tenant-guard';
 
 @Injectable()
@@ -13,6 +14,7 @@ export class TimetableService {
     private readonly entries: TimetableEntriesService,
     private readonly schedules: TimetableSchedulesService,
     private readonly statsSvc: TimetableStatsService,
+    private readonly activation: TimetableActivationService,
   ) {}
 
   // ========== TIMETABLES ==========
@@ -96,16 +98,11 @@ export class TimetableService {
   }
 
   async setActive(id: string, tenantId: string) {
-    // findById 404s a cross-tenant id; the bare update below is keyed only by id.
+    // findById 404s a cross-tenant id; the activation transition below is keyed
+    // only by id, so ownership must be proven here first. The atomic single-
+    // active-flag transition (R17-04-sib) lives in TimetableActivationService.
     await this.findById(id, tenantId);
-    await this.prisma.timetables.updateMany({
-      where: { tenant_id: tenantId, is_active: true },
-      data: { is_active: false },
-    });
-    return this.prisma.timetables.update({
-      where: { id },
-      data: { is_active: true, updated_at: new Date() },
-    });
+    return this.activation.setActive(id, tenantId);
   }
 
   getStats(tenantId: string) {

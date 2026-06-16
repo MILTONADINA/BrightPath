@@ -172,28 +172,49 @@ export class ParticipationQueryDto {
 
 // ============ SESSIONS ============
 
+// The portal speaks a friendlier session vocabulary (start_time/end_time/notes/
+// status) that does NOT match the activity_sessions columns (session_time,
+// duration_minutes, description, outcome, location). These DTOs keep the wire
+// names so forbidNonWhitelisted does not 400 the portal payload, and the
+// sessions service maps them to real columns (mirroring the R51 createActivity
+// realignment): start_time→session_time (@db.Time), end_time+start_time→
+// duration_minutes, notes→description, status→outcome, location→location. A raw
+// `{...dto}` spread into prisma.activity_sessions.create previously threw
+// PrismaClientValidationError ("Unknown argument start_time") → unhandled 500.
 export class CreateSessionDto {
   @ApiProperty({ description: 'Session date', example: '2026-03-25' })
   @IsDateString()
   session_date!: string;
 
-  @ApiPropertyOptional({ description: 'Start time', example: '14:00' })
+  @ApiPropertyOptional({
+    description: 'Start time (HH:mm) → session_time column',
+    example: '14:00',
+  })
   @IsOptional()
   @IsString()
   start_time?: string;
 
-  @ApiPropertyOptional({ description: 'End time', example: '15:30' })
+  @ApiPropertyOptional({
+    description: 'End time (HH:mm) → folded into duration_minutes',
+    example: '15:30',
+  })
   @IsOptional()
   @IsString()
   end_time?: string;
 
-  @ApiPropertyOptional({ description: 'Session notes' })
+  @ApiPropertyOptional({ description: 'Location/venue', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string;
+
+  @ApiPropertyOptional({ description: 'Session notes → description column' })
   @IsOptional()
   @IsString()
   notes?: string;
 
   @ApiPropertyOptional({
-    description: 'Status',
+    description: 'Status → outcome column',
     enum: ['scheduled', 'completed', 'cancelled'],
   })
   @IsOptional()
@@ -207,22 +228,28 @@ export class UpdateSessionDto {
   @IsDateString()
   session_date?: string;
 
-  @ApiPropertyOptional({ description: 'Start time' })
+  @ApiPropertyOptional({ description: 'Start time (HH:mm) → session_time' })
   @IsOptional()
   @IsString()
   start_time?: string;
 
-  @ApiPropertyOptional({ description: 'End time' })
+  @ApiPropertyOptional({ description: 'End time (HH:mm) → duration_minutes' })
   @IsOptional()
   @IsString()
   end_time?: string;
 
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Location/venue', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string;
+
+  @ApiPropertyOptional({ description: 'Notes → description column' })
   @IsOptional()
   @IsString()
   notes?: string;
 
-  @ApiPropertyOptional({ description: 'Status' })
+  @ApiPropertyOptional({ description: 'Status → outcome column' })
   @IsOptional()
   @IsString()
   status?: string;
@@ -297,10 +324,10 @@ export class CreateHouseDto {
   @IsString()
   motto?: string;
 
-  @ApiPropertyOptional({ description: 'House patron ID', format: 'uuid' })
+  @ApiPropertyOptional({ description: 'House master (staff) ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
-  patron_id?: string;
+  house_master_id?: string;
 }
 
 export class UpdateHouseDto {

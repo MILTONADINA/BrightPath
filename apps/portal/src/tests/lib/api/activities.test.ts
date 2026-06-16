@@ -144,10 +144,10 @@ describe('api/activities', () => {
     expect(result.id).toBe('ses1');
   });
 
-  it('fetchActivitySessions calls GET /activities/sessions', async () => {
+  it('fetchActivitySessions calls GET /activities/sessions/list', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'ses1' }] });
     const result = await fetchActivitySessions('a1');
-    expect(mockGet).toHaveBeenCalledWith('/activities/sessions', expect.any(Object));
+    expect(mockGet).toHaveBeenCalledWith('/activities/sessions/list', expect.any(Object));
     expect(result).toHaveLength(1);
   });
 
@@ -183,7 +183,7 @@ describe('api/activities', () => {
 
   it('createHouse calls POST /activities/houses', async () => {
     mockPost.mockResolvedValue({ data: { id: 'h1', name: 'Blue House' } });
-    const result = await createHouse({ name: 'Blue House', is_active: true } as never);
+    const result = await createHouse({ name: 'Blue House', color: '#0000FF' });
     expect(mockPost).toHaveBeenCalledWith('/activities/houses', expect.any(Object));
     expect(result.name).toBe('Blue House');
   });

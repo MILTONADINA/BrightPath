@@ -119,6 +119,31 @@ export class InvoicesAnalyticsService {
     };
   }
 
+  /**
+   * R62: unbounded tenant+student-scoped sum of invoice totals. The per-student
+   * financial summary derives balance from this — NOT a reduce over the 100-row
+   * findAll display array — so a student with >100 lifetime invoices does not
+   * understate (or negate) the amount owed, while totalPaid is already an
+   * unbounded completed-payments aggregate. Mirrors getStats' invoices.aggregate.
+   */
+  async sumTotalForStudent(userId: string, studentId: string): Promise<number> {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return 0;
+
+    const agg = await this.prisma.invoices.aggregate({
+      where: {
+        tenant_id: user.tenant_id,
+        student_id: studentId,
+        deleted_at: null,
+      },
+      _sum: { total_amount: true },
+    });
+    return Number(agg._sum.total_amount ?? 0);
+  }
+
   async getCollectionByGrade(userId: string) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },

@@ -1209,3 +1209,22 @@ First round run as the **single combined `.wf-round64-full.js` pipeline** (detec
 **Architecture:** this round proved the **single combined pipeline** (detect→verify→fix) end-to-end — one workflow per round, file-grouped fix fan-out (no same-file conflicts), 0 throttle deaths, all 13 fixed; the orchestrator only central-verifies + commits.
 
 **Owner action:** redeploy `initiate-mpesa-payment` (r62 carryover); none new.
+
+## Round 65 — combined pipeline: the per-student WRITE-IDOR class deepens (institution modules) + dead-writes + money correctness
+
+Combined `.wf-round65-full.js` pipeline (detect→verify→fix). Journal-verified: 85 agents, **0 rate-limit deaths**; **14 confirmed → 11 fixed + 3 already-fixed-by-sibling** (the file-grouping correctly de-conflicted overlapping cross-lens findings; 0 real blocks). Central verification caught 0 backend slips this round. Verified GREEN: backend **750 suites / 13245 tests + coverage gate 99.48/99.34/99.21/81.38**; portal tsc 0 + full vitest; flutter untouched; no edge changes.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Per-student WRITE-IDOR family across the institution modules** — `PATCH /institution/primary/kcpe-progress` (a STUDENT could overwrite any peer's KCPE score/status), `POST`/`DELETE /institution/secondary/course-registrations` (register/withdraw any peer), JSS clubs join/leave, secondary career-interests, and `createUniversityApplication` (R64 sibling) all trusted a client `student_id` with only a tenant check (the misleadingly-named `assertStudentOwned`/`assertStudentInTenant` verify membership, NOT self-ownership). The sibling GET routes already carried `ParentChildGuard`; the writes did not. | Self/guardian-ownership checks on every per-student write (`@UseGuards(ParentChildGuard)` or service-layer own-record-only guards via the new `jss-club-membership`/`secondary-career-assessment` services). |
+| MED | **`timetable.setActive` single-active-flag transition non-atomic** — a race could leave two active timetables. | Made atomic via `$transaction` (extracted `timetable-activation.service`). |
+| MED | **Per-student statement/summary `totalInvoiced` used a capped findMany** — large invoice counts under-reported the total. | Switched to an unbounded aggregate. |
+| MED | **Portal dead-writes/drift** — student-portal Announcements rendered blank title/body (backend `title`/`content`/`users` not mapped to the portal's `subject`/`body`/`sender`); Admin ProgramsManagement enrollment counts missing (built `GET /academic/programs/enrollment-counts`); `activity_sessions` create DTO/schema column-drift (start_time/end_time/notes/status); `POST /activities/houses` dead-write (NOT-NULL organization_id now derived from tenant). | Mappers + the new route + DTO-to-column alignment. |
+
+**Tracked endemic class:** the per-student authorization gap (a client `student_id` accepted with only a tenant check, never a self/guardian-ownership check) now spans **reads AND writes** across guardians (r62), enrollments/tvet/jss (r63), boarding/files/university (r64), and primary/secondary/jss-clubs/career (r65). Every round re-walks every `:studentId`/`student_id` read and write.
+
+**Central-verify caught a PROD-DEPLOY-BREAKING type error (the value of the full `nest build` gate):** chasing the slow `swagger:export`, a `nest build` (full `tsc`) revealed `receipt-status-write.ts:54` passed `receipt.status` (`string | null`) into a Prisma `where` that rejects `null` (TS2322) — `nest build` EXIT=1, i.e. the production Vercel build would FAIL. It was invisible to jest (ts-jest transpile-only) AND `swagger:export` (transpile-only ts-loader); only `tsc` caught it. Fixed (`?? undefined`, runtime no-op since the guard guarantees non-null); `nest build` now EXIT=0. **Lesson: `nest build` (tsc) is now a mandatory verification gate — the transpile-only paths miss type errors.**
+
+**Note:** openapi.json regen for the new `enrollment-counts` route is pending a clean `swagger:export` run (the `nest start` bootstrap is extremely slow late-session — environmental, not a code defect: `nest build` compiles cleanly, 12 import cycles all pre-existing/none in the new files). To be regenerated before the eventual push (push is CI-quota-deferred regardless).
+
+**Owner action:** none new.

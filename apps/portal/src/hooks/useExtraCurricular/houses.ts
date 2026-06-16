@@ -29,7 +29,16 @@ export function useCreateHouse() {
     mutationFn: async (house: Partial<House>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "houses");
-      const { data } = await backendApi.post("/activities/houses", house);
+      // Send only the columns the backend DTO whitelists. organization_id is
+      // derived server-side from the JWT tenant; the houses FK is
+      // house_master_id (the staff patron) — never patron_staff_id/id/tenant_id.
+      const payload = {
+        name: house.name,
+        color: house.color,
+        motto: house.motto,
+        house_master_id: house.patron_staff_id,
+      };
+      const { data } = await backendApi.post("/activities/houses", payload);
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "house.created", entityType: "house", entityId: data.data?.id,

@@ -243,4 +243,57 @@ describe('api/student-portal - studentPortalService', () => {
     await studentPortalService.upsertNotificationPreferences('u1', 't1', { email_enabled: true, sms_enabled: false });
     expect(mockPost).toHaveBeenCalledWith('/users/notification-preferences', { email_enabled: true, sms_enabled: false });
   });
+
+  // ---- Announcements (read-render field drift) ----
+
+  it('getAnnouncements unwraps { data } and hits /communication/announcements', async () => {
+    mockGet.mockResolvedValue({ data: { data: [] } });
+    const result = await studentPortalService.getAnnouncements('t1');
+    expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
+      params: { type: 'announcement', limit: 50 },
+    });
+    expect(result).toEqual([]);
+  });
+
+  it('getAnnouncements maps the real wire columns (title->subject, content->body, users->profiles)', async () => {
+    // The backend returns RAW Prisma announcements rows: the columns are
+    // `title` / `content` (NOT subject / body) and the author is joined as
+    // `users: { first_name, last_name }` (NOT profiles.full_name). Before the
+    // fix the client typed every row as { subject, body, profiles } so the
+    // StudentAnnouncements page rendered a blank heading + body for EVERY card.
+    mockGet.mockResolvedValue({
+      data: {
+        data: [
+          {
+            id: 'a1',
+            title: 'School closed Friday',
+            content: 'No classes due to a public holiday.',
+            priority: 'urgent',
+            created_at: '2026-01-01T08:00:00Z',
+            publish_at: '2026-01-01T08:00:00Z',
+            users: { first_name: 'Grace', last_name: 'Mwangi' },
+          },
+        ],
+      },
+    });
+    const result = await studentPortalService.getAnnouncements('t1');
+    expect(result[0].subject).toBe('School closed Friday');
+    expect(result[0].body).toBe('No classes due to a public holiday.');
+    expect(result[0].priority).toBe('urgent');
+    expect(result[0].profiles?.full_name).toBe('Grace Mwangi');
+    expect(result[0].type).toBe('announcement');
+    expect(result[0].sent_at).toBe('2026-01-01T08:00:00Z');
+    // No raw column names leak onward.
+    expect((result[0] as Record<string, unknown>).title).toBeUndefined();
+    expect((result[0] as Record<string, unknown>).content).toBeUndefined();
+  });
+
+  it('getAnnouncements leaves profiles null when the author join is missing', async () => {
+    mockGet.mockResolvedValue({
+      data: { data: [{ id: 'a2', title: 'Notice', content: 'Body', created_at: '2026-01-02T00:00:00Z' }] },
+    });
+    const result = await studentPortalService.getAnnouncements('t1');
+    expect(result[0].subject).toBe('Notice');
+    expect(result[0].profiles).toBeNull();
+  });
 });

@@ -81,6 +81,10 @@ export class InstitutionPrimaryController {
 
   @Patch('primary/kcpe-progress')
   @Roles(UserRole.STUDENT, UserRole.TEACHER)
+  // Horizontal IDOR guard: upsert keys on body student_id which the service
+  // only checks is in-tenant (not owned); ParentChildGuard reads it + enforces
+  // isStudentSelf, mirroring the sibling GET so a STUDENT can't clobber a peer.
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Update KCPE progress' })
   @ApiResponse({
     status: 200,

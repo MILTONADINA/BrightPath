@@ -81,6 +81,10 @@ export class InstitutionJssClubsController {
 
   @Post('junior-secondary/clubs/join')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
+  // Horizontal IDOR guard: joinClub keys the membership on body student_id and
+  // only tenant-checks it, so a STUDENT could enroll a peer. ParentChildGuard
+  // reads req.body.student_id + enforces isStudentSelf (staff pass through).
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Join a club' })
   @ApiResponse({ status: 201, description: 'Joined club successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
@@ -132,6 +136,10 @@ export class InstitutionJssClubsController {
 
   @Post('junior-secondary/clubs/leave')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
+  // Horizontal IDOR guard: leaveClub deletes the membership keyed on body
+  // student_id and only tenant-checks it, so a STUDENT could un-enroll a peer.
+  // ParentChildGuard reads req.body.student_id + enforces isStudentSelf.
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Leave a club' })
   @ApiResponse({ status: 201, description: 'Left club successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })

@@ -3,6 +3,7 @@ import {
   isParentOrStudentOnly,
   resolveRestrictedRoles,
   assertOwnStudentScope,
+  assertOwnStudentScopeResolving,
 } from './secondary-university-idor-guard';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -116,6 +117,40 @@ describe('secondary-university-idor-guard', () => {
           ['student'],
           tenantId,
         ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('assertOwnStudentScopeResolving', () => {
+    it('no-ops for a staff override without querying ownership', async () => {
+      await expect(
+        assertOwnStudentScopeResolving(mockPrisma, userId, 'stu-1', tenantId, [
+          'teacher',
+        ]),
+      ).resolves.toBeUndefined();
+      expect(
+        (mockPrisma as unknown as { user_roles: { findMany: jest.Mock } })
+          .user_roles.findMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        (mockPrisma as unknown as { students: { findFirst: jest.Mock } })
+          .students.findFirst,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('resolves roles from user_roles and forbids a non-owned student', async () => {
+      (
+        mockPrisma as unknown as { user_roles: { findMany: jest.Mock } }
+      ).user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      (
+        mockPrisma as unknown as { students: { findFirst: jest.Mock } }
+      ).students.findFirst.mockResolvedValue(null);
+      (
+        mockPrisma as unknown as { guardians: { findFirst: jest.Mock } }
+      ).guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        assertOwnStudentScopeResolving(mockPrisma, userId, 'other', tenantId),
       ).rejects.toThrow(ForbiddenException);
     });
   });

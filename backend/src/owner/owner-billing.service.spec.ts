@@ -110,7 +110,7 @@ describe('OwnerBillingService', () => {
       });
       await service.createPrincipalTransferRequest(dto, T);
       expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { profile_id: 'profile-9', tenant_id: T },
+        where: { profile_id: 'profile-9', tenant_id: T, deleted_at: null },
         select: { user_id: true },
       });
       const data =

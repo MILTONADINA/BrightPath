@@ -68,12 +68,12 @@ export class OwnerAnalyticsService {
     const [studentCounts, staffCounts] = await Promise.all([
       this.prisma.students.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId },
+        where: { tenant_id: tenantId, deleted_at: null },
         _count: { id: true },
       }),
       this.prisma.staff.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId },
+        where: { tenant_id: tenantId, deleted_at: null },
         _count: { id: true },
       }),
     ]);

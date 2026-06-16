@@ -125,10 +125,12 @@ export class PrePrimaryLogsService {
         tenant_id: profile.tenant_id,
         student_id: data.student_id,
         log_date: new Date(data.log_date),
-        nap_start: new Date(`${data.log_date}T${data.start_time}`),
-        nap_end: data.end_time
-          ? new Date(`${data.log_date}T${data.end_time}`)
-          : null,
+        // R70-08: start_time/end_time are full @IsDateString ISO datetimes (per
+        // the DTO), so use them directly. The old `${log_date}T${start_time}`
+        // concat produced "…T…T…" = Invalid Date for the validated ISO input,
+        // silently nulling the nap times. log_date stays the separate UTC date.
+        nap_start: new Date(data.start_time),
+        nap_end: data.end_time ? new Date(data.end_time) : null,
         duration_minutes: data.duration_minutes
           ? Number(data.duration_minutes)
           : null,
@@ -155,7 +157,9 @@ export class PrePrimaryLogsService {
         tenant_id: profile.tenant_id,
         student_id: data.student_id,
         log_date: new Date(data.log_date),
-        log_time: new Date(`${data.log_date}T${data.log_time}`),
+        // R70-08: log_time is a full @IsDateString ISO datetime — use directly
+        // (the `${log_date}T${log_time}` concat made an Invalid Date).
+        log_time: new Date(data.log_time),
         type: data.event_type,
         success: data.event_type === 'success',
         prompted: data.initiated_by === 'caregiver',

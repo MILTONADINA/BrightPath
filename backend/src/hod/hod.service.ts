@@ -31,7 +31,11 @@ export class HodService {
   async findDepartmentStaff(departmentId: string, tenantId: string) {
     const department = await this.findDepartmentById(departmentId, tenantId);
     return this.prisma.staff.findMany({
-      where: { tenant_id: tenantId, department: department.name },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        department: department.name,
+      },
       include: { profiles: { select: { full_name: true, email: true } } },
       orderBy: { created_at: 'asc' },
       take: 100,
@@ -41,7 +45,11 @@ export class HodService {
   async countDepartmentStaff(departmentId: string, tenantId: string) {
     const department = await this.findDepartmentById(departmentId, tenantId);
     return this.prisma.staff.count({
-      where: { tenant_id: tenantId, department: department.name },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        department: department.name,
+      },
     });
   }
 

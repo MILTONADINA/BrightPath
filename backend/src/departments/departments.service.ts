@@ -160,7 +160,11 @@ export class DepartmentsService {
 
     // Also check staff.department legacy field
     const legacyStaffCount = await this.prisma.staff.count({
-      where: { department: departmentId, tenant_id: tenantId },
+      where: {
+        department: departmentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
     });
 
     // HOD assignments count

@@ -26,6 +26,20 @@ export class EnrollmentsMutationsService {
       gradeLevelId: data.grade_level_id,
       academicYearId: data.academic_year_id,
     });
+    // R70-01: idempotency. The @@unique([student_id, academic_year_id, term_id])
+    // constraint never fires on this path because it leaves term_id NULL and
+    // Postgres treats NULLs as distinct — the exact hazard the bulk path
+    // documents (enrollments-bulk R17-03). A retry / double-click / offline-sync
+    // replay would otherwise INSERT a second active enrolment for the same
+    // student+class+year, double-counting rosters and fee generation. Return the
+    // existing active row idempotently (no duplicate, no spurious audit CREATE).
+    const existing = await this.querySvc.checkExisting(
+      data.tenant_id,
+      data.student_id,
+      data.class_section_id,
+      data.academic_year_id,
+    );
+    if (existing) return existing;
     const enrollment = await this.prisma.student_enrollments.create({
       data: {
         student_id: data.student_id,

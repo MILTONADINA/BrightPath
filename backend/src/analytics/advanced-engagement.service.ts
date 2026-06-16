@@ -15,7 +15,11 @@ export class AdvancedEngagementService {
     if (!user?.tenant_id) return [];
 
     const students = await this.prisma.students.findMany({
-      where: { tenant_id: user.tenant_id, current_status: 'active' },
+      where: {
+        tenant_id: user.tenant_id,
+        deleted_at: null,
+        current_status: 'active',
+      },
       include: { profiles: { select: { full_name: true } } },
       take: 100,
     });
@@ -54,7 +58,11 @@ export class AdvancedEngagementService {
     if (!user?.tenant_id) return emptyResult;
 
     const students = await this.prisma.students.findMany({
-      where: { tenant_id: user.tenant_id, current_status: 'active' },
+      where: {
+        tenant_id: user.tenant_id,
+        deleted_at: null,
+        current_status: 'active',
+      },
       select: { id: true },
       take: 500,
     });

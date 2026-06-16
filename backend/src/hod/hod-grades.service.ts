@@ -61,7 +61,11 @@ export class HodGradesService {
 
     const [staffCount, activeDelegations, pendingGrades] = await Promise.all([
       this.prisma.staff.count({
-        where: { tenant_id: tenantId, department: department.name },
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          department: department.name,
+        },
       }),
       this.prisma.department_delegations.count({
         where: {

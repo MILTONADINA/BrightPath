@@ -27,7 +27,11 @@ export class OwnerDashboardService {
     const [studentCounts, staffCounts] = await Promise.all([
       this.prisma.students.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId, current_status: 'active' },
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
         _count: { id: true },
       }),
       this.prisma.staff.groupBy({
@@ -73,7 +77,11 @@ export class OwnerDashboardService {
     const threeMonthsAgo = new Date();
     threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
     const recentEnrollments = await this.prisma.students.count({
-      where: { tenant_id: tenantId, enrollment_date: { gte: threeMonthsAgo } },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        enrollment_date: { gte: threeMonthsAgo },
+      },
     });
     const schools = await this.prisma.schools.findMany({
       where: { tenant_id: tenantId },

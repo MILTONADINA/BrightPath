@@ -90,8 +90,12 @@ export class PlatformTenantsService {
 
   async getTenantAnalytics(tenantId: string) {
     const [studentCount, staffCount, classCount] = await Promise.all([
-      this.prisma.students.count({ where: { tenant_id: tenantId } }),
-      this.prisma.staff.count({ where: { tenant_id: tenantId } }),
+      this.prisma.students.count({
+        where: { tenant_id: tenantId, deleted_at: null },
+      }),
+      this.prisma.staff.count({
+        where: { tenant_id: tenantId, deleted_at: null },
+      }),
       this.prisma.class_sections.count({ where: { tenant_id: tenantId } }),
     ]);
 

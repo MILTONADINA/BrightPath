@@ -43,8 +43,12 @@ export class TvetStatsService {
 
   async getPrincipalStats(tenantId: string) {
     const [students, staff, units, attachments] = await Promise.all([
-      this.prisma.students.count({ where: { tenant_id: tenantId } }),
-      this.prisma.staff.count({ where: { tenant_id: tenantId } }),
+      this.prisma.students.count({
+        where: { tenant_id: tenantId, deleted_at: null },
+      }),
+      this.prisma.staff.count({
+        where: { tenant_id: tenantId, deleted_at: null },
+      }),
       this.prisma.competency_units.count({ where: { tenant_id: tenantId } }),
       this.prisma.industry_attachments.count({
         where: { tenant_id: tenantId, status: 'ongoing' },

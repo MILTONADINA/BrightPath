@@ -16,6 +16,11 @@ describe('TeacherService', () => {
     staff: {
       findFirst: jest.fn(),
     },
+    // R70-09: getTimetable/getDashboard now resolve the tenant timezone via
+    // tenants.findUnique; null → 'UTC' so the weekday matches the UTC test env.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue(null),
+    },
     timetable_entries: {
       findMany: jest.fn(),
       groupBy: jest.fn(),

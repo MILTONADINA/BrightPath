@@ -24,7 +24,7 @@ export class FinanceStudentsService {
     const t = await this.tenant(userId);
     if (!t) return [];
     const rows = await this.prisma.students.findMany({
-      where: { tenant_id: t },
+      where: { tenant_id: t, deleted_at: null },
       select: {
         id: true,
         admission_number: true,
@@ -49,7 +49,7 @@ export class FinanceStudentsService {
     const t = await this.tenant(userId);
     if (!t) return [];
     const rows = await this.prisma.students.findMany({
-      where: { tenant_id: t },
+      where: { tenant_id: t, deleted_at: null },
       select: {
         id: true,
         admission_number: true,
@@ -79,6 +79,7 @@ export class FinanceStudentsService {
     const rows = await this.prisma.students.findMany({
       where: {
         tenant_id: t,
+        deleted_at: null,
         OR: [{ first_name: ci }, { last_name: ci }, { admission_number: ci }],
       },
       select: {

@@ -19,7 +19,9 @@ export function useCompetencyUnits(filters?: { programId?: string; level?: strin
       if (filters?.level) params.append("level", filters.level);
       if (filters?.search) params.append("search", filters.search);
       const { data } = await backendApi.get(`/tvet/competency-units?${params}`);
-      return data.data as CompetencyUnit[];
+      // backendApi unwraps the {success,data} envelope; tolerate both the
+      // unwrapped array and a legacy wrapped {data} shape.
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as CompetencyUnit[];
     },
   });
 }
@@ -27,7 +29,7 @@ export function useCompetencyUnits(filters?: { programId?: string; level?: strin
 export function useCompetencyUnit(id: string) {
   return useQuery({
     queryKey: ["competency-unit", id],
-    queryFn: async () => { const { data } = await backendApi.get(`/tvet/competency-units/${id}`); return data.data; },
+    queryFn: async () => { const { data } = await backendApi.get(`/tvet/competency-units/${id}`); return (data?.data ?? data ?? null); },
     enabled: !!id,
   });
 }
@@ -42,8 +44,9 @@ export function useCreateCompetencyUnit() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "competency_units");
       const { data } = await backendApi.post("/tvet/competency-units", unit);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_unit.created", entityType: "competency_unit", entityId: data.data?.id, details: { code: unit.code, title: unit.title } });
-      return data.data;
+      const result = data?.data ?? data;
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_unit.created", entityType: "competency_unit", entityId: result?.id, details: { code: unit.code, title: unit.title } });
+      return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-units"] }); toast({ title: "Competency unit created successfully" }); },
     onError: () => { toast({ title: "Failed to create competency unit", variant: "destructive" }); },
@@ -62,7 +65,7 @@ export function useCompetencyAssessments(filters?: { studentId?: string; unitId?
       if (filters?.fromDate) params.append("fromDate", filters.fromDate);
       if (filters?.toDate) params.append("toDate", filters.toDate);
       const { data } = await backendApi.get(`/tvet/assessments?${params}`);
-      return data.data as CompetencyAssessment[];
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as CompetencyAssessment[];
     },
   });
 }
@@ -77,8 +80,9 @@ export function useCreateCompetencyAssessment() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "competency_assessments");
       const { data } = await backendApi.post("/tvet/assessments", assessment);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_assessment.created", entityType: "competency_assessment", entityId: data.data?.id, details: { studentId: assessment.student_id, unitId: assessment.competency_unit_id } });
-      return data.data;
+      const result = data?.data ?? data;
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_assessment.created", entityType: "competency_assessment", entityId: result?.id, details: { studentId: assessment.student_id, unitId: assessment.competency_unit_id } });
+      return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-assessments"] }); toast({ title: "Assessment recorded successfully" }); },
     onError: () => { toast({ title: "Failed to record assessment", variant: "destructive" }); },
@@ -96,7 +100,7 @@ export function useUpdateCompetencyAssessment() {
       await requirePermission(profile.id, "update", "competency_assessments", id);
       const response = await backendApi.patch(`/tvet/assessments/${id}`, data);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_assessment.updated", entityType: "competency_assessment", entityId: id, details: { updates: Object.keys(data) } });
-      return response.data.data;
+      return (response.data?.data ?? response.data);
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-assessments"] }); toast({ title: "Assessment updated successfully" }); },
     onError: () => { toast({ title: "Failed to update assessment", variant: "destructive" }); },

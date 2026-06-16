@@ -56,10 +56,18 @@ describe('OwnerNetworkService', () => {
         where: { tenant_id: mockTenantId },
       });
       expect(mockPrisma.students.count).toHaveBeenCalledWith({
-        where: { tenant_id: mockTenantId, current_status: 'active' },
+        where: {
+          tenant_id: mockTenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
       });
       expect(mockPrisma.staff.count).toHaveBeenCalledWith({
-        where: { tenant_id: mockTenantId, employment_status: 'permanent' },
+        where: {
+          tenant_id: mockTenantId,
+          deleted_at: null,
+          employment_status: 'permanent',
+        },
       });
     });
   });

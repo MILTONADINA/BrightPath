@@ -135,7 +135,11 @@ describe('HodService', () => {
       expect(result).toHaveLength(2);
       expect(mockPrismaService.staff.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', department: 'Mathematics' },
+          where: {
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            department: 'Mathematics',
+          },
         }),
       );
     });
@@ -332,7 +336,11 @@ describe('HodService', () => {
 
       expect(result).toBe(5);
       expect(mockPrismaService.staff.count).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1', department: 'Mathematics' },
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          department: 'Mathematics',
+        },
       });
     });
 

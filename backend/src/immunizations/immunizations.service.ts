@@ -96,7 +96,7 @@ export class ImmunizationsService {
   /** Per-vaccine coverage: vaccinated distinct students over total students. */
   async coverage(tenantId: string, vaccineNames?: string[]) {
     const totalStudents = await this.prisma.students.count({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, deleted_at: null },
     });
     const where: Prisma.immunization_recordsWhereInput = {
       tenant_id: tenantId,

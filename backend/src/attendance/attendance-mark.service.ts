@@ -91,42 +91,64 @@ export class AttendanceMarkService {
     });
 
     if (status === 'absent') {
-      void (async () => {
-        try {
-          const students = await this.prisma.students.findMany({
-            where: { id: { in: studentIds }, tenant_id: user.tenant_id! },
-            // R31-01: notifications.recipient_id FKs public_users(id); a raw
-            // students.id is the wrong namespace and FK-violates (P2003) — swallowed
-            // by the allSettled below while we believe the parent was notified.
-            // Resolve the recipient user identity via students.profile_id.
-            select: {
-              profile_id: true,
-              first_name: true,
-              last_name: true,
-            },
-            take: 500,
-          });
-          // Skip students with no linked user identity (profile_id is null) — they
-          // have no public_users row to receive the notification.
-          const recipients = students.filter((s) => Boolean(s.profile_id));
-          await Promise.allSettled(
-            recipients.map(async (s) =>
-              this.notificationService.notifyAbsence(
-                s.profile_id!,
-                user.tenant_id!,
-                {
-                  date: date.toISOString().split('T')[0],
-                  studentName: `${s.first_name} ${s.last_name}`,
-                },
-              ),
-            ),
-          );
-        } catch (e) {
-          this.logger.warn(`Failed to notify absent students: ${String(e)}`);
-        }
-      })();
+      void this.notifyGuardiansOfAbsence(
+        studentIds,
+        user.tenant_id,
+        date,
+      ).catch((e) =>
+        this.logger.warn(`Failed to notify absent students: ${String(e)}`),
+      );
     }
 
     return results;
+  }
+
+  /**
+   * Notify the GUARDIANS of absent students — not the students themselves. The
+   * "Your child was marked absent" message is parent-addressed (push + SMS); a
+   * prior version targeted students.profile_id, delivering (and SMS-billing) the
+   * student a message meant for their parent. Resolve recipients via
+   * student_guardians → guardians.user_id, dedupe, and skip guardians with no
+   * linked account (user_id null) — they have no public_users row to receive it.
+   */
+  private async notifyGuardiansOfAbsence(
+    studentIds: string[],
+    tenantId: string,
+    date: Date,
+  ): Promise<void> {
+    const links = await this.prisma.student_guardians.findMany({
+      where: { tenant_id: tenantId, student_id: { in: studentIds } },
+      select: {
+        student_id: true,
+        guardians: { select: { user_id: true } },
+        students: { select: { first_name: true, last_name: true } },
+      },
+      take: 1000,
+    });
+
+    // Per recipient, collect the absent student names so the "your child"
+    // wording is correct, and dedupe so a guardian of several absentees gets a
+    // single notification rather than one per child.
+    const byGuardian = new Map<string, Set<string>>();
+    for (const link of links) {
+      const userId = link.guardians?.user_id;
+      if (!userId) continue;
+      const name =
+        `${link.students?.first_name ?? ''} ${link.students?.last_name ?? ''}`.trim();
+      const names = byGuardian.get(userId) ?? new Set<string>();
+      if (name) names.add(name);
+      byGuardian.set(userId, names);
+    }
+    if (byGuardian.size === 0) return;
+
+    const dateStr = date.toISOString().split('T')[0];
+    await Promise.allSettled(
+      [...byGuardian.entries()].map(([guardianUserId, names]) =>
+        this.notificationService.notifyAbsence(guardianUserId, tenantId, {
+          date: dateStr,
+          studentName: [...names].join(', '),
+        }),
+      ),
+    );
   }
 }

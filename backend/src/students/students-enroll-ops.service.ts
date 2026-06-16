@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ImportStudentRecordDto } from './dto/import-student-record.dto';
+import {
+  ENROLLED_STATUSES,
+  ENROLLMENT_STATUS_ENROLLED,
+} from './enrollment-status';
 
 /**
  * Students Enroll-Ops Service
@@ -125,7 +129,7 @@ export class StudentsEnrollOpsService {
         where: {
           student_id: student.id,
           tenant_id: tenantId,
-          status: { in: ['active', 'enrolled'] },
+          status: { in: ENROLLED_STATUSES },
           deleted_at: null,
         },
         data: { status: 'transferred', updated_at: new Date() },
@@ -138,7 +142,7 @@ export class StudentsEnrollOpsService {
           class_section_id: section.id,
           grade_level_id: classRow.grade_level_id,
           academic_year_id: classRow.academic_year_id,
-          status: 'active',
+          status: ENROLLMENT_STATUS_ENROLLED,
           enrollment_date: new Date(),
         },
       });

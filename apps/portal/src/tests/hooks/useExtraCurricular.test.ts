@@ -1,16 +1,23 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+// R71-02: mock the REAL post-interceptor shape — backendApi already unwraps the
+// {success,data} envelope, so a GET resolves to the bare payload, not { data }.
+// The old { data: { data: [] } } mock masked the houses hooks' data.data
+// double-unwrap; with the real shape a hook that reads data.data fails the
+// value assertions below.
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: { data: [] } }),
-    post: vi.fn().mockResolvedValue({ data: { data: { id: 'a1' } } }),
-    patch: vi.fn().mockResolvedValue({ data: { data: { id: 'a1' } } }),
+    get: vi.fn().mockResolvedValue({ data: [] }),
+    post: vi.fn().mockResolvedValue({ data: { id: 'a1' } }),
+    patch: vi.fn().mockResolvedValue({ data: { id: 'a1' } }),
     delete: vi.fn().mockResolvedValue({ data: {} }),
   },
 }));
+
+import { backendApi } from '@/lib/backend-api';
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -120,6 +127,18 @@ describe('useExtraCurricular', () => {
     const { result } = renderHook(() => useHouses(), { wrapper });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('data');
+  });
+
+  // R71-02: value assertion — proves the hook surfaces the unwrapped array, not
+  // `data.data` (undefined). Fails if useHouses reverts to the double-unwrap.
+  it('useHouses resolves the unwrapped array (not data.data)', async () => {
+    (backendApi.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: [{ id: 'h1', name: 'Red House' }],
+    });
+    const { result } = renderHook(() => useHouses(), { wrapper });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(Array.isArray(result.current.data)).toBe(true);
+    expect(result.current.data?.[0]?.id).toBe('h1');
   });
 
   it('useHousePointsLeaderboard returns query result', () => {

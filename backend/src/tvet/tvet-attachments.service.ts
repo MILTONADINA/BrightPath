@@ -10,6 +10,16 @@ import {
   AttachmentCreateInput,
 } from './tvet-attachments.helpers';
 
+// R55-sib: the only mutable industry_attachments columns the portal PATCH sends.
+// Matches UpdateAttachmentDto exactly so the controller body flows in untyped
+// drift would fail tsc, and there is no path for a phantom column (e.g. `notes`).
+export interface AttachmentUpdateInput {
+  company_name?: string;
+  start_date?: string;
+  end_date?: string;
+  status?: string;
+}
+
 @Injectable()
 export class TvetAttachmentsService {
   constructor(private prisma: PrismaService) {}
@@ -70,12 +80,25 @@ export class TvetAttachmentsService {
   async updateAttachment(
     id: string,
     tenantId: string,
-    data: Prisma.industry_attachmentsUncheckedUpdateInput,
+    data: AttachmentUpdateInput,
   ) {
     await this.findAttachmentById(id, tenantId);
+    // R55-sib: explicit allowlist of the real industry_attachments columns — a
+    // raw `...data` spread previously passed unknown fields (e.g. the phantom
+    // `notes`) straight to Prisma and 500'd. Only set fields actually supplied.
+    const updateData: Prisma.industry_attachmentsUncheckedUpdateInput = {
+      updated_at: new Date(),
+    };
+    if (data.company_name !== undefined)
+      updateData.company_name = data.company_name;
+    if (data.start_date !== undefined)
+      updateData.start_date = new Date(data.start_date);
+    if (data.end_date !== undefined)
+      updateData.end_date = new Date(data.end_date);
+    if (data.status !== undefined) updateData.status = data.status;
     return this.prisma.industry_attachments.update({
       where: { id },
-      data: { ...data, updated_at: new Date() },
+      data: updateData,
     });
   }
 

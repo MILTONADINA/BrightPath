@@ -5,6 +5,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { buildCounselingSessionData } from './students-profile.helpers';
+import { ENROLLED_STATUSES } from './enrollment-status';
 
 /**
  * Caller context used to enforce parent-child linkage on profile reads.
@@ -118,7 +119,7 @@ export class StudentsProfileService {
   async getCoursesCount(studentId: string, tenantId: string) {
     const where: Prisma.student_enrollmentsWhereInput = {
       student_id: studentId,
-      status: 'active',
+      status: { in: ENROLLED_STATUSES },
       tenant_id: tenantId,
       deleted_at: null,
     };
@@ -142,7 +143,10 @@ export class StudentsProfileService {
       where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
       include: {
         student_enrollments: {
-          where: { status: 'active', deleted_at: null },
+          where: {
+            status: { in: ENROLLED_STATUSES },
+            deleted_at: null,
+          },
           include: {
             class_sections: { include: { classes: true, grade_levels: true } },
           },

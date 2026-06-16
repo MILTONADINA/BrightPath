@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 
 /**
@@ -161,7 +162,7 @@ export class InvoicesAnalyticsService {
         students: {
           select: {
             student_enrollments: {
-              where: { status: 'enrolled', deleted_at: null },
+              where: { status: { in: ENROLLED_STATUSES }, deleted_at: null },
               take: 1,
               orderBy: { enrollment_date: 'desc' },
               select: { grade_level_id: true },

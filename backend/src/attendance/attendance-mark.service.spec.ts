@@ -32,13 +32,17 @@ describe('AttendanceMarkService', () => {
         update: jest.fn(),
         upsert: jest.fn(),
       },
-      // R16-01: echo student ids back (all owned) for the entry FK guard. The
-      // absent-notification name fetch overrides this per-test where it asserts.
+      // R16-01: echo student ids back (all owned) for the entry FK guard.
       students: {
         findMany: jest.fn().mockImplementation(({ where }: any) => {
           const ids = where.id?.in ?? [];
           return Promise.resolve(ids.map((id: string) => ({ id })));
         }),
+      },
+      // Absence notifications resolve recipients via guardians, NOT the student.
+      // Default to no guardian links; the notification tests override this.
+      student_guardians: {
+        findMany: jest.fn().mockResolvedValue([]),
       },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
@@ -219,22 +223,21 @@ describe('AttendanceMarkService', () => {
       expect(notify.notifyAbsence).not.toHaveBeenCalled();
     });
 
-    it('triggers notifyAbsence addressed to each student profile_id (not students.id)', async () => {
-      // R31-01: notifications.recipient_id FKs public_users(id); the absence
-      // alert must target students.profile_id, never the students-table PK.
+    it('triggers notifyAbsence addressed to each GUARDIAN user_id (not the student)', async () => {
+      // The "your child was marked absent" alert is PARENT-addressed: resolve
+      // recipients via student_guardians → guardians.user_id, never the student
+      // (who would also be wrongly SMS-billed for a parent-worded message).
       setupHappyPath();
-      prisma.students.findMany.mockResolvedValue([
+      prisma.student_guardians.findMany.mockResolvedValue([
         {
-          id: 's1',
-          profile_id: 'profile-1',
-          first_name: 'Ada',
-          last_name: 'Lovelace',
+          student_id: 's1',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
         },
         {
-          id: 's2',
-          profile_id: 'profile-2',
-          first_name: 'Grace',
-          last_name: 'Hopper',
+          student_id: 's2',
+          guardians: { user_id: 'guardian-user-2' },
+          students: { first_name: 'Grace', last_name: 'Hopper' },
         },
       ]);
 
@@ -245,21 +248,30 @@ describe('AttendanceMarkService', () => {
         ['s1', 's2'],
         'absent',
       );
-      // The IIFE is fire-and-forget; allow the microtask queue to drain.
+      // The notify is fire-and-forget; allow the microtask queue to drain.
       await new Promise((r) => setImmediate(r));
 
+      // Query is tenant-scoped and bounded to the absent studentIds.
+      expect(prisma.student_guardians.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            student_id: { in: ['s1', 's2'] },
+          }),
+        }),
+      );
       expect(notify.notifyAbsence).toHaveBeenCalledTimes(2);
       expect(notify.notifyAbsence).toHaveBeenCalledWith(
-        'profile-1',
+        'guardian-user-1',
         'tenant-1',
         expect.objectContaining({ studentName: 'Ada Lovelace' }),
       );
       expect(notify.notifyAbsence).toHaveBeenCalledWith(
-        'profile-2',
+        'guardian-user-2',
         'tenant-1',
         expect.objectContaining({ studentName: 'Grace Hopper' }),
       );
-      // The students.id PK must never be passed as the recipient.
+      // The student's own id/profile must never receive the parent-worded message.
       expect(notify.notifyAbsence).not.toHaveBeenCalledWith(
         's1',
         expect.anything(),
@@ -267,29 +279,54 @@ describe('AttendanceMarkService', () => {
       );
     });
 
-    it('skips notifyAbsence for absent students with no linked profile_id', async () => {
-      // R31-01: a student whose profile_id is null has no public_users row to
-      // receive the notification — it must be skipped, not addressed to its PK.
+    it('dedupes a guardian linked to several absent children into one notification', async () => {
+      // One guardian for both absentees → a single notification listing both
+      // children, not one per child.
       setupHappyPath();
-      // First call is the entry FK guard: both s1 & s2 are valid in-tenant
-      // students. Second call is the absent-notification fetch, where only s1 has
-      // a linked profile_id (s2 is null) — so s2 is skipped for notification.
-      prisma.students.findMany
-        .mockResolvedValueOnce([{ id: 's1' }, { id: 's2' }])
-        .mockResolvedValue([
-          {
-            id: 's1',
-            profile_id: 'profile-1',
-            first_name: 'Ada',
-            last_name: 'Lovelace',
-          },
-          {
-            id: 's2',
-            profile_id: null,
-            first_name: 'Grace',
-            last_name: 'Hopper',
-          },
-        ]);
+      prisma.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
+        },
+        {
+          student_id: 's2',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Charles', last_name: 'Babbage' },
+        },
+      ]);
+
+      await service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1', 's2'],
+        'absent',
+      );
+      await new Promise((r) => setImmediate(r));
+
+      expect(notify.notifyAbsence).toHaveBeenCalledTimes(1);
+      const [, , info] = notify.notifyAbsence.mock.calls[0];
+      expect(info.studentName).toContain('Ada Lovelace');
+      expect(info.studentName).toContain('Charles Babbage');
+    });
+
+    it('skips guardians with no linked user account (user_id null)', async () => {
+      // A guardian whose user_id is null has no public_users row to receive the
+      // notification — it must be skipped, mirroring the old profile_id-null skip.
+      setupHappyPath();
+      prisma.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
+        },
+        {
+          student_id: 's2',
+          guardians: { user_id: null },
+          students: { first_name: 'Grace', last_name: 'Hopper' },
+        },
+      ]);
 
       await service.markBulkAttendance(
         'user-1',
@@ -302,7 +339,7 @@ describe('AttendanceMarkService', () => {
 
       expect(notify.notifyAbsence).toHaveBeenCalledTimes(1);
       expect(notify.notifyAbsence).toHaveBeenCalledWith(
-        'profile-1',
+        'guardian-user-1',
         'tenant-1',
         expect.any(Object),
       );
@@ -310,12 +347,11 @@ describe('AttendanceMarkService', () => {
 
     it('survives a notifyAbsence rejection without crashing', async () => {
       setupHappyPath();
-      prisma.students.findMany.mockResolvedValue([
+      prisma.student_guardians.findMany.mockResolvedValue([
         {
-          id: 's1',
-          profile_id: 'profile-1',
-          first_name: 'Ada',
-          last_name: 'Lovelace',
+          student_id: 's1',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
         },
       ]);
       notify.notifyAbsence.mockRejectedValueOnce(
@@ -336,13 +372,11 @@ describe('AttendanceMarkService', () => {
       expect(notify.notifyAbsence).toHaveBeenCalled();
     });
 
-    it('survives a students.findMany rejection inside the IIFE', async () => {
+    it('survives a student_guardians.findMany rejection inside the notify path', async () => {
       setupHappyPath();
-      // First students.findMany is the entry FK guard (must succeed: echo owned);
-      // the second call is the absent-notification name fetch, which rejects.
-      prisma.students.findMany
-        .mockResolvedValueOnce([{ id: 's1' }])
-        .mockRejectedValueOnce(new Error('db hiccup'));
+      prisma.student_guardians.findMany.mockRejectedValueOnce(
+        new Error('db hiccup'),
+      );
 
       await expect(
         service.markBulkAttendance(
@@ -354,7 +388,7 @@ describe('AttendanceMarkService', () => {
         ),
       ).resolves.toBeDefined();
       await new Promise((r) => setImmediate(r));
-      // notifyAbsence never called because we never resolved students.
+      // notifyAbsence never called because the guardian fetch rejected.
       expect(notify.notifyAbsence).not.toHaveBeenCalled();
     });
 

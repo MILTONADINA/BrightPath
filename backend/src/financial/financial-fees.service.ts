@@ -1,9 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildInvoiceUpdateData } from './invoice-update.helper';
-import { buildInvoiceCreateData } from './invoice-create.helper';
+import {
+  buildInvoiceCreateData,
+  findExistingInvoice,
+} from './invoice-create.helper';
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
 import { childStudentIds } from './financial-child-scope.helper';
+import { buildFeeStructureUpdateData } from './fee-structure-update.helper';
 
 @Injectable()
 export class FinancialFeesService {
@@ -15,9 +19,8 @@ export class FinancialFeesService {
 
   async createFeeStructure(tenantId: string, data: Record<string, unknown>) {
     // R43-01: validate the client academic_year_id/grade_level_id belong to the
-    // caller's tenant before the write — the parallel finance/ module guarded
-    // this in R41-03 but this financial/ path was the un-swept sibling, and
-    // findAllFeeStructures eager-joins academic_years/grade_levels (include-leak).
+    // caller's tenant before the write (the un-swept financial/ sibling of the
+    // finance/ R41-03 guard); findAllFeeStructures eager-joins them (leak).
     await assertFeeStructureFksInTenant(this.prisma, tenantId, {
       academic_year_id: data.academic_year_id as string | undefined,
       grade_level_id: data.grade_level_id as string | undefined,
@@ -51,15 +54,15 @@ export class FinancialFeesService {
     id: string,
     data: Record<string, unknown>,
   ) {
-    // R43-01: a PATCH that re-points academic_year_id/grade_level_id must also
-    // validate the new FKs are in-tenant (only the present fields are checked).
+    // R43-01: a PATCH re-pointing academic_year_id/grade_level_id must revalidate the FKs are in-tenant (only present fields checked).
     await assertFeeStructureFksInTenant(this.prisma, tenantId, {
       academic_year_id: data.academic_year_id as string | undefined,
       grade_level_id: data.grade_level_id as string | undefined,
     });
+    // R55-sib: explicit allowlist (no raw `{...data}` spread) — drift fails tsc.
     return this.prisma.fee_structures.updateMany({
       where: { id, tenant_id: tenantId },
-      data: { ...data, updated_at: new Date() },
+      data: buildFeeStructureUpdateData(data),
     });
   }
 
@@ -87,6 +90,13 @@ export class FinancialFeesService {
     userId: string,
     data: Record<string, unknown>,
   ) {
+    // R71-03: idempotency BEFORE the create — buildInvoiceCreateData mints a
+    // fresh invoice_number each call so @@unique([tenant_id, invoice_number])
+    // never collides on a retry/double-click/offline-replay; without this guard
+    // a double-submit doubles the student's billed balance. Tenant-scoped on
+    // both tiers (client key, else natural key) because the DB role bypasses RLS.
+    const existing = await findExistingInvoice(this.prisma, tenantId, data);
+    if (existing) return existing;
     const createData = await buildInvoiceCreateData(
       this.prisma,
       tenantId,

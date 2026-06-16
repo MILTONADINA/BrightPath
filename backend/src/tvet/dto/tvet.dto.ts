@@ -16,64 +16,128 @@ import {
 
 // ============ COMPETENCY UNITS ============
 
+// R55-sib: the prior fields (name/code/credit_hours/is_active) are NOT columns
+// on competency_units — they were spread verbatim into prisma.create/update via
+// an `as unknown as Prisma...` cast, so every create OMITTED the NOT-NULL
+// columns (program_id/unit_code/unit_title/total_hours/level) and sent unknown
+// args → PrismaClientValidationError (500) on both POST and PATCH. Realigned to
+// the REAL columns (the wired portal CompetencyUnit type already uses them).
 export class CreateCompetencyUnitDto {
-  @ApiProperty({ description: 'Unit name', example: 'Electrical Installation' })
+  @ApiProperty({ description: 'Program ID', format: 'uuid' })
+  @IsUUID()
+  program_id!: string;
+
+  @ApiProperty({ description: 'Unit code', example: 'EI-101', maxLength: 50 })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(200)
-  name!: string;
+  @MaxLength(50)
+  unit_code!: string;
 
-  @ApiPropertyOptional({ description: 'Unit code', example: 'EI-101' })
-  @IsOptional()
+  @ApiProperty({
+    description: 'Unit title',
+    example: 'Electrical Installation',
+    maxLength: 255,
+  })
   @IsString()
-  code?: string;
+  @IsNotEmpty()
+  @MaxLength(255)
+  unit_title!: string;
 
   @ApiPropertyOptional({ description: 'Description' })
   @IsOptional()
   @IsString()
   description?: string;
 
+  @ApiPropertyOptional({ description: 'Theory hours', example: 40 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  theory_hours?: number;
+
+  @ApiPropertyOptional({ description: 'Practical hours', example: 60 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  practical_hours?: number;
+
+  @ApiProperty({ description: 'Total hours', example: 100 })
+  @IsInt()
+  @Min(0)
+  total_hours!: number;
+
+  @ApiProperty({ description: 'Level (1-5)', example: 3 })
+  @IsInt()
+  level!: number;
+
+  @ApiPropertyOptional({
+    description: 'Whether the unit is core',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  is_core?: boolean;
+
+  @ApiPropertyOptional({ description: 'Learning outcomes' })
+  @IsOptional()
+  @IsString()
+  learning_outcomes?: string;
+
+  @ApiPropertyOptional({ description: 'Assessment criteria' })
+  @IsOptional()
+  @IsString()
+  assessment_criteria?: string;
+}
+
+export class UpdateCompetencyUnitDto {
   @ApiPropertyOptional({ description: 'Program ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
   program_id?: string;
-
-  @ApiPropertyOptional({ description: 'Level (1-5)', example: 3 })
-  @IsOptional()
-  @IsInt()
-  level?: number;
-
-  @ApiPropertyOptional({ description: 'Credit hours' })
-  @IsOptional()
-  @IsInt()
-  credit_hours?: number;
-}
-
-export class UpdateCompetencyUnitDto {
-  @ApiPropertyOptional({ description: 'Unit name' })
+  @ApiPropertyOptional({ description: 'Unit code', maxLength: 50 })
   @IsOptional()
   @IsString()
-  name?: string;
-  @ApiPropertyOptional({ description: 'Code' })
+  @MaxLength(50)
+  unit_code?: string;
+  @ApiPropertyOptional({ description: 'Unit title', maxLength: 255 })
   @IsOptional()
   @IsString()
-  code?: string;
+  @MaxLength(255)
+  unit_title?: string;
   @ApiPropertyOptional({ description: 'Description' })
   @IsOptional()
   @IsString()
   description?: string;
+  @ApiPropertyOptional({ description: 'Theory hours' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  theory_hours?: number;
+  @ApiPropertyOptional({ description: 'Practical hours' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  practical_hours?: number;
+  @ApiPropertyOptional({ description: 'Total hours' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  total_hours?: number;
   @ApiPropertyOptional({ description: 'Level' })
   @IsOptional()
   @IsInt()
   level?: number;
-  @ApiPropertyOptional({ description: 'Credit hours' })
-  @IsOptional()
-  @IsInt()
-  credit_hours?: number;
-  @ApiPropertyOptional({ description: 'Active status' })
+  @ApiPropertyOptional({ description: 'Whether the unit is core' })
   @IsOptional()
   @IsBoolean()
-  is_active?: boolean;
+  is_core?: boolean;
+  @ApiPropertyOptional({ description: 'Learning outcomes' })
+  @IsOptional()
+  @IsString()
+  learning_outcomes?: string;
+  @ApiPropertyOptional({ description: 'Assessment criteria' })
+  @IsOptional()
+  @IsString()
+  assessment_criteria?: string;
 }
 
 export class CompetencyUnitsQueryDto {
@@ -247,12 +311,15 @@ export class CreateAttachmentDto {
   status?: string;
 }
 
+// R55-sib: `notes` is NOT a column on industry_attachments — when present in a
+// PATCH it was spread verbatim into prisma.update via `...data` and threw
+// PrismaClientValidationError (500). Dropped so the DTO matches the real
+// columns; the service now maps an explicit allowlist (see updateAttachment).
 export class UpdateAttachmentDto {
   @ApiPropertyOptional() @IsOptional() @IsString() company_name?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() start_date?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() end_date?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() notes?: string;
 }
 
 export class AttachmentsQueryDto {

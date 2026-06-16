@@ -4,6 +4,7 @@ import { CreateStudentDto } from './dto/create-student.dto';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertEnrollmentTargetsInTenant } from '../enrollments/enrollment-tenant-guard';
+import { ENROLLMENT_STATUS_ENROLLED } from './enrollment-status';
 
 // Sub-service holding the three optional side-effect blocks of student
 // creation that operate inside a Prisma transaction (guardian linking,
@@ -167,7 +168,7 @@ export class StudentsCreateHelpersService {
         class_section_id,
         academic_year_id,
         grade_level_id: gradeLevelId,
-        status: 'active',
+        status: ENROLLMENT_STATUS_ENROLLED,
         enrollment_date: new Date(),
         tenant_id,
       },

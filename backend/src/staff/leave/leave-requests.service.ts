@@ -15,6 +15,7 @@ import { buildLeaveRequestCreateData } from './leave-request-create.helper';
 import {
   findAllLeaveRequests,
   findLeaveRequestsByStaff,
+  findOpenLeaveRequest,
 } from './leave-requests-query.helper';
 
 @Injectable()
@@ -47,6 +48,11 @@ export class LeaveRequestsService {
         `Insufficient leave balance. Remaining: ${remainingDays} days`,
       );
     }
+
+    // R71-05: idempotency — return any existing open request for this span
+    // instead of filing a duplicate PENDING on a double-submit / offline replay.
+    const existing = await findOpenLeaveRequest(this.prisma, createDto);
+    if (existing) return existing;
 
     // R35-02: explicit allowlisted column map. The `attachment_url` wire field
     // is remapped to the real `supporting_document_url` column; spreading the

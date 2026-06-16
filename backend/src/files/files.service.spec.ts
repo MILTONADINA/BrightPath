@@ -51,13 +51,14 @@ describe('FilesService', () => {
       }),
       findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) => {
         for (const row of rows.values()) {
-          if (
-            row.id === where.id &&
-            row.tenant_id === where.tenant_id &&
-            row.deleted_at === null
-          ) {
-            return Promise.resolve(row);
-          }
+          if (row.deleted_at !== null) continue;
+          if (row.tenant_id !== where.tenant_id) continue;
+          // R71-04: confirmUpload now also looks up by `path` (idempotency);
+          // getFile/deleteFile look up by `id`. Match whichever key is supplied.
+          if (where.id !== undefined && row.id !== where.id) continue;
+          if (where.path !== undefined && row.path !== where.path) continue;
+          if (where.id === undefined && where.path === undefined) continue;
+          return Promise.resolve(row);
         }
         return Promise.resolve(null);
       }),
@@ -251,7 +252,51 @@ describe('FilesService', () => {
       expect(result.id).toBeDefined();
       expect(result.tenantId).toBe('tenant-1');
       expect(result.filename).toBe('photo.jpg');
-      expect(result.url).toBe('https://example.com/files/photo.jpg');
+      // SEC: confirm must NOT persist a permanent public link — the private
+      // bucket is gated by a per-request signed URL on the guarded read instead.
+      expect(result.url).toBe('');
+      expect(result.signedUrl).toBeUndefined();
+    });
+
+    it('R71-04: re-confirming the same path returns the existing row (idempotent)', async () => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: [{ name: 'uuid.jpg' }],
+              error: null,
+            }),
+          }),
+        },
+      });
+      const dto = {
+        path: 'tenant-1/doc/2026/uuid.jpg',
+        category: 'document' as any,
+      };
+      const first = await service.confirmUpload(
+        dto,
+        'tenant-1',
+        'user-1',
+        'doc.pdf',
+        'application/pdf',
+        2048,
+      );
+      const callsAfterFirst =
+        mockPrismaService.file_records.create.mock.calls.length;
+      const second = await service.confirmUpload(
+        dto,
+        'tenant-1',
+        'user-1',
+        'doc.pdf',
+        'application/pdf',
+        2048,
+      );
+
+      expect(second.id).toBe(first.id);
+      // No second create — the path lookup short-circuits.
+      expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+        callsAfterFirst,
+      );
     });
 
     it('should reject path not belonging to tenant', async () => {
@@ -332,6 +377,75 @@ describe('FilesService', () => {
       expect(result.filename).toBe('report.pdf');
     });
 
+    it('mints a short-lived signed URL on the guarded read (private-bucket gate)', async () => {
+      // confirm with list/getPublicUrl, then read with createSignedUrl. The
+      // signed URL is produced ONLY after the tenant/ownership guard passes, so
+      // the private bucket bytes are gated by the same guard as the metadata.
+      const signFn = jest
+        .fn()
+        .mockResolvedValue({ data: { signedUrl: 'https://signed/dl?t=abc' } });
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest
+              .fn()
+              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://url' } }),
+            createSignedUrl: signFn,
+          }),
+        },
+      });
+
+      const confirmed = await service.confirmUpload(
+        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+        'tenant-1',
+        'user-1',
+        'report.pdf',
+        'application/pdf',
+        2048,
+      );
+
+      const result = await service.getFile(confirmed.id, 'tenant-1');
+      expect(result.signedUrl).toBe('https://signed/dl?t=abc');
+      // 1h TTL, signed against the stored path.
+      expect(signFn).toHaveBeenCalledWith('tenant-1/doc/2026/uuid.pdf', 3600);
+      // The permanent public link is never persisted.
+      expect(result.url).toBe('');
+    });
+
+    it('returns metadata without a signedUrl when signing fails', async () => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest
+              .fn()
+              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://url' } }),
+            createSignedUrl: jest
+              .fn()
+              .mockResolvedValue({ data: null, error: { message: 'gone' } }),
+          }),
+        },
+      });
+
+      const confirmed = await service.confirmUpload(
+        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+        'tenant-1',
+        'user-1',
+        'report.pdf',
+        'application/pdf',
+        2048,
+      );
+
+      const result = await service.getFile(confirmed.id, 'tenant-1');
+      expect(result.id).toBe(confirmed.id);
+      expect(result.signedUrl).toBeUndefined();
+    });
+
     it('should throw for non-existent file', async () => {
       await expect(service.getFile('non-existent', 'tenant-1')).rejects.toThrow(
         /not found/i,
@@ -385,6 +499,9 @@ describe('FilesService', () => {
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
+            createSignedUrl: jest
+              .fn()
+              .mockResolvedValue({ data: { signedUrl: 'https://signed/dl' } }),
           }),
         },
       });

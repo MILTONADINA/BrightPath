@@ -48,7 +48,15 @@ export async function buildInvoiceCreateData(
   const totalAmount = Math.round(amount * 100) / 100;
   const description = (data.description as string) || 'Invoice';
 
+  // R71-03: when the client supplied an idempotency key, stamp it as the row's
+  // PK so a replay collides on the primary key instead of minting a second
+  // invoice (the existence check in the service already short-circuits a replay
+  // that reaches the DB before this insert commits; the PK is the durable
+  // backstop). UUID format is validated on the DTO.
+  const clientRequestId = data.client_request_id as string | undefined;
+
   return {
+    ...(clientRequestId ? { id: clientRequestId } : {}),
     tenant_id: tenantId,
     student_id: data.student_id as string,
     academic_year_id: currentYear.id,
@@ -74,4 +82,54 @@ export async function buildInvoiceCreateData(
       ],
     },
   };
+}
+
+/**
+ * R71-03: idempotency lookup for POST /financial/invoices — the create() path
+ * mints a fresh `invoice_number: INV-${randomUUID()}` on every call, so the
+ * @@unique([tenant_id, invoice_number]) constraint NEVER collides on a retry /
+ * double-click / offline-replay and the student gets billed twice.
+ *
+ * Two-tier dedupe (tenant-scoped on BOTH tiers — the Prisma DB role bypasses
+ * RLS, so an unscoped lookup could match another tenant's row):
+ *  1. If the client minted an idempotency key (CreateInvoiceDto.client_request_id),
+ *     look the row up by its PK (we stamp `id` with that key on create).
+ *  2. Otherwise fall back to the natural key — an existing OUTSTANDING invoice
+ *     for the same student + amount + due date — so a keyless double-submit
+ *     still dedupes. RESIDUAL RACE: two truly-concurrent keyless submits can
+ *     both pass this read before either insert commits; the keyed path closes
+ *     that window, and the proposed @@unique([tenant_id, student_id, due_date,
+ *     total_amount]) partial index would make even the keyless path durable.
+ *     We deliberately do NOT add that index here (read-only on schema).
+ */
+export async function findExistingInvoice(
+  prisma: PrismaService,
+  tenantId: string,
+  data: Record<string, unknown>,
+): Promise<{ id: string } | null> {
+  const clientRequestId = data.client_request_id as string | undefined;
+  if (clientRequestId) {
+    return prisma.invoices.findFirst({
+      where: { id: clientRequestId, tenant_id: tenantId },
+      include: { invoiceItems: true },
+    });
+  }
+
+  const amount = Number(data.amount);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const totalAmount = Math.round(amount * 100) / 100;
+  const dueDate = data.due_date ? new Date(data.due_date as string) : undefined;
+
+  return prisma.invoices.findFirst({
+    where: {
+      tenant_id: tenantId,
+      student_id: data.student_id as string,
+      total_amount: totalAmount,
+      status: 'pending',
+      deleted_at: null,
+      ...(dueDate ? { due_date: dueDate } : {}),
+    },
+    include: { invoiceItems: true },
+    orderBy: { created_at: 'desc' },
+  });
 }

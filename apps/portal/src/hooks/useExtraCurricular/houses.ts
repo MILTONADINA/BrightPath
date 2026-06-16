@@ -15,7 +15,9 @@ export function useHouses() {
     queryKey: ["houses"],
     queryFn: async () => {
       const { data } = await backendApi.get("/activities/houses/list");
-      return data.data as House[];
+      // R71-02: backendApi already unwraps the {success,data} envelope, so `data`
+      // is the bare array — tolerate both shapes (the useTvet/activities pattern).
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as House[];
     },
   });
 }
@@ -41,10 +43,10 @@ export function useCreateHouse() {
       const { data } = await backendApi.post("/activities/houses", payload);
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
-        action: "house.created", entityType: "house", entityId: data.data?.id,
+        action: "house.created", entityType: "house", entityId: (data?.data ?? data)?.id,
         details: { name: house.name },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["houses"] });
@@ -111,7 +113,10 @@ export function useHousePointsLeaderboard(academicYearId?: string) {
       const params = new URLSearchParams();
       if (academicYearId) params.append("academicYearId", academicYearId);
       const { data } = await backendApi.get(`/activities/houses/leaderboard?${params}`);
-      return data.data as { house: House; totalPoints: number }[];
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as {
+        house: House;
+        totalPoints: number;
+      }[];
     },
   });
 }
@@ -121,7 +126,7 @@ export function useHousePointsHistory(houseId: string) {
     queryKey: ["house-points-history", houseId],
     queryFn: async () => {
       const { data } = await backendApi.get(`/activities/houses/${houseId}/points-history`);
-      return data.data as HousePoints[];
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as HousePoints[];
     },
     enabled: !!houseId,
   });
@@ -184,7 +189,10 @@ export function useStudentActivities(studentId: string) {
     queryKey: ["student-activities", studentId],
     queryFn: async () => {
       const { data } = await backendApi.get(`/activities/students/${studentId}`);
-      return data.data as { activities: (Activity & { role: string; enrolledAt: string })[]; house?: House };
+      return (data?.activities ? data : (data?.data ?? { activities: [], house: undefined })) as {
+        activities: (Activity & { role: string; enrolledAt: string })[];
+        house?: House;
+      };
     },
     enabled: !!studentId,
   });

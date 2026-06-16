@@ -10,7 +10,11 @@ describe('FinanceStudentsService', () => {
   let prisma: {
     profiles: { findUnique: jest.Mock };
     students: { findMany: jest.Mock };
-    invoices: { findFirst: jest.Mock; findMany: jest.Mock; aggregate: jest.Mock };
+    invoices: {
+      findFirst: jest.Mock;
+      findMany: jest.Mock;
+      aggregate: jest.Mock;
+    };
     payments: { findMany: jest.Mock; aggregate: jest.Mock };
   };
 
@@ -21,9 +25,7 @@ describe('FinanceStudentsService', () => {
       invoices: {
         findFirst: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
-        aggregate: jest
-          .fn()
-          .mockResolvedValue({ _sum: { total_amount: 0 } }),
+        aggregate: jest.fn().mockResolvedValue({ _sum: { total_amount: 0 } }),
       },
       payments: {
         findMany: jest.fn().mockResolvedValue([]),

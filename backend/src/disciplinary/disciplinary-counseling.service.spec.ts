@@ -259,9 +259,7 @@ describe('DisciplinaryCounselingService', () => {
         where: { id: STUDENT_A, tenant_id: TENANT_A },
         select: { id: true },
       });
-      expect(
-        mockPrismaService.counseling_sessions.update,
-      ).toHaveBeenCalled();
+      expect(mockPrismaService.counseling_sessions.update).toHaveBeenCalled();
     });
 
     it('should throw NotFound and never update on a foreign-tenant student_id', async () => {

@@ -43503,6 +43503,9 @@
           "201": {
             "description": "Result persisted"
           },
+          "403": {
+            "description": "Not your own student record"
+          },
           "404": {
             "description": "Student not found for tenant"
           }

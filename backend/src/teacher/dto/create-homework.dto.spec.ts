@@ -40,9 +40,9 @@ describe('CreateHomeworkDto bounds & types (R39-02 sibling)', () => {
   });
 
   it('rejects an over-length title (>200)', async () => {
-    expect(await errorsFor({ title: 'a'.repeat(201) }, 'title')).not.toHaveLength(
-      0,
-    );
+    expect(
+      await errorsFor({ title: 'a'.repeat(201) }, 'title'),
+    ).not.toHaveLength(0);
   });
 
   it('rejects an over-length description (>10000)', async () => {
@@ -60,7 +60,9 @@ describe('CreateHomeworkDto bounds & types (R39-02 sibling)', () => {
   it.each([['class_id'], ['subject_id']])(
     'rejects a non-UUID %s',
     async (prop) => {
-      expect(await errorsFor({ [prop]: 'not-a-uuid' }, prop)).not.toHaveLength(0);
+      expect(await errorsFor({ [prop]: 'not-a-uuid' }, prop)).not.toHaveLength(
+        0,
+      );
     },
   );
 });

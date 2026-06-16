@@ -47,7 +47,10 @@ export class ActivitiesController {
   createActivity(@Body() dto: CreateActivityDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.activitiesService.createActivity({ ...dto, tenant_id: tenantId });
+    return this.activitiesService.createActivity({
+      ...dto,
+      tenant_id: tenantId,
+    });
   }
 
   @Get()

@@ -778,7 +778,11 @@ describe('LibraryService', () => {
         status: 'cancelled',
       });
 
-      const result = await service.cancelReservation('res-1', 'tenant-1', 'u-1');
+      const result = await service.cancelReservation(
+        'res-1',
+        'tenant-1',
+        'u-1',
+      );
 
       expect(result.status).toBe('cancelled');
       expect(

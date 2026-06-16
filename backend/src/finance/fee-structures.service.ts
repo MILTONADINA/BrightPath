@@ -21,8 +21,8 @@ export class FeeStructuresService {
     }
 
     await assertFeeStructureFksInTenant(this.prisma, user.tenant_id, {
-      academic_year_id: data.academic_year_id as string | undefined,
-      grade_level_id: data.grade_level_id as string | null | undefined,
+      academic_year_id: data.academic_year_id,
+      grade_level_id: data.grade_level_id,
     });
 
     return this.prisma.fee_structures.create({

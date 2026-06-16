@@ -15,8 +15,8 @@ export class TransportRoutesService {
   async createRoute(data: Prisma.transport_routesUncheckedCreateInput) {
     await assertOrganizationInTenant(
       this.prisma,
-      data.tenant_id as string,
-      data.organization_id as string | undefined,
+      data.tenant_id,
+      data.organization_id,
     );
     return this.prisma.transport_routes.create({ data });
   }

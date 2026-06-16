@@ -61,7 +61,15 @@ export class LeaveRequestsService {
 
     return this.prisma.staff_leave_requests.findMany({
       where,
-      include: { staff: { select: { id: true, staff_number: true, profiles: { select: { full_name: true } } } } }, // R58: nest profiles for the staff name
+      include: {
+        staff: {
+          select: {
+            id: true,
+            staff_number: true,
+            profiles: { select: { full_name: true } },
+          },
+        },
+      }, // R58: nest profiles for the staff name
       orderBy: { created_at: 'desc' },
       take: 100,
     });
@@ -74,7 +82,15 @@ export class LeaveRequestsService {
   async findByStaff(staffId: string, tenantId: string) {
     return this.prisma.staff_leave_requests.findMany({
       where: { staff_id: staffId, tenant_id: tenantId },
-      include: { staff: { select: { id: true, staff_number: true, profiles: { select: { full_name: true } } } } }, // R58: nest profiles for the staff name
+      include: {
+        staff: {
+          select: {
+            id: true,
+            staff_number: true,
+            profiles: { select: { full_name: true } },
+          },
+        },
+      }, // R58: nest profiles for the staff name
       orderBy: { created_at: 'desc' },
       take: 100,
     });

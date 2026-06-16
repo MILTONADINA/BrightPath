@@ -110,9 +110,9 @@ describe('FinancialFeeStructuresController', () => {
       expect(mockFinancialService.findAllFeeStructures).toHaveBeenCalledWith(
         TENANT_ID,
       );
-      expect(mockFinancialService.findAllFeeStructures).not.toHaveBeenCalledWith(
-        USER_ID,
-      );
+      expect(
+        mockFinancialService.findAllFeeStructures,
+      ).not.toHaveBeenCalledWith(USER_ID);
     });
 
     it('should throw NotFoundException when user.sub is undefined', () => {

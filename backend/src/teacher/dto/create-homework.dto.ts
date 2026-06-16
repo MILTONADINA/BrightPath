@@ -1,4 +1,10 @@
-import { IsString, IsOptional, IsUUID, IsDateString, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsUUID,
+  IsDateString,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateHomeworkDto {
@@ -7,7 +13,10 @@ export class CreateHomeworkDto {
   @MaxLength(200)
   title!: string;
 
-  @ApiPropertyOptional({ description: 'Homework description', maxLength: 10000 })
+  @ApiPropertyOptional({
+    description: 'Homework description',
+    maxLength: 10000,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(10000)

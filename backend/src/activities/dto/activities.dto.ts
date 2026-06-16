@@ -47,12 +47,18 @@ export class CreateActivityDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Coordinator (staff) ID', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Coordinator (staff) ID',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   coordinator_id?: string;
 
-  @ApiPropertyOptional({ description: 'Meeting schedule', example: 'Tue 4-5pm' })
+  @ApiPropertyOptional({
+    description: 'Meeting schedule',
+    example: 'Tue 4-5pm',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(255)
@@ -324,7 +330,10 @@ export class CreateHouseDto {
   @IsString()
   motto?: string;
 
-  @ApiPropertyOptional({ description: 'House master (staff) ID', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'House master (staff) ID',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
   house_master_id?: string;

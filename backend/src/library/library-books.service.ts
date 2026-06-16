@@ -11,8 +11,8 @@ export class LibraryBooksService {
   async createBook(data: Prisma.library_booksUncheckedCreateInput) {
     await assertOrganizationInTenant(
       this.prisma,
-      data.tenant_id as string,
-      data.organization_id as string | undefined,
+      data.tenant_id,
+      data.organization_id,
     );
     return this.prisma.library_books.create({ data });
   }

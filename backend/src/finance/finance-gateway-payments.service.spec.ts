@@ -109,7 +109,9 @@ describe('FinanceGatewayPaymentsService', () => {
 
   it('initiateMpesa stores the ROUNDED charge amount on a fractional balance (R48-02)', async () => {
     gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
-    mockedAxios.get.mockResolvedValueOnce({ data: { access_token: 'tok' } } as any);
+    mockedAxios.get.mockResolvedValueOnce({
+      data: { access_token: 'tok' },
+    } as any);
     mockedAxios.post.mockResolvedValueOnce({
       data: { CheckoutRequestID: 'ws_CO_456' },
     } as any);

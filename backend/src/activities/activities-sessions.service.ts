@@ -82,11 +82,7 @@ export class ActivitiesSessionsService {
     return rows.map(toSessionResponse);
   }
 
-  async updateSession(
-    id: string,
-    tenantId: string,
-    input: SessionUpdateInput,
-  ) {
+  async updateSession(id: string, tenantId: string, input: SessionUpdateInput) {
     const session = await this.prisma.activity_sessions.findFirst({
       where: { id, tenant_id: tenantId },
     });

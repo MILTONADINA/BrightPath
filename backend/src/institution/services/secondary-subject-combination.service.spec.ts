@@ -134,7 +134,9 @@ describe('SecondarySubjectCombinationService', () => {
       });
       // Provided academic_year_id is now tenant-validated via the FK guard, so
       // findFirst resolves the supplied id rather than looking up the active year.
-      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'custom-ay' });
+      mockPrisma.academic_years.findFirst.mockResolvedValue({
+        id: 'custom-ay',
+      });
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
       mockPrisma.student_subject_combinations.create.mockResolvedValue({
         id: 'ssc-2',
@@ -252,9 +254,7 @@ describe('SecondarySubjectCombinationService', () => {
       } as any);
 
       expect(result.id).toBe('ssc-own');
-      expect(
-        mockPrisma.student_subject_combinations.create,
-      ).toHaveBeenCalled();
+      expect(mockPrisma.student_subject_combinations.create).toHaveBeenCalled();
     });
 
     it('throws ConflictException when already registered', async () => {
@@ -377,9 +377,7 @@ describe('SecondarySubjectCombinationService', () => {
       } as any);
 
       expect(result.status).toBe('withdrawn');
-      expect(
-        mockPrisma.student_subject_combinations.update,
-      ).toHaveBeenCalled();
+      expect(mockPrisma.student_subject_combinations.update).toHaveBeenCalled();
     });
 
     it('throws NotFoundException when registration does not exist', async () => {

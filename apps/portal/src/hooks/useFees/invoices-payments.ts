@@ -48,7 +48,7 @@ export function useCreateInvoice() {
                 action: "invoice.created",
                 entityType: "invoice",
                 entityId: result?.id,
-                details: { studentId: input.invoice.student_id },
+                details: { studentId: input.student_id },
             });
 
             return result;

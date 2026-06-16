@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { round2, toIso } from './revenue-math.util';
 
@@ -105,7 +106,6 @@ export class PlatformRevenueBillingService {
       where: { status: { in: UNPAID_INVOICE_STATUSES }, deleted_at: null },
       select: {
         tenant_id: true,
-        balance: true,
         total_amount: true,
         amount_paid: true,
         due_date: true,
@@ -123,10 +123,17 @@ export class PlatformRevenueBillingService {
       }
     >();
     for (const inv of invoices) {
-      const outstanding =
-        inv.balance != null
-          ? Number(inv.balance)
-          : Number(inv.total_amount) - Number(inv.amount_paid ?? 0);
+      // Outstanding is ALWAYS total_amount - amount_paid (Decimal math).
+      // The `balance` column is a create-time DEFAULT (total - paid) that the
+      // Prisma payment paths never decrement, so reading it overstates
+      // outstanding by ignoring payments already received. amount_paid is the
+      // maintained ledger; clamp negatives (overpayment) to 0.
+      const outstandingDec = new Prisma.Decimal(inv.total_amount).minus(
+        inv.amount_paid ?? 0,
+      );
+      const outstanding = outstandingDec.isNegative()
+        ? 0
+        : outstandingDec.toNumber();
       if (outstanding <= 0) continue;
       const entry = byTenant.get(inv.tenant_id) ?? {
         tenant_name: inv.tenants?.name ?? '',

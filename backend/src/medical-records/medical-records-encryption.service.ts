@@ -63,7 +63,11 @@ export class MedicalRecordsEncryptionService {
 
   async create(createDto: CreateMedicalRecordDto) {
     const student = await this.prisma.students.findFirst({
-      where: { id: createDto.student_id, tenant_id: createDto.tenant_id },
+      where: {
+        id: createDto.student_id,
+        tenant_id: createDto.tenant_id,
+        deleted_at: null,
+      },
       select: { id: true },
     });
     if (!student) {

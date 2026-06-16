@@ -14,22 +14,13 @@ export interface Fee {
     [key: string]: unknown;
 }
 
-export interface CreateInvoiceInput {
-    invoice: {
-        student_id: string;
-        due_date: string;
-        tenant_id: string;
-        school_id: string;
-        term_id?: string;
-        academic_year_id: string;
-    };
-    items: Array<{
-        description: string;
-        amount: number;
-        quantity: number;
-        fee_id?: string;
-    }>;
-}
+// The fees hooks build the flat POST /finance/invoices wire payload, so
+// CreateInvoiceInput here is the data layer's canonical flat contract
+// (InvoiceCreatePayload). The previous nested `{ invoice, items }` shape did NOT
+// match what the backend accepts nor what the create-invoice dialogs build, so
+// wiring the real mutation against it type-errored.
+export type { InvoiceLineItemInput as InvoiceItemInput } from '@/lib/api/financial';
+export type { InvoiceCreatePayload as CreateInvoiceInput } from '@/lib/api/financial';
 
 export interface RecordPaymentInput {
     invoice_id: string;

@@ -128,15 +128,15 @@ describe('UsersRolesAdminService', () => {
       // R20-05: granting 'principal' (level 15) requires an actor at least that
       // privileged; 'admin' (35) is correctly rejected by the ceiling, so the
       // actor here is 'owner' (10), who may grant both 'teacher' and 'principal'.
-      asActorRoles('owner'); // grant ceiling resolution for 'teacher'
-      asActorRoles('owner'); // grant ceiling resolution for 'principal'
-      mockPrisma.user_roles.findMany
-        .mockResolvedValueOnce([{ role: 'teacher' }, { role: 'hod' }]) // current
-        .mockResolvedValueOnce([{ role: 'owner' }]) // R30-04 revoke ceiling for 'hod'
-        .mockResolvedValueOnce([
-          { id: 'r2', role: 'teacher', tenant_id: 'tenant-1' },
-          { id: 'r3', role: 'principal', tenant_id: 'tenant-1' },
-        ]); // final list
+      // R73-19: findMany is now args-aware — actor ('admin-1', mocked as owner so
+      // it may grant principal + revoke hod) vs target ('user-1', current roles).
+      mockPrisma.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.where.user_id === 'admin-1'
+            ? [{ role: 'owner' }]
+            : [{ role: 'teacher' }, { role: 'hod' }],
+        ),
+      );
       const tx = {
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -170,8 +170,12 @@ describe('UsersRolesAdminService', () => {
     // R20-05: a single over-privileged role in the desired set is rejected
     // before ANY write occurs (fail closed, per element).
     it('rejects an ADMIN actor when the desired set contains owner', async () => {
-      asActorRoles('admin'); // ceiling resolution for 'teacher' -> ok
-      asActorRoles('admin'); // ceiling resolution for 'owner' -> Forbidden
+      // actor 'admin-1' = admin; target 'victim-1' has no current roles.
+      mockPrisma.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.where.user_id === 'admin-1' ? [{ role: 'admin' }] : [],
+        ),
+      );
       await expect(
         service.setRoles(
           'victim-1',
@@ -188,12 +192,15 @@ describe('UsersRolesAdminService', () => {
     // kept role, but the computed toRemove=['owner'] must be rejected — an admin
     // may not strip a role more privileged than their own. Fail closed: NO write.
     it('rejects an ADMIN actor stripping an owner role (revoke ceiling)', async () => {
-      asActorRoles('admin'); // grant ceiling for kept 'admin' -> ok
-      mockPrisma.user_roles.findMany.mockResolvedValueOnce([
-        { role: 'admin' },
-        { role: 'owner' },
-      ]); // current roles -> toRemove = ['owner']
-      asActorRoles('admin'); // revoke ceiling resolution for 'owner' -> Forbidden
+      // actor 'admin-1' = admin; target 'owner-victim' currently [admin, owner]
+      // -> toRemove=['owner'] -> revoke ceiling rejects (admin may not strip owner).
+      mockPrisma.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.where.user_id === 'admin-1'
+            ? [{ role: 'admin' }]
+            : [{ role: 'admin' }, { role: 'owner' }],
+        ),
+      );
       await expect(
         service.setRoles('owner-victim', ['admin'], 'tenant-1', 'admin-1'),
       ).rejects.toBeInstanceOf(ForbiddenException);
@@ -201,12 +208,15 @@ describe('UsersRolesAdminService', () => {
     });
 
     it('rejects an ADMIN actor stripping a platform_admin role (revoke ceiling)', async () => {
-      asActorRoles('admin'); // grant ceiling for kept 'admin' -> ok
-      mockPrisma.user_roles.findMany.mockResolvedValueOnce([
-        { role: 'admin' },
-        { role: 'platform_admin' },
-      ]);
-      asActorRoles('admin'); // revoke ceiling for 'platform_admin' -> Forbidden
+      // actor 'admin-1' = admin; target 'pa-victim' currently [admin, platform_admin]
+      // -> toRemove=['platform_admin'] -> revoke ceiling rejects.
+      mockPrisma.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.where.user_id === 'admin-1'
+            ? [{ role: 'admin' }]
+            : [{ role: 'admin' }, { role: 'platform_admin' }],
+        ),
+      );
       await expect(
         service.setRoles('pa-victim', ['admin'], 'tenant-1', 'admin-1'),
       ).rejects.toBeInstanceOf(ForbiddenException);
@@ -217,13 +227,15 @@ describe('UsersRolesAdminService', () => {
     // Mocks are a FIFO queue; seed them in source-call order:
     // grant-ceiling -> current -> revoke-ceiling -> final list.
     it('allows an ADMIN actor to strip a teacher role (revoke ceiling)', async () => {
-      mockPrisma.user_roles.findMany
-        .mockResolvedValueOnce([{ role: 'admin' }]) // grant ceiling for kept 'admin'
-        .mockResolvedValueOnce([{ role: 'admin' }, { role: 'teacher' }]) // current
-        .mockResolvedValueOnce([{ role: 'admin' }]) // revoke ceiling for 'teacher'
-        .mockResolvedValueOnce([
-          { id: 'r1', role: 'admin', tenant_id: 'tenant-1' },
-        ]); // final list
+      // actor 'admin-1' = admin; target 'user-2' currently [admin, teacher]
+      // -> toRemove=['teacher'] -> admin MAY strip teacher (less privileged).
+      mockPrisma.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.where.user_id === 'admin-1'
+            ? [{ role: 'admin' }]
+            : [{ role: 'admin' }, { role: 'teacher' }],
+        ),
+      );
       const tx = {
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -248,13 +260,15 @@ describe('UsersRolesAdminService', () => {
     // An OWNER actor outranks owner and may strip it (source-call mock order:
     // grant-ceiling -> current -> revoke-ceiling -> final list).
     it('allows an OWNER actor to strip an owner role (revoke ceiling)', async () => {
-      mockPrisma.user_roles.findMany
-        .mockResolvedValueOnce([{ role: 'owner' }]) // grant ceiling for kept 'admin'
-        .mockResolvedValueOnce([{ role: 'admin' }, { role: 'owner' }]) // current
-        .mockResolvedValueOnce([{ role: 'owner' }]) // revoke ceiling for 'owner'
-        .mockResolvedValueOnce([
-          { id: 'r1', role: 'admin', tenant_id: 'tenant-1' },
-        ]); // final list
+      // actor 'owner-1' = owner; target 'user-3' currently [admin, owner]
+      // -> toRemove=['owner'] -> owner MAY strip owner (equal authority).
+      mockPrisma.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.where.user_id === 'owner-1'
+            ? [{ role: 'owner' }]
+            : [{ role: 'admin' }, { role: 'owner' }],
+        ),
+      );
       const tx = {
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),

@@ -103,7 +103,7 @@ export class AlumniRecordsService {
     graduationYear: number,
   ) {
     const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId },
+      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
     });
     if (!student) throw new NotFoundException('Student not found');
 

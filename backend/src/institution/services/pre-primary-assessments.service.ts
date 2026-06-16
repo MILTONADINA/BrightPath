@@ -97,7 +97,7 @@ export class PrePrimaryAssessmentsService {
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.students.findMany({
-      where: { tenant_id: profile.tenant_id },
+      where: { tenant_id: profile.tenant_id, deleted_at: null },
       include: { profiles: true },
       take: 100,
     });

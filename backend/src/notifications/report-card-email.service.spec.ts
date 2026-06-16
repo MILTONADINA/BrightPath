@@ -54,6 +54,11 @@ describe('ReportCardEmailService', () => {
 
   it('renders the PDF, emails it as an attachment, and logs sent (tenant from JWT)', async () => {
     const res = await service.send(USER, dto);
+    // Student lookup is tenant-scoped and excludes soft-deleted students
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: STUDENT, tenant_id: TENANT, deleted_at: null },
+      select: { id: true, first_name: true, last_name: true },
+    });
     expect(
       prisma.report_card_email_log.create.mock.calls[0][0].data.tenant_id,
     ).toBe(TENANT);
@@ -82,6 +87,20 @@ describe('ReportCardEmailService', () => {
     await expect(service.send(USER, dto)).rejects.toBeInstanceOf(
       NotFoundException,
     );
+    expect(reportCards.generateReportCard).not.toHaveBeenCalled();
+  });
+
+  it('throws NotFound for a soft-deleted student (excluded by deleted_at: null)', async () => {
+    // The deleted_at: null filter yields no row for a soft-deleted student,
+    // so no report card is generated or emailed.
+    prisma.students.findFirst.mockResolvedValue(null);
+    await expect(service.send(USER, dto)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: STUDENT, tenant_id: TENANT, deleted_at: null },
+      select: { id: true, first_name: true, last_name: true },
+    });
     expect(reportCards.generateReportCard).not.toHaveBeenCalled();
   });
 

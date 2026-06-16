@@ -6,6 +6,7 @@ import {
   assertIncidentInTenant,
   assertHearingInTenant,
 } from './disciplinary.helpers';
+import { toHearingTime } from './disciplinary-time.helper';
 
 @Injectable()
 export class DisciplinaryHearingsService {
@@ -20,7 +21,13 @@ export class DisciplinaryHearingsService {
     // id) before creating the hearing, otherwise the later findHearings include
     // join leaks the foreign incident's student PII.
     await assertIncidentInTenant(this.prisma, data.tenant_id, data.incident_id);
-    return this.prisma.disciplinary_hearings.create({ data });
+    const { hearing_time, ...rest } = data;
+    return this.prisma.disciplinary_hearings.create({
+      data: {
+        ...rest,
+        hearing_time: toHearingTime(hearing_time as string),
+      },
+    });
   }
 
   async findHearings(

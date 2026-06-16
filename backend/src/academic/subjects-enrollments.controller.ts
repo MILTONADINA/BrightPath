@@ -23,6 +23,7 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
+import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -37,7 +38,10 @@ interface AuthenticatedRequest extends Request {
 @Controller('academic/subjects')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SubjectsEnrollmentsController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly enrollments: SubjectsEnrollmentsService,
+  ) {}
 
   /**
    * Get student's course enrollments
@@ -97,20 +101,10 @@ export class SubjectsEnrollmentsController {
     @Request() req: AuthenticatedRequest,
     @Body() data: EnrollStudentCourseDto,
   ) {
+    // FK guard (soft-delete aware) + idempotent create live in the service to
+    // keep this controller within its line budget. See R73-14 / R73-10.
     const tenantId = req.user.tenant_id || '';
-    // Cross-tenant FK guard on the client-supplied studentId (Prisma bypasses RLS).
-    const student = await this.prisma.students.findFirst({
-      where: { id: data.studentId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException('Student not found');
-    return this.prisma.student_course_enrollments.create({
-      data: {
-        student_id: data.studentId,
-        course_id: data.courseId,
-        tenant_id: tenantId,
-      },
-    });
+    return this.enrollments.enroll(tenantId, data);
   }
 
   /**

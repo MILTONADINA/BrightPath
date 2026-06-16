@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { backendApi } from '@/lib/api/backend-api-client';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
@@ -88,8 +88,8 @@ export function useGuardians(organizationId?: string) {
         queryKey: ['guardians', organizationId],
         queryFn: async () => {
             const params = organizationId ? `?organizationId=${organizationId}` : '';
-            const response = await api.get<Guardian[]>(`/guardians${params}`);
-            return response.data;
+            const { data } = await backendApi.get<Guardian[]>(`/guardians${params}`);
+            return Array.isArray(data) ? data : (((data as unknown) as { data?: Guardian[] })?.data ?? []);
         },
     });
 }
@@ -98,8 +98,8 @@ export function useGuardian(id: string) {
     return useQuery({
         queryKey: ['guardians', id],
         queryFn: async () => {
-            const response = await api.get<Guardian>(`/guardians/${id}`);
-            return response.data;
+            const { data } = await backendApi.get<Guardian>(`/guardians/${id}`);
+            return (((data as unknown) as { data?: Guardian })?.data ?? data) as Guardian;
         },
         enabled: !!id,
     });
@@ -109,8 +109,8 @@ export function useGuardiansByStudent(studentId: string) {
     return useQuery({
         queryKey: ['guardians', 'student', studentId],
         queryFn: async () => {
-            const response = await api.get<Guardian[]>(`/guardians/student/${studentId}`);
-            return response.data;
+            const { data } = await backendApi.get<Guardian[]>(`/guardians/student/${studentId}`);
+            return Array.isArray(data) ? data : (((data as unknown) as { data?: Guardian[] })?.data ?? []);
         },
         enabled: !!studentId,
     });
@@ -126,18 +126,19 @@ export function useCreateGuardian() {
 
             await requirePermission(profile.id, "create", "guardians");
 
-            const response = await api.post<Guardian>('/guardians', data);
+            const { data: res } = await backendApi.post<Guardian>('/guardians', data);
+            const guardian = (((res as unknown) as { data?: Guardian })?.data ?? res) as Guardian;
 
             await logAuditEvent({
                 userId: profile.id,
                 tenantId: profile.tenant_id,
                 action: "guardian.created",
                 entityType: "guardian",
-                entityId: response.data.id,
+                entityId: guardian.id,
                 details: { firstName: data.first_name, lastName: data.last_name },
             });
 
-            return response.data;
+            return guardian;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['guardians'] });
@@ -160,7 +161,7 @@ export function useUpdateGuardian() {
 
             await requirePermission(profile.id, "update", "guardians", id);
 
-            const response = await api.patch<Guardian>(`/guardians/${id}`, data);
+            const { data: res } = await backendApi.patch<Guardian>(`/guardians/${id}`, data);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -171,7 +172,7 @@ export function useUpdateGuardian() {
                 details: { updates: Object.keys(data) },
             });
 
-            return response.data;
+            return (((res as unknown) as { data?: Guardian })?.data ?? res) as Guardian;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['guardians'] });
@@ -194,7 +195,7 @@ export function useDeleteGuardian() {
 
             await requirePermission(profile.id, "delete", "guardians", id);
 
-            await api.delete(`/guardians/${id}`);
+            await backendApi.delete(`/guardians/${id}`);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -226,18 +227,19 @@ export function useLinkGuardianToStudent() {
 
             await requirePermission(profile.id, "create", "student_guardians");
 
-            const response = await api.post<StudentGuardian>('/guardians/link', data);
+            const { data: res } = await backendApi.post<StudentGuardian>('/guardians/link', data);
+            const link = (((res as unknown) as { data?: StudentGuardian })?.data ?? res) as StudentGuardian;
 
             await logAuditEvent({
                 userId: profile.id,
                 tenantId: profile.tenant_id,
                 action: "guardian.linked",
                 entityType: "student_guardian",
-                entityId: response.data.id,
+                entityId: link.id,
                 details: { studentId: data.student_id, guardianId: data.guardian_id, relationship: data.relationship },
             });
 
-            return response.data;
+            return link;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['guardians'] });
@@ -261,7 +263,7 @@ export function useUnlinkGuardianFromStudent() {
 
             await requirePermission(profile.id, "delete", "student_guardians");
 
-            await api.delete(`/guardians/link/${studentId}/${guardianId}`);
+            await backendApi.delete(`/guardians/link/${studentId}/${guardianId}`);
 
             await logAuditEvent({
                 userId: profile.id,

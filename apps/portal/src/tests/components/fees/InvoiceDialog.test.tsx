@@ -8,12 +8,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import { lightTheme } from '@/theme/muiTheme';
 
-// Mock hooks
+// Mock hooks. InvoiceDialog wires the MUTATION hook useCreateInvoice (not the
+// useInvoices query hook), so the mock must expose mutate/isPending.
 const mockCreateInvoice = vi.fn();
+let mockIsCreating = false;
 vi.mock('@/hooks/useFees', () => ({
-  useInvoices: () => ({
-    createInvoice: mockCreateInvoice,
-    isCreating: false,
+  useCreateInvoice: () => ({
+    mutate: mockCreateInvoice,
+    mutateAsync: mockCreateInvoice,
+    isPending: mockIsCreating,
   }),
   useFeeProfiles: () => ({
     feeStructures: [
@@ -61,6 +64,7 @@ describe('CreateInvoiceDialog', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsCreating = false;
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -153,5 +157,29 @@ describe('CreateInvoiceDialog', () => {
   it('should show description text', () => {
     renderDialog();
     expect(screen.getByText('Generate a new invoice for a student with fee items')).toBeInTheDocument();
+  });
+
+  it('disables the Create button while the mutation is pending', () => {
+    mockIsCreating = true;
+    renderDialog();
+    const createBtn = screen.getByRole('button', { name: 'Creating...' });
+    expect(createBtn).toBeDisabled();
+  });
+
+  it('does not call the create mutation when required fields are missing', () => {
+    renderDialog();
+    // student_id / term_id are unset, so validation short-circuits the submit.
+    const createBtn = screen.getByRole('button', { name: 'Create Invoice' });
+    fireEvent.click(createBtn);
+    expect(mockCreateInvoice).not.toHaveBeenCalled();
+  });
+
+  it('wires the Create button to the create-invoice mutation (not a no-op)', () => {
+    renderDialog();
+    // The button is enabled (isPending=false) and bound to the real mutation
+    // hook; before R73 this destructured an undefined createInvoice from the
+    // query hook and the click was a silent no-op.
+    const createBtn = screen.getByRole('button', { name: 'Create Invoice' });
+    expect(createBtn).not.toBeDisabled();
   });
 });

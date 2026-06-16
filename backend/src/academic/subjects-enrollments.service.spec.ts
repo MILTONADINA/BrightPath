@@ -1,0 +1,86 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('SubjectsEnrollmentsService', () => {
+  let service: SubjectsEnrollmentsService;
+
+  const mockPrisma = {
+    students: { findFirst: jest.fn() },
+    student_course_enrollments: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+    },
+  };
+  const dto = { studentId: 's-1', courseId: 'c-1' } as never;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SubjectsEnrollmentsService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+    service = module.get(SubjectsEnrollmentsService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  // ---- R73-14: soft-deleted student must not be enrollable ----
+  it('scopes the student FK guard with deleted_at: null', async () => {
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.student_course_enrollments.findFirst.mockResolvedValue(null);
+    mockPrisma.student_course_enrollments.create.mockResolvedValue({
+      id: 'enr-1',
+    });
+
+    await service.enroll('t-1', dto);
+
+    expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: 's-1', tenant_id: 't-1', deleted_at: null },
+      select: { id: true },
+    });
+  });
+
+  it('404s a foreign or soft-deleted student and never creates', async () => {
+    // soft-deleted / foreign student -> lookup misses (deleted_at: null filter)
+    mockPrisma.students.findFirst.mockResolvedValue(null);
+
+    await expect(service.enroll('t-1', dto)).rejects.toThrow(NotFoundException);
+
+    expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();
+  });
+
+  // ---- R73-10: idempotent on (student_id + course_id + tenant_id) ----
+  it('creates a fresh enrollment when none exists', async () => {
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.student_course_enrollments.findFirst.mockResolvedValue(null);
+    mockPrisma.student_course_enrollments.create.mockResolvedValue({
+      id: 'enr-1',
+    });
+
+    const result = await service.enroll('t-1', dto);
+
+    expect(result).toEqual({ id: 'enr-1' });
+    expect(mockPrisma.student_course_enrollments.findFirst).toHaveBeenCalledWith(
+      {
+        where: { student_id: 's-1', course_id: 'c-1', tenant_id: 't-1' },
+      },
+    );
+    expect(mockPrisma.student_course_enrollments.create).toHaveBeenCalledTimes(
+      1,
+    );
+  });
+
+  it('returns the existing row and does NOT create a duplicate on retry', async () => {
+    const existing = { id: 'enr-existing', student_id: 's-1', course_id: 'c-1' };
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.student_course_enrollments.findFirst.mockResolvedValue(existing);
+
+    const result = await service.enroll('t-1', dto);
+
+    expect(result).toBe(existing);
+    expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();
+  });
+});

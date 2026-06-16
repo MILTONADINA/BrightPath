@@ -90,6 +90,48 @@ describe('DisciplinaryHearingsService', () => {
       expect(result).toEqual({ id: 'hearing-1' });
       expect(mockPrismaService.disciplinary_hearings.create).toHaveBeenCalled();
     });
+
+    // R73: disciplinary_hearings.hearing_time is @db.Time(6). A bare "HH:mm"
+    // must be converted to a full Date before the create or Prisma 500s.
+    it('converts a bare HH:mm hearing_time to a Date for prisma', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.disciplinary_hearings.create.mockResolvedValue({
+        id: 'hearing-1',
+      });
+
+      await service.scheduleHearing({
+        tenant_id: 'tenant-a',
+        incident_id: 'incident-1',
+        hearing_time: '10:00',
+      } as never);
+
+      const arg =
+        mockPrismaService.disciplinary_hearings.create.mock.calls[0][0];
+      expect(arg.data.hearing_time).toBeInstanceOf(Date);
+      expect(arg.data.hearing_time.toISOString()).toBe(
+        '1970-01-01T10:00:00.000Z',
+      );
+    });
+
+    it('leaves hearing_time undefined when not supplied', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.disciplinary_hearings.create.mockResolvedValue({
+        id: 'hearing-1',
+      });
+
+      await service.scheduleHearing({
+        tenant_id: 'tenant-a',
+        incident_id: 'incident-1',
+      } as never);
+
+      const arg =
+        mockPrismaService.disciplinary_hearings.create.mock.calls[0][0];
+      expect(arg.data.hearing_time).toBeUndefined();
+    });
   });
 
   describe('createSanction (R8-10 cross-tenant FK on create)', () => {

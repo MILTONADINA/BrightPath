@@ -15,11 +15,13 @@ describe('AssetsService', () => {
 
   const mockTx = {
     assets: {
-      findFirst: jest.fn(),
+      // R73-17: transferAssets now batches validation with one findMany per
+      // table (asset + recipient staff) instead of a findFirst pair per row.
+      findMany: jest.fn(),
       update: jest.fn(),
     },
     staff: {
-      findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
   };
 
@@ -647,20 +649,15 @@ describe('AssetsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockTx.assets.findFirst
-        .mockResolvedValueOnce({
-          id: 'asset-1',
-          tenant_id: tenantId,
-          location: 'Lab A',
-        })
-        .mockResolvedValueOnce({
-          id: 'asset-2',
-          tenant_id: tenantId,
-          location: 'Lab B',
-        });
-      mockTx.staff.findFirst
-        .mockResolvedValueOnce({ id: 'user-2' })
-        .mockResolvedValueOnce({ id: 'user-3' });
+      // R73-17: one batched findMany per table replaces the per-row findFirst.
+      mockTx.assets.findMany.mockResolvedValue([
+        { id: 'asset-1', tenant_id: tenantId, location: 'Lab A' },
+        { id: 'asset-2', tenant_id: tenantId, location: 'Lab B' },
+      ]);
+      mockTx.staff.findMany.mockResolvedValue([
+        { id: 'user-2' },
+        { id: 'user-3' },
+      ]);
       mockTx.assets.update
         .mockResolvedValueOnce({
           id: 'asset-1',
@@ -682,6 +679,24 @@ describe('AssetsService', () => {
       );
 
       expect(result).toHaveLength(2);
+      // R73-17: assets + staff each resolved in exactly ONE batched findMany,
+      // tenant-scoped, with `id: { in: [...] }` — no per-row findFirst.
+      expect(mockTx.assets.findMany).toHaveBeenCalledTimes(1);
+      expect(mockTx.assets.findMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['asset-1', 'asset-2'] },
+          tenant_id: tenantId,
+        },
+      });
+      expect(mockTx.staff.findMany).toHaveBeenCalledTimes(1);
+      expect(mockTx.staff.findMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['user-2', 'user-3'] },
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
       expect(mockTx.assets.update).toHaveBeenCalledTimes(2);
       // First transfer: uses provided to_location
       expect(mockTx.assets.update).toHaveBeenCalledWith({
@@ -705,7 +720,9 @@ describe('AssetsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockTx.assets.findFirst.mockResolvedValue(null);
+      // R73-17: the batched asset findMany returns no row for the missing id.
+      mockTx.assets.findMany.mockResolvedValue([]);
+      mockTx.staff.findMany.mockResolvedValue([]);
 
       await expect(
         service.transferAssets(
@@ -713,6 +730,7 @@ describe('AssetsService', () => {
           userId,
         ),
       ).rejects.toThrow(NotFoundException);
+      expect(mockTx.assets.update).not.toHaveBeenCalled();
     });
 
     // R21-01: the recipient (to_user) staff id was previously written
@@ -721,12 +739,12 @@ describe('AssetsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockTx.assets.findFirst.mockResolvedValue({
-        id: 'asset-1',
-        tenant_id: tenantId,
-        location: 'Lab A',
-      });
-      mockTx.staff.findFirst.mockResolvedValue(null);
+      // R73-17: asset resolves, but the batched staff findMany returns no row
+      // for the foreign-tenant recipient — still 404 before any write.
+      mockTx.assets.findMany.mockResolvedValue([
+        { id: 'asset-1', tenant_id: tenantId, location: 'Lab A' },
+      ]);
+      mockTx.staff.findMany.mockResolvedValue([]);
 
       await expect(
         service.transferAssets(

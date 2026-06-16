@@ -11,6 +11,15 @@ import { assertOrganizationInTenant } from '../common/organization-tenant-guard'
 export class TransportRoutesService {
   constructor(private prisma: PrismaService) {}
 
+  // route_stops.pickup_time/dropoff_time are @db.Time(6). The portal sends a
+  // bare "HH:mm" string which Prisma's query engine rejects at runtime (opaque
+  // 500). Convert to a full datetime first, mirroring ClinicVisitsService.
+  private static toTime(t?: string | null): Date | undefined {
+    if (!t) return undefined;
+    const full = /^\d{2}:\d{2}$/.test(t) ? `${t}:00` : t;
+    return new Date(`1970-01-01T${full}Z`);
+  }
+
   // ========== ROUTES ==========
   async createRoute(data: Prisma.transport_routesUncheckedCreateInput) {
     await assertOrganizationInTenant(
@@ -106,8 +115,15 @@ export class TransportRoutesService {
     });
     if (!route) throw new NotFoundException('Route not found');
 
+    const { pickup_time, dropoff_time, ...rest } = data;
     return this.prisma.route_stops.create({
-      data: { ...data, route_id: routeId, tenant_id: tenantId },
+      data: {
+        ...rest,
+        route_id: routeId,
+        tenant_id: tenantId,
+        pickup_time: TransportRoutesService.toTime(pickup_time as string),
+        dropoff_time: TransportRoutesService.toTime(dropoff_time as string),
+      },
     });
   }
 
@@ -120,7 +136,19 @@ export class TransportRoutesService {
       where: { id, transport_routes: { tenant_id: tenantId } },
     });
     if (!stop) throw new NotFoundException('Route stop not found');
-    return this.prisma.route_stops.update({ where: { id }, data });
+    const { pickup_time, dropoff_time, ...rest } = data;
+    return this.prisma.route_stops.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(pickup_time !== undefined && {
+          pickup_time: TransportRoutesService.toTime(pickup_time as string),
+        }),
+        ...(dropoff_time !== undefined && {
+          dropoff_time: TransportRoutesService.toTime(dropoff_time as string),
+        }),
+      },
+    });
   }
 
   async deleteRouteStop(id: string, tenantId: string) {

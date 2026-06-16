@@ -9,10 +9,18 @@ export class OwnerNetworkService {
     const [schools, students, staff] = await Promise.all([
       this.prisma.schools.count({ where: { tenant_id: tenantId } }),
       this.prisma.students.count({
-        where: { tenant_id: tenantId, current_status: 'active' },
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
       }),
       this.prisma.staff.count({
-        where: { tenant_id: tenantId, employment_status: 'permanent' },
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          employment_status: 'permanent',
+        },
       }),
     ]);
     return {

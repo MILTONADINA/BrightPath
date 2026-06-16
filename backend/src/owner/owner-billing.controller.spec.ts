@@ -164,7 +164,11 @@ describe('OwnerBilling', () => {
       const res = await controller.getUsageMetrics(req() as any);
 
       expect(prisma.students.count).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1', current_status: 'active' },
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          current_status: 'active',
+        },
       });
       expect(res).toEqual({
         studentsCount: 12,

@@ -72,7 +72,11 @@ export class OwnerBillingService {
     let fromPrincipalId = dto.currentPrincipalId ?? null;
     if (!fromPrincipalId && school.principal_id) {
       const current = await this.prisma.staff.findFirst({
-        where: { profile_id: school.principal_id, tenant_id: tenantId },
+        where: {
+          profile_id: school.principal_id,
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
         select: { user_id: true },
       });
       fromPrincipalId = current?.user_id ?? null;
@@ -106,7 +110,11 @@ export class OwnerBillingService {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const [studentsCount, staffCount] = await Promise.all([
       this.prisma.students.count({
-        where: { tenant_id: tenantId, current_status: 'active' },
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
       }),
       this.prisma.staff.count({
         where: { tenant_id: tenantId, deleted_at: null },

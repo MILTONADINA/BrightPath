@@ -28,7 +28,11 @@ export class OwnerAggregatedReportService {
 
     const [totalStudents, totalStaff, totalSchools] = await Promise.all([
       this.prisma.students.count({
-        where: { tenant_id: tenantId, current_status: 'active' },
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
       }),
       this.prisma.staff.count({
         where: { tenant_id: tenantId, deleted_at: null },

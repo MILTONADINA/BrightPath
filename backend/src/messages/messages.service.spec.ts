@@ -603,18 +603,10 @@ describe('RealTime MessagesService', () => {
       mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
         user_id: 'user-1',
       });
-      // Existing message has a different clientMessageId
-      mockPrismaService.conversation_messages.findFirst.mockResolvedValue({
-        id: 'msg-old',
-        conversation_id: 'conv-1',
-        sender_id: 'user-1',
-        content: 'Hello!',
-        message_type: 'text',
-        attachments: { clientMessageId: 'different-id' },
-        created_at: new Date(),
-        updated_at: new Date(),
-        users: null,
-      });
+      // R70-02: dedup is now scoped to the clientMessageId via a JSON-path
+      // filter, so a lookup for the NEW clientMessageId finds no row even though a
+      // message with a different id exists — the query returns null → create new.
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
       const createdMsg = {
         id: 'msg-new',
         conversation_id: 'conv-1',

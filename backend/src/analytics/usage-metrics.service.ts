@@ -21,7 +21,11 @@ export class UsageMetricsService {
     const [seats, staffCount, smsAgg, whatsappAgg, storageAgg] =
       await Promise.all([
         this.prisma.students.count({
-          where: { tenant_id: tenantId, current_status: 'active' },
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            current_status: 'active',
+          },
         }),
         this.prisma.profiles.count({
           where: { tenant_id: tenantId, status: 'active' },

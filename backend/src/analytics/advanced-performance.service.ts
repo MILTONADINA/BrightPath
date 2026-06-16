@@ -90,7 +90,11 @@ export class AdvancedPerformanceService {
     if (!user?.tenant_id) return null;
 
     const totalStudents = await this.prisma.students.count({
-      where: { tenant_id: user.tenant_id, current_status: 'active' },
+      where: {
+        tenant_id: user.tenant_id,
+        deleted_at: null,
+        current_status: 'active',
+      },
     });
 
     const attendanceRecords = await this.prisma.attendance_entries.findMany({

@@ -158,11 +158,11 @@ describe('MessagesSendService', () => {
     });
 
     it('should create a new message when existing has a different clientMessageId', async () => {
-      mockPrismaService.conversation_messages.findFirst.mockResolvedValue({
-        ...createdMsg,
-        id: 'msg-old',
-        attachments: { clientMessageId: 'different-id' },
-      });
+      // R70-02: dedup is now scoped to the clientMessageId via a JSON-path
+      // filter, so a lookup for a NEW clientMessageId ('my-id') finds no row even
+      // though a message with a different id exists — the query returns null and
+      // a fresh message is created.
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
       mockPrismaService.$transaction.mockImplementation(async (fn) =>
         fn(mockPrismaService),
       );

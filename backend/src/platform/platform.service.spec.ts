@@ -133,7 +133,9 @@ describe('PlatformService', () => {
 
       expect(result.studentCount).toBe(150);
       expect(prisma.students.count).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 't1' } }),
+        expect.objectContaining({
+          where: { tenant_id: 't1', deleted_at: null },
+        }),
       );
     });
   });

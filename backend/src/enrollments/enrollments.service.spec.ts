@@ -1130,6 +1130,9 @@ describe('EnrollmentsService', () => {
         tenant_id: 'tenant-1',
         enrollment_date: '2026-01-15',
       };
+      // R70-01: no existing active enrolment → the idempotency guard passes
+      // through to create().
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
       mockPrismaService.student_enrollments.create.mockResolvedValue({
         id: 'e-1',
         ...createData,
@@ -1154,6 +1157,7 @@ describe('EnrollmentsService', () => {
         academic_year_id: 'year-1',
         tenant_id: 'tenant-1',
       };
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
       mockPrismaService.student_enrollments.create.mockResolvedValue({
         id: 'e-2',
         ...createData,
@@ -1168,6 +1172,28 @@ describe('EnrollmentsService', () => {
           }),
         }),
       );
+    });
+
+    it('R70-01: returns the existing active enrolment idempotently (no duplicate create)', async () => {
+      // A retry / double-click / offline replay must NOT insert a second active
+      // row — the @@unique never fires with NULL term_id.
+      const existing = { id: 'existing-enrol', status: 'enrolled' };
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(
+        existing,
+      );
+
+      const result = await service.create({
+        student_id: 'student-1',
+        class_section_id: 'class-1',
+        grade_level_id: 'grade-1',
+        academic_year_id: 'year-1',
+        tenant_id: 'tenant-1',
+      });
+
+      expect(result).toEqual(existing);
+      expect(
+        mockPrismaService.student_enrollments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

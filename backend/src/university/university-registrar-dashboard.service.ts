@@ -13,7 +13,9 @@ export class UniversityRegistrarDashboardService {
   async getRegistrarStats(tenantId: string) {
     const [totalStudents, activeEnrollments, transcriptRequests] =
       await Promise.all([
-        this.prisma.students.count({ where: { tenant_id: tenantId } }),
+        this.prisma.students.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        }),
         this.prisma.student_enrollments.count({
           // R46-02: tenant-scope the active-enrollment count. Without tenant_id
           // (Prisma bypasses RLS) the registrar dashboard would report the
@@ -34,7 +36,7 @@ export class UniversityRegistrarDashboardService {
 
   async getRecentStudents(tenantId: string) {
     const students = await this.prisma.students.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, deleted_at: null },
       orderBy: { created_at: 'desc' },
       take: 10,
       select: {

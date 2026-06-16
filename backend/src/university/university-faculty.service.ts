@@ -148,7 +148,11 @@ export class UniversityFacultyService {
 
   async getPotentialDeans(tenantId: string) {
     const staff = await this.prisma.staff.findMany({
-      where: { tenant_id: tenantId, employment_status: 'active' },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        employment_status: 'active',
+      },
       select: {
         id: true,
         users: { select: { first_name: true, last_name: true } },

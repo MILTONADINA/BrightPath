@@ -4682,6 +4682,26 @@
         ]
       }
     },
+    "/api/v1/academic/programs/enrollment-counts": {
+      "get": {
+        "operationId": "AcademicProgramsCoursesController_getProgramEnrollmentCounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Map of program id -> count"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Active student enrollment counts keyed by program id",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
     "/api/v1/academic/programs/{id}": {
       "get": {
         "operationId": "AcademicProgramsCoursesController_findOneProgram",
@@ -26751,6 +26771,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Student may only record their own career interest"
           }
         },
         "security": [
@@ -27604,6 +27627,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Parent/student not linked to this student"
           }
         },
         "security": [
@@ -54073,21 +54099,26 @@
           },
           "start_time": {
             "type": "string",
-            "description": "Start time",
+            "description": "Start time (HH:mm) → session_time column",
             "example": "14:00"
           },
           "end_time": {
             "type": "string",
-            "description": "End time",
+            "description": "End time (HH:mm) → folded into duration_minutes",
             "example": "15:30"
+          },
+          "location": {
+            "type": "string",
+            "description": "Location/venue",
+            "maxLength": 255
           },
           "notes": {
             "type": "string",
-            "description": "Session notes"
+            "description": "Session notes → description column"
           },
           "status": {
             "type": "string",
-            "description": "Status",
+            "description": "Status → outcome column",
             "enum": [
               "scheduled",
               "completed",
@@ -54108,19 +54139,24 @@
           },
           "start_time": {
             "type": "string",
-            "description": "Start time"
+            "description": "Start time (HH:mm) → session_time"
           },
           "end_time": {
             "type": "string",
-            "description": "End time"
+            "description": "End time (HH:mm) → duration_minutes"
+          },
+          "location": {
+            "type": "string",
+            "description": "Location/venue",
+            "maxLength": 255
           },
           "notes": {
             "type": "string",
-            "description": "Notes"
+            "description": "Notes → description column"
           },
           "status": {
             "type": "string",
-            "description": "Status"
+            "description": "Status → outcome column"
           }
         }
       },
@@ -54174,9 +54210,9 @@
             "type": "string",
             "description": "House motto"
           },
-          "patron_id": {
+          "house_master_id": {
             "type": "string",
-            "description": "House patron ID",
+            "description": "House master (staff) ID",
             "format": "uuid"
           }
         },

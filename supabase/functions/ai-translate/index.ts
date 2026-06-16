@@ -7,12 +7,12 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 
 interface RequestBody {
   text: string;
   from: "en" | "fr" | "sw";
   to: "en" | "fr" | "sw";
-  tenantId: string;
 }
 
 // Basic phrase translations (for demo - real implementation would use translation API)
@@ -107,42 +107,46 @@ function translateText(text: string, from: string, to: string): string {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
-    const supabaseClient = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-      {
-        global: {
-          headers: { Authorization: req.headers.get("Authorization")! },
+    // SECURITY: derive the tenant from the verified JWT — never from the body.
+    // Trusting a body tenantId diverges from the resolveCallerTenant control
+    // point and would let the per-tenant usage counter be keyed off an
+    // attacker-chosen tenant id.
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
         },
-      }
-    );
-
-    // Verify authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabaseClient.auth.getUser();
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
+    const tenantId = caller.tenantId;
+
+    const supabaseClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    );
 
     const body: RequestBody = await req.json();
-    const { text, from, to, tenantId } = body;
+    const { text, from, to } = body;
 
     if (!text || !from || !to) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -158,7 +162,7 @@ serve(async (req) => {
       0,
       23,
       59,
-      59
+      59,
     );
 
     await supabaseClient.from("usage_counters").upsert(
@@ -171,7 +175,7 @@ serve(async (req) => {
       },
       {
         onConflict: "tenant_id,counter_key,period_start",
-      }
+      },
     );
 
     return new Response(
@@ -181,14 +185,20 @@ serve(async (req) => {
         to,
       }),
       {
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("AI translate error:", error);
     return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   }
 });

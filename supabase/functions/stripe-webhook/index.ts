@@ -4,10 +4,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
 
 // CORS configuration - allowed origins
-const allowedOrigins = ["http://localhost:5173", "http://localhost:3000", "https://brightpath.app", "https://schoolhub.africa"];
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "https://brightpath.app",
+  "https://schoolhub.africa",
+];
 const getCorsHeaders = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0],
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, stripe-signature",
+  "Access-Control-Allow-Origin": origin && allowedOrigins.includes(origin)
+    ? origin
+    : allowedOrigins[0],
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, stripe-signature",
 });
 
 // A reconciled student-fee `payments` row. amount/invoice_id/tenant_id come from
@@ -19,6 +27,58 @@ export type FeeRow = {
   amount: number | string | null;
   invoice_id: string | null;
 };
+
+// Compute how much of a Stripe charge refund still needs to be reversed off the
+// invoice ledger on THIS event.
+//
+// Stripe fires `charge.refunded` for BOTH full and partial refunds and sets
+// `charge.amount_refunded` to the CUMULATIVE refunded total (in minor units /
+// cents) across every refund issued so far on that charge — NOT just the delta
+// for this event. A naive handler that reverses the full stored payment amount
+// over-debits the invoice on a partial refund (e.g. reverses 5,000 when the
+// operator only refunded 1,000), and a handler that reverses `amount_refunded`
+// directly double-debits on the 2nd partial refund (it would reverse the running
+// total again). So we track how much we have already reversed (persisted on the
+// payment row's metadata.refunded_amount) and reverse only the new delta.
+//
+// All amounts here are in MAJOR units (currency, not cents): the caller converts
+// `charge.amount_refunded` / 100 before calling. `captured` is the original
+// captured payment amount (row.amount). Returns:
+//   - delta:         the amount to debit off the invoice on this event (>= 0,
+//                    never more than what remains un-reversed of the capture);
+//   - newReversed:   the new cumulative reversed total to persist;
+//   - fullyRefunded: whether the whole captured amount is now refunded, so the
+//                    payment row may terminally flip to 'refunded'. A partial
+//                    refund leaves the row 'completed' so a LATER partial refund
+//                    on the same charge still matches the source-state guard and
+//                    keeps reversing its own delta.
+export function computeRefundReversal(
+  cumulativeRefunded: number,
+  priorReversed: number,
+  captured: number,
+): { delta: number; newReversed: number; fullyRefunded: boolean } {
+  const cap = Number.isFinite(captured) && captured > 0 ? captured : 0;
+  // Clamp the cumulative refunded total to the captured amount — Stripe can in
+  // theory report amount_refunded == amount, never more, but defend the ledger.
+  const refundedTotal = Math.min(
+    Math.max(Number.isFinite(cumulativeRefunded) ? cumulativeRefunded : 0, 0),
+    cap,
+  );
+  const alreadyReversed = Math.max(
+    Number.isFinite(priorReversed) ? priorReversed : 0,
+    0,
+  );
+  // Round to 2dp (currency precision) to avoid float dust re-triggering credits.
+  const delta = Math.max(
+    0,
+    Math.round((refundedTotal - alreadyReversed) * 100) / 100,
+  );
+  const newReversed = Math.round((alreadyReversed + delta) * 100) / 100;
+  // Fully refunded within a 0.01 tolerance (same epsilon the mpesa/mtn/airtel
+  // webhooks use when comparing callback-vs-stored amounts).
+  const fullyRefunded = cap > 0 && refundedTotal >= cap - 0.01;
+  return { delta, newReversed, fullyRefunded };
+}
 
 // Minimal surface of the supabase client used by creditFeeInvoice — lets the
 // regression test drive it with a fake that records the rpc call.
@@ -41,13 +101,19 @@ export interface InvoiceRpcClient {
 // Idempotency is the CALLER's responsibility: this runs only when the fee row
 // actually transitioned (reconcileFeePayment matched > 0 rows guarded by the
 // source status), so a replayed event matched 0 rows and never re-credits.
+//
+// `overrideAmount` lets the caller credit/debit a portion of the captured
+// amount instead of the full `row.amount` — used by the partial-refund path,
+// which reverses only `charge.amount_refunded`'s new delta. When omitted the
+// full stored `row.amount` is used (the success path and full-refund default).
 export async function creditFeeInvoice(
   client: InvoiceRpcClient,
   row: FeeRow,
   sign: 1 | -1 = 1,
+  overrideAmount?: number,
 ): Promise<boolean> {
   if (!row.invoice_id || !row.tenant_id) return false;
-  const amount = Number(row.amount ?? 0);
+  const amount = overrideAmount ?? Number(row.amount ?? 0);
   if (!Number.isFinite(amount) || amount <= 0) return false;
   await client.rpc("credit_invoice_amount_paid", {
     p_invoice_id: row.invoice_id,
@@ -91,7 +157,7 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         event = await stripe.webhooks.constructEventAsync(
           body,
           signature,
-          webhookSecret
+          webhookSecret,
         );
       } catch (err) {
         console.error(
@@ -105,11 +171,16 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       }
     } else {
       // SECURITY: Reject if no webhook secret configured (Fix #5)
-      console.error("STRIPE_WEBHOOK_SECRET not configured — rejecting unverified webhook");
-      return new Response(JSON.stringify({ error: "Webhook secret not configured" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      console.error(
+        "STRIPE_WEBHOOK_SECRET not configured — rejecting unverified webhook",
+      );
+      return new Response(
+        JSON.stringify({ error: "Webhook secret not configured" }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -207,10 +278,9 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     // its `payment_intent` field; for payment_intent.* events use the object id
     // directly. This MUST match the per-event reconcile key below so the dedup
     // row is resolved against the same payment row the settlement touches.
-    const settleRef =
-      (typeof eventObject.payment_intent === "string"
-        ? eventObject.payment_intent
-        : undefined) ??
+    const settleRef = (typeof eventObject.payment_intent === "string"
+      ? eventObject.payment_intent
+      : undefined) ??
       (typeof eventObject.id === "string" ? eventObject.id : undefined);
 
     let logTenantId: string | null = null;
@@ -251,21 +321,32 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
           );
           return new Response(
             JSON.stringify({ received: true, duplicate: true }),
-            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+            {
+              status: 200,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            },
           );
         }
         // Any other insert error means we could not record the dedup key, so we
         // cannot safely settle (a later retry might double-process). Fail so
         // Stripe retries once the transient condition clears.
-        console.error(`[Stripe Webhook] Dedup log insert failed for ${event.id}:`, dedupError);
+        console.error(
+          `[Stripe Webhook] Dedup log insert failed for ${event.id}:`,
+          dedupError,
+        );
         return new Response(
           JSON.stringify({ error: "Webhook processing failed" }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+          {
+            status: 500,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
         );
       }
     } else {
       console.warn(
-        `[Stripe Webhook] Cannot resolve tenant for event ${event.id} (ref: ${settleRef ?? "(none)"}) — skipping settlement`,
+        `[Stripe Webhook] Cannot resolve tenant for event ${event.id} (ref: ${
+          settleRef ?? "(none)"
+        }) — skipping settlement`,
       );
     }
 
@@ -273,9 +354,13 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     // state so settlement is idempotent + monotonic:
     //   pending   -> completed   (succeeded)
     //   pending   -> failed      (payment_failed)
-    //   completed -> refunded    (charge.refunded)
+    //   completed -> completed   (PARTIAL charge.refunded — row stays completed
+    //                             so a later partial refund still matches)
+    //   completed -> refunded    (FULL charge.refunded — terminal)
     // A refund can therefore never resurrect a payment to completed, and a
     // re-delivered succeeded after a refund matches 0 rows (no longer pending).
+    // Per-event replays are dropped earlier by the webhook_logs unique gate, so
+    // keeping the row 'completed' across partial refunds does not re-credit.
     switch (event.type) {
       case "payment_intent.succeeded": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
@@ -294,7 +379,11 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         } else if (!(await feePaymentExists(paymentIntent.id))) {
           // Only fall back to the subscription flow when there is genuinely no
           // fee row — not when the fee row exists but is already settled.
-          await reconcileSubscriptionPayment(paymentIntent.id, "pending", "completed");
+          await reconcileSubscriptionPayment(
+            paymentIntent.id,
+            "pending",
+            "completed",
+          );
         }
         break;
       }
@@ -309,33 +398,81 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
             failure_message: paymentIntent.last_payment_error?.message,
           },
         });
-        if (feeRows.length === 0 && !(await feePaymentExists(paymentIntent.id))) {
-          await reconcileSubscriptionPayment(paymentIntent.id, "pending", "failed");
+        if (
+          feeRows.length === 0 && !(await feePaymentExists(paymentIntent.id))
+        ) {
+          await reconcileSubscriptionPayment(
+            paymentIntent.id,
+            "pending",
+            "failed",
+          );
         }
         break;
       }
 
       case "charge.refunded": {
         const charge = event.data.object as Stripe.Charge;
-        const intentId =
-          typeof charge.payment_intent === "string"
-            ? charge.payment_intent
-            : "";
+        const intentId = typeof charge.payment_intent === "string"
+          ? charge.payment_intent
+          : "";
 
-        // A refund is only valid on a completed payment: guard the source state
-        // as `completed`. This makes refunded->completed impossible and makes a
-        // re-delivered refund a no-op (the row is already refunded).
-        const feeRows = await reconcileFeePayment(intentId, "completed", {
-          status: "refunded",
-          metadata: { stripe_event_id: event.id },
-        });
-        if (feeRows.length > 0) {
-          // Symmetric reversal: when a previously-credited fee payment is
-          // refunded, debit the same amount back off the invoice (sign=-1) so
-          // amount_paid + balance stay truthful instead of reporting revenue
-          // that was handed back. Only runs because the row transitioned
-          // completed->refunded above, so replayed refunds never double-debit.
-          await creditFeeInvoice(supabase, feeRows[0], -1);
+        // Read the completed fee payment first so we can reverse only the
+        // refunded DELTA. `charge.amount_refunded` is the CUMULATIVE refunded
+        // total across all refunds on this charge (in cents); reversing the
+        // full stored `amount` would over-debit a partial refund, and reversing
+        // the running total directly would double-debit on the 2nd partial.
+        const { data: feeRow } = await supabase
+          .from("payments")
+          .select("id, tenant_id, amount, invoice_id, metadata")
+          .eq("payment_reference", intentId)
+          .eq("status", "completed")
+          .maybeSingle();
+
+        if (feeRow) {
+          const row = feeRow as FeeRow & {
+            metadata: Record<string, unknown> | null;
+          };
+          const captured = Number(row.amount ?? 0);
+          const priorReversed = Number(
+            (row.metadata as { refunded_amount?: unknown } | null)
+              ?.refunded_amount ?? 0,
+          );
+          const cumulativeRefunded = Number(charge.amount_refunded ?? 0) / 100;
+          const { delta, newReversed, fullyRefunded } = computeRefundReversal(
+            cumulativeRefunded,
+            priorReversed,
+            captured,
+          );
+
+          // Flip to the terminal 'refunded' state ONLY when the whole capture
+          // is refunded. A partial refund leaves the row 'completed' so a LATER
+          // partial refund on the same charge still matches this source-state
+          // guard and reverses its own delta. (The webhook_logs unique-event
+          // gate above already drops exact event replays, so leaving the row
+          // 'completed' does not re-credit on a redelivery.) The status guard
+          // on the UPDATE makes the read->compute->write sequence safe against
+          // a concurrent settlement: a racing event that already moved the row
+          // matches 0 rows and is a no-op.
+          const { data: updated } = await supabase
+            .from("payments")
+            .update({
+              status: fullyRefunded ? "refunded" : "completed",
+              metadata: {
+                ...(row.metadata ?? {}),
+                stripe_event_id: event.id,
+                refunded_amount: newReversed,
+              },
+            })
+            .eq("id", row.id)
+            .eq("status", "completed")
+            .select("id");
+
+          if ((updated?.length ?? 0) > 0 && delta > 0) {
+            // Symmetric reversal: debit only the newly-refunded delta off the
+            // invoice (sign=-1) so amount_paid + balance stay truthful instead
+            // of reporting revenue that was handed back.
+            await creditFeeInvoice(supabase, row, -1, delta);
+          }
         } else if (!(await feePaymentExists(intentId))) {
           await reconcileSubscriptionPayment(intentId, "completed", "refunded");
         }
@@ -357,7 +494,7 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      },
     );
   }
 };

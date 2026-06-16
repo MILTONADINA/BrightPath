@@ -18,6 +18,9 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 vi.mock('@tanstack/react-query', () => ({
   useQuery: () => ({ data: [], isLoading: false }),
+  // R66: Reports.tsx now calls useQueryClient() to refresh the report card
+  // after a Generate Report — the mock must provide it.
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 
 vi.mock('@/lib/api/students', () => ({

@@ -132,16 +132,16 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
           </Box>
           <Badge
             variant={
-              parseFloat(report.attendance.rate) >= 90
+              parseFloat(String(report.attendance.rate)) >= 90
                 ? "default"
-                : parseFloat(report.attendance.rate) >= 75
+                : parseFloat(String(report.attendance.rate)) >= 75
                 ? "secondary"
                 : "destructive"
             }
           >
-            {parseFloat(report.attendance.rate) >= 90
+            {parseFloat(String(report.attendance.rate)) >= 90
               ? "Excellent"
-              : parseFloat(report.attendance.rate) >= 75
+              : parseFloat(String(report.attendance.rate)) >= 75
               ? "Good"
               : "Needs Improvement"}
           </Badge>

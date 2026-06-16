@@ -54,48 +54,61 @@ import {
 describe('Institution API — KCPE Prep', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('fetchKCPEPrepModules without subject filter', async () => {
+  it('fetchKCPEPrepModules without subject filter hits the real GET /kcpe-prep route', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'k1', topic: 'Algebra' }] });
     const result = await fetchKCPEPrepModules('t1');
-    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-prep/modules', { params: undefined });
+    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-prep', { params: undefined });
     expect(result[0].topic).toBe('Algebra');
   });
 
-  it('fetchKCPEPrepModules with subject filter', async () => {
+  it('fetchKCPEPrepModules with subject filter passes ?subject=', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchKCPEPrepModules('t1', 'mathematics');
-    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-prep/modules', { params: { subject: 'mathematics' } });
+    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-prep', { params: { subject: 'mathematics' } });
   });
 
-  it('fetchKCPEStudentProgress calls GET', async () => {
+  it('fetchKCPEStudentProgress hits GET /kcpe-progress with ?student_id=', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'p1', status: 'in_progress' }] });
     const result = await fetchKCPEStudentProgress('t1', 's1');
-    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-prep/students/s1/progress');
+    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-progress', { params: { student_id: 's1' } });
     expect(result[0].status).toBe('in_progress');
   });
 
-  it('updateKCPEStudentProgress calls PATCH', async () => {
+  it('updateKCPEStudentProgress PATCHes /kcpe-progress with whitelisted body ids', async () => {
     mockPatch.mockResolvedValue({ data: { id: 'p1', status: 'completed', score: 85 } });
-    const result = await updateKCPEStudentProgress('t1', 's1', 'm1', { status: 'completed', score: 85 });
+    const result = await updateKCPEStudentProgress('t1', 's1', 'm1', {
+      is_complete: true,
+      progress_percentage: 100,
+    });
     expect(mockPatch).toHaveBeenCalledWith(
-      '/institution/primary/kcpe-prep/students/s1/modules/m1/progress',
-      { status: 'completed', score: 85 }
+      '/institution/primary/kcpe-progress',
+      { student_id: 's1', module_id: 'm1', is_complete: true, progress_percentage: 100 }
     );
     expect(result.score).toBe(85);
   });
 
-  it('getKCPEStats without studentId', async () => {
-    const stats = { totalModules: 20, completedModules: 15, progressPercent: 75, averageScore: 80 };
+  it('getKCPEStats hits GET /kcpe-stats (no params) and maps backend fields', async () => {
+    const stats = { averageScore: 80, modulesCompleted: 15, totalModules: 20, topSubject: 'Math', weakestSubject: 'Sci' };
     mockGet.mockResolvedValue({ data: stats });
     const result = await getKCPEStats('t1');
-    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-prep/stats', { params: undefined });
+    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-stats');
+    expect(result.totalModules).toBe(20);
+    expect(result.completedModules).toBe(15);
+    expect(result.averageScore).toBe(80);
     expect(result.progressPercent).toBe(75);
   });
 
-  it('getKCPEStats with studentId', async () => {
-    mockGet.mockResolvedValue({ data: { totalModules: 10, completedModules: 5, progressPercent: 50, averageScore: 70 } });
-    await getKCPEStats('t1', 's1');
-    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-prep/stats', { params: { studentId: 's1' } });
+  it('getKCPEStats ignores any studentId arg and never appends params', async () => {
+    mockGet.mockResolvedValue({ data: { averageScore: 70, modulesCompleted: 5, totalModules: 10 } });
+    const result = await getKCPEStats('t1', 's1');
+    expect(mockGet).toHaveBeenCalledWith('/institution/primary/kcpe-stats');
+    expect(result.progressPercent).toBe(50);
+  });
+
+  it('getKCPEStats returns 0% progress when totalModules is 0', async () => {
+    mockGet.mockResolvedValue({ data: { averageScore: 0, modulesCompleted: 0, totalModules: 0 } });
+    const result = await getKCPEStats('t1');
+    expect(result.progressPercent).toBe(0);
   });
 });
 

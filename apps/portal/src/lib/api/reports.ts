@@ -6,7 +6,6 @@
  */
 
 import { backendApi } from './backendApi';
-import { SubjectPerformance } from '@/types/common';
 
 // ============================================
 // Types
@@ -63,29 +62,10 @@ export interface ReportTemplate {
   updated_at: string;
 }
 
-export interface StudentReport {
-  student: {
-    name: string;
-    class: string;
-    admissionNumber: string;
-  };
-  attendance: {
-    total: number;
-    present: number;
-    absent: number;
-    rate: number;
-  };
-  academics: {
-    overallAverage: number;
-    totalAssessments: number;
-    subjectPerformance: SubjectPerformance[];
-  };
-  generatedAt: string;
-}
-
-export interface StudentReportData {
-  report: StudentReport;
-}
+// StudentReport / StudentReportData are defined in ./reports-types and
+// re-exported below; generateStudentReport lives in ./reports-student.
+export type { StudentReport, StudentReportData } from './reports-types';
+export { generateStudentReport } from './reports-student';
 
 export interface PDFGenerationResult {
   pdfUrl?: string;
@@ -136,20 +116,6 @@ export async function generateFinancialReport(
   const { data } = await backendApi.get<FinancialReport>('/reports/finance/summary', {
     params: { startDate, endDate },
   });
-  return data;
-}
-
-/**
- * Generate student report
- */
-export async function generateStudentReport(
-  studentId: string,
-  termId?: string
-): Promise<StudentReportData | null> {
-  const { data } = await backendApi.get<StudentReportData | null>(
-    `/reports/student/${studentId}`,
-    { params: { termId } }
-  );
   return data;
 }
 

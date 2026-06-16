@@ -56,6 +56,7 @@ import {
   saveProgramWithDetails,
   fetchAdminRecentActivity,
   fetchCostMetrics,
+  COST_METRICS_AVAILABLE,
 } from '@/lib/api/admin';
 
 describe('admin API', () => {
@@ -348,5 +349,12 @@ describe('admin API', () => {
     });
     const result = await fetchCostMetrics();
     expect(result.estimatedMonthlyCost).toBe(25);
+  });
+
+  it('COST_METRICS_AVAILABLE is false until GET /admin/cost-metrics is built', () => {
+    // Locks the honest-degrade flag: the Monitoring "Cost" tab must show a
+    // coming-soon empty state, not a destructive 404 alert. Flip to true only
+    // once the backend route ships (and update CostMonitoringDashboard tests).
+    expect(COST_METRICS_AVAILABLE).toBe(false);
   });
 });

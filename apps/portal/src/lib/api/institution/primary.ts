@@ -214,7 +214,7 @@ export async function fetchKCPEPrepModules(
   subject?: KCPEPrepModule['subject']
 ): Promise<KCPEPrepModule[]> {
   const { data } = await backendApi.get<KCPEPrepModule[]>(
-    '/institution/primary/kcpe-prep/modules',
+    '/institution/primary/kcpe-prep',
     { params: subject ? { subject } : undefined }
   );
   return data;
@@ -225,7 +225,8 @@ export async function fetchKCPEStudentProgress(
   studentId: string
 ): Promise<KCPEStudentProgress[]> {
   const { data } = await backendApi.get<KCPEStudentProgress[]>(
-    `/institution/primary/kcpe-prep/students/${studentId}/progress`
+    '/institution/primary/kcpe-progress',
+    { params: { student_id: studentId } }
   );
   return data;
 }
@@ -234,22 +235,39 @@ export async function updateKCPEStudentProgress(
   _tenantId: string,
   studentId: string,
   moduleId: string,
-  progress: Partial<KCPEStudentProgress> & { attempts?: number; time_spent_minutes?: number }
+  progress: { progress_percentage?: number; is_complete?: boolean }
 ): Promise<KCPEStudentProgress> {
+  // Body-based PATCH on /institution/primary/kcpe-progress. The backend
+  // UpdateKCPEProgressDto whitelists only {student_id, module_id,
+  // progress_percentage, is_complete} under forbidNonWhitelisted, and keys the
+  // upsert on body student_id/module_id (URL params are not read), so both ids
+  // travel in the body.
   const { data } = await backendApi.patch<KCPEStudentProgress>(
-    `/institution/primary/kcpe-prep/students/${studentId}/modules/${moduleId}/progress`,
-    progress
+    '/institution/primary/kcpe-progress',
+    { student_id: studentId, module_id: moduleId, ...progress }
   );
   return data;
 }
 
 export async function getKCPEStats(
   _tenantId: string,
-  studentId?: string
+  _studentId?: string
 ): Promise<KCPEStats> {
-  const { data } = await backendApi.get<KCPEStats>(
-    '/institution/primary/kcpe-prep/stats',
-    { params: studentId ? { studentId } : undefined }
-  );
-  return data;
+  // GET /institution/primary/kcpe-stats takes no params and returns
+  // {averageScore, modulesCompleted, totalModules, topSubject, weakestSubject};
+  // map it into the KCPEStats shape the page consumes.
+  const { data } = await backendApi.get<{
+    averageScore: number;
+    modulesCompleted: number;
+    totalModules: number;
+  }>('/institution/primary/kcpe-stats');
+  const completedModules = data.modulesCompleted ?? 0;
+  const totalModules = data.totalModules ?? 0;
+  return {
+    totalModules,
+    completedModules,
+    averageScore: data.averageScore ?? 0,
+    progressPercent:
+      totalModules > 0 ? Math.round((completedModules / totalModules) * 100) : 0,
+  };
 }

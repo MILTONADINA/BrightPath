@@ -19,7 +19,7 @@ import { BulkReportGenerator } from "@/components/reports/BulkReportGenerator";
 import { ClassReportCard } from "@/components/reports/ClassReportCard";
 import { FinancialReportCard } from "@/components/reports/FinancialReportCard";
 import { AttendanceReportCard } from "@/components/reports/AttendanceReportCard";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchStudentsBasicList } from "@/lib/api/students";
 import { fetchAcademicYears } from "@/lib/api/settings";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,9 +28,20 @@ import Box from "@mui/material/Box";
 
 const Reports = () => {
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
   const [selectedStudent, setSelectedStudent] = useState("");
   const [selectedTerm, setSelectedTerm] = useState("");
   useState("student");
+
+  // Re-generate (refetch) the composed report card for the selected student.
+  const handleGenerateReport = () => {
+    if (!selectedStudent) return;
+    // Match the key TermReportCard registers: ["student-report", id, termId]
+    // where termId is exactly the selectedTerm prop it receives.
+    queryClient.invalidateQueries({
+      queryKey: ["student-report", selectedStudent, selectedTerm],
+    });
+  };
 
   // Fetch students
   const { data: students, isLoading: studentsLoading, isError: studentsError } = useQuery({
@@ -153,7 +164,7 @@ const Reports = () => {
                   </Box>
                 </Box>
 
-                <Button disabled={!selectedStudent}>
+                <Button disabled={!selectedStudent} onClick={handleGenerateReport}>
                   <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Generate Report
                 </Button>

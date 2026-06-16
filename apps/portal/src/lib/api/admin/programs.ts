@@ -149,6 +149,18 @@ export interface CostMetricsData {
   costBreakdown: { database: number; storage: number; api: number; realtime: number };
 }
 
+/**
+ * The cost-monitoring backend (GET /admin/cost-metrics) is not yet implemented —
+ * there is no such route anywhere in backend/src (the only metrics routes are
+ * GET /organization/metrics and GET /platform/metrics, which serve different
+ * payloads). Until the route ships, COST_METRICS_AVAILABLE is false so the
+ * Monitoring page's "Cost" tab renders an honest "coming soon" empty state
+ * instead of firing a request that always 404s and surfacing a destructive
+ * "Failed to load cost metrics" alert (mirrors MAINTENANCE_WRITE_AVAILABLE /
+ * VISITOR_WRITE_AVAILABLE). Flip the flag once the backend route lands.
+ */
+export const COST_METRICS_AVAILABLE = false;
+
 export async function fetchCostMetrics(): Promise<CostMetricsData> {
   const { data } = await backendApi.get<CostMetricsData>('/admin/cost-metrics');
   return data;

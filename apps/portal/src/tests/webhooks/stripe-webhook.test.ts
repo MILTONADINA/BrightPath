@@ -114,8 +114,12 @@ describe('Stripe Webhook Security', () => {
     it('scopes every fee-path settlement UPDATE by source status (monotonic)', () => {
       // succeeded / payment_failed only transition from pending.
       expect(edgeSource).toContain('reconcileFeePayment(paymentIntent.id, "pending"');
-      // refund only transitions from completed -> refunded.
-      expect(edgeSource).toContain('reconcileFeePayment(intentId, "completed"');
+      // R66: refund (charge.refunded) reverses ONLY the new delta via
+      // computeRefundReversal, and the charge.refunded path is scoped to the
+      // completed source row (monotonic completed -> refunded; a partial refund
+      // keeps the row 'completed' so a later partial refund still matches).
+      expect(edgeSource).toContain('computeRefundReversal');
+      expect(edgeSource).toMatch(/charge\.refunded[\s\S]*?\.eq\("status", "completed"\)/);
       // reconcileFeePayment adds the .eq("status", fromStatus) guard.
       expect(edgeSource).toMatch(/reconcileFeePayment[\s\S]*?\.eq\("status", fromStatus\)/);
     });

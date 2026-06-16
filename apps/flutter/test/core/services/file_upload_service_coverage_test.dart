@@ -210,14 +210,15 @@ void main() {
 
       await expectLater(
         ctx.service.replayQueued(op),
-        throwsA(isA<FileUploadException>()),
+        throwsA(isA<FileUploadNonRetryableException>()),
       );
       // Never reached the network — the guard fires first.
       expect(ctx.api.calls, isEmpty);
     });
 
-    test('returns silently (no network) when the source file is gone',
-        () async {
+    test(
+        'throws NON-retryable (not silent) when the source file is gone — '
+        'R4-44 no silent data loss', () async {
       final ctx = await buildService(online: true);
       final op = SyncOperation(
         id: 'upload_missing',
@@ -228,9 +229,14 @@ void main() {
         data: const {'filePath': '/does/not/exist.jpg', 'context': 'message'},
       );
 
-      // File missing → unrecoverable → completes without throwing or POSTing,
-      // so the drain marks it done and it leaves the queue (no infinite retry).
-      await ctx.service.replayQueued(op);
+      // File missing → unrecoverable. Before R4-44 this returned silently and
+      // the drain dropped the op (silent attachment loss). Now it throws a
+      // NON-retryable signal so the drain can dead-letter it instead.
+      await expectLater(
+        ctx.service.replayQueued(op),
+        throwsA(isA<FileUploadNonRetryableException>()),
+      );
+      // Still never hits the network — nothing to upload.
       expect(ctx.api.calls, isEmpty);
     });
   });

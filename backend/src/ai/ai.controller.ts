@@ -7,6 +7,7 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   ApiTags,
   ApiOperation,
@@ -82,11 +83,16 @@ export class AiController {
   // ============================================
 
   @Post('suggest-message')
+  // Paid Anthropic call — cap at 20/min per caller so a TEACHER-role user
+  // cannot run up unbounded provider cost. Overrides the named `long` (60s)
+  // throttler bucket configured in app.module.ts.
+  @Throttle({ long: { ttl: 60000, limit: 20 } })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Generate an AI-suggested message' })
   @ApiResponse({ status: 201, description: 'Message suggestion generated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   suggestMessage(@Body() body: SuggestMessageDto) {
     return this.aiService.suggestMessage(
       body.context,
@@ -96,21 +102,27 @@ export class AiController {
   }
 
   @Post('generate-homework')
+  // Paid Anthropic call — cap at 20/min per caller (see suggest-message).
+  @Throttle({ long: { ttl: 60000, limit: 20 } })
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Generate AI-powered homework' })
   @ApiResponse({ status: 201, description: 'Homework generated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   generateHomework(@Body() body: GenerateHomeworkDto) {
     return this.aiService.generateHomework(body);
   }
 
   @Post('translate')
+  // Paid Anthropic call — cap at 20/min per caller (see suggest-message).
+  @Throttle({ long: { ttl: 60000, limit: 20 } })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Translate text between languages' })
   @ApiResponse({ status: 201, description: 'Text translated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   translate(@Body() body: TranslateTextDto) {
     return this.aiService.translate(body.text, body.from, body.to);
   }

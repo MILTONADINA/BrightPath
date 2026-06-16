@@ -19,8 +19,8 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: vi.fn().mockResolvedValue({ suggestion: 'AI suggestion text' }),
+vi.mock('@/lib/api/ai', () => ({
+  suggestMessage: vi.fn().mockResolvedValue({ text: 'AI suggestion text' }),
 }));
 
 vi.mock('@/components/communication/useMessageSend', () => ({

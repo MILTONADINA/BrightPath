@@ -39245,6 +39245,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
           }
         },
         "security": [
@@ -39281,6 +39284,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
           }
         },
         "security": [
@@ -39317,6 +39323,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
           }
         },
         "security": [
@@ -48426,6 +48435,7 @@
         "properties": {
           "ids": {
             "description": "Notification IDs to mark as read",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string"
@@ -54038,25 +54048,38 @@
       "UpdateActivityDto": {
         "type": "object",
         "properties": {
-          "name": {
+          "activity_name": {
             "type": "string",
             "description": "Activity name"
+          },
+          "activity_type": {
+            "type": "string",
+            "description": "Activity type/category"
           },
           "description": {
             "type": "string",
             "description": "Description"
           },
-          "category": {
+          "coordinator_id": {
             "type": "string",
-            "description": "Category"
+            "description": "Coordinator (staff) ID",
+            "format": "uuid"
+          },
+          "meeting_schedule": {
+            "type": "string",
+            "description": "Meeting schedule"
+          },
+          "location": {
+            "type": "string",
+            "description": "Location/venue"
           },
           "status": {
             "type": "string",
             "description": "Status"
           },
-          "max_participants": {
+          "max_members": {
             "type": "number",
-            "description": "Max participants",
+            "description": "Max members",
             "minimum": 1
           }
         }

@@ -344,10 +344,12 @@ describe('CommunicationService', () => {
   // markNotificationsRead
   // =========================================================================
   describe('markNotificationsRead', () => {
-    it('should mark multiple notifications as read', async () => {
-      (mockNotificationService as any).markAsRead = jest
+    it('marks the batch in ONE scoped updateMany (no per-id N+1)', async () => {
+      // R68-05: delegates to a single markManyAsRead instead of looping
+      // markAsRead per id; count is the number actually transitioned.
+      (mockNotificationService as any).markManyAsRead = jest
         .fn()
-        .mockResolvedValue(undefined);
+        .mockResolvedValue(2);
 
       const result = await service.markNotificationsRead(
         ['n1', 'n2'],
@@ -356,9 +358,22 @@ describe('CommunicationService', () => {
       );
 
       expect(result).toEqual({ success: true, count: 2 });
-      expect((mockNotificationService as any).markAsRead).toHaveBeenCalledTimes(
-        2,
-      );
+      expect(
+        (mockNotificationService as any).markManyAsRead,
+      ).toHaveBeenCalledTimes(1);
+      expect(
+        (mockNotificationService as any).markManyAsRead,
+      ).toHaveBeenCalledWith(['n1', 'n2'], 'user-1', 'tenant-1');
+    });
+
+    it('caps the batch at 500 ids before the updateMany', async () => {
+      const many = jest.fn().mockResolvedValue(500);
+      (mockNotificationService as any).markManyAsRead = many;
+      const ids = Array.from({ length: 600 }, (_, i) => `n-${i}`);
+
+      await service.markNotificationsRead(ids, 'user-1', 'tenant-1');
+
+      expect(many.mock.calls[0][0]).toHaveLength(500);
     });
   });
 

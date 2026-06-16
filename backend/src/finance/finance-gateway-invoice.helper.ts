@@ -49,6 +49,46 @@ export function isValidChargeAmount(amount: number, balance: number): boolean {
   return Number.isFinite(amount) && amount > 0 && amount <= balance + 0.001;
 }
 
+// Stripe expects the charge amount in the currency's smallest unit, but the
+// multiplier is NOT always 100. ZERO-DECIMAL currencies have no minor unit and
+// are billed in the MAJOR unit — multiplying by 100 overcharges 100x. This hits
+// the African market directly: UGX (Uganda), RWF (Rwanda), XOF (8 WAEMU
+// countries), XAF (6 CEMAC countries), GNF, KMF, MGA, DJF, BIF are all
+// zero-decimal. THREE-DECIMAL currencies bill in thousandths but Stripe requires
+// the integer to be a multiple of 10.
+const STRIPE_ZERO_DECIMAL = new Set([
+  'bif',
+  'clp',
+  'djf',
+  'gnf',
+  'jpy',
+  'kmf',
+  'krw',
+  'mga',
+  'pyg',
+  'rwf',
+  'ugx',
+  'vnd',
+  'vuv',
+  'xaf',
+  'xof',
+  'xpf',
+]);
+const STRIPE_THREE_DECIMAL = new Set(['bhd', 'jod', 'kwd', 'omr', 'tnd']);
+
+/**
+ * Convert a major-unit amount to the Stripe smallest-currency-unit integer for
+ * the given currency. Zero-decimal -> rounded as-is; three-decimal -> x1000
+ * rounded to the nearest 10 (Stripe requirement); everything else -> x100.
+ * `currency` may be any case (the invoice ctx lowercases it already).
+ */
+export function toStripeMinorUnit(amount: number, currency: string): number {
+  const c = (currency || '').toLowerCase();
+  if (STRIPE_ZERO_DECIMAL.has(c)) return Math.round(amount);
+  if (STRIPE_THREE_DECIMAL.has(c)) return Math.round((amount * 1000) / 10) * 10;
+  return Math.round(amount * 100);
+}
+
 /**
  * R16-02: cross-family payment-authorization guard for the parent-reachable
  * gateway initiators (M-Pesa / MTN / Airtel MoMo / Stripe). A tenant-scoped

@@ -15,9 +15,9 @@ SyncOperation _uploadOp({String id = 'upload_1'}) => SyncOperation(
       table: 'file_uploads',
       entityId: '/cache/img_$id.jpg',
       tenantId: '',
-      // A path that does not exist on disk: replayQueued treats a missing
-      // source as "done" (cache evicted) and completes WITHOUT network — so the
-      // assertion is deterministic and isolate-friendly.
+      // A path that does not exist on disk: replayQueued raises a
+      // FileUploadNonRetryableException (cache evicted) WITHOUT network, so the
+      // op dead-letters deterministically (isolate-friendly, no host I/O).
       data: {'filePath': '/cache/does_not_exist_$id.jpg', 'context': 'message'},
     );
 
@@ -73,13 +73,14 @@ void main() {
     expect(api.posts, contains('/sync/record/clinic_visits'));
   });
 
-  // R6-02: the background isolate built its SyncService WITHOUT an uploadReplay,
-  // so a queued `file_uploads` op null-crashed on `_uploadReplay!`, was caught
-  // generically and burned via markFailed. After 5 background cycles the op was
-  // permanently `failed` and silently dropped — despite the "will retry" promise.
+  // R6-02 + R4-44: the background isolate replays a queued `file_uploads` op via
+  // the auto-built FileUploadReplay (never null-crashes, never POSTs to the
+  // rejected generic endpoint). When the source file was evicted, the op is
+  // DEAD-LETTERED to `failed` (so it surfaces on the failed-sync banner) rather
+  // than being silently dropped — the lost attachment is never invisible.
   test(
-      'runQueueFlush drains a queued file_uploads op without crashing or '
-      'marking it failed', () async {
+      'runQueueFlush dead-letters a file_uploads op with an evicted source — '
+      'no crash, no generic POST, no silent drop', () async {
     final storage = FakeSecureStorage();
     final seed = SyncQueueManager(storage: storage);
     await seed.init();
@@ -90,10 +91,15 @@ void main() {
 
     final processed = await runQueueFlush(api: api, queue: queue);
 
-    // The op was replayed (source missing → treated as done) and left the queue.
-    expect(processed, 1, reason: 'upload op must be processed, not crashed');
-    expect(queue.failedCount, 0, reason: 'upload op must not be burned to failed');
+    // Source missing → non-retryable → dead-lettered, NOT completed/dropped.
+    expect(processed, 0, reason: 'a non-retryable upload is not "processed"');
+    expect(
+      queue.failedCount,
+      1,
+      reason: 'evicted-source upload must dead-letter, not vanish',
+    );
     expect(queue.pendingCount, 0);
+    expect(queue.all, hasLength(1), reason: 'op survives as a dead-letter');
     // It must NOT have been POSTed to the generic sync endpoint (backend 400s).
     expect(
       api.posts.any((p) => p.contains('file_uploads')),

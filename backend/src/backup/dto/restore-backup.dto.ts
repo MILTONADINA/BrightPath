@@ -7,8 +7,40 @@ import {
   MaxLength,
   ValidateNested,
   Min,
+  Validate,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+
+/**
+ * Structural guard for the heterogeneous `tables` map. Each table is restored
+ * by a per-table column allowlist in BackupRestoreService, so we cannot pin a
+ * single nested DTO here — but we DO reject anything that isn't a map of
+ * table-name -> array-of-plain-objects, so malformed/scalar payloads fail at
+ * the DTO boundary rather than deep inside Prisma.
+ */
+@ValidatorConstraint({ name: 'isTableDataMap', async: false })
+export class IsTableDataMapConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown): boolean {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      return false;
+    }
+    for (const rows of Object.values(value as Record<string, unknown>)) {
+      if (!Array.isArray(rows)) return false;
+      for (const row of rows) {
+        if (row === null || typeof row !== 'object' || Array.isArray(row)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  defaultMessage(): string {
+    return 'tables must be a map of table name to an array of row objects';
+  }
+}
 
 class BackupMetadataDto {
   @ApiProperty({ description: 'Backup format version' })
@@ -39,6 +71,7 @@ export class RestoreBackupDto {
 
   @ApiProperty({ description: 'Table data keyed by table name' })
   @IsObject()
+  @Validate(IsTableDataMapConstraint)
   tables!: Record<string, unknown[]>;
 
   @ApiProperty({ description: 'Backup metadata' })

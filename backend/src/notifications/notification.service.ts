@@ -104,6 +104,9 @@ export class NotificationService implements OnModuleInit {
   markAllAsRead(userId: string, tenantId: string) {
     return this.records.markAllAsRead(userId, tenantId);
   }
+  markManyAsRead(ids: string[], userId: string, tenantId: string) {
+    return this.records.markManyAsRead(ids, userId, tenantId);
+  }
   getUnreadCount(userId: string, tenantId: string) {
     return this.records.getUnreadCount(userId, tenantId);
   }

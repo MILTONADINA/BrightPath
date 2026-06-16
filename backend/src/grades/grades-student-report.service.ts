@@ -126,6 +126,39 @@ export class GradesStudentReportService {
 
     const avg = (a: number[]) =>
       a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+
+    // R68-04: batch every class-position lookup into ONE groupBy instead of one
+    // grades.groupBy per subject (was an N+1 over the student's subject list).
+    // Pull each classmate's per-subject average for the relevant (subject,
+    // class_section) pairs once, then rank in-memory.
+    const subjectIds = [...bySubject.keys()];
+    const classSectionIds = [
+      ...new Set([...bySubject.values()].map((e) => e.classSection)),
+    ];
+    const peerRows = subjectIds.length
+      ? await this.prisma.grades.groupBy({
+          by: ['subject_id', 'class_section_id', 'student_id'],
+          where: {
+            deleted_at: null,
+            tenant_id: tenantId,
+            subject_id: { in: subjectIds },
+            class_section_id: { in: classSectionIds },
+          },
+          _avg: { percentage: true },
+        })
+      : [];
+    const peerAvgs = new Map<string, number[]>();
+    for (const r of peerRows) {
+      const k = `${r.subject_id}|${r.class_section_id}`;
+      const arr = peerAvgs.get(k) ?? [];
+      arr.push(Number(r._avg.percentage ?? 0));
+      peerAvgs.set(k, arr);
+    }
+    // 1-based rank of the student's average among classmates in the subject.
+    const positionOf = (sid: string, csid: string, studentAvg: number) =>
+      (peerAvgs.get(`${sid}|${csid}`) ?? []).filter((x) => x > studentAvg)
+        .length + 1;
+
     const result = [];
     for (const [subjectId, e] of bySubject) {
       const overall = avg(e.all) ?? 0;
@@ -136,37 +169,9 @@ export class GradesStudentReportService {
         term3: e.slots[2].length ? round2(avg(e.slots[2])!) : null,
         average: round2(overall),
         grade: this.crud.calculateLetterGrade(overall, ranges),
-        position: await this.classPosition(
-          tenantId,
-          subjectId,
-          e.classSection,
-          overall,
-        ),
+        position: positionOf(subjectId, e.classSection, overall),
       });
     }
     return result;
-  }
-
-  /** 1-based rank of `studentAvg` among classmates' averages in this subject. */
-  private async classPosition(
-    tenantId: string,
-    subjectId: string,
-    classSectionId: string,
-    studentAvg: number,
-  ): Promise<number> {
-    const rows = await this.prisma.grades.groupBy({
-      by: ['student_id'],
-      where: {
-        deleted_at: null,
-        tenant_id: tenantId,
-        subject_id: subjectId,
-        class_section_id: classSectionId,
-      },
-      _avg: { percentage: true },
-    });
-    const higher = rows.filter(
-      (r) => Number(r._avg.percentage ?? 0) > studentAvg,
-    ).length;
-    return higher + 1;
   }
 }

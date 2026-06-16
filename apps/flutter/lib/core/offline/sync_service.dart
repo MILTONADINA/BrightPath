@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../auth/auth_service.dart';
-import '../services/file_upload_service.dart' show FileUploadReplay, fileUploadServiceProvider;
+import '../services/file_upload_service.dart'
+    show FileUploadReplay, FileUploadNonRetryableException, fileUploadServiceProvider;
 import 'sync_queue.dart';
 import 'sync_retry_policy.dart';
 
@@ -14,16 +15,12 @@ import 'sync_retry_policy.dart';
 /// replays the previous user's ops under their own JWT.
 typedef CurrentUserIdProvider = String? Function();
 
-/// Sync service — processes the offline queue when connectivity is available.
-/// Follows the sync protocol from API_DESIGN_SPEC.md Section 4.
-///
-/// Trigger: Timer.periodic (30s) + connectivity listener. Backoff is exponential
-/// anchored to the LAST ATTEMPT (F-007); pure connectivity failures don't burn a
-/// retry. After [SyncQueueManager.maxRetries] (5) real failures an op →
-/// [SyncStatus.failed] (recoverable via requeueFailed); a 409 →
-/// [SyncStatus.conflicted]. The drain is fenced to the current user (F-008).
-/// R4-05: `file_uploads` ops are NOT POSTed to `/sync/record/` (the backend
-/// rejects them) — they replay the real presigned protocol via [_uploadReplay].
+/// Sync service — drains the offline queue (API_DESIGN_SPEC.md §4) on a 30s
+/// timer + connectivity listener. Backoff is anchored to the LAST ATTEMPT
+/// (F-007). After [SyncQueueManager.maxRetries] (5) failures → `failed`; a 409
+/// → `conflicted`; a non-retryable upload replay (source file gone) →
+/// dead-lettered `failed` at once (R4-44). Fenced to the signed-in user (F-008).
+/// R4-05: `file_uploads` replay the presigned protocol via [_uploadReplay].
 class SyncService {
   final ApiClient _api;
   final SyncQueueManager _queue;
@@ -119,6 +116,9 @@ class SyncService {
           } else {
             await _queue.markFailed(op.id, e.toString());
           }
+        } on FileUploadNonRetryableException catch (e) {
+          // R4-44: source file gone — dead-letter (banner shows it), not drop.
+          await _queue.markFailed(op.id, e.message, permanent: true);
         } catch (e) {
           await _queue.markFailed(op.id, e.toString());
         }

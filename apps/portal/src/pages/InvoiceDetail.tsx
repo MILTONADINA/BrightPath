@@ -74,7 +74,7 @@ const InvoiceDetail = () => {
     );
   }
 
-  const balance = invoice.total_amount - (invoice.paid_amount || 0);
+  const balance = invoice.total_amount - (invoice.amount_paid || 0);
   const isPaid = invoice.status === "paid";
 
   return (
@@ -148,7 +148,9 @@ const InvoiceDetail = () => {
                 <div>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Student</Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
-                    {invoice.students?.profiles?.full_name}
+                    {[invoice.students?.first_name, invoice.students?.last_name]
+                      .filter(Boolean)
+                      .join(" ") || "N/A"}
                   </Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {invoice.students?.admission_number}
@@ -196,7 +198,7 @@ const InvoiceDetail = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {invoice.invoice_items?.map((item) => (
+                    {invoice.invoiceItems?.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>{item.description}</TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>

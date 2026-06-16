@@ -311,6 +311,42 @@ describe('NotificationService', () => {
   });
 
   // =========================================================================
+  // markManyAsRead (R68-05: one scoped updateMany, no per-id N+1)
+  // =========================================================================
+  describe('markManyAsRead', () => {
+    it('marks a batch via a single id-scoped updateMany and returns count', async () => {
+      mockPrismaService.notifications.updateMany.mockResolvedValue({
+        count: 2,
+      });
+
+      const n = await service.markManyAsRead(
+        ['n1', 'n2'],
+        'user-1',
+        'tenant-1',
+      );
+
+      expect(n).toBe(2);
+      expect(mockPrismaService.notifications.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['n1', 'n2'] },
+          recipient_id: 'user-1',
+          tenant_id: 'tenant-1',
+          status: { not: 'read' },
+          deleted_at: null,
+        },
+        data: { status: 'read' },
+      });
+    });
+
+    it('short-circuits to 0 on an empty id list (no query)', async () => {
+      mockPrismaService.notifications.updateMany.mockClear();
+      const n = await service.markManyAsRead([], 'user-1', 'tenant-1');
+      expect(n).toBe(0);
+      expect(mockPrismaService.notifications.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
   // getUnreadCount
   // =========================================================================
   describe('getUnreadCount', () => {

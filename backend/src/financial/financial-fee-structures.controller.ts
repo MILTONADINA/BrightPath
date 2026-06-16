@@ -21,6 +21,7 @@ import {
   IsString,
   IsNumber,
   IsOptional,
+  IsBoolean,
   IsUUID,
   Min,
   Max,
@@ -30,13 +31,19 @@ import {
 // DTOs
 // ============================================================================
 
+// R55-sib: `description` is NOT a fee_structures column — it was spread into
+// prisma via the service's raw `{...data}` update and would 500. Dropped so
+// these DTOs match the real columns. `category`/`billing_frequency`/`is_mandatory`
+// are read by the service's explicit allowlist, so they are declared here too.
 export class CreateFeeStructureDto {
   @IsNotEmpty() @IsString() name!: string;
   @IsOptional() @IsUUID() academic_year_id?: string;
   @IsOptional() @IsUUID() grade_level_id?: string;
   @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
   @IsOptional() @IsString() fee_type?: string;
-  @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsString() category?: string;
+  @IsOptional() @IsString() billing_frequency?: string;
+  @IsOptional() @IsBoolean() is_mandatory?: boolean;
 }
 
 export class UpdateFeeStructureDto {
@@ -45,7 +52,10 @@ export class UpdateFeeStructureDto {
   @IsOptional() @IsUUID() grade_level_id?: string;
   @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) amount?: number;
   @IsOptional() @IsString() fee_type?: string;
-  @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsString() category?: string;
+  @IsOptional() @IsString() billing_frequency?: string;
+  @IsOptional() @IsBoolean() is_mandatory?: boolean;
+  @IsOptional() @IsBoolean() is_active?: boolean;
 }
 
 @ApiTags('Financial')

@@ -44,10 +44,13 @@ export class TvetController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.createCompetencyUnit({
+    // R55-sib: typed (not `as unknown`) so a phantom DTO field now fails tsc.
+    // CreateCompetencyUnitDto's field names match competency_units 1:1.
+    const data: Prisma.competency_unitsUncheckedCreateInput = {
       ...dto,
       tenant_id: tenantId,
-    } as unknown as Prisma.competency_unitsUncheckedCreateInput);
+    };
+    return this.tvetService.createCompetencyUnit(data);
   }
 
   @Get('competency-units')

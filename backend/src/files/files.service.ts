@@ -106,7 +106,15 @@ export class FilesService {
       }
     }
 
-    return this.storageService.toResponse(record);
+    // Only now — after tenant + ownership both pass — mint a short-lived signed
+    // URL so the (private) bucket bytes are gated by the same guard as the
+    // metadata. The stored record.url is intentionally empty; the permanent
+    // public link was removed so the bytes are never world-readable (SEC).
+    const signedUrl = await this.storageService.getSignedDownloadUrl(
+      record.path,
+    );
+
+    return this.storageService.toResponse(record, signedUrl);
   }
 
   /** True when every role is an end-user role (PARENT 80 / STUDENT 100). */

@@ -96,6 +96,9 @@ describe('StudentsEnrollOpsService', () => {
     expect(arg.data.tenant_id).toBe('t-1');
     expect(arg.data.student_id).toBe('s-1');
     expect(arg.data.class_section_id).toBe('sec-1');
+    // Status drift: the new enrollment row must carry the canonical 'enrolled',
+    // never the legacy 'active', so enrolled-only readers do not drop it.
+    expect(arg.data.status).toBe('enrolled');
   });
 
   it('R9-09: runs the demote + create atomically so a failed create cannot orphan the student', async () => {

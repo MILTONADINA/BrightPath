@@ -53523,65 +53523,118 @@
       "CreateCompetencyUnitDto": {
         "type": "object",
         "properties": {
-          "name": {
+          "program_id": {
             "type": "string",
-            "description": "Unit name",
-            "example": "Electrical Installation"
+            "description": "Program ID",
+            "format": "uuid"
           },
-          "code": {
+          "unit_code": {
             "type": "string",
             "description": "Unit code",
-            "example": "EI-101"
+            "example": "EI-101",
+            "maxLength": 50
+          },
+          "unit_title": {
+            "type": "string",
+            "description": "Unit title",
+            "example": "Electrical Installation",
+            "maxLength": 255
           },
           "description": {
             "type": "string",
             "description": "Description"
           },
-          "program_id": {
-            "type": "string",
-            "description": "Program ID",
-            "format": "uuid"
+          "theory_hours": {
+            "type": "number",
+            "description": "Theory hours",
+            "example": 40
+          },
+          "practical_hours": {
+            "type": "number",
+            "description": "Practical hours",
+            "example": 60
+          },
+          "total_hours": {
+            "type": "number",
+            "description": "Total hours",
+            "example": 100
           },
           "level": {
             "type": "number",
             "description": "Level (1-5)",
             "example": 3
           },
-          "credit_hours": {
-            "type": "number",
-            "description": "Credit hours"
+          "is_core": {
+            "type": "boolean",
+            "description": "Whether the unit is core",
+            "default": true
+          },
+          "learning_outcomes": {
+            "type": "string",
+            "description": "Learning outcomes"
+          },
+          "assessment_criteria": {
+            "type": "string",
+            "description": "Assessment criteria"
           }
         },
         "required": [
-          "name"
+          "program_id",
+          "unit_code",
+          "unit_title",
+          "total_hours",
+          "level"
         ]
       },
       "UpdateCompetencyUnitDto": {
         "type": "object",
         "properties": {
-          "name": {
+          "program_id": {
             "type": "string",
-            "description": "Unit name"
+            "description": "Program ID",
+            "format": "uuid"
           },
-          "code": {
+          "unit_code": {
             "type": "string",
-            "description": "Code"
+            "description": "Unit code",
+            "maxLength": 50
+          },
+          "unit_title": {
+            "type": "string",
+            "description": "Unit title",
+            "maxLength": 255
           },
           "description": {
             "type": "string",
             "description": "Description"
           },
+          "theory_hours": {
+            "type": "number",
+            "description": "Theory hours"
+          },
+          "practical_hours": {
+            "type": "number",
+            "description": "Practical hours"
+          },
+          "total_hours": {
+            "type": "number",
+            "description": "Total hours"
+          },
           "level": {
             "type": "number",
             "description": "Level"
           },
-          "credit_hours": {
-            "type": "number",
-            "description": "Credit hours"
-          },
-          "is_active": {
+          "is_core": {
             "type": "boolean",
-            "description": "Active status"
+            "description": "Whether the unit is core"
+          },
+          "learning_outcomes": {
+            "type": "string",
+            "description": "Learning outcomes"
+          },
+          "assessment_criteria": {
+            "type": "string",
+            "description": "Assessment criteria"
           }
         }
       },
@@ -53743,9 +53796,6 @@
             "type": "string"
           },
           "status": {
-            "type": "string"
-          },
-          "notes": {
             "type": "string"
           }
         }
@@ -59227,8 +59277,13 @@
           },
           "url": {
             "type": "string",
-            "description": "Public URL to access the file",
-            "example": "https://xyz.supabase.co/storage/v1/object/public/uploads/..."
+            "description": "Storage URL for the file. Empty for new uploads — the private bucket is not world-readable; use signedUrl from GET /files/:id to download.",
+            "example": ""
+          },
+          "signedUrl": {
+            "type": "string",
+            "description": "Short-lived signed download URL (≈1h TTL), generated per-request only after the tenant/ownership guard passes. Present on the guarded read (GET /files/:id); absent on confirm. Clients must re-fetch when it expires.",
+            "example": "https://xyz.supabase.co/storage/v1/object/sign/uploads/...?token=..."
           },
           "entityType": {
             "type": "string",

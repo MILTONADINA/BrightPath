@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from './enrollment-status';
 
 /**
  * Students Transcript Service
@@ -38,7 +39,10 @@ export class StudentsTranscriptService {
         last_name: true,
         admission_number: true,
         student_enrollments: {
-          where: { status: { in: ['active', 'enrolled'] }, deleted_at: null },
+          where: {
+            status: { in: ENROLLED_STATUSES },
+            deleted_at: null,
+          },
           orderBy: { created_at: 'desc' },
           take: 1,
           select: { class_sections: { select: { name: true } } },

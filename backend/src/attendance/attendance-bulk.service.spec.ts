@@ -83,7 +83,7 @@ describe('AttendanceBulkService', () => {
       ).rejects.toThrow(DomainException);
     });
 
-    it('queries with tenant + class scope and active enrolment status', async () => {
+    it('queries with tenant + class scope matching the currently-enrolled set', async () => {
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
@@ -94,7 +94,7 @@ describe('AttendanceBulkService', () => {
             student_id: { in: ['s1'] },
             class_section_id: 'class-1',
             tenant_id: 'tenant-1',
-            status: 'enrolled',
+            status: { in: ['active', 'enrolled'] },
             deleted_at: null,
           }),
           take: 1,

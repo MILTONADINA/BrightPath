@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 @Injectable()
 export class EnrollmentsQueryService {
@@ -51,7 +52,7 @@ export class EnrollmentsQueryService {
         where: {
           deleted_at: null,
           class_section_id: classSectionId,
-          status: 'enrolled',
+          status: { in: ENROLLED_STATUSES },
           tenant_id: tenantId,
         },
       }),
@@ -90,7 +91,7 @@ export class EnrollmentsQueryService {
       where: {
         deleted_at: null,
         class_section_id: classSectionId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
         tenant_id: tenantId,
       },
     });

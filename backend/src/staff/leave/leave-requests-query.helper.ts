@@ -1,6 +1,29 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { LeaveStatus } from './dto/create-leave-request.dto';
+import {
+  CreateLeaveRequestDto,
+  LeaveStatus,
+} from './dto/create-leave-request.dto';
+
+// R71-05: an existing OPEN (pending) leave request for the same staff + type +
+// span — the idempotency key for createRequest. Without it a double-submit /
+// offline replay files a 2nd PENDING request that an approver could
+// double-approve, double-debiting the staff member's leave balance.
+export function findOpenLeaveRequest(
+  prisma: PrismaService,
+  dto: CreateLeaveRequestDto,
+) {
+  return prisma.staff_leave_requests.findFirst({
+    where: {
+      tenant_id: dto.tenant_id,
+      staff_id: dto.staff_id,
+      leave_type: dto.leave_type,
+      start_date: dto.start_date,
+      end_date: dto.end_date,
+      status: LeaveStatus.PENDING,
+    },
+  });
+}
 
 // R58: nest profiles so the staff name resolves on each returned request row.
 // Centralised so the (prettier-expanded) include block lives in ONE place

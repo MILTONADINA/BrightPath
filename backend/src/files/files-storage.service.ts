@@ -7,6 +7,9 @@ import { ConfirmUploadDto, FileResponseDto, FileCategory } from './dto';
 
 const STORAGE_BUCKET = 'uploads';
 
+/** TTL (seconds) for per-request signed download URLs minted on the guarded read. */
+const SIGNED_DOWNLOAD_TTL_SECONDS = 3600;
+
 /** Row shape from the file_records table used to build the response DTO. */
 export interface FileRecord {
   id: string;
@@ -91,11 +94,13 @@ export class FilesStorageService {
     const resolvedSize =
       typeof objMeta?.size === 'number' ? objMeta.size : fileSize;
 
-    const { data: urlData } = client.storage
-      .from(STORAGE_BUCKET)
-      .getPublicUrl(dto.path);
-    const publicUrl = urlData?.publicUrl ?? '';
-
+    // R71-04: idempotent on path — a re-confirm must not duplicate the row.
+    const existing = await this.prisma.file_records.findFirst({
+      where: { tenant_id: tenantId, path: dto.path, deleted_at: null },
+    });
+    if (existing) return this.toResponse(existing);
+    // SEC (R71-10): store only the path, never a public getPublicUrl link —
+    // downloads use a per-request signed URL minted after the ownership guard.
     const record = await this.prisma.file_records.create({
       data: {
         tenant_id: tenantId,
@@ -104,7 +109,7 @@ export class FilesStorageService {
         mime_type: resolvedMime,
         size_bytes: BigInt(Math.max(0, Math.trunc(resolvedSize))),
         category: dto.category,
-        url: publicUrl,
+        url: '',
         entity_type: dto.entityType ?? null,
         entity_id: dto.entityId ?? null,
         uploaded_by: userId || null,
@@ -144,7 +149,37 @@ export class FilesStorageService {
     );
   }
 
-  toResponse(record: FileRecord): FileResponseDto {
+  /**
+   * Mint a short-lived signed download URL for a stored object. Called ONLY by
+   * the guarded read path (FilesService.getFile) after the tenant/ownership
+   * check passes, so the (private) bucket bytes are gated by the same guard as
+   * the metadata. Returns undefined if Supabase cannot sign (e.g. object gone) —
+   * the metadata read still succeeds, the caller simply gets no download link.
+   */
+  async getSignedDownloadUrl(path: string): Promise<string | undefined> {
+    try {
+      const client = this.supabase.getClient();
+      const { data, error } = await client.storage
+        .from(STORAGE_BUCKET)
+        .createSignedUrl(path, SIGNED_DOWNLOAD_TTL_SECONDS);
+      if (error || !data?.signedUrl) {
+        this.logger.warn(
+          `Failed to sign download URL for "${path}": ${error?.message ?? 'no url returned'}`,
+        );
+        return undefined;
+      }
+      return data.signedUrl;
+    } catch (e) {
+      // A storage-layer hiccup must not fail the metadata read — degrade to no
+      // download link rather than 500 the guarded GET /files/:id.
+      this.logger.warn(
+        `Error signing download URL for "${path}": ${String(e)}`,
+      );
+      return undefined;
+    }
+  }
+
+  toResponse(record: FileRecord, signedUrl?: string): FileResponseDto {
     return {
       id: record.id,
       tenantId: record.tenant_id,
@@ -154,6 +189,7 @@ export class FilesStorageService {
       fileSize: Number(record.size_bytes),
       category: (record.category ?? FileCategory.DOCUMENT) as FileCategory,
       url: record.url ?? '',
+      signedUrl,
       entityType: record.entity_type ?? undefined,
       entityId: record.entity_id ?? undefined,
       uploadedBy: record.uploaded_by ?? '',

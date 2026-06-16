@@ -117,6 +117,40 @@ describe('LeaveService', () => {
       );
     });
 
+    it('R71-05: returns an existing OPEN request idempotently (no duplicate)', async () => {
+      selfStaff();
+      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
+        remaining_days: 10,
+      });
+      const existing = {
+        id: 'lr-open',
+        staff_id: 'staff-1',
+        status: 'pending',
+      };
+      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(
+        existing,
+      );
+
+      const result = await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 5,
+          start_date: '2025-06-01',
+          end_date: '2025-06-05',
+        } as any,
+        'u-self',
+      );
+
+      expect(result).toEqual(existing);
+      expect(
+        mockPrismaService.staff_leave_requests.create,
+      ).not.toHaveBeenCalled();
+      // reset so later tests see the default (no open request)
+      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(null);
+    });
+
     it('should create balance if none exists then create request', async () => {
       selfStaff();
       mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue(null);

@@ -41,6 +41,13 @@ export class CreateInvoiceDto {
   @IsOptional() @IsString() due_date?: string;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsUUID() fee_structure_id?: string;
+  // R71-03: optional client-supplied idempotency key (a UUID the
+  // client/offline-replay mints once per logical "create this invoice" intent).
+  // When present the service stamps the new row's PK with it and short-circuits
+  // a replay to the already-persisted row — so a retry / double-click / offline
+  // re-send can never double-bill the student. Absent it the service still falls
+  // back to a natural-key existence check (see buildInvoiceCreateData).
+  @IsOptional() @IsUUID() client_request_id?: string;
 }
 
 export class UpdateInvoiceDto {

@@ -16,22 +16,21 @@ export class UpdateFeeStructureDto {
   @MaxLength(255)
   name?: string;
 
-  @ApiPropertyOptional({ description: 'Description' })
+  // R55-sib: `category` IS a real fee_structures column the wired portal
+  // EditFeeStructureDialog PATCHes — without it declared, forbidNonWhitelisted
+  // 400'd every edit. `description`/`currency` were phantom (no such columns) so
+  // they are dropped; the DTO now matches the table 1:1.
+  @ApiPropertyOptional({ description: 'Fee category', maxLength: 50 })
   @IsOptional()
   @IsString()
-  description?: string;
+  @MaxLength(50)
+  category?: string;
 
   @ApiPropertyOptional({ description: 'Total amount', minimum: 0 })
   @IsOptional()
   @IsNumber()
   @Min(0)
   amount?: number;
-
-  @ApiPropertyOptional({ description: 'Currency code', maxLength: 10 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(10)
-  currency?: string;
 
   @ApiPropertyOptional({ description: 'Billing frequency', maxLength: 50 })
   @IsOptional()

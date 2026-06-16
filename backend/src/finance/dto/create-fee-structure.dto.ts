@@ -62,14 +62,7 @@ export class CreateFeeStructureDto {
   @IsOptional()
   @IsUUID()
   grade_level_id?: string;
-
-  @ApiPropertyOptional({ description: 'Payment term', example: 'termly' })
-  @IsOptional()
-  @IsString()
-  payment_term?: string;
-
-  @ApiPropertyOptional({ description: 'Fee description' })
-  @IsOptional()
-  @IsString()
-  description?: string;
+  // R55-sib: `payment_term` and `description` are NOT fee_structures columns —
+  // they were spread into prisma.create via an `as unknown as Prisma...` cast
+  // and would 500. Dropped so the DTO matches the table 1:1.
 }

@@ -280,6 +280,23 @@ describe('FinancialService', () => {
       });
     });
 
+    it('R71-03: returns the existing invoice idempotently for a repeated client_request_id', async () => {
+      const existing = { id: 'req-123', total_amount: 55000 };
+      mockPrismaService.invoices.findFirst.mockResolvedValue(existing);
+
+      const result = await service.createInvoice('t1', 'user-1', {
+        student_id: 'stu-1',
+        amount: 55000,
+        due_date: '2026-06-01',
+        client_request_id: 'req-123',
+      } as any);
+
+      expect(result).toEqual(existing);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+      // reset so the create-path tests below see no existing invoice
+      mockPrismaService.invoices.findFirst.mockResolvedValue(null);
+    });
+
     it('anchors total_amount/balance on the DTO amount and derives the academic year', async () => {
       const invoiceResult = { id: 'inv-1', total_amount: 55000 };
       mockPrismaService.invoices.create.mockResolvedValue(invoiceResult);

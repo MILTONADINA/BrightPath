@@ -427,7 +427,7 @@ describe('StudentsService', () => {
           class_section_id: 'class-1',
           academic_year_id: 'ay-1',
           grade_level_id: 'grade-1',
-          status: 'active',
+          status: 'enrolled',
         }),
       });
     });
@@ -624,7 +624,7 @@ describe('StudentsService', () => {
             student_enrollments: {
               some: {
                 class_sections: { class_id: 'class-7' },
-                status: 'active',
+                status: { in: ['active', 'enrolled'] },
                 deleted_at: null,
               },
             },

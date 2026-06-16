@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TvetCompetencyService } from './tvet-competency.service';
 import { TvetAssessmentsService } from './tvet-assessments.service';
-import { TvetAttachmentsService } from './tvet-attachments.service';
+import {
+  TvetAttachmentsService,
+  AttachmentUpdateInput,
+} from './tvet-attachments.service';
 import { TvetLogbookService } from './tvet-logbook.service';
 import {
   AttachmentCreateInput,
@@ -103,11 +106,7 @@ export class TvetService {
   findAttachmentById(id: string, tenantId: string) {
     return this.attachments.findAttachmentById(id, tenantId);
   }
-  updateAttachment(
-    id: string,
-    tenantId: string,
-    data: Prisma.industry_attachmentsUncheckedUpdateInput,
-  ) {
+  updateAttachment(id: string, tenantId: string, data: AttachmentUpdateInput) {
     return this.attachments.updateAttachment(id, tenantId, data);
   }
   approveAttachment(id: string, tenantId: string, approverId: string) {

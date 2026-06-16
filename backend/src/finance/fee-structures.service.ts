@@ -2,15 +2,14 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
+import { CreateFeeStructureDto } from './dto/create-fee-structure.dto';
+import { UpdateFeeStructureDto } from './dto/update-fee-structure.dto';
 
 @Injectable()
 export class FeeStructuresService {
   constructor(private prisma: PrismaService) {}
 
-  async create(
-    userId: string,
-    data: Prisma.fee_structuresUncheckedCreateInput,
-  ) {
+  async create(userId: string, dto: CreateFeeStructureDto) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -21,14 +20,23 @@ export class FeeStructuresService {
     }
 
     await assertFeeStructureFksInTenant(this.prisma, user.tenant_id, {
-      academic_year_id: data.academic_year_id,
-      grade_level_id: data.grade_level_id,
+      academic_year_id: dto.academic_year_id,
+      grade_level_id: dto.grade_level_id,
     });
 
+    // R55-sib: explicit allowlist of the real fee_structures columns (no raw
+    // DTO spread). A phantom DTO field now fails tsc here rather than 500ing in
+    // Prisma at runtime.
     return this.prisma.fee_structures.create({
       data: {
-        ...data,
         tenant_id: user.tenant_id,
+        name: dto.name,
+        category: dto.category,
+        amount: dto.amount,
+        billing_frequency: dto.billing_frequency,
+        academic_year_id: dto.academic_year_id,
+        grade_level_id: dto.grade_level_id ?? null,
+        is_mandatory: dto.is_mandatory ?? true,
       },
     });
   }
@@ -90,11 +98,7 @@ export class FeeStructuresService {
     });
   }
 
-  async update(
-    userId: string,
-    id: string,
-    data: Prisma.fee_structuresUncheckedUpdateInput,
-  ) {
+  async update(userId: string, id: string, dto: UpdateFeeStructureDto) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -105,13 +109,31 @@ export class FeeStructuresService {
     }
 
     await assertFeeStructureFksInTenant(this.prisma, user.tenant_id, {
-      academic_year_id: data.academic_year_id as string | undefined,
-      grade_level_id: data.grade_level_id as string | null | undefined,
+      academic_year_id: dto.academic_year_id,
+      grade_level_id: dto.grade_level_id,
     });
+
+    // R55-sib: explicit allowlist of the real fee_structures columns — only set
+    // fields actually present in the PATCH. The prior raw `data` write let any
+    // phantom DTO field (e.g. the dropped `currency`/`description`) reach Prisma
+    // and 500. Drift now fails tsc here.
+    const updateData: Prisma.fee_structuresUncheckedUpdateInput = {};
+    if (dto.name !== undefined) updateData.name = dto.name;
+    if (dto.category !== undefined) updateData.category = dto.category;
+    if (dto.amount !== undefined) updateData.amount = dto.amount;
+    if (dto.billing_frequency !== undefined)
+      updateData.billing_frequency = dto.billing_frequency;
+    if (dto.is_mandatory !== undefined)
+      updateData.is_mandatory = dto.is_mandatory;
+    if (dto.is_active !== undefined) updateData.is_active = dto.is_active;
+    if (dto.academic_year_id !== undefined)
+      updateData.academic_year_id = dto.academic_year_id;
+    if (dto.grade_level_id !== undefined)
+      updateData.grade_level_id = dto.grade_level_id;
 
     return this.prisma.fee_structures.update({
       where: { id, tenant_id: user.tenant_id },
-      data,
+      data: updateData,
     });
   }
 

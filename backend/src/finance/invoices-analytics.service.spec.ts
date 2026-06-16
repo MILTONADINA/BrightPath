@@ -144,6 +144,33 @@ describe('InvoicesAnalyticsService', () => {
     });
   });
 
+  describe('sumTotalForStudent (R62)', () => {
+    it('returns 0 without a tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValueOnce(null);
+      expect(await service.sumTotalForStudent(U, 's-1')).toBe(0);
+      expect(prisma.invoices.aggregate).not.toHaveBeenCalled();
+    });
+
+    it('sums tenant+student-scoped non-deleted invoice totals (unbounded)', async () => {
+      prisma.invoices.aggregate.mockResolvedValueOnce({
+        _sum: { total_amount: 250000 },
+      });
+      const total = await service.sumTotalForStudent(U, 's-1');
+      expect(total).toBe(250000);
+      expect(prisma.invoices.aggregate).toHaveBeenCalledWith({
+        where: { tenant_id: T, student_id: 's-1', deleted_at: null },
+        _sum: { total_amount: true },
+      });
+    });
+
+    it('treats a null aggregate sum as zero', async () => {
+      prisma.invoices.aggregate.mockResolvedValueOnce({
+        _sum: { total_amount: null },
+      });
+      expect(await service.sumTotalForStudent(U, 's-1')).toBe(0);
+    });
+  });
+
   describe('getCollectionByGrade', () => {
     it('returns [] without a tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValueOnce(null);

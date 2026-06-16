@@ -184,4 +184,9 @@ export class InvoicesService {
   getCollectionByGrade(userId: string) {
     return this.analyticsService.getCollectionByGrade(userId);
   }
+
+  /** Unbounded tenant+student-scoped sum of invoice totals (R62 — see analytics). */
+  sumTotalForStudent(userId: string, studentId: string) {
+    return this.analyticsService.sumTotalForStudent(userId, studentId);
+  }
 }

@@ -2,6 +2,7 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import { computeSubjectExtremes } from './kcpe-stats.util';
+import { assertOwnStudentScopeResolving } from './secondary-university-idor-guard';
 
 @Injectable()
 export class PrimaryService {
@@ -55,7 +56,11 @@ export class PrimaryService {
     });
   }
 
-  async updateProgress(userId: string, data: Record<string, unknown>) {
+  async updateProgress(
+    userId: string,
+    data: Record<string, unknown>,
+    roles?: string[],
+  ) {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
@@ -70,12 +75,18 @@ export class PrimaryService {
     const moduleId = (data.module_id ?? data.moduleId) as string;
     const score = data.score as number;
 
-    // Cross-tenant FK guard: when a client supplies a student_id (vs self-record),
-    // confirm it belongs to the caller's tenant before the upsert. The unique key
-    // (student_id, module_id) is global + Prisma bypasses RLS, so an unguarded
-    // foreign id could clobber another tenant's progress row.
+    // Supplied student_id: (1) cross-tenant FK guard (global unique key + Prisma
+    // bypasses RLS); (2) horizontal-IDOR — a STUDENT may upsert ONLY their own
+    // record, not a classmate's (staff short-circuit). See kcpe-progress GET.
     if (suppliedStudentId) {
       await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
+      await assertOwnStudentScopeResolving(
+        this.prisma,
+        userId,
+        suppliedStudentId,
+        profile.tenant_id,
+        roles,
+      );
     }
 
     return this.prisma.kcpe_student_progress.upsert({

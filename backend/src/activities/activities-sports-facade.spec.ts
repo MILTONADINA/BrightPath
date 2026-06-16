@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { ActivitiesHousesService } from './activities-houses.service';
+import { ActivitiesHousePointsService } from './activities-house-points.service';
 import { ActivitiesSportsService } from './activities-sports.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -8,6 +9,9 @@ describe('ActivitiesSportsFacadeService', () => {
   let facade: ActivitiesSportsFacadeService;
 
   const mockPrismaService = {
+    organizations: {
+      findFirst: jest.fn(),
+    },
     houses: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -54,6 +58,7 @@ describe('ActivitiesSportsFacadeService', () => {
       providers: [
         ActivitiesSportsFacadeService,
         ActivitiesHousesService,
+        ActivitiesHousePointsService,
         ActivitiesSportsService,
         {
           provide: PrismaService,
@@ -127,7 +132,14 @@ describe('ActivitiesSportsFacadeService', () => {
   });
 
   describe('createHouse', () => {
-    it('should create a house', async () => {
+    // R62-13: organization_id is a NOT-NULL FK derived from the tenant (never
+    // from the body); house_master_id is the real staff FK (there is no
+    // patron_id column). The bare create({data}) + `as unknown` cast 500'd on
+    // every call before this fix.
+    it('derives organization_id from the tenant and writes an allowlisted map', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
       mockPrismaService.houses.create.mockResolvedValue({
         id: 'h1',
         name: 'Blue',
@@ -135,10 +147,73 @@ describe('ActivitiesSportsFacadeService', () => {
 
       const result = await facade.createHouse({
         name: 'Blue',
+        color: '#0000FF',
+        motto: 'Loyalty',
         tenant_id: 'tenant-1',
-      } as any);
+      });
 
       expect(result.name).toBe('Blue');
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.houses.create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          name: 'Blue',
+          color: '#0000FF',
+          motto: 'Loyalty',
+          house_master_id: null,
+        },
+      });
+    });
+
+    it('404s (and never writes) when the tenant has no organization', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.createHouse({ name: 'Blue', tenant_id: 'tenant-1' }),
+      ).rejects.toThrow('Organization not found for tenant');
+      expect(mockPrismaService.houses.create).not.toHaveBeenCalled();
+    });
+
+    it('validates an in-tenant house_master before writing', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.houses.create.mockResolvedValue({ id: 'h1' });
+
+      await facade.createHouse({
+        name: 'Blue',
+        house_master_id: 'staff-1',
+        tenant_id: 'tenant-1',
+      });
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.houses.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ house_master_id: 'staff-1' }),
+      });
+    });
+
+    it('404s (and never writes) when house_master_id is in another tenant', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.createHouse({
+          name: 'Blue',
+          house_master_id: 'foreign-staff',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow('House master not found');
+      expect(mockPrismaService.houses.create).not.toHaveBeenCalled();
     });
   });
 

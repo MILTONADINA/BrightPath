@@ -102,7 +102,9 @@ export async function createActivitySession(input: CreateSessionInput): Promise<
 }
 
 export async function fetchActivitySessions(activityId?: string, fromDate?: string, toDate?: string, upcoming?: boolean): Promise<ActivitySession[]> {
-  const { data } = await backendApi.get<ActivitySession[]>('/activities/sessions', { params: { activityId, fromDate, toDate, upcoming } });
+  // The list route is /activities/sessions/list ('/activities/sessions' is not
+  // a registered GET — it would 404). Matches useActivitySessions' hook path.
+  const { data } = await backendApi.get<ActivitySession[]>('/activities/sessions/list', { params: { activityId, fromDate, toDate, upcoming } });
   return data;
 }
 

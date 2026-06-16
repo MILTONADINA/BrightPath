@@ -2,6 +2,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
+export interface HouseCreateInput {
+  tenant_id: string;
+  name: string;
+  color?: string;
+  motto?: string;
+  house_master_id?: string;
+}
+
 @Injectable()
 export class ActivitiesHousesService {
   constructor(private prisma: PrismaService) {}
@@ -16,8 +24,37 @@ export class ActivitiesHousesService {
     });
   }
 
-  async createHouse(data: Prisma.housesUncheckedCreateInput) {
-    return this.prisma.houses.create({ data });
+  // R62-13: houses.organization_id is a required NOT-NULL FK with no default —
+  // derive it from the caller's tenant (404 on miss) instead of trusting the
+  // body (one portal caller literally sends `organization_id: 'current-org-id'`).
+  // The houses FK is house_master_id (→staff), NOT patron_id (no such column on
+  // houses) — validate it in-tenant since Prisma bypasses RLS. The old bare
+  // `prisma.houses.create({ data })` + `as unknown` cast in the controller hid
+  // the missing organization_id and the phantom patron_id column, so every
+  // createHouse 500'd. Mirrors the round-51 createActivity fix.
+  async createHouse(data: HouseCreateInput) {
+    const org = await this.prisma.organizations.findFirst({
+      where: { tenant_id: data.tenant_id },
+      select: { id: true },
+    });
+    if (!org) throw new NotFoundException('Organization not found for tenant');
+    if (data.house_master_id) {
+      const staff = await this.prisma.staff.findFirst({
+        where: { id: data.house_master_id, tenant_id: data.tenant_id },
+        select: { id: true },
+      });
+      if (!staff) throw new NotFoundException('House master not found');
+    }
+    return this.prisma.houses.create({
+      data: {
+        tenant_id: data.tenant_id,
+        organization_id: org.id,
+        name: data.name,
+        color: data.color ?? null,
+        motto: data.motto ?? null,
+        house_master_id: data.house_master_id ?? null,
+      },
+    });
   }
 
   async updateHouse(
@@ -84,88 +121,6 @@ export class ActivitiesHousesService {
         academic_year_id: data.academicYearId,
         tenant_id: data.tenantId,
       },
-    });
-  }
-
-  /**
-   * Tenant guard for house-points writes. house_id arrives from the URL path
-   * param and student_id from the request body; Prisma bypasses RLS, so each FK
-   * only needs the row to exist in SOME tenant. Without this check a tenant-A
-   * caller could award/deduct points against a tenant-B house_id + tenant-B
-   * student_id — the row would be stamped tenant_id=A but reference foreign
-   * rows, both poisoning tenant-A data and leaking the tenant-B student's full
-   * PII later via getHousePointsHistory's include:{ students:true } join.
-   * Confirm every referenced id belongs to the caller's tenant (404 on miss)
-   * before the write, mirroring the sibling assignStudentToHouse (R7) FK guard.
-   */
-  private async assertHousePointsRefsInTenant(
-    data: Prisma.house_pointsUncheckedCreateInput,
-  ) {
-    const house = await this.prisma.houses.findFirst({
-      where: {
-        id: data.house_id,
-        tenant_id: data.tenant_id,
-      },
-      select: { id: true },
-    });
-    if (!house) throw new NotFoundException('House not found');
-
-    if (data.student_id) {
-      const student = await this.prisma.students.findFirst({
-        where: {
-          id: data.student_id,
-          tenant_id: data.tenant_id,
-          deleted_at: null,
-        },
-        select: { id: true },
-      });
-      if (!student) throw new NotFoundException('Student not found');
-    }
-  }
-
-  async awardHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
-    await this.assertHousePointsRefsInTenant(data);
-    return this.prisma.house_points.create({ data });
-  }
-
-  async deductHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
-    await this.assertHousePointsRefsInTenant(data);
-    return this.prisma.house_points.create({
-      data: { ...data, points: -data.points },
-    });
-  }
-
-  async getHousePointsLeaderboard(tenantId: string, _academicYearId?: string) {
-    const where: Prisma.house_pointsWhereInput = { tenant_id: tenantId };
-
-    const points = await this.prisma.house_points.groupBy({
-      by: ['house_id'],
-      where,
-      _sum: { points: true },
-    });
-
-    const houses = await this.prisma.houses.findMany({
-      where: { tenant_id: tenantId },
-      take: 100,
-    });
-
-    const leaderboard = houses.map((house) => ({
-      house,
-      totalPoints:
-        points.find((p) => p.house_id === house.id)?._sum.points ?? 0,
-    }));
-
-    return leaderboard.sort(
-      (a, b) => (b.totalPoints ?? 0) - (a.totalPoints ?? 0),
-    );
-  }
-
-  async getHousePointsHistory(houseId: string, tenantId: string) {
-    return this.prisma.house_points.findMany({
-      where: { house_id: houseId, tenant_id: tenantId },
-      include: { students: true },
-      orderBy: { awarded_date: 'desc' },
-      take: 50,
     });
   }
 }

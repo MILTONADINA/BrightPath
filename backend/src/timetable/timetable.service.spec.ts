@@ -4,6 +4,7 @@ import { TimetableService } from './timetable.service';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { TimetableSchedulesService } from './timetable-schedules.service';
 import { TimetableStatsService } from './timetable-stats.service';
+import { TimetableActivationService } from './timetable-activation.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('TimetableService', () => {
@@ -50,6 +51,10 @@ describe('TimetableService', () => {
     class_subjects: {
       upsert: jest.fn(),
     },
+    // Run the activation transaction callback against the same mock prisma
+    // client (mirrors academic-years.service.spec) so the delegated
+    // TimetableActivationService writes land on the timetables mock above.
+    $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
   };
 
   // R9-01: the entry-create FK guard validates every distinct FK in one bounded
@@ -65,6 +70,7 @@ describe('TimetableService', () => {
         TimetableEntriesService,
         TimetableSchedulesService,
         TimetableStatsService,
+        TimetableActivationService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -236,6 +242,10 @@ describe('TimetableService', () => {
       const result = await service.setActive('tt-1', 'tenant-1');
 
       expect(result.is_active).toBe(true);
+      // R17-04-sib: the deactivate-all + activate-one transition is delegated to
+      // TimetableActivationService and wrapped in one $transaction so it can never
+      // leave the tenant with zero active timetables.
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
       expect(mockPrismaService.timetables.updateMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', is_active: true },
         data: { is_active: false },
@@ -253,6 +263,7 @@ describe('TimetableService', () => {
       await expect(service.setActive('tt-x', 'tenant-1')).rejects.toThrow(
         'Timetable not found',
       );
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
       expect(mockPrismaService.timetables.update).not.toHaveBeenCalled();
     });
   });

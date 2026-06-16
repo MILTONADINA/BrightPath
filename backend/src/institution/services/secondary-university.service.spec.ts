@@ -199,39 +199,7 @@ describe('SecondaryUniversityService', () => {
     });
   });
 
-  describe('getCareerAssessments (R5-18)', () => {
-    it('forbids a STUDENT reading another student assessments', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
-      mockPrisma.students.findFirst.mockResolvedValue(null);
-      mockPrisma.guardians.findFirst.mockResolvedValue(null);
-
-      await expect(
-        service.getCareerAssessments(userId, 'other-student'),
-      ).rejects.toThrow(ForbiddenException);
-      expect(mockPrisma.career_assessments.findMany).not.toHaveBeenCalled();
-    });
-
-    it('allows a PARENT reading their linked child assessments', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'parent' }]);
-      // not self...
-      mockPrisma.students.findFirst.mockResolvedValue(null);
-      // ...but linked guardian.
-      mockPrisma.guardians.findFirst.mockResolvedValue({ id: 'guardian-1' });
-      mockPrisma.career_assessments.findMany.mockResolvedValue([]);
-
-      await service.getCareerAssessments(userId, 'my-child');
-
-      expect(mockPrisma.career_assessments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { tenant_id: tenantId, student_id: 'my-child' },
-        }),
-      );
-    });
-  });
-
-  // R16-01 (sweep): the two write methods stamp the caller tenant onto a row
+  // R16-01 (sweep): the write method stamps the caller tenant onto a row
   // referencing a client-supplied student_id; the applications list join leaks
   // PII, so a foreign-tenant id must 404 before the write.
   describe('write-path FK guard (R16-01)', () => {
@@ -248,8 +216,10 @@ describe('SecondaryUniversityService', () => {
       expect(mockPrisma.university_applications.create).not.toHaveBeenCalled();
     });
 
-    it('createUniversityApplication defaults to self (userId) with no student_id guard call', async () => {
+    it('createUniversityApplication defaults to self (userId) for a staff caller', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // Staff caller: resolveRestrictedRoles -> admin, self-scope guard no-ops.
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
       mockPrisma.staff.findFirst.mockResolvedValue(null);
       mockPrisma.university_applications.create.mockResolvedValue({
         id: 'ua-1',
@@ -263,32 +233,47 @@ describe('SecondaryUniversityService', () => {
       // No client student_id supplied -> no FK guard lookup.
       expect(mockPrisma.students.findFirst).not.toHaveBeenCalled();
     });
+  });
 
-    it('createCareerAssessment rejects a foreign-tenant student_id', async () => {
+  // R65 — within-tenant horizontal WRITE IDOR: the create path is the parallel
+  // of the R64 update self-scope fix. A STUDENT cannot create an application on
+  // a non-owned in-tenant peer's behalf even though the peer is tenant-valid.
+  describe('createUniversityApplication self-scope (R65)', () => {
+    it('forbids a STUDENT creating an application for a non-owned in-tenant student', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // assertStudentOwned passes (peer is in-tenant)...
+      mockPrisma.students.findFirst.mockResolvedValueOnce({ id: 'peer-stu' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      // ...but the self-scope guard: not their own students row, no guardian link.
       mockPrisma.students.findFirst.mockResolvedValue(null);
+      mockPrisma.guardians.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createCareerAssessment(userId, {
-          student_id: 'foreign-stu',
-          assessment_type: 'aptitude',
+        service.createUniversityApplication(userId, {
+          student_id: 'peer-stu',
+          university_name: 'X',
         } as any),
-      ).rejects.toThrow('not found');
-      expect(mockPrisma.career_assessments.create).not.toHaveBeenCalled();
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.university_applications.create).not.toHaveBeenCalled();
     });
 
-    it('createCareerAssessment creates for an in-tenant student', async () => {
+    it('allows a STUDENT creating their own application', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
-      mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      // assertStudentOwned + self-scope both resolve to the caller's own row.
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-stu' });
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.university_applications.create.mockResolvedValue({
+        id: 'own-ua',
+      });
 
-      const result = await service.createCareerAssessment(userId, {
-        student_id: 'stu-1',
-        assessment_type: 'aptitude',
+      const result = await service.createUniversityApplication(userId, {
+        student_id: 'self-stu',
+        university_name: 'X',
       } as any);
 
-      expect(result.id).toBe('ca-1');
-      expect(mockPrisma.career_assessments.create).toHaveBeenCalled();
+      expect(result.id).toBe('own-ua');
+      expect(mockPrisma.university_applications.create).toHaveBeenCalled();
     });
   });
 });

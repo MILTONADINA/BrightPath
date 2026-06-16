@@ -3,6 +3,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { SecondaryService } from './secondary.service';
 import { SecondaryPrefectService } from './secondary-prefect.service';
 import { SecondaryUniversityService } from './secondary-university.service';
+import { SecondaryCareerAssessmentService } from './secondary-career-assessment.service';
 import { SecondaryCareerListService } from './secondary-career-list.service';
 import { SecondarySubjectCombinationService } from './secondary-subject-combination.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -56,6 +57,7 @@ describe('SecondaryService', () => {
         SecondaryService,
         SecondaryPrefectService,
         SecondaryUniversityService,
+        SecondaryCareerAssessmentService,
         SecondaryCareerListService,
         SecondarySubjectCombinationService,
         { provide: PrismaService, useValue: mockPrisma },

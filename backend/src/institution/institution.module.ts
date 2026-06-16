@@ -21,9 +21,11 @@ import { PrimaryService } from './services/primary.service';
 import { JssService } from './services/jss.service';
 import { JssAssessmentsService } from './services/jss-assessments.service';
 import { JssClubsService } from './services/jss-clubs.service';
+import { JssClubMembershipService } from './services/jss-club-membership.service';
 import { SecondaryService } from './services/secondary.service';
 import { SecondaryPrefectService } from './services/secondary-prefect.service';
 import { SecondaryUniversityService } from './services/secondary-university.service';
+import { SecondaryCareerAssessmentService } from './services/secondary-career-assessment.service';
 import { SecondaryCareerListService } from './services/secondary-career-list.service';
 import { SecondarySubjectCombinationService } from './services/secondary-subject-combination.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -55,9 +57,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     JssService,
     JssAssessmentsService,
     JssClubsService,
+    JssClubMembershipService,
     SecondaryService,
     SecondaryPrefectService,
     SecondaryUniversityService,
+    SecondaryCareerAssessmentService,
     SecondaryCareerListService,
     SecondarySubjectCombinationService,
   ],

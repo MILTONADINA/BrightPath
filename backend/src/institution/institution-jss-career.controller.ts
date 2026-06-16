@@ -96,6 +96,11 @@ export class InstitutionJssCareerController {
 
   @Post('jss/career-interests')
   @Roles(UserRole.STUDENT, UserRole.TEACHER)
+  // Horizontal IDOR guard: the upsert keys on the body student_id and the
+  // service only tenant-scopes it (not ownership), so a STUDENT could overwrite
+  // a peer's interest notes. ParentChildGuard reads req.body.student_id +
+  // enforces isStudentSelf, mirroring the sibling GET (staff pass through).
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Record a career interest' })
   @ApiResponse({
     status: 201,
@@ -103,6 +108,10 @@ export class InstitutionJssCareerController {
   })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Student may only record their own career interest',
+  })
   recordCareerInterest(
     @Request() req: AuthenticatedRequest,
     @Body() data: RecordCareerInterestDto,

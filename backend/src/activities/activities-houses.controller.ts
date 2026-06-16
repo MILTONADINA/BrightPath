@@ -18,7 +18,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -59,10 +58,7 @@ export class ActivitiesHousesController {
   createHouse(@Body() dto: CreateHouseDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.activitiesService.createHouse({
-      ...dto,
-      tenant_id: tenantId,
-    } as unknown as Prisma.housesUncheckedCreateInput);
+    return this.activitiesService.createHouse({ ...dto, tenant_id: tenantId });
   }
 
   @Patch('houses/:id')

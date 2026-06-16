@@ -30,6 +30,8 @@ describe('PrimaryService', () => {
     },
     reading_levels: { findMany: jest.fn(), create: jest.fn() },
     staff: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    guardians: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -309,6 +311,61 @@ describe('PrimaryService', () => {
         }),
       ).rejects.toThrow('not found');
       expect(mockPrisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  // R62 horizontal-IDOR: the @Roles(STUDENT, TEACHER) PATCH route upserts on the
+  // global (student_id, module_id) key. A STUDENT supplying a classmate's
+  // in-tenant students.id must be rejected (own-record-only) and never upsert,
+  // while a TEACHER (staff) may write any in-tenant student's record.
+  describe('updateProgress R62 own-record-only IDOR guard', () => {
+    it('rejects a STUDENT clobbering an in-tenant classmate and never upserts', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // assertStudentInTenant → in-tenant (passes); self-check → not the caller.
+      mockPrisma.students.findFirst
+        .mockResolvedValueOnce({ id: 'classmate-s' }) // tenant membership
+        .mockResolvedValueOnce(null); // validateParentChildAccess self-check
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateProgress(userId, {
+          studentId: 'classmate-s',
+          moduleId: 'm1',
+          score: 99,
+        }),
+      ).rejects.toThrow("You can only access your own children's data");
+      expect(mockPrisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
+    });
+
+    it('allows a STUDENT to upsert their OWN record', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // tenant membership + self-check both resolve the caller's own row.
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-s' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p1' });
+
+      const result = await service.updateProgress(userId, {
+        studentId: 'self-s',
+        moduleId: 'm1',
+        score: 80,
+      });
+      expect(result).toEqual({ id: 'p1' });
+      expect(mockPrisma.kcpe_student_progress.upsert).toHaveBeenCalled();
+    });
+
+    it('allows a TEACHER (staff override) to upsert any in-tenant student', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'pupil-s' });
+      mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p2' });
+
+      const result = await service.updateProgress(
+        userId,
+        { studentId: 'pupil-s', moduleId: 'm1', score: 70 },
+        ['teacher'],
+      );
+      expect(result).toEqual({ id: 'p2' });
+      expect(mockPrisma.kcpe_student_progress.upsert).toHaveBeenCalled();
     });
   });
 

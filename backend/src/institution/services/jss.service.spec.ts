@@ -3,6 +3,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { JssService } from './jss.service';
 import { JssAssessmentsService } from './jss-assessments.service';
 import { JssClubsService } from './jss-clubs.service';
+import { JssClubMembershipService } from './jss-club-membership.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 describe('JssService', () => {
@@ -37,6 +38,8 @@ describe('JssService', () => {
     },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+    guardians: { findFirst: jest.fn() },
     $queryRawUnsafe: jest.fn().mockResolvedValue([]),
     $queryRaw: jest.fn().mockResolvedValue([]),
     $executeRaw: jest.fn().mockResolvedValue(1),
@@ -48,6 +51,7 @@ describe('JssService', () => {
         JssService,
         JssAssessmentsService,
         JssClubsService,
+        JssClubMembershipService,
         { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();
@@ -404,6 +408,7 @@ describe('JssService', () => {
 
       expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-student', tenant_id: tenantId },
+        select: { id: true },
       });
       expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
     });
@@ -433,6 +438,7 @@ describe('JssService', () => {
   describe('leaveClub', () => {
     it('deletes membership when found', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrisma.club_memberships.findFirst.mockResolvedValue({
         id: 'mem-1',
         tenant_id: tenantId,
@@ -452,6 +458,7 @@ describe('JssService', () => {
 
     it('throws NotFoundException when membership not found', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -464,6 +471,7 @@ describe('JssService', () => {
 
     it('defaults student_id to userId when not provided', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: userId });
       mockPrisma.club_memberships.findFirst.mockResolvedValue({
         id: 'mem-2',
         tenant_id: tenantId,

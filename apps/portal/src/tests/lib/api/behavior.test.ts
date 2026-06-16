@@ -41,17 +41,21 @@ describe('api/behavior', () => {
 
   // ---- House System ----
 
-  it('createHouse calls POST /activities/houses', async () => {
+  it('createHouse calls POST /activities/houses without a client organization_id', async () => {
     mockPost.mockResolvedValue({ data: { id: 'h1', name: 'Phoenix', points_total: 0 } });
     const result = await createHouse({
-      organization_id: 'org1',
       name: 'Phoenix',
       color: 'red',
+      house_master_id: 'staff-1',
     });
+    // organization_id is derived server-side from the JWT tenant; the client
+    // must never send it (the backend DTO rejects un-whitelisted fields).
     expect(mockPost).toHaveBeenCalledWith(
       '/activities/houses',
-      expect.objectContaining({ name: 'Phoenix', organization_id: 'org1' })
+      expect.objectContaining({ name: 'Phoenix', house_master_id: 'staff-1' })
     );
+    const [, body] = mockPost.mock.calls[0];
+    expect(body).not.toHaveProperty('organization_id');
     expect(result.name).toBe('Phoenix');
   });
 

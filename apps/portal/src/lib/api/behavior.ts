@@ -89,12 +89,14 @@ export interface DisciplineAction {
 // ============= HOUSE SYSTEM =============
 
 export async function createHouse(input: {
-  organization_id: string;
   name: string;
   color?: string;
   motto?: string;
   house_master_id?: string;
 }): Promise<House> {
+  // organization_id is derived server-side from the JWT tenant (it is a
+  // NOT-NULL FK the client must never set); the backend DTO rejects any
+  // un-whitelisted field, so send only name/color/motto/house_master_id.
   const { data } = await backendApi.post<House>('/activities/houses', input);
   return data;
 }

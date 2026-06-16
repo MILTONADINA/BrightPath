@@ -44,3 +44,23 @@ export async function assertOwnStudentScope(
   if (!isParentOrStudentOnly(roles) || !studentId) return;
   await validateParentChildAccess(prisma, userId, studentId, roles, tenantId);
 }
+
+// One-shot horizontal-IDOR guard that resolves the caller's roles itself before
+// scoping — for controllers that don't thread req.userRoles into the service.
+// No-ops for staff/internal callers; a STUDENT/PARENT may only touch their own /
+// their child's record.
+export async function assertOwnStudentScopeResolving(
+  prisma: PrismaService,
+  userId: string,
+  studentId: string | null | undefined,
+  tenantId: string,
+  rolesOverride?: string[],
+): Promise<void> {
+  const roles = await resolveRestrictedRoles(
+    prisma,
+    userId,
+    tenantId,
+    rolesOverride,
+  );
+  await assertOwnStudentScope(prisma, userId, studentId, roles, tenantId);
+}

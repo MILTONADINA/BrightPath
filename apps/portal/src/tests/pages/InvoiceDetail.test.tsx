@@ -79,28 +79,40 @@ describe('InvoiceDetail page', () => {
   });
 
   it('renders invoice details when data loaded', () => {
+    // Mirror the real GET /finance/invoices/:id shape: amount_paid (not
+    // paid_amount), students.first_name/last_name (not profiles.full_name),
+    // and the invoiceItems relation (not invoice_items).
     mockInvoice = {
       id: 'inv-123',
       invoice_number: 'INV-2024-001',
       status: 'pending',
       total_amount: 50000,
-      paid_amount: 20000,
+      amount_paid: 20000,
       due_date: '2024-06-30',
       student_id: 'stu-1',
       students: {
-        profiles: { full_name: 'Jane Doe' },
+        id: 'stu-1',
+        first_name: 'Jane',
+        last_name: 'Doe',
         admission_number: 'ADM001',
         guardian_name: 'John Doe',
         guardian_phone: '+254712345678',
       },
       terms: { name: 'Term 1' },
-      invoice_items: [
+      invoiceItems: [
         { id: 'item1', description: 'Tuition Fee', amount: 50000 },
       ],
     };
     render(<InvoiceDetail />);
     expect(screen.getAllByText('INV-2024-001').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Invoice Details').length).toBeGreaterThan(0);
+    // The corrected reads must surface real data, not blanks.
+    expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+    expect(screen.getByText('ADM001')).toBeInTheDocument();
+    expect(screen.getByText('John Doe')).toBeInTheDocument();
+    expect(screen.getByText('+254712345678')).toBeInTheDocument();
+    expect(screen.getByText('Term 1')).toBeInTheDocument();
+    expect(screen.getByText('Tuition Fee')).toBeInTheDocument();
   });
 
   it('shows payment summary card', () => {
@@ -109,12 +121,12 @@ describe('InvoiceDetail page', () => {
       invoice_number: 'INV-2024-001',
       status: 'pending',
       total_amount: 50000,
-      paid_amount: 20000,
+      amount_paid: 20000,
       due_date: '2024-06-30',
       student_id: 'stu-1',
-      students: { profiles: { full_name: 'Jane' }, admission_number: 'A1' },
+      students: { id: 'stu-1', first_name: 'Jane', last_name: 'Doe', admission_number: 'A1' },
       terms: { name: 'Term 1' },
-      invoice_items: [],
+      invoiceItems: [],
     };
     render(<InvoiceDetail />);
     expect(screen.getByText('Payment Summary')).toBeInTheDocument();
@@ -129,12 +141,12 @@ describe('InvoiceDetail page', () => {
       invoice_number: 'INV-2024-001',
       status: 'pending',
       total_amount: 50000,
-      paid_amount: 0,
+      amount_paid: 0,
       due_date: '2024-06-30',
       student_id: 'stu-1',
-      students: { profiles: { full_name: 'Jane' }, admission_number: 'A1' },
+      students: { id: 'stu-1', first_name: 'Jane', last_name: 'Doe', admission_number: 'A1' },
       terms: { name: 'Term 1' },
-      invoice_items: [],
+      invoiceItems: [],
     };
     const clickSpy = vi.fn();
     const realCreate = document.createElement.bind(document);
@@ -160,12 +172,12 @@ describe('InvoiceDetail page', () => {
       invoice_number: 'INV-2024-001',
       status: 'pending',
       total_amount: 50000,
-      paid_amount: 0,
+      amount_paid: 0,
       due_date: '2024-06-30',
       student_id: 'stu-1',
-      students: { profiles: { full_name: 'Jane' }, admission_number: 'A1' },
+      students: { id: 'stu-1', first_name: 'Jane', last_name: 'Doe', admission_number: 'A1' },
       terms: { name: 'Term 1' },
-      invoice_items: [],
+      invoiceItems: [],
     };
     render(<InvoiceDetail />);
     expect(screen.getByText('Record Payment')).toBeInTheDocument();

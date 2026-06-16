@@ -12,6 +12,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/core/services/file_upload_service.dart';
 
 import 'sync_service_test_helpers.dart';
 
@@ -54,7 +55,8 @@ void main() {
       );
     });
 
-    test('a failing replay marks the op for retry — it is NOT lost', () async {
+    test('a TRANSIENT replay failure keeps the op queued for retry — not lost',
+        () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([_uploadOp()]);
 
@@ -66,9 +68,66 @@ void main() {
 
       final processed = await service.processQueue();
 
-      // Replay threw → op stays in the queue (pending for retry), not dropped.
+      // Generic (retryable) error → op stays in the queue, NOT dropped.
       expect(processed, 0);
       expect(queue.pendingCount + queue.failedCount, 1);
+      // First transient failure burns one retry but is still pending (< 5).
+      expect(queue.pending.single.retries, 1);
+      expect(queue.failedCount, 0);
+    });
+
+    test(
+        'a NON-retryable replay (source file gone) DEAD-LETTERS the op — '
+        'it is NOT silently removed (R4-44)', () async {
+      final api = RecordingApiClient();
+      final queue = await makeQueue([_uploadOp()]);
+
+      final service = SyncService(
+        api: api,
+        queue: queue,
+        uploadReplay: (op) async => throw const FileUploadNonRetryableException(
+          'Queued upload source file is gone — cannot replay.',
+        ),
+      );
+
+      final processed = await service.processQueue();
+
+      // The op did NOT complete (nothing uploaded) and was NOT silently dropped.
+      expect(processed, 0);
+      // It landed in the dead-letter (`failed`) state on the FIRST attempt —
+      // not after exhausting 5 retries, and not removed from the queue.
+      expect(queue.failedCount, 1);
+      expect(queue.pendingCount, 0);
+      expect(queue.all, hasLength(1), reason: 'op must survive as dead-letter');
+      final dead = queue.failed.single;
+      expect(dead.table, 'file_uploads');
+      expect(dead.status, SyncStatus.failed);
+      expect(dead.lastError, contains('source file is gone'));
+      // The failed count is exactly what SyncState surfaces to the banner, so
+      // the user sees "1 change couldn't sync" instead of losing the attachment.
+    });
+
+    test(
+        'a dead-lettered upload is recoverable via requeueFailed (banner retry)',
+        () async {
+      final api = RecordingApiClient();
+      final queue = await makeQueue([_uploadOp()]);
+      final service = SyncService(
+        api: api,
+        queue: queue,
+        uploadReplay: (op) async => throw const FileUploadNonRetryableException(
+          'source file is gone',
+        ),
+      );
+
+      await service.processQueue();
+      expect(queue.failedCount, 1);
+
+      // The "Tap to retry" banner action resurrects failed ops to pending.
+      final requeued = await queue.requeueFailed();
+      expect(requeued, 1);
+      expect(queue.failedCount, 0);
+      expect(queue.pendingCount, 1);
     });
 
     test('non file_uploads ops still use the generic /sync/record path',

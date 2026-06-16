@@ -59,14 +59,18 @@ export class InvoicesQueryService {
     return this.prisma.invoices.findUnique({
       where: { id, tenant_id: user.tenant_id, deleted_at: null },
       include: {
+        // Detail page renders student name/admission/guardian + term label.
         students: {
           select: {
             id: true,
             first_name: true,
             last_name: true,
             admission_number: true,
+            guardian_name: true,
+            guardian_phone: true,
           },
         },
+        terms: { select: { name: true } },
         invoiceItems: true,
         payments: true,
       },
@@ -160,13 +164,8 @@ export class InvoicesQueryService {
 
     const aggregations = await this.prisma.invoices.aggregate({
       where: { tenant_id: user.tenant_id, deleted_at: null },
-      _sum: {
-        total_amount: true,
-        amount_paid: true,
-      },
-      _count: {
-        id: true,
-      },
+      _sum: { total_amount: true, amount_paid: true },
+      _count: { id: true },
     });
 
     const paidCount = await this.prisma.invoices.count({

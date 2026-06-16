@@ -82,6 +82,29 @@ export class NotificationRecordsService {
     this.logger.log(`All notifications marked as read for user ${userId}`);
   }
 
+  // R68-05: mark a batch of notifications read in ONE scoped updateMany. The
+  // recipient_id filter means a caller can only mark their OWN notifications
+  // (no IDOR), and the `id IN (ids)` bound replaces the old per-id loop that
+  // issued 2 queries per id. Returns the number actually transitioned.
+  async markManyAsRead(
+    ids: string[],
+    userId: string,
+    tenantId: string,
+  ): Promise<number> {
+    if (!ids.length) return 0;
+    const { count } = await this.prisma.notifications.updateMany({
+      where: {
+        id: { in: ids },
+        recipient_id: userId,
+        tenant_id: tenantId,
+        status: { not: 'read' },
+        deleted_at: null,
+      },
+      data: { status: 'read' },
+    });
+    return count;
+  }
+
   async getUnreadCount(userId: string, tenantId: string): Promise<number> {
     return this.prisma.notifications.count({
       where: {

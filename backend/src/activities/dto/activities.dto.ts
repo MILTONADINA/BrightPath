@@ -84,34 +84,61 @@ export class CreateActivityDto {
   status?: string;
 }
 
+// R68-02: the PATCH update DTO must use the SAME real extra_curricular_activities
+// column names as CreateActivityDto (fixed in R51). The old name/category/
+// max_participants names were NOT columns, so the controller's raw-pass to
+// Prisma.update threw `Unknown argument 'name'` (500) and every activity edit
+// was broken — the R51 create-side fix was never mirrored to update.
 export class UpdateActivityDto {
   @ApiPropertyOptional({ description: 'Activity name' })
   @IsOptional()
   @IsString()
-  @MaxLength(200)
-  name?: string;
+  @MaxLength(255)
+  activity_name?: string;
+
+  @ApiPropertyOptional({ description: 'Activity type/category' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  activity_type?: string;
 
   @ApiPropertyOptional({ description: 'Description' })
   @IsOptional()
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Category' })
+  @ApiPropertyOptional({
+    description: 'Coordinator (staff) ID',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  coordinator_id?: string;
+
+  @ApiPropertyOptional({ description: 'Meeting schedule' })
   @IsOptional()
   @IsString()
-  category?: string;
+  @MaxLength(255)
+  meeting_schedule?: string;
+
+  @ApiPropertyOptional({ description: 'Location/venue' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string;
 
   @ApiPropertyOptional({ description: 'Status' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Max participants', minimum: 1 })
+  @ApiPropertyOptional({ description: 'Max members', minimum: 1 })
   @IsOptional()
   @IsNumber()
   @Min(1)
-  @Max(100_000, { message: 'max_participants cannot exceed 100,000' })
-  max_participants?: number;
+  @Max(100_000, { message: 'max_members cannot exceed 100,000' })
+  max_members?: number;
 }
 
 export class ActivitiesQueryDto {

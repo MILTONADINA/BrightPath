@@ -1,6 +1,9 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { RestoreBackupDto } from './restore-backup.dto';
+import {
+  RestoreBackupDto,
+  IsTableDataMapConstraint,
+} from './restore-backup.dto';
 
 describe('RestoreBackupDto', () => {
   it('should pass with valid data', async () => {
@@ -12,6 +15,62 @@ describe('RestoreBackupDto', () => {
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
+  });
+
+  it('passes when tables holds arrays of row objects', async () => {
+    const dto = plainToInstance(RestoreBackupDto, {
+      exportedAt: '2026-01-01T00:00:00Z',
+      tenantId: 'tenant-1',
+      tables: { departments: [{ id: 'd-1', name: 'Science' }] },
+      metadata: { version: '1.0', tableCount: 1, totalRecords: 1 },
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'tables')).toHaveLength(0);
+  });
+
+  it('rejects tables whose value is not an array', async () => {
+    const dto = plainToInstance(RestoreBackupDto, {
+      exportedAt: '2026-01-01T00:00:00Z',
+      tenantId: 'tenant-1',
+      tables: { departments: { id: 'd-1' } },
+      metadata: { version: '1.0', tableCount: 1, totalRecords: 1 },
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'tables')).toBe(true);
+  });
+
+  it('rejects tables whose rows are scalars, not objects', async () => {
+    const dto = plainToInstance(RestoreBackupDto, {
+      exportedAt: '2026-01-01T00:00:00Z',
+      tenantId: 'tenant-1',
+      tables: { departments: ['not-an-object', 42] },
+      metadata: { version: '1.0', tableCount: 1, totalRecords: 2 },
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'tables')).toBe(true);
+  });
+
+  describe('IsTableDataMapConstraint', () => {
+    const c = new IsTableDataMapConstraint();
+    it('accepts a valid map of arrays of objects', () => {
+      expect(c.validate({ a: [{ x: 1 }], b: [] })).toBe(true);
+    });
+    it('rejects null / non-object / array roots', () => {
+      expect(c.validate(null)).toBe(false);
+      expect(c.validate('str')).toBe(false);
+      expect(c.validate([1, 2])).toBe(false);
+    });
+    it('rejects a non-array table value', () => {
+      expect(c.validate({ a: { x: 1 } })).toBe(false);
+    });
+    it('rejects an array row that is null or scalar or nested array', () => {
+      expect(c.validate({ a: [null] })).toBe(false);
+      expect(c.validate({ a: [5] })).toBe(false);
+      expect(c.validate({ a: [['nested']] })).toBe(false);
+    });
+    it('exposes a default message', () => {
+      expect(typeof c.defaultMessage()).toBe('string');
+    });
   });
 
   // === Branch coverage: optional property arms ===

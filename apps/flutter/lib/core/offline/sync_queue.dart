@@ -11,10 +11,8 @@ export 'sync_queue_persistence.dart' show SyncQueuePersistence, SyncQueueLoad;
 
 /// Simple queue backed by secure storage (for MVP).
 ///
-/// MIGRATION NOTE: should migrate to the Drift [SyncOperations] table
-/// (`lib/core/database/tables.dart`) for atomic writes, indexed tenant-scoped
-/// queries, transactional upserts, and no secure-storage size limits. Both
-/// backings can coexist during migration. See `app_database.dart`.
+/// MIGRATION NOTE: should migrate to the Drift [SyncOperations] table for
+/// atomic, tenant-scoped, uncapped writes (see `app_database.dart`).
 class SyncQueueManager extends ChangeNotifier {
   static const maxQueueSize = 500;
   static const maxRetries = 5;
@@ -128,11 +126,13 @@ class SyncQueueManager extends ChangeNotifier {
     await _persist();
   }
 
-  Future<void> markFailed(String id, String error) async {
+  /// Record a failed drain attempt. [permanent] (R4-44 dead-letter) sends a
+  /// NON-retryable op straight to `failed` so a lost upload surfaces, not drops.
+  Future<void> markFailed(String id, String error, {bool permanent = false}) async {
     final opIndex = _queue.indexWhere((o) => o.id == id);
     if (opIndex == -1) return; // Operation already removed
     final op = _queue[opIndex];
-    op.retries++;
+    op.retries = permanent ? maxRetries : op.retries + 1;
     op.lastError = error;
     op.lastAttemptAt = DateTime.now().millisecondsSinceEpoch;
     op.status =

@@ -1,6 +1,16 @@
 /**
  * AI Message Suggestion Edge Function
- * Generates message drafts based on context and recipient type
+ *
+ * DEPRECATED for the portal's "AI Suggest Message" feature. This function is a
+ * TEMPLATE-based (non-AI) draft generator and must not be presented to users as
+ * a real AI suggestion. The portal now calls the real Anthropic-backed backend
+ * endpoint `POST /api/v1/ai/suggest-message` (see backend/src/ai/ai.service.ts),
+ * which returns genuine model output and honest 503 AI_NOT_CONFIGURED / 429
+ * responses. This file is retained only as a non-AI fallback and to keep the
+ * R6-AI tenant-scope security regression battery
+ * (supabase/functions/_shared/ai-fns-tenant-scope_test.ts) intact alongside its
+ * ai-generate-homework / ai-translate siblings. Do NOT re-wire any client UI to
+ * this template path as if it were AI.
  */
 
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";

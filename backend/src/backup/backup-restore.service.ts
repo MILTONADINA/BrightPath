@@ -2,6 +2,7 @@ import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BackupExportResult } from './backup.service';
+import { buildRestoreRow } from './backup-restore-allowlist';
 
 /**
  * BackupRestoreService — restore logic split from BackupService.
@@ -92,10 +93,11 @@ export class BackupRestoreService {
         await tx.departments.createMany({
           data: (backup.tables.departments as Record<string, unknown>[]).map(
             (r) =>
-              ({
-                ...r,
-                tenant_id: tenantId,
-              }) as unknown as Prisma.departmentsCreateManyInput,
+              buildRestoreRow(
+                'departments',
+                r,
+                tenantId,
+              ) as Prisma.departmentsCreateManyInput,
           ),
         });
         restoredTables.push('departments');
@@ -110,10 +112,11 @@ export class BackupRestoreService {
         await tx.academic_years.createMany({
           data: (backup.tables.academic_years as Record<string, unknown>[]).map(
             (r) =>
-              ({
-                ...r,
-                tenant_id: tenantId,
-              }) as unknown as Prisma.academic_yearsCreateManyInput,
+              buildRestoreRow(
+                'academic_years',
+                r,
+                tenantId,
+              ) as Prisma.academic_yearsCreateManyInput,
           ),
         });
         restoredTables.push('academic_years');
@@ -125,10 +128,11 @@ export class BackupRestoreService {
         await tx.terms.createMany({
           data: (backup.tables.terms as Record<string, unknown>[]).map(
             (r) =>
-              ({
-                ...r,
-                tenant_id: tenantId,
-              }) as unknown as Prisma.termsCreateManyInput,
+              buildRestoreRow(
+                'terms',
+                r,
+                tenantId,
+              ) as Prisma.termsCreateManyInput,
           ),
         });
         restoredTables.push('terms');
@@ -140,10 +144,11 @@ export class BackupRestoreService {
         await tx.subjects.createMany({
           data: (backup.tables.subjects as Record<string, unknown>[]).map(
             (r) =>
-              ({
-                ...r,
-                tenant_id: tenantId,
-              }) as unknown as Prisma.subjectsCreateManyInput,
+              buildRestoreRow(
+                'subjects',
+                r,
+                tenantId,
+              ) as Prisma.subjectsCreateManyInput,
           ),
         });
         restoredTables.push('subjects');

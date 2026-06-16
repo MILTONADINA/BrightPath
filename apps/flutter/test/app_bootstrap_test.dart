@@ -28,9 +28,9 @@ import 'core/offline/sync_service_test_helpers.dart';
 
 /// A queued offline file-upload op, exactly as
 /// `FileUploadService._queueForLater` enqueues it. The filePath points at a
-/// file that does NOT exist on disk: `FileUploadService.replayQueued` treats a
-/// missing source as "done" (cache evicted) and completes WITHOUT touching the
-/// network — keeping the assertion deterministic and host-platform-free.
+/// file that does NOT exist on disk: `FileUploadService.replayQueued` raises
+/// [FileUploadNonRetryableException] (cache evicted → unrecoverable) WITHOUT
+/// touching the network — deterministic and host-platform-free.
 ///
 /// [retries] seeds the op's retry count so a single failed drain cycle flips it
 /// straight to permanent `failed`. When seeded, the timestamp + last-attempt
@@ -90,12 +90,17 @@ void main() {
       );
     });
 
-    // The FIX: a SyncService built the way the new `deferredInit` builds the
-    // foreground startup service — with `uploadReplay: bootstrapUploadReplay(...)`
-    // — drains the same op cleanly instead of burning it.
+    // The FIX (R6-02 + R4-44): a SyncService built the way the new
+    // `deferredInit` builds the foreground startup service — with
+    // `uploadReplay: bootstrapUploadReplay(...)` — hands a queued `file_uploads`
+    // op to the real replay instead of null-crashing on `_uploadReplay!`. When
+    // the source file is gone, the op is DEAD-LETTERED to `failed` (visible on
+    // the failed-sync banner), NOT silently dropped, and NEVER POSTed to the
+    // rejected generic endpoint.
     test(
-        'bootstrapUploadReplay lets the foreground SyncService drain a '
-        'file_uploads op without marking it failed', () async {
+        'bootstrapUploadReplay dead-letters an evicted-source file_uploads op '
+        '(visible failure) instead of crashing or silently dropping it',
+        () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([_uploadOp()]);
 
@@ -108,13 +113,22 @@ void main() {
 
       final processed = await service.processQueue();
 
-      expect(processed, 1, reason: 'upload op must be replayed, not crashed');
+      expect(
+        processed,
+        0,
+        reason: 'non-retryable upload is not "processed"/completed',
+      );
       expect(
         queue.failedCount,
-        0,
-        reason: 'upload op must NOT be burned to failed',
+        1,
+        reason: 'evicted-source upload must dead-letter, not vanish silently',
       );
-      expect(queue.pendingCount, 0, reason: 'upload op left the queue (done)');
+      expect(queue.pendingCount, 0);
+      expect(
+        queue.all,
+        hasLength(1),
+        reason: 'op survives as a dead-letter for the banner to surface',
+      );
       expect(
         api.calls.any((c) => c.contains('file_uploads')),
         isFalse,

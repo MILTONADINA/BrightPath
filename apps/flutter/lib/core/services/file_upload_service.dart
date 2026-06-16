@@ -14,7 +14,8 @@ export 'file_upload_models.dart'
         UploadResult,
         UploadProgress,
         FileUploadException,
-        FileUploadOfflineException;
+        FileUploadOfflineException,
+        FileUploadNonRetryableException;
 
 /// Replays a queued `file_uploads` [SyncOperation] by re-running the real
 /// 3-step presigned protocol. Injected into [SyncService] (typedef-DI) so the
@@ -99,18 +100,28 @@ class FileUploadService {
   /// R4-05: replay a queued offline upload. The sync drain calls this for
   /// `file_uploads` ops instead of POSTing to `/sync/record/file_uploads`
   /// (which the backend rejects). Re-runs the real presigned protocol against
-  /// the locally-captured file. If the file no longer exists on disk (cache
-  /// evicted), the op is unrecoverable — treat it as done so it leaves the
-  /// queue rather than retrying forever.
+  /// the locally-captured file.
+  ///
+  /// Failure routing (R4-44 — no silent data loss): if the source file was
+  /// evicted from disk, or the op is malformed (no `filePath`), the upload can
+  /// NEVER succeed on retry. Throw [FileUploadNonRetryableException] so the
+  /// drain dead-letters the op (→ `failed`) and the [SyncStatusBanner] tells
+  /// the user the attachment didn't sync — rather than silently dropping it.
+  /// Transient (network) failures from [_performUpload] propagate as ordinary
+  /// errors so the op stays queued for another attempt.
   Future<void> replayQueued(SyncOperation op) async {
     final filePath = op.data['filePath'] as String?;
     if (filePath == null) {
-      throw const FileUploadException(
+      throw const FileUploadNonRetryableException(
         'Queued upload op has no filePath — cannot replay.',
       );
     }
     final file = File(filePath);
-    if (!file.existsSync()) return; // source gone; nothing to upload
+    if (!file.existsSync()) {
+      throw FileUploadNonRetryableException(
+        'Queued upload source file is gone ($filePath) — cannot replay.',
+      );
+    }
     await _performUpload(file, context: op.data['context'] as String?);
   }
 

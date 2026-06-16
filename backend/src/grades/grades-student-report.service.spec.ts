@@ -115,10 +115,22 @@ describe('GradesStudentReportService', () => {
         subjects: { name: 'Math' },
       },
     ]);
-    // one classmate scores higher → position 2
+    // one classmate scores higher → position 2. R68-04: positions are now
+    // resolved from ONE groupBy keyed by (subject_id, class_section_id,
+    // student_id), so the peer rows must carry the subject + class-section.
     prisma.grades.groupBy.mockResolvedValueOnce([
-      { student_id: 'stu-1', _avg: { percentage: 70 } },
-      { student_id: 'other', _avg: { percentage: 90 } },
+      {
+        subject_id: 's1',
+        class_section_id: 'cs1',
+        student_id: 'stu-1',
+        _avg: { percentage: 70 },
+      },
+      {
+        subject_id: 's1',
+        class_section_id: 'cs1',
+        student_id: 'other',
+        _avg: { percentage: 90 },
+      },
     ]);
     const res = await service.subjectPerformance(U, 'stu-1');
     expect(res).toHaveLength(1);

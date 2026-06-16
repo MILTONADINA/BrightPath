@@ -8,6 +8,7 @@ import {
   resolveChargeContext,
   isValidChargeAmount,
   assertCallerLinkedToInvoiceStudent,
+  toStripeMinorUnit,
 } from './finance-gateway-invoice.helper';
 
 /**
@@ -58,7 +59,10 @@ export class FinanceGatewayStripeService {
     let clientSecret = '';
     try {
       const body = new URLSearchParams({
-        amount: String(Math.round(dto.amount * 100)),
+        // Currency-aware smallest-unit conversion: zero-decimal currencies
+        // (UGX/RWF/XOF/XAF/… — much of the African market) must NOT be x100,
+        // else every charge overcharges 100x.
+        amount: String(toStripeMinorUnit(dto.amount, ctx.currency)),
         currency: ctx.currency,
         // snake_case key: the stripe-webhook reads metadata.invoice_id to mark
         // the invoice paid. camelCase 'invoiceId' would silently no-op there.

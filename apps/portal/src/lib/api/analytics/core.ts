@@ -74,7 +74,8 @@ export interface UsageData {
     whatsapp_sent?: number;
     storage_used_mb?: number;
     storage_gb?: number;
-    api_calls?: number;
+    // null = the backend does not track per-tenant API calls (honest "not tracked")
+    api_calls?: number | null;
 }
 
 export interface UsageSnapshot {

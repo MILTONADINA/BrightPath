@@ -11,7 +11,6 @@ import { SearchService } from './search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { SkipRoles } from '../auth/skip-roles.decorator';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -30,8 +29,13 @@ export class SearchController {
   /**
    * Global search across all entities
    */
+  // R69-04: the global index returns STUDENT/STAFF/DOCUMENT documents, and the
+  // student docs carry name/email/admission_number (student.indexer). The
+  // sibling GET /search/students restricts that exact data to staff roles, so
+  // an auth-only @SkipRoles() here let a student/parent enumerate peer PII. Gate
+  // it to the same roles (no client currently calls the global route).
   @Get()
-  @SkipRoles() // Any authenticated user can search within their tenant
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Global search across all entities' })
   async globalSearch(
     @Request() req: AuthenticatedRequest,

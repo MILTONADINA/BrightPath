@@ -21,6 +21,7 @@ describe('EntitlementsService', () => {
     staff: {
       count: jest.fn(),
     },
+    $executeRaw: jest.fn(),
   };
 
   const mockSupabaseService = {
@@ -221,158 +222,43 @@ describe('EntitlementsService', () => {
   // =========================================================================
 
   describe('incrementUsage', () => {
-    it('should update existing counter', async () => {
-      const mockFrom = jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          eq: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              gte: jest.fn().mockReturnValue({
-                lte: jest.fn().mockReturnValue({
-                  maybeSingle: jest.fn().mockResolvedValue({
-                    data: { id: 'counter-1', count_value: 5 },
-                    error: null,
-                  }),
-                }),
-              }),
-            }),
-          }),
-        }),
-      });
-      const mockUpdate = jest.fn().mockReturnValue({
-        eq: jest.fn().mockResolvedValue({ error: null }),
-      });
-      mockSupabaseService.getClient.mockReturnValue({
-        from: jest.fn((table: string) => {
-          if (table === 'usage_counters') {
-            // First call: select, second call: update
-            const calls = mockFrom();
-            calls.update = mockUpdate;
-            return calls;
-          }
-          return mockFrom();
-        }),
-      });
+    beforeEach(() => mockPrismaService.$executeRaw.mockReset());
 
-      // For this test, we need a simpler approach since the chaining is complex.
-      // Let's just verify it doesn't throw with a properly chained mock.
-      const chainedClient = {
-        from: jest.fn().mockReturnValue({
-          select: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              eq: jest.fn().mockReturnValue({
-                gte: jest.fn().mockReturnValue({
-                  lte: jest.fn().mockReturnValue({
-                    maybeSingle: jest.fn().mockResolvedValue({
-                      data: { id: 'counter-1', count_value: 5 },
-                      error: null,
-                    }),
-                  }),
-                }),
-              }),
-            }),
-          }),
-          update: jest.fn().mockReturnValue({
-            eq: jest.fn().mockResolvedValue({ error: null }),
-          }),
-        }),
-      };
-      mockSupabaseService.getClient.mockReturnValue(chainedClient);
+    it('does ONE atomic upsert (no read-then-write race) and resolves', async () => {
+      // R69-01: the old select-then-update lost concurrent increments; this is
+      // now a single race-free ON CONFLICT statement.
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
 
       await expect(
         service.incrementUsage('tenant-1', 'students_count', 2),
       ).resolves.toBeUndefined();
+
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      const sql = mockPrismaService.$executeRaw.mock.calls[0][0].join(' ');
+      expect(sql).toMatch(/INSERT INTO usage_counters/i);
+      expect(sql).toMatch(
+        /ON CONFLICT \(tenant_id, counter_key, period_start\)/i,
+      );
+      expect(sql).toMatch(/count_value = usage_counters\.count_value \+/i);
     });
 
-    it('should treat count_value=0 as 0 via the || 0 fallback (line 89)', async () => {
-      // existingData.count_value = 0 is falsy, so `(existingData.count_value || 0) + incrementBy`
-      // takes the fallback arm. Verifies that the binary-expr right-arm fires.
-      let updatedWith: number | undefined;
-      const chainedClient = {
-        from: jest.fn().mockReturnValue({
-          select: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              eq: jest.fn().mockReturnValue({
-                gte: jest.fn().mockReturnValue({
-                  lte: jest.fn().mockReturnValue({
-                    maybeSingle: jest.fn().mockResolvedValue({
-                      data: { id: 'counter-zero', count_value: 0 },
-                      error: null,
-                    }),
-                  }),
-                }),
-              }),
-            }),
-          }),
-          update: jest
-            .fn()
-            .mockImplementation((payload: { count_value: number }) => {
-              updatedWith = payload.count_value;
-              return { eq: jest.fn().mockResolvedValue({ error: null }) };
-            }),
-        }),
-      };
-      mockSupabaseService.getClient.mockReturnValue(chainedClient);
+    it('defaults the increment to 1 and binds tenant/counter/amount params', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
 
-      await service.incrementUsage('tenant-1', 'students_count', 3);
-      expect(updatedWith).toBe(3); // 0 (fallback) + 3
+      await service.incrementUsage('tenant-1', 'students_count');
+
+      const params = mockPrismaService.$executeRaw.mock.calls[0].slice(1);
+      expect(params[0]).toBe('tenant-1'); // tenant_id
+      expect(params[1]).toBe('students_count'); // counter_key
+      expect(params[2]).toBe(1); // count_value / increment default
     });
 
-    it('should insert new counter when none exists', async () => {
-      const chainedClient = {
-        from: jest.fn().mockReturnValue({
-          select: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              eq: jest.fn().mockReturnValue({
-                gte: jest.fn().mockReturnValue({
-                  lte: jest.fn().mockReturnValue({
-                    maybeSingle: jest.fn().mockResolvedValue({
-                      data: null,
-                      error: null,
-                    }),
-                  }),
-                }),
-              }),
-            }),
-          }),
-          insert: jest.fn().mockResolvedValue({ error: null }),
-        }),
-      };
-      mockSupabaseService.getClient.mockReturnValue(chainedClient);
+    it('propagates a DB error from the atomic upsert', async () => {
+      mockPrismaService.$executeRaw.mockRejectedValue(new Error('db down'));
 
       await expect(
         service.incrementUsage('tenant-1', 'students_count'),
-      ).resolves.toBeUndefined();
-    });
-
-    it('should throw when update fails', async () => {
-      const chainedClient = {
-        from: jest.fn().mockReturnValue({
-          select: jest.fn().mockReturnValue({
-            eq: jest.fn().mockReturnValue({
-              eq: jest.fn().mockReturnValue({
-                gte: jest.fn().mockReturnValue({
-                  lte: jest.fn().mockReturnValue({
-                    maybeSingle: jest.fn().mockResolvedValue({
-                      data: { id: 'counter-1', count_value: 5 },
-                      error: null,
-                    }),
-                  }),
-                }),
-              }),
-            }),
-          }),
-          update: jest.fn().mockReturnValue({
-            eq: jest
-              .fn()
-              .mockResolvedValue({ error: { message: 'update failed' } }),
-          }),
-        }),
-      };
-      mockSupabaseService.getClient.mockReturnValue(chainedClient);
-
-      await expect(
-        service.incrementUsage('tenant-1', 'students_count'),
-      ).rejects.toBeDefined();
+      ).rejects.toThrow('db down');
     });
   });
 
@@ -665,29 +551,6 @@ describe('EntitlementsService', () => {
   describe('instance', () => {
     it('should be properly defined', () => {
       expect(service).toBeDefined();
-    });
-  });
-
-  describe('incrementUsage insert error (line 167)', () => {
-    it('should throw when supabase insert returns error', async () => {
-      // Line 167: if (error) throw error; — in the else branch (insert path)
-      // The chain is: from('usage_counters').select('id, count_value').eq().eq().gte().lte().maybeSingle()
-      // Then: from('usage_counters').insert({...})
-      const insertError = new Error('Insert failed');
-      const chain: any = {
-        select: jest.fn().mockReturnThis(),
-        eq: jest.fn().mockReturnThis(),
-        gte: jest.fn().mockReturnThis(),
-        lte: jest.fn().mockReturnThis(),
-        maybeSingle: jest.fn().mockResolvedValue({ data: null, error: null }), // no existing record
-        insert: jest.fn().mockResolvedValue({ error: insertError }),
-      };
-      const mockFrom = jest.fn().mockReturnValue(chain);
-      mockSupabaseService.getClient.mockReturnValue({ from: mockFrom });
-
-      await expect(service.incrementUsage('t1', 'students', 1)).rejects.toThrow(
-        'Insert failed',
-      );
     });
   });
 

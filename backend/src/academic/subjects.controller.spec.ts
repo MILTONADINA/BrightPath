@@ -1,9 +1,17 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubjectsController } from './subjects.controller';
 import { SubjectsAdminController } from './subjects-admin.controller';
 import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
+import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+// R73-10/14: enrollStudent's FK-guard + idempotent create moved into
+// SubjectsEnrollmentsService (tested in subjects-enrollments.service.spec).
+// The controller now just delegates, so these specs mock the service.
+const makeEnrollMock = () => ({
+  enroll: jest.fn().mockResolvedValue({ id: 'e1' }),
+});
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -32,7 +40,10 @@ describe('SubjectsController', () => {
         SubjectsAdminController,
         SubjectsEnrollmentsController,
       ],
-      providers: [{ provide: PrismaService, useValue: {} }],
+      providers: [
+        { provide: PrismaService, useValue: {} },
+        { provide: SubjectsEnrollmentsService, useValue: makeEnrollMock() },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -80,6 +91,7 @@ describe('SubjectsController', () => {
     };
 
     const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+    const mockEnroll = makeEnrollMock();
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
@@ -88,7 +100,10 @@ describe('SubjectsController', () => {
           SubjectsAdminController,
           SubjectsEnrollmentsController,
         ],
-        providers: [{ provide: PrismaService, useValue: mockPrisma }],
+        providers: [
+          { provide: PrismaService, useValue: mockPrisma },
+          { provide: SubjectsEnrollmentsService, useValue: mockEnroll },
+        ],
       })
         .overrideGuard(SupabaseGuard)
         .useValue({ canActivate: () => true })
@@ -182,35 +197,29 @@ describe('SubjectsController', () => {
       );
     });
 
-    it('enrollStudent should create enrollment with tenant_id', async () => {
-      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+    it('enrollStudent delegates to the service with the caller tenant', async () => {
       await ctrl.enrollStudent(req, {
         studentId: 'stu1',
         courseId: 'c1',
       } as any);
-      expect(mockPrisma.student_course_enrollments.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            student_id: 'stu1',
-            course_id: 'c1',
-            tenant_id: 't1',
-          }),
-        }),
-      );
+      expect(mockEnroll.enroll).toHaveBeenCalledWith('t1', {
+        studentId: 'stu1',
+        courseId: 'c1',
+      });
     });
 
-    // R16-01: a foreign-tenant studentId must 404 before the enrollment write.
-    it('enrollStudent rejects a foreign-tenant studentId', async () => {
-      mockPrisma.students.findFirst.mockResolvedValue(null);
+    // R16-01: the foreign-tenant FK guard now lives in
+    // SubjectsEnrollmentsService; the controller propagates its rejection.
+    it('enrollStudent propagates a service rejection (foreign-tenant guard)', async () => {
+      mockEnroll.enroll.mockRejectedValueOnce(
+        new NotFoundException('Student not found'),
+      );
       await expect(
         ctrl.enrollStudent(req, {
           studentId: 'foreign',
           courseId: 'c1',
         } as any),
       ).rejects.toThrow('not found');
-      expect(
-        mockPrisma.student_course_enrollments.create,
-      ).not.toHaveBeenCalled();
     });
 
     it('withdrawStudent verifies tenant ownership before deleting by id', async () => {
@@ -255,6 +264,7 @@ describe('SubjectsController', () => {
       },
     };
     const falsyReq = { user: { sub: 'u1', tenant_id: '', id: 'u1' } } as any;
+    const mockEnroll2 = makeEnrollMock();
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
@@ -263,7 +273,10 @@ describe('SubjectsController', () => {
           SubjectsAdminController,
           SubjectsEnrollmentsController,
         ],
-        providers: [{ provide: PrismaService, useValue: mockPrisma2 }],
+        providers: [
+          { provide: PrismaService, useValue: mockPrisma2 },
+          { provide: SubjectsEnrollmentsService, useValue: mockEnroll2 },
+        ],
       })
         .overrideGuard(SupabaseGuard)
         .useValue({ canActivate: () => true })
@@ -310,13 +323,10 @@ describe('SubjectsController', () => {
         studentId: 'stu1',
         courseId: 'c1',
       } as any);
-      expect(
-        mockPrisma2.student_course_enrollments.create,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ tenant_id: '' }),
-        }),
-      );
+      expect(mockEnroll2.enroll).toHaveBeenCalledWith('', {
+        studentId: 'stu1',
+        courseId: 'c1',
+      });
     });
   });
 });

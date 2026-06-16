@@ -37,7 +37,9 @@ export default function UsageQuotasManager() {
   const saveMutation = useSavePlatformSettingsValue();
 
   useEffect(() => {
-    if (data?.quotas) {
+    // Only override the default template when the settings store actually has
+    // saved quotas; an empty array means "never configured" — keep the defaults.
+    if (data?.quotas && data.quotas.length > 0) {
       setQuotas(data.quotas);
     }
   }, [data]);

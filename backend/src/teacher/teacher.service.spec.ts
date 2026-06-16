@@ -1409,6 +1409,41 @@ describe('TeacherService', () => {
       const result = await service.getAllParents('user-1', 'tenant-1');
       expect(result).toHaveLength(1);
     });
+
+    it('returns [] when the teacher has no classes (R69-06 early return)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
+      const result = await service.getAllParents('user-1', 'tenant-1');
+      expect(result).toEqual([]);
+      // No batched enrollment query when there are no classes.
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('returns [] when classes have no enrolled students (R69-06 early return)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        {
+          class_section_id: 'c1',
+          subject_id: 's1',
+          class_sections: {
+            id: 'c1',
+            name: 'C1',
+            grade_levels: null,
+            _count: { student_enrollments: 0 },
+          },
+          subjects: { id: 's1', name: 'Math' },
+        },
+      ]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      const result = await service.getAllParents('user-1', 'tenant-1');
+      expect(result).toEqual([]);
+      // guardiansForStudents short-circuits — no guardian query for an empty set.
+      expect(
+        mockPrismaService.student_guardians.findMany,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

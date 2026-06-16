@@ -56,7 +56,10 @@ export class AnalyticsMetricsController {
   }
 
   @Get('usage/realtime')
-  @ApiOperation({ summary: 'Calculate real-time usage metrics' })
+  @ApiOperation({
+    summary:
+      'Calculate current plan-usage metrics (api_calls is not tracked and returns null)',
+  })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)

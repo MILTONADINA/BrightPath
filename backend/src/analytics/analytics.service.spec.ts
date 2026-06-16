@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StatsService } from './stats.service';
 import { StatsDashboardService } from './stats-dashboard.service';
+import { UsageMetricsService } from './usage-metrics.service';
 import { StatsMetricsService } from './stats-metrics.service';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
 import { StatsTrendsService } from './stats-trends.service';
@@ -60,6 +61,7 @@ describe('StatsService', () => {
       providers: [
         StatsService,
         StatsDashboardService,
+        UsageMetricsService,
         StatsMetricsService,
         StatsTenantAnalyticsService,
         StatsTrendsService,

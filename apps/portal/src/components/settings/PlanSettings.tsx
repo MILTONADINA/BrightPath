@@ -212,7 +212,9 @@ export function PlanSettings() {
             </Box>
           )}
 
-          {/* API Calls */}
+          {/* API Calls — the backend does not track per-tenant API calls, so
+              usage comes back null. Show an honest "Not tracked" row instead of
+              a misleading "0 / quota" healthy bar. */}
           {paramNumber('api_calls') > 0 && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
@@ -220,11 +222,19 @@ export function PlanSettings() {
                   <BoltIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   <span>API Calls</span>
                 </Box>
-                <Box component="span" sx={{ color: getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0)) >= 90 ? 'error.main' : getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0)) >= 75 ? 'warning.main' : 'success.main' }}>
-                  {Number(typedUsage?.api_calls) || 0} / {(Number(p.api_calls || 0) || 0).toLocaleString()}
-                </Box>
+                {typedUsage?.api_calls == null ? (
+                  <Box component="span" sx={{ color: 'text.secondary' }}>
+                    Not tracked / {(Number(p.api_calls || 0) || 0).toLocaleString()}
+                  </Box>
+                ) : (
+                  <Box component="span" sx={{ color: getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0)) >= 90 ? 'error.main' : getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0)) >= 75 ? 'warning.main' : 'success.main' }}>
+                    {Number(typedUsage?.api_calls) || 0} / {(Number(p.api_calls || 0) || 0).toLocaleString()}
+                  </Box>
+                )}
               </Box>
-              <Progress value={getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0))} />
+              {typedUsage?.api_calls != null && (
+                <Progress value={getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0))} />
+              )}
             </Box>
           )}
         </CardContent>

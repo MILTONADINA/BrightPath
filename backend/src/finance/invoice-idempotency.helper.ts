@@ -1,0 +1,91 @@
+import { NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * R72-13: idempotency lookup for POST /finance/invoices (CreateInvoiceWithItemsDto).
+ *
+ * InvoicesService.create() persists the client-supplied invoice_number verbatim,
+ * but the portal's CreateInvoiceDialog mints a FRESH `INV-${Date.now()}` on every
+ * submit, so the @@unique([tenant_id, invoice_number]) constraint NEVER collides
+ * on a double-click / offline-replay and the student is billed twice.
+ *
+ * Two-tier dedupe, tenant-scoped on BOTH tiers (the Prisma `postgres` role bypasses
+ * RLS, so an unscoped lookup could match another tenant's row):
+ *   1. If the client minted an idempotency key (client_request_id), look the row up
+ *      by its PK — create() stamps `id` with that key, so a replay collides on the PK.
+ *   2. Otherwise fall back to the natural key — an existing OUTSTANDING invoice for
+ *      the same student + total + due date — so a keyless double-submit still dedupes.
+ *      RESIDUAL RACE: two truly-concurrent keyless submits can both pass this read
+ *      before either insert commits; the keyed path closes that window, and the
+ *      proposed partial @@unique([tenant_id, student_id, due_date, total_amount])
+ *      WHERE deleted_at IS NULL index would make even the keyless path durable. We
+ *      do NOT add that index here (read-only on schema — migration proposed).
+ *
+ * Mirrors financial/invoice-create.helper.ts:findExistingInvoice (R71-03).
+ */
+export async function findExistingFinanceInvoice(
+  prisma: PrismaService,
+  tenantId: string,
+  args: {
+    clientRequestId?: string;
+    studentId: string;
+    totalAmount: number;
+    dueDate: Date;
+  },
+): Promise<{ id: string } | null> {
+  if (args.clientRequestId) {
+    return prisma.invoices.findFirst({
+      where: { id: args.clientRequestId, tenant_id: tenantId },
+      include: { invoiceItems: true },
+    });
+  }
+
+  if (!Number.isFinite(args.totalAmount) || args.totalAmount <= 0) return null;
+
+  return prisma.invoices.findFirst({
+    where: {
+      tenant_id: tenantId,
+      student_id: args.studentId,
+      total_amount: args.totalAmount,
+      due_date: args.dueDate,
+      // Only an OUTSTANDING (not paid/cancelled/draft) invoice is a replay
+      // candidate — a settled one must not absorb a fresh, legitimate re-bill.
+      status: 'pending',
+      deleted_at: null,
+    },
+    include: { invoiceItems: true },
+    orderBy: { created_at: 'desc' },
+  });
+}
+
+/**
+ * client-FK-on-write guard for POST /finance/invoices: academic_year_id
+ * (REQUIRED NOT-NULL FK) and term_id (optional FK) are client-supplied; the
+ * Prisma `postgres` role bypasses RLS, so a tenant-A caller could otherwise
+ * reference a tenant-B academic_year/term. Validate both belong to the caller
+ * tenant BEFORE the create. Extracted from InvoicesService.create to keep the
+ * service under the 200-line cap (R72-13).
+ */
+export async function assertInvoiceFksInTenant(
+  prisma: PrismaService,
+  tenantId: string,
+  academicYearId: string,
+  termId?: string,
+): Promise<void> {
+  const academicYear = await prisma.academic_years.findFirst({
+    where: { id: academicYearId, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!academicYear) {
+    throw new NotFoundException('Academic year not found');
+  }
+  if (termId) {
+    const term = await prisma.terms.findFirst({
+      where: { id: termId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!term) {
+      throw new NotFoundException('Term not found');
+    }
+  }
+}

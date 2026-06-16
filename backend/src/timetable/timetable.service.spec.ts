@@ -48,6 +48,11 @@ describe('TimetableService', () => {
     terms: {
       findFirst: jest.fn(),
     },
+    // R9-01-sib: timetables.organization_id is stamped from the tenant via
+    // resolveTenantOrganizationId — the create path resolves the tenant's org.
+    organizations: {
+      findFirst: jest.fn(),
+    },
     class_subjects: {
       upsert: jest.fn(),
     },
@@ -91,6 +96,10 @@ describe('TimetableService', () => {
       id: 'year-1',
     });
     mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'term-1' });
+    // The tenant resolves to an organization so the NOT-NULL org FK is stamped.
+    mockPrismaService.organizations.findFirst.mockResolvedValue({
+      id: 'org-1',
+    });
   });
 
   afterEach(() => {
@@ -119,9 +128,18 @@ describe('TimetableService', () => {
       const result = await service.create(createData as any, 'tenant-1');
 
       expect(result.id).toBe('tt-1');
+      // organization_id is stamped server-side from the tenant (NOT-NULL FK),
+      // never taken from the request body.
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(mockPrismaService.timetables.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
+          }),
         }),
       );
     });

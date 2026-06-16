@@ -69,7 +69,10 @@ describe('FinancialPaymentsService', () => {
     it('should create a payment without invoice linkage', async () => {
       const paymentResult = { id: 'pay-1', amount: 10000 };
       const mockTx = {
-        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        payments: {
+          create: jest.fn().mockResolvedValue(paymentResult),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: { findFirst: jest.fn(), update: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
@@ -100,7 +103,10 @@ describe('FinancialPaymentsService', () => {
       const paymentResult = { id: 'pay-2', amount: 50000 };
       const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
       const mockTx = {
-        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        payments: {
+          create: jest.fn().mockResolvedValue(paymentResult),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: {
           // First call: the start-of-tx read (overpayment guard). Second call:
           // the post-increment re-read used to recompute status (R10-09).
@@ -139,7 +145,10 @@ describe('FinancialPaymentsService', () => {
       const paymentResult = { id: 'pay-3', amount: 10000 };
       const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
       const mockTx = {
-        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        payments: {
+          create: jest.fn().mockResolvedValue(paymentResult),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: {
           findFirst: jest
             .fn()
@@ -174,7 +183,10 @@ describe('FinancialPaymentsService', () => {
     it('should recompute status from the fresh post-increment read, not the stale read', async () => {
       const paymentResult = { id: 'pay-race', amount: 60 };
       const mockTx = {
-        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        payments: {
+          create: jest.fn().mockResolvedValue(paymentResult),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: {
           findFirst: jest
             .fn()
@@ -214,7 +226,10 @@ describe('FinancialPaymentsService', () => {
     it('should not update invoice if invoice not found', async () => {
       const paymentResult = { id: 'pay-4' };
       const mockTx = {
-        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        payments: {
+          create: jest.fn().mockResolvedValue(paymentResult),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: {
           findFirst: jest.fn().mockResolvedValue(null),
           updateMany: jest.fn(),
@@ -238,7 +253,10 @@ describe('FinancialPaymentsService', () => {
     it('should skip the status recompute if the invoice vanished after the increment', async () => {
       const paymentResult = { id: 'pay-5', amount: 100 };
       const mockTx = {
-        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        payments: {
+          create: jest.fn().mockResolvedValue(paymentResult),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: {
           findFirst: jest
             .fn()
@@ -278,6 +296,7 @@ describe('FinancialPaymentsService', () => {
           create: jest
             .fn()
             .mockResolvedValue({ id: 'p1', amount: 50, invoice_id: 'inv1' }),
+          findFirst: jest.fn().mockResolvedValue(null),
         },
         invoices: {
           findFirst: jest
@@ -531,6 +550,101 @@ describe('FinancialPaymentsService', () => {
         select: { id: true },
       });
       expect(mockTx.payments.create).not.toHaveBeenCalled();
+    });
+
+    // R72-14: a CASH payment carries no transaction_reference, so the OLD dedup
+    // (guarded by `if (ref)`) was skipped entirely and the create + invoice
+    // increment ran on every submit -> a double-click double-credited the student.
+    // The unconditional natural-key guard must now return the EXISTING payment and
+    // NOT credit the invoice a second time.
+    it('returns the existing payment (no create, no second increment) on a cash double-submit', async () => {
+      const existingPayment = { id: 'pay-existing', amount: 500 };
+      const mockTx = {
+        payments: {
+          create: jest.fn(),
+          // 1st findFirst: natural-key dedup hit. 2nd: re-read of the existing row.
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce({ id: 'pay-existing' })
+            .mockResolvedValueOnce(existingPayment),
+        },
+        invoices: {
+          findFirst: jest.fn().mockResolvedValue({
+            amount_paid: 0,
+            total_amount: 1000,
+            student_id: 'stu-1',
+          }),
+          updateMany: jest.fn(),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+
+      const result = await service.recordPayment('t1', 'user-1', {
+        amount: 500,
+        payment_method: 'cash',
+        invoice_id: 'inv-1',
+        payment_date: '2026-04-01',
+      });
+
+      // Same payment returned idempotently; no fresh create.
+      expect(result).toEqual(existingPayment);
+      expect(mockTx.payments.create).not.toHaveBeenCalled();
+      // CRITICAL: the invoice was NOT credited (no increment) on the replay.
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
+      // The natural-key lookup is tenant-scoped and keyless (payment_reference null).
+      const where = mockTx.payments.findFirst.mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        tenant_id: 't1',
+        student_id: 'stu-1',
+        payment_method: 'cash',
+        status: 'completed',
+        payment_reference: null,
+        invoice_id: 'inv-1',
+      });
+    });
+
+    // R72-14: a genuinely NEW cash payment (no natural-key match) still creates
+    // and credits — the guard must not block legitimate distinct payments.
+    it('creates and credits a cash payment when no natural-key duplicate exists', async () => {
+      const created = jest
+        .fn()
+        .mockResolvedValue({ id: 'pay-new', amount: 500 });
+      const mockTx = {
+        payments: {
+          create: created,
+          findFirst: jest.fn().mockResolvedValue(null), // no duplicate
+        },
+        invoices: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValueOnce({
+              amount_paid: 0,
+              total_amount: 1000,
+              student_id: 'stu-1',
+            })
+            .mockResolvedValueOnce({ amount_paid: 500, total_amount: 1000 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+
+      await service.recordPayment('t1', 'user-1', {
+        amount: 500,
+        payment_method: 'cash',
+        invoice_id: 'inv-1',
+        payment_date: '2026-04-01',
+      });
+
+      expect(created).toHaveBeenCalled();
+      // The invoice IS credited exactly once for a legitimate new payment.
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 500 } },
+      });
     });
   });
 

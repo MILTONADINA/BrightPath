@@ -45447,10 +45447,6 @@
           "announcement_notifications": {
             "type": "boolean",
             "description": "Receive announcement notifications"
-          },
-          "quiet_hours_enabled": {
-            "type": "boolean",
-            "description": "Enable quiet hours (no notifications during set times)"
           }
         }
       },
@@ -46991,19 +46987,25 @@
             "type": "string",
             "description": "Subject description"
           },
+          "category": {
+            "type": "string",
+            "description": "Subject category",
+            "enum": [
+              "core",
+              "elective",
+              "co-curricular"
+            ],
+            "example": "core"
+          },
           "is_active": {
             "type": "boolean",
             "description": "Whether the subject is active",
             "default": true
-          },
-          "department_id": {
-            "type": "string",
-            "description": "Department ID",
-            "format": "uuid"
           }
         },
         "required": [
-          "name"
+          "name",
+          "code"
         ]
       },
       "UpdateSubjectDto": {
@@ -47023,14 +47025,18 @@
             "type": "string",
             "description": "Subject description"
           },
+          "category": {
+            "type": "string",
+            "description": "Subject category",
+            "enum": [
+              "core",
+              "elective",
+              "co-curricular"
+            ]
+          },
           "is_active": {
             "type": "boolean",
             "description": "Whether the subject is active"
-          },
-          "department_id": {
-            "type": "string",
-            "description": "Department ID",
-            "format": "uuid"
           }
         }
       },
@@ -47642,6 +47648,10 @@
           "notes": {
             "type": "string",
             "description": "Additional notes"
+          },
+          "client_request_id": {
+            "type": "string",
+            "description": "Client-minted idempotency key (UUID). Sent once per logical create; a retry/replay with the same value returns the existing invoice instead of billing the student twice."
           },
           "items": {
             "description": "Invoice line items",
@@ -49416,11 +49426,6 @@
             "description": "Tenant UUID",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
           },
-          "organization_id": {
-            "type": "string",
-            "description": "Organization UUID",
-            "example": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
-          },
           "user_id": {
             "type": "string",
             "description": "Linked user UUID",
@@ -49562,11 +49567,6 @@
             "type": "string",
             "description": "Tenant UUID",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-          },
-          "organization_id": {
-            "type": "string",
-            "description": "Organization UUID",
-            "example": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
           },
           "user_id": {
             "type": "string",
@@ -50065,16 +50065,6 @@
             "description": "Updated date",
             "example": "2026-03-20"
           },
-          "session_type": {
-            "type": "string",
-            "description": "Session type",
-            "enum": [
-              "morning",
-              "afternoon",
-              "full_day",
-              "lesson"
-            ]
-          },
           "status": {
             "type": "string",
             "description": "Status of the record",
@@ -50107,16 +50097,6 @@
             "type": "string",
             "description": "Academic term ID",
             "format": "uuid"
-          },
-          "session_type": {
-            "type": "string",
-            "description": "Session type",
-            "enum": [
-              "morning",
-              "afternoon",
-              "full_day",
-              "lesson"
-            ]
           },
           "subject_id": {
             "type": "string",
@@ -56093,10 +56073,10 @@
               "enterprise"
             ]
           },
-          "country": {
+          "country_code": {
             "type": "string",
-            "description": "Country code",
-            "maxLength": 10
+            "description": "ISO country code",
+            "maxLength": 2
           }
         }
       },
@@ -56665,17 +56645,18 @@
           },
           "start_time": {
             "type": "string",
-            "description": "Start time",
+            "description": "Start time (HH:MM)",
             "example": "08:00"
           },
           "end_time": {
             "type": "string",
-            "description": "End time",
+            "description": "End time (HH:MM)",
             "example": "10:00"
           },
           "duration_minutes": {
             "type": "number",
-            "description": "Duration in minutes"
+            "description": "Duration in minutes",
+            "example": 120
           },
           "venue": {
             "type": "string",
@@ -56683,7 +56664,12 @@
           }
         },
         "required": [
-          "exam_session_id"
+          "exam_session_id",
+          "subject_id",
+          "exam_date",
+          "start_time",
+          "end_time",
+          "duration_minutes"
         ]
       },
       "RoomDto": {
@@ -56754,6 +56740,11 @@
             "description": "Session name",
             "example": "Mid-Term Exams March 2026"
           },
+          "organization_id": {
+            "type": "string",
+            "description": "Organization ID (ignored; resolved from tenant server-side)",
+            "format": "uuid"
+          },
           "academic_year_id": {
             "type": "string",
             "description": "Academic year ID",
@@ -56763,6 +56754,12 @@
             "type": "string",
             "description": "Term ID",
             "format": "uuid"
+          },
+          "exam_type": {
+            "type": "string",
+            "description": "Exam type",
+            "example": "midterm",
+            "maxLength": 50
           },
           "start_date": {
             "type": "string",
@@ -56781,7 +56778,10 @@
           }
         },
         "required": [
-          "name"
+          "name",
+          "academic_year_id",
+          "start_date",
+          "end_date"
         ]
       },
       "UpdateExamSessionDto": {
@@ -57205,6 +57205,11 @@
             "description": "Timetable name",
             "example": "Term 1 Timetable 2026"
           },
+          "organization_id": {
+            "type": "string",
+            "description": "Organization ID (ignored; resolved from tenant server-side)",
+            "format": "uuid"
+          },
           "academic_year_id": {
             "type": "string",
             "description": "Academic year ID",
@@ -57215,18 +57220,33 @@
             "description": "Term ID",
             "format": "uuid"
           },
+          "type": {
+            "type": "string",
+            "description": "Timetable type",
+            "example": "class",
+            "maxLength": 50
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective from (date)",
+            "example": "2026-01-06"
+          },
+          "effective_to": {
+            "type": "string",
+            "description": "Effective to (date)",
+            "example": "2026-04-10"
+          },
           "is_active": {
             "type": "boolean",
             "description": "Whether this timetable is active",
             "default": false
-          },
-          "description": {
-            "type": "string",
-            "description": "Description"
           }
         },
         "required": [
-          "name"
+          "name",
+          "academic_year_id",
+          "type",
+          "effective_from"
         ]
       },
       "UpdateTimetableDto": {
@@ -57246,13 +57266,22 @@
             "description": "Term ID",
             "format": "uuid"
           },
+          "type": {
+            "type": "string",
+            "description": "Timetable type",
+            "maxLength": 50
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "Effective from (date)"
+          },
+          "effective_to": {
+            "type": "string",
+            "description": "Effective to (date)"
+          },
           "is_active": {
             "type": "boolean",
             "description": "Active status"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description"
           }
         }
       },

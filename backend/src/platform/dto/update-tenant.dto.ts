@@ -35,11 +35,11 @@ export class UpdateTenantDto {
   @IsIn(TENANT_TIERS)
   subscription_tier?: string;
 
-  @ApiPropertyOptional({ description: 'Country code', maxLength: 10 })
+  @ApiPropertyOptional({ description: 'ISO country code', maxLength: 2 })
   @IsOptional()
   @IsString()
-  @MaxLength(10)
-  country?: string;
+  @MaxLength(2)
+  country_code?: string;
 }
 
 export class UpsertSubscriptionPlanDto {

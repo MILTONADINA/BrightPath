@@ -81,10 +81,30 @@ export class PlatformTenantsService {
     });
   }
 
-  async updateTenant(id: string, data: Record<string, unknown>) {
+  async updateTenant(
+    id: string,
+    data: {
+      name?: string;
+      domain?: string;
+      status?: string;
+      subscription_tier?: string;
+      country_code?: string;
+    },
+    _actorId?: string,
+  ) {
+    // Explicit allowlist — only real tenants columns reach Prisma. No spread,
+    // so a phantom DTO field (e.g. the old `country`) can never 500.
+    const update: Record<string, unknown> = {};
+    if (data.name !== undefined) update.name = data.name;
+    if (data.domain !== undefined) update.domain = data.domain;
+    if (data.status !== undefined) update.status = data.status;
+    if (data.subscription_tier !== undefined)
+      update.subscription_tier = data.subscription_tier;
+    if (data.country_code !== undefined)
+      update.country_code = data.country_code;
     return this.prisma.tenants.update({
       where: { id },
-      data,
+      data: update,
     });
   }
 

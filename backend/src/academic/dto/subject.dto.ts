@@ -3,10 +3,20 @@ import {
   IsString,
   IsOptional,
   IsBoolean,
-  IsUUID,
+  IsIn,
   IsNotEmpty,
   MaxLength,
 } from 'class-validator';
+
+// subjects.category is a nullable VarChar(50). The portal constrains the UI to
+// these three buckets (apps/portal/src/lib/api/subjects.ts), so validate the
+// closed set rather than accept arbitrary strings.
+export const SUBJECT_CATEGORIES = [
+  'core',
+  'elective',
+  'co-curricular',
+] as const;
+export type SubjectCategory = (typeof SUBJECT_CATEGORIES)[number];
 
 export class CreateSubjectDto {
   @ApiProperty({
@@ -19,20 +29,32 @@ export class CreateSubjectDto {
   @MaxLength(255)
   name!: string;
 
-  @ApiPropertyOptional({
+  // subjects.code is a NOT-NULL VarChar(50) (unique per tenant). It was modelled
+  // @IsOptional but the column has no default, so an omitted code 500'd at the DB
+  // instead of returning a clean 400.
+  @ApiProperty({
     description: 'Subject code',
     example: 'MATH101',
     maxLength: 50,
   })
-  @IsOptional()
   @IsString()
+  @IsNotEmpty()
   @MaxLength(50)
-  code?: string;
+  code!: string;
 
   @ApiPropertyOptional({ description: 'Subject description' })
   @IsOptional()
   @IsString()
   description?: string;
+
+  @ApiPropertyOptional({
+    description: 'Subject category',
+    enum: SUBJECT_CATEGORIES,
+    example: 'core',
+  })
+  @IsOptional()
+  @IsIn(SUBJECT_CATEGORIES)
+  category?: SubjectCategory;
 
   @ApiPropertyOptional({
     description: 'Whether the subject is active',
@@ -41,11 +63,6 @@ export class CreateSubjectDto {
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
-
-  @ApiPropertyOptional({ description: 'Department ID', format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  department_id?: string;
 }
 
 export class UpdateSubjectDto {
@@ -66,13 +83,16 @@ export class UpdateSubjectDto {
   @IsString()
   description?: string;
 
+  @ApiPropertyOptional({
+    description: 'Subject category',
+    enum: SUBJECT_CATEGORIES,
+  })
+  @IsOptional()
+  @IsIn(SUBJECT_CATEGORIES)
+  category?: SubjectCategory;
+
   @ApiPropertyOptional({ description: 'Whether the subject is active' })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
-
-  @ApiPropertyOptional({ description: 'Department ID', format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  department_id?: string;
 }

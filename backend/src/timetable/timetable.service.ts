@@ -6,6 +6,8 @@ import { TimetableSchedulesService } from './timetable-schedules.service';
 import { TimetableStatsService } from './timetable-stats.service';
 import { TimetableActivationService } from './timetable-activation.service';
 import { assertTimetableFksInTenant } from './timetable-tenant-guard';
+import { createTimetableForTenant } from './timetable-create.helper';
+import { CreateTimetableDto } from './dto/timetable.dto';
 
 @Injectable()
 export class TimetableService {
@@ -19,12 +21,10 @@ export class TimetableService {
 
   // ========== TIMETABLES ==========
 
-  async create(data: Prisma.timetablesUncheckedCreateInput, tenantId: string) {
-    await assertTimetableFksInTenant(this.prisma, tenantId, data); // R9-01-sib
-    return this.prisma.timetables.create({
-      data: { ...data, tenant_id: tenantId },
-      include: { academic_years: true, terms: true },
-    });
+  create(dto: CreateTimetableDto, tenantId: string) {
+    // org-stamp + FK guard + explicit allowlist live in the helper to keep this
+    // service under the backend god-file line limit (R9-01-sib).
+    return createTimetableForTenant(this.prisma, dto, tenantId);
   }
 
   async findAll(

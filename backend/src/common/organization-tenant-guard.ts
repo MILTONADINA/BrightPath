@@ -31,3 +31,23 @@ export async function assertOrganizationInTenant(
   });
   if (!org) throw new NotFoundException('Organization not found');
 }
+
+/**
+ * Resolve the `organization_id` for a NOT-NULL org FK that the client must NOT
+ * be trusted to supply — stamps it from the caller's tenant. Mirrors the
+ * tenant→org resolution in activities-core / course-materials. Throws 404 when
+ * the tenant has no organization (a misconfigured tenant), which is the same
+ * fail-closed behaviour those services use, rather than letting a NULL hit the
+ * NOT-NULL column and surface as an opaque 500.
+ */
+export async function resolveTenantOrganizationId(
+  prisma: PrismaService,
+  tenantId: string,
+): Promise<string> {
+  const org = await prisma.organizations.findFirst({
+    where: { tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!org) throw new NotFoundException('Organization not found for tenant');
+  return org.id;
+}

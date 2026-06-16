@@ -1185,34 +1185,27 @@ describe('NotificationService', () => {
       });
     });
 
-    it('should update quiet hours settings', async () => {
+    it('R72-01: drops the removed quiet_hours fields — only real columns reach Prisma', async () => {
       const existing = { id: 'p1', user_id: 'user-1' };
       mockPrismaService.notification_preferences.upsert.mockResolvedValue(
         existing,
       );
-      mockPrismaService.notification_preferences.update.mockResolvedValue({
-        ...existing,
-        quiet_hours_enabled: true,
-        quiet_hours_start: '21:00',
-        quiet_hours_end: '06:00',
-      });
+      mockPrismaService.notification_preferences.update.mockResolvedValue(
+        existing,
+      );
 
+      // quiet_hours_* are no longer columns (phantom-field 500 fix). A stale
+      // client still sending them must have them DROPPED by the allowlist, not
+      // spread into prisma.update.
       await service.updatePreferences('user-1', {
+        email_enabled: false,
         quiet_hours_enabled: true,
-        quiet_hours_start: '21:00',
-        quiet_hours_end: '06:00',
-      });
+      } as any);
 
-      expect(
-        mockPrismaService.notification_preferences.update,
-      ).toHaveBeenCalledWith({
-        where: { id: 'p1' },
-        data: expect.objectContaining({
-          quiet_hours_enabled: true,
-          quiet_hours_start: '21:00',
-          quiet_hours_end: '06:00',
-        }),
-      });
+      const call =
+        mockPrismaService.notification_preferences.update.mock.calls[0]?.[0];
+      expect(call?.data).toMatchObject({ email_enabled: false });
+      expect(call?.data).not.toHaveProperty('quiet_hours_enabled');
     });
   });
 

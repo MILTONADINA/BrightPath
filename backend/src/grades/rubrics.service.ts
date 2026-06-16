@@ -51,17 +51,26 @@ export class RubricsService {
       orderBy: { order_index: 'asc' },
     });
 
-    const criteriaWithLevels = await Promise.all(
-      criteria.map(async (criterion) => {
-        const levels = await this.prisma.rubric_levels.findMany({
-          // prisma-scan-allow-unbounded: all performance levels of this one
-          // criterion are needed to render its scoring scale.
-          where: { criteria_id: criterion.id, tenant_id: tenantId },
+    // R72-16: fetch ALL levels for this rubric's criteria in ONE query instead
+    // of a findMany per criterion (was N round trips), then group in memory.
+    const criteriaIds = criteria.map((c) => c.id);
+    const allLevels = criteriaIds.length
+      ? await this.prisma.rubric_levels.findMany({
+          // prisma-scan-allow-unbounded: bounded by this rubric's criteria ids.
+          where: { criteria_id: { in: criteriaIds }, tenant_id: tenantId },
           orderBy: { order_index: 'asc' },
-        });
-        return { ...criterion, levels };
-      }),
-    );
+        })
+      : [];
+    const levelsByCriteria = new Map<string, typeof allLevels>();
+    for (const lvl of allLevels) {
+      const arr = levelsByCriteria.get(lvl.criteria_id) ?? [];
+      arr.push(lvl);
+      levelsByCriteria.set(lvl.criteria_id, arr);
+    }
+    const criteriaWithLevels = criteria.map((criterion) => ({
+      ...criterion,
+      levels: levelsByCriteria.get(criterion.id) ?? [],
+    }));
 
     return { ...rubric, criteria: criteriaWithLevels };
   }

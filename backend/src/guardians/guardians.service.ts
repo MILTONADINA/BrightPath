@@ -14,13 +14,34 @@ export class GuardiansService {
   ) {}
 
   async create(createGuardianDto: CreateGuardianDto, tenantId: string) {
-    return this.prisma.guardians.create({
-      data: {
-        ...createGuardianDto,
-        tenant_id: tenantId,
-        updated_at: new Date(),
-      },
-    });
+    // Explicit allowlist — only real guardians columns reach Prisma. No
+    // `...dto` spread, so a phantom DTO field (e.g. the old organization_id)
+    // can never 500. The DTO's tenant_id is ignored in favour of the scoped
+    // tenantId param.
+    const data: Prisma.guardiansUncheckedCreateInput = {
+      tenant_id: tenantId,
+      first_name: createGuardianDto.first_name,
+      last_name: createGuardianDto.last_name,
+      phone_primary: createGuardianDto.phone_primary,
+      user_id: createGuardianDto.user_id,
+      title: createGuardianDto.title,
+      phone_secondary: createGuardianDto.phone_secondary,
+      email: createGuardianDto.email,
+      address: createGuardianDto.address,
+      city: createGuardianDto.city,
+      postal_code: createGuardianDto.postal_code,
+      occupation: createGuardianDto.occupation,
+      employer: createGuardianDto.employer,
+      work_phone: createGuardianDto.work_phone,
+      national_id: createGuardianDto.national_id,
+      photo_url: createGuardianDto.photo_url,
+      preferred_language: createGuardianDto.preferred_language,
+      preferred_contact_method: createGuardianDto.preferred_contact_method,
+      sms_opt_in: createGuardianDto.sms_opt_in,
+      email_opt_in: createGuardianDto.email_opt_in,
+      updated_at: new Date(),
+    };
+    return this.prisma.guardians.create({ data });
   }
 
   async findAll(tenantId: string, _organizationId?: string) {

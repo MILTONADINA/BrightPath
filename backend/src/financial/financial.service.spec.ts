@@ -643,7 +643,10 @@ describe('FinancialService', () => {
     it('should create a payment without invoice linkage', async () => {
       const paymentResult = { id: 'pay-1', amount: 10000 };
       const mockTx = {
-        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        payments: {
+          create: jest.fn().mockResolvedValue(paymentResult),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: { findFirst: jest.fn(), update: jest.fn() },
       };
       mockPrismaService.invoices.findFirst = jest.fn();
@@ -677,7 +680,10 @@ describe('FinancialService', () => {
       const paymentResult = { id: 'pay-2', amount: 50000 };
       const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
       const mockTx = {
-        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        payments: {
+          create: jest.fn().mockResolvedValue(paymentResult),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: {
           // R10-09: findFirst is called twice — the initial lookup, then a fresh
           // re-read AFTER the atomic increment so status reflects the new total.
@@ -715,7 +721,10 @@ describe('FinancialService', () => {
       const paymentResult = { id: 'pay-3', amount: 10000 };
       const invoice = { id: 'inv-1', amount_paid: 0, total_amount: 50000 };
       const mockTx = {
-        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        payments: {
+          create: jest.fn().mockResolvedValue(paymentResult),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: {
           // R10-09: second findFirst is the post-increment re-read (10k of 50k).
           findFirst: jest
@@ -750,7 +759,10 @@ describe('FinancialService', () => {
     it('should not update invoice if invoice not found', async () => {
       const paymentResult = { id: 'pay-4' };
       const mockTx = {
-        payments: { create: jest.fn().mockResolvedValue(paymentResult) },
+        payments: {
+          create: jest.fn().mockResolvedValue(paymentResult),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: {
           findFirst: jest.fn().mockResolvedValue(null),
           updateMany: jest.fn(),
@@ -802,7 +814,10 @@ describe('FinancialService', () => {
 
     it('rejects an overpayment beyond the outstanding balance', async () => {
       const mockTx = {
-        payments: { create: jest.fn() },
+        payments: {
+          create: jest.fn(),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
         invoices: {
           findFirst: jest
             .fn()
@@ -1065,7 +1080,10 @@ describe('FinancialService', () => {
 
       beforeEach(async () => {
         livePrisma = {
-          payments: { create: jest.fn().mockResolvedValue({ id: 'pay-live' }) },
+          payments: {
+            create: jest.fn().mockResolvedValue({ id: 'pay-live' }),
+            findFirst: jest.fn().mockResolvedValue(null),
+          },
           invoices: {
             findFirst: jest.fn().mockResolvedValue({
               student_id: 'stu-1',
@@ -1966,6 +1984,7 @@ describe('FinancialService', () => {
             create: jest
               .fn()
               .mockResolvedValue({ id: 'p1', amount: 50, invoice_id: 'inv1' }),
+            findFirst: jest.fn().mockResolvedValue(null),
           },
           invoices: {
             findFirst: jest.fn().mockResolvedValue({
@@ -2177,6 +2196,7 @@ describe('FinancialService', () => {
           create: jest
             .fn()
             .mockResolvedValue({ id: 'p1', amount: 50, invoice_id: 'inv1' }),
+          findFirst: jest.fn().mockResolvedValue(null),
         },
         invoices: {
           findFirst: jest.fn().mockResolvedValue({

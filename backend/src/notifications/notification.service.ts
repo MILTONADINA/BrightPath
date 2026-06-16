@@ -178,10 +178,6 @@ export class NotificationService implements OnModuleInit {
       attendance_notifications?: boolean;
       fee_notifications?: boolean;
       announcement_notifications?: boolean;
-      quiet_hours_enabled?: boolean;
-      quiet_hours_start?: string;
-      quiet_hours_end?: string;
-      timezone?: string;
     },
     tenantId?: string,
   ) {

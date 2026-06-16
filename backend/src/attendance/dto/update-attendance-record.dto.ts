@@ -8,14 +8,6 @@ export class UpdateAttendanceRecordDto {
   date?: string;
 
   @ApiPropertyOptional({
-    description: 'Session type',
-    enum: ['morning', 'afternoon', 'full_day', 'lesson'],
-  })
-  @IsOptional()
-  @IsEnum(['morning', 'afternoon', 'full_day', 'lesson'])
-  session_type?: string;
-
-  @ApiPropertyOptional({
     description: 'Status of the record',
     enum: ['draft', 'submitted', 'approved'],
   })

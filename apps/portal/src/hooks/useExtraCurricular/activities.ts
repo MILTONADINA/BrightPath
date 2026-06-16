@@ -59,10 +59,10 @@ export function useCreateActivity() {
       });
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
-        action: "activity.created", entityType: "activity", entityId: data.data?.id,
+        action: "activity.created", entityType: "activity", entityId: (data?.data ?? data)?.id,
         details: { name: activity.name },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities"] });
@@ -87,7 +87,7 @@ export function useUpdateActivity() {
         action: "activity.updated", entityType: "activity", entityId: id,
         details: { updates: Object.keys(data) },
       });
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities"] });
@@ -123,10 +123,10 @@ export function useEnrollInActivity() {
       const { data } = await backendApi.post(`/activities/${activityId}/enroll`, { studentId, role });
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
-        action: "activity.student_enrolled", entityType: "activity_participation", entityId: data.data?.id,
+        action: "activity.student_enrolled", entityType: "activity_participation", entityId: (data?.data ?? data)?.id,
         details: { activityId, studentId },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activity-participation"] });
@@ -152,7 +152,7 @@ export function useUnenrollFromActivity() {
         action: "activity.student_unenrolled", entityType: "activity_participation", entityId: participationId,
         details: { unenrolled: true },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activity-participation"] });

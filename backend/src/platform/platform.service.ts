@@ -4,6 +4,7 @@ import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformBillingService } from './platform-billing.service';
 import { PlatformSystemService } from './platform-system.service';
 import { AuditService } from '../audit/audit.service';
+import { UpdateTenantDto } from './dto/update-tenant.dto';
 
 @Injectable()
 export class PlatformService {
@@ -39,11 +40,9 @@ export class PlatformService {
   getTenantById(id: string) {
     return this.tenants.getTenantById(id);
   }
-  async updateTenant(
-    id: string,
-    data: Record<string, unknown>,
-    userId?: string,
-  ) {
+  // R72-05: typed allowlist DTO (not Record<string,unknown> — a DTO class has
+  // no index signature, so the controller's UpdateTenantDto wouldn't assign).
+  async updateTenant(id: string, data: UpdateTenantDto, userId?: string) {
     const result = await this.tenants.updateTenant(id, data);
     this.audit.log({
       tenantId: id,
@@ -51,7 +50,8 @@ export class PlatformService {
       action: 'UPDATE',
       resourceType: 'Tenant',
       resourceId: id,
-      changes: data,
+      // spread → object literal (implicit index signature) for changes:Record.
+      changes: { ...data },
     });
     return result;
   }

@@ -55,20 +55,36 @@ export class RubricsScoringService {
       // submission are needed to render the grading sheet; a cap would hide rows.
       where: { submission_id: submissionId, tenant_id: tenantId },
     });
+    if (!scores.length) return [];
 
-    return Promise.all(
-      scores.map(async (score) => {
-        const criteria = await this.prisma.rubric_criteria.findFirst({
-          where: { id: score.criteria_id, tenant_id: tenantId },
-        });
-        const level = score.level_id
-          ? await this.prisma.rubric_levels.findFirst({
-              where: { id: score.level_id, tenant_id: tenantId },
-            })
-          : null;
-        return { ...score, criteria, level };
+    // R72-16: batch the criteria + level lookups into ONE query each (keyed by
+    // the score set) instead of a per-score findFirst pair (was 2N sequential
+    // round trips against the prod pooler).
+    const criteriaIds = [...new Set(scores.map((s) => s.criteria_id))];
+    const levelIds = [
+      ...new Set(
+        scores.map((s) => s.level_id).filter((id): id is string => !!id),
+      ),
+    ];
+    const [criteriaRows, levelRows] = await Promise.all([
+      this.prisma.rubric_criteria.findMany({
+        // prisma-scan-allow-unbounded: bounded by the submission's criteria ids.
+        where: { id: { in: criteriaIds }, tenant_id: tenantId },
       }),
-    );
+      levelIds.length
+        ? this.prisma.rubric_levels.findMany({
+            // prisma-scan-allow-unbounded: bounded by the submission's level ids.
+            where: { id: { in: levelIds }, tenant_id: tenantId },
+          })
+        : [],
+    ]);
+    const criteriaById = new Map(criteriaRows.map((c) => [c.id, c]));
+    const levelById = new Map(levelRows.map((l) => [l.id, l]));
+    return scores.map((score) => ({
+      ...score,
+      criteria: criteriaById.get(score.criteria_id) ?? null,
+      level: score.level_id ? (levelById.get(score.level_id) ?? null) : null,
+    }));
   }
 
   /**

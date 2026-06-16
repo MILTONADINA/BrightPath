@@ -1,16 +1,27 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+// R72-17: the deep probe now hits the REAL GET /health/database/connectivity
+// ({ connected }), not the non-existent /health/db. Mock by URL so both the
+// basic liveness (/health) and the deep connectivity probe resolve correctly.
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: { status: 'ok', timestamp: '2026-04-09T00:00:00Z', database: 'connected' } }),
+    get: vi.fn().mockImplementation((url: string) =>
+      Promise.resolve(
+        typeof url === 'string' && url.includes('database/connectivity')
+          ? { data: { connected: true } }
+          : { data: { status: 'ok', timestamp: '2026-04-09T00:00:00Z' } },
+      ),
+    ),
     post: vi.fn().mockResolvedValue({ data: {} }),
     patch: vi.fn().mockResolvedValue({}),
     delete: vi.fn().mockResolvedValue({}),
   },
 }));
+
+import { backendApi } from '@/lib/backend-api';
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -81,6 +92,22 @@ describe('useBackendHealth', () => {
       { wrapper }
     );
     expect(result.current).toBeDefined();
+  });
+
+  // R72-17: contract assertion — the deep probe must hit the REAL connectivity
+  // endpoint and report the DB connected. Fails if it reverts to /health/db
+  // (404 → always offline/disconnected).
+  it('deep health reports databaseConnected against /health/database/connectivity', async () => {
+    const { result } = renderHook(() => useBackendHealth({ deep: true }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.databaseConnected).toBe(true));
+    expect(result.current.isOffline).toBe(false);
+    expect(
+      (backendApi.get as ReturnType<typeof vi.fn>).mock.calls.some((c) =>
+        String(c[0]).includes('database/connectivity'),
+      ),
+    ).toBe(true);
   });
 
   it('can be disabled', () => {

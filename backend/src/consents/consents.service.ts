@@ -51,6 +51,16 @@ export class ConsentsService {
     version?: string,
   ): Promise<{ success: boolean }> {
     try {
+      // R72-15: idempotency guard. data_processing_consents is not a Prisma model
+      // and has NO @@unique, so a double-grant (double-click / replay) wrote a
+      // SECOND active row, duplicating the GDPR consent ledger. Short-circuit when
+      // an ACTIVE (revoked_at IS NULL) consent of this type already exists for the
+      // user. Scoped by user_id (the consent owner); a re-grant is a no-op success.
+      // The proposed partial-unique index backs this durably against a true race.
+      const { opted_in } = await this.checkConsent(userId, type);
+      if (opted_in) {
+        return { success: true };
+      }
       await this.prisma.$executeRaw`
         INSERT INTO data_processing_consents (user_id, tenant_id, consent_type, consent_version, granted_at, created_at)
         VALUES (${userId}, ${tenantId}, ${type}, ${version || '1.0'}, NOW(), NOW())

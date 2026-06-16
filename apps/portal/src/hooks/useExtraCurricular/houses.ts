@@ -71,7 +71,7 @@ export function useUpdateHouse() {
         action: "house.updated", entityType: "house", entityId: id,
         details: { updates: Object.keys(data) },
       });
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["houses"] });
@@ -96,7 +96,7 @@ export function useAssignStudentToHouse() {
         action: "house.student_assigned", entityType: "student_house_assignment",
         details: { studentId: data.studentId, houseId: data.houseId },
       });
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["houses"] });
@@ -147,7 +147,7 @@ export function useAwardHousePoints() {
         action: "house.points_awarded", entityType: "house_points",
         details: { houseId, points: data.points, reason: data.reason },
       });
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["house-points-leaderboard"] });
@@ -173,7 +173,7 @@ export function useDeductHousePoints() {
         action: "house.points_deducted", entityType: "house_points",
         details: { houseId, points: data.points, reason: data.reason },
       });
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["house-points-leaderboard"] });

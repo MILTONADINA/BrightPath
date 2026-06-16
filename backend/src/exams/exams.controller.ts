@@ -19,7 +19,6 @@ import {
 import { ExamsService } from './exams.service';
 import { ExamsSeatingService } from './exams-seating.service';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -50,10 +49,7 @@ export class ExamsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.createTimetableEntry(
-      dto as unknown as Prisma.exam_timetable_entriesUncheckedCreateInput,
-      tenantId,
-    );
+    return this.examsService.createTimetableEntry(dto, tenantId);
   }
 
   @Get('sessions/:id/timetable')

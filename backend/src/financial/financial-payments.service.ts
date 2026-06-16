@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolvePaymentStudentId } from './financial-payment-student.helper';
 import { getReceiptScoped } from './financial-child-scope.helper';
+import { findDuplicatePayment } from './financial-payment-dedup.helper';
 import {
   invoiceStatusForPaid,
   OUTSTANDING_INVOICE_STATUSES,
@@ -34,20 +35,6 @@ export class FinancialPaymentsService {
       : new Date();
 
     return this.prisma.$transaction(async (tx) => {
-      // Idempotency / dedup: reject a duplicate external reference so a
-      // retried request or webhook replay can't record the payment twice.
-      if (ref) {
-        const dup = await tx.payments.findFirst({
-          where: { payment_reference: ref, tenant_id: tenantId },
-          select: { id: true },
-        });
-        if (dup) {
-          throw new BadRequestException(
-            `Duplicate payment: reference '${ref}' already exists`,
-          );
-        }
-      }
-
       // Tenant-scoped read for the overpayment guard and status recompute. The
       // student_id is DERIVED from the invoice (never trusted from the client),
       // so an admin can't credit another student via a forged FK.
@@ -64,6 +51,25 @@ export class FinancialPaymentsService {
         invoice,
         data,
       );
+
+      // R72-14: UNCONDITIONAL idempotency. With a transaction_reference, reject a
+      // replay; WITHOUT one (cash), a natural-key match within a short window is a
+      // double-submit -> return the existing payment and DON'T credit the invoice
+      // twice. The old guard ran only inside `if (ref)`, so cash double-credited.
+      const dup = await findDuplicatePayment(tx.payments, tenantId, {
+        transactionReference: ref,
+        invoiceId,
+        studentId,
+        amount,
+        paymentMethod: data.payment_method as string,
+        paymentDate,
+      });
+      if (dup) {
+        const existing = await tx.payments.findFirst({
+          where: { id: dup.id, tenant_id: tenantId },
+        });
+        if (existing) return existing;
+      }
       if (invoice) {
         const paid = Math.round((Number(invoice.amount_paid) || 0) * 100) / 100;
         const total =
@@ -102,10 +108,8 @@ export class FinancialPaymentsService {
           data: { amount_paid: { increment: amount } },
         });
         // Derive status from the POST-increment amount_paid, not the stale
-        // start-of-tx read. With two concurrent payments the increment lands
-        // correctly but a status computed from the pre-concurrent snapshot
-        // would desync (e.g. stamp 'partial' on an invoice that is now fully
-        // paid). Re-read the fresh row and compare-and-set the status.
+        // start-of-tx read — a concurrent payment would otherwise desync it.
+        // Re-read the fresh row and compare-and-set the status.
         const fresh = await tx.invoices.findFirst({
           where: { id: invoiceId, tenant_id: tenantId },
           select: { amount_paid: true, total_amount: true },
@@ -169,12 +173,8 @@ export class FinancialPaymentsService {
     );
     const paidCount =
       invoiceCounts.find((c) => c.status === 'paid')?._count.id || 0;
-    // Pending = outstanding-but-not-yet-overdue: the canonical 'pending' and
-    // 'partial' states (overdue is reported separately below). The previous
-    // legacy spellings ('issued','partially_paid') were backfilled away by the
-    // normalize migration and forbidden by invoices_status_check, so they could
-    // never match — pendingCount was structurally always 0. Sum across both
-    // statuses (a single .find() would also miss one of the two groups).
+    // Pending = outstanding-but-not-yet-overdue ('pending' + 'partial'; overdue
+    // is reported separately). Sum BOTH groups (a single .find() would miss one).
     const pendingStatuses: string[] = OUTSTANDING_INVOICE_STATUSES.filter(
       (s) => s !== 'overdue',
     );

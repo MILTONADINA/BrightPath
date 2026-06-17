@@ -47295,7 +47295,16 @@
           "status": {
             "type": "string",
             "description": "Payment status",
-            "example": "completed"
+            "example": "completed",
+            "enum": [
+              "pending",
+              "completed",
+              "paid",
+              "failed",
+              "verified",
+              "rejected",
+              "flagged"
+            ]
           },
           "payment_method": {
             "type": "string",
@@ -47767,7 +47776,8 @@
           "totalAmount": {
             "type": "number",
             "description": "Total amount for the plan",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 10000000
           },
           "installmentsCount": {
             "type": "number",
@@ -48545,9 +48555,9 @@
             "type": "string",
             "description": "Updated content"
           },
-          "is_active": {
+          "is_published": {
             "type": "boolean",
-            "description": "Whether the announcement is active"
+            "description": "Whether the announcement is published (publish/unpublish)"
           }
         }
       },
@@ -49889,47 +49899,146 @@
       "UpdateStaffDto": {
         "type": "object",
         "properties": {
-          "first_name": {
+          "designation": {
             "type": "string",
-            "description": "First name",
-            "maxLength": 100
+            "description": "Job designation / title",
+            "maxLength": 255
           },
-          "last_name": {
+          "employee_type": {
             "type": "string",
-            "description": "Last name",
-            "maxLength": 100
+            "description": "Type of employment",
+            "enum": [
+              "full_time",
+              "part_time",
+              "contract",
+              "intern",
+              "consultant"
+            ],
+            "maxLength": 50
           },
-          "email": {
+          "department": {
             "type": "string",
-            "description": "Email address"
+            "description": "Department name",
+            "maxLength": 50
+          },
+          "gender": {
+            "type": "string",
+            "description": "Gender",
+            "maxLength": 20
+          },
+          "national_id": {
+            "type": "string",
+            "description": "National ID number",
+            "maxLength": 100
           },
           "phone": {
             "type": "string",
             "description": "Phone number",
             "maxLength": 20
           },
-          "job_title": {
+          "phone_secondary": {
             "type": "string",
-            "description": "Job title",
+            "description": "Secondary phone number",
+            "maxLength": 20
+          },
+          "address": {
+            "type": "string",
+            "description": "Physical address"
+          },
+          "emergency_contact_name": {
+            "type": "string",
+            "description": "Emergency contact name",
             "maxLength": 255
           },
-          "department_id": {
+          "emergency_contact_phone": {
             "type": "string",
-            "description": "Department ID",
-            "format": "uuid"
+            "description": "Emergency contact phone",
+            "maxLength": 20
           },
-          "is_teaching_staff": {
-            "type": "boolean",
-            "description": "Whether the staff member is a teaching staff"
+          "emergency_contact_relationship": {
+            "type": "string",
+            "description": "Emergency contact relationship",
+            "maxLength": 100
+          },
+          "date_of_birth": {
+            "type": "string",
+            "description": "Date of birth (ISO 8601)"
+          },
+          "hire_date": {
+            "type": "string",
+            "description": "Date of hire (ISO 8601)"
+          },
+          "probation_end_date": {
+            "type": "string",
+            "description": "Probation end date (ISO 8601)"
           },
           "employment_status": {
             "type": "string",
             "description": "Employment status",
+            "enum": [
+              "active",
+              "on_leave",
+              "suspended",
+              "terminated",
+              "probation"
+            ],
             "maxLength": 50
           },
-          "date_of_joining": {
+          "contract_end_date": {
             "type": "string",
-            "description": "Date of joining (ISO string)"
+            "description": "Contract end date (ISO 8601)"
+          },
+          "resignation_date": {
+            "type": "string",
+            "description": "Resignation date (ISO 8601)"
+          },
+          "termination_date": {
+            "type": "string",
+            "description": "Termination date (ISO 8601)"
+          },
+          "termination_reason": {
+            "type": "string",
+            "description": "Termination reason"
+          },
+          "tsc_number": {
+            "type": "string",
+            "description": "TSC number",
+            "maxLength": 100
+          },
+          "bank_name": {
+            "type": "string",
+            "description": "Bank name",
+            "maxLength": 255
+          },
+          "bank_account_number": {
+            "type": "string",
+            "description": "Bank account number",
+            "maxLength": 100
+          },
+          "bank_branch": {
+            "type": "string",
+            "description": "Bank branch",
+            "maxLength": 255
+          },
+          "tax_pin": {
+            "type": "string",
+            "description": "Tax PIN",
+            "maxLength": 100
+          },
+          "nssf_number": {
+            "type": "string",
+            "description": "NSSF number",
+            "maxLength": 100
+          },
+          "nhif_number": {
+            "type": "string",
+            "description": "NHIF number",
+            "maxLength": 100
+          },
+          "salary": {
+            "type": "number",
+            "description": "Monthly salary",
+            "minimum": 0
           }
         }
       },
@@ -52203,7 +52312,9 @@
           },
           "monthly_fee": {
             "type": "number",
-            "description": "Monthly fee"
+            "description": "Monthly fee",
+            "minimum": 0,
+            "maximum": 10000000
           }
         },
         "required": [
@@ -52248,7 +52359,9 @@
           },
           "monthly_fee": {
             "type": "number",
-            "description": "Monthly fee"
+            "description": "Monthly fee",
+            "minimum": 0,
+            "maximum": 10000000
           }
         }
       },
@@ -52267,11 +52380,11 @@
           },
           "pickup_time": {
             "type": "string",
-            "description": "Pickup time"
+            "description": "Pickup time (HH:mm or HH:mm:ss)"
           },
           "dropoff_time": {
             "type": "string",
-            "description": "Dropoff time"
+            "description": "Dropoff time (HH:mm or HH:mm:ss)"
           },
           "location_description": {
             "type": "string",
@@ -52296,11 +52409,11 @@
           },
           "pickup_time": {
             "type": "string",
-            "description": "Pickup time"
+            "description": "Pickup time (HH:mm or HH:mm:ss)"
           },
           "dropoff_time": {
             "type": "string",
-            "description": "Dropoff time"
+            "description": "Dropoff time (HH:mm or HH:mm:ss)"
           },
           "location_description": {
             "type": "string",
@@ -53337,7 +53450,7 @@
           },
           "hearing_time": {
             "type": "string",
-            "description": "Hearing time"
+            "description": "Hearing time (HH:mm or HH:mm:ss)"
           },
           "decision_rationale": {
             "type": "string",
@@ -56099,11 +56212,13 @@
           },
           "monthly_price": {
             "type": "number",
-            "description": "Monthly price in cents"
+            "description": "Monthly price in cents",
+            "maximum": 10000000
           },
           "yearly_price": {
             "type": "number",
-            "description": "Yearly price in cents"
+            "description": "Yearly price in cents",
+            "maximum": 10000000
           }
         }
       },
@@ -58017,17 +58132,20 @@
           "quantity": {
             "type": "number",
             "description": "Quantity",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 1000000
           },
           "unit_price": {
             "type": "number",
             "description": "Unit price",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 10000000
           },
           "amount": {
             "type": "number",
             "description": "Extended line total",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 10000000
           }
         },
         "required": [

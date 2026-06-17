@@ -23,8 +23,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mirror the REAL useSubscriptionBilling return shape: invoices/payments plus
+// a single combined isLoading flag (no subscription/error/per-query flags).
 vi.mock('@/hooks/useSubscriptionBilling', () => ({
-  useSubscriptionBilling: () => ({ subscription: null, invoices: [], payments: [], isLoadingSubscription: false, isLoadingInvoices: false, isLoadingPayments: false, error: null })
+  useSubscriptionBilling: () => ({ invoices: [], payments: [], isLoading: false })
 }));
 
 // Surface the upgrade dialog's open state so the deep-link branch is observable.

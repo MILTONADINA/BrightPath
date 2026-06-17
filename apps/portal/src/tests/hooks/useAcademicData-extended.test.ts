@@ -305,15 +305,22 @@ describe('useAcademicData Extended', () => {
   // ========== Class Sections ==========
 
   describe('useClassSections', () => {
-    it('should fetch class sections with program filter', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'cs1', name: 'Form 1A' }] });
+    it('should fetch + unwrap the paginated envelope with program filter', async () => {
+      // GET /classes returns a paginated { data, meta } envelope, not a plain array.
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'cs1', name: 'Form 1A' }],
+          meta: { total: 1, page: 1, limit: 25, hasMore: false },
+        },
+      });
       const { result } = renderHook(() => useClassSections('p1'), { wrapper });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(mockGet).toHaveBeenCalledWith('/classes', { params: { program_id: 'p1' } });
+      expect(result.current.data).toEqual([{ id: 'cs1', name: 'Form 1A' }]);
     });
 
     it('should fetch class sections without filter', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } } });
       const { result } = renderHook(() => useClassSections(), { wrapper });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
     });

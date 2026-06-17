@@ -209,6 +209,8 @@ export class RecordNapLogDto {
   @ApiPropertyOptional({ description: 'Duration in minutes' })
   @IsNumber()
   @IsOptional()
+  @Min(0)
+  @Max(1440)
   duration_minutes?: number;
 }
 
@@ -447,6 +449,8 @@ export class CreateClubDto {
   @ApiPropertyOptional({ description: 'Maximum number of members' })
   @IsNumber()
   @IsOptional()
+  @Min(1)
+  @Max(100_000)
   max_members?: number;
 
   @ApiPropertyOptional({ description: 'Requirements for joining' })
@@ -492,6 +496,8 @@ export class UpdateClubDto {
   @ApiPropertyOptional({ description: 'Maximum number of members' })
   @IsNumber()
   @IsOptional()
+  @Min(1)
+  @Max(100_000)
   max_members?: number;
 
   @ApiPropertyOptional({ description: 'Requirements for joining' })
@@ -665,6 +671,8 @@ export class CreateSubjectCombinationDto {
   @ApiPropertyOptional({ description: 'Maximum capacity' })
   @IsNumber()
   @IsOptional()
+  @Min(1)
+  @Max(100_000)
   max_capacity?: number;
 }
 

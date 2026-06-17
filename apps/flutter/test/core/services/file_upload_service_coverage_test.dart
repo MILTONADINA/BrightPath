@@ -42,8 +42,10 @@ class _RecordingApiClient extends ApiClient {
 }
 
 /// Builds a [FileUploadService] with a real, in-memory-backed sync queue.
+/// [reconcile] (R74) is injected so we can observe whether a replay's URL
+/// write-back fires WITHOUT touching the real reconcile network calls.
 Future<({FileUploadService service, SyncQueueManager queue, _RecordingApiClient api})>
-    buildService({required bool online}) async {
+    buildService({required bool online, FileUploadReconcile? reconcile}) async {
   final queue = SyncQueueManager(storage: FakeSecureStorage());
   await queue.init();
   final api = _RecordingApiClient();
@@ -51,6 +53,7 @@ Future<({FileUploadService service, SyncQueueManager queue, _RecordingApiClient 
     apiClient: api,
     isOnline: () => online,
     syncQueue: queue,
+    reconcile: reconcile,
   );
   return (service: service, queue: queue, api: api);
 }
@@ -238,6 +241,71 @@ void main() {
       );
       // Still never hits the network — nothing to upload.
       expect(ctx.api.calls, isEmpty);
+    });
+
+    test(
+        'R74: a malformed op short-circuits BEFORE reconcile — the write-back '
+        'never fires on an op that could not upload', () async {
+      var reconcileCalls = 0;
+      final ctx = await buildService(
+        online: true,
+        reconcile: (_, __) async => reconcileCalls++,
+      );
+      final op = SyncOperation(
+        id: 'upload_bad2',
+        type: SyncOperationType.create,
+        table: 'file_uploads',
+        entityId: 'x',
+        tenantId: '',
+        data: const {'context': 'message'}, // no filePath → cannot upload
+      );
+
+      await expectLater(
+        ctx.service.replayQueued(op),
+        throwsA(isA<FileUploadNonRetryableException>()),
+      );
+      // No successful upload ⇒ no URL to reconcile ⇒ reconcile must NOT run.
+      expect(reconcileCalls, 0);
+    });
+  });
+
+  group('FileUploadService — R74 self-describing offline upload', () {
+    test('flattens the reconcile context into the queued op data', () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_reconcile_ctx.txt');
+
+      try {
+        await ctx.service.upload(
+          file,
+          context: 'message',
+          reconcileContext: const {
+            'conversationId': 'conv-77',
+            'clientMessageId': 'user-1_900',
+            'content': '',
+          },
+        );
+      } catch (_) {/* expected offline */}
+
+      // The queued op now carries enough context to reconcile on replay —
+      // the server URL can be written back into THIS conversation's message.
+      final op = ctx.queue.pending.single;
+      expect(op.data['filePath'], file.path);
+      expect(op.data['context'], 'message');
+      expect(op.data['conversationId'], 'conv-77');
+      expect(op.data['clientMessageId'], 'user-1_900');
+    });
+
+    test('omits reconcile keys when no reconcile context is supplied', () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_no_reconcile.txt');
+
+      try {
+        await ctx.service.upload(file, context: 'message');
+      } catch (_) {/* expected offline */}
+
+      final op = ctx.queue.pending.single;
+      expect(op.data.containsKey('conversationId'), isFalse);
+      expect(op.data.containsKey('clientMessageId'), isFalse);
     });
   });
 

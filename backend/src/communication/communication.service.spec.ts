@@ -426,6 +426,15 @@ describe('CommunicationService', () => {
       mockAnnouncementsService.update = jest.fn().mockResolvedValue({});
       await service.updateAnnouncement('a1', { title: 'New' }, 't1');
     });
+    it('should delegate publish/unpublish via is_published', async () => {
+      mockAnnouncementsService.update = jest.fn().mockResolvedValue({});
+      await service.updateAnnouncement('a1', { is_published: false }, 't1');
+      expect(mockAnnouncementsService.update).toHaveBeenCalledWith(
+        'a1',
+        { is_published: false },
+        't1',
+      );
+    });
   });
   describe('deleteAnnouncement', () => {
     it('should delegate', async () => {

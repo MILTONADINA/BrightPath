@@ -139,10 +139,63 @@ describe('StaffCoreCrudService', () => {
       });
 
       expect(result.designation).toBe('HOD');
-      expect(prisma.staff.update).toHaveBeenCalledWith({
-        where: { id: 'staff-1' },
-        data: { designation: 'HOD' },
+      const arg = prisma.staff.update.mock.calls[0][0];
+      expect(arg.where).toEqual({ id: 'staff-1' });
+      expect(arg.data.designation).toBe('HOD');
+      expect(arg.data.updated_at).toBeInstanceOf(Date);
+    });
+
+    it('maps the REAL staff columns the portal edits through to prisma (no phantom profile fields)', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      prisma.staff.update.mockResolvedValue({ id: 'staff-1' });
+
+      await service.update('staff-1', 't-1', {
+        designation: 'Senior Teacher',
+        employee_type: 'part_time',
+        department: 'Science',
+        salary: 85000,
+        national_id: '12345678',
+        bank_account_number: '0011223344',
+        tax_pin: 'A001',
+        employment_status: 'active',
       });
+
+      const data = prisma.staff.update.mock.calls[0][0].data;
+      expect(data).toMatchObject({
+        designation: 'Senior Teacher',
+        employee_type: 'part_time',
+        department: 'Science',
+        salary: 85000,
+        national_id: '12345678',
+        bank_account_number: '0011223344',
+        tax_pin: 'A001',
+        employment_status: 'active',
+      });
+      // The old phantom (profile-only) fields must NOT reach the staff table.
+      expect(data.first_name).toBeUndefined();
+      expect(data.last_name).toBeUndefined();
+      expect(data.email).toBeUndefined();
+      expect(data.job_title).toBeUndefined();
+      expect(data.department_id).toBeUndefined();
+      expect(data.is_teaching_staff).toBeUndefined();
+      expect(data.date_of_joining).toBeUndefined();
+    });
+
+    it('coerces ISO date strings to Date for the soft-delete (terminate) write', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      prisma.staff.update.mockResolvedValue({ id: 'staff-1' });
+
+      await service.update('staff-1', 't-1', {
+        employment_status: 'terminated',
+        termination_date: '2026-06-16T00:00:00.000Z',
+      });
+
+      const data = prisma.staff.update.mock.calls[0][0].data;
+      expect(data.employment_status).toBe('terminated');
+      expect(data.termination_date).toBeInstanceOf(Date);
+      expect((data.termination_date as Date).toISOString()).toBe(
+        '2026-06-16T00:00:00.000Z',
+      );
     });
   });
 

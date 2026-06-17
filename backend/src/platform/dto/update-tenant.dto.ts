@@ -7,6 +7,7 @@ import {
   IsIn,
   IsNumber,
   Min,
+  Max,
 } from 'class-validator';
 
 const TENANT_STATUSES = ['trial', 'active', 'suspended', 'cancelled'];
@@ -62,16 +63,24 @@ export class UpsertSubscriptionPlanDto {
   @MaxLength(50)
   tier?: string;
 
-  @ApiPropertyOptional({ description: 'Monthly price in cents' })
+  @ApiPropertyOptional({
+    description: 'Monthly price in cents',
+    maximum: 10_000_000,
+  })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(10_000_000)
   monthly_price?: number;
 
-  @ApiPropertyOptional({ description: 'Yearly price in cents' })
+  @ApiPropertyOptional({
+    description: 'Yearly price in cents',
+    maximum: 10_000_000,
+  })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(10_000_000)
   yearly_price?: number;
 }
 

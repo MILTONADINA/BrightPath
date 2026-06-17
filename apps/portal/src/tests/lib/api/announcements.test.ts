@@ -100,31 +100,25 @@ describe('api/announcements', () => {
     expect(mockDelete).toHaveBeenCalledWith('/communication/announcements/ann1');
   });
 
-  it('publishAnnouncement PATCHes /communication/announcements/:id with is_active:true', async () => {
+  it('publishAnnouncement PATCHes /communication/announcements/:id with is_published:true', async () => {
     mockPatch.mockResolvedValue({ data: { id: 'ann1', is_published: true } });
     const result = await publishAnnouncement('ann1');
-    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { is_active: true });
+    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { is_published: true });
     expect(result.is_published).toBe(true);
   });
 
-  it('unpublishAnnouncement PATCHes /communication/announcements/:id with is_active:false', async () => {
+  it('unpublishAnnouncement PATCHes /communication/announcements/:id with is_published:false', async () => {
     mockPatch.mockResolvedValue({ data: { id: 'ann1', is_published: false } });
     const result = await unpublishAnnouncement('ann1');
-    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { is_active: false });
+    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { is_published: false });
     expect(result.is_published).toBe(false);
   });
 
-  it('pinAnnouncement calls PATCH /communication/announcements/:id with is_pinned', async () => {
-    mockPatch.mockResolvedValue({ data: { id: 'ann1', is_pinned: true } });
-    const result = await pinAnnouncement('ann1', true);
-    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { is_pinned: true });
-    expect(result.is_pinned).toBe(true);
-  });
-
-  it('pinAnnouncement can unpin', async () => {
-    mockPatch.mockResolvedValue({ data: { id: 'ann1', is_pinned: false } });
-    await pinAnnouncement('ann1', false);
-    expect(mockPatch).toHaveBeenCalledWith('/communication/announcements/ann1', { is_pinned: false });
+  it('pinAnnouncement throws (no is_pinned column — needs owner migration)', async () => {
+    // The `announcements` model has no is_pinned column, so we must not send a
+    // phantom field that would 400. Fail loudly instead of silently no-op.
+    await expect(pinAnnouncement('ann1', true)).rejects.toThrow('not yet available');
+    expect(mockPatch).not.toHaveBeenCalled();
   });
 
   it('getActiveAnnouncements calls GET /communication/announcements', async () => {

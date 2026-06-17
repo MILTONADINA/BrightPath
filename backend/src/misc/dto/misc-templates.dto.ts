@@ -2,11 +2,20 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsObject,
   IsOptional,
   IsString,
   MaxLength,
 } from 'class-validator';
+
+const REPORT_TYPES = [
+  'finance',
+  'academic',
+  'attendance',
+  'enrollment',
+  'custom',
+] as const;
 
 // ============ SMS TEMPLATES ============
 
@@ -87,10 +96,12 @@ export class CreateReportTemplateDto {
 
   @ApiPropertyOptional({
     description: 'Report type',
-    enum: ['finance', 'academic', 'attendance', 'enrollment', 'custom'],
+    enum: REPORT_TYPES,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
+  @IsIn(REPORT_TYPES)
   report_type?: string;
 
   @ApiPropertyOptional({ description: 'Query configuration' })

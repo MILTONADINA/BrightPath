@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ConfirmUploadDto, FileResponseDto, FileCategory } from './dto';
+import { assertSafeTenantPath } from './path-safety.helper';
 
 const STORAGE_BUCKET = 'uploads';
 
@@ -50,12 +51,10 @@ export class FilesStorageService {
     mimeType: string,
     fileSize: number,
   ): Promise<FileResponseDto> {
-    if (!dto.path.startsWith(`${tenantId}/`)) {
-      throw new DomainException(
-        ErrorCode.OPERATION_NOT_PERMITTED,
-        'File path does not belong to your tenant',
-      );
-    }
+    // SEC (R74): defense-in-depth against path traversal / cross-tenant escape.
+    // A naive prefix check passes `tenantA/../tenantB/secret.pdf`; the helper
+    // hard-rejects `..`/leading-slash/backslash/NUL before the prefix check.
+    assertSafeTenantPath(dto.path, tenantId);
 
     const client = this.supabase.getClient();
     const { data: fileList, error: listError } = await client.storage

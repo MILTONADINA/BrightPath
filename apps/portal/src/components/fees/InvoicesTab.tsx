@@ -273,6 +273,7 @@ export function InvoicesTab() {
           onOpenChange={(open) => !open && setManualPaymentInvoice(null)}
           invoiceId={manualPaymentInvoice.id}
           invoiceNumber={manualPaymentInvoice.invoice_number}
+          studentId={manualPaymentInvoice.students?.id}
           outstandingAmount={manualPaymentInvoice.total_amount - (manualPaymentInvoice.paid_amount || 0)}
         />
       )}

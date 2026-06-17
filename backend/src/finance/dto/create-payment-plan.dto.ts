@@ -15,9 +15,17 @@ export class CreatePaymentPlanDto {
   @IsUUID('4')
   studentId!: string;
 
-  @ApiProperty({ description: 'Total amount for the plan', minimum: 0 })
-  @IsNumber()
+  // F-074: cap and constrain decimal places. totalAmount feeds
+  // Math.round(totalAmount * 100) installment cents-math; an unbounded or
+  // non-finite value (Infinity/NaN) would otherwise be persisted across rows.
+  @ApiProperty({
+    description: 'Total amount for the plan',
+    minimum: 0,
+    maximum: 10_000_000,
+  })
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(10_000_000)
   totalAmount!: number;
 
   // F-019: cap installments at 60 (5 years of monthly) and require an integer.

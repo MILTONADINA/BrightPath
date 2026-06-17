@@ -42,7 +42,8 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
   const isCreating = createInvoiceMut.isPending;
   const { data: students } = useStudents();
   const { data: terms } = useTerms();
-  const { feeStructures: feeProfiles } = useFeeProfiles();
+  // useFeeProfiles aliases useFeeStructures (query hook); list is under `data` not `feeStructures` (R74 #10)
+  const { data: feeProfiles } = useFeeProfiles();
 
   const [formData, setFormData] = useState({
     student_id: "",

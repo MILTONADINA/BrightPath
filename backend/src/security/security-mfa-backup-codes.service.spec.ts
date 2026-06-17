@@ -16,9 +16,18 @@ describe('SecurityMfaBackupCodesService', () => {
   let service: SecurityMfaBackupCodesService;
   const executeRaw = jest.fn();
   const queryRaw = jest.fn();
+  // Transactional tx handle handed to the $transaction callback. regenerate()
+  // must run its invalidate-UPDATE + insert through THIS, not the bare client,
+  // so a mid-batch failure rolls the invalidation back.
+  const txExecuteRaw = jest.fn();
+  const transaction = jest.fn(
+    async (cb: (tx: { $executeRaw: jest.Mock }) => unknown) =>
+      cb({ $executeRaw: txExecuteRaw }),
+  );
   const prisma = {
     $executeRaw: executeRaw,
     $queryRaw: queryRaw,
+    $transaction: transaction,
   } as unknown as PrismaService;
 
   const mfa = {
@@ -29,6 +38,11 @@ describe('SecurityMfaBackupCodesService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     executeRaw.mockResolvedValue(1);
+    txExecuteRaw.mockResolvedValue(1);
+    transaction.mockImplementation(
+      async (cb: (tx: { $executeRaw: jest.Mock }) => unknown) =>
+        cb({ $executeRaw: txExecuteRaw }),
+    );
     service = new SecurityMfaBackupCodesService(prisma, mfa);
   });
 
@@ -45,15 +59,48 @@ describe('SecurityMfaBackupCodesService', () => {
       codes.forEach((c) => expect(c).toMatch(/^[0-9a-f]{8}$/));
       // unique plaintext codes
       expect(new Set(codes).size).toBe(codes.length);
+    });
 
-      // 1 UPDATE (invalidate) + 10 INSERTs.
-      expect(executeRaw).toHaveBeenCalledTimes(1 + codes.length);
+    it('runs invalidate + insert inside a SINGLE $transaction (atomic)', async () => {
+      const codes = await service.regenerate('u1', 't1');
+
+      // Exactly one transaction wraps the whole regeneration.
+      expect(transaction).toHaveBeenCalledTimes(1);
+      // The bare (non-tx) client is never used for the writes.
+      expect(executeRaw).not.toHaveBeenCalled();
+      // Inside the tx: 1 invalidate UPDATE + 1 multi-row INSERT (not a per-code
+      // loop) — both go through the tx handle so a failure rolls back together.
+      expect(txExecuteRaw).toHaveBeenCalledTimes(2);
+
+      const updateSql = txExecuteRaw.mock.calls[0][0];
+      const insertSql = txExecuteRaw.mock.calls[1][0];
+      expect(updateSql.sql).toMatch(/UPDATE public\.mfa_backup_codes/);
+      expect(insertSql.sql).toMatch(/INSERT INTO public\.mfa_backup_codes/);
+      // Single multi-row INSERT carries one hash per fresh code.
+      const insertValues: string[] = insertSql.values ?? [];
+      codes.forEach((c) => expect(insertValues).toContain(sha256(c)));
+    });
+
+    it('rolls back invalidation when the insert fails mid-transaction', async () => {
+      // First tx write (invalidate) succeeds, the insert throws. Because both
+      // run inside $transaction, the failure must propagate (the DB rolls the
+      // invalidation back) and NO codes are returned to the caller.
+      txExecuteRaw
+        .mockResolvedValueOnce(1)
+        .mockRejectedValueOnce(new Error('insert boom'));
+
+      await expect(service.regenerate('u1', 't1')).rejects.toThrow(
+        'insert boom',
+      );
+      // The error surfaced from within the transaction callback.
+      expect(transaction).toHaveBeenCalledTimes(1);
     });
 
     it('works when tenantId is omitted (null tenant)', async () => {
       const codes = await service.regenerate('u1');
       expect(codes).toHaveLength(10);
-      expect(executeRaw).toHaveBeenCalledTimes(11);
+      expect(transaction).toHaveBeenCalledTimes(1);
+      expect(txExecuteRaw).toHaveBeenCalledTimes(2);
     });
 
     it('returns PLAINTEXT codes, never the stored hash', async () => {

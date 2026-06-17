@@ -4,7 +4,9 @@ import {
   IsInt,
   IsUUID,
   IsDateString,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -47,6 +49,8 @@ export class CreateTeacherAssessmentDto {
   // R14-08 (sibling): maps to assessments.max_marks (Int column). @IsInt rejects
   // a fractional max that the Int column + the @IsInt grade-write path reject.
   @IsInt()
+  @Min(1)
+  @Max(1000)
   @Type(() => Number)
   max_marks?: number;
 

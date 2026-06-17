@@ -130,6 +130,55 @@ void main() {
       expect(queue.pendingCount, 1);
     });
 
+    test(
+        'R74: a replay whose RECONCILE fails non-retryably (entity unreachable) '
+        'DEAD-LETTERS the op — the server URL is not silently dropped', () async {
+      final api = RecordingApiClient();
+      final queue = await makeQueue([_uploadOp()]);
+
+      // The upload itself SUCCEEDED but the reconcile target (conversation /
+      // message) could not be located → FileUploadReconcileException, which is a
+      // FileUploadNonRetryableException → the drain dead-letters it (R4-44).
+      final service = SyncService(
+        api: api,
+        queue: queue,
+        uploadReplay: (op) async => throw const FileUploadReconcileException(
+          'chat_image upload has no conversationId/clientMessageId to reconcile.',
+        ),
+      );
+
+      final processed = await service.processQueue();
+
+      expect(processed, 0);
+      expect(queue.failedCount, 1);
+      expect(queue.pendingCount, 0);
+      expect(queue.failed.single.status, SyncStatus.failed);
+      expect(queue.failed.single.lastError, contains('reconcile'));
+    });
+
+    test(
+        'R74: a replay whose RECONCILE fails transiently keeps the op queued for '
+        'retry — the attachment write-back is not lost', () async {
+      final api = RecordingApiClient();
+      final queue = await makeQueue([_uploadOp()]);
+
+      // Upload OK, but the /messages POST hit a transient 500 → ordinary error →
+      // op stays queued so the write-back is retried (not double-applied: the
+      // backend dedupes the resend on clientMessageId).
+      final service = SyncService(
+        api: api,
+        queue: queue,
+        uploadReplay: (op) async => throw Exception('reconcile 500'),
+      );
+
+      final processed = await service.processQueue();
+
+      expect(processed, 0);
+      expect(queue.pendingCount, 1);
+      expect(queue.pending.single.retries, 1);
+      expect(queue.failedCount, 0);
+    });
+
     test('non file_uploads ops still use the generic /sync/record path',
         () async {
       final api = RecordingApiClient();

@@ -22,8 +22,14 @@ export function useClassSections(programId?: string) {
       const params: Record<string, unknown> = {};
       if (programId) params.program_id = programId;
 
-      const { data } = await backendApi.get("/classes", { params });
-      return Array.isArray(data) ? (data as ClassSectionWithProgram[]) : [];
+      // GET /classes returns a paginated `{ data, meta }` envelope (after the
+      // backendApi client strips the outer `{ success, data }`), not a plain
+      // array. Unwrap the inner array; mirrors lib/api/student-import.ts.
+      const { data } = await backendApi.get<
+        ClassSectionWithProgram[] | { data?: ClassSectionWithProgram[] }
+      >("/classes", { params });
+      if (Array.isArray(data)) return data;
+      return (data?.data ?? []) as ClassSectionWithProgram[];
     },
     enabled: !!profile?.tenant_id,
   });

@@ -315,6 +315,24 @@ describe('FilesService', () => {
       ).rejects.toThrow(/does not belong/i);
     });
 
+    // SEC (R74): a traversal escape that STARTS WITH the tenant prefix must be
+    // rejected by the service guard even though `startsWith` alone would pass.
+    it('should reject a path-traversal escape (tenant-1/../tenant-2/x)', async () => {
+      await expect(
+        service.confirmUpload(
+          {
+            path: 'tenant-1/../tenant-2/secret.pdf',
+            category: 'document' as any,
+          },
+          'tenant-1',
+          'user-1',
+          'secret.pdf',
+          'application/pdf',
+          1024,
+        ),
+      ).rejects.toThrow(/invalid file path/i);
+    });
+
     it('should throw when file not found in storage', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {

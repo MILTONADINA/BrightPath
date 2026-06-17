@@ -4,7 +4,14 @@ import {
   ParseArrayPipe,
   type ArgumentMetadata,
 } from '@nestjs/common';
-import { IsString, IsUUID, IsOptional, IsEnum } from 'class-validator';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsEnum,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 /**
  * Hard cap on the number of attendance entries accepted by the bulk upsert
@@ -33,6 +40,7 @@ export class UpsertAttendanceEntryDto {
   @ApiPropertyOptional({ description: 'Notes or reason for absence' })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 
   @ApiPropertyOptional({
@@ -41,6 +49,9 @@ export class UpsertAttendanceEntryDto {
   })
   @IsOptional()
   @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, {
+    message: 'arrival_time must be HH:mm or HH:mm:ss',
+  })
   arrival_time?: string;
 }
 

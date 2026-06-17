@@ -22,6 +22,8 @@ export class CreateAlumniDto {
 
   @ApiProperty({ description: 'Graduation year', example: 2024 })
   @IsInt()
+  @Min(1950)
+  @Max(2100)
   graduation_year!: number;
 
   @ApiPropertyOptional({ description: 'Current email address' })
@@ -54,6 +56,8 @@ export class UpdateAlumniDto {
   @ApiPropertyOptional({ description: 'Graduation year' })
   @IsOptional()
   @IsInt()
+  @Min(1950)
+  @Max(2100)
   graduation_year?: number;
 
   @ApiPropertyOptional({ description: 'Whether alumnus is contactable' })
@@ -65,6 +69,8 @@ export class UpdateAlumniDto {
 export class ConvertToAlumniDto {
   @ApiProperty({ description: 'Graduation year', example: 2024 })
   @IsInt()
+  @Min(1950)
+  @Max(2100)
   graduationYear!: number;
 }
 
@@ -227,6 +233,8 @@ export class CreateEventDto {
   @ApiPropertyOptional({ description: 'Maximum attendees' })
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(100_000)
   max_attendees?: number;
 
   @ApiPropertyOptional({ description: 'Organizer user ID', format: 'uuid' })
@@ -260,6 +268,8 @@ export class UpdateEventDto {
   @ApiPropertyOptional({ description: 'Maximum attendees' })
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(100_000)
   max_attendees?: number;
 }
 

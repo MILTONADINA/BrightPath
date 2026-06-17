@@ -150,19 +150,20 @@ export class SettingsAiService {
   async getNextAdmissionNumber(tenantId: string): Promise<string> {
     const settings = await this.findAdmissionNumberSettings(tenantId);
     if (!settings) return '0001';
-
-    const number = settings.current_number ?? 1;
-    const padLength = settings.padding ?? 4;
-    const paddedNumber = String(number).padStart(padLength, '0');
-
-    await this.prisma.admission_number_settings.update({
-      where: { tenant_id: tenantId },
-      data: { current_number: number + 1 },
-    });
-
-    const prefix = settings.prefix ?? '';
-    const suffix = settings.suffix ?? '';
-    return `${prefix}${paddedNumber}${suffix}`;
+    // Atomic claim: increment + RETURNING the pre-increment value in ONE
+    // statement so two concurrent admissions can't get the same number.
+    const rows = await this.prisma.$queryRaw<Array<{ current_number: number }>>(
+      Prisma.sql`
+        UPDATE public.admission_number_settings
+        SET current_number = COALESCE(current_number, 1) + 1, updated_at = now()
+        WHERE tenant_id = ${tenantId}::uuid
+        RETURNING current_number - 1 AS current_number`,
+    );
+    const number = Number(
+      rows[0]?.current_number ?? settings.current_number ?? 1,
+    );
+    const paddedNumber = String(number).padStart(settings.padding ?? 4, '0');
+    return `${settings.prefix ?? ''}${paddedNumber}${settings.suffix ?? ''}`;
   }
 
   async findAcademicYears(tenantId: string) {

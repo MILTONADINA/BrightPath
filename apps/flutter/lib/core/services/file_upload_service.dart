@@ -6,6 +6,7 @@ import '../offline/sync_queue.dart';
 import '../offline/sync_service.dart' show syncQueueProvider;
 import 'file_upload_http.dart';
 import 'file_upload_models.dart';
+import 'file_upload_reconciler.dart';
 
 // Re-export data classes + exceptions so callers importing
 // file_upload_service.dart keep compiling without changing their imports.
@@ -16,6 +17,8 @@ export 'file_upload_models.dart'
         FileUploadException,
         FileUploadOfflineException,
         FileUploadNonRetryableException;
+export 'file_upload_reconciler.dart'
+    show FileUploadReconcile, FileUploadReconciler, FileUploadReconcileException;
 
 /// Replays a queued `file_uploads` [SyncOperation] by re-running the real
 /// 3-step presigned protocol. Injected into [SyncService] (typedef-DI) so the
@@ -40,13 +43,19 @@ class FileUploadService {
   final bool Function() _isOnline;
   final SyncQueueManager _syncQueue;
 
+  /// R74: writes a replayed upload's server `fileUrl` back into the entity that
+  /// referenced the local path (e.g. send the deferred chat image / set avatar).
+  final FileUploadReconcile _reconcile;
+
   FileUploadService({
     required ApiClient apiClient,
     required bool Function() isOnline,
     required SyncQueueManager syncQueue,
+    FileUploadReconcile? reconcile,
   })  : _http = FileUploadHttp(apiClient),
         _isOnline = isOnline,
-        _syncQueue = syncQueue;
+        _syncQueue = syncQueue,
+        _reconcile = reconcile ?? FileUploadReconciler(apiClient).reconcile;
 
   /// Upload [file] with an optional [onProgress] callback.
   ///
@@ -57,9 +66,13 @@ class FileUploadService {
     File file, {
     void Function(UploadProgress)? onProgress,
     String? context, // e.g. 'message', 'profile', 'assignment'
+    // R74: originating-entity context (conversationId, clientMessageId, …) so a
+    // queued upload can reconcile the server URL back into the right entity on
+    // replay. Ignored online (the caller writes the URL back synchronously).
+    Map<String, dynamic>? reconcileContext,
   }) async {
     if (!_isOnline()) {
-      await _queueForLater(file, context: context);
+      await _queueForLater(file, context: context, reconcile: reconcileContext);
       throw const FileUploadOfflineException(
         'No connection — upload queued and will retry automatically.',
       );
@@ -109,6 +122,13 @@ class FileUploadService {
   /// the user the attachment didn't sync — rather than silently dropping it.
   /// Transient (network) failures from [_performUpload] propagate as ordinary
   /// errors so the op stays queued for another attempt.
+  ///
+  /// R74: the server `fileUrl` from the replayed upload is RECONCILED back into
+  /// the originating entity (chat message / avatar) via [_reconcile]. The op is
+  /// marked done only once reconciliation succeeds — a reconcile failure
+  /// propagates so the drain retries (transient) or dead-letters (the entity is
+  /// unreachable, [FileUploadReconcileException]) rather than orphaning the URL.
+  /// Idempotent: re-runs send the same clientMessageId, which the backend dedupes.
   Future<void> replayQueued(SyncOperation op) async {
     final filePath = op.data['filePath'] as String?;
     if (filePath == null) {
@@ -122,11 +142,20 @@ class FileUploadService {
         'Queued upload source file is gone ($filePath) — cannot replay.',
       );
     }
-    await _performUpload(file, context: op.data['context'] as String?);
+    final result =
+        await _performUpload(file, context: op.data['context'] as String?);
+    await _reconcile(op.data, result);
   }
 
   /// Queue the upload as a pending sync operation so it retries automatically.
-  Future<void> _queueForLater(File file, {String? context}) async {
+  /// The op is SELF-DESCRIBING (R74): [reconcile] carries the originating-entity
+  /// identifiers (conversationId, clientMessageId, …) flattened into `data` so
+  /// the replay can write the server URL back without external lookup.
+  Future<void> _queueForLater(
+    File file, {
+    String? context,
+    Map<String, dynamic>? reconcile,
+  }) async {
     final operation = SyncOperation(
       id: 'upload_${DateTime.now().millisecondsSinceEpoch}',
       type: SyncOperationType.create,
@@ -136,6 +165,7 @@ class FileUploadService {
       data: {
         'filePath': file.path,
         if (context != null) 'context': context,
+        if (reconcile != null) ...reconcile,
       },
     );
     await _syncQueue.enqueue(operation);

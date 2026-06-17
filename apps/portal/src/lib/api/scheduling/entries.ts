@@ -144,8 +144,13 @@ export async function getClassSchedule(
 // ============================================================================
 
 export async function fetchScheduleClasses(): Promise<ScheduleClass[]> {
-  const { data } = await backendApi.get<ScheduleClass[]>('/classes');
-  return data;
+  // GET /classes is paginated, so unwrap the `{ data, meta }` envelope. Returning
+  // it raw made the ScheduleEntryDialog treat the envelope object as an array and
+  // crash/empty the class Select.
+  const { data } = await backendApi.get<
+    ScheduleClass[] | { data?: ScheduleClass[] }
+  >('/classes');
+  return Array.isArray(data) ? data : (data?.data ?? []);
 }
 
 export async function fetchScheduleCreatorClasses(): Promise<ScheduleClass[]> {

@@ -72,11 +72,25 @@ export class AnnouncementsService {
 
   async update(
     id: string,
-    data: Prisma.announcementsUpdateInput,
+    data: {
+      title?: string;
+      content?: string;
+      target_audience?: string;
+      is_published?: boolean;
+    },
     tenantId: string,
   ) {
     await this.findOne(id, tenantId);
-    return this.prisma.announcements.update({ where: { id }, data });
+    // Explicit allowlist — never spread caller data straight into Prisma so a
+    // phantom field (e.g. is_active / is_pinned) can never 500 the update.
+    const update: Prisma.announcementsUpdateInput = {};
+    if (data.title !== undefined) update.title = data.title;
+    if (data.content !== undefined) update.content = data.content;
+    if (data.target_audience !== undefined)
+      update.target_audience = data.target_audience;
+    if (data.is_published !== undefined)
+      update.is_published = data.is_published;
+    return this.prisma.announcements.update({ where: { id }, data: update });
   }
 
   async remove(id: string, tenantId: string) {

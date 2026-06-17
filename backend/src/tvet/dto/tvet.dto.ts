@@ -67,6 +67,8 @@ export class CreateCompetencyUnitDto {
 
   @ApiProperty({ description: 'Level (1-5)', example: 3 })
   @IsInt()
+  @Min(1)
+  @Max(10)
   level!: number;
 
   @ApiPropertyOptional({
@@ -125,6 +127,8 @@ export class UpdateCompetencyUnitDto {
   @ApiPropertyOptional({ description: 'Level' })
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(10)
   level?: number;
   @ApiPropertyOptional({ description: 'Whether the unit is core' })
   @IsOptional()
@@ -382,6 +386,8 @@ export class CreateLogbookEntryDto {
   @ApiPropertyOptional({ description: 'Hours worked' })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(24)
   hours?: number;
 }
 
@@ -390,7 +396,12 @@ export class UpdateLogbookEntryDto {
   @ApiPropertyOptional() @IsOptional() @IsString() skills_learned?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() challenges?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() supervisor_comments?: string;
-  @ApiPropertyOptional() @IsOptional() @IsNumber() hours?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(24)
+  hours?: number;
 }
 
 /**
@@ -487,6 +498,8 @@ export class CreatePartnerDto {
   @ApiPropertyOptional({ description: 'Max attachment slots' })
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(10_000)
   max_attachment_slots?: number;
 }
 
@@ -497,6 +510,11 @@ export class UpdatePartnerDto {
   @ApiPropertyOptional() @IsOptional() @IsEmail() contact_email?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() contact_phone?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() city?: string;
-  @ApiPropertyOptional() @IsOptional() @IsInt() max_attachment_slots?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10_000)
+  max_attachment_slots?: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() is_active?: boolean;
 }

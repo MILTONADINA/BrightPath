@@ -22,6 +22,9 @@ class ConversationDetailBody extends StatelessWidget {
   final ValueChanged<String> onImageUploaded;
   final VoidCallback onRetry;
 
+  /// R74: builds the offline-reconcile context for a queued image upload.
+  final Map<String, dynamic> Function()? buildReconcileContext;
+
   const ConversationDetailBody({
     super.key,
     required this.conversationId,
@@ -36,6 +39,7 @@ class ConversationDetailBody extends StatelessWidget {
     required this.onToggleAttachmentPicker,
     required this.onImageUploaded,
     required this.onRetry,
+    this.buildReconcileContext,
   });
 
   @override
@@ -78,6 +82,7 @@ class ConversationDetailBody extends StatelessWidget {
             conversationId: conversationId,
             onImageUploaded: onImageUploaded,
             onDismiss: onToggleAttachmentPicker,
+            buildReconcileContext: buildReconcileContext,
           ),
         MessageInput(
           controller: messageController,

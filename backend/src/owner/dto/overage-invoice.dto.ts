@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   Min,
+  Max,
   ValidateNested,
   ArrayMinSize,
   MaxLength,
@@ -22,19 +23,26 @@ export class OverageInvoiceItemDto {
   @MaxLength(500)
   description!: string;
 
-  @ApiProperty({ description: 'Quantity', minimum: 0 })
+  @ApiProperty({ description: 'Quantity', minimum: 0, maximum: 1_000_000 })
   @IsNumber({ maxDecimalPlaces: 4 })
   @Min(0)
+  @Max(1_000_000)
   quantity!: number;
 
-  @ApiProperty({ description: 'Unit price', minimum: 0 })
+  @ApiProperty({ description: 'Unit price', minimum: 0, maximum: 10_000_000 })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(10_000_000)
   unit_price!: number;
 
-  @ApiProperty({ description: 'Extended line total', minimum: 0 })
+  @ApiProperty({
+    description: 'Extended line total',
+    minimum: 0,
+    maximum: 10_000_000,
+  })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(10_000_000)
   amount!: number;
 }
 

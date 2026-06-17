@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useSessionManagement } from "@/hooks/useSessionManagement";
+import { useSessionManagement, useSessionSettings } from "@/hooks/useSessionManagement";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -22,7 +22,8 @@ import Box from "@mui/material/Box";
 interface Session { id: string; device_type?: string; browser?: string; os?: string; ip_address?: string; last_active_at: string; is_current: boolean }
 
 export default function SessionManagementDashboard() {
-  const { sessions, isLoading, settings, revokeSession, logoutAllDevices, error } = useSessionManagement();
+  const { sessions, isLoading, revokeSession, revokeAllOtherSessions, error } = useSessionManagement();
+  const { data: settings } = useSessionSettings();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -84,7 +85,7 @@ export default function SessionManagementDashboard() {
       <Card>
         <CardHeader sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div><CardTitle>Active Sessions</CardTitle><CardDescription>{typedSessions.length} sessions</CardDescription></div>
-          <Button variant="destructive" size="sm" onClick={() => logoutAllDevices(true)}><LogoutIcon sx={{ height: 16, width: 16, mr: 1 }} /> Logout All Others</Button>
+          <Button variant="destructive" size="sm" disabled={revokeAllOtherSessions.isPending} onClick={() => revokeAllOtherSessions.mutate({ keepCurrent: true })}><LogoutIcon sx={{ height: 16, width: 16, mr: 1 }} /> Logout All Others</Button>
         </CardHeader>
         <CardContent>
           {typedSessions.length > 0 ? (
@@ -104,7 +105,7 @@ export default function SessionManagementDashboard() {
                     <TableCell>{s.ip_address || "-"}</TableCell>
                     <TableCell>{s.last_active_at ? format(new Date(s.last_active_at), "MMM d, h:mm a") : "—"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      {!s.is_current && <Button size="sm" variant="outline" onClick={() => revokeSession(s.id)}>Revoke</Button>}
+                      {!s.is_current && <Button size="sm" variant="outline" disabled={revokeSession.isPending} onClick={() => revokeSession.mutate(s.id)}>Revoke</Button>}
                     </TableCell>
                   </TableRow>
                 ))}

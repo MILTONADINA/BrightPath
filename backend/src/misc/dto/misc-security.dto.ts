@@ -29,6 +29,7 @@ export class CreateErrorLogDto {
   @ApiPropertyOptional({ description: 'Stack trace' })
   @IsOptional()
   @IsString()
+  @MaxLength(10000)
   stack_trace?: string;
 
   @ApiPropertyOptional({ description: 'Arbitrary context' })

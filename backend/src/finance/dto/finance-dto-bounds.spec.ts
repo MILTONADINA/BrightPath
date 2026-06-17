@@ -9,6 +9,9 @@ import {
   CreateFeeProfileDto,
   CreateTenantInvoiceDto,
 } from './finance-writes.dto';
+import { CreatePaymentPlanDto } from './create-payment-plan.dto';
+import { UpdateFeeStructureDto } from './update-fee-structure.dto';
+import { UpdatePaymentDto } from './update-payment.dto';
 
 /**
  * Regression guard for audit finding F-018 (MEDIUM): the finance invoice and
@@ -190,6 +193,80 @@ describe('finance DTO money bounds (F-018)', () => {
 
     it('accepts a normal amount', async () => {
       expect(await invoiceErrors(100)).toBe(false);
+    });
+  });
+
+  // R74: totalAmount feeds Math.round(totalAmount * 100) installment cents-math.
+  // Without a cap / decimal constraint, an unbounded or non-finite value could be
+  // persisted across installment rows.
+  describe('CreatePaymentPlanDto.totalAmount (R74)', () => {
+    async function planErrors(value: unknown) {
+      const dto = plainToInstance(CreatePaymentPlanDto, {
+        studentId: UUID,
+        totalAmount: value,
+        installmentsCount: 3,
+        frequency: 'monthly',
+        startDate: '2026-03-01',
+        currency: 'KES',
+      });
+      const errors = await validate(dto);
+      return errors.some((e) => e.property === 'totalAmount');
+    }
+
+    it('rejects an amount above the 10M cap', async () => {
+      expect(await planErrors(10_000_001)).toBe(true);
+    });
+
+    it('rejects 3-decimal-place precision', async () => {
+      expect(await planErrors(100.123)).toBe(true);
+    });
+
+    it('accepts a normal 2dp amount', async () => {
+      expect(await planErrors(30000.5)).toBe(false);
+    });
+  });
+
+  // R74: UpdateFeeStructureDto.amount mirrors its CREATE counterpart.
+  describe('UpdateFeeStructureDto.amount (R74)', () => {
+    async function feeErrors(value: unknown) {
+      const dto = plainToInstance(UpdateFeeStructureDto, { amount: value });
+      const errors = await validate(dto);
+      return errors.some((e) => e.property === 'amount');
+    }
+
+    it('rejects an amount above the 10M cap', async () => {
+      expect(await feeErrors(10_000_001)).toBe(true);
+    });
+
+    it('rejects 3-decimal-place precision', async () => {
+      expect(await feeErrors(100.123)).toBe(true);
+    });
+
+    it('accepts a normal 2dp amount', async () => {
+      expect(await feeErrors(25000)).toBe(false);
+    });
+  });
+
+  // R74: status gates creditInvoice() ('completed'/'paid' are money-received).
+  // A free-form string would flip payment state + pollute reporting, so the
+  // accepted set is whitelisted.
+  describe('UpdatePaymentDto.status (R74)', () => {
+    async function statusErrors(value: unknown) {
+      const dto = plainToInstance(UpdatePaymentDto, { status: value });
+      const errors = await validate(dto);
+      return errors.some((e) => e.property === 'status');
+    }
+
+    it('rejects an arbitrary status string', async () => {
+      expect(await statusErrors('hacked')).toBe(true);
+    });
+
+    it('accepts the money-received completed status', async () => {
+      expect(await statusErrors('completed')).toBe(false);
+    });
+
+    it('accepts the money-received paid status', async () => {
+      expect(await statusErrors('paid')).toBe(false);
     });
   });
 });

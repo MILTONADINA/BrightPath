@@ -106,11 +106,17 @@ class AttachmentPanel extends StatelessWidget {
   final void Function(String fileUrl) onImageUploaded;
   final VoidCallback onDismiss;
 
+  /// R74: builds the offline-reconcile context (conversationId +
+  /// clientMessageId) for a QUEUED image upload, so the replayed upload can send
+  /// the message with the server attachment URL instead of orphaning it.
+  final Map<String, dynamic> Function()? buildReconcileContext;
+
   const AttachmentPanel({
     super.key,
     required this.conversationId,
     required this.onImageUploaded,
     required this.onDismiss,
+    this.buildReconcileContext,
   });
 
   @override
@@ -144,6 +150,7 @@ class AttachmentPanel extends StatelessWidget {
               ImagePickerWidget(
                 onUploaded: onImageUploaded,
                 uploadContext: 'message',
+                buildReconcileContext: buildReconcileContext,
                 thumbnailSize: 80,
               ),
               const SizedBox(width: 12),

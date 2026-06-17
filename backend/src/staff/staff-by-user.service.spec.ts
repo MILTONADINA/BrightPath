@@ -43,7 +43,42 @@ describe('StaffByUserService', () => {
         deleted_at: null,
         OR: [{ user_id: 'u-1' }, { profile_id: 'u-1' }],
       },
-      include: { profiles: true },
+      select: expect.objectContaining({
+        id: true,
+        staff_number: true,
+        designation: true,
+        profiles: { select: { id: true, full_name: true, email: true } },
+      }),
+    });
+  });
+
+  it('PII clamp: never selects salary / national_id / bank / tax_pin', async () => {
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    await service.findByUserId('u-1', 't-1');
+    const arg = prisma.staff.findFirst.mock.calls[0][0];
+    // The whole-row `include` leak is gone; a clamped `select` is used.
+    expect(arg.include).toBeUndefined();
+    expect(arg.select).toBeDefined();
+    for (const sensitive of [
+      'salary',
+      'national_id',
+      'bank_name',
+      'bank_account_number',
+      'bank_branch',
+      'tax_pin',
+      'nssf_number',
+      'nhif_number',
+      'date_of_birth',
+      'address',
+      'emergency_contact_name',
+      'emergency_contact_phone',
+      'phone_secondary',
+    ]) {
+      expect(arg.select[sensitive]).toBeUndefined();
+    }
+    // The relation projection must also stay minimal (no full profiles row).
+    expect(arg.select.profiles).toEqual({
+      select: { id: true, full_name: true, email: true },
     });
   });
 

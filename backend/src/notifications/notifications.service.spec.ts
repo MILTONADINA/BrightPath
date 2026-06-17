@@ -31,6 +31,8 @@ describe('NotificationService', () => {
     },
     notification_preferences: {
       findUnique: jest.fn(),
+      // R75: fan-out batch-loads prefs with ONE findMany (default []: no rows).
+      findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),

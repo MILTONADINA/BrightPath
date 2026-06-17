@@ -387,7 +387,10 @@ describe('TvetController', () => {
   // ========== LOGBOOK ==========
   describe('addLogbookEntry', () => {
     it('should call service with attachment_id, tenant_id, and owner context', () => {
-      const dto = { date: '2024-06-01', activities: 'Welding practice' } as any;
+      const dto = {
+        entry_date: '2024-06-01',
+        activities_description: 'Welding practice',
+      } as any;
       controller.addLogbookEntry('att1', dto, mockReq());
       // R62: the caller's ownership context (sub + roles + tenant) is forwarded
       // so the service can enforce student self-ownership of the attachment.
@@ -430,7 +433,7 @@ describe('TvetController', () => {
 
   describe('updateLogbookEntry', () => {
     it('should call service with id, dto, and owner context', () => {
-      const dto = { activities: 'Updated activities' } as any;
+      const dto = { activities_description: 'Updated activities' } as any;
       controller.updateLogbookEntry('lb1', dto, mockReq());
       // R62: ownership context carries the caller sub + roles + tenant for the
       // student self-ownership check on the parent attachment.

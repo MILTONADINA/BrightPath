@@ -95,4 +95,26 @@ describe('WardenDashboard', () => {
     const { getByText } = wrap(<WardenDashboard />);
     expect(getByText('Warden Dashboard')).toBeTruthy();
   });
+
+  // R75 #6: roll-call recording and report export have no backing mutation yet,
+  // so the six action buttons are honestly disabled with a "coming soon"
+  // affordance. The wired Allocate/Approve/Reject buttons stay interactive.
+  it.each([
+    ['Night Roll Call (coming soon)', 'Roll call recording coming soon'],
+    ['Morning Roll Call (coming soon)', 'Roll call recording coming soon'],
+    ['Evening Roll Call (coming soon)', 'Roll call recording coming soon'],
+    ['Occupancy Report (coming soon)', 'Report export coming soon'],
+    ['Attendance Summary (coming soon)', 'Report export coming soon'],
+    ['Incident Report (coming soon)', 'Report export coming soon'],
+  ])('%s button is disabled with a coming-soon affordance', (label, title) => {
+    const { getByLabelText } = wrap(<WardenDashboard />);
+    const btn = getByLabelText(label);
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', title);
+  });
+
+  it('keeps the Allocate Student action interactive', () => {
+    const { getByText } = wrap(<WardenDashboard />);
+    expect((getByText('Allocate Student').closest('button'))).not.toBeDisabled();
+  });
 });

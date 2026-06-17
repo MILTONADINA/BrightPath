@@ -5,6 +5,7 @@ import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { toStripeAmount } from "../_shared/stripe-amount.ts";
 
 interface PaymentIntentRequest {
   amount: number;
@@ -121,11 +122,13 @@ serve(async (req: Request) => {
       httpClient: Stripe.createFetchHttpClient(),
     });
 
-    // Convert to smallest currency unit (cents for most currencies)
-    const amountInCents = Math.round(amount * 100);
+    // Convert to the smallest currency unit. NOT always x100: zero-decimal
+    // currencies (UGX, RWF, XOF, XAF, KMF, GNF, …) bill in the major unit, so
+    // x100 would charge the payer 100x. Mirrors the backend toStripeMinorUnit.
+    const amountInSmallestUnit = toStripeAmount(amount, currency);
 
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: amountInCents,
+      amount: amountInSmallestUnit,
       currency: currency.toLowerCase(),
       metadata: {
         invoice_id,

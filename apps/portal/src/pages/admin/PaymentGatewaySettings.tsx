@@ -39,7 +39,7 @@ export default function PaymentGatewaySettings() {
     isTesting,
     mpesaConfigured,
     stripeConfigured,
-    error,
+    loadError,
   } = usePaymentGatewaySettings();
 
   const handleSaveMpesa = async () => {
@@ -59,10 +59,10 @@ export default function PaymentGatewaySettings() {
   }
 
   // Error state
-  if (error) {
+  if (loadError) {
     return (
       <ErrorState
-        error={error}
+        error={loadError}
         title="Failed to load"
         message="Please try again or contact support."
       />

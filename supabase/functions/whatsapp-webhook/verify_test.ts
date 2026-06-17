@@ -72,7 +72,12 @@ Deno.test("R6-34: GET with the old hardcoded literal is rejected when a real tok
 });
 
 Deno.test("R6-34: GET with wrong mode is rejected with 403", () => {
-  const res = verifyGetSubscription(VERIFY_TOKEN, "unsubscribe", VERIFY_TOKEN, "c");
+  const res = verifyGetSubscription(
+    VERIFY_TOKEN,
+    "unsubscribe",
+    VERIFY_TOKEN,
+    "c",
+  );
   assertEquals(res.ok, false);
   assert(!res.ok && res.status === 403);
 });
@@ -84,7 +89,12 @@ Deno.test("R6-34: GET with null token is rejected with 403", () => {
 });
 
 Deno.test("R6-34: GET with the correct configured token echoes the challenge", () => {
-  const res = verifyGetSubscription(VERIFY_TOKEN, "subscribe", VERIFY_TOKEN, "challenge-xyz");
+  const res = verifyGetSubscription(
+    VERIFY_TOKEN,
+    "subscribe",
+    VERIFY_TOKEN,
+    "challenge-xyz",
+  );
   assert(res.ok);
   assertEquals(res.ok && res.challenge, "challenge-xyz");
 });
@@ -104,7 +114,11 @@ Deno.test("R6-34: POST with a missing signature header is rejected with 403", as
 });
 
 Deno.test("R6-34: POST with a forged signature is rejected with 403", async () => {
-  const res = await verifyPostSignature(APP_SECRET, "sha256=" + "0".repeat(64), BODY);
+  const res = await verifyPostSignature(
+    APP_SECRET,
+    "sha256=" + "0".repeat(64),
+    BODY,
+  );
   assertEquals(res.ok, false);
   assert(!res.ok && res.status === 403);
 });

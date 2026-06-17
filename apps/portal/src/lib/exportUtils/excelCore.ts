@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 /**
  * Export data to Excel file (async version using ExcelJS)
@@ -30,8 +31,10 @@ export async function exportToExcel<T extends Record<string, unknown>>(
     fgColor: { argb: "FFE0E0E0" },
   };
 
-  // Add data rows
-  data.forEach((row) => worksheet.addRow(Object.values(row)));
+  // Add data rows (neutralize formula-injection in string cells)
+  data.forEach((row) =>
+    worksheet.addRow(Object.values(row).map(neutralizeSpreadsheetValue))
+  );
 
   // Auto-size columns (approximate)
   const maxWidth = 50;

@@ -62,6 +62,16 @@ export class PrePrimaryMilestonesService {
     });
     if (!student) throw new NotFoundException('Student not found');
 
+    // Cross-tenant FK guard: milestone_id is attacker-controlled and Prisma
+    // bypasses RLS, so confirm the milestone is the caller's before the write.
+    // Otherwise getMilestoneProgress's include:{developmental_milestones} would
+    // leak a foreign tenant's milestone definition. 404 on miss (no leak).
+    const milestone = await this.prisma.developmental_milestones.findFirst({
+      where: { id: data.milestone_id, tenant_id: profile.tenant_id },
+      select: { id: true },
+    });
+    if (!milestone) throw new NotFoundException('Milestone not found');
+
     const existing = await this.prisma.child_milestone_progress.findFirst({
       where: {
         student_id: data.student_id,

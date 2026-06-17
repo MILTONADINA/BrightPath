@@ -60,10 +60,13 @@ export async function fetchAnnouncements(filters?: {
   isPublished?: boolean;
   limit?: number;
 }): Promise<Announcement[]> {
-  const { data } = await backendApi.get<Announcement[]>('/communication/announcements', {
-    params: filters,
-  });
-  return data;
+  const { data } = await backendApi.get<Announcement[] | { data: Announcement[] }>(
+    '/communication/announcements',
+    { params: filters },
+  );
+  // Backend paginates ({ data, meta }); backendApi unwraps only the outer
+  // {success,data} envelope, so `data` here is the inner page object — return its array.
+  return Array.isArray(data) ? data : (data?.data ?? []);
 }
 
 export async function fetchAnnouncementById(id: string): Promise<Announcement> {
@@ -117,6 +120,9 @@ export async function pinAnnouncement(_id: string, _isPinned: boolean): Promise<
 
 export async function getActiveAnnouncements(): Promise<Announcement[]> {
   // No dedicated /active route — the standard list endpoint returns announcements.
-  const { data } = await backendApi.get<Announcement[]>('/communication/announcements');
-  return data;
+  // It paginates ({ data, meta }); unwrap the inner array (see fetchAnnouncements).
+  const { data } = await backendApi.get<Announcement[] | { data: Announcement[] }>(
+    '/communication/announcements',
+  );
+  return Array.isArray(data) ? data : (data?.data ?? []);
 }

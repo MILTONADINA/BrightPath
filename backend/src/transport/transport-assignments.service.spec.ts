@@ -25,6 +25,7 @@ describe('TransportAssignmentsService', () => {
       update: jest.fn(),
       updateMany: jest.fn(),
     },
+    tenants: { findUnique: jest.fn() },
     $transaction: jest.fn((arg: unknown) =>
       typeof arg === 'function'
         ? (arg as (tx: unknown) => unknown)(mockPrismaService)
@@ -90,6 +91,13 @@ describe('TransportAssignmentsService', () => {
       mockPrismaService.transport_assignments.create.mockResolvedValue({
         id: 'a1',
       });
+      // Tenant in EAT (UTC+3) at 23:30 UTC -> 02:30 local next day. A naive
+      // `new Date()` into the @db.Date column would truncate to the UTC day,
+      // storing 2026-06-15 instead of the tenant-local 2026-06-16.
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
 
       await service.assignStudentToRoute({
         studentId: 's1',
@@ -104,6 +112,9 @@ describe('TransportAssignmentsService', () => {
         mockPrismaService.transport_assignments.create.mock.calls[0][0];
       expect(arg.data.stop_id).toBe('st1');
       expect(arg.data.academic_year_id).toBe('ay1');
+      // start_date is the tenant-local calendar date as a YYYY-MM-DD string.
+      expect(arg.data.start_date).toBe('2026-06-16');
+      jest.useRealTimers();
     });
 
     it('skips stop validation and defaults optional ids (stopId branch false)', async () => {

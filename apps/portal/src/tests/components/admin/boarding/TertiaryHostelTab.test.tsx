@@ -63,4 +63,20 @@ describe('TertiaryHostelTab', () => {
     const { container } = wrap(<TertiaryHostelTab />);
     expect(container).toBeTruthy();
   });
+
+  // R75 #5: no create-hostel / generate-bills mutation exists, so the actions
+  // must be honestly disabled with a "coming soon" affordance, not dead no-ops.
+  it('Add Hostel button is disabled with a coming-soon affordance', () => {
+    const { getByLabelText } = wrap(<TertiaryHostelTab />);
+    const btn = getByLabelText('Add Hostel (coming soon)');
+    expect(btn).toHaveAttribute('disabled');
+    expect(btn).toHaveAttribute('title', 'Hostel creation coming soon');
+  });
+
+  it('Generate Bills button is disabled with a coming-soon affordance', () => {
+    const { getByLabelText } = wrap(<TertiaryHostelTab />);
+    const btn = getByLabelText('Generate Bills (coming soon)');
+    expect(btn).toHaveAttribute('disabled');
+    expect(btn).toHaveAttribute('title', 'Mess bill generation coming soon');
+  });
 });

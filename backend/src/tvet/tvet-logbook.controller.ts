@@ -17,7 +17,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { TvetService } from './tvet.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
 import { ownerContext } from './tvet-attachments.helpers';
@@ -53,11 +52,7 @@ export class TvetLogbookController {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.tvetService.addLogbookEntry(
-      {
-        ...dto,
-        attachment_id: attachmentId,
-        tenant_id: tenantId,
-      } as unknown as Prisma.attachment_logbooksUncheckedCreateInput,
+      { ...dto, attachment_id: attachmentId, tenant_id: tenantId },
       ownerContext(req),
     );
   }

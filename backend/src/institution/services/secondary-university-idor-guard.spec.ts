@@ -1,9 +1,10 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import {
   isParentOrStudentOnly,
   resolveRestrictedRoles,
   assertOwnStudentScope,
   assertOwnStudentScopeResolving,
+  assertModuleInTenant,
 } from './secondary-university-idor-guard';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -15,6 +16,7 @@ describe('secondary-university-idor-guard', () => {
     user_roles: { findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
+    kcpe_prep_modules: { findFirst: jest.fn() },
   } as unknown as PrismaService;
 
   beforeEach(() => jest.clearAllMocks());
@@ -152,6 +154,38 @@ describe('secondary-university-idor-guard', () => {
       await expect(
         assertOwnStudentScopeResolving(mockPrisma, userId, 'other', tenantId),
       ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('assertModuleInTenant', () => {
+    it('resolves for an in-tenant module (tenant-scoped lookup)', async () => {
+      (
+        mockPrisma as unknown as { kcpe_prep_modules: { findFirst: jest.Mock } }
+      ).kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'mod-1' });
+
+      await expect(
+        assertModuleInTenant(mockPrisma, tenantId, 'mod-1'),
+      ).resolves.toBeUndefined();
+      expect(
+        (
+          mockPrisma as unknown as {
+            kcpe_prep_modules: { findFirst: jest.Mock };
+          }
+        ).kcpe_prep_modules.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'mod-1', tenant_id: tenantId },
+        select: { id: true },
+      });
+    });
+
+    it('throws NotFound for a foreign/missing module', async () => {
+      (
+        mockPrisma as unknown as { kcpe_prep_modules: { findFirst: jest.Mock } }
+      ).kcpe_prep_modules.findFirst.mockResolvedValue(null);
+
+      await expect(
+        assertModuleInTenant(mockPrisma, tenantId, 'foreign'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

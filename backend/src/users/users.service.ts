@@ -9,6 +9,30 @@ import { Prisma } from '@prisma/client';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersProfileService } from './users-profile.service';
 
+/**
+ * PII clamp for admin/directory reads of profiles. Drops `phone` and
+ * `consents` (Json PII) which the user directory does not render. Applied to
+ * the multi-record `findAll` (exposed to TEACHER) and, for consistency, to the
+ * single-record `findOne`/`findByEmail`. Mutation paths keep the full row.
+ */
+const PROFILE_DIRECTORY_SELECT = {
+  id: true,
+  tenant_id: true,
+  school_id: true,
+  organization_id: true,
+  full_name: true,
+  email: true,
+  gender: true,
+  avatar_url: true,
+  status: true,
+  onboarding_complete: true,
+  email_verified: true,
+  must_change_password: true,
+  archived_at: true,
+  created_at: true,
+  updated_at: true,
+} as const;
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -62,6 +86,7 @@ export class UsersService {
   async findAll(tenantId: string) {
     return this.prisma.profiles.findMany({
       where: { tenant_id: tenantId },
+      select: PROFILE_DIRECTORY_SELECT,
       take: 100,
     });
   }
@@ -69,6 +94,7 @@ export class UsersService {
   async findOne(tenantId: string, id: string) {
     const profile = await this.prisma.profiles.findFirst({
       where: { id, tenant_id: tenantId },
+      select: PROFILE_DIRECTORY_SELECT,
     });
     if (!profile) {
       throw new NotFoundException('Profile not found');
@@ -79,6 +105,7 @@ export class UsersService {
   async findByEmail(tenantId: string, email: string) {
     return this.prisma.profiles.findFirst({
       where: { email, tenant_id: tenantId },
+      select: PROFILE_DIRECTORY_SELECT,
     });
   }
 

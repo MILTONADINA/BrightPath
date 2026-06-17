@@ -5,6 +5,11 @@ import {
   Notification,
   NotificationPushService,
 } from './notification-push.service';
+import {
+  applyPreferences,
+  PrefsRow,
+  PREFS_UNSET,
+} from './notification-prefs.util';
 
 @Injectable()
 export class NotificationDeliveryService {
@@ -49,47 +54,26 @@ export class NotificationDeliveryService {
     return currentMinutes >= startMinutes || currentMinutes < endMinutes;
   }
 
+  /**
+   * @param prefs Optional pre-loaded preferences row for this recipient. Pass
+   *   it from a batched fan-out (one findMany for the whole audience) to skip
+   *   the per-recipient findUnique. Omit it for the standalone single path and
+   *   the row is loaded here. `null` means "user has no prefs row" (defaults).
+   */
   async sendNotification(
     notification: Omit<Notification, 'id' | 'createdAt' | 'read'>,
+    prefs: PrefsRow | typeof PREFS_UNSET = PREFS_UNSET,
   ): Promise<void> {
-    const prefs = await this.prisma.notification_preferences.findUnique({
-      where: { user_id: notification.userId },
-    });
-    if (prefs) {
-      const p = prefs as Record<string, unknown>;
-      const typeMap: Record<string, string> = {
-        attendance: 'attendance_notifications',
-        absence: 'attendance_notifications',
-        warning: 'attendance_notifications',
-        grade: 'grade_notifications',
-        fee: 'fee_notifications',
-        payment: 'fee_notifications',
-        announcement: 'announcement_notifications',
-      };
-      const prefField = typeMap[notification.type ?? ''];
-      if (prefField && p[prefField] === false) {
-        this.logger.debug(
-          `Notification skipped: ${prefField} disabled for user ${notification.userId}`,
-        );
-        return;
-      }
-      notification.channels = notification.channels.filter((ch) => {
-        if (ch === 'push' && !prefs.push_enabled) return false;
-        if (ch === 'email' && !prefs.email_enabled) return false;
-        if (ch === 'sms' && !prefs.sms_enabled) return false;
-        return true;
-      });
-      // NOTE: quiet-hours suppression is intentionally NOT applied here. The
-      // notification_preferences table has no quiet_hours_*/timezone columns,
-      // so any read of them is always undefined and the gate could never fire.
-      // Re-enable via an owner-gated migration that adds the columns + DTO
-      // fields before reinstating an isInQuietHours() filter (helper retained).
-      if (notification.channels.length === 0) {
-        this.logger.debug(
-          `All channels disabled for user ${notification.userId}`,
-        );
-        return;
-      }
+    const resolved =
+      prefs === PREFS_UNSET
+        ? await this.prisma.notification_preferences.findUnique({
+            where: { user_id: notification.userId },
+          })
+        : prefs;
+    const decision = applyPreferences(notification, resolved);
+    if (!decision.send) {
+      if (decision.skip) this.logger.debug(decision.skip);
+      return;
     }
 
     const primaryChannel = notification.channels.includes('push')

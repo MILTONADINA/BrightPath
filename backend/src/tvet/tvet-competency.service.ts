@@ -67,6 +67,15 @@ export class TvetCompetencyService {
     data: Prisma.competency_unitsUncheckedUpdateInput,
   ) {
     await this.findCompetencyUnitById(id, tenantId);
+    // R75-01: `program_id` is a client-supplied, mutable FK on this PATCH. The
+    // unit's own tenant is validated above, but re-pointing `program_id` is not
+    // — and the DB role bypasses RLS, so without this guard a tenant-A caller
+    // could re-point a unit it owns at a tenant-B program_id and leak that
+    // program's full record via the `include: { programs: true }` reads above.
+    // Mirror the create path: validate any provided program_id in-tenant first.
+    if (typeof data.program_id === 'string') {
+      await assertProgramInTenant(this.prisma, tenantId, data.program_id);
+    }
     return this.prisma.competency_units.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

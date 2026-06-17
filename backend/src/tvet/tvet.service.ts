@@ -6,7 +6,11 @@ import {
   TvetAttachmentsService,
   AttachmentUpdateInput,
 } from './tvet-attachments.service';
-import { TvetLogbookService } from './tvet-logbook.service';
+import {
+  TvetLogbookService,
+  AddLogbookEntryInput,
+  UpdateLogbookEntryInput,
+} from './tvet-logbook.service';
 import {
   AttachmentCreateInput,
   AttachmentOwnershipContext,
@@ -131,7 +135,7 @@ export class TvetService {
 
   // ---- LOGBOOKS ----
   addLogbookEntry(
-    data: Prisma.attachment_logbooksUncheckedCreateInput,
+    data: AddLogbookEntryInput,
     owner: AttachmentOwnershipContext,
   ) {
     return this.logbook.addLogbookEntry(data, owner);
@@ -141,7 +145,7 @@ export class TvetService {
   }
   updateLogbookEntry(
     id: string,
-    data: Prisma.attachment_logbooksUncheckedUpdateInput,
+    data: UpdateLogbookEntryInput,
     owner: AttachmentOwnershipContext,
   ) {
     return this.logbook.updateLogbookEntry(id, data, owner);

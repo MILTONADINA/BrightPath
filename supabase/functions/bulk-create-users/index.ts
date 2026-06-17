@@ -161,9 +161,13 @@ serve(async (req: Request) => {
         });
 
         if (authError) {
+          console.error(
+            `Auth user creation failed for ${userRecord.email}:`,
+            authError.message
+          );
           results.errors.push({
             email: userRecord.email,
-            error: authError.message,
+            error: "Failed to create user record",
           });
           continue;
         }
@@ -192,9 +196,13 @@ serve(async (req: Request) => {
         if (profileInsertError) {
           // Rollback: delete the auth user
           await supabase.auth.admin.deleteUser(authData.user.id);
+          console.error(
+            `Profile creation failed for ${userRecord.email}:`,
+            profileInsertError.message
+          );
           results.errors.push({
             email: userRecord.email,
-            error: `Profile creation failed: ${profileInsertError.message}`,
+            error: "Failed to create user record",
           });
           continue;
         }
@@ -212,9 +220,13 @@ serve(async (req: Request) => {
           // Rollback
           await supabase.from("profiles").delete().eq("id", authData.user.id);
           await supabase.auth.admin.deleteUser(authData.user.id);
+          console.error(
+            `Role assignment failed for ${userRecord.email}:`,
+            roleError.message
+          );
           results.errors.push({
             email: userRecord.email,
-            error: `Role assignment failed: ${roleError.message}`,
+            error: "Failed to create user record",
           });
           continue;
         }
@@ -237,9 +249,13 @@ serve(async (req: Request) => {
             await supabase.from("user_roles").delete().eq("user_id", authData.user.id);
             await supabase.from("profiles").delete().eq("id", authData.user.id);
             await supabase.auth.admin.deleteUser(authData.user.id);
+            console.error(
+              `Student record creation failed for ${userRecord.email}:`,
+              studentError.message
+            );
             results.errors.push({
               email: userRecord.email,
-              error: `Student record creation failed: ${studentError.message}`,
+              error: "Failed to create user record",
             });
             continue;
           }
@@ -260,9 +276,13 @@ serve(async (req: Request) => {
             await supabase.from("user_roles").delete().eq("user_id", authData.user.id);
             await supabase.from("profiles").delete().eq("id", authData.user.id);
             await supabase.auth.admin.deleteUser(authData.user.id);
+            console.error(
+              `Teacher record creation failed for ${userRecord.email}:`,
+              teacherError.message
+            );
             results.errors.push({
               email: userRecord.email,
-              error: `Teacher record creation failed: ${teacherError.message}`,
+              error: "Failed to create user record",
             });
             continue;
           }

@@ -4,6 +4,7 @@
  */
 
 import type { Workbook, Worksheet } from "exceljs";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 /**
  * Helper function to download a workbook as an Excel file
@@ -55,8 +56,10 @@ export async function exportToExcel(
     fgColor: { argb: "FFE0E0E0" },
   };
 
-  // Add data rows
-  data.forEach((row) => worksheet.addRow(Object.values(row)));
+  // Add data rows (neutralize formula-injection in string cells)
+  data.forEach((row) =>
+    worksheet.addRow(Object.values(row).map(neutralizeSpreadsheetValue))
+  );
 
   // Auto-fit columns (approximate)
   worksheet.columns.forEach((column) => {
@@ -78,8 +81,8 @@ export async function exportAOAToExcel(
   const workbook = new Workbook();
   const worksheet = workbook.addWorksheet(sheetName);
 
-  // Add all rows
-  data.forEach((row) => worksheet.addRow(row));
+  // Add all rows (neutralize formula-injection in string cells)
+  data.forEach((row) => worksheet.addRow(row.map(neutralizeSpreadsheetValue)));
 
   // Style header row if exists
   if (data.length > 0) {

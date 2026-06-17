@@ -17,6 +17,7 @@ import { format } from "date-fns";
 import { DateRange } from "react-day-picker";
 import { getConfig } from "@/lib/config";
 import { downloadBlob } from "@/lib/utils/download";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 export function AuditLogViewer() {
   const { profile } = useAuth();
@@ -56,7 +57,7 @@ export function AuditLogViewer() {
         format(new Date(log.created_at), "PPpp"), log.user_id || "System", log.action,
         log.entity_type, log.entity_id || "", JSON.stringify(log.metadata || {}),
       ]),
-    ].map((row) => row.join(",")).join("\n");
+    ].map((row) => row.map(neutralizeSpreadsheetValue).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     downloadBlob(blob, `audit-logs-${format(new Date(), "yyyy-MM-dd")}.csv`);
   };

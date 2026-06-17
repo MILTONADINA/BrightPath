@@ -1,5 +1,6 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 
 // Daily attendance trend aggregator extracted from
 // AttendanceStatsService for Q-10. Reads N days of attendance
@@ -17,6 +18,11 @@ export class AttendanceTrendsService {
     });
     if (!user || !user.tenant_id)
       throw new ForbiddenException('Tenant not found');
+
+    // R75: the day-bucket matching below is already UTC-consistent (both sides
+    // use toISOString day keys); only the human weekday LABEL needs the tenant
+    // timezone so an EAT tenant near midnight isn't shown the previous weekday.
+    const tz = await resolveTenantTimezone(this.prisma, user.tenant_id);
 
     const endDate = new Date();
     const startDate = new Date();
@@ -61,7 +67,10 @@ export class AttendanceTrendsService {
       const rate = total > 0 ? (present / total) * 100 : 0;
       trends.push({
         date: dateStr,
-        displayDate: d.toLocaleDateString('en-US', { weekday: 'short' }),
+        displayDate: d.toLocaleDateString('en-US', {
+          weekday: 'short',
+          timeZone: tz,
+        }),
         attendanceRate: Math.round(rate * 10) / 10,
         present,
         absent,

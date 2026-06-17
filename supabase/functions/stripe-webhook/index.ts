@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
+import { fromStripeAmount } from "../_shared/stripe-amount.ts";
 
 // CORS configuration - allowed origins
 const allowedOrigins = [
@@ -42,7 +43,8 @@ export type FeeRow = {
 // payment row's metadata.refunded_amount) and reverse only the new delta.
 //
 // All amounts here are in MAJOR units (currency, not cents): the caller converts
-// `charge.amount_refunded` / 100 before calling. `captured` is the original
+// `charge.amount_refunded` via fromStripeAmount(amount, charge.currency) before
+// calling (smallest-unit -> major, currency-aware). `captured` is the original
 // captured payment amount (row.amount). Returns:
 //   - delta:         the amount to debit off the invoice on this event (>= 0,
 //                    never more than what remains un-reversed of the capture);
@@ -437,7 +439,17 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
             (row.metadata as { refunded_amount?: unknown } | null)
               ?.refunded_amount ?? 0,
           );
-          const cumulativeRefunded = Number(charge.amount_refunded ?? 0) / 100;
+          // Stripe reports `amount_refunded` in the currency's SMALLEST unit,
+          // but the multiplier is not always 100 — Stripe ZERO-DECIMAL
+          // currencies (UGX, RWF, XOF, XAF, KMF, GNF, MGA, DJF, BIF, JPY, …)
+          // bill in the major unit, so a flat /100 under-records those refunds
+          // 100x. `charge.currency` is the charge's ISO code (already lowercase
+          // from Stripe). fromStripeAmount mirrors create-stripe-payment-intent's
+          // toStripeAmount so the value round-trips exactly.
+          const cumulativeRefunded = fromStripeAmount(
+            Number(charge.amount_refunded ?? 0),
+            charge.currency ?? "",
+          );
           const { delta, newReversed, fullyRefunded } = computeRefundReversal(
             cumulativeRefunded,
             priorReversed,

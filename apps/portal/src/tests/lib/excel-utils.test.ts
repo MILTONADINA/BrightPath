@@ -127,6 +127,14 @@ describe('lib/excel-utils.ts', () => {
       await exportToExcel(data, 'dl-test');
       expect(mocks.mockLink.click).toHaveBeenCalled();
     });
+
+    it('neutralizes formula-injection cells but leaves numbers untouched', async () => {
+      const data = [{ name: '=1+1', plus: '+CMD', minus: '-2', at: '@X', age: 30 }];
+      await exportToExcel(data, 'inj');
+      // First addRow call is the header; the data row is a later call.
+      const dataRow = mocks.mockWorksheet.addRow.mock.calls.at(-1)?.[0];
+      expect(dataRow).toEqual(["'=1+1", "'+CMD", "'-2", "'@X", 30]);
+    });
   });
 
   // ===== exportAOAToExcel =====
@@ -151,6 +159,12 @@ describe('lib/excel-utils.ts', () => {
     it('triggers download', async () => {
       await exportAOAToExcel([['a', 'b']], 'dl');
       expect(mocks.mockLink.click).toHaveBeenCalled();
+    });
+
+    it('neutralizes formula-injection cells but leaves a number untouched', async () => {
+      await exportAOAToExcel([['Header'], ['=1+1', '\tTAB', 7]], 'inj-aoa');
+      const dataRow = mocks.mockWorksheet.addRow.mock.calls.at(-1)?.[0];
+      expect(dataRow).toEqual(["'=1+1", "'\tTAB", 7]);
     });
   });
 

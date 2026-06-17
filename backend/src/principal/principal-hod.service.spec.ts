@@ -15,6 +15,7 @@ describe('PrincipalHodService', () => {
     profiles: { findMany: jest.fn(), findFirst: jest.fn() },
     staff: { findMany: jest.fn(), findFirst: jest.fn() },
     departments: { findFirst: jest.fn() },
+    tenants: { findUnique: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -141,7 +142,7 @@ describe('PrincipalHodService', () => {
       expect(mockPrisma.hod_assignments.create).not.toHaveBeenCalled();
     });
 
-    it('creates a new open assignment dated today', async () => {
+    it('creates a new open assignment dated the tenant-LOCAL calendar date', async () => {
       mockPrisma.departments.findFirst.mockResolvedValue({ id: 'd1' });
       // User is a member of the tenant (via user_roles).
       mockPrisma.user_roles.findFirst.mockResolvedValue({ id: 'ur1' });
@@ -149,6 +150,13 @@ describe('PrincipalHodService', () => {
       mockPrisma.profiles.findFirst.mockResolvedValue(null);
       mockPrisma.hod_assignments.findFirst.mockResolvedValue(null);
       mockPrisma.hod_assignments.create.mockResolvedValue({ id: 'ha1' });
+      // Tenant in EAT (UTC+3); the clock is 23:30 UTC on 2026-06-15, which is
+      // 02:30 on 2026-06-16 locally. A naive `new Date()` -> @db.Date would
+      // truncate to the UTC day (2026-06-15) — one day early.
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
 
       const result = await service.assignHod('t-1', 'd1', 'u1');
       expect(result).toEqual({ id: 'ha1' });
@@ -161,9 +169,11 @@ describe('PrincipalHodService', () => {
           tenant_id: 't-1',
           department_id: 'd1',
           user_id: 'u1',
-          start_date: expect.any(Date),
+          // Tenant-local calendar date as a YYYY-MM-DD string (not the UTC day).
+          start_date: '2026-06-16',
         }),
       });
+      jest.useRealTimers();
     });
 
     it('accepts a user who is a member only via staff (not user_roles)', async () => {

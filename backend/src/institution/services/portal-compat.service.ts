@@ -119,6 +119,15 @@ export class PortalCompatService {
   ) {
     const { tenantId, staffId } = await this.ctx(userId);
     await this.assertStudentInTenant(studentId, tenantId);
+    // Cross-tenant FK guard: milestoneId is attacker-controlled and Prisma
+    // bypasses RLS, so confirm the milestone is the caller's before the write.
+    // Otherwise the milestone-progress read's include:{developmental_milestones}
+    // leaks a foreign tenant's milestone definition. 404 on miss (no leak).
+    const milestone = await this.prisma.developmental_milestones.findFirst({
+      where: { id: dto.milestoneId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!milestone) throw new NotFoundException('Milestone not found');
     return this.prisma.child_milestone_progress.upsert({
       where: {
         student_id_milestone_id: {

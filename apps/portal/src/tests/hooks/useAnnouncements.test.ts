@@ -38,11 +38,14 @@ vi.mock('@/lib/api/communication', () => ({
   fetchBroadcastRecipientCounts: vi.fn().mockResolvedValue({ students: 0, parents: 0, staff: 0 }),
 }));
 
+import { backendApi } from '@/lib/backend-api';
 import {
   useAnnouncements,
   useBroadcastRecipientCounts,
   mapCreateAnnouncementToDto,
 } from '@/hooks/useAnnouncements';
+
+const getMock = backendApi.get as unknown as ReturnType<typeof vi.fn>;
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -91,6 +94,8 @@ describe('mapCreateAnnouncementToDto', () => {
 describe('useAnnouncements', () => {
   beforeEach(() => {
     postMock.mockClear();
+    getMock.mockReset();
+    getMock.mockResolvedValue({ data: [] });
   });
 
   it('createAnnouncement POSTs a DTO-shaped body (content not message, valid enum, no dead fields)', async () => {
@@ -129,6 +134,17 @@ describe('useAnnouncements', () => {
   it('announcements defaults to empty array', () => {
     const { result } = renderHook(() => useAnnouncements(), { wrapper });
     expect(Array.isArray(result.current.announcements)).toBe(true);
+  });
+
+  it('exposes the inner array when the list endpoint returns a paginated { data, meta } envelope', async () => {
+    // Backend paginates; backendApi unwraps only the outer {success,data}, so the
+    // queryFn receives the inner { data, meta } page. The hook must surface the array.
+    getMock.mockResolvedValue({
+      data: { data: [{ id: 'a1', title: 'Closed Friday', message: 'x', created_at: '', updated_at: '' }], meta: { total: 1, page: 1, limit: 25, hasMore: false } },
+    });
+    const { result } = renderHook(() => useAnnouncements(), { wrapper });
+    await waitFor(() => expect(result.current.announcements).toHaveLength(1));
+    expect(result.current.announcements[0].id).toBe('a1');
   });
 
   it('exposes pending flags', () => {

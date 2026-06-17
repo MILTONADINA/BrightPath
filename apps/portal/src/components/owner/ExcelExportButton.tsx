@@ -6,6 +6,7 @@
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { createWorkbook, downloadWorkbook } from "@/lib/excel-utils";
+import { neutralizeSpreadsheetRow } from "@/lib/spreadsheet-safe";
 import { formatCurrency } from "@/lib/utils";
 import { prodConsole } from "@/lib/production-logger";
 import type { SchoolComparisonData, AggregatedReportData } from "@/hooks/useNetworkAnalyticsPage";
@@ -41,7 +42,9 @@ export async function exportNetworkData({
           header: key,
           key,
         }));
-        comparisonData.forEach((row) => worksheet.addRow(row));
+        comparisonData.forEach((row) =>
+          worksheet.addRow(neutralizeSpreadsheetRow(row))
+        );
       }
 
       const summaryData = [
@@ -91,7 +94,9 @@ export async function exportNetworkData({
         { header: "Metric", key: "Metric" },
         { header: "Value", key: "Value" },
       ];
-      summaryData.forEach((row) => summarySheet.addRow(row));
+      summaryData.forEach((row) =>
+        summarySheet.addRow(neutralizeSpreadsheetRow(row))
+      );
 
       const timestamp = format(new Date(), "yyyy-MM-dd_HHmmss");
       await downloadWorkbook(workbook, `network_comparison_${timestamp}`);
@@ -131,7 +136,9 @@ export async function exportNetworkData({
         { header: "Metric", key: "Metric" },
         { header: "Value", key: "Value" },
       ];
-      summaryData.forEach((row) => summarySheet.addRow(row));
+      summaryData.forEach((row) =>
+        summarySheet.addRow(neutralizeSpreadsheetRow(row))
+      );
 
       const enrollmentData = aggregatedReport.enrollment_trend.map(
         (trend) => ({
@@ -144,7 +151,9 @@ export async function exportNetworkData({
         { header: "Month", key: "Month" },
         { header: "New Enrollments", key: "New Enrollments" },
       ];
-      enrollmentData.forEach((row) => enrollmentSheet.addRow(row));
+      enrollmentData.forEach((row) =>
+        enrollmentSheet.addRow(neutralizeSpreadsheetRow(row))
+      );
 
       const revenueData = aggregatedReport.revenue_trend.map((trend) => ({
         Month: trend.month,
@@ -155,7 +164,9 @@ export async function exportNetworkData({
         { header: "Month", key: "Month" },
         { header: "Revenue", key: "Revenue" },
       ];
-      revenueData.forEach((row) => revenueSheet.addRow(row));
+      revenueData.forEach((row) =>
+        revenueSheet.addRow(neutralizeSpreadsheetRow(row))
+      );
 
       const timestamp = format(new Date(), "yyyy-MM-dd_HHmmss");
       await downloadWorkbook(workbook, `network_report_${timestamp}`);

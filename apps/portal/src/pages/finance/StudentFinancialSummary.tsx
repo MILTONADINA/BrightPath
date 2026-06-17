@@ -21,7 +21,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface FinancialSummary { total_invoiced: number; total_paid: number; outstanding_balance: number; }
+interface FinancialSummary { totalInvoiced: number; totalPaid: number; totalBalance: number; invoiceCount: number; paymentCount: number; }
 interface Invoice { id: string; invoice_number: string; amount: number; status: string; due_date: string; }
 interface Payment { id: string; amount: number; payment_date: string; method: string; reference?: string; }
 
@@ -35,7 +35,7 @@ export default function StudentFinancialSummary() {
 
   const isLoading = summaryLoading || invoicesLoading || paymentsLoading;
 
-  const typedSummary = (summary || { total_invoiced: 0, total_paid: 0, outstanding_balance: 0 }) as FinancialSummary;
+  const typedSummary = (summary || { totalInvoiced: 0, totalPaid: 0, totalBalance: 0, invoiceCount: 0, paymentCount: 0 }) as FinancialSummary;
   const typedInvoices = (invoices || []) as unknown as Invoice[];
   const typedPayments = (payments || []) as unknown as Payment[];
 
@@ -62,28 +62,28 @@ export default function StudentFinancialSummary() {
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Invoiced</CardTitle>
                 <ReceiptIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>${typedSummary.total_invoiced?.toLocaleString() || 0}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>${typedSummary.totalInvoiced?.toLocaleString() || 0}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Paid</CardTitle>
                 <PaymentIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${typedSummary.total_paid?.toLocaleString() || 0}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${typedSummary.totalPaid?.toLocaleString() || 0}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outstanding</CardTitle>
                 <AccountBalanceWalletIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>${typedSummary.outstanding_balance?.toLocaleString() || 0}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>${typedSummary.totalBalance?.toLocaleString() || 0}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Payment Rate</CardTitle>
                 <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedSummary.total_invoiced ? ((typedSummary.total_paid / typedSummary.total_invoiced) * 100).toFixed(0) : 0}%</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedSummary.totalInvoiced ? ((typedSummary.totalPaid / typedSummary.totalInvoiced) * 100).toFixed(0) : 0}%</Box></CardContent>
             </Card>
           </Box>
 

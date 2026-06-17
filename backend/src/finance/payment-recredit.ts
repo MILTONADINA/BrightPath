@@ -59,8 +59,14 @@ export async function applyPaymentUpdate(
       : (data.status as string | null);
   const newCredits = contributesToInvoice(newStatusRaw);
 
-  // Validate a re-pointed invoice belongs to the caller tenant before writing.
-  if (newInvoiceId && newInvoiceId !== oldInvoiceId && newCredits) {
+  // R75-02: validate a re-pointed invoice belongs to the caller tenant before
+  // writing — UNCONDITIONAL on any invoice_id change. The old `&& newCredits`
+  // gate only fired for completed/paid statuses, so a tenant-A FINANCE user
+  // could PATCH their own payment with { invoice_id: <tenant-B>, status:
+  // 'verified' } (a non-crediting status), skip the check, and then leak
+  // tenant-B's invoice via findOne's `include: { invoices: true }`. The DB
+  // role bypasses RLS, so any provided cross-tenant FK must be verified here.
+  if (newInvoiceId && newInvoiceId !== oldInvoiceId) {
     const target = await tx.invoices.findFirst({
       where: { id: newInvoiceId, tenant_id: tenantId },
       select: { id: true },

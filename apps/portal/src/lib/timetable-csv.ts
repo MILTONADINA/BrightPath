@@ -3,6 +3,7 @@
  */
 
 import { DAYS_OF_WEEK } from "@/types/timetable";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 export interface TimetableSlot {
   day_of_week: number;
@@ -83,8 +84,9 @@ export function exportTimetableToCSV(
   const csvContent = rows
     .map((row) =>
       row.map((cell) => {
-        // Escape quotes and wrap in quotes if needed
-        const escaped = cell.replace(/"/g, '""');
+        // Neutralize formula-injection, then escape quotes / wrap if needed
+        const safe = neutralizeSpreadsheetValue(cell);
+        const escaped = safe.replace(/"/g, '""');
         return escaped.includes(",") || escaped.includes("\n") || escaped.includes('"')
           ? `"${escaped}"`
           : escaped;

@@ -14,6 +14,7 @@ describe('PrePrimaryMilestonesService', () => {
     profiles: { findUnique: jest.fn() },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
+    developmental_milestones: { findFirst: jest.fn() },
     child_milestone_progress: {
       findFirst: jest.fn(),
       update: jest.fn(),
@@ -68,10 +69,38 @@ describe('PrePrimaryMilestonesService', () => {
       expect(mockPrisma.child_milestone_progress.create).not.toHaveBeenCalled();
     });
 
+    it('throws NotFound and never upserts when the body milestone_id is foreign-tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      // Student is in-tenant, but the milestone belongs to another tenant.
+      mockPrisma.students.findFirst.mockResolvedValue({ id: dto.student_id });
+      mockPrisma.developmental_milestones.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.recordMilestoneProgress(userId, dto),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(
+        mockPrisma.developmental_milestones.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: dto.milestone_id, tenant_id: tenantId },
+        select: { id: true },
+      });
+      // No progress write may reach a foreign milestone.
+      expect(
+        mockPrisma.child_milestone_progress.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(mockPrisma.child_milestone_progress.update).not.toHaveBeenCalled();
+      expect(mockPrisma.child_milestone_progress.create).not.toHaveBeenCalled();
+    });
+
     it('updates an existing progress row resolved tenant-scoped for an in-tenant student', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrisma.students.findFirst.mockResolvedValue({ id: dto.student_id });
+      mockPrisma.developmental_milestones.findFirst.mockResolvedValue({
+        id: dto.milestone_id,
+      });
       mockPrisma.child_milestone_progress.findFirst.mockResolvedValue({
         id: 'progress-1',
       });
@@ -100,6 +129,9 @@ describe('PrePrimaryMilestonesService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrisma.students.findFirst.mockResolvedValue({ id: dto.student_id });
+      mockPrisma.developmental_milestones.findFirst.mockResolvedValue({
+        id: dto.milestone_id,
+      });
       mockPrisma.child_milestone_progress.findFirst.mockResolvedValue(null);
       mockPrisma.child_milestone_progress.create.mockResolvedValue({
         id: 'progress-new',

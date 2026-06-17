@@ -49,6 +49,18 @@ describe('api/announcements', () => {
     expect(result[0].title).toBe('School Update');
   });
 
+  it('fetchAnnouncements unwraps a paginated { data, meta } envelope to the inner array', async () => {
+    // Backend GET /communication/announcements paginates; backendApi unwraps only
+    // the outer {success,data}, so response.data is the inner { data, meta } page.
+    mockGet.mockResolvedValue({
+      data: { data: [{ id: 'ann1', title: 'Term Starts' }, { id: 'ann2', title: 'Sports Day' }], meta: { total: 2, page: 1, limit: 25, hasMore: false } },
+    });
+    const result = await fetchAnnouncements();
+    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveLength(2);
+    expect(result[0].id).toBe('ann1');
+  });
+
   it('fetchAnnouncements passes filters', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchAnnouncements({ category: 'academic', isPublished: true, limit: 5 });
@@ -126,5 +138,15 @@ describe('api/announcements', () => {
     const result = await getActiveAnnouncements();
     expect(mockGet).toHaveBeenCalledWith('/communication/announcements');
     expect(result).toHaveLength(1);
+  });
+
+  it('getActiveAnnouncements unwraps a paginated { data, meta } envelope to the inner array', async () => {
+    mockGet.mockResolvedValue({
+      data: { data: [{ id: 'ann1', is_published: true }, { id: 'ann2', is_published: true }], meta: { total: 2, page: 1, limit: 25, hasMore: false } },
+    });
+    const result = await getActiveAnnouncements();
+    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveLength(2);
+    expect(result[1].id).toBe('ann2');
   });
 });

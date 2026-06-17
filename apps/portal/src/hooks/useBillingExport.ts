@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 interface Invoice { invoice_number: string; organization_id: string; billing_period_start: string; billing_period_end: string; created_at: string; issued_at?: string; due_date?: string; subtotal?: number; tax_amount?: number; total_amount: number; paid_amount?: number; status: string; }
 interface Payment { payment_reference: string; subscription_invoice_id: string; paid_at?: string; created_at: string; amount: number; payment_method: string; transaction_ref?: string; phone_number?: string; status: string; }
@@ -65,19 +66,19 @@ export function useBillingExport() {
 function generateInvoiceCSV(invoices: Invoice[]): string {
   const headers = ['Invoice Number', 'Organization', 'Billing Period Start', 'Billing Period End', 'Issue Date', 'Due Date', 'Subtotal', 'Tax Amount', 'Total Amount', 'Paid Amount', 'Balance', 'Status'];
   const rows = invoices.map(inv => [inv.invoice_number, inv.organization_id, inv.billing_period_start, inv.billing_period_end, inv.issued_at ? new Date(inv.issued_at).toLocaleDateString() : new Date(inv.created_at).toLocaleDateString(), inv.due_date ? new Date(inv.due_date).toLocaleDateString() : '', inv.subtotal ?? 0, inv.tax_amount ?? 0, inv.total_amount, inv.paid_amount || 0, inv.total_amount - (inv.paid_amount || 0), inv.status]);
-  return [headers, ...rows].map(row => row.join(',')).join('\n');
+  return [headers, ...rows].map(row => row.map(neutralizeSpreadsheetValue).join(',')).join('\n');
 }
 
 function generatePaymentCSV(payments: Payment[]): string {
   const headers = ['Payment Reference', 'Invoice ID', 'Date', 'Amount', 'Method', 'Transaction Reference', 'Phone Number', 'Status'];
   const rows = payments.map(payment => [payment.payment_reference, payment.subscription_invoice_id, payment.paid_at ? new Date(payment.paid_at).toLocaleDateString() : new Date(payment.created_at).toLocaleDateString(), payment.amount, payment.payment_method, payment.transaction_ref || '', payment.phone_number || '', payment.status]);
-  return [headers, ...rows].map(row => row.join(',')).join('\n');
+  return [headers, ...rows].map(row => row.map(neutralizeSpreadsheetValue).join(',')).join('\n');
 }
 
 function generateHistoryCSV(history: BillingHistory[]): string {
   const headers = ['Date', 'Event Type', 'Entity Type', 'Description'];
-  const rows = history.map(item => [new Date(item.created_at).toLocaleString(), item.event_type, item.entity_type, `"${item.description.replace(/"/g, '""')}"`]);
-  return [headers, ...rows].map(row => row.join(',')).join('\n');
+  const rows = history.map(item => [new Date(item.created_at).toLocaleString(), item.event_type, item.entity_type, `"${neutralizeSpreadsheetValue(item.description).replace(/"/g, '""')}"`]);
+  return [headers, ...rows].map(row => row.map(neutralizeSpreadsheetValue).join(',')).join('\n');
 }
 
 function generateRevenueReportCSV(invoices: Invoice[], _startDate: string, _endDate: string): string {

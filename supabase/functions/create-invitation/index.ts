@@ -319,6 +319,16 @@ serve(async (req: Request) => {
       sendResult = { success: false, error: "WhatsApp not yet implemented" };
     }
 
+    // Do NOT leak the raw provider (Resend / Africa's Talking) response body to
+    // the client — it is already logged server-side in the sender helpers. Only
+    // surface a generic flag so the caller knows delivery failed, not why.
+    if (!sendResult.success) {
+      console.error(
+        `Invitation notification delivery failed for ${email} via ${channel}:`,
+        sendResult.error
+      );
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
@@ -326,7 +336,9 @@ serve(async (req: Request) => {
         invitation_url: invitationUrl,
         expires_at: expiresAt.toISOString(),
         notification_sent: sendResult.success,
-        notification_error: sendResult.error,
+        notification_error: sendResult.success
+          ? undefined
+          : "Notification delivery failed",
       }),
       {
         status: 200,

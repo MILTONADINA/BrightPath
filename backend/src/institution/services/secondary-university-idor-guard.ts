@@ -1,6 +1,24 @@
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { validateParentChildAccess } from '../../common/guards/parent-child.guard';
 import { ROLE_HIERARCHY } from '../../auth/app-roles';
+
+// Cross-tenant FK guard for KCPE prep modules: module_id is client-supplied and
+// the Prisma DB role bypasses RLS, so confirm the module is the caller's before
+// writing a progress row against it. Otherwise getProgress's
+// include:{kcpe_prep_modules} would leak a foreign tenant's module definition.
+// 404 on miss (no cross-tenant existence oracle).
+export async function assertModuleInTenant(
+  prisma: PrismaService,
+  tenantId: string,
+  moduleId: string,
+): Promise<void> {
+  const found = await prisma.kcpe_prep_modules.findFirst({
+    where: { id: moduleId, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!found) throw new NotFoundException('Module not found');
+}
 
 // A caller holding only parent/student-tier roles (hierarchy level >= 80) may
 // reach only their own / their child's records. Any staff role flips this off.

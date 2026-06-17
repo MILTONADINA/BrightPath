@@ -69,9 +69,14 @@ describe('UsersService', () => {
       const result = await service.findByEmail('tenant-1', 'test@example.com');
 
       expect(result).toEqual(profile);
-      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
-        where: { email: 'test@example.com', tenant_id: 'tenant-1' },
+      const arg = mockPrismaService.profiles.findFirst.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        email: 'test@example.com',
+        tenant_id: 'tenant-1',
       });
+      expect(arg.select).toBeDefined();
+      expect(arg.select.phone).toBeUndefined();
+      expect(arg.select.consents).toBeUndefined();
     });
 
     it('should return null when no profile found', async () => {
@@ -161,8 +166,22 @@ describe('UsersService', () => {
       expect(result).toHaveLength(2);
       expect(mockPrismaService.profiles.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
+        select: expect.objectContaining({
+          id: true,
+          full_name: true,
+          email: true,
+        }),
         take: 100,
       });
+    });
+
+    it('PII clamp: directory select drops phone and consents', async () => {
+      mockPrismaService.profiles.findMany.mockResolvedValue([]);
+      await service.findAll('tenant-1');
+      const arg = mockPrismaService.profiles.findMany.mock.calls[0][0];
+      expect(arg.select).toBeDefined();
+      expect(arg.select.phone).toBeUndefined();
+      expect(arg.select.consents).toBeUndefined();
     });
   });
 
@@ -177,6 +196,10 @@ describe('UsersService', () => {
       const result = await service.findOne('tenant-1', 'u1');
 
       expect(result).toEqual(profile);
+      const arg = mockPrismaService.profiles.findFirst.mock.calls[0][0];
+      expect(arg.select).toBeDefined();
+      expect(arg.select.phone).toBeUndefined();
+      expect(arg.select.consents).toBeUndefined();
     });
 
     it('should throw NotFoundException when not found', async () => {

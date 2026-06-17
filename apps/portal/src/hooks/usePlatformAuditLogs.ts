@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { downloadBlob } from "@/lib/utils/download";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import {
   fetchPlatformAuditLogsFiltered,
   fetchAuditLogUniqueActions,
@@ -80,7 +81,9 @@ export function usePlatformAuditLogs() {
             log.tenant_id || "",
             log.ip_address || "",
             log.user_agent || "",
-          ].join(",")
+          ]
+            .map(neutralizeSpreadsheetValue)
+            .join(",")
         );
       });
 

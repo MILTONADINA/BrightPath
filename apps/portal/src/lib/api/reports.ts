@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
 
 // ============================================
 // Types
@@ -131,7 +132,7 @@ export function exportToCSV(data: Record<string, unknown>[], filename: string): 
     ...data.map((row) =>
       headers
         .map((header) => {
-          const value = row[header];
+          const value = neutralizeSpreadsheetValue(row[header]);
           return typeof value === 'string' && value.includes(',')
             ? `"${value}"`
             : String(value ?? '');

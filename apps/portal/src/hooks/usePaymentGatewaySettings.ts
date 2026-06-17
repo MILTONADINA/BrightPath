@@ -16,6 +16,7 @@ export function usePaymentGatewaySettings() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState<"mpesa" | "stripe" | null>(null);
+  const [loadError, setLoadError] = useState<Error | null>(null);
 
   const [mpesaSettings, setMpesaSettings] = useState<financialApi.MPesaSettings>({
     shortcode: "",
@@ -39,6 +40,7 @@ export function usePaymentGatewaySettings() {
 
     try {
       setIsLoading(true);
+      setLoadError(null);
 
       // Load M-Pesa settings (tenant is derived from the JWT — no tenant arg).
       const mpesa = await financialApi.fetchMpesaSettings();
@@ -54,6 +56,9 @@ export function usePaymentGatewaySettings() {
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error loading payment settings:", error);
+      // Surface the failure so consumers can render an ErrorState instead of
+      // silently showing blank fields with no feedback.
+      setLoadError(error instanceof Error ? error : new Error(String(error)));
     } finally {
       setIsLoading(false);
     }
@@ -161,6 +166,7 @@ export function usePaymentGatewaySettings() {
     isLoading,
     isSaving,
     isTesting,
+    loadError,
     mpesaConfigured,
     stripeConfigured,
 

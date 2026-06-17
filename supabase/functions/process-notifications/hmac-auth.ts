@@ -52,7 +52,10 @@ export async function verifyHmacAuth(
 
   let valid = false;
   try {
-    const signatureBytes = Uint8Array.from(atob(signature), (c) => c.charCodeAt(0));
+    const signatureBytes = Uint8Array.from(
+      atob(signature),
+      (c) => c.charCodeAt(0),
+    );
     valid = await crypto.subtle.verify(
       "HMAC",
       key,

@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { OrphanedHod } from './principal.service';
 import { assertHodUserInTenant } from './principal-hod-tenant-guard';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 /**
  * Read-side service that finds "orphaned" HODs — users holding the `hod` role
@@ -37,7 +38,11 @@ export class PrincipalHodService {
     // user as Head of Department in the caller's tenant.
     await assertHodUserInTenant(this.prisma, tenantId, userId);
 
-    const today = new Date();
+    // start_date is @db.Date and part of @@unique([department_id, user_id,
+    // start_date]). Writing new Date() (a UTC timestamp) would truncate to the
+    // UTC calendar date, storing the wrong day for an early-morning create in a
+    // UTC+ tenant. Use the tenant-LOCAL calendar date (YYYY-MM-DD string).
+    const today = await resolveTenantLocalDate(this.prisma, tenantId);
 
     // Idempotency: if an identical open assignment already exists, return it.
     const existing = await this.prisma.hod_assignments.findFirst({

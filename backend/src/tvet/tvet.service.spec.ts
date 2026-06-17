@@ -267,6 +267,69 @@ describe('TvetService', () => {
         service.updateCompetencyUnit('nonexistent', 't1', {} as any),
       ).rejects.toThrow('Competency unit not found');
     });
+
+    it('R75-01: validates a re-pointed program_id in-tenant before updating', async () => {
+      // The unit itself belongs to the caller's tenant...
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      // ...and the new program_id also resolves in-tenant -> guard passes.
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'p2' });
+      mockPrismaService.competency_units.update.mockResolvedValue({
+        id: 'cu1',
+        program_id: 'p2',
+      });
+
+      await service.updateCompetencyUnit('cu1', 't1', {
+        program_id: 'p2',
+      } as any);
+
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'p2', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.competency_units.update).toHaveBeenCalled();
+    });
+
+    it('R75-01: throws NotFound and never writes when re-pointed program_id is foreign', async () => {
+      // Caller owns the unit (tenant-a)...
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      // ...but the new program_id only exists in tenant-b -> guard resolves null.
+      mockPrismaService.programs.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateCompetencyUnit('cu1', 'tenant-a', {
+          program_id: 'foreign-program',
+        } as any),
+      ).rejects.toThrow('Program not found');
+
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-program', tenant_id: 'tenant-a' },
+        select: { id: true },
+      });
+      // The cross-tenant FK is never stamped into the tenant-a unit.
+      expect(mockPrismaService.competency_units.update).not.toHaveBeenCalled();
+    });
+
+    it('R75-01: skips the program lookup when program_id is not in the patch', async () => {
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      mockPrismaService.competency_units.update.mockResolvedValue({
+        id: 'cu1',
+        unit_title: 'Updated',
+      });
+
+      await service.updateCompetencyUnit('cu1', 't1', {
+        unit_title: 'Updated',
+      } as any);
+
+      // No program_id supplied -> no existence check, update proceeds.
+      expect(mockPrismaService.programs.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.competency_units.update).toHaveBeenCalled();
+    });
   });
 
   describe('deleteCompetencyUnit', () => {

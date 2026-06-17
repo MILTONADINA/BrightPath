@@ -9,6 +9,9 @@ import {
   ArrayMaxSize,
   Matches,
   MaxLength,
+  IsInt,
+  Min,
+  Max,
 } from 'class-validator';
 
 // ============ INCIDENTS ============
@@ -110,6 +113,9 @@ export class CreateActionDto {
 
   @ApiPropertyOptional({ description: 'Duration in days' })
   @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(365)
   duration_days?: number;
 
   @ApiPropertyOptional({ description: 'Action description' })
@@ -302,6 +308,9 @@ export class CreateSanctionDto {
 
   @ApiPropertyOptional({ description: 'Duration in days' })
   @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(365)
   duration_days?: number;
 
   @ApiPropertyOptional({ description: 'Hearing ID', format: 'uuid' })

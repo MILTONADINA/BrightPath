@@ -7,17 +7,23 @@
 //
 // Run: deno test supabase/functions/process-notifications/hmac-auth_test.ts
 import {
-  assertEquals,
   assert,
+  assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { verifyHmacAuth } from "./hmac-auth.ts";
 
 const SECRET = "test_secret_key_for_hmac_verification";
-const BODY = JSON.stringify({ notifications: [{ recipient_id: "u1", title: "x", message: "y" }] });
+const BODY = JSON.stringify({
+  notifications: [{ recipient_id: "u1", title: "x", message: "y" }],
+});
 
 // Produce a valid base64 HMAC-SHA256 signature over `${timestamp}.${body}`,
 // matching exactly what verifyHmacAuth verifies.
-async function sign(secret: string, timestamp: string, body: string): Promise<string> {
+async function sign(
+  secret: string,
+  timestamp: string,
+  body: string,
+): Promise<string> {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
@@ -26,7 +32,11 @@ async function sign(secret: string, timestamp: string, body: string): Promise<st
     false,
     ["sign"],
   );
-  const sigBytes = await crypto.subtle.sign("HMAC", key, encoder.encode(`${timestamp}.${body}`));
+  const sigBytes = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(`${timestamp}.${body}`),
+  );
   return btoa(String.fromCharCode(...new Uint8Array(sigBytes)));
 }
 

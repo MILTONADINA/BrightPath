@@ -8,6 +8,7 @@ import {
   IsNotEmpty,
   MaxLength,
   Min,
+  Max,
 } from 'class-validator';
 
 // ============ EQUIPMENT ============
@@ -58,8 +59,9 @@ export class CreateEquipmentDto {
 
   @ApiPropertyOptional({ description: 'Purchase price' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(10_000_000)
   purchase_price?: number;
 
   @ApiPropertyOptional({ description: 'Warranty expiry date' })
@@ -167,8 +169,9 @@ export class CreateMaintenanceDto {
 
   @ApiPropertyOptional({ description: 'Cost estimate', example: 5000 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(10_000_000)
   cost?: number;
 
   @ApiPropertyOptional({ description: 'Notes' })
@@ -201,8 +204,9 @@ export class CreateChemicalDto {
 
   @ApiPropertyOptional({ description: 'Quantity in stock', example: 50 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(1_000_000)
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit of measurement', example: 'mL' })
@@ -265,8 +269,9 @@ export class UpdateChemicalDto {
 
   @ApiPropertyOptional({ description: 'Quantity in stock' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(1_000_000)
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit of measurement' })

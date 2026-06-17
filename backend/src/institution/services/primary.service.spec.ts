@@ -13,6 +13,7 @@ describe('PrimaryService', () => {
     profiles: { findUnique: jest.fn() },
     kcpe_prep_modules: {
       findMany: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({ id: 'mod-1' }),
       count: jest.fn().mockResolvedValue(0),
     },
     kcpe_student_progress: {
@@ -213,6 +214,7 @@ describe('PrimaryService', () => {
   describe('updateProgress', () => {
     it('should upsert student progress', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'mod-1' });
       (mockPrisma.kcpe_student_progress as any).upsert = jest
         .fn()
         .mockResolvedValue({ id: 'prog-1' });
@@ -342,6 +344,7 @@ describe('PrimaryService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       // tenant membership + self-check both resolve the caller's own row.
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-s' });
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'm1' });
       mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
       mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p1' });
 
@@ -357,6 +360,7 @@ describe('PrimaryService', () => {
     it('allows a TEACHER (staff override) to upsert any in-tenant student', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'pupil-s' });
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'm1' });
       mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p2' });
 
       const result = await service.updateProgress(
@@ -366,6 +370,31 @@ describe('PrimaryService', () => {
       );
       expect(result).toEqual({ id: 'p2' });
       expect(mockPrisma.kcpe_student_progress.upsert).toHaveBeenCalled();
+    });
+  });
+
+  // R75: updateProgress upserts on (student_id, module_id) and getProgress's
+  // include:{kcpe_prep_modules} leaks a foreign module definition. The module FK
+  // must be tenant-validated BEFORE the upsert — and unconditionally, since a
+  // STUDENT omitting student_id skips the student guard entirely.
+  describe('updateProgress R75 module FK guard', () => {
+    it('rejects a foreign-tenant module_id and never upserts (no student_id)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // No student_id supplied → student guard skipped; module is foreign.
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateProgress(userId, {
+          moduleId: 'foreign-module',
+          score: 50,
+        }),
+      ).rejects.toThrow('not found');
+
+      expect(mockPrisma.kcpe_prep_modules.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-module', tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(mockPrisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
     });
   });
 

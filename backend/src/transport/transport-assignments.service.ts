@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import {
   assertDriverInTenant,
   assertVehicleInTenant,
@@ -51,6 +52,11 @@ export class TransportAssignmentsService {
       throw new BadRequestException('Student is already assigned to a route');
     }
 
+    // start_date is @db.Date (date-only). Writing new Date() (a UTC timestamp)
+    // truncates to the UTC calendar date, off-by-one for an early-morning
+    // create in a UTC+ tenant. Store the tenant-LOCAL calendar date instead.
+    const startDate = await resolveTenantLocalDate(this.prisma, data.tenantId);
+
     return this.prisma.transport_assignments.create({
       data: {
         student_id: data.studentId,
@@ -58,7 +64,7 @@ export class TransportAssignmentsService {
         stop_id: data.stopId ?? (undefined as unknown as string),
         academic_year_id:
           data.academicYearId ?? (undefined as unknown as string),
-        start_date: new Date(),
+        start_date: startDate,
         is_active: true,
         tenant_id: data.tenantId,
       },

@@ -190,6 +190,43 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(tx.payments.update).not.toHaveBeenCalled();
   });
 
+  it('R75-02: 404s on a foreign re-pointed invoice even for a NON-crediting status', async () => {
+    // The attack the old `&& newCredits` gate let through: a tenant-A FINANCE
+    // user re-points their own payment at a tenant-B invoice with a status that
+    // does NOT credit (e.g. 'verified'), so the old guard skipped the in-tenant
+    // check and the foreign invoice_id was still written — then leaked via
+    // findOne's `include: { invoices: true }`. The check is now unconditional.
+    const tx = makeTx({
+      existing: { amount: 100, status: 'pending', invoice_id: 'inv-old' },
+      target: null, // foreign / missing target invoice
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', {
+        invoice_id: 'inv-foreign',
+        status: 'verified', // non-crediting -> previously skipped validation
+      }),
+    ).rejects.toThrow(NotFoundException);
+    // The cross-tenant invoice_id is never persisted onto the payment.
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
+  it('R75-02: persists a re-pointed invoice for a non-crediting status when it IS in-tenant', async () => {
+    // The legitimate counterpart: an in-tenant re-point with a non-crediting
+    // status passes validation and writes, but never credits the ledger.
+    const tx = makeTx({
+      existing: { amount: 100, status: 'pending', invoice_id: 'inv-old' },
+      target: { id: 'inv-new' }, // in-tenant target
+    });
+    const updated = await applyPaymentUpdate(tx as never, T, 'p-1', {
+      invoice_id: 'inv-new',
+      status: 'verified',
+    });
+    expect(updated).toEqual({ id: 'p-1', updated: true });
+    expect(tx.payments.update).toHaveBeenCalled();
+    // non-crediting both before and after => no ledger increments.
+    expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
+  });
+
   it('skips the re-point validation when the invoice does not change', async () => {
     // newInvoiceId === oldInvoiceId => the `!== oldInvoiceId` guard short-
     // circuits, so the target lookup is never performed even though we credit.

@@ -2,7 +2,10 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import { computeSubjectExtremes } from './kcpe-stats.util';
-import { assertOwnStudentScopeResolving } from './secondary-university-idor-guard';
+import {
+  assertModuleInTenant,
+  assertOwnStudentScopeResolving,
+} from './secondary-university-idor-guard';
 
 @Injectable()
 export class PrimaryService {
@@ -22,12 +25,8 @@ export class PrimaryService {
     return this.prisma.kcpe_prep_modules.findMany({
       where,
       include: {
-        kcpe_student_progress: {
-          where: { student_id: userId }, // If student, show ONLY their progress? Or show avg?
-          // For now, let's just return modules.
-          // The frontend calls fetchKCPEPrepModules and might expect progress embedded?
-          // Looking at frontend: it merges `progress` separately or embedded.
-        },
+        // Embed the caller's own progress alongside each module.
+        kcpe_student_progress: { where: { student_id: userId } },
       },
       take: 100,
     });
@@ -88,7 +87,8 @@ export class PrimaryService {
         roles,
       );
     }
-
+    // Cross-tenant FK guard — runs even when a STUDENT omits student_id.
+    await assertModuleInTenant(this.prisma, profile.tenant_id, moduleId);
     return this.prisma.kcpe_student_progress.upsert({
       where: {
         student_id_module_id: {

@@ -363,45 +363,51 @@ export class GradeAttachmentDto {
 
 // ============ LOGBOOK ============
 
+// Nested-route logbook bodies (POST /tvet/attachments/:id/logbook,
+// PATCH /tvet/logbook/:id). These map 1:1 to the `attachment_logbooks`
+// columns (schema.prisma) — keep them aligned or whitelist/NOT-NULL drift
+// breaks the route. `activities_description` is the NOT-NULL column the portal
+// sends; there is no `activities`/`challenges`/`hours` column.
 export class CreateLogbookEntryDto {
   @ApiProperty({ description: 'Entry date' })
   @IsDateString()
   entry_date!: string;
-  @ApiPropertyOptional({ description: 'Activities performed' })
-  @IsOptional()
+  @ApiProperty({ description: 'Activities performed (required)' })
   @IsString()
-  activities?: string;
+  @IsNotEmpty()
+  activities_description!: string;
   @ApiPropertyOptional({ description: 'Skills learned' })
   @IsOptional()
   @IsString()
   skills_learned?: string;
-  @ApiPropertyOptional({ description: 'Challenges faced' })
+  @ApiPropertyOptional({ description: 'Week number' })
   @IsOptional()
-  @IsString()
-  challenges?: string;
+  @IsInt()
+  @Min(0)
+  week_number?: number;
   @ApiPropertyOptional({ description: 'Supervisor comments' })
   @IsOptional()
   @IsString()
   supervisor_comments?: string;
-  @ApiPropertyOptional({ description: 'Hours worked' })
+  @ApiPropertyOptional({ description: 'Supervisor signature URL' })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(24)
-  hours?: number;
+  @IsString()
+  supervisor_signature_url?: string;
 }
 
 export class UpdateLogbookEntryDto {
-  @ApiPropertyOptional() @IsOptional() @IsString() activities?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() entry_date?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  activities_description?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() skills_learned?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() challenges?: string;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) week_number?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() supervisor_comments?: string;
   @ApiPropertyOptional()
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(24)
-  hours?: number;
+  @IsString()
+  supervisor_signature_url?: string;
 }
 
 /**

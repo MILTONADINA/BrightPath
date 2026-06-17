@@ -20,7 +20,16 @@ describe('PrePrimaryService', () => {
       count: jest.fn(),
     },
     students: { findMany: jest.fn(), findFirst: jest.fn() },
-    developmental_milestones: { findMany: jest.fn() },
+    developmental_milestones: {
+      findMany: jest.fn(),
+      // R75: cross-tenant FK guard validates milestone_id in-tenant.
+      findFirst: jest.fn().mockResolvedValue({ id: 'm1', tenant_id: 't1' }),
+    },
+    // R75: kcpe progress validates module_id in-tenant; tz for date helpers.
+    kcpe_prep_modules: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'mod1', tenant_id: 't1' }),
+    },
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     child_milestone_progress: {
       findMany: jest.fn(),
       findUnique: jest.fn(),

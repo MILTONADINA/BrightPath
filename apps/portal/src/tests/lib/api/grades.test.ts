@@ -197,6 +197,27 @@ describe('grades API', () => {
       await fetchClassGrades('c1', 'sub1', 'a1');
       expect(mockGet).toHaveBeenCalledWith('/grades', { params: { classId: 'c1', subjectId: 'sub1', assessmentId: 'a1' } });
     });
+
+    it('should unwrap a paginated { data, meta } envelope to the inner array', async () => {
+      // Backend GET /grades paginates; backendApi unwraps only the outer
+      // {success,data}, so response.data is the inner { data, meta } page.
+      mockGet.mockResolvedValue({
+        data: { data: [{ id: 'g1' }, { id: 'g2' }], meta: { total: 2, page: 1, limit: 25, hasMore: false } },
+      });
+
+      const result = await fetchClassGrades('c1', 'sub1', 'a1');
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(2);
+      expect(result[0].id).toBe('g1');
+    });
+
+    it('should still return a plain array unchanged (back-compat)', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'g1' }] });
+
+      const result = await fetchClassGrades('c1', 'sub1', 'a1');
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('g1');
+    });
   });
 
   describe('fetchAssessmentGrades', () => {

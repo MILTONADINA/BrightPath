@@ -17,6 +17,8 @@ describe('PrePrimaryService', () => {
     },
     developmental_milestones: {
       findMany: jest.fn(),
+      // R75: the cross-tenant FK guard validates milestone_id in-tenant.
+      findFirst: jest.fn().mockResolvedValue({ id: 'm1', tenant_id: 't1' }),
       create: jest.fn(),
       update: jest.fn(),
     },

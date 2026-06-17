@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantTimezone, tenantDayStartUtc } from '../common/tenant-timezone.util'; // prettier-ignore
 
 @Injectable()
 export class ItSupportService {
@@ -31,8 +32,8 @@ export class ItSupportService {
       ['open', 'in_progress'].includes(String((t?.status as string) ?? '')),
     ).length;
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const tz = await resolveTenantTimezone(this.prisma, tenantId); // R75: tenant-local day start, not server-UTC
+    const today = tenantDayStartUtc(tz);
     const resolvedToday = ticketData.filter(
       (t) =>
         t?.status === 'resolved' &&

@@ -132,7 +132,7 @@ export function useRecordAlumniDonation() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "alumni_donation.recorded", entityType: "alumni_donation", entityId: result?.id, details: { alumniId: donation.alumni_id, amount: donation.amount } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: alumniKeys.donations({}) }); queryClient.invalidateQueries({ queryKey: alumniKeys.donationStats() }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: alumniKeys.donations({}) }); queryClient.invalidateQueries({ queryKey: [...alumniKeys.all, 'donation-stats'] }); },
   });
 }
 

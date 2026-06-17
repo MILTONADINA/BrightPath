@@ -77,12 +77,28 @@ describe('TvetLogbookService', () => {
       });
 
       const result = await service.addLogbookEntry(
-        { tenant_id: 'tenant-a', attachment_id: 'att-1' } as never,
+        {
+          tenant_id: 'tenant-a',
+          attachment_id: 'att-1',
+          entry_date: '2024-06-01',
+          activities_description: 'Welding practice',
+          week_number: 1,
+        },
         staffOwner(),
       );
 
       expect(result).toEqual({ id: 'lb-1' });
-      expect(mockPrismaService.attachment_logbooks.create).toHaveBeenCalled();
+      // Verify the explicit named-field mapping reaches prisma (no blind cast).
+      expect(mockPrismaService.attachment_logbooks.create).toHaveBeenCalledWith(
+        {
+          data: expect.objectContaining({
+            tenant_id: 'tenant-a',
+            attachment_id: 'att-1',
+            activities_description: 'Welding practice',
+            week_number: 1,
+          }),
+        },
+      );
     });
   });
 

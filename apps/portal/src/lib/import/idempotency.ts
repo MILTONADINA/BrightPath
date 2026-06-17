@@ -4,6 +4,7 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 export interface ImportResult {
   created: number;
@@ -80,7 +81,7 @@ export function generateErrorsCsv(
     .map((row) => {
       return [...headers, "__error"]
         .map((key) => {
-          const value = row[key] || "";
+          const value = neutralizeSpreadsheetValue(row[key] || "");
           // Escape quotes and wrap in quotes if contains comma
           return value.toString().includes(",")
             ? `"${value.toString().replace(/"/g, '""')}"`

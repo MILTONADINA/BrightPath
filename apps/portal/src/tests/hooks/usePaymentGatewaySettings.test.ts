@@ -93,6 +93,32 @@ describe('usePaymentGatewaySettings', () => {
     expect(result.current.stripeSettings.secret_key).toBe('');
   });
 
+  it('leaves loadError null on a successful load', async () => {
+    mockFetchMpesaSettings.mockResolvedValue(null);
+    mockFetchStripeSettings.mockResolvedValue(null);
+
+    const { result } = renderHook(() => usePaymentGatewaySettings());
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.loadError).toBeNull();
+  });
+
+  it('surfaces loadError when the settings fetch fails', async () => {
+    // Previously this failure was swallowed to the logger and the page showed
+    // blank fields with no feedback. The hook must now expose it via loadError
+    // so the page can render an ErrorState.
+    mockFetchMpesaSettings.mockRejectedValue(new Error('Network down'));
+    mockFetchStripeSettings.mockResolvedValue(null);
+
+    const { result } = renderHook(() => usePaymentGatewaySettings());
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.loadError).toBeInstanceOf(Error);
+    expect(result.current.loadError?.message).toBe('Network down');
+  });
+
   describe('saveMpesaSettings', () => {
     it('saves M-Pesa settings and shows success toast', async () => {
       mockFetchMpesaSettings.mockResolvedValue(null);

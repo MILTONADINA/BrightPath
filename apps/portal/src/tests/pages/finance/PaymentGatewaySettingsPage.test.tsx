@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,8 +13,20 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockHookReturn: any = {
+  mpesaSettings: { shortcode: '', consumer_key: '', consumer_secret: '', passkey: '', is_sandbox: true, is_enabled: false },
+  stripeSettings: { secret_key: '', publishable_key: '', webhook_secret: '', is_test_mode: true, is_enabled: false },
+  isLoading: false,
+  isTesting: null,
+  loadError: null,
+  mpesaConfigured: false,
+  stripeConfigured: false,
+  testMpesaConnection: vi.fn(),
+  testStripeConnection: vi.fn(),
+};
+
 vi.mock('@/hooks/usePaymentGatewaySettings', () => ({
-  usePaymentGatewaySettings: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  usePaymentGatewaySettings: () => mockHookReturn,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -49,8 +61,19 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PaymentGatewaySettingsPage', () => {
+  beforeEach(() => {
+    mockHookReturn.isLoading = false;
+    mockHookReturn.loadError = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<PaymentGatewaySettingsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the ErrorState when the hook reports a loadError', () => {
+    mockHookReturn.loadError = new Error('Network down');
+    const { getByTestId } = wrap(<PaymentGatewaySettingsPage />);
+    expect(getByTestId('errorstate')).toBeTruthy();
   });
 });

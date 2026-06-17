@@ -27,17 +27,17 @@ export default function PaymentGatewaySettingsPage() {
     mpesaConfigured, 
     stripeConfigured,
     testMpesaConnection,
-    testStripeConnection, error } = usePaymentGatewaySettings();
+    testStripeConnection, loadError } = usePaymentGatewaySettings();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
   // Error state
-  if (error) {
+  if (loadError) {
     return (
       <ErrorState
-        error={error}
+        error={loadError}
         title="Failed to load"
         message="Please try again or contact support."
       />

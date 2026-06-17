@@ -10,6 +10,7 @@ describe('PortalCompatService', () => {
     profiles: { findUnique: jest.fn() },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
+    developmental_milestones: { findFirst: jest.fn() },
     daily_activity_reports: { upsert: jest.fn(), updateMany: jest.fn() },
     child_milestone_progress: { upsert: jest.fn() },
     reading_levels: { create: jest.fn() },
@@ -25,6 +26,10 @@ describe('PortalCompatService', () => {
     service = module.get(PortalCompatService);
     // Default: the path student belongs to the caller's tenant.
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    // Default: the body milestone belongs to the caller's tenant.
+    mockPrisma.developmental_milestones.findFirst.mockResolvedValue({
+      id: 'mil-1',
+    });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -175,6 +180,27 @@ describe('PortalCompatService', () => {
 
     expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
       where: { id: 'foreign-student', tenant_id: 't-1' },
+      select: { id: true },
+    });
+    expect(mockPrisma.child_milestone_progress.upsert).not.toHaveBeenCalled();
+  });
+
+  it('R7-09b: rejects recordMilestoneProgress for a milestone in another tenant (no upsert)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    // Student is in-tenant, but the milestone belongs to another tenant.
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.developmental_milestones.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.recordMilestoneProgress('u-1', 's-1', {
+        milestoneId: 'foreign-milestone',
+        status: 'achieved',
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(mockPrisma.developmental_milestones.findFirst).toHaveBeenCalledWith({
+      where: { id: 'foreign-milestone', tenant_id: 't-1' },
       select: { id: true },
     });
     expect(mockPrisma.child_milestone_progress.upsert).not.toHaveBeenCalled();

@@ -10,6 +10,8 @@ describe('TransportService', () => {
   let service: TransportService;
 
   const mockPrismaService = {
+    // R75: transport assignment start_date resolves the tenant-local date.
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     transport_vehicles: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

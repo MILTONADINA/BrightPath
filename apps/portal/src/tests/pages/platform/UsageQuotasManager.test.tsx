@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
+const mockSaveMutate = vi.fn();
 vi.mock('@/hooks/usePlatformSettings', () => ({
   useUsageQuotasData: () => ({ data: null, isLoading: false, error: null }),
-  useSavePlatformSettingsValue: () => ({ mutate: vi.fn(), isPending: false }),
+  useSavePlatformSettingsValue: () => ({ mutate: mockSaveMutate, isPending: false }),
 }));
 
 vi.mock('@/pages/platform/usageQuotasDefaults', () => ({
@@ -84,6 +85,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('UsageQuotasManager', () => {
+  beforeEach(() => {
+    mockSaveMutate.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<UsageQuotasManager />);
     expect(container).toBeTruthy();
@@ -115,5 +120,16 @@ describe('UsageQuotasManager', () => {
     expect(getByText('Total Tenants')).toBeTruthy();
     expect(getByText('Near Limit')).toBeTruthy();
     expect(getByText('Plan Tiers')).toBeTruthy();
+  });
+
+  it('saves with the { key: "plan_quotas", value } payload (not a bare mutate())', () => {
+    // Regression: the button used to call saveMutation.mutate() with no args,
+    // which threw a TypeError inside the mutationFn (params.key/value undefined).
+    const { getByText } = wrap(<UsageQuotasManager />);
+    fireEvent.click(getByText('Save Quotas'));
+    expect(mockSaveMutate).toHaveBeenCalledTimes(1);
+    const [payload] = mockSaveMutate.mock.calls[0];
+    expect(payload).toMatchObject({ key: 'plan_quotas' });
+    expect(Array.isArray(payload.value)).toBe(true);
   });
 });

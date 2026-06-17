@@ -35,6 +35,10 @@ describe('NotificationService', () => {
     },
     notification_preferences: {
       findUnique: jest.fn(),
+      // R75: fan-out (createBulkNotifications / fanOutGradeRelease) batch-loads
+      // the whole audience's prefs with ONE findMany instead of a findUnique
+      // per recipient. Defaults to [] (no prefs rows → default send behaviour).
+      findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -1246,6 +1250,79 @@ describe('NotificationService', () => {
       );
     });
 
+    // R75: the N+1 was N findUnique (one per recipient). The fan-out must now
+    // batch the preference read into exactly ONE findMany over the whole
+    // audience and issue zero per-recipient findUnique.
+    it('reads preferences ONCE (one findMany, no per-recipient findUnique)', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-2' } },
+        { students: { profile_id: 'profile-3' } },
+      ]);
+      mockPrismaService.notification_preferences.findMany.mockResolvedValue([]);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+
+      await service.fanOutGradeRelease(
+        'tenant-1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Form 1A',
+      );
+
+      expect(
+        mockPrismaService.notification_preferences.findMany,
+      ).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.notification_preferences.findMany,
+      ).toHaveBeenCalledWith({
+        where: { user_id: { in: ['profile-1', 'profile-2', 'profile-3'] } },
+      });
+      expect(
+        mockPrismaService.notification_preferences.findUnique,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R75: per-user channel decisions are unchanged after batching. Each
+    // recipient's own prefs row still gates their channels independently.
+    it('applies each recipient prefs row to their own channels (push gating)', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-2' } },
+      ]);
+      // profile-1: push disabled → its only ('push') channel filtered → fully
+      // suppressed (no notification row created). profile-2: push enabled.
+      mockPrismaService.notification_preferences.findMany.mockResolvedValue([
+        { user_id: 'profile-1', push_enabled: false },
+        { user_id: 'profile-2', push_enabled: true },
+      ]);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+
+      const count = await service.fanOutGradeRelease(
+        'tenant-1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Form 1A',
+      );
+
+      expect(count).toBe(2); // recipient count is unchanged
+      // Only profile-2 actually persisted a notification (profile-1 suppressed).
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.notifications.create.mock.calls[0][0].data
+          .recipient_id,
+      ).toBe('profile-2');
+    });
+
     it('should return 0 when no grades found', async () => {
       mockPrismaService.grades.findMany.mockResolvedValue([]);
 
@@ -1280,6 +1357,34 @@ describe('NotificationService', () => {
       ]);
 
       expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(2);
+    });
+
+    // R75: bulk fan-out batches the preference read into ONE findMany (deduped
+    // recipient ids) and issues zero per-recipient findUnique.
+    it('reads preferences ONCE (one findMany, no per-recipient findUnique)', async () => {
+      mockPrismaService.notification_preferences.findMany.mockResolvedValue([]);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+
+      await service.createBulkNotifications([
+        { tenant_id: 'tenant-1', user_id: 'u1', title: 'A', message: 'B' },
+        { tenant_id: 'tenant-1', user_id: 'u2', title: 'C', message: 'D' },
+        { tenant_id: 'tenant-1', user_id: 'u1', title: 'E', message: 'F' },
+      ]);
+
+      expect(
+        mockPrismaService.notification_preferences.findMany,
+      ).toHaveBeenCalledTimes(1);
+      // recipient ids are deduped before the batched read
+      expect(
+        mockPrismaService.notification_preferences.findMany,
+      ).toHaveBeenCalledWith({ where: { user_id: { in: ['u1', 'u2'] } } });
+      expect(
+        mockPrismaService.notification_preferences.findUnique,
+      ).not.toHaveBeenCalled();
     });
 
     it('should default type to info when not specified', async () => {

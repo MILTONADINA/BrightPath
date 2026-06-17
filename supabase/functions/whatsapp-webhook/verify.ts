@@ -94,8 +94,7 @@ export async function verifyPostSignature(
     ["sign"],
   );
   const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
-  const expectedSignature =
-    "sha256=" +
+  const expectedSignature = "sha256=" +
     Array.from(new Uint8Array(sig))
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");

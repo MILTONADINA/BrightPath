@@ -13,6 +13,8 @@ describe('AttendanceService', () => {
   let service: AttendanceService;
 
   const mockPrismaService = {
+    // R75: attendance-trends weekday label resolves the tenant timezone.
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     attendance_records: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

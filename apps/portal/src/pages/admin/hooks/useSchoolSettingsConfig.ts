@@ -25,7 +25,7 @@ export function useSchoolSettingsConfig() {
 
   const handleSaveCommunication = async () => {
     try {
-      await updateCommSettings({ tenantId: profile?.tenant_id || "", data: { sms_enabled: communicationSettings.enableSMS, whatsapp_enabled: communicationSettings.enableWhatsApp, email_enabled: communicationSettings.enableEmail } });
+      await updateCommSettings({ tenantId: profile?.tenant_id || "", settings: { sms_enabled: communicationSettings.enableSMS, whatsapp_enabled: communicationSettings.enableWhatsApp, email_enabled: communicationSettings.enableEmail } });
       toast.success("Communication settings updated");
     } catch { toast.error("Failed to save communication settings"); }
   };
@@ -44,7 +44,7 @@ export function useSchoolSettingsConfig() {
 
   const handleUpdatePrivacy = async () => {
     try {
-      await updateTenantConfig({ tenantId: profile?.tenant_id || "", data: { settings: { ...(tenantConfig?.settings as Record<string, unknown> || {}), require_consent: privacySettings.requireConsentForCommunications, allow_data_export: privacySettings.allowDataExport, audit_logging: privacySettings.auditLogging } } });
+      await updateTenantConfig({ tenantId: profile?.tenant_id || "", config: { settings: { ...(tenantConfig?.settings as Record<string, unknown> || {}), require_consent: privacySettings.requireConsentForCommunications, allow_data_export: privacySettings.allowDataExport, audit_logging: privacySettings.auditLogging } } });
       toast.success("Privacy settings updated");
     } catch { toast.error("Failed to save privacy settings"); }
   };

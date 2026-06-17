@@ -44,7 +44,7 @@ export default function UsageQuotasManager() {
     }
   }, [data]);
 
-  const _handleSaveQuotas = () => {
+  const handleSaveQuotas = () => {
     saveMutation.mutate({ key: "plan_quotas", value: quotas }, {
       onSuccess: () => toast({ title: "Quotas saved" }),
     });
@@ -91,7 +91,7 @@ export default function UsageQuotasManager() {
               Set and monitor resource limits per plan
             </Box>
           </div>
-          <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
+          <Button onClick={handleSaveQuotas} disabled={saveMutation.isPending}>
             {saveMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
             Save Quotas
           </Button>

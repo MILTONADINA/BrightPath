@@ -53929,48 +53929,52 @@
             "type": "string",
             "description": "Entry date"
           },
-          "activities": {
+          "activities_description": {
             "type": "string",
-            "description": "Activities performed"
+            "description": "Activities performed (required)"
           },
           "skills_learned": {
             "type": "string",
             "description": "Skills learned"
           },
-          "challenges": {
-            "type": "string",
-            "description": "Challenges faced"
+          "week_number": {
+            "type": "number",
+            "description": "Week number"
           },
           "supervisor_comments": {
             "type": "string",
             "description": "Supervisor comments"
           },
-          "hours": {
-            "type": "number",
-            "description": "Hours worked"
+          "supervisor_signature_url": {
+            "type": "string",
+            "description": "Supervisor signature URL"
           }
         },
         "required": [
-          "entry_date"
+          "entry_date",
+          "activities_description"
         ]
       },
       "UpdateLogbookEntryDto": {
         "type": "object",
         "properties": {
-          "activities": {
+          "entry_date": {
+            "type": "string"
+          },
+          "activities_description": {
             "type": "string"
           },
           "skills_learned": {
             "type": "string"
           },
-          "challenges": {
-            "type": "string"
+          "week_number": {
+            "type": "number"
           },
           "supervisor_comments": {
             "type": "string"
           },
-          "hours": {
-            "type": "number"
+          "supervisor_signature_url": {
+            "type": "string"
           }
         }
       },

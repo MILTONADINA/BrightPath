@@ -78,7 +78,11 @@ export function useAnnouncements(targetAudience?: string) {
         queryFn: async () => {
             const params = targetAudience ? `?target_audience=${targetAudience}` : '';
             const response = await backendApi.get<Announcement[]>(`/communication/announcements${params}`);
-            return response.data;
+            // GET /communication/announcements paginates → backendApi unwraps only
+            // the outer {success,data}, leaving response.data as the inner
+            // { data: Announcement[], meta }. Return the array, not the envelope.
+            const body = response.data as unknown;
+            return Array.isArray(body) ? body : ((body as { data?: Announcement[] })?.data ?? []);
         },
     });
 

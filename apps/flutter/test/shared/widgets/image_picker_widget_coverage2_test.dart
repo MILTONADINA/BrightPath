@@ -85,6 +85,7 @@ class _FakeFileUploadService extends FileUploadService {
     File file, {
     void Function(UploadProgress)? onProgress,
     String? context,
+    Map<String, dynamic>? reconcileContext,
   }) async {
     switch (outcome) {
       case _UploadOutcome.offline:
@@ -359,6 +360,7 @@ class _HangingFileUploadService extends FileUploadService {
     File file, {
     void Function(UploadProgress)? onProgress,
     String? context,
+    Map<String, dynamic>? reconcileContext,
   }) {
     onProgress?.call(
       const UploadProgress(fraction: 0.1, sent: 10, total: 100),

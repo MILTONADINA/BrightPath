@@ -12,12 +12,21 @@ export class AcademicYearsService {
   constructor(private prisma: PrismaService) {}
 
   // R17-04: exactly one academic_years row per tenant may carry is_current=true.
-  // There is no partial-unique index enforcing this, and downstream consumers
-  // select the active year via findFirst({ tenant_id, is_current: true }) with
-  // no orderBy (boarding-allocations, prefect, subject-combination,
+  // Downstream consumers select the active year via
+  // findFirst({ tenant_id, is_current: true }) with no orderBy
+  // (boarding-allocations, prefect, subject-combination,
   // activities-participation), so a second current year makes that lookup
   // nondeterministic. Activation is therefore made atomic: in one $transaction
   // we unset is_current on the tenant's other years, then write the target.
+  //
+  // R74-15: the $transaction is correct for the common case, but under
+  // read-committed two concurrent activations can interleave (each unsets the
+  // OTHER's not-yet-committed row) and both end up current. The durable,
+  // race-proof backstop is the OWNER-GATED partial unique index
+  //   academic_years_one_current_per_tenant (tenant_id) WHERE is_current = true
+  // (see supabase/migrations/<ts>_r74_race_unique_indexes.sql). Once it exists,
+  // the losing transaction fails with P2002 instead of producing a second
+  // current year — no client logic change required.
   create(data: Prisma.academic_yearsUncheckedCreateInput) {
     if (data.is_current !== true) {
       return this.prisma.academic_years.create({ data });

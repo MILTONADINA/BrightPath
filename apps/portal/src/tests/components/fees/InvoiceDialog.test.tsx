@@ -2,7 +2,7 @@
  * Tests for CreateInvoiceDialog component
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
@@ -18,11 +18,9 @@ vi.mock('@/hooks/useFees', () => ({
     mutateAsync: mockCreateInvoice,
     isPending: mockIsCreating,
   }),
+  // useFeeProfiles aliases useFeeStructures (a query hook); its list is under
+  // `data`, which is the key InvoiceDialog now reads (R74 #10).
   useFeeProfiles: () => ({
-    feeStructures: [
-      { id: 'fp1', name: 'Tuition Fee', amount: 50000 },
-      { id: 'fp2', name: 'Lab Fee', amount: 5000 },
-    ],
     data: [
       { id: 'fp1', name: 'Tuition Fee', amount: 50000 },
       { id: 'fp2', name: 'Lab Fee', amount: 5000 },
@@ -181,5 +179,17 @@ describe('CreateInvoiceDialog', () => {
     // query hook and the click was a silent no-op.
     const createBtn = screen.getByRole('button', { name: 'Create Invoice' });
     expect(createBtn).not.toBeDisabled();
+  });
+
+  it('populates the Apply Fee Profile dropdown from useFeeProfiles().data (R74 #10)', () => {
+    // Before R74 the dropdown destructured a non-existent `feeStructures` key off
+    // useFeeProfiles (a query hook whose list is under `data`), so it was always
+    // empty. Open the fee-profile select and assert the profiles now render.
+    renderDialog();
+    const feeProfileTrigger = screen.getByText('Select fee profile or enter manually');
+    fireEvent.mouseDown(feeProfileTrigger);
+    const listbox = screen.getByRole('listbox');
+    expect(within(listbox).getByText(/Tuition Fee/)).toBeInTheDocument();
+    expect(within(listbox).getByText(/Lab Fee/)).toBeInTheDocument();
   });
 });

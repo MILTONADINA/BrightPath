@@ -51,8 +51,12 @@ export function useClasses() {
     const query = useQuery({
         queryKey: ['classes'],
         queryFn: async () => {
-            const response = await backendApi.get<Class[]>('/classes');
-            return response.data;
+            // GET /classes returns a paginated `{ data, meta }` envelope (after the
+            // backendApi client strips the outer `{ success, data }`), not a plain
+            // array. Unwrap the inner array; mirrors lib/api/student-import.ts.
+            const response = await backendApi.get<Class[] | { data?: Class[] }>('/classes');
+            const body = response.data;
+            return Array.isArray(body) ? body : (body?.data ?? []);
         },
     });
 

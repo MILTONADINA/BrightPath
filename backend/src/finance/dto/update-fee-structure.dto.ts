@@ -6,6 +6,7 @@ import {
   IsUUID,
   IsBoolean,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 
@@ -26,10 +27,17 @@ export class UpdateFeeStructureDto {
   @MaxLength(50)
   category?: string;
 
-  @ApiPropertyOptional({ description: 'Total amount', minimum: 0 })
+  // F-074: mirror the CREATE counterpart — cap and constrain decimal places so
+  // an unbounded / non-finite money value cannot reach fee math.
+  @ApiPropertyOptional({
+    description: 'Total amount',
+    minimum: 0,
+    maximum: 10_000_000,
+  })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(10_000_000)
   amount?: number;
 
   @ApiPropertyOptional({ description: 'Billing frequency', maxLength: 50 })

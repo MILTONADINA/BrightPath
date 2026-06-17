@@ -201,10 +201,14 @@ describe('api/scheduling', () => {
 
   // ---- Support Data ----
 
-  it('fetchScheduleClasses calls GET /classes', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'c1', name: 'Form 1A' }] });
+  it('fetchScheduleClasses unwraps the paginated /classes envelope', async () => {
+    mockGet.mockResolvedValue({
+      data: { data: [{ id: 'c1', name: 'Form 1A' }], meta: { hasMore: false } },
+    });
     const result = await fetchScheduleClasses();
     expect(mockGet).toHaveBeenCalledWith('/classes');
+    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveLength(1);
     expect(result[0].name).toBe('Form 1A');
   });
 

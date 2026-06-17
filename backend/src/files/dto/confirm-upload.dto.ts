@@ -7,6 +7,7 @@ import {
   Min,
   Max,
   MaxLength,
+  Matches,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -25,6 +26,11 @@ export class ConfirmUploadDto {
   })
   @IsString()
   @MaxLength(512)
+  // SEC (R74): allow-list a safe storage-key shape (no leading slash/backslash)
+  // AND forbid any `..` segment so `tenantA/../tenantB/x` is rejected at the
+  // edge. Backend FilesStorageService re-checks (defense in depth).
+  @Matches(/^[A-Za-z0-9_][A-Za-z0-9_\-./]*$/, { message: 'invalid path' })
+  @Matches(/^(?!.*\.\.).*$/, { message: 'path traversal not allowed' })
   path!: string;
 
   @ApiProperty({

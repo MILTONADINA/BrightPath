@@ -23,10 +23,15 @@ vi.mock('@/lib/api/financial', () => ({
   verifyReceiptUniquenessViaBackend: vi.fn().mockResolvedValue(true),
 }));
 
+// ManualPaymentDialog wires the MUTATION hook useRecordPayment (not the
+// usePayments query hook), so the mock must expose mutate/isPending.
+const mockRecordPayment = vi.fn();
+let mockIsRecording = false;
 vi.mock('@/hooks/useFees', () => ({
-  usePayments: () => ({
-    recordPayment: vi.fn(),
-    isRecording: false,
+  useRecordPayment: () => ({
+    mutate: mockRecordPayment,
+    mutateAsync: mockRecordPayment,
+    isPending: mockIsRecording,
   }),
 }));
 
@@ -116,6 +121,7 @@ const wrap = (ui: React.ReactElement) =>
 describe('ManualPaymentDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsRecording = false;
   });
 
   it('renders without crashing when open', () => {
@@ -200,5 +206,21 @@ describe('ManualPaymentDialog', () => {
     // Default is bank_transfer
     expect(screen.getByText('Bank Name')).toBeInTheDocument();
     expect(screen.getByText('Account Number')).toBeInTheDocument();
+  });
+
+  it('wires the Record Payment button to the record-payment mutation (not a no-op)', () => {
+    // Before R74 this destructured an undefined recordPayment off the usePayments
+    // QUERY hook and the submit was a silent no-op. The mutation hook is now used,
+    // so the button is enabled (isPending=false) and bound to the real mutation.
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    const recordBtn = screen.getByRole('button', { name: 'Record Payment' });
+    expect(recordBtn).not.toBeDisabled();
+  });
+
+  it('disables the Record Payment button while the mutation is pending', () => {
+    mockIsRecording = true;
+    wrap(<ManualPaymentDialog {...defaultProps} />);
+    const recordBtn = screen.getByRole('button', { name: 'Recording...' });
+    expect(recordBtn).toBeDisabled();
   });
 });

@@ -102,12 +102,12 @@ describe('CommUpdateAnnouncementDto', () => {
     expect(await validate(dto)).toHaveLength(0);
   });
 
-  it('rejects is_active when not boolean', async () => {
+  it('rejects is_published when not boolean', async () => {
     const dto = plainToInstance(CommUpdateAnnouncementDto, {
-      is_active: 'yes',
+      is_published: 'yes',
     });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'is_active')).toBeDefined();
+    expect(errors.find((e) => e.property === 'is_published')).toBeDefined();
   });
 
   it('plain instantiation does not throw', () => {

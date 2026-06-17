@@ -96,6 +96,8 @@ export class CreateAssessmentDto {
   @ApiPropertyOptional({ description: 'Weight of assessment in final grade' })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(100)
   weight?: number;
 
   @ApiPropertyOptional({ description: 'Due date in ISO 8601 format' })

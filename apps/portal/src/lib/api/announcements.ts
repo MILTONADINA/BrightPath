@@ -52,7 +52,8 @@ export interface CreateAnnouncementInput {
 // backend CommunicationAnnouncementsController (@Controller('communication'),
 // @Get/@Post/@Patch/@Delete('announcements...')). The backend has no
 // publish/unpublish/active routes; publish state is a PATCH on the announcement
-// (is_active), and the "active" list is the standard list endpoint.
+// (is_published — the real `announcements` column), and the "active" list is the
+// standard list endpoint.
 export async function fetchAnnouncements(filters?: {
   category?: Announcement['category'];
   targetAudience?: Announcement['target_audience'];
@@ -91,25 +92,27 @@ export async function deleteAnnouncement(id: string): Promise<void> {
 }
 
 export async function publishAnnouncement(id: string): Promise<Announcement> {
-  // No dedicated publish route exists — toggle the announcement active via PATCH.
+  // No dedicated publish route exists — set the real `is_published` column via PATCH.
   const { data } = await backendApi.patch<Announcement>(`/communication/announcements/${id}`, {
-    is_active: true,
+    is_published: true,
   });
   return data;
 }
 
 export async function unpublishAnnouncement(id: string): Promise<Announcement> {
   const { data } = await backendApi.patch<Announcement>(`/communication/announcements/${id}`, {
-    is_active: false,
+    is_published: false,
   });
   return data;
 }
 
-export async function pinAnnouncement(id: string, isPinned: boolean): Promise<Announcement> {
-  const { data } = await backendApi.patch<Announcement>(`/communication/announcements/${id}`, {
-    is_pinned: isPinned,
-  });
-  return data;
+// Pinning is not yet backed by a DB column. The `announcements` model has no
+// `is_pinned` field, so PATCHing it would 400 (whitelist) — fail loudly instead
+// of pretending it persisted. Enabling this requires an owner-gated migration
+// adding `is_pinned boolean default false` to `announcements`, then wiring it
+// into CommUpdateAnnouncementDto + AnnouncementsService.update's allowlist.
+export async function pinAnnouncement(_id: string, _isPinned: boolean): Promise<Announcement> {
+  throw new Error('Pinning announcements is not yet available.');
 }
 
 export async function getActiveAnnouncements(): Promise<Announcement[]> {

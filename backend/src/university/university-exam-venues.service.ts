@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AssignTertiaryInvigilatorDto,
@@ -84,7 +85,15 @@ export class UniversityExamVenuesService {
       }
     }
 
-    // unique(tertiary_exam_timetable_id, staff_id) — block duplicate.
+    // R74-14: block duplicate assignments. The findFirst pre-check covers the
+    // common case, but it is a TOCTOU read-then-create: two concurrent assigns
+    // can both pass it and double-insert. The durable backstop is the
+    // OWNER-GATED partial unique index
+    //   university_exam_invigilators_slot_staff_key
+    //   (tertiary_exam_timetable_id, staff_id) WHERE both NOT NULL
+    // (see supabase/migrations/<ts>_r74_race_unique_indexes.sql). Once that
+    // index exists, a true race surfaces as P2002 on the create below and we
+    // map it to the SAME ConflictException the findFirst path returns.
     const existing = await this.prisma.university_exam_invigilators.findFirst({
       where: {
         tenant_id: tenantId,
@@ -99,13 +108,26 @@ export class UniversityExamVenuesService {
       );
     }
 
-    return this.prisma.university_exam_invigilators.create({
-      data: {
-        tenant_id: tenantId,
-        tertiary_exam_timetable_id: dto.tertiary_exam_timetable_id,
-        staff_id: dto.staff_id,
-        exam_venue_id: dto.exam_venue_id ?? null,
-      },
-    });
+    try {
+      return await this.prisma.university_exam_invigilators.create({
+        data: {
+          tenant_id: tenantId,
+          tertiary_exam_timetable_id: dto.tertiary_exam_timetable_id,
+          staff_id: dto.staff_id,
+          exam_venue_id: dto.exam_venue_id ?? null,
+        },
+      });
+    } catch (err) {
+      // Race backstop: the unique index rejected a concurrent duplicate.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'This staff member is already assigned to the slot',
+        );
+      }
+      throw err;
+    }
   }
 }

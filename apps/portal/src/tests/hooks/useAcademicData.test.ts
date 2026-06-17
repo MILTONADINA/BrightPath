@@ -351,7 +351,21 @@ describe('useAcademicData Hooks', () => {
   // ========== CLASS SECTIONS ==========
 
   describe('useClassSections', () => {
-    it('should fetch class sections', async () => {
+    it('should unwrap the paginated { data, meta } envelope', async () => {
+      // GET /classes returns a paginated envelope, not a plain array.
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'cs1', name: 'Grade 1A' }],
+          meta: { total: 1, page: 1, limit: 25, hasMore: false },
+        },
+      });
+      const { result } = renderHook(() => useClassSections(), { wrapper });
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current.data).toEqual([{ id: 'cs1', name: 'Grade 1A' }]);
+    });
+
+    it('should still handle a plain-array body (defensive fallback)', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'cs1', name: 'Grade 1A' }] });
       const { result } = renderHook(() => useClassSections(), { wrapper });
 
@@ -360,7 +374,7 @@ describe('useAcademicData Hooks', () => {
     });
 
     it('should pass program_id param when provided', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } } });
       const { result } = renderHook(() => useClassSections('p1'), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -369,7 +383,7 @@ describe('useAcademicData Hooks', () => {
       });
     });
 
-    it('should return empty array for non-array data', async () => {
+    it('should return empty array for non-array, non-envelope data', async () => {
       mockGet.mockResolvedValue({ data: 'invalid' });
       const { result } = renderHook(() => useClassSections(), { wrapper });
 

@@ -1,6 +1,11 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateContributionDto } from './alumni.dto';
+import {
+  ConvertToAlumniDto,
+  CreateAlumniDto,
+  CreateContributionDto,
+  UpdateAlumniDto,
+} from './alumni.dto';
 
 /**
  * Regression guard for the "Unbounded alumni-contribution DTO" audit finding
@@ -72,6 +77,90 @@ describe('CreateContributionDto bounds', () => {
 
     it('accepts a string at the limit', async () => {
       expect(await errorsFor(field, 'x'.repeat(max))).toHaveLength(0);
+    });
+  });
+});
+
+/**
+ * Regression guard for the R74 input-validation finding: `graduation_year`
+ * (and the ConvertToAlumniDto `graduationYear` alias) maps to an INTEGER column
+ * and was declared with a bare @IsInt — an int4-overflow / corrupt-grouping
+ * value rode straight through to Prisma (500). Bounds now mirror a sane
+ * graduation window: 1950 .. 2100.
+ */
+describe('Alumni graduation-year bounds', () => {
+  async function yearErrors(
+    cls: new () => object,
+    field: string,
+    base: Record<string, unknown>,
+    value: unknown,
+  ) {
+    const dto = plainToInstance(cls, { ...base, [field]: value });
+    const errors = await validate(dto);
+    return errors.filter((e) => e.property === field);
+  }
+
+  describe('CreateAlumniDto.graduation_year', () => {
+    const base = { student_id: '00000000-0000-0000-0000-000000000000' };
+
+    it('rejects a year below 1950', async () => {
+      expect(
+        await yearErrors(CreateAlumniDto, 'graduation_year', base, 1949),
+      ).not.toHaveLength(0);
+    });
+
+    it('rejects a year above 2100', async () => {
+      expect(
+        await yearErrors(CreateAlumniDto, 'graduation_year', base, 2101),
+      ).not.toHaveLength(0);
+    });
+
+    it('accepts an in-window year', async () => {
+      expect(
+        await yearErrors(CreateAlumniDto, 'graduation_year', base, 2024),
+      ).toHaveLength(0);
+    });
+  });
+
+  describe('UpdateAlumniDto.graduation_year (optional)', () => {
+    it('rejects a year below 1950', async () => {
+      expect(
+        await yearErrors(UpdateAlumniDto, 'graduation_year', {}, 1949),
+      ).not.toHaveLength(0);
+    });
+
+    it('rejects a year above 2100', async () => {
+      expect(
+        await yearErrors(UpdateAlumniDto, 'graduation_year', {}, 2101),
+      ).not.toHaveLength(0);
+    });
+
+    it('accepts an omitted (optional) value', async () => {
+      const dto = plainToInstance(UpdateAlumniDto, {});
+      const errors = await validate(dto);
+      expect(
+        errors.filter((e) => e.property === 'graduation_year'),
+      ).toHaveLength(0);
+    });
+  });
+
+  describe('ConvertToAlumniDto.graduationYear', () => {
+    it('rejects a year below 1950', async () => {
+      expect(
+        await yearErrors(ConvertToAlumniDto, 'graduationYear', {}, 1949),
+      ).not.toHaveLength(0);
+    });
+
+    it('rejects a year above 2100', async () => {
+      expect(
+        await yearErrors(ConvertToAlumniDto, 'graduationYear', {}, 2101),
+      ).not.toHaveLength(0);
+    });
+
+    it('accepts an in-window year', async () => {
+      expect(
+        await yearErrors(ConvertToAlumniDto, 'graduationYear', {}, 2024),
+      ).toHaveLength(0);
     });
   });
 });

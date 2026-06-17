@@ -145,7 +145,7 @@ export class CommunicationService {
 
   async updateAnnouncement(
     id: string,
-    data: Partial<{ title: string; content: string; target_audience: string }>,
+    data: Partial<{ title: string; content: string; is_published: boolean }>,
     tenantId: string,
   ) {
     return this.announcementsService.update(id, data, tenantId);

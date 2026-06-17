@@ -1,6 +1,8 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { UpdateStaffDto } from './dto/update-staff.dto';
+import { buildStaffUpdateData } from './staff-update.helper';
 
 /**
  * StaffCoreCrudService — findAll/findOne/update/remove/getStats split from StaffCoreService.
@@ -110,11 +112,14 @@ export class StaffCoreCrudService {
     });
   }
 
-  async update(id: string, tenantId: string, data: Prisma.staffUpdateInput) {
+  async update(id: string, tenantId: string, dto: UpdateStaffDto) {
     const existing = await this.prisma.staff.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
     });
     if (!existing) throw new BadRequestException('Staff member not found');
+    // Explicit allowlist mapped to REAL `staff` columns — never spread the DTO
+    // raw into prisma.staff.update (mirrors ClinicVisitsService.update).
+    const data = buildStaffUpdateData(dto);
     return this.prisma.staff.update({ where: { id }, data });
   }
 

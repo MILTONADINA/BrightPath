@@ -116,8 +116,10 @@ export class CommUpdateAnnouncementDto {
   @MaxLength(10000)
   content?: string;
 
-  @ApiPropertyOptional({ description: 'Whether the announcement is active' })
+  @ApiPropertyOptional({
+    description: 'Whether the announcement is published (publish/unpublish)',
+  })
   @IsOptional()
   @IsBoolean()
-  is_active?: boolean;
+  is_published?: boolean;
 }

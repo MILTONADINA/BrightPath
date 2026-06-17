@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { UniversityExamVenuesService } from './university-exam-venues.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -124,6 +125,43 @@ describe('UniversityExamVenuesService', () => {
         ConflictException,
       );
       expect(prisma.university_exam_invigilators.create).not.toHaveBeenCalled();
+    });
+
+    it('maps a P2002 race on create to the same Conflict (owner-gated index)', async () => {
+      // The findFirst pre-check passes (no existing row at read time), but a
+      // concurrent assign already inserted, so the unique index rejects this
+      // create with P2002. It must surface as the SAME ConflictException, not a
+      // raw 500.
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_timetable.findFirst.mockResolvedValue({
+        id: 'tt1',
+      });
+      prisma.staff.findFirst.mockResolvedValue({ id: 'st1' });
+      prisma.university_exam_invigilators.findFirst.mockResolvedValue(null);
+      prisma.university_exam_invigilators.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+
+      await expect(service.assignInvigilator(USER, dto)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(prisma.university_exam_invigilators.create).toHaveBeenCalled();
+    });
+
+    it('rethrows non-P2002 create errors unchanged', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_timetable.findFirst.mockResolvedValue({
+        id: 'tt1',
+      });
+      prisma.staff.findFirst.mockResolvedValue({ id: 'st1' });
+      prisma.university_exam_invigilators.findFirst.mockResolvedValue(null);
+      const boom = new Error('db down');
+      prisma.university_exam_invigilators.create.mockRejectedValue(boom);
+
+      await expect(service.assignInvigilator(USER, dto)).rejects.toBe(boom);
     });
 
     it('throws NotFound when the slot is in another tenant', async () => {

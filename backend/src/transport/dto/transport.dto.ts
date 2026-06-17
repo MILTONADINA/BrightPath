@@ -13,6 +13,8 @@ import {
   IsNotEmpty,
   Matches,
   MaxLength,
+  Min,
+  Max,
   ValidateNested,
 } from 'class-validator';
 
@@ -302,9 +304,15 @@ export class CreateRouteDto {
   @IsInt()
   capacity?: number;
 
-  @ApiPropertyOptional({ description: 'Monthly fee' })
+  @ApiPropertyOptional({
+    description: 'Monthly fee',
+    minimum: 0,
+    maximum: 10_000_000,
+  })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   monthly_fee?: number;
 }
 
@@ -350,9 +358,15 @@ export class UpdateRouteDto {
   @IsInt()
   capacity?: number;
 
-  @ApiPropertyOptional({ description: 'Monthly fee' })
+  @ApiPropertyOptional({
+    description: 'Monthly fee',
+    minimum: 0,
+    maximum: 10_000_000,
+  })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   monthly_fee?: number;
 }
 

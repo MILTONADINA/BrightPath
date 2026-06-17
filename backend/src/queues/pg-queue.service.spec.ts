@@ -148,14 +148,62 @@ describe('PgQueueService', () => {
     });
   });
 
-  it('getAllQueueStatuses returns all four queues', async () => {
-    groupBy.mockResolvedValue([]);
-    const all = await service.getAllQueueStatuses();
-    expect(all.map((s) => s.queue).sort()).toEqual([
-      'EMAIL',
-      'IMPORT',
-      'REPORT',
-      'SMS',
-    ]);
+  describe('getAllQueueStatuses', () => {
+    it('returns all four queues with zero counts when empty', async () => {
+      groupBy.mockResolvedValue([]);
+      const all = await service.getAllQueueStatuses();
+      expect(all.map((s) => s.queue).sort()).toEqual([
+        'EMAIL',
+        'IMPORT',
+        'REPORT',
+        'SMS',
+      ]);
+    });
+
+    it('issues exactly ONE grouped query for all queues (no N+1)', async () => {
+      groupBy.mockResolvedValue([]);
+      await service.getAllQueueStatuses();
+      // One grouped call, not one per queue.
+      expect(groupBy).toHaveBeenCalledTimes(1);
+      expect(groupBy).toHaveBeenCalledWith({
+        by: ['queue', 'status'],
+        _count: { _all: true },
+      });
+    });
+
+    it('projects per-queue counts from the single grouped result', async () => {
+      // Rows for two distinct queues + statuses; the rest default to 0.
+      groupBy.mockResolvedValue([
+        { queue: 'report', status: 'pending', _count: { _all: 4 } },
+        { queue: 'report', status: 'failed', _count: { _all: 1 } },
+        { queue: 'sms', status: 'processing', _count: { _all: 2 } },
+        { queue: 'sms', status: 'completed', _count: { _all: 9 } },
+      ]);
+      const all = await service.getAllQueueStatuses();
+      const by = Object.fromEntries(all.map((s) => [s.queue, s]));
+
+      expect(by.REPORT).toEqual({
+        queue: 'REPORT',
+        waiting: 4, // pending -> waiting
+        active: 0,
+        completed: 0,
+        failed: 1,
+      });
+      expect(by.SMS).toEqual({
+        queue: 'SMS',
+        waiting: 0,
+        active: 2, // processing -> active
+        completed: 9,
+        failed: 0,
+      });
+      // A queue with no matching rows is all zeros.
+      expect(by.EMAIL).toEqual({
+        queue: 'EMAIL',
+        waiting: 0,
+        active: 0,
+        completed: 0,
+        failed: 0,
+      });
+    });
   });
 });

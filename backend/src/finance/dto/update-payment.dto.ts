@@ -6,9 +6,28 @@ import {
   IsUUID,
   IsDateString,
   IsObject,
+  IsIn,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
+
+/**
+ * Whitelisted payment statuses for a PATCH. 'completed'/'paid' are the only
+ * money-received states (see isMoneyReceived / contributesToInvoice) — they
+ * gate creditInvoice(), so a free-form string could flip a payment into a
+ * money-received state (or any other value) and pollute reporting. This is the
+ * union of the receipt-verification set and the 'paid' money-received status.
+ */
+export const PAYMENT_UPDATE_STATUSES = [
+  'pending',
+  'completed',
+  'paid',
+  'failed',
+  'verified',
+  'rejected',
+  'flagged',
+] as const;
 
 /**
  * Partial update of a payment (status corrections, reference back-fill, etc).
@@ -22,9 +41,15 @@ export class UpdatePaymentDto {
   @Max(10000000)
   amount?: number;
 
-  @ApiPropertyOptional({ description: 'Payment status', example: 'completed' })
+  @ApiPropertyOptional({
+    description: 'Payment status',
+    example: 'completed',
+    enum: PAYMENT_UPDATE_STATUSES,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
+  @IsIn(PAYMENT_UPDATE_STATUSES)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Payment method', example: 'mpesa' })

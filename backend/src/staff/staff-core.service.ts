@@ -11,6 +11,7 @@ import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { CreateStaffDto } from './dto/create-staff.dto';
+import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 
 @Injectable()
@@ -155,8 +156,8 @@ export class StaffCoreService {
     return this.crudService.findOne(id, tenantId);
   }
 
-  update(id: string, tenantId: string, data: Prisma.staffUpdateInput) {
-    return this.crudService.update(id, tenantId, data);
+  update(id: string, tenantId: string, dto: UpdateStaffDto) {
+    return this.crudService.update(id, tenantId, dto);
   }
 
   remove(id: string, tenantId: string) {

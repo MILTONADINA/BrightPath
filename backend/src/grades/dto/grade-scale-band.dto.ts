@@ -3,7 +3,9 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -19,14 +21,20 @@ export class GradeScaleBandDto {
 
   @ApiProperty({ description: 'Minimum score for this band' })
   @IsNumber()
+  @Min(0)
+  @Max(100)
   min_score!: number;
 
   @ApiProperty({ description: 'Maximum score for this band' })
   @IsNumber()
+  @Min(0)
+  @Max(100)
   max_score!: number;
 
   @ApiProperty({ description: 'Points awarded for this band' })
   @IsNumber()
+  @Min(0)
+  @Max(100)
   points!: number;
 
   @ApiPropertyOptional({ description: 'Description of the band' })

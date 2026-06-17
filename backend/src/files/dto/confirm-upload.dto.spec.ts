@@ -68,4 +68,41 @@ describe('ConfirmUploadDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  // SEC (R74): path-traversal allow-list on `path`.
+  it('accepts a normal nested storage path', async () => {
+    const dto = plainToInstance(ConfirmUploadDto, {
+      path: 'tenantA/sub/file.pdf',
+      category: 'document',
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'path')).toHaveLength(0);
+  });
+
+  it('rejects a path-traversal escape (tenantA/../tenantB/x)', async () => {
+    const dto = plainToInstance(ConfirmUploadDto, {
+      path: 'tenantA/../tenantB/secret.pdf',
+      category: 'document',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'path')).toBe(true);
+  });
+
+  it('rejects a leading-slash absolute path', async () => {
+    const dto = plainToInstance(ConfirmUploadDto, {
+      path: '/etc/passwd',
+      category: 'document',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'path')).toBe(true);
+  });
+
+  it('rejects a backslash path', async () => {
+    const dto = plainToInstance(ConfirmUploadDto, {
+      path: 'tenantA\\..\\tenantB\\x.pdf',
+      category: 'document',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'path')).toBe(true);
+  });
 });

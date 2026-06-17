@@ -59,6 +59,9 @@ describe('SettingsService', () => {
     country_presets: {
       findMany: jest.fn(),
     },
+    // getNextAdmissionNumber now claims the counter atomically via a single
+    // UPDATE ... RETURNING (raw SQL), not a read-then-update.
+    $queryRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -265,14 +268,15 @@ describe('SettingsService', () => {
         current_number: 42,
         padding: 4,
       });
-      mockPrismaService.admission_number_settings.update.mockResolvedValue({});
+      // Atomic UPDATE ... RETURNING hands back the pre-increment value (42).
+      mockPrismaService.$queryRaw.mockResolvedValue([{ current_number: 42 }]);
 
       const result = await service.getNextAdmissionNumber('tenant-1');
 
       expect(result).toBe('STD0042/25');
     });
 
-    it('should increment the current number after retrieval', async () => {
+    it('claims the number with a SINGLE atomic UPDATE ... RETURNING (no read-modify-write)', async () => {
       mockPrismaService.admission_number_settings.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
         prefix: '',
@@ -280,16 +284,48 @@ describe('SettingsService', () => {
         current_number: 10,
         padding: 4,
       });
-      mockPrismaService.admission_number_settings.update.mockResolvedValue({});
+      mockPrismaService.$queryRaw.mockResolvedValue([{ current_number: 10 }]);
 
-      await service.getNextAdmissionNumber('tenant-1');
+      const result = await service.getNextAdmissionNumber('tenant-1');
 
+      // Number is sourced from the atomic statement's RETURNING, not the read.
+      expect(result).toBe('0010');
+      // The race-prone .update() path must be gone entirely.
       expect(
         mockPrismaService.admission_number_settings.update,
-      ).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1' },
-        data: { current_number: 11 },
+      ).not.toHaveBeenCalled();
+      // Exactly one raw atomic increment statement runs.
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0];
+      expect(sql.sql).toMatch(/UPDATE public\.admission_number_settings/);
+      expect(sql.sql).toMatch(/current_number\s*=\s*COALESCE\(current_number/);
+      expect(sql.sql).toMatch(/RETURNING/);
+      // The tenant id is bound (scoped) to the statement.
+      expect(sql.values).toContain('tenant-1');
+    });
+
+    it('hands concurrent callers DISTINCT numbers (no duplicate admissions)', async () => {
+      mockPrismaService.admission_number_settings.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        prefix: 'ADM',
+        suffix: '',
+        current_number: 7,
+        padding: 4,
       });
+      // The DB serialises the atomic UPDATE ... RETURNING, so each caller gets
+      // the next pre-increment value; mirror that with distinct returns.
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([{ current_number: 7 }])
+        .mockResolvedValueOnce([{ current_number: 8 }]);
+
+      const [a, b] = await Promise.all([
+        service.getNextAdmissionNumber('tenant-1'),
+        service.getNextAdmissionNumber('tenant-1'),
+      ]);
+
+      expect(a).toBe('ADM0007');
+      expect(b).toBe('ADM0008');
+      expect(a).not.toBe(b);
     });
   });
 
@@ -673,7 +709,8 @@ describe('SettingsService', () => {
         prefix: null,
         suffix: null,
       });
-      mockPrismaService.admission_number_settings.update.mockResolvedValue({});
+      // COALESCE(null,1)+1 - 1 = 1 returned by the atomic statement.
+      mockPrismaService.$queryRaw.mockResolvedValue([{ current_number: 1 }]);
 
       const result = await service.getNextAdmissionNumber('tenant-1');
 
@@ -687,7 +724,7 @@ describe('SettingsService', () => {
         prefix: 'STU-',
         suffix: '-2026',
       });
-      mockPrismaService.admission_number_settings.update.mockResolvedValue({});
+      mockPrismaService.$queryRaw.mockResolvedValue([{ current_number: 42 }]);
 
       const result = await service.getNextAdmissionNumber('tenant-1');
 

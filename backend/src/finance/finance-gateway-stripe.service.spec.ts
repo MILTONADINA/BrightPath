@@ -29,7 +29,11 @@ describe('FinanceGatewayStripeService', () => {
           currency: 'KES',
         }),
       },
-      payments: { create: jest.fn().mockResolvedValue({ id: 'pay-1' }) },
+      payments: {
+        create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
+        // R77-02 idempotency dup-check; null => no in-flight pending row.
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       // payment_date is @db.Date; resolveTenantLocalDate reads the tenant tz.
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),

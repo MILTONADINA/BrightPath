@@ -11,6 +11,7 @@ import {
   assertCallerLinkedToInvoiceStudent,
   toStripeMinorUnit,
 } from './finance-gateway-invoice.helper';
+import { stripeDuplicatePendingPaymentRef } from './pending-payment-idempotency.helper';
 
 /**
  * Stripe student-fee PaymentIntent creation. Split out of
@@ -51,6 +52,20 @@ export class FinanceGatewayStripeService {
     // a PaymentIntent against / probe another family's same-tenant invoice. Staff
     // pass through; a non-linked parent gets a 403 (ForbiddenException).
     await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+
+    // R77-02 idempotency: short-circuit a double-click/replay to a recent
+    // still-pending stripe row by re-fetching its PaymentIntent (same
+    // client_secret) so the client confirms the original rather than a 2nd one.
+    const dupRef = await stripeDuplicatePendingPaymentRef(this.prisma, {
+      tenantId: t,
+      invoiceId: dto.invoiceId,
+      amount: dto.amount,
+      nowMs: Date.now(),
+    });
+    if (dupRef) {
+      const existing = await this.fetchIntent(cfg.secret_key as string, dupRef);
+      if (existing) return existing;
+    }
 
     // Phase 1: create the PaymentIntent at Stripe. A network/auth/timeout
     // failure here means NO money was moved and NO intent exists, so returning
@@ -124,6 +139,32 @@ export class FinanceGatewayStripeService {
     }
 
     return { clientSecret, paymentIntentId };
+  }
+
+  /**
+   * R77-02: re-fetch an existing PaymentIntent so an idempotent re-initiate
+   * returns the SAME client_secret (no 2nd intent created). A retrieval failure
+   * (e.g. the intent expired/was cancelled) returns null so the caller falls
+   * through to creating a fresh intent rather than 502-ing on a stale row.
+   */
+  private async fetchIntent(
+    secretKey: string,
+    paymentIntentId: string,
+  ): Promise<{ clientSecret: string; paymentIntentId: string } | null> {
+    try {
+      const res = await axios.get(
+        `https://api.stripe.com/v1/payment_intents/${paymentIntentId}`,
+        { headers: { Authorization: `Bearer ${secretKey}` }, timeout: 15000 },
+      );
+      const data = res.data as { client_secret?: string; id?: string };
+      if (!data.id || !data.client_secret) return null;
+      return { clientSecret: data.client_secret, paymentIntentId: data.id };
+    } catch (err) {
+      this.logger.warn(
+        `Stripe PaymentIntent ${paymentIntentId} re-fetch failed on idempotent re-initiate; creating a fresh intent: ${(err as Error)?.message ?? err}`,
+      );
+      return null;
+    }
   }
 
   /** Create a pending payment row for an in-flight Stripe PaymentIntent. */

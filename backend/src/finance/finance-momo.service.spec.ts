@@ -19,7 +19,7 @@ describe('FinanceMomoService', () => {
   let prisma: {
     profiles: { findUnique: jest.Mock };
     invoices: { findFirst: jest.Mock };
-    payments: { create: jest.Mock };
+    payments: { create: jest.Mock; findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
     students: { findFirst: jest.Mock; findMany: jest.Mock };
     guardians: { findFirst: jest.Mock; findMany: jest.Mock };
@@ -44,6 +44,8 @@ describe('FinanceMomoService', () => {
       },
       payments: {
         create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
+        // R77-02 idempotency dup-check; null => no in-flight pending row.
+        findFirst: jest.fn().mockResolvedValue(null),
       },
       // R16-02: the cross-family guard derives roles from the DB and asserts the
       // caller is linked to the invoice's student. Default = a STAFF role (admin)

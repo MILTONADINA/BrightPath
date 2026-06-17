@@ -8,6 +8,7 @@ import {
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
 import { childStudentIds } from './financial-child-scope.helper';
 import { buildFeeStructureUpdateData } from './fee-structure-update.helper';
+import { withRecomputedBalances } from './invoice-balance.helper';
 
 @Injectable()
 export class FinancialFeesService {
@@ -73,9 +74,7 @@ export class FinancialFeesService {
     });
   }
 
-  // ============================================================================
-  // INVOICES
-  // ============================================================================
+  // ===================== INVOICES =====================
 
   /**
    * R21-02: POST /financial/invoices. The body is the scalar CreateInvoiceDto
@@ -133,7 +132,7 @@ export class FinancialFeesService {
         where.student_id = { in: childIds };
       }
     }
-    return this.prisma.invoices.findMany({
+    const rows = await this.prisma.invoices.findMany({
       where: where as {
         tenant_id: string;
         student_id?: string | { in: string[] };
@@ -146,6 +145,7 @@ export class FinancialFeesService {
         invoiceItems: true,
       },
     });
+    return withRecomputedBalances(rows); // R77: stale `balance` DEFAULT → outstanding
   }
 
   async findOneInvoice(

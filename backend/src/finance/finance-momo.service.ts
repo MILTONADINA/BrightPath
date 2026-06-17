@@ -9,6 +9,7 @@ import {
   isValidChargeAmount,
   assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
+import { findRecentPendingPayment } from './pending-payment-idempotency.helper';
 
 type MoMoResult = {
   success: boolean;
@@ -80,6 +81,25 @@ export class FinanceMomoService {
     // request-to-pay against / probe another family's same-tenant invoice. Staff
     // pass through; a non-linked parent gets a 403 (ForbiddenException).
     await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+    // R77-02 idempotency: a double-click / offline-replay must NOT POST a 2nd
+    // request-to-pay (2nd prompt + over-collection) or write a 2nd pending row.
+    // BEFORE the POST, short-circuit to any recent still-pending row for this
+    // (tenant, invoice, amount, gateway), echoing its reference back so the
+    // client keeps polling the original request-to-pay.
+    const dup = await findRecentPendingPayment(this.prisma, {
+      tenantId: t,
+      invoiceId: dto.invoiceId,
+      amount: dto.amount,
+      paymentMethod: gateway,
+      nowMs: Date.now(),
+    });
+    if (dup) {
+      return {
+        success: true,
+        status: 'pending',
+        transaction_id: dup.payment_reference ?? dto.reference,
+      };
+    }
     // Phase 1: POST the request-to-pay. A network/auth/timeout failure here
     // raised no charge, so the `failed` envelope (intentional 200 — a failed
     // request-to-pay is a domain result clients poll/display, not an HTTP

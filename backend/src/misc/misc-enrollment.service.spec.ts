@@ -11,7 +11,12 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('MiscEnrollmentHistoryService', () => {
   let service: MiscEnrollmentHistoryService;
   const tx = {
-    enrollment_history: { updateMany: jest.fn(), create: jest.fn() },
+    enrollment_history: {
+      updateMany: jest.fn(),
+      create: jest.fn(),
+      // R77-03: the idempotency openOnClass check runs inside the tx.
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
   };
   const prisma = {
     profiles: { findUnique: jest.fn() },

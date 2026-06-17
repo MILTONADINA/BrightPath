@@ -421,12 +421,16 @@ describe('FinancialService', () => {
 
   describe('findAllInvoices', () => {
     it('should return invoices for a tenant with no filters', async () => {
-      const invoices = [{ id: 'inv-1' }];
+      const invoices = [{ id: 'inv-1', total_amount: 100, amount_paid: 0 }];
       mockPrismaService.invoices.findMany.mockResolvedValue(invoices);
 
       const result = await service.findAllInvoices('t1', {});
 
-      expect(result).toEqual(invoices);
+      // R77: the stored `balance` DEFAULT column is recomputed as
+      // total_amount - amount_paid, so an unpaid invoice reports its full total.
+      expect(result).toEqual([
+        { id: 'inv-1', total_amount: 100, amount_paid: 0, balance: 100 },
+      ]);
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 't1' },
         take: 100,
@@ -436,6 +440,25 @@ describe('FinancialService', () => {
           invoiceItems: true,
         },
       });
+    });
+
+    // R77: money-correctness — the parent fee view must never overstate what is
+    // owed. The stored `balance` column is a create-time DEFAULT that payment
+    // paths never decrement, so findAllInvoices recomputes balance from the
+    // maintained ledger (total_amount - amount_paid).
+    it('R77: recomputes balance from total - amount_paid, ignoring stale column', async () => {
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        // amount_paid > 0 must REDUCE the balance below the stale 1000.
+        { id: 'partial', total_amount: 1000, amount_paid: 400, balance: 1000 },
+        // fully paid → balance 0 (the bug overstated this as the full total).
+        { id: 'paid', total_amount: 500, amount_paid: 500, balance: 500 },
+        // overpayment must clamp to 0, never negative.
+        { id: 'over', total_amount: 200, amount_paid: 250, balance: 200 },
+      ]);
+
+      const result = await service.findAllInvoices('t1', {});
+
+      expect(result.map((r: any) => r.balance)).toEqual([600, 0, 0]);
     });
 
     it('should filter by studentId and status', async () => {

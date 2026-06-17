@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -11,17 +10,13 @@ import {
 } from './finance-gateway-invoice.helper';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolveCallerRoles } from './payments-roles.util';
+import { mpesaDuplicatePendingResponse } from './pending-payment-idempotency.helper';
+import { raiseMpesaStkPush } from './mpesa-stk-push.helper';
 
 type MpesaResult = {
   paymentId: string;
   checkoutRequestId: string;
   status: 'initiated' | 'pending' | 'completed' | 'failed';
-};
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const mpesaTimestamp = (ms: number) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 };
 
 /** M-Pesa STK-push initiation + status; encrypted creds via gateway settings. */
@@ -130,44 +125,19 @@ export class FinanceGatewayPaymentsService {
     if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return failed;
     // R16-02: block a parent/student paying against / probing another family's invoice (staff pass; non-linked parent -> 403).
     await assertCallerLinkedToInvoiceStudent(this.prisma, userId, t, ctx);
+    // R77-02 idempotency: short-circuit a double-click/offline-replay to any
+    // recent still-pending mpesa row (rounded amount, what the row stores below).
+    const dupResp = await mpesaDuplicatePendingResponse(this.prisma, {
+      tenantId: t,
+      invoiceId: dto.invoiceId,
+      amount: Math.round(dto.amount),
+      nowMs,
+    });
+    if (dupResp) return dupResp;
     // Phase 1: raise the STK prompt. A provider failure moved no money, so `failed` is safe — but log it (the old `catch {}` hid gateway outages).
     let checkoutRequestId: string;
     try {
-      const base = cfg.is_sandbox
-        ? 'https://sandbox.safaricom.co.ke'
-        : 'https://api.safaricom.co.ke';
-      const auth = Buffer.from(
-        `${cfg.consumer_key as string}:${cfg.consumer_secret as string}`,
-      ).toString('base64');
-      const tokenRes = await axios.get(
-        `${base}/oauth/v1/generate?grant_type=client_credentials`,
-        { headers: { Authorization: `Basic ${auth}` }, timeout: 10000 },
-      );
-      const token = (tokenRes.data as { access_token: string }).access_token;
-      const ts = mpesaTimestamp(nowMs);
-      const shortcode = cfg.business_shortcode as string;
-      const password = Buffer.from(
-        `${shortcode}${cfg.passkey as string}${ts}`,
-      ).toString('base64');
-      const res = await axios.post(
-        `${base}/mpesa/stkpush/v1/processrequest`,
-        {
-          BusinessShortCode: shortcode,
-          Password: password,
-          Timestamp: ts,
-          TransactionType: 'CustomerPayBillOnline',
-          Amount: Math.round(dto.amount),
-          PartyA: dto.phoneNumber,
-          PartyB: shortcode,
-          PhoneNumber: dto.phoneNumber,
-          CallBackURL: process.env.MPESA_CALLBACK_URL ?? '',
-          AccountReference: dto.invoiceId,
-          TransactionDesc: 'Fee payment',
-        },
-        { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 },
-      );
-      checkoutRequestId =
-        (res.data as { CheckoutRequestID?: string }).CheckoutRequestID ?? '';
+      checkoutRequestId = await raiseMpesaStkPush(cfg, dto, nowMs);
     } catch (err) {
       this.logger.error(
         `M-Pesa STK push failed for invoice ${dto.invoiceId} (tenant ${t}): ${(err as Error)?.message ?? err}`,

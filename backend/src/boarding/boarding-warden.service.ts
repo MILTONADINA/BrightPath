@@ -93,6 +93,37 @@ export class BoardingWardenService {
     );
     if (!student) throw new NotFoundException('Student not found');
 
+    // R77-01 idempotency: hostel_attendance has NO unique constraint, so a warden
+    // double-click / offline replay would INSERT a 2nd row for the same (student,
+    // date) — a duplicated attendance record. Tenant-scope an existence check on
+    // the natural key FIRST; if a row exists, UPDATE its status/marked_at (an
+    // idempotent re-mark) instead of inserting a duplicate. The proposed
+    // CREATE UNIQUE INDEX (tenant_id, student_id, date) — owner-gated, in
+    // docs/audit/proposed-migrations/r77_idempotency_unique_indexes.sql — makes the
+    // guard race-proof (closes the TOCTOU window between this read and the write).
+    const [existing] = await this.prisma.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`
+        SELECT id FROM public.hostel_attendance
+        WHERE tenant_id = ${tenantId}::uuid
+          AND student_id = ${data.student_id}::uuid
+          AND date = ${data.date}::date
+        LIMIT 1
+      `,
+    );
+    if (existing) {
+      const [updated] = await this.prisma.$queryRaw<
+        Array<Record<string, unknown>>
+      >(
+        Prisma.sql`
+          UPDATE public.hostel_attendance
+          SET status = ${data.status}, marked_at = now()
+          WHERE id = ${existing.id}::uuid AND tenant_id = ${tenantId}::uuid
+          RETURNING *
+        `,
+      );
+      return updated;
+    }
+
     const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
       Prisma.sql`
         INSERT INTO public.hostel_attendance (tenant_id, student_id, date, status)

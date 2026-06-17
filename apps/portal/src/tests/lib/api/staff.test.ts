@@ -60,7 +60,7 @@ describe('Staff API Service', () => {
 
   describe('fetchStaff', () => {
     it('calls GET /staff with params', async () => {
-      mockGet.mockResolvedValueOnce({ data: { data: [], total: 0 } });
+      mockGet.mockResolvedValueOnce({ data: { data: [], meta: { total: 0 } } });
       const result = await fetchStaff({ page: 1, limit: 10, search: 'John' });
       expect(mockGet).toHaveBeenCalledWith('/staff', {
         params: {
@@ -73,7 +73,28 @@ describe('Staff API Service', () => {
           organizationId: undefined,
         },
       });
-      expect(result).toEqual({ data: [], total: 0 });
+      expect(result).toEqual([]);
+    });
+
+    it('unwraps the paginated { data, meta } envelope to a populated array', async () => {
+      // GET /staff paginates: staff-core-crud.service returns { data, meta }.
+      // fetchStaff must unwrap the inner array so callers (.map/.filter) work.
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 's1', staff_number: 'EMP-1' }, { id: 's2', staff_number: 'EMP-2' }],
+          meta: { total: 2, page: 1, limit: 25 },
+        },
+      });
+      const result = await fetchStaff({ page: 1, limit: 25 });
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(2);
+      expect(result[0].id).toBe('s1');
+    });
+
+    it('passes a raw array through unchanged (defensive)', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ id: 's9', staff_number: 'EMP-9' }] });
+      const result = await fetchStaff({ page: 1, limit: 25 });
+      expect(result).toEqual([{ id: 's9', staff_number: 'EMP-9' }]);
     });
 
     it('passes status as employmentStatus', async () => {

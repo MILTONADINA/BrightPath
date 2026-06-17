@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { openOnClass } from './enrollment-history-idempotency.helper';
 import {
   ExitEnrollmentDto,
   RepeatEnrollmentDto,
@@ -77,6 +78,15 @@ export class MiscEnrollmentHistoryService {
           updated_at: new Date(),
         },
       });
+      // R77-03 idempotency: a double-click closes the source then would open a
+      // 2nd placement on the target. Short-circuit to an existing open one.
+      const dup = await openOnClass(
+        tx,
+        tenantId,
+        dto.student_id,
+        dto.to_class_id,
+      );
+      if (dup) return dup;
       // Open a new placement on the target class.
       return tx.enrollment_history.create({
         data: {
@@ -98,6 +108,16 @@ export class MiscEnrollmentHistoryService {
     const now = new Date();
 
     return this.prisma.$transaction(async (tx) => {
+      // R77-03 idempotency: target == source here, so check for an existing open
+      // repeat row BEFORE the updateMany closes it (a 2nd repeat is a no-op).
+      const dup = await openOnClass(
+        tx,
+        tenantId,
+        dto.student_id,
+        dto.class_id,
+        true,
+      );
+      if (dup) return dup;
       await tx.enrollment_history.updateMany({
         where: {
           tenant_id: tenantId,

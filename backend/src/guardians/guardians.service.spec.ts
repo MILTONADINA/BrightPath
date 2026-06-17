@@ -31,7 +31,11 @@ describe('GuardiansService', () => {
     // in $transaction. The mock proxies student_guardians so existing
     // assertions on create/update/updateMany continue to hold.
     $transaction: jest.fn((cb: any) =>
-      cb({ student_guardians: mockPrismaService.student_guardians }),
+      cb({
+        student_guardians: mockPrismaService.student_guardians,
+        // R77: remove() now deletes links + guardian atomically inside the tx.
+        guardians: mockPrismaService.guardians,
+      }),
     ),
   };
 

@@ -248,6 +248,22 @@ describe('admin API', () => {
     expect(result[0].profiles!.full_name).toBe('Dr Smith');
   });
 
+  it('fetchStaffSupervisors unwraps the paginated { data, meta } envelope before mapping', async () => {
+    // GET /staff paginates ({ data, meta }); without unwrapping, .map crashes.
+    mockGet.mockResolvedValue({
+      data: {
+        data: [
+          { id: 's1', first_name: 'Dr', last_name: 'Smith' },
+          { id: 's2', first_name: 'Prof', last_name: 'Jones' },
+        ],
+        meta: { total: 2, page: 1, limit: 25 },
+      },
+    });
+    const result = await fetchStaffSupervisors('t1');
+    expect(result).toHaveLength(2);
+    expect(result[1].profiles!.full_name).toBe('Prof Jones');
+  });
+
   it('fetchProgramEnrollments returns enrollments', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'pe1' }] });
     const result = await fetchProgramEnrollments('t1');

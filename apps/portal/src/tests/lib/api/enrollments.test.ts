@@ -69,6 +69,21 @@ describe('enrollments API', () => {
     expect(result).toEqual([{ id: 'e1' }]);
   });
 
+  it('fetchEnrollments unwraps the paginated { data, meta } envelope', async () => {
+    // GET /enrollments paginates: enrollments-lists.service returns { data, meta }.
+    // The function must return the inner array, not the wrapper object.
+    mockGet.mockResolvedValueOnce({
+      data: {
+        data: [{ id: 'e1' }, { id: 'e2' }],
+        meta: { total: 2, page: 1, limit: 25, hasMore: false },
+      },
+    } as any);
+    const result = await fetchEnrollments();
+    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveLength(2);
+    expect(result[0].id).toBe('e1');
+  });
+
   it('fetchEnrollmentsByStudent calls correct endpoint', async () => {
     mockGet.mockResolvedValueOnce({ data: [] } as any);
     await fetchEnrollmentsByStudent('s1');

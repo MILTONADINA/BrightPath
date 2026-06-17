@@ -84,11 +84,15 @@ export interface LeaveRequest {
 export async function fetchStaff(params: {
   page?: number; limit?: number; search?: string; status?: string;
   department?: string; employmentType?: string; isTeaching?: boolean; organizationId?: string;
-}) {
+}): Promise<Staff[]> {
   const { data } = await backendApi.get('/staff', {
     params: { page: params.page, limit: params.limit, search: params.search, employmentStatus: params.status, department: params.department, employmentType: params.employmentType, organizationId: params.organizationId },
   });
-  return data;
+  // GET /staff paginates: staff-core-crud.service returns { data, meta }. The
+  // backendApi interceptor unwraps only the OUTER {success,data} envelope, so
+  // the inner paginated object reaches us. Unwrap at the source so every
+  // caller receives an array (callers do .map/.filter on the result).
+  return Array.isArray(data) ? data : ((data as { data?: Staff[] })?.data ?? []);
 }
 
 export async function fetchStaffById(id: string): Promise<Staff> {

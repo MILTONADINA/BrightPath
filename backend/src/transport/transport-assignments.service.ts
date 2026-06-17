@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { findOpenDriverVehicle } from './transport-assignment-idempotency.helper';
 import {
   assertDriverInTenant,
   assertVehicleInTenant,
@@ -49,13 +50,11 @@ export class TransportAssignmentsService {
         tenant_id: data.tenantId,
       },
     });
-
     if (existing) {
       throw new BadRequestException('Student is already assigned to a route');
     }
 
-    // start_date is @db.Date — tenant-local date, not UTC-truncated new Date()
-    // (off-by-one for an early-morning create in a UTC+ tenant).
+    // start_date is @db.Date — tenant-local date, not UTC-truncated new Date().
     const startDate = await this.localDate(data.tenantId);
 
     return this.prisma.transport_assignments.create({
@@ -78,10 +77,9 @@ export class TransportAssignmentsService {
     });
 
     if (!assignment) throw new NotFoundException('Assignment not found');
-
+    // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
     return this.prisma.transport_assignments.update({
       where: { id: assignmentId },
-      // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
       data: { is_active: false, end_date: await this.localDate(tenantId) },
     });
   }
@@ -116,17 +114,19 @@ export class TransportAssignmentsService {
     vehicleId: string;
     tenantId: string;
   }) {
-    // Tenant-ownership (Prisma bypasses RLS): an ADMIN of tenant A must not be
-    // able to supply tenant B's driverId/vehicleId.
+    // Tenant-ownership (Prisma bypasses RLS): tenant A can't supply B's ids.
     await assertDriverInTenant(this.prisma, data.driverId, data.tenantId);
     await assertVehicleInTenant(this.prisma, data.vehicleId, data.tenantId);
-
-    // Close prior open assignments + create the new one atomically. The
-    // updateMany MUST be tenant-scoped so it never touches another tenant's
-    // assignment rows that happen to share the same driver_id.
-    // end_date / assignment_date are @db.Date — tenant-local, not new Date().
     const today = await this.localDate(data.tenantId);
     return this.prisma.$transaction(async (tx) => {
+      // R77-05 idempotency: skip if this driver+vehicle is already open.
+      const open = await findOpenDriverVehicle(
+        tx,
+        data.driverId,
+        data.vehicleId,
+        data.tenantId,
+      );
+      if (open) return open;
       await tx.driver_vehicle_assignments.updateMany({
         where: {
           driver_id: data.driverId,
@@ -152,9 +152,9 @@ export class TransportAssignmentsService {
       where: { id: assignmentId, tenant_id: tenantId },
     });
     if (!assignment) throw new NotFoundException('Driver assignment not found');
+    // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
     return this.prisma.driver_vehicle_assignments.update({
       where: { id: assignmentId },
-      // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
       data: { end_date: await this.localDate(tenantId) },
     });
   }

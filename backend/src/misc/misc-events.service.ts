@@ -56,19 +56,39 @@ export class MiscEventsService {
   ) {
     const tenantId = await this.resolveTenant(userId);
     await this.assertEvent(eventId, tenantId);
-    const created = await Promise.all(
-      dto.attendees.map((a) =>
-        this.prisma.event_attendees.create({
-          data: {
+    // R77-04 idempotency: re-submitting the same roster would duplicate attendee
+    // rows. Skip any (event,user) already present (one batched read, not N).
+    const userIds = dto.attendees
+      .map((a) => a.user_id)
+      .filter((u): u is string => !!u);
+    const present = userIds.length
+      ? await this.prisma.event_attendees.findMany({
+          // prisma-scan-allow-unbounded: bounded by the request's userIds in-list
+          // (the dedup existence check for the incoming roster).
+          where: {
             tenant_id: tenantId,
             event_id: eventId,
-            user_id: a.user_id ?? null,
-            attendee_type: a.attendee_type,
-            response_status: a.response_status ?? null,
-            attended: a.attended ?? false,
+            user_id: { in: userIds },
           },
-        }),
-      ),
+          select: { user_id: true },
+        })
+      : [];
+    const presentSet = new Set(present.map((e) => e.user_id));
+    const created = await Promise.all(
+      dto.attendees
+        .filter((a) => !a.user_id || !presentSet.has(a.user_id))
+        .map((a) =>
+          this.prisma.event_attendees.create({
+            data: {
+              tenant_id: tenantId,
+              event_id: eventId,
+              user_id: a.user_id ?? null,
+              attendee_type: a.attendee_type,
+              response_status: a.response_status ?? null,
+              attended: a.attended ?? false,
+            },
+          }),
+        ),
     );
     return created;
   }

@@ -150,6 +150,21 @@ describe('api/attendance', () => {
     expect(result).toHaveLength(2);
   });
 
+  it('getClassAttendance unwraps the paginated { data, meta } envelope', async () => {
+    // GET /attendance/records paginates: attendance-records.service returns
+    // { data, meta }. getClassAttendance must return the inner array.
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'rec1' }, { id: 'rec2' }, { id: 'rec3' }],
+        meta: { total: 3, page: 1, limit: 25, hasMore: false },
+      },
+    });
+    const result = await getClassAttendance('c1', '2026-01-01', '2026-01-31');
+    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveLength(3);
+    expect(result[0].id).toBe('rec1');
+  });
+
   // ---- Attendance Trends ----
 
   it('fetchAttendanceTrends calls GET /attendance/trends', async () => {

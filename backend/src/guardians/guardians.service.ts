@@ -121,11 +121,12 @@ export class GuardiansService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    await this.prisma.student_guardians.deleteMany({
-      where: { guardian_id: id },
-    });
-    return this.prisma.guardians.deleteMany({
-      where: { id, tenant_id: tenantId },
+    // R77 atomicity: the link delete + the guardian delete must be one unit —
+    // a failure after the first would otherwise orphan link rows or leave the
+    // guardian without its links. findOne already tenant-verified the id.
+    return this.prisma.$transaction(async (tx) => {
+      await tx.student_guardians.deleteMany({ where: { guardian_id: id } });
+      return tx.guardians.deleteMany({ where: { id, tenant_id: tenantId } });
     });
   }
 

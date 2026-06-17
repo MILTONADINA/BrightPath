@@ -138,5 +138,48 @@ void main() {
       expect(invoice.amountPaid, isA<double>());
       expect(invoice.balance, isA<double>());
     });
+
+    // R77 (defense-in-depth): the parent fee view must never overstate what is
+    // owed. The backend `invoices.balance` column is a create-time DEFAULT that
+    // payment paths never decrement, so the client computes the balance from the
+    // maintained ledger (total_amount - amount_paid) and IGNORES the server
+    // `balance` field entirely.
+    test('R77: computes balance from total - paid, ignoring stale server balance', () {
+      final json = Map<String, dynamic>.from(baseJson)
+        ..['total_amount'] = 15000.0
+        ..['amount_paid'] = 6000.0
+        // A stale, wrong server balance (e.g. the un-decremented DEFAULT).
+        ..['balance'] = 15000.0;
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.balance, 9000.0);
+    });
+
+    test('R77: a fully-paid invoice reports a zero balance (not the full total)', () {
+      final json = Map<String, dynamic>.from(baseJson)
+        ..['total_amount'] = 15000.0
+        ..['amount_paid'] = 15000.0
+        // The stale server balance still claims the full total is owed.
+        ..['balance'] = 15000.0;
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.balance, 0.0);
+    });
+
+    test('R77: overpayment clamps the balance to 0, never negative', () {
+      final json = Map<String, dynamic>.from(baseJson)
+        ..['total_amount'] = 10000.0
+        ..['amount_paid'] = 12000.0
+        ..['balance'] = 10000.0;
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.balance, 0.0);
+    });
+
+    test('R77: missing total/paid default to 0 → balance 0', () {
+      final json = Map<String, dynamic>.from(baseJson)
+        ..remove('total_amount')
+        ..remove('amount_paid')
+        ..['balance'] = 999.0;
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.balance, 0.0);
+    });
   });
 }

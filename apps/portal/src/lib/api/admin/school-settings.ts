@@ -197,10 +197,15 @@ interface StaffResponse {
 }
 
 export async function fetchStaffSupervisors(_tenantId: string): Promise<StaffSupervisor[]> {
-    const { data } = await backendApi.get<StaffResponse[]>('/staff', {
+    const { data } = await backendApi.get('/staff', {
         params: { role: 'supervisor' }
     });
-    return data.map((s) => ({
+    // GET /staff paginates ({ data, meta }); the interceptor unwraps only the
+    // outer envelope, so unwrap the inner array before mapping or this crashes.
+    const rows: StaffResponse[] = Array.isArray(data)
+        ? data
+        : ((data as { data?: StaffResponse[] })?.data ?? []);
+    return rows.map((s) => ({
         id: s.id,
         profiles: { full_name: `${s.first_name} ${s.last_name}` }
     }));

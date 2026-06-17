@@ -50,7 +50,7 @@ describe('SecondaryPrefectService', () => {
         } as any),
       ).rejects.toThrow('not found');
       expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-stu', tenant_id: tenantId },
+        where: { id: 'foreign-stu', tenant_id: tenantId, deleted_at: null },
         select: { id: true },
       });
       expect(mockPrisma.prefect_board.create).not.toHaveBeenCalled();

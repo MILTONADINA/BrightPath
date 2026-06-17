@@ -83,6 +83,7 @@ describe('CounselingSessionsService', () => {
       expect(prisma.students.findFirst.mock.calls[0][0].where).toEqual({
         id: 'foreign-stu',
         tenant_id: TENANT,
+        deleted_at: null,
       });
       expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
     });
@@ -98,6 +99,7 @@ describe('CounselingSessionsService', () => {
       expect(prisma.staff.findFirst.mock.calls[0][0].where).toEqual({
         id: 'foreign-c',
         tenant_id: TENANT,
+        deleted_at: null,
       });
       expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
     });
@@ -110,6 +112,7 @@ describe('CounselingSessionsService', () => {
       expect(prisma.staff.findFirst.mock.calls[0][0].where).toEqual({
         id: 'c-1',
         tenant_id: TENANT,
+        deleted_at: null,
       });
       expect(prisma.counseling_sessions.create).toHaveBeenCalled();
     });
@@ -269,6 +272,7 @@ describe('CounselingSessionsService', () => {
       expect(prisma.staff.findFirst.mock.calls[0][0].where).toEqual({
         id: 'foreign-c',
         tenant_id: TENANT,
+        deleted_at: null,
       });
       expect(prisma.counseling_sessions.update).not.toHaveBeenCalled();
     });
@@ -278,6 +282,7 @@ describe('CounselingSessionsService', () => {
       expect(prisma.staff.findFirst.mock.calls[0][0].where).toEqual({
         id: 'c-1',
         tenant_id: TENANT,
+        deleted_at: null,
       });
       const data = prisma.counseling_sessions.update.mock.calls[0][0].data;
       expect(data.counselor_id).toBe('c-1');

@@ -175,7 +175,7 @@ describe('ClinicVisitsService', () => {
         service.create(TENANT, { student_id: 'foreign-stu', complaint: 'x' }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-stu', tenant_id: TENANT },
+        where: { id: 'foreign-stu', tenant_id: TENANT, deleted_at: null },
         select: { id: true },
       });
       expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
@@ -311,7 +311,7 @@ describe('ClinicVisitsService', () => {
         service.update(TENANT, 'cv-1', { student_id: 'foreign-stu' }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-stu', tenant_id: TENANT },
+        where: { id: 'foreign-stu', tenant_id: TENANT, deleted_at: null },
         select: { id: true },
       });
       expect(prisma.clinic_visits.update).not.toHaveBeenCalled();

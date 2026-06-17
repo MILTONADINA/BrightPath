@@ -208,7 +208,11 @@ describe('PrePrimaryService', () => {
       ).rejects.toThrow('not found');
 
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-student', tenant_id: 'tenant-1' },
+        where: {
+          id: 'foreign-student',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
         select: { id: true },
       });
       expect(
@@ -740,7 +744,11 @@ describe('PrePrimaryService', () => {
       ).rejects.toThrow('not found');
 
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-student', tenant_id: 'tenant-1' },
+        where: {
+          id: 'foreign-student',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
         select: { id: true },
       });
       expect(

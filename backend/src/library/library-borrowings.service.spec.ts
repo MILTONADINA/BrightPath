@@ -21,6 +21,12 @@ describe('LibraryBorrowingsService', () => {
     library_fines: {
       create: jest.fn(),
     },
+    // resolveTenantLocalDate -> resolveTenantTimezone reads tenants.timezone on
+    // the ROOT client (outside $transaction) for the @db.Date day-boundary fix
+    // (borrowed_date / returned_date).
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     $transaction: jest.fn(),
   };
 
@@ -36,6 +42,9 @@ describe('LibraryBorrowingsService', () => {
     }).compile();
 
     service = module.get<LibraryBorrowingsService>(LibraryBorrowingsService);
+    mockPrismaService.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
   });
 
   afterEach(() => {
@@ -82,6 +91,55 @@ describe('LibraryBorrowingsService', () => {
       });
 
       expect(result.id).toBe('bor-1');
+    });
+
+    // R76 finding #6: borrowed_date is a @db.Date column. A `new Date()` instant
+    // truncates to the UTC calendar date, off-by-one near tenant-local midnight.
+    // At 2026-06-15T23:30Z the UTC date is 2026-06-15 but Africa/Nairobi (UTC+3)
+    // is already 2026-06-16, so the stored value must be the EAT calendar date.
+    it('R76#6: stamps borrowed_date as the tenant-local @db.Date (not the UTC day)', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00Z'));
+      try {
+        const txCreate = jest.fn().mockResolvedValue({ id: 'bor-1' });
+        mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+          const txMock = {
+            library_books: {
+              findFirst: jest
+                .fn()
+                .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            },
+            students: {
+              findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }),
+            },
+            staff: { findFirst: jest.fn() },
+            library_borrowings: {
+              findFirst: jest.fn().mockResolvedValue(null),
+              create: txCreate,
+            },
+          };
+          return cb(txMock);
+        });
+
+        await service.borrowBook({
+          bookId: 'b-1',
+          borrowerId: 'student-1',
+          borrowerType: 'student',
+          tenantId: 'tenant-1',
+          dueDate: new Date('2026-07-01'),
+          issuedBy: 'librarian-1',
+        });
+
+        expect(mockPrismaService.tenants.findUnique).toHaveBeenCalledWith({
+          where: { id: 'tenant-1' },
+          select: { timezone: true },
+        });
+        const arg = txCreate.mock.calls[0][0];
+        // EAT date string, NOT the UTC '2026-06-15' instant.
+        expect(arg.data.borrowed_date).toBe('2026-06-16');
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('should throw NotFoundException when book does not exist', async () => {
@@ -373,6 +431,40 @@ describe('LibraryBorrowingsService', () => {
           data: { available_copies: { increment: 1 } },
         }),
       );
+    });
+
+    // R76 finding #6: returned_date is a @db.Date column. The transition write
+    // (and the echoed-back row) must store the tenant-local calendar date, not
+    // the raw `new Date()` instant which truncates to the UTC day near local
+    // midnight. At 2026-06-15T23:30Z Africa/Nairobi (UTC+3) is 2026-06-16.
+    it('R76#6: stamps returned_date as the tenant-local @db.Date (not the UTC day)', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00Z'));
+      try {
+        const borrowing = {
+          id: 'bor-1',
+          book_id: 'b-1',
+          borrower_id: 'student-1',
+          borrower_type: 'student',
+          returned_date: null,
+          due_date: new Date('2099-12-31'),
+          library_books: { id: 'b-1' },
+        };
+        const { txUpdateMany } = mockReturnTransaction(borrowing);
+
+        const result = await service.returnBook('bor-1', 'tenant-1');
+
+        expect(mockPrismaService.tenants.findUnique).toHaveBeenCalledWith({
+          where: { id: 'tenant-1' },
+          select: { timezone: true },
+        });
+        // The compare-and-set write persists the EAT calendar date string.
+        const updateArg = txUpdateMany.mock.calls[0][0];
+        expect(updateArg.data.returned_date).toBe('2026-06-16');
+        // ...and the echoed-back row carries the same tenant-local date.
+        expect(result.returned_date).toBe('2026-06-16');
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('should throw NotFoundException when borrowing not found', async () => {

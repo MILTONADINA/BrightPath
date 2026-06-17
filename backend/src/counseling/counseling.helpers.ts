@@ -85,7 +85,7 @@ export async function assertStudentInTenant(
   studentId: string,
 ): Promise<void> {
   const found = await prisma.students.findFirst({
-    where: { id: studentId, tenant_id: tenantId },
+    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
     select: { id: true },
   });
   if (!found) throw new NotFoundException(`Student ${studentId} not found`);
@@ -106,7 +106,7 @@ export async function assertStaffInTenant(
 ): Promise<void> {
   if (!staffId) return;
   const found = await prisma.staff.findFirst({
-    where: { id: staffId, tenant_id: tenantId },
+    where: { id: staffId, tenant_id: tenantId, deleted_at: null },
     select: { id: true },
   });
   if (!found) throw new NotFoundException('Staff member not found');

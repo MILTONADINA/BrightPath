@@ -19,7 +19,7 @@ export class StaffAssignmentsService {
     tenantId: string;
   }) {
     const staff = await this.prisma.staff.findFirst({
-      where: { id: data.staffId, tenant_id: data.tenantId },
+      where: { id: data.staffId, tenant_id: data.tenantId, deleted_at: null },
       select: { user_id: true },
     });
 
@@ -92,7 +92,7 @@ export class StaffAssignmentsService {
     academicYearId?: string,
   ) {
     const staff = await this.prisma.staff.findFirst({
-      where: { id: staffId, tenant_id: tenantId },
+      where: { id: staffId, tenant_id: tenantId, deleted_at: null },
       select: { user_id: true },
     });
 

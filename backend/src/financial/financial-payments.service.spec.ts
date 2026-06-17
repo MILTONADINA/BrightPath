@@ -546,7 +546,7 @@ describe('FinancialPaymentsService', () => {
         }),
       ).rejects.toThrow(/not found/);
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-student', tenant_id: 't1' },
+        where: { id: 'foreign-student', tenant_id: 't1', deleted_at: null },
         select: { id: true },
       });
       expect(mockTx.payments.create).not.toHaveBeenCalled();

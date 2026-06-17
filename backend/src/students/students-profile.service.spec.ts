@@ -263,7 +263,7 @@ describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01
     );
     expect(result).toEqual({ id: 'cs-1' });
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
-      where: { id: 'student-1', tenant_id: 'tenant-1' },
+      where: { id: 'student-1', tenant_id: 'tenant-1', deleted_at: null },
       select: { id: true },
     });
     expect(prisma.staff.findFirst).toHaveBeenCalledWith({

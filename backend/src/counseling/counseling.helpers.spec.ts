@@ -188,6 +188,7 @@ describe('counseling.helpers', () => {
       expect(findFirst.mock.calls[0][0].where).toEqual({
         id: 'stu-1',
         tenant_id: 't-1',
+        deleted_at: null,
       });
     });
 
@@ -223,6 +224,7 @@ describe('counseling.helpers', () => {
       expect(findFirst.mock.calls[0][0].where).toEqual({
         id: 'c-1',
         tenant_id: 't-1',
+        deleted_at: null,
       });
     });
 

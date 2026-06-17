@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertBorrowerInTenant } from './library.helpers';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class LibraryBorrowingsService {
@@ -20,6 +21,13 @@ export class LibraryBorrowingsService {
     dueDate: Date;
     issuedBy: string;
   }) {
+    // borrowed_date is @db.Date — store the tenant-local calendar date so a
+    // `new Date()` instant near tenant-local midnight is not truncated to the
+    // previous/next UTC calendar date.
+    const borrowedDate = await resolveTenantLocalDate(
+      this.prisma,
+      data.tenantId,
+    );
     return this.prisma.$transaction(async (tx) => {
       const book = await tx.library_books.findFirst({
         where: { id: data.bookId, tenant_id: data.tenantId },
@@ -64,7 +72,7 @@ export class LibraryBorrowingsService {
           book_id: data.bookId,
           borrower_id: data.borrowerId,
           borrower_type: data.borrowerType,
-          borrowed_date: new Date(),
+          borrowed_date: borrowedDate,
           due_date: data.dueDate,
           tenant_id: data.tenantId,
           issued_by: data.issuedBy,
@@ -89,6 +97,10 @@ export class LibraryBorrowingsService {
     //
     // R4-20: the overdue fine is created on the same tx handle so a fine-create
     // failure rolls back the return rather than losing collectible revenue.
+    // returned_date is @db.Date — persist the tenant-local calendar date so a
+    // return near tenant-local midnight is not truncated to the wrong UTC day.
+    // `returnedAt` (a full instant) is kept only for the overdue-days math.
+    const returnedDate = await resolveTenantLocalDate(this.prisma, tenantId);
     const { updatedBorrowing, fineAmount } = await this.prisma.$transaction(
       async (tx) => {
         const borrowing = await tx.library_borrowings.findFirst({
@@ -119,7 +131,7 @@ export class LibraryBorrowingsService {
         const transitioned = await tx.library_borrowings.updateMany({
           where: { id: borrowingId, tenant_id: tenantId, returned_date: null },
           data: {
-            returned_date: returnedAt,
+            returned_date: returnedDate,
             fine_amount: fine > 0 ? fine : null,
           },
         });
@@ -148,7 +160,7 @@ export class LibraryBorrowingsService {
         return {
           updatedBorrowing: {
             ...borrowing,
-            returned_date: returnedAt,
+            returned_date: returnedDate,
             fine_amount: fine > 0 ? fine : null,
           },
           fineAmount: fine,

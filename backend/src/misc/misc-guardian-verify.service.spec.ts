@@ -93,7 +93,7 @@ describe('MiscGuardianVerifyService', () => {
       }),
     ).rejects.toThrow('not found');
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
-      where: { id: 'foreign-s', tenant_id: 't1' },
+      where: { id: 'foreign-s', tenant_id: 't1', deleted_at: null },
       select: { id: true },
     });
     expect(prisma.parent_verifications.findFirst).not.toHaveBeenCalled();

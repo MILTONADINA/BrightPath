@@ -14,6 +14,11 @@ describe('LibraryService', () => {
   let service: LibraryService;
 
   const mockPrismaService = {
+    // R76: borrowBook/returnBook resolve the tenant-local calendar date for the
+    // @db.Date borrowed_date/returned_date columns via resolveTenantLocalDate,
+    // which reads tenants.findUnique({ select: { timezone } }). 'UTC' makes the
+    // resolved date equal the UTC calendar date (a 'YYYY-MM-DD' string).
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     library_books: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

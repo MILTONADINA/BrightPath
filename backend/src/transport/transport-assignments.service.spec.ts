@@ -171,7 +171,7 @@ describe('TransportAssignmentsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('soft-deletes the assignment when found', async () => {
+    it('soft-deletes the assignment, stamping end_date as the tenant-local date', async () => {
       mockPrismaService.transport_assignments.findFirst.mockResolvedValue({
         id: 'a1',
       });
@@ -179,11 +179,19 @@ describe('TransportAssignmentsService', () => {
         id: 'a1',
         is_active: false,
       });
+      // EAT (UTC+3) at 23:30 UTC -> 02:30 local next day. end_date is @db.Date;
+      // new Date() would truncate to the UTC day (2026-06-15) instead of the
+      // tenant-local day (2026-06-16).
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
       await service.removeStudentFromRoute('a1', 'tenant-1');
       const arg =
         mockPrismaService.transport_assignments.update.mock.calls[0][0];
       expect(arg.data.is_active).toBe(false);
-      expect(arg.data.end_date).toBeInstanceOf(Date);
+      expect(arg.data.end_date).toBe('2026-06-16');
+      jest.useRealTimers();
     });
   });
 
@@ -249,7 +257,7 @@ describe('TransportAssignmentsService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('closes prior open assignments then creates a new one atomically', async () => {
+    it('closes prior open assignments then creates a new one atomically, with tenant-local @db.Date stamps', async () => {
       mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
         id: 'd1',
       });
@@ -264,6 +272,12 @@ describe('TransportAssignmentsService', () => {
       mockPrismaService.driver_vehicle_assignments.create.mockResolvedValue({
         id: 'dva1',
       });
+      // EAT (UTC+3) at 23:30 UTC -> 02:30 local next day. assignment_date and
+      // end_date are @db.Date; the tenant-local day is 2026-06-16.
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
 
       const result = await service.assignDriverToVehicle({
         driverId: 'd1',
@@ -276,9 +290,14 @@ describe('TransportAssignmentsService', () => {
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { driver_id: 'd1', tenant_id: 'tenant-1', end_date: null },
+          data: { end_date: '2026-06-16' },
         }),
       );
+      const createArg =
+        mockPrismaService.driver_vehicle_assignments.create.mock.calls[0][0];
+      expect(createArg.data.assignment_date).toBe('2026-06-16');
       expect(result).toEqual({ id: 'dva1' });
+      jest.useRealTimers();
     });
   });
 
@@ -295,17 +314,24 @@ describe('TransportAssignmentsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('stamps end_date when the assignment is found', async () => {
+    it('stamps end_date as the tenant-local @db.Date when the assignment is found', async () => {
       mockPrismaService.driver_vehicle_assignments.findFirst.mockResolvedValue({
         id: 'dva1',
       });
       mockPrismaService.driver_vehicle_assignments.update.mockResolvedValue({
         id: 'dva1',
       });
+      // EAT (UTC+3) at 23:30 UTC -> 02:30 local next day; tenant-local day is
+      // 2026-06-16, not the UTC-truncated 2026-06-15.
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
       await service.endDriverAssignment('dva1', 'tenant-1');
       const arg =
         mockPrismaService.driver_vehicle_assignments.update.mock.calls[0][0];
-      expect(arg.data.end_date).toBeInstanceOf(Date);
+      expect(arg.data.end_date).toBe('2026-06-16');
+      jest.useRealTimers();
     });
   });
 

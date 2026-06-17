@@ -464,7 +464,7 @@ describe('TvetService', () => {
       ).rejects.toThrow(/Student .* not found/);
 
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 's1', tenant_id: 't1' },
+        where: { id: 's1', tenant_id: 't1', deleted_at: null },
         select: { id: true },
       });
       expect(
@@ -691,7 +691,7 @@ describe('TvetService', () => {
 
       expect(result.id).toBe('ia1');
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 's1', tenant_id: 't1' },
+        where: { id: 's1', tenant_id: 't1', deleted_at: null },
         select: { id: true },
       });
     });

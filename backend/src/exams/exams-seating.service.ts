@@ -52,7 +52,11 @@ export class ExamsSeatingService {
     // Only seat students that belong to the caller's tenant — never write rows
     // referencing another tenant's students supplied in the request body.
     const ownStudents = await this.prisma.students.findMany({
-      where: { id: { in: input.student_ids }, tenant_id: tenantId },
+      where: {
+        id: { in: input.student_ids },
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
       select: { id: true },
       // Bounded by construction: the `in` set is the request's student_ids, so
       // the result can never exceed it. Explicit take satisfies the

@@ -18,6 +18,8 @@ export class NotificationTriggersService {
   ): Promise<Map<string, PrefsRow>> {
     if (!userIds.length) return new Map();
     const prefs = await this.prisma.notification_preferences.findMany({
+      // prisma-scan-allow-unbounded: bounded by the recipient userIds[] in-list
+      // (one row per user); the batched read that replaces the per-user N+1.
       where: { user_id: { in: userIds } },
     });
     return new Map(prefs.map((p) => [p.user_id, p as PrefsRow]));

@@ -717,7 +717,10 @@ describe('TransportService', () => {
         mockPrismaService.driver_vehicle_assignments.updateMany,
       ).toHaveBeenCalledWith({
         where: { driver_id: 'd-1', tenant_id: 'tenant-1', end_date: null },
-        data: { end_date: expect.any(Date) },
+        // R76: end_date is @db.Date — the source now writes the tenant-local
+        // calendar date STRING from resolveTenantLocalDate (`const today =
+        // await this.localDate(...)`, returns Promise<string>), not new Date().
+        data: { end_date: expect.any(String) },
       });
       // close + create run inside a single $transaction.
       expect(mockPrismaService.$transaction).toHaveBeenCalled();

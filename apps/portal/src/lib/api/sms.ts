@@ -134,3 +134,34 @@ export async function sendEdgeFunctionSMS(
   const { data } = await backendApi.post<{ success: boolean }>('/sms/send-edge', params);
   return data;
 }
+
+// ============================================
+// Group / Bulk SMS (server-resolved recipients)
+// ============================================
+
+export type SmsRecipientGroup = 'all_parents' | 'class' | 'grade_level' | 'custom';
+
+export interface SendBulkGroupSMSParams {
+  recipientType: SmsRecipientGroup;
+  message: string;
+  // Class / grade_level groups resolve recipients by these ids server-side.
+  filterIds?: string[];
+}
+
+export interface BulkSMSResult {
+  sent: number;
+  failed: number;
+}
+
+/**
+ * Send to a SERVER-RESOLVED recipient group. The backend (/sms/send-bulk)
+ * looks up the phone numbers for the chosen group (all parents, a class,
+ * a grade level) scoped to the JWT tenant, so the client never has to
+ * enumerate recipients. Returns the dispatch tally.
+ */
+export async function sendBulkGroupSMS(
+  params: SendBulkGroupSMSParams
+): Promise<BulkSMSResult> {
+  const { data } = await backendApi.post<BulkSMSResult>('/sms/send-bulk', params);
+  return data;
+}

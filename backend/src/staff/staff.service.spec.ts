@@ -552,7 +552,7 @@ describe('StaffService', () => {
       });
 
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 'tenant-1' },
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
         select: { user_id: true },
       });
     });
@@ -699,6 +699,11 @@ describe('StaffService', () => {
       const result = await service.getAssignments('staff-1', 'tenant-1');
 
       expect(result).toHaveLength(1);
+      // R76: a soft-deleted teacher must be excluded from the lookup.
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { user_id: true },
+      });
     });
 
     it('should return empty array when staff not found', async () => {

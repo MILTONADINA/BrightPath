@@ -615,7 +615,12 @@ describe('ExamsService', () => {
       );
 
       expect(mockPrismaService.students.findMany).toHaveBeenCalledWith({
-        where: { id: { in: ['mine', 'foreign'] }, tenant_id: 'tenant-1' },
+        where: {
+          id: { in: ['mine', 'foreign'] },
+          tenant_id: 'tenant-1',
+          // R76: soft-deleted students must not be seated.
+          deleted_at: null,
+        },
         select: { id: true },
         // Bounded by the request's student_ids length to satisfy the
         // unbounded-findMany CI guard (R4-02 hardening).

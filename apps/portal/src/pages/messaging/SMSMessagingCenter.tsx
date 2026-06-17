@@ -18,28 +18,30 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSendSms, useSendBulkSms } from "@/hooks/useSMS";
+import { useAuth } from "@/contexts/AuthContext";
 
 
 import Box from "@mui/material/Box";
 export default function SMSMessagingCenter() {
+  const { profile } = useAuth();
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [bulkMessage, setBulkMessage] = useState("");
   const [recipientType, setRecipientType] = useState<string>("all_parents");
 
-  const sendSms = useSendSms();
-  const sendBulk = useSendBulkSms();
+  const { sendSMS, isLoading } = useSendSms();
+  const { sendBulk, isBulkLoading } = useSendBulkSms();
 
   const handleSendSingle = () => {
-    if (phone && message) {
-      sendSms.mutate({ recipients: [{ phone, name }], message });
+    if (phone && message && profile?.tenant_id) {
+      sendSMS({ tenant_id: profile.tenant_id, to: phone, message });
     }
   };
 
   const handleSendBulk = () => {
     if (bulkMessage && recipientType) {
-      sendBulk.mutate({ recipientType: recipientType as 'all_parents' | 'class' | 'grade_level' | 'custom', message: bulkMessage });
+      sendBulk({ recipientType: recipientType as 'all_parents' | 'class' | 'grade_level' | 'custom', message: bulkMessage });
     }
   };
 
@@ -67,7 +69,7 @@ export default function SMSMessagingCenter() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
             <SmsIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '0.875rem', fontWeight: 700, color: 'purple.600' }}>{sendSms.isPending || sendBulk.isPending ? "Sending..." : "Ready"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '0.875rem', fontWeight: 700, color: 'purple.600' }}>{isLoading || isBulkLoading ? "Sending..." : "Ready"}</Box></CardContent>
         </Card>
       </Box>
 
@@ -92,8 +94,8 @@ export default function SMSMessagingCenter() {
                 <Label>Message</Label>
                 <Textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Enter your message..." rows={4} />
               </Box>
-              <Button onClick={handleSendSingle} disabled={!phone || !message || sendSms.isPending}>
-                {sendSms.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />}
+              <Button onClick={handleSendSingle} disabled={!phone || !message || isLoading}>
+                {isLoading ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Send SMS
               </Button>
             </CardContent>
@@ -120,8 +122,8 @@ export default function SMSMessagingCenter() {
                 <Label>Message</Label>
                 <Textarea value={bulkMessage} onChange={(e) => setBulkMessage(e.target.value)} placeholder="Enter your message..." rows={4} />
               </Box>
-              <Button onClick={handleSendBulk} disabled={!bulkMessage || sendBulk.isPending}>
-                {sendBulk.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />}
+              <Button onClick={handleSendBulk} disabled={!bulkMessage || isBulkLoading}>
+                {isBulkLoading ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Send Bulk SMS
               </Button>
             </CardContent>

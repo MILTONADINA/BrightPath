@@ -83,6 +83,7 @@ describe('WelfareRecordsService', () => {
       expect(prisma.students.findFirst.mock.calls[0][0].where).toEqual({
         id: 'foreign-stu',
         tenant_id: TENANT,
+        deleted_at: null,
       });
       expect(prisma.welfare_records.create).not.toHaveBeenCalled();
     });

@@ -436,6 +436,27 @@ describe('ParentsService', () => {
       });
       expect(result!.subjectTeachers).toHaveLength(1);
       expect(result!.subjectTeachers[0].subject).toBe('Math');
+
+      // R76: a former (soft-deleted) teacher must not surface in either the
+      // class-teacher findFirst or the subject-teacher findMany.
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'teacher-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
+      expect(mockPrismaService.staff.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: { in: ['teacher-2'] },
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
     });
 
     it('should handle missing class teacher', async () => {

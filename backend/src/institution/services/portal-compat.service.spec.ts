@@ -14,6 +14,9 @@ describe('PortalCompatService', () => {
     daily_activity_reports: { upsert: jest.fn(), updateMany: jest.fn() },
     child_milestone_progress: { upsert: jest.fn() },
     reading_levels: { create: jest.fn() },
+    // resolveTenantLocalDate -> resolveTenantTimezone reads tenants.timezone for
+    // the @db.Date day-boundary fix (observed_date / assessment_date).
+    tenants: { findUnique: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -29,6 +32,10 @@ describe('PortalCompatService', () => {
     // Default: the body milestone belongs to the caller's tenant.
     mockPrisma.developmental_milestones.findFirst.mockResolvedValue({
       id: 'mil-1',
+    });
+    // Default tenant timezone for the @db.Date day-boundary resolver.
+    mockPrisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
     });
   });
 
@@ -137,6 +144,57 @@ describe('PortalCompatService', () => {
     const arg = mockPrisma.reading_levels.create.mock.calls[0][0];
     expect(arg.data.fluency_wpm).toBeNull();
     expect(arg.data.accuracy_percent).toBeNull();
+  });
+
+  // --- @db.Date tenant-local day-boundary (R76 finding #5) ---
+  // observed_date / assessment_date are @db.Date columns. Writing a `new Date()`
+  // instant truncates to the UTC calendar date, off-by-one near tenant-local
+  // midnight. At 2026-06-15T23:30Z the UTC date is 2026-06-15 but Africa/Nairobi
+  // (UTC+3) is already 2026-06-16, so the stored value must be the EAT date.
+
+  it('R76#5: milestone observed_date is the tenant-local @db.Date (not the UTC day)', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00Z'));
+    try {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrisma.child_milestone_progress.upsert.mockResolvedValue({
+        id: 'm-1',
+      });
+
+      await service.recordMilestoneProgress('u-1', 's-1', {
+        milestoneId: 'mil-1',
+        status: 'achieved',
+      });
+
+      expect(mockPrisma.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: 't-1' },
+        select: { timezone: true },
+      });
+      const arg = mockPrisma.child_milestone_progress.upsert.mock.calls[0][0];
+      // EAT date, NOT the UTC '2026-06-15'.
+      expect(arg.create.observed_date).toBe('2026-06-16');
+      expect(arg.update.observed_date).toBe('2026-06-16');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('R76#5: reading assessment_date is the tenant-local @db.Date (not the UTC day)', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00Z'));
+    try {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrisma.reading_levels.create.mockResolvedValue({ id: 'rl-3' });
+
+      await service.recordReadingAssessment('u-1', 's-1', {
+        reading_level: 'fluent',
+      });
+
+      const arg = mockPrisma.reading_levels.create.mock.calls[0][0];
+      expect(arg.data.assessment_date).toBe('2026-06-16');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   // --- Cross-tenant write guard (R7-08 / R7-09) ---

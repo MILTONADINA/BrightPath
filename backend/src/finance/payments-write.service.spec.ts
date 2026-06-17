@@ -253,7 +253,7 @@ describe('PaymentsWriteService', () => {
         } as any),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-student', tenant_id: tenantId },
+        where: { id: 'foreign-student', tenant_id: tenantId, deleted_at: null },
         select: { id: true },
       });
       expect(mockPrisma.payments.create).not.toHaveBeenCalled();

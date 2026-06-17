@@ -155,7 +155,7 @@ describe('DisciplinaryService', () => {
       expect(result.id).toBe('incident-1');
       expect(result.students.first_name).toBe('Ayo');
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'student-1', tenant_id: 'tenant-1' },
+        where: { id: 'student-1', tenant_id: 'tenant-1', deleted_at: null },
         select: { id: true },
       });
       expect(mockPrismaService.behavior_incidents.create).toHaveBeenCalledWith({

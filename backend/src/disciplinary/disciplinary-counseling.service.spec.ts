@@ -65,7 +65,7 @@ describe('DisciplinaryCounselingService', () => {
       expect(result.id).toBe('cs-1');
       // The student FK is validated against the caller's tenant before the write.
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: STUDENT_A, tenant_id: TENANT_A },
+        where: { id: STUDENT_A, tenant_id: TENANT_A, deleted_at: null },
         select: { id: true },
       });
       expect(mockPrismaService.counseling_sessions.create).toHaveBeenCalledWith(
@@ -256,7 +256,7 @@ describe('DisciplinaryCounselingService', () => {
       } as any);
 
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: STUDENT_A, tenant_id: TENANT_A },
+        where: { id: STUDENT_A, tenant_id: TENANT_A, deleted_at: null },
         select: { id: true },
       });
       expect(mockPrismaService.counseling_sessions.update).toHaveBeenCalled();

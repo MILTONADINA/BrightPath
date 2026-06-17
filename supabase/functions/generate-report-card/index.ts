@@ -244,12 +244,11 @@ serve(async (req: Request) => {
       headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "text/html" },
     });
   } catch (error) {
+    // R76 #8 (sensitive-data exposure): log the raw error server-side only;
+    // never return internal error detail (stack/driver messages) to the client.
     console.error("Error generating report card:", error);
     return new Response(
-      JSON.stringify({
-        error: "Internal server error",
-        details: (error as Error).message,
-      }),
+      JSON.stringify({ error: "Failed to generate report card" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

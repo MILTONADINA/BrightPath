@@ -30,6 +30,10 @@ describe('FinanceGatewayStripeService', () => {
         }),
       },
       payments: { create: jest.fn().mockResolvedValue({ id: 'pay-1' }) },
+      // payment_date is @db.Date; resolveTenantLocalDate reads the tenant tz.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       // R16-02: the cross-family guard derives roles from the DB and asserts the
       // caller is linked to the invoice's student. Default = a STAFF role (admin)
       // → validateParentChildAccess passes through, preserving legacy behaviour.
@@ -109,6 +113,10 @@ describe('FinanceGatewayStripeService', () => {
     mockedAxios.post.mockResolvedValueOnce({
       data: { client_secret: 'cs_123', id: 'pi_abc' },
     } as any);
+    // EAT (UTC+3) at 23:30 UTC -> 02:30 local next day. payment_date is
+    // @db.Date; new Date() would truncate to the UTC day (2026-06-15) instead
+    // of the tenant-local day (2026-06-16).
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
     await service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 });
     expect(prisma.payments.create).toHaveBeenCalledTimes(1);
     const arg = prisma.payments.create.mock.calls[0][0];
@@ -122,10 +130,14 @@ describe('FinanceGatewayStripeService', () => {
       // stripe-webhook's reconcileFeePayment(.eq('payment_reference', id)) and
       // logTenantId lookup both match on.
       payment_reference: 'pi_abc',
+      // payment_date MUST be the tenant-LOCAL calendar date (@db.Date), not the
+      // UTC-truncated new Date().
+      payment_date: '2026-06-16',
       // status MUST be 'pending' — the webhook transitions pending -> completed.
       // Crediting (completed) here would let the webhook double-credit.
       status: 'pending',
     });
+    jest.useRealTimers();
   });
 
   it('R4-03: does NOT persist a payments row when Stripe returns no PaymentIntent id', async () => {

@@ -54,7 +54,11 @@ describe('TvetAttachmentsService', () => {
         mockPrismaService.industry_attachments.create,
       ).not.toHaveBeenCalled();
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'student-of-tenant-b', tenant_id: 'tenant-a' },
+        where: {
+          id: 'student-of-tenant-b',
+          tenant_id: 'tenant-a',
+          deleted_at: null,
+        },
         select: { id: true },
       });
     });

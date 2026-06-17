@@ -5,6 +5,11 @@ import { UpdateGuardianDto } from './dto/update-guardian.dto';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
 import { Prisma } from '@prisma/client';
 import { GuardiansLinksService } from './guardians-links.service';
+import {
+  GUARDIAN_DETAIL_SELECT,
+  GUARDIAN_LIST_WITH_LINKS_SELECT,
+  GUARDIAN_SAFE_SELECT,
+} from './guardians.selects';
 
 @Injectable()
 export class GuardiansService {
@@ -49,21 +54,8 @@ export class GuardiansService {
 
     return this.prisma.guardians.findMany({
       where,
-      include: {
-        student_guardians: {
-          include: {
-            students: {
-              select: {
-                id: true,
-                admission_number: true,
-                first_name: true,
-                last_name: true,
-              },
-            },
-          },
-        },
-        users: { select: { id: true, email: true } },
-      },
+      // R76 #7: explicit select (no national_id/employer/work_phone leak).
+      select: GUARDIAN_LIST_WITH_LINKS_SELECT,
       orderBy: { created_at: 'desc' },
       take: 100,
     });
@@ -72,12 +64,8 @@ export class GuardiansService {
   async findOne(id: string, tenantId: string) {
     const guardian = await this.prisma.guardians.findFirst({
       where: { id, tenant_id: tenantId },
-      include: {
-        student_guardians: { include: { students: true } },
-        users: {
-          select: { id: true, email: true, first_name: true, last_name: true },
-        },
-      },
+      // R76 #7: explicit select (no national_id/occupation/employer/work_phone).
+      select: GUARDIAN_DETAIL_SELECT,
     });
 
     if (!guardian) {
@@ -90,6 +78,8 @@ export class GuardiansService {
   async findByPhone(phone: string, tenantId: string) {
     return this.prisma.guardians.findFirst({
       where: { phone_primary: phone, tenant_id: tenantId },
+      // R76 #7: explicit select (no national_id/occupation/employer/work_phone).
+      select: GUARDIAN_SAFE_SELECT,
     });
   }
 
@@ -99,8 +89,19 @@ export class GuardiansService {
         tenant_id: tenantId,
         student_guardians: { some: { student_id: studentId } },
       },
-      include: {
-        student_guardians: { where: { student_id: studentId } },
+      // R76 #7: explicit select (no national_id/occupation/employer/work_phone).
+      select: {
+        ...GUARDIAN_SAFE_SELECT,
+        student_guardians: {
+          where: { student_id: studentId },
+          select: {
+            id: true,
+            relationship: true,
+            is_primary_contact: true,
+            is_emergency_contact: true,
+            student_id: true,
+          },
+        },
       },
       take: 100,
     });

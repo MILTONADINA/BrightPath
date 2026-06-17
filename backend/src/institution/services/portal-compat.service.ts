@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import {
   PortalDailyReportDto,
   PortalMilestoneProgressDto,
@@ -128,6 +129,10 @@ export class PortalCompatService {
       select: { id: true },
     });
     if (!milestone) throw new NotFoundException('Milestone not found');
+    // observed_date is @db.Date — a full `new Date()` instant truncates to the
+    // UTC calendar date, off-by-one near tenant-local midnight. Store the
+    // tenant-local calendar date instead.
+    const observedDate = await resolveTenantLocalDate(this.prisma, tenantId);
     return this.prisma.child_milestone_progress.upsert({
       where: {
         student_id_milestone_id: {
@@ -138,7 +143,7 @@ export class PortalCompatService {
       update: {
         status: dto.status,
         notes: dto.notes,
-        observed_date: new Date(),
+        observed_date: observedDate,
         assessed_by: staffId,
         updated_at: new Date(),
       },
@@ -148,7 +153,7 @@ export class PortalCompatService {
         milestone_id: dto.milestoneId,
         status: dto.status,
         notes: dto.notes,
-        observed_date: new Date(),
+        observed_date: observedDate,
         assessed_by: staffId,
       },
     });
@@ -161,11 +166,14 @@ export class PortalCompatService {
   ) {
     const { tenantId, staffId } = await this.ctx(userId);
     await this.assertStudentInTenant(studentId, tenantId);
+    // assessment_date is @db.Date — store the tenant-local calendar date so an
+    // early-morning UTC+ create is not recorded one day early.
+    const assessmentDate = await resolveTenantLocalDate(this.prisma, tenantId);
     return this.prisma.reading_levels.create({
       data: {
         tenant_id: tenantId,
         student_id: studentId,
-        assessment_date: new Date(),
+        assessment_date: assessmentDate,
         reading_level: dto.reading_level,
         fluency_wpm: dto.fluency_wpm ?? null,
         accuracy_percent:

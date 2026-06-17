@@ -258,7 +258,7 @@ describe('UniversityExamsService', () => {
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-stu', tenant_id: TENANT },
+        where: { id: 'foreign-stu', tenant_id: TENANT, deleted_at: null },
         select: { id: true },
       });
       expect(

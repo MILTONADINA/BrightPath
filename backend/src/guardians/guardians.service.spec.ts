@@ -100,7 +100,7 @@ describe('GuardiansService', () => {
       expect(mockPrismaService.guardians.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1' },
-          include: expect.objectContaining({
+          select: expect.objectContaining({
             student_guardians: expect.any(Object),
           }),
         }),
@@ -117,6 +117,25 @@ describe('GuardiansService', () => {
           orderBy: { created_at: 'desc' },
         }),
       );
+    });
+
+    it('R76 #7: projects only safe fields — never national_id/employer/work_phone', async () => {
+      mockPrismaService.guardians.findMany.mockResolvedValue([]);
+
+      await service.findAll('tenant-1');
+
+      const callArg = mockPrismaService.guardians.findMany.mock.calls[0][0];
+      // No top-level `include` (which would return every column); a clamped
+      // top-level `select` instead.
+      expect(callArg.include).toBeUndefined();
+      expect(callArg.select).toBeDefined();
+      // The list view renders `occupation`, so it stays; the truly sensitive
+      // identifiers must be absent from the projection entirely.
+      expect(callArg.select.occupation).toBe(true);
+      expect(callArg.select.national_id).toBeUndefined();
+      expect(callArg.select.employer).toBeUndefined();
+      expect(callArg.select.work_phone).toBeUndefined();
+      expect(callArg.select.first_name).toBe(true);
     });
   });
 
@@ -135,6 +154,26 @@ describe('GuardiansService', () => {
 
       expect(result.id).toBe('g-1');
       expect(result.student_guardians).toHaveLength(1);
+    });
+
+    it('R76 #7: projects only safe fields — excludes national_id/occupation/employer/work_phone', async () => {
+      mockPrismaService.guardians.findFirst.mockResolvedValue({
+        id: 'g-1',
+        student_guardians: [],
+        users: null,
+      });
+
+      await service.findOne('g-1', 'tenant-1');
+
+      const callArg = mockPrismaService.guardians.findFirst.mock.calls[0][0];
+      expect(callArg.include).toBeUndefined();
+      expect(callArg.select).toBeDefined();
+      expect(callArg.select.national_id).toBeUndefined();
+      expect(callArg.select.occupation).toBeUndefined();
+      expect(callArg.select.employer).toBeUndefined();
+      expect(callArg.select.work_phone).toBeUndefined();
+      expect(callArg.select.first_name).toBe(true);
+      expect(callArg.select.student_guardians).toBeDefined();
     });
 
     it('should throw NotFoundException when guardian not found', async () => {
@@ -503,6 +542,19 @@ describe('GuardiansService', () => {
       const result = await service.findByPhone('+000000', 'tenant-1');
       expect(result).toBeNull();
     });
+
+    it('R76 #7: projects only safe fields — excludes national_id/occupation/employer/work_phone', async () => {
+      mockPrismaService.guardians.findFirst.mockResolvedValue(null);
+      await service.findByPhone('+254711', 'tenant-1');
+
+      const callArg = mockPrismaService.guardians.findFirst.mock.calls[0][0];
+      expect(callArg.select).toBeDefined();
+      expect(callArg.select.national_id).toBeUndefined();
+      expect(callArg.select.occupation).toBeUndefined();
+      expect(callArg.select.employer).toBeUndefined();
+      expect(callArg.select.work_phone).toBeUndefined();
+      expect(callArg.select.phone_primary).toBe(true);
+    });
   });
 
   describe('findByStudentId', () => {
@@ -510,6 +562,23 @@ describe('GuardiansService', () => {
       mockPrismaService.guardians.findMany.mockResolvedValue([{ id: 'g-1' }]);
       const result = await service.findByStudentId('s-1', 'tenant-1');
       expect(result).toHaveLength(1);
+    });
+
+    it('R76 #7: projects only safe fields — excludes national_id/occupation/employer/work_phone', async () => {
+      mockPrismaService.guardians.findMany.mockResolvedValue([]);
+      await service.findByStudentId('s-1', 'tenant-1');
+
+      const callArg = mockPrismaService.guardians.findMany.mock.calls[0][0];
+      expect(callArg.include).toBeUndefined();
+      expect(callArg.select).toBeDefined();
+      expect(callArg.select.national_id).toBeUndefined();
+      expect(callArg.select.occupation).toBeUndefined();
+      expect(callArg.select.employer).toBeUndefined();
+      expect(callArg.select.work_phone).toBeUndefined();
+      // The student-link filter is preserved inside the nested select.
+      expect(callArg.select.student_guardians.where).toEqual({
+        student_id: 's-1',
+      });
     });
   });
 

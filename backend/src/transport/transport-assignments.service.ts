@@ -18,6 +18,10 @@ import {
 export class TransportAssignmentsService {
   constructor(private prisma: PrismaService) {}
 
+  /** Tenant-local YYYY-MM-DD for @db.Date columns (avoids UTC truncation). */
+  private localDate = (tenantId: string): Promise<string> =>
+    resolveTenantLocalDate(this.prisma, tenantId);
+
   // ========== STUDENT ASSIGNMENTS ==========
   async assignStudentToRoute(data: {
     studentId: string;
@@ -26,9 +30,7 @@ export class TransportAssignmentsService {
     academicYearId?: string;
     tenantId: string;
   }) {
-    // Tenant-ownership: every referenced entity (student, route, stop) must
-    // belong to the caller's tenant before we FK-reference it. The Prisma DB
-    // role bypasses RLS, so these guards are the only isolation layer.
+    // Tenant-ownership (Prisma bypasses RLS, so these guards are the only layer).
     await assertStudentInTenant(this.prisma, data.studentId, data.tenantId);
     await assertRouteInTenant(this.prisma, data.routeId, data.tenantId);
     if (data.stopId) {
@@ -52,10 +54,9 @@ export class TransportAssignmentsService {
       throw new BadRequestException('Student is already assigned to a route');
     }
 
-    // start_date is @db.Date (date-only). Writing new Date() (a UTC timestamp)
-    // truncates to the UTC calendar date, off-by-one for an early-morning
-    // create in a UTC+ tenant. Store the tenant-LOCAL calendar date instead.
-    const startDate = await resolveTenantLocalDate(this.prisma, data.tenantId);
+    // start_date is @db.Date — tenant-local date, not UTC-truncated new Date()
+    // (off-by-one for an early-morning create in a UTC+ tenant).
+    const startDate = await this.localDate(data.tenantId);
 
     return this.prisma.transport_assignments.create({
       data: {
@@ -80,7 +81,8 @@ export class TransportAssignmentsService {
 
     return this.prisma.transport_assignments.update({
       where: { id: assignmentId },
-      data: { is_active: false, end_date: new Date() },
+      // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
+      data: { is_active: false, end_date: await this.localDate(tenantId) },
     });
   }
 
@@ -114,15 +116,16 @@ export class TransportAssignmentsService {
     vehicleId: string;
     tenantId: string;
   }) {
-    // Tenant-ownership: both driver and vehicle must belong to the caller's
-    // tenant. Prisma bypasses RLS, so without these guards an ADMIN of tenant
-    // A could supply tenant B's driverId/vehicleId.
+    // Tenant-ownership (Prisma bypasses RLS): an ADMIN of tenant A must not be
+    // able to supply tenant B's driverId/vehicleId.
     await assertDriverInTenant(this.prisma, data.driverId, data.tenantId);
     await assertVehicleInTenant(this.prisma, data.vehicleId, data.tenantId);
 
     // Close prior open assignments + create the new one atomically. The
     // updateMany MUST be tenant-scoped so it never touches another tenant's
     // assignment rows that happen to share the same driver_id.
+    // end_date / assignment_date are @db.Date — tenant-local, not new Date().
+    const today = await this.localDate(data.tenantId);
     return this.prisma.$transaction(async (tx) => {
       await tx.driver_vehicle_assignments.updateMany({
         where: {
@@ -130,14 +133,14 @@ export class TransportAssignmentsService {
           tenant_id: data.tenantId,
           end_date: null,
         },
-        data: { end_date: new Date() },
+        data: { end_date: today },
       });
 
       return tx.driver_vehicle_assignments.create({
         data: {
           driver_id: data.driverId,
           vehicle_id: data.vehicleId,
-          assignment_date: new Date(),
+          assignment_date: today,
           tenant_id: data.tenantId,
         },
       });
@@ -151,7 +154,8 @@ export class TransportAssignmentsService {
     if (!assignment) throw new NotFoundException('Driver assignment not found');
     return this.prisma.driver_vehicle_assignments.update({
       where: { id: assignmentId },
-      data: { end_date: new Date() },
+      // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
+      data: { end_date: await this.localDate(tenantId) },
     });
   }
 

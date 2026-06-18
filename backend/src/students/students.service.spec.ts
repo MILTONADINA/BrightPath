@@ -1127,6 +1127,12 @@ describe('StudentsService', () => {
 
       expect(result.successful).toBe(1);
       expect(result.failed).toBe(1);
+      // Per-row diagnostics are now surfaced instead of being swallowed.
+      expect(result.errors).toHaveLength(1);
+      expect(result.errors[0]).toEqual({
+        row: 1,
+        message: 'Duplicate admission number',
+      });
     });
   });
 

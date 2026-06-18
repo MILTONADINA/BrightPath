@@ -10,6 +10,7 @@ import {
   assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
 import { findRecentPendingPayment } from './pending-payment-idempotency.helper';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 type MoMoResult = {
   success: boolean;
@@ -160,7 +161,11 @@ export class FinanceMomoService {
           payment_method: gateway,
           payment_reference: dto.reference,
           receipt_number: dto.reference,
-          payment_date: new Date(),
+          // payment_date is @db.Date (date-only). Writing new Date() (a UTC
+          // timestamp) truncates to the UTC calendar date — off-by-one for an
+          // early-morning create in a UTC+ tenant (and payment_date is indexed +
+          // surfaces on receipts). Store the tenant-LOCAL calendar date.
+          payment_date: await resolveTenantLocalDate(this.prisma, t),
           status: 'pending',
         },
         select: { id: true },

@@ -137,18 +137,18 @@ describe('ImpersonationService', () => {
       expect((result as any).session).toBeDefined();
     });
 
-    it('should return error on unexpected failure', async () => {
+    it('should throw 500 on unexpected failure', async () => {
       mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB error'));
 
-      const result = await service.startImpersonation('user-1', 'tenant-1', {
-        targetUserId: 'target-1',
-        reason: 'debugging',
-      });
-
-      expect((result as any).error).toContain('Failed to start impersonation');
+      await expect(
+        service.startImpersonation('user-1', 'tenant-1', {
+          targetUserId: 'target-1',
+          reason: 'debugging',
+        }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
 
-    it('should fall back to raw value when a non-Error is thrown', async () => {
+    it('should throw 500 when a non-Error is thrown (raw value path)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -156,11 +156,12 @@ describe('ImpersonationService', () => {
         .mockResolvedValueOnce([{ role: 'admin' }])
         .mockRejectedValue('raw string error');
 
-      const result = await service.startImpersonation('user-1', 'tenant-1', {
-        targetUserId: 'target-1',
-        reason: 'test',
-      });
-      expect((result as any).error).toBe('Failed to start impersonation');
+      await expect(
+        service.startImpersonation('user-1', 'tenant-1', {
+          targetUserId: 'target-1',
+          reason: 'test',
+        }),
+      ).rejects.toThrow('Failed to start impersonation');
     });
   });
 

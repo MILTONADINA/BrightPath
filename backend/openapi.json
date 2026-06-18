@@ -49089,7 +49089,13 @@
           "gender": {
             "type": "string",
             "description": "Gender",
-            "example": "male"
+            "example": "male",
+            "enum": [
+              "male",
+              "female",
+              "other",
+              "prefer_not_to_say"
+            ]
           },
           "nationality": {
             "type": "string",
@@ -49174,12 +49180,29 @@
           "blood_group": {
             "type": "string",
             "description": "Blood group",
-            "example": "O+"
+            "example": "O+",
+            "enum": [
+              "A+",
+              "A-",
+              "B+",
+              "B-",
+              "AB+",
+              "AB-",
+              "O+",
+              "O-"
+            ]
           },
           "genotype": {
             "type": "string",
             "description": "Genotype",
-            "example": "AA"
+            "example": "AA",
+            "enum": [
+              "AA",
+              "AS",
+              "AC",
+              "SS",
+              "SC"
+            ]
           },
           "known_allergies": {
             "type": "string",
@@ -50411,9 +50434,8 @@
           },
           "date": {
             "type": "string",
-            "description": "Date administered",
-            "example": "2025-01-15",
-            "maxLength": 50
+            "description": "Date administered (ISO-8601)",
+            "example": "2025-01-15"
           },
           "doses": {
             "type": "number",

@@ -21,6 +21,10 @@ describe('FinanceGatewayPaymentsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      // payment_date is @db.Date; resolveTenantLocalDate reads the tenant tz.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       invoices: {
         findFirst: jest.fn().mockResolvedValue({
           student_id: 's-1',
@@ -129,6 +133,28 @@ describe('FinanceGatewayPaymentsService', () => {
     expect(pushBody.Amount).toBe(251);
     const stored = prisma.payments.create.mock.calls[0][0].data;
     expect(stored.amount).toBe(251);
+  });
+
+  it('initiateMpesa writes the tenant-LOCAL calendar date into payment_date (@db.Date), not the UTC-truncated new Date()', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(mpesaCfg);
+    mockedAxios.get.mockResolvedValueOnce({
+      data: { access_token: 'tok' },
+    } as any);
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { CheckoutRequestID: 'ws_CO_789' },
+    } as any);
+    // EAT (UTC+3) at 23:30 UTC -> 02:30 local next day. payment_date is
+    // @db.Date; new Date() would truncate to the UTC day (2026-06-15) instead
+    // of the tenant-local day (2026-06-16).
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
+    await service.initiateMpesa(
+      U,
+      { invoiceId: 'inv-1', phoneNumber: '254700', amount: 100 },
+      1_700_000_000_000,
+    );
+    jest.useRealTimers();
+    const stored = prisma.payments.create.mock.calls[0][0].data;
+    expect(stored.payment_date).toBe('2026-06-16');
   });
 
   it('initiateMpesa fails gracefully on a gateway error (logs, no payments row)', async () => {

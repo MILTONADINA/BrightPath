@@ -126,4 +126,63 @@ describe('LeaveSelfStaffHelper', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
+
+  // =========================================================================
+  // assertManagerOrSelf (R77) — object-level authz for the per-staff leave READ
+  // endpoints. Managers (admin/principal/hod) read any in-tenant staffId; every
+  // other role is confined to its OWN resolved staff PK or it gets a 403.
+  // =========================================================================
+  describe('assertManagerOrSelf', () => {
+    const reqWith = (roles: string[], sub = 'u-self') =>
+      ({ userRoles: roles, user: { sub, tenant_id: 'tenant-1' } }) as any;
+
+    it('lets a manager (admin) read ANY staffId without a self lookup', async () => {
+      await expect(
+        helper.assertManagerOrSelf(reqWith(['admin']), 'peer-staff'),
+      ).resolves.toBeUndefined();
+      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('lets a principal and a hod read any staffId (manager set)', async () => {
+      await expect(
+        helper.assertManagerOrSelf(reqWith(['principal']), 'peer-staff'),
+      ).resolves.toBeUndefined();
+      await expect(
+        helper.assertManagerOrSelf(reqWith(['hod']), 'peer-staff'),
+      ).resolves.toBeUndefined();
+      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('lets a non-manager (teacher) read their OWN resolved staff PK', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'own-staff' });
+      await expect(
+        helper.assertManagerOrSelf(reqWith(['teacher']), 'own-staff'),
+      ).resolves.toBeUndefined();
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [{ user_id: 'u-self' }, { profile_id: 'u-self' }],
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+    });
+
+    it('throws ForbiddenException when a teacher targets a PEER staffId', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'own-staff' });
+      await expect(
+        helper.assertManagerOrSelf(reqWith(['teacher']), 'peer-staff'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('confines a caller with no roles to self (empty userRoles)', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'own-staff' });
+      await expect(
+        helper.assertManagerOrSelf(
+          { user: { sub: 'u-self', tenant_id: 'tenant-1' } } as any,
+          'peer-staff',
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
 });

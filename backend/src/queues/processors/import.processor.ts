@@ -1,6 +1,7 @@
 import {
   Injectable,
   InternalServerErrorException,
+  NotImplementedException,
   Logger,
 } from '@nestjs/common';
 import { QueueJob } from './queue-job.interface';
@@ -97,12 +98,19 @@ export class ImportProcessor {
 
       try {
         if (data.entityType === 'students') {
-          const firstName = rowData['first_name'] ?? '';
-          this.logger.log(`Would insert student: ${firstName}`);
+          // The students bulk-insert path is not yet implemented. Throw so the
+          // job is marked FAILED by JobDrain rather than silently reporting
+          // every row as a successful (but non-existent) insert.
+          throw new NotImplementedException(
+            'Students bulk-import is not yet implemented',
+          );
         }
 
         success++;
       } catch (e) {
+        // A NotImplementedException is a contract failure for the whole job,
+        // not a single bad row — propagate it so the job fails, not soft-passes.
+        if (e instanceof NotImplementedException) throw e;
         failed++;
         const errorMessage = e instanceof Error ? e.message : 'Unknown error';
         errors.push({ row: i, error: errorMessage });

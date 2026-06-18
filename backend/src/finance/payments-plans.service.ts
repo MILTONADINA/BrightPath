@@ -71,6 +71,24 @@ export class PaymentsPlansService {
       endDate.setUTCMonth(endDate.getUTCMonth() + data.installmentsCount * 4);
     }
 
+    // R79 idempotency: a double-submit would insert a 2nd active plan plus its
+    // installments and double-bill the student. Short-circuit to an existing
+    // active plan with the same natural key rather than creating a duplicate.
+    const existing = await this.prisma.payment_plans.findFirst({
+      where: {
+        tenant_id: tenantId,
+        student_id: data.studentId,
+        total_amount: data.totalAmount,
+        installments_count: data.installmentsCount,
+        frequency: data.frequency,
+        start_date: startDate,
+        status: 'active',
+        deleted_at: null,
+      },
+      orderBy: { created_at: 'desc' },
+    });
+    if (existing) return existing;
+
     return this.prisma.$transaction(async (tx) => {
       const plan = await tx.payment_plans.create({
         data: {

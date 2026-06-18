@@ -18,6 +18,7 @@ describe('SecondaryPrefectService', () => {
       update: jest.fn(),
       create: jest.fn(),
     },
+    prefect_duty_roster: { create: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -69,6 +70,42 @@ describe('SecondaryPrefectService', () => {
 
       expect(result.id).toBe('pb-1');
       expect(mockPrisma.prefect_board.create).toHaveBeenCalled();
+    });
+  });
+
+  // R79: assignPrefectDuty stamps a client-supplied prefect_id into the roster;
+  // a foreign-tenant prefect must 404 before the row is created (else the eager
+  // prefect_board include on roster reads leaks that tenant's data).
+  describe('assignPrefectDuty (R79)', () => {
+    const dutyDto = {
+      prefect_id: 'pf-1',
+      duty_date: '2026-06-20',
+      duty: 'gate',
+    } as any;
+
+    it('rejects a foreign-tenant prefect_id and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_board.findFirst.mockResolvedValue(null);
+
+      await expect(service.assignPrefectDuty(userId, dutyDto)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockPrisma.prefect_board.findFirst).toHaveBeenCalledWith({
+        where: { id: 'pf-1', tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(mockPrisma.prefect_duty_roster.create).not.toHaveBeenCalled();
+    });
+
+    it('creates a roster row for an in-tenant prefect', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_board.findFirst.mockResolvedValue({ id: 'pf-1' });
+      mockPrisma.prefect_duty_roster.create.mockResolvedValue({ id: 'dr-1' });
+
+      const result = await service.assignPrefectDuty(userId, dutyDto);
+
+      expect(result.id).toBe('dr-1');
+      expect(mockPrisma.prefect_duty_roster.create).toHaveBeenCalled();
     });
   });
 

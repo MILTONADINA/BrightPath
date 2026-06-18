@@ -151,13 +151,65 @@ describe('ImmunizationRecord', () => {
     expect(errors.find((e) => e.property === 'vaccine')).toBeDefined();
   });
 
-  it('rejects an over-long date string (>50 chars)', async () => {
+  // R-input-validation: date is now an ISO-8601 date string, not a bounded
+  // free-text @IsString — a non-date value must be rejected.
+  it('rejects a non-ISO date string', async () => {
     const dto = plainToInstance(ImmunizationRecord, {
       vaccine: 'BCG',
-      date: 'x'.repeat(51),
+      date: 'not-a-date',
     });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'date')).toBeDefined();
+  });
+
+  it('accepts an ISO-8601 date string', async () => {
+    const dto = plainToInstance(ImmunizationRecord, {
+      vaccine: 'BCG',
+      date: '2025-01-15',
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'date')).toBeUndefined();
+  });
+
+  // doses is now an int bounded to [0, 20]; reject out-of-range and non-int.
+  it('rejects doses above the cap (>20)', async () => {
+    const dto = plainToInstance(ImmunizationRecord, {
+      vaccine: 'BCG',
+      date: '2026-01-01',
+      doses: 21,
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'doses')).toBeDefined();
+  });
+
+  it('rejects a negative doses value', async () => {
+    const dto = plainToInstance(ImmunizationRecord, {
+      vaccine: 'BCG',
+      date: '2026-01-01',
+      doses: -1,
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'doses')).toBeDefined();
+  });
+
+  it('rejects a non-integer doses value', async () => {
+    const dto = plainToInstance(ImmunizationRecord, {
+      vaccine: 'BCG',
+      date: '2026-01-01',
+      doses: 2.5,
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'doses')).toBeDefined();
+  });
+
+  it('accepts a within-range integer doses value', async () => {
+    const dto = plainToInstance(ImmunizationRecord, {
+      vaccine: 'BCG',
+      date: '2026-01-01',
+      doses: 3,
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'doses')).toBeUndefined();
   });
 
   it('plain instantiation does not throw', () => {

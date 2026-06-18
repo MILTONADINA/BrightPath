@@ -4,6 +4,9 @@ import {
   IsEmail,
   IsDateString,
   IsUUID,
+  IsEnum,
+  IsIn,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -67,8 +70,14 @@ export class CreateStudentDto {
   @IsDateString()
   date_of_birth!: string;
 
-  @ApiProperty({ description: 'Gender', example: 'male' })
+  @ApiProperty({
+    description: 'Gender',
+    example: 'male',
+    enum: ['male', 'female', 'other', 'prefer_not_to_say'],
+  })
   @IsString()
+  @IsIn(['male', 'female', 'other', 'prefer_not_to_say'])
+  @MaxLength(20)
   gender!: string;
 
   @ApiPropertyOptional({ description: 'Nationality', example: 'Kenyan' })
@@ -188,15 +197,23 @@ export class CreateStudentDto {
   guardian_relationship?: string;
 
   // === Medical Information (Structured) ===
-  @ApiPropertyOptional({ description: 'Blood group', example: 'O+' })
-  @IsString()
+  @ApiPropertyOptional({
+    description: 'Blood group',
+    example: 'O+',
+    enum: BloodGroup,
+  })
+  @IsEnum(BloodGroup)
   @IsOptional()
-  blood_group?: string;
+  blood_group?: BloodGroup;
 
-  @ApiPropertyOptional({ description: 'Genotype', example: 'AA' })
-  @IsString()
+  @ApiPropertyOptional({
+    description: 'Genotype',
+    example: 'AA',
+    enum: Genotype,
+  })
+  @IsEnum(Genotype)
   @IsOptional()
-  genotype?: string;
+  genotype?: Genotype;
 
   @ApiPropertyOptional({
     description: 'Known allergies',

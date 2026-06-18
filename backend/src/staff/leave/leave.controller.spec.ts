@@ -12,6 +12,7 @@ describe('LeaveController', () => {
   const mockSelfStaff = {
     assertSelf: jest.fn(),
     resolveSelfStaffId: jest.fn(),
+    assertManagerOrSelf: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -119,10 +120,64 @@ describe('LeaveController', () => {
   });
 
   describe('findByStaff', () => {
-    it('should return leave requests for a staff member', () => {
+    // Manager req: userRoles carries the tenant-scoped roles RolesGuard attaches.
+    const managerReq: any = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      userRoles: ['admin'],
+    };
+
+    it('returns leave requests after the object-level authz passes', async () => {
+      mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
       mockLeaveService.findByStaff.mockResolvedValue([]);
-      controller.findByStaff('s1', req);
+      await controller.findByStaff('s1', managerReq);
+      // delegates the manager-or-self decision to the helper, passing req+staffId
+      expect(mockSelfStaff.assertManagerOrSelf).toHaveBeenCalledWith(
+        managerReq,
+        's1',
+      );
       expect(mockLeaveService.findByStaff).toHaveBeenCalledWith('s1', 't1');
+    });
+
+    it('a manager may query ANY in-tenant staffId (authz resolves)', async () => {
+      mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
+      mockLeaveService.findByStaff.mockResolvedValue([]);
+      await controller.findByStaff('peer-staff', managerReq);
+      expect(mockLeaveService.findByStaff).toHaveBeenCalledWith(
+        'peer-staff',
+        't1',
+      );
+    });
+
+    it('a teacher reading their OWN staffId is allowed', async () => {
+      const teacherReq: any = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
+      mockLeaveService.findByStaff.mockResolvedValue([]);
+      await controller.findByStaff('own-staff', teacherReq);
+      expect(mockSelfStaff.assertManagerOrSelf).toHaveBeenCalledWith(
+        teacherReq,
+        'own-staff',
+      );
+      expect(mockLeaveService.findByStaff).toHaveBeenCalledWith(
+        'own-staff',
+        't1',
+      );
+    });
+
+    it('a teacher reading a PEER staffId is rejected before the service runs', async () => {
+      const teacherReq: any = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      mockSelfStaff.assertManagerOrSelf.mockRejectedValue(
+        new ForbiddenException('You can only view your own leave information'),
+      );
+      await expect(
+        controller.findByStaff('peer-staff', teacherReq),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockLeaveService.findByStaff).not.toHaveBeenCalled();
     });
   });
 
@@ -233,10 +288,48 @@ describe('LeaveController', () => {
   });
 
   describe('getBalance', () => {
-    it('should return leave balance for staff', () => {
+    const managerReq: any = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      userRoles: ['admin'],
+    };
+
+    it('returns the balance after the object-level authz passes', async () => {
+      mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
       mockLeaveService.getBalance.mockResolvedValue({ annual: 15, sick: 10 });
-      controller.getBalance('s1', req);
+      await controller.getBalance('s1', managerReq);
+      expect(mockSelfStaff.assertManagerOrSelf).toHaveBeenCalledWith(
+        managerReq,
+        's1',
+      );
       expect(mockLeaveService.getBalance).toHaveBeenCalledWith('s1', 't1');
+    });
+
+    it('a teacher reading their OWN balance is allowed', async () => {
+      const teacherReq: any = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
+      mockLeaveService.getBalance.mockResolvedValue({ annual: 15 });
+      await controller.getBalance('own-staff', teacherReq);
+      expect(mockLeaveService.getBalance).toHaveBeenCalledWith(
+        'own-staff',
+        't1',
+      );
+    });
+
+    it('a teacher reading a PEER balance is rejected before the service runs', async () => {
+      const teacherReq: any = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      mockSelfStaff.assertManagerOrSelf.mockRejectedValue(
+        new ForbiddenException('You can only view your own leave information'),
+      );
+      await expect(
+        controller.getBalance('peer-staff', teacherReq),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockLeaveService.getBalance).not.toHaveBeenCalled();
     });
   });
 

@@ -8,6 +8,10 @@ import {
   ValidateNested,
   MaxLength,
   ArrayMaxSize,
+  IsDateString,
+  IsInt,
+  Min,
+  Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -37,16 +41,18 @@ export class ImmunizationRecord {
   vaccine!: string;
 
   @ApiProperty({
-    description: 'Date administered',
+    description: 'Date administered (ISO-8601)',
     example: '2025-01-15',
-    maxLength: 50,
   })
-  @IsString()
-  @MaxLength(50)
+  @IsDateString()
   date!: string;
 
   @ApiPropertyOptional({ description: 'Number of doses', example: 2 })
   @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(20)
   doses?: number;
 }
 

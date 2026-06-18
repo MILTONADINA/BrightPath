@@ -1,25 +1,50 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import {
+  IsDateString,
+  IsEmail,
+  IsOptional,
+  IsString,
+  ValidateIf,
+} from 'class-validator';
 
 /**
  * Flat RPC-style payload the portal's CSV bulk-import sends (createStudentWithProfile).
  * Maps to a student record plus a linked guardian. tenant_id is resolved from the
  * caller's JWT downstream, never from this body.
+ *
+ * R79: email/date fields validate only NON-EMPTY values — the service treats an
+ * empty string as absent (`dto.p_email || undefined`), so a blank CSV cell must
+ * still pass, but a malformed address/date is rejected with a clean 400 instead
+ * of being persisted (the per-row HTTP path lacked CreateStudentDto's guards).
  */
 export class CreateStudentWithProfileDto {
   @ApiProperty() @IsString() p_full_name!: string;
-  @ApiProperty() @IsString() p_email!: string;
+  @ApiProperty()
+  @ValidateIf(
+    (o: CreateStudentWithProfileDto) => o.p_email !== '' && o.p_email != null,
+  )
+  @IsEmail()
+  p_email!: string;
   @ApiProperty() @IsString() p_phone!: string;
   @ApiProperty({ nullable: true })
-  @IsOptional()
-  @IsString()
+  @ValidateIf(
+    (o: CreateStudentWithProfileDto) =>
+      o.p_date_of_birth !== '' && o.p_date_of_birth != null,
+  )
+  @IsDateString()
   p_date_of_birth!: string | null;
   @ApiProperty() @IsString() p_gender!: string;
   @ApiProperty() @IsString() p_admission_number!: string;
-  @ApiProperty() @IsString() p_admission_date!: string;
+  @ApiProperty() @IsDateString() p_admission_date!: string;
   @ApiProperty() @IsString() p_guardian_name!: string;
   @ApiProperty() @IsString() p_guardian_phone!: string;
-  @ApiProperty() @IsString() p_guardian_email!: string;
+  @ApiProperty()
+  @ValidateIf(
+    (o: CreateStudentWithProfileDto) =>
+      o.p_guardian_email !== '' && o.p_guardian_email != null,
+  )
+  @IsEmail()
+  p_guardian_email!: string;
   @ApiProperty() @IsString() p_guardian_relationship!: string;
   @ApiProperty({ nullable: true })
   @IsOptional()

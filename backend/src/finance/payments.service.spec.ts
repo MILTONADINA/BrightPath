@@ -37,7 +37,11 @@ describe('PaymentsService', () => {
       // status updateMany from the post-increment re-read (R10-09 sibling).
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
-    payment_plans: { create: jest.fn(), findMany: jest.fn() },
+    payment_plans: {
+      create: jest.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+    },
     payment_installments: { create: jest.fn(), createMany: jest.fn() },
     students: { findMany: jest.fn(), findFirst: jest.fn() },
     guardians: { findMany: jest.fn() },
@@ -68,6 +72,9 @@ describe('PaymentsService', () => {
     // before writing rows; default the lookup to a present student so the
     // happy-path specs reach the create/createMany under test.
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
+    // R79 idempotency: default to no existing plan so happy-path createPaymentPlan
+    // specs proceed to the create; the dedup test overrides this.
+    mockPrisma.payment_plans.findFirst.mockResolvedValue(null);
   });
 
   it('should be defined', () => {
@@ -745,6 +752,34 @@ describe('PaymentsService', () => {
         1,
       );
       expect(installmentRows()).toHaveLength(4);
+    });
+
+    it('R79: returns the existing active plan on a duplicate submit (no double-bill)', async () => {
+      const existing = { id: 'pp-existing', status: 'active' };
+      mockPrisma.payment_plans.findFirst.mockResolvedValue(existing);
+
+      const result = await service.createPaymentPlan(tenantId, {
+        studentId: 's1',
+        totalAmount: 10000,
+        installmentsCount: 4,
+        frequency: 'monthly',
+        startDate: '2024-01-15',
+        currency: 'KES',
+      });
+
+      // The in-flight active plan is reused; no 2nd plan/installment rows written.
+      expect(result).toBe(existing);
+      expect(mockPrisma.payment_plans.create).not.toHaveBeenCalled();
+      expect(mockPrisma.payment_installments.createMany).not.toHaveBeenCalled();
+      const where = mockPrisma.payment_plans.findFirst.mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        tenant_id: tenantId,
+        student_id: 's1',
+        installments_count: 4,
+        frequency: 'monthly',
+        status: 'active',
+        deleted_at: null,
+      });
     });
 
     it('should handle uneven installment amounts (last gets remainder)', async () => {

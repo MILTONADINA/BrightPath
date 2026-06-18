@@ -10,7 +10,7 @@ describe('CommunicationExtendedMessagesService', () => {
   let prisma: {
     students: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
-    messages: { create: jest.Mock };
+    messages: { create: jest.Mock; findFirst: jest.Mock };
     message_recipients: { updateMany: jest.Mock };
   };
   let notifications: { sendNotification: jest.Mock };
@@ -28,7 +28,10 @@ describe('CommunicationExtendedMessagesService', () => {
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ user_id: 'admin-1' }]),
       },
-      messages: { create: jest.fn().mockResolvedValue({ id: 'msg-1' }) },
+      messages: {
+        create: jest.fn().mockResolvedValue({ id: 'msg-1' }),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       message_recipients: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -104,6 +107,29 @@ describe('CommunicationExtendedMessagesService', () => {
       expect(createArg.data.sender_id).toBe('parent-1');
       expect(notifications.sendNotification).toHaveBeenCalledTimes(1);
       expect(res).toEqual({ success: true, messageId: 'msg-1' });
+    });
+
+    it('idempotency: a recent duplicate returns the existing message (no create or push)', async () => {
+      prisma.messages.findFirst.mockResolvedValueOnce({ id: 'msg-existing' });
+
+      const res = await service.parentToSchool('t-1', 'parent-1', {
+        studentId: 's-1',
+        body: 'Please call me',
+      });
+
+      // dedup keyed on tenant + sender + subject + body within a 30s window
+      const where = prisma.messages.findFirst.mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        tenant_id: 't-1',
+        sender_id: 'parent-1',
+        subject: 'Parent message re: Ada Lovelace',
+        body: 'Please call me',
+      });
+      expect(where.sent_at.gte).toBeInstanceOf(Date);
+      // suppresses the duplicate create + admin push
+      expect(prisma.messages.create).not.toHaveBeenCalled();
+      expect(notifications.sendNotification).not.toHaveBeenCalled();
+      expect(res).toEqual({ success: true, messageId: 'msg-existing' });
     });
 
     it('rejects a student outside the caller tenant', async () => {

@@ -3,7 +3,20 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
+import { UserRole } from '../../auth/roles.decorator';
+import type { AppRole } from '../../auth/app-roles';
+
+/** Leadership roles that may read ANY in-tenant staff member's leave data. */
+const LEAVE_MANAGER_ROLES: readonly AppRole[] = [
+  UserRole.ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.HOD,
+];
+
+/** Express request carrying the JWT user + RolesGuard-attached tenant roles. */
+type LeaveAuthRequest = Request & { userRoles?: AppRole[] };
 
 /**
  * LeaveSelfStaffHelper — validates that a body-supplied staff_id belongs to the
@@ -55,5 +68,36 @@ export class LeaveSelfStaffHelper {
       throw new NotFoundException('Staff member not found');
     }
     return staff.id;
+  }
+
+  /**
+   * R77 — object-level authz for the per-staff leave READ endpoints
+   * (requests/staff/:staffId, balance/:staffId). A manager role (ADMIN /
+   * PRINCIPAL / HOD) may read ANY in-tenant staffId. Everyone else (TEACHER and
+   * the other support roles the @Roles set permits) is confined to their OWN
+   * staff row, else any teacher could read a peer's leave history/balance. Roles
+   * come from the tenant-scoped, normalized `req.userRoles` RolesGuard attaches.
+   * The caller's own staff PK is resolved from their JWT subject first (sub ==
+   * staff.user_id/profile_id, a DIFFERENT column than the staff PK in :staffId),
+   * then compared PK-to-PK — a raw sub === staffId compare would never match.
+   */
+  async assertManagerOrSelf(
+    req: LeaveAuthRequest,
+    staffId: string,
+  ): Promise<void> {
+    const roles = req.userRoles ?? [];
+    if (roles.some((r) => LEAVE_MANAGER_ROLES.includes(r))) {
+      return;
+    }
+    const tenantId = req.user?.tenant_id ?? '';
+    const ownStaffId = await this.resolveSelfStaffId(
+      req.user?.sub ?? '',
+      tenantId,
+    );
+    if (ownStaffId !== staffId) {
+      throw new ForbiddenException(
+        'You can only view your own leave information',
+      );
+    }
   }
 }

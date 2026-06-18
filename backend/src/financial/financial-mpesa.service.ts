@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateMpesaCharge } from './financial-mpesa-charge.guard';
 import { persistPendingMpesaPayment } from './financial-mpesa-persist.helper';
+import { mpesaInFlightResponse } from './financial-mpesa-idempotency.helper';
 
 @Injectable()
 export class FinancialMpesaService {
@@ -57,9 +58,8 @@ export class FinancialMpesaService {
       },
     );
     if (!res.ok) {
-      const body = await res.text();
       throw new Error(
-        `M-Pesa OAuth token request failed (${res.status}): ${body}`,
+        `M-Pesa OAuth token request failed (${res.status}): ${await res.text()}`,
       );
     }
     const json = (await res.json()) as { access_token: string };
@@ -90,17 +90,16 @@ export class FinancialMpesaService {
     const transactionDesc = (data.transaction_desc as string) || 'Fee Payment';
     const invoiceId = data.invoice_id as string | undefined;
 
-    // Daraja STK Push only accepts whole-unit amounts. Rounding here would push
-    // a different value than we persist, so reject non-integers instead.
+    // Daraja STK Push only accepts whole-unit amounts; reject non-integers
+    // (rounding would push a different value than we persist).
     if (!Number.isInteger(amount)) {
       throw new BadRequestException(
         `M-Pesa amount must be a whole number. Received: ${amount}`,
       );
     }
 
-    // Anchor the charge to a tenant-scoped invoice BEFORE the STK push: require
-    // invoice_id, cap amount at the balance, enforce parent ownership, derive
-    // student_id from the invoice (never the client). Mirrors finance-momo.
+    // Anchor the charge to a tenant-scoped invoice BEFORE the STK push (require
+    // invoice_id, cap at balance, enforce parent ownership, derive student_id).
     const { studentId } = await validateMpesaCharge(
       this.prisma,
       tenantId,
@@ -111,8 +110,7 @@ export class FinancialMpesaService {
     );
 
     if (!this.mpesaCredentialsPresent) {
-      // FAIL-CLOSED: no STK push occurred, so we must NOT insert a payments row
-      // that pollutes finance reports. Mirror FinanceGatewayPayments — fail loud.
+      // FAIL-CLOSED: no STK push occurred, so do NOT insert a payments row.
       this.logger.error(
         'M-Pesa credentials not configured — refusing to record a payment',
       );
@@ -122,6 +120,13 @@ export class FinancialMpesaService {
           'M-Pesa is not configured. Set MPESA_CONSUMER_KEY/SECRET/PASSKEY to enable payments.',
       });
     }
+
+    // R78 idempotency (after the fail-closed gate, before any STK push):
+    // re-point a double-tap/replay at the in-flight prompt (helper doc).
+    const inFlight = invoiceId
+      ? await mpesaInFlightResponse(this.prisma, tenantId, invoiceId, amount)
+      : null;
+    if (inFlight) return inFlight;
 
     const accessToken = await this.getMpesaAccessToken();
     const { timestamp, password } = this.generateMpesaPassword();
@@ -153,9 +158,8 @@ export class FinancialMpesaService {
     );
 
     if (!res.ok) {
-      const body = await res.text();
       throw new Error(
-        `M-Pesa STK Push request failed (${res.status}): ${body}`,
+        `M-Pesa STK Push request failed (${res.status}): ${await res.text()}`,
       );
     }
 
@@ -173,11 +177,8 @@ export class FinancialMpesaService {
       );
     }
 
-    // R12-05: the STK prompt is now live on the parent's phone. Persist the
-    // pending payments row (keyed by CheckoutRequestID) so the mpesa-webhook can
-    // reconcile the charge -> credit the invoice. A persist failure here orphans
-    // a real charge, so the helper logs it + throws 502 PAYMENT_GATEWAY_ERROR
-    // instead of a silent 500. Mirrors finance-momo.service.ts L114-151.
+    // R12-05: STK prompt is live; persist the pending row so the webhook can
+    // reconcile -> credit the invoice (helper throws 502 on persist failure).
     await persistPendingMpesaPayment(this.prisma, this.logger, {
       tenantId,
       studentId,

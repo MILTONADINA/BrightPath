@@ -59,24 +59,32 @@ export class CreateAssetDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Asset code', example: 'AST-001' })
+  @ApiPropertyOptional({
+    description: 'Asset code',
+    example: 'AST-001',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   asset_code?: string;
 
-  @ApiPropertyOptional({ description: 'Serial number' })
+  @ApiPropertyOptional({ description: 'Serial number', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   serial_number?: string;
 
-  @ApiPropertyOptional({ description: 'Manufacturer' })
+  @ApiPropertyOptional({ description: 'Manufacturer', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   manufacturer?: string;
 
-  @ApiPropertyOptional({ description: 'Model' })
+  @ApiPropertyOptional({ description: 'Model', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   model?: string;
 
   @ApiPropertyOptional({ description: 'Purchase date' })
@@ -100,19 +108,34 @@ export class CreateAssetDto {
   @Max(10_000_000)
   current_value?: number;
 
-  @ApiPropertyOptional({ description: 'Location', example: 'Room 201' })
+  @ApiPropertyOptional({
+    description: 'Location',
+    example: 'Room 201',
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
-  @ApiPropertyOptional({ description: 'Status', example: 'available' })
+  @ApiPropertyOptional({
+    description: 'Status',
+    example: 'available',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Condition', example: 'good' })
+  @ApiPropertyOptional({
+    description: 'Condition',
+    example: 'good',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   condition?: string;
 
   @ApiPropertyOptional({ description: 'Asset category ID', format: 'uuid' })
@@ -138,24 +161,28 @@ export class UpdateAssetDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Asset code' })
+  @ApiPropertyOptional({ description: 'Asset code', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   asset_code?: string;
 
-  @ApiPropertyOptional({ description: 'Serial number' })
+  @ApiPropertyOptional({ description: 'Serial number', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   serial_number?: string;
 
-  @ApiPropertyOptional({ description: 'Manufacturer' })
+  @ApiPropertyOptional({ description: 'Manufacturer', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   manufacturer?: string;
 
-  @ApiPropertyOptional({ description: 'Model' })
+  @ApiPropertyOptional({ description: 'Model', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   model?: string;
 
   @ApiPropertyOptional({ description: 'Purchase date' })
@@ -178,19 +205,22 @@ export class UpdateAssetDto {
   @Max(10_000_000)
   current_value?: number;
 
-  @ApiPropertyOptional({ description: 'Location' })
+  @ApiPropertyOptional({ description: 'Location', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
-  @ApiPropertyOptional({ description: 'Status' })
+  @ApiPropertyOptional({ description: 'Status', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Condition' })
+  @ApiPropertyOptional({ description: 'Condition', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   condition?: string;
 }
 

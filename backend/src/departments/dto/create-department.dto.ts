@@ -6,22 +6,26 @@ import {
   IsNumber,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateDepartmentDto {
   @ApiProperty({ description: 'Department name' })
   @IsString()
+  @MaxLength(255)
   name!: string;
 
   @ApiPropertyOptional({ description: 'Department code' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   code?: string;
 
   @ApiPropertyOptional({ description: 'Department description' })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Head of department staff ID' })

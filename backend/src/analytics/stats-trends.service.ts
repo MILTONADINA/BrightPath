@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
+import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 
 // Trend aggregators extracted from StatsDashboardService for Q-10.
 // Both methods resolve the tenant via the dashboard service's
@@ -16,8 +17,12 @@ export class StatsTrendsService {
 
   async getAttendanceTrends(userId: string, days = 30) {
     const tenantId = await this.dashboard.getTenantId(userId);
+    // attendance_records.date is @db.Date (date-only). Anchor the window start
+    // at UTC midnight so the gte boundary doesn't drift a day for non-UTC
+    // tenants when compared to the date-only column.
     const startDate = new Date();
-    startDate.setDate(startDate.getDate() - days);
+    startDate.setUTCHours(0, 0, 0, 0);
+    startDate.setUTCDate(startDate.getUTCDate() - days);
     const records = await this.prisma.attendance_records.findMany({
       where: { tenant_id: tenantId, date: { gte: startDate } },
       include: { attendance_entries: { select: { status: true } } },
@@ -50,6 +55,15 @@ export class StatsTrendsService {
 
   async getFinancialTrends(userId: string, months = 12) {
     const tenantId = await this.dashboard.getTenantId(userId);
+    // invoices.created_at is @db.Timestamptz; bucket by the tenant-local month
+    // so a record near a month boundary isn't mis-attributed to the UTC month
+    // for non-UTC tenants.
+    const tz = await resolveTenantTimezone(this.prisma, tenantId);
+    const monthFmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+    });
     const startDate = new Date();
     startDate.setMonth(startDate.getMonth() - months);
     const invoices = await this.prisma.invoices.findMany({
@@ -66,7 +80,7 @@ export class StatsTrendsService {
       { invoiced: number; collected: number; outstanding: number }
     >();
     invoices.forEach((inv) => {
-      const monthStr = inv.created_at.toISOString().slice(0, 7);
+      const monthStr = monthFmt.format(inv.created_at).slice(0, 7);
       if (!trends.has(monthStr))
         trends.set(monthStr, { invoiced: 0, collected: 0, outstanding: 0 });
       const entry = trends.get(monthStr)!;

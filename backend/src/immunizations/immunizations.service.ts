@@ -31,6 +31,20 @@ export class ImmunizationsService {
 
   async create(tenantId: string, dto: CreateImmunizationDto) {
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+    const administrationDate = new Date(`${dto.administration_date}T00:00:00Z`);
+    // R78 idempotency: immunization_records has no @@unique, so a double-click
+    // would insert a duplicate vaccination row (inflating coverage stats).
+    // Short-circuit to an existing record for the same natural key.
+    const existing = await this.prisma.immunization_records.findFirst({
+      where: {
+        tenant_id: tenantId,
+        student_id: dto.student_id,
+        vaccine_name: dto.vaccine_name,
+        dose_number: dto.dose_number ?? null,
+        administration_date: administrationDate,
+      },
+    });
+    if (existing) return ImmunizationsService.toResponse(existing);
     const row = await this.prisma.immunization_records.create({
       data: {
         tenant_id: tenantId,
@@ -38,7 +52,7 @@ export class ImmunizationsService {
         vaccine_name: dto.vaccine_name,
         vaccine_code: dto.vaccine_code ?? null,
         dose_number: dto.dose_number ?? null,
-        administration_date: new Date(`${dto.administration_date}T00:00:00Z`),
+        administration_date: administrationDate,
         next_dose_date: dto.next_dose_date
           ? new Date(`${dto.next_dose_date}T00:00:00Z`)
           : null,

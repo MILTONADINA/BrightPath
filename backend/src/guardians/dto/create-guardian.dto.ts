@@ -55,19 +55,19 @@ export class CreateGuardianDto {
   @ApiProperty({
     description: 'Guardian first name',
     example: 'James',
-    maxLength: 255,
+    maxLength: 100,
   })
   @IsString()
-  @MaxLength(255)
+  @MaxLength(100)
   first_name!: string;
 
   @ApiProperty({
     description: 'Guardian last name',
     example: 'Kamau',
-    maxLength: 255,
+    maxLength: 100,
   })
   @IsString()
-  @MaxLength(255)
+  @MaxLength(100)
   last_name!: string;
 
   @ApiProperty({

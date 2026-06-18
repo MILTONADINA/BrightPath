@@ -103,8 +103,12 @@ describe('api/attendance', () => {
   // ---- Fetch Attendance ----
 
   it('fetchAttendance returns first record from GET /attendance/records', async () => {
+    // GET /attendance/records paginates: post-interceptor shape is { data, meta }.
     mockGet.mockResolvedValue({
-      data: [{ id: 'rec1', class_id: 'c1', date: '2026-01-10', status: 'submitted' }],
+      data: {
+        data: [{ id: 'rec1', class_id: 'c1', date: '2026-01-10', status: 'submitted' }],
+        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+      },
     });
     const result = await fetchAttendance('c1', '2026-01-10');
     expect(mockGet).toHaveBeenCalledWith('/attendance/records', {
@@ -114,7 +118,9 @@ describe('api/attendance', () => {
   });
 
   it('fetchAttendance returns null when no records', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } },
+    });
     const result = await fetchAttendance('c1', '2026-01-10');
     expect(result).toBeNull();
   });

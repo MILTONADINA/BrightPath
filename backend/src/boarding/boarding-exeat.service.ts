@@ -51,6 +51,18 @@ export class BoardingExeatService {
       );
     }
 
+    // R78 idempotency: a double-submit would file two identical pending exeats
+    // into the warden queue (double-approval risk). Short-circuit to an existing
+    // pending request for the same student + leave start.
+    const dup = await this.prisma.exeat_requests.findFirst({
+      where: {
+        tenant_id: data.tenant_id,
+        student_id: data.student_id,
+        leave_start: data.leave_start,
+        status: 'pending',
+      },
+    });
+    if (dup) return dup;
     return this.prisma.exeat_requests.create({ data });
   }
 

@@ -15,14 +15,21 @@ export class CreateFeeStructureDto {
   @ApiProperty({
     description: 'Fee structure name',
     example: 'Tuition Fee - Term 1',
+    maxLength: 255,
   })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(255)
   name!: string;
 
-  @ApiProperty({ description: 'Fee category', example: 'tuition' })
+  @ApiProperty({
+    description: 'Fee category',
+    example: 'tuition',
+    maxLength: 50,
+  })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(50)
   category!: string;
 
   @ApiProperty({ description: 'Fee amount', example: 25000 })

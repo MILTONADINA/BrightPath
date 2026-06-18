@@ -14,7 +14,7 @@ describe('ConversationsCrudService', () => {
   let service: ConversationsCrudService;
   let prisma: {
     $transaction: jest.Mock;
-    conversations: { create: jest.Mock };
+    conversations: { create: jest.Mock; findFirst: jest.Mock };
     conversation_participants: { createMany: jest.Mock; updateMany: jest.Mock };
     conversation_messages: {
       findMany: jest.Mock;
@@ -39,6 +39,8 @@ describe('ConversationsCrudService', () => {
           type: 'group',
           title: 'Team',
         }),
+        // No pre-existing direct thread by default; dedup short-circuit is off.
+        findFirst: jest.fn().mockResolvedValue(null),
       },
       conversation_participants: {
         createMany: jest.fn().mockResolvedValue({ count: 2 }),
@@ -144,6 +146,39 @@ describe('ConversationsCrudService', () => {
       const createArg = prisma.conversations.create.mock.calls[0][0];
       expect(createArg.data.title).toBeNull();
       expect(res).toEqual({ id: 'c-2', type: 'direct', title: null });
+    });
+
+    it('reuses an existing direct thread instead of creating a duplicate (idempotency)', async () => {
+      prisma.conversations.findFirst.mockResolvedValueOnce({
+        id: 'c-existing',
+        type: 'direct',
+        title: null,
+      });
+      const res = await service.createConversation(
+        { type: ConversationType.DIRECT, participant_ids: ['u-2'] },
+        'u-1',
+        't-1',
+      );
+      // The existing 1:1 thread is returned; no second conversation is created.
+      expect(prisma.conversations.findFirst).toHaveBeenCalled();
+      expect(prisma.conversations.create).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(res).toEqual({ id: 'c-existing', type: 'direct', title: null });
+    });
+
+    it('does not dedup group conversations (repeatable by design)', async () => {
+      await service.createConversation(
+        {
+          type: ConversationType.GROUP,
+          name: 'Team',
+          participant_ids: ['u-2'],
+        },
+        'u-1',
+        't-1',
+      );
+      // type !== 'direct' skips the dedup lookup entirely.
+      expect(prisma.conversations.findFirst).not.toHaveBeenCalled();
+      expect(prisma.conversations.create).toHaveBeenCalled();
     });
   });
 

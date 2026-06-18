@@ -23,6 +23,9 @@ describe('AdvancedAnalyticsService', () => {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    tenants: {
+      findUnique: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -193,6 +196,27 @@ describe('AdvancedAnalyticsService', () => {
 
       expect(result[0].trend).toBe('stable');
       expect(result[0].scores).toEqual([90]);
+    });
+
+    it('buckets grades.created_at (@db.Timestamptz) by tenant-local month', async () => {
+      // UTC-10 tenant: 2026-02-01T01:00:00Z is 2026-01-31 15:00 local → Jan.
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Pacific/Honolulu',
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          marks_obtained: 90,
+          created_at: new Date('2026-02-01T01:00:00Z'),
+          assessments: { course_id: 'c1', courses: { course_name: 'Science' } },
+        },
+      ]);
+
+      const result = await service.getPerformanceTrends('user-1');
+
+      expect(result[0].dates).toEqual(['2026-01']);
     });
 
     it('should return empty when user not found', async () => {

@@ -17,6 +17,10 @@ export class SubjectsEnrollmentsService {
    * - R73-14: cross-tenant FK guard on the client-supplied studentId (Prisma
    *   bypasses RLS). `deleted_at: null` keeps a soft-deleted student out — a
    *   withdrawn/archived child must not be enrollable into a course.
+   * - R78: cross-tenant FK guard on the client-supplied courseId — without it a
+   *   tenant-A caller could enroll against a tenant-B course (stamped tenant=A),
+   *   later leaking that course back via the include:{courses:true} read. The
+   *   courses model has no deleted_at column, so no soft-delete filter.
    * - R73-10: idempotent on the natural key (student_id + course_id +
    *   tenant_id) — a retry or double-click must not insert a duplicate row.
    *   The withdraw path hard-deletes, so any existing row is active; return it.
@@ -27,6 +31,12 @@ export class SubjectsEnrollmentsService {
       select: { id: true },
     });
     if (!student) throw new NotFoundException('Student not found');
+
+    const course = await this.prisma.courses.findFirst({
+      where: { id: data.courseId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!course) throw new NotFoundException('Course not found');
 
     const existing = await this.prisma.student_course_enrollments.findFirst({
       where: {

@@ -54,11 +54,19 @@ export function AttendanceReports() {
         params.append('class_id', selectedClass);
       }
       const response = await backendApi.get(`/attendance/records?${params.toString()}`);
-      const data = response.data;
+      const body = response.data;
+      // GET /attendance/records paginates: the service returns { data, meta }.
+      // The axios interceptor unwraps only the outer envelope, so the inner
+      // array lives at body.data — a bare `?.forEach` would NOT short-circuit
+      // (the object is truthy) and throw. Mirror lib/api/attendance.ts.
+      const records = (Array.isArray(body)
+        ? body
+        : ((body as { data?: AttendanceRecordWithRelations[] })?.data ??
+          [])) as AttendanceRecordWithRelations[];
 
       // Group by student for summary
       const studentStats = new Map<string, AttendanceSummary>();
-      (data as unknown as AttendanceRecordWithRelations[] | null)?.forEach(
+      records.forEach(
         (record) => {
           const studentId = record.student_id;
           if (!studentStats.has(studentId)) {

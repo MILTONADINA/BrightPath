@@ -14,7 +14,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
-import { useAuth } from "@/contexts/AuthContext";
 import { useStudents } from "@/hooks/useStudents";
 import { createBehaviorIncident, type BehaviorIncident } from "@/lib/api/behavior";
 
@@ -45,7 +44,6 @@ export function CreateBehaviorRecordDialog({
   onOpenChange,
 }: CreateBehaviorRecordDialogProps) {
   const { toast } = useToast();
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data: studentsData } = useStudents();
   const students = Array.isArray(studentsData) ? studentsData : [];
@@ -64,7 +62,6 @@ export function CreateBehaviorRecordDialog({
         location: form.location || undefined,
         description: form.description,
         witnesses: form.witnesses || undefined,
-        reported_by: user?.id ?? "",
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });

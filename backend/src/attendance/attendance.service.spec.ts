@@ -751,6 +751,27 @@ describe('AttendanceService', () => {
       expect(result.totalSessions).toBe(0);
       expect(result.attendanceRate).toBe(0);
     });
+
+    it('uses a UTC-midnight 30-day boundary against the @db.Date column', async () => {
+      mockUserProfile('tenant-1');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+
+      await service.getTeacherStats('user-1', 'teacher-1');
+
+      const boundary = (
+        mockPrismaService.attendance_records.findMany.mock.calls[0][0] as any
+      ).where.date.gte as Date;
+      // Zeroed in UTC so the gte boundary doesn't drift a day for non-UTC
+      // tenants comparing against the date-only column.
+      expect(boundary.getUTCHours()).toBe(0);
+      expect(boundary.getUTCMinutes()).toBe(0);
+      expect(boundary.getUTCSeconds()).toBe(0);
+      expect(boundary.getUTCMilliseconds()).toBe(0);
+      const expected = new Date();
+      expected.setUTCHours(0, 0, 0, 0);
+      expected.setUTCDate(expected.getUTCDate() - 30);
+      expect(boundary.getTime()).toBe(expected.getTime());
+    });
   });
 
   // ===== findOneRecord =====
@@ -986,6 +1007,25 @@ describe('AttendanceService', () => {
       expect(result[0].attendanceRate).toBe(0);
       expect(result[0].present).toBe(0);
       expect(result[0].absent).toBe(0);
+    });
+
+    it('anchors the @db.Date window start at UTC midnight', async () => {
+      mockUserProfile('tenant-1');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+
+      await service.getTrends('user-1', 5);
+
+      const gte = (
+        mockPrismaService.attendance_records.findMany.mock.calls[0][0] as any
+      ).where.date.gte as Date;
+      expect(gte.getUTCHours()).toBe(0);
+      expect(gte.getUTCMinutes()).toBe(0);
+      expect(gte.getUTCSeconds()).toBe(0);
+      expect(gte.getUTCMilliseconds()).toBe(0);
+      const expected = new Date();
+      expected.setUTCHours(0, 0, 0, 0);
+      expected.setUTCDate(expected.getUTCDate() - 5);
+      expect(gte.getTime()).toBe(expected.getTime());
     });
   });
 

@@ -114,7 +114,13 @@ export function ClassSelector({
             if (gradeLevelId) params.append('grade_level_id', gradeLevelId);
             if (academicYearId) params.append('academic_year_id', academicYearId);
             const response = await backendApi.get(`/classes?${params.toString()}`);
-            return response.data || [];
+            // GET /classes paginates: classesService.findAll returns { data, meta }.
+            // The interceptor unwraps only the outer envelope, so unwrap the inner
+            // array here — `?.map` over the { data, meta } object would render no
+            // options. (Sibling endpoints subjects/houses/academic-years/terms
+            // return bare arrays from findMany, so they need no unwrap.)
+            const body = response.data;
+            return Array.isArray(body) ? body : (body?.data ?? []);
         },
     });
 

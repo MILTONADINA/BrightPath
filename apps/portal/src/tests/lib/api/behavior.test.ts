@@ -117,12 +117,15 @@ describe('api/behavior', () => {
       severity: 'minor',
       incident_date: '2026-01-10',
       description: 'Talking in class',
-      reported_by: 'teacher1',
     });
     expect(mockPost).toHaveBeenCalledWith(
       '/disciplinary/incidents',
       expect.objectContaining({ student_id: 's1', incident_type: 'misconduct' })
     );
+    // reported_by is derived server-side from the JWT; the client must never
+    // send it (the CreateIncidentDto rejects un-whitelisted fields).
+    const [, body] = mockPost.mock.calls[0];
+    expect(body).not.toHaveProperty('reported_by');
     expect(result.id).toBe('inc1');
   });
 

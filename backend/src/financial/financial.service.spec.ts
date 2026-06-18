@@ -1210,6 +1210,30 @@ describe('FinancialService', () => {
         fetchSpy.mockRestore();
       });
 
+      it('R78: short-circuits a double-tap to the in-flight pending STK push (no 2nd prompt, no 2nd row)', async () => {
+        // A recent still-pending mpesa row already exists for this invoice/amount.
+        livePrisma.payments.findFirst.mockResolvedValue({
+          id: 'pay-inflight',
+          payment_reference: 'checkout-inflight',
+        });
+        const fetchSpy = jest.spyOn(global, 'fetch');
+
+        const result = await liveService.initiateMpesaPayment('t1', 'user-1', {
+          phone_number: '254712345678',
+          amount: 1000,
+          invoice_id: 'inv-1',
+        });
+
+        // Returns the in-flight checkout; NO second STK prompt, NO duplicate row.
+        expect(result.success).toBe(true);
+        expect(result.checkout_request_id).toBe('checkout-inflight');
+        expect(result.message).toBe('Payment already in progress');
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(livePrisma.payments.create).not.toHaveBeenCalled();
+
+        fetchSpy.mockRestore();
+      });
+
       // R12-05: a DB failure persisting the pending row AFTER a live STK push
       // must surface a reconcilable 502 PAYMENT_GATEWAY_ERROR — never a silent
       // 500 or a success — so the orphaned charge can be reconciled rather than

@@ -5,21 +5,20 @@ import { assertOwnConversationMessage } from './conversation-message-guard';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesSendService } from './messages-send.service';
 import { filterParticipantsToTenant } from './participant-tenant-filter';
+import { existingDirectConv } from './conversation-dedup.helper';
 import { CreateMessageDto, ContentType } from './dto/create-message.dto';
 import { MessageResponseDto } from './dto/message-response.dto';
 import {
   CreateConversationDto,
+  ConversationType,
   SendConversationMessageDto,
   EditConversationMessageDto,
 } from './dto/conversation-crud.dto';
 
 /**
- * Direct-messaging CRUD for the portal's `/conversations/*` surface. Backed by
- * the conversations / conversation_participants / conversation_messages models.
- * Tenant is always the caller's JWT tenant; every read/write is participant- and
- * tenant-scoped on top of RLS. Reuses MessagesSendService for the idempotent
- * send + notify path and MessagesConversationsService for the participant guard
- * and the shared message mapper.
+ * Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT;
+ * participant+tenant-scoped on RLS. Reuses MessagesSendService +
+ * MessagesConversationsService (send/notify + participant guard).
  */
 @Injectable()
 export class ConversationsCrudService {
@@ -36,15 +35,17 @@ export class ConversationsCrudService {
     userId: string,
     tenantId: string,
   ): Promise<{ id: string; type: string; title: string | null }> {
-    // IDOR guard: drop any supplied participant id that doesn't belong to the
-    // caller's tenant, then always include the creator. We never stamp a
-    // foreign-tenant user into a conversation we mark with the caller's tenant.
+    // IDOR guard: drop participant ids outside the caller's tenant; keep creator.
     const others = await filterParticipantsToTenant(
       this.prisma,
       dto.participant_ids.filter((id) => id !== userId),
       tenantId,
     );
     const memberIds = [...new Set([userId, ...others])];
+    if (dto.type === ConversationType.DIRECT) {
+      const dup = await existingDirectConv(this.prisma, memberIds, tenantId);
+      if (dup) return dup;
+    }
     const conv = await this.prisma.$transaction(async (tx) => {
       const created = await tx.conversations.create({
         data: {

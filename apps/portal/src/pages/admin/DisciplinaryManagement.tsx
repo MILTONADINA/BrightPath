@@ -28,7 +28,6 @@ import {
     useDisciplinaryStats,
 } from '@/hooks/useDisciplinary';
 import { useStudents } from '@/hooks/useStudents';
-import { useAuth } from '@/contexts/AuthContext';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { format } from 'date-fns';
 import Box from "@mui/material/Box";
@@ -39,7 +38,6 @@ import { IncidentViewDialog } from './disciplinary/IncidentViewDialog';
 import { type Incident, type IncidentFormData, getDefaultFormData } from './disciplinary/disciplinaryConstants';
 
 export default function DisciplinaryManagement() {
-    const { user } = useAuth();
 
     // Dialog states
     const [incidentDialogOpen, setIncidentDialogOpen] = useState(false);
@@ -114,15 +112,18 @@ export default function DisciplinaryManagement() {
         e.preventDefault();
 
         if (editingIncidentId) {
+            // UpdateIncidentDto whitelists only these editable fields — student_id
+            // is immutable and reported_by is derived server-side from req.user.
+            const { student_id: _student_id, ...editable } = formData;
             await updateIncidentMutation.mutateAsync({
                 id: editingIncidentId,
-                ...formData,
-                reported_by: user?.id,
+                ...editable,
             });
         } else {
+            // reported_by is set server-side from req.user.sub (CreateIncidentDto
+            // forbids it via forbidNonWhitelisted — sending it would 400).
             await createIncidentMutation.mutateAsync({
                 ...formData,
-                reported_by: user?.id,
                 status: 'reported',
             });
         }

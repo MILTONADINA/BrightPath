@@ -8,6 +8,7 @@ describe('SubjectsEnrollmentsService', () => {
 
   const mockPrisma = {
     students: { findFirst: jest.fn() },
+    courses: { findFirst: jest.fn() },
     student_course_enrollments: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -30,6 +31,7 @@ describe('SubjectsEnrollmentsService', () => {
   // ---- R73-14: soft-deleted student must not be enrollable ----
   it('scopes the student FK guard with deleted_at: null', async () => {
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
     mockPrisma.student_course_enrollments.findFirst.mockResolvedValue(null);
     mockPrisma.student_course_enrollments.create.mockResolvedValue({
       id: 'enr-1',
@@ -49,12 +51,33 @@ describe('SubjectsEnrollmentsService', () => {
 
     await expect(service.enroll('t-1', dto)).rejects.toThrow(NotFoundException);
 
+    expect(mockPrisma.courses.findFirst).not.toHaveBeenCalled();
+    expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();
+  });
+
+  // ---- R78: cross-tenant FK guard on the client-supplied courseId ----
+  it('404s a foreign-tenant courseId and never creates (cross-tenant write IDOR)', async () => {
+    // Student is in-tenant, but the course belongs to another tenant -> the
+    // tenant-scoped courses lookup misses, so no enrollment row is stamped.
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.courses.findFirst.mockResolvedValue(null);
+
+    await expect(service.enroll('t-1', dto)).rejects.toThrow(NotFoundException);
+
+    expect(mockPrisma.courses.findFirst).toHaveBeenCalledWith({
+      where: { id: 'c-1', tenant_id: 't-1' },
+      select: { id: true },
+    });
+    expect(
+      mockPrisma.student_course_enrollments.findFirst,
+    ).not.toHaveBeenCalled();
     expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();
   });
 
   // ---- R73-10: idempotent on (student_id + course_id + tenant_id) ----
   it('creates a fresh enrollment when none exists', async () => {
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
     mockPrisma.student_course_enrollments.findFirst.mockResolvedValue(null);
     mockPrisma.student_course_enrollments.create.mockResolvedValue({
       id: 'enr-1',
@@ -80,6 +103,7 @@ describe('SubjectsEnrollmentsService', () => {
       course_id: 'c-1',
     };
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
     mockPrisma.student_course_enrollments.findFirst.mockResolvedValue(existing);
 
     const result = await service.enroll('t-1', dto);

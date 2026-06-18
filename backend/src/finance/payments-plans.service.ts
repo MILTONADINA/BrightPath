@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { toDateOnly } from '../counseling/counseling.helpers';
 
 @Injectable()
 export class PaymentsPlansService {
@@ -56,15 +57,18 @@ export class PaymentsPlansService {
       throw new NotFoundException(`Student ${data.studentId} not found`);
     }
 
-    const startDate = new Date(data.startDate);
+    // @db.Date columns are date-only: parse the start as explicit UTC midnight
+    // and do ALL arithmetic with UTC mutators so the stored day can't drift on
+    // non-UTC servers (toDateOnly == counseling.helpers, the shared parser).
+    const startDate = toDateOnly(data.startDate);
     const endDate = new Date(startDate);
 
     if (data.frequency === 'monthly') {
-      endDate.setMonth(endDate.getMonth() + data.installmentsCount);
+      endDate.setUTCMonth(endDate.getUTCMonth() + data.installmentsCount);
     } else if (data.frequency === 'weekly') {
-      endDate.setDate(endDate.getDate() + data.installmentsCount * 7);
+      endDate.setUTCDate(endDate.getUTCDate() + data.installmentsCount * 7);
     } else if (data.frequency === 'termly') {
-      endDate.setMonth(endDate.getMonth() + data.installmentsCount * 4);
+      endDate.setUTCMonth(endDate.getUTCMonth() + data.installmentsCount * 4);
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -96,11 +100,11 @@ export class PaymentsPlansService {
         (_unused, i) => {
           const dueDate = new Date(startDate);
           if (data.frequency === 'monthly') {
-            dueDate.setMonth(dueDate.getMonth() + i);
+            dueDate.setUTCMonth(dueDate.getUTCMonth() + i);
           } else if (data.frequency === 'weekly') {
-            dueDate.setDate(dueDate.getDate() + i * 7);
+            dueDate.setUTCDate(dueDate.getUTCDate() + i * 7);
           } else if (data.frequency === 'termly') {
-            dueDate.setMonth(dueDate.getMonth() + i * 4);
+            dueDate.setUTCMonth(dueDate.getUTCMonth() + i * 4);
           }
           const isLast = i === data.installmentsCount - 1;
           return {

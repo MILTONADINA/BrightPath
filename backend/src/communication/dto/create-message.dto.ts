@@ -1,9 +1,16 @@
-import { IsString, IsArray, IsOptional, ArrayMaxSize } from 'class-validator';
+import {
+  IsString,
+  IsArray,
+  IsOptional,
+  ArrayMaxSize,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateMessageDto {
-  @ApiProperty({ description: 'Message subject line' })
+  @ApiProperty({ description: 'Message subject line', maxLength: 500 })
   @IsString()
+  @MaxLength(500)
   subject!: string;
 
   @ApiProperty({ description: 'Message body content' })

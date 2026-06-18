@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class AdvancedPerformanceService {
@@ -15,6 +16,16 @@ export class AdvancedPerformanceService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) return [];
+
+    // grades.created_at is @db.Timestamptz; bucket by the tenant-local month so
+    // a record near a month boundary isn't mis-attributed to the UTC month for
+    // non-UTC tenants.
+    const tz = await resolveTenantTimezone(this.prisma, user.tenant_id);
+    const monthFmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+    });
 
     const whereClause: Record<string, unknown> = {
       tenant_id: user.tenant_id,
@@ -43,7 +54,7 @@ export class AdvancedPerformanceService {
       if (!courseId) continue;
       const courseName = g.assessments?.courses?.course_name || 'Unknown';
       const month = g.created_at
-        ? new Date(g.created_at).toISOString().slice(0, 7)
+        ? monthFmt.format(new Date(g.created_at)).slice(0, 7)
         : 'unknown';
       const score = Number(g.marks_obtained) || 0;
 

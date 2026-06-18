@@ -23,6 +23,7 @@ import { DisciplinaryService } from './disciplinary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { COUNSELING_ROLES } from '../counseling/counseling.access';
 import {
   CreateCounselingSessionDto,
   UpdateCounselingSessionDto,
@@ -37,7 +38,7 @@ export class DisciplinaryCounselingController {
 
   // ========== COUNSELING ==========
   @Post('counseling')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Create a counseling session' })
   @ApiResponse({ status: 201, description: 'Counseling session created' })
   createCounselingSession(
@@ -55,7 +56,7 @@ export class DisciplinaryCounselingController {
   }
 
   @Get('counseling')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'List counseling sessions' })
   @ApiResponse({ status: 200, description: 'List of counseling sessions' })
   findCounselingSessions(
@@ -77,7 +78,7 @@ export class DisciplinaryCounselingController {
   }
 
   @Patch('counseling/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Update a counseling session' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Counseling session updated' })
@@ -92,7 +93,7 @@ export class DisciplinaryCounselingController {
 
   // ========== SUMMARIES & STATS ==========
   @Get('students/:studentId/summary')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Get student behavior summary' })
   @ApiParam({ name: 'studentId', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student behavior summary' })

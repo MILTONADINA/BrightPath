@@ -10,7 +10,7 @@ describe('CommunicationBroadcastDispatchService', () => {
   let prisma: {
     profiles: { findMany: jest.Mock };
     user_roles: { findMany: jest.Mock };
-    broadcast_logs: { create: jest.Mock };
+    broadcast_logs: { create: jest.Mock; findFirst: jest.Mock };
   };
   let notifications: { createBulkNotifications: jest.Mock };
 
@@ -18,7 +18,10 @@ describe('CommunicationBroadcastDispatchService', () => {
     prisma = {
       profiles: { findMany: jest.fn().mockResolvedValue([]) },
       user_roles: { findMany: jest.fn().mockResolvedValue([]) },
-      broadcast_logs: { create: jest.fn().mockResolvedValue({ id: 'b-1' }) },
+      broadcast_logs: {
+        create: jest.fn().mockResolvedValue({ id: 'b-1' }),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
     };
     notifications = {
       createBulkNotifications: jest.fn().mockResolvedValue(undefined),
@@ -120,6 +123,40 @@ describe('CommunicationBroadcastDispatchService', () => {
     expect(
       prisma.broadcast_logs.create.mock.calls[0][0].data.recipient_count,
     ).toBe(2);
+  });
+
+  it('idempotency: a recent matching log short-circuits (no 2nd fan-out or log)', async () => {
+    prisma.broadcast_logs.findFirst.mockResolvedValueOnce({
+      id: 'b-existing',
+      recipient_count: 7,
+    });
+    const res = await service.dispatch({
+      tenant_id: T,
+      sender_id: 's-1',
+      message: 'hello',
+      recipient_type: 'all',
+    });
+    // dedup keyed on tenant + type + content + initiator within a 60s window
+    expect(
+      prisma.broadcast_logs.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: T,
+      broadcast_type: 'all',
+      content: 'hello',
+      initiated_by: 's-1',
+    });
+    expect(
+      prisma.broadcast_logs.findFirst.mock.calls[0][0].where.created_at.gte,
+    ).toBeInstanceOf(Date);
+    // returns the existing log; no 2nd dispatch or log row
+    expect(res).toEqual({
+      id: 'b-existing',
+      status: 'queued',
+      recipientCount: 7,
+    });
+    expect(prisma.profiles.findMany).not.toHaveBeenCalled();
+    expect(notifications.createBulkNotifications).not.toHaveBeenCalled();
+    expect(prisma.broadcast_logs.create).not.toHaveBeenCalled();
   });
 
   it('explicit ids path de-dups and logs even with no profiles match', async () => {

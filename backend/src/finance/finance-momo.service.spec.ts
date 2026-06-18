@@ -18,6 +18,7 @@ describe('FinanceMomoService', () => {
   let gateways: { getForCharge: jest.Mock };
   let prisma: {
     profiles: { findUnique: jest.Mock };
+    tenants: { findUnique: jest.Mock };
     invoices: { findFirst: jest.Mock };
     payments: { create: jest.Mock; findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
@@ -32,6 +33,10 @@ describe('FinanceMomoService', () => {
     prisma = {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      },
+      // payment_date is @db.Date; resolveTenantLocalDate reads the tenant tz.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },
       invoices: {
         // total 1000, paid 200 → outstanding balance 800
@@ -164,6 +169,22 @@ describe('FinanceMomoService', () => {
         status: 'pending',
       }),
     );
+  });
+
+  it('writes the tenant-LOCAL calendar date into payment_date (@db.Date), not the UTC-truncated new Date()', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { transactionId: 'tx-9' },
+    } as any);
+    // EAT (UTC+3) at 23:30 UTC -> 02:30 local next day. payment_date is
+    // @db.Date; new Date() would truncate to the UTC day (2026-06-15) instead
+    // of the tenant-local day (2026-06-16).
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
+    await service.initiate(U, 'airtel', dto);
+    jest.useRealTimers();
+    expect(prisma.payments.create.mock.calls[0][0].data).toMatchObject({
+      payment_date: '2026-06-16',
+    });
   });
 
   it('rejects an overcharge beyond the invoice balance — no provider call, no payments row', async () => {

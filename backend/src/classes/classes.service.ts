@@ -170,7 +170,7 @@ export class ClassesService {
       return Number(result[0]?.count || 0);
     } catch (e) {
       this.logger.error('Error counting students:', e);
-      return 0;
+      throw e; // never mask a transient DB error as an empty (0-student) class
     }
   }
 

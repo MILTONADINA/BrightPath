@@ -22,6 +22,7 @@ import {
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
+import type { AppRole } from '../../auth/app-roles';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 
@@ -61,11 +62,13 @@ export class LeaveController {
   @Get('requests/staff/:staffId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get leave requests for a staff member' })
-  findByStaff(
+  async findByStaff(
     @Param('staffId', ParseUUIDPipe) staffId: string,
-    @Req() req: Request,
+    @Req() req: Request & { userRoles?: AppRole[] },
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    // Object-level authz: a non-manager (TEACHER) reads only their OWN row.
+    await this.selfStaff.assertManagerOrSelf(req, staffId);
     return this.leaveService.findByStaff(staffId, tenantId);
   }
 
@@ -128,11 +131,13 @@ export class LeaveController {
   @Get('balance/:staffId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get leave balance for a staff member' })
-  getBalance(
+  async getBalance(
     @Param('staffId', ParseUUIDPipe) staffId: string,
-    @Req() req: Request,
+    @Req() req: Request & { userRoles?: AppRole[] },
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    // Same object-level authz as findByStaff: non-managers see only self.
+    await this.selfStaff.assertManagerOrSelf(req, staffId);
     return this.leaveService.getBalance(staffId, tenantId);
   }
 }

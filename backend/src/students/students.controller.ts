@@ -113,7 +113,8 @@ export class StudentsController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  // R79 RBAC: registrar/admin op — drop TEACHER (no teacher↔student binding).
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a student record' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -124,7 +125,8 @@ export class StudentsController {
   }
 
   @Patch(':id/status')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  // R79 RBAC: status flip is a registrar op (cf. ADMIN-only enrollment lifecycle).
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a student status' })
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,

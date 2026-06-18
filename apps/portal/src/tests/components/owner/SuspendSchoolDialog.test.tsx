@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -63,6 +63,10 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { SuspendSchoolDialog } from '@/components/owner/SuspendSchoolDialog';
+import { backendApi } from '@/lib/backend-api';
+
+const putMock = backendApi.put as unknown as ReturnType<typeof vi.fn>;
+const postMock = backendApi.post as unknown as ReturnType<typeof vi.fn>;
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -162,5 +166,45 @@ describe('SuspendSchoolDialog', () => {
     wrap(<SuspendSchoolDialog {...suspendProps} />);
     const matches = screen.getAllByText(/prevent all users from accessing the system/);
     expect(matches.length).toBeGreaterThan(0);
+  });
+
+  it('PUTs only SuspendSchoolDto-whitelisted fields (no top-level suspended_at)', async () => {
+    wrap(<SuspendSchoolDialog {...suspendProps} />);
+    fireEvent.change(screen.getByTestId('textarea'), { target: { value: 'Non-payment' } });
+    const buttons = screen.getAllByTestId('button');
+    fireEvent.click(buttons.find(b => b.textContent?.includes('Suspend School'))!);
+
+    await waitFor(() => expect(putMock).toHaveBeenCalledTimes(1));
+    const [url, body] = putMock.mock.calls[0];
+    expect(url).toBe('/organization/schools/school-123');
+    expect(Object.keys(body).sort()).toEqual(['active', 'metadata']);
+    expect(body).not.toHaveProperty('suspended_at');
+    // R79: suspending a currently-active school (isSuspended=false) must set
+    // active=false. (Was inverted: the dialog sent active=true and never suspended.)
+    expect(body.active).toBe(false);
+    // The timestamp lives inside metadata, which the service merges.
+    expect(body.metadata.suspended_at).toBeTruthy();
+    expect(body.metadata.suspension_reason).toBe('Non-payment');
+  });
+
+  it('POSTs audit log without tenant_id/user_id (controller derives from JWT)', async () => {
+    wrap(<SuspendSchoolDialog {...suspendProps} />);
+    fireEvent.change(screen.getByTestId('textarea'), { target: { value: 'Policy violation' } });
+    const buttons = screen.getAllByTestId('button');
+    fireEvent.click(buttons.find(b => b.textContent?.includes('Suspend School'))!);
+
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    const [url, body] = postMock.mock.calls[0];
+    expect(url).toBe('/audit-logs');
+    expect(Object.keys(body).sort()).toEqual([
+      'action',
+      'entity_id',
+      'entity_type',
+      'metadata',
+    ]);
+    expect(body).not.toHaveProperty('tenant_id');
+    expect(body).not.toHaveProperty('user_id');
+    expect(body.action).toBe('suspend_school');
+    expect(body.entity_id).toBe('school-123');
   });
 });

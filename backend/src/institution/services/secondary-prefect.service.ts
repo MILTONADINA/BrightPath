@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
+import { assertPrefectInTenant } from './prefect-tenant.helper';
 import {
   CreateSubjectCombinationDto,
   AppointPrefectDto,
@@ -21,8 +22,7 @@ export class SecondaryPrefectService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // Form streams are class_sections scoped to the tenant. Map to the portal
-    // FormStream contract (apps/portal/src/lib/api/institution/secondary.ts).
+    // Form streams = tenant-scoped class_sections mapped to the portal contract.
     const sections = await this.prisma.class_sections.findMany({
       where: { tenant_id: profile.tenant_id, is_active: true },
       orderBy: { name: 'asc' },
@@ -54,9 +54,7 @@ export class SecondaryPrefectService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // No dedicated form-ranking aggregate table exists in the schema yet, so
-    // there is genuinely nothing to return. Returning an honest empty list
-    // (tenant-validated) — see needs_table note in the remediation report.
+    // No form-ranking aggregate table exists yet — honest empty list.
     return [] as unknown[];
   }
 
@@ -118,9 +116,7 @@ export class SecondaryPrefectService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // Cross-tenant FK guard: the body student_id is client-supplied and Prisma
-    // bypasses RLS, so confirm it is the caller's before appointing — otherwise
-    // getPrefects's include:{students:{profiles}} leaks that tenant's PII.
+    // Cross-tenant FK guard: confirm the client student_id is the caller's.
     await assertStudentInTenant(
       this.prisma,
       profile.tenant_id,
@@ -153,9 +149,7 @@ export class SecondaryPrefectService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // Tenant-scope the target before mutating (was a bare-id update → cross-tenant
-    // write IDOR). findFirst returns null for another tenant's row, so we 404
-    // without leaking existence — mirrors jss-clubs.service.ts deleteClub.
+    // Tenant-scope the target before mutating (bare-id update was an IDOR; 404).
     const prefect = await this.prisma.prefect_board.findFirst({
       where: { id, tenant_id: profile.tenant_id },
     });
@@ -185,6 +179,12 @@ export class SecondaryPrefectService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    await assertPrefectInTenant(
+      this.prisma,
+      profile.tenant_id,
+      data.prefect_id,
+    );
 
     return this.prisma.prefect_duty_roster.create({
       data: {

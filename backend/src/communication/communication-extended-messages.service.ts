@@ -86,6 +86,30 @@ export class CommunicationExtendedMessagesService {
       throw new ForbiddenException('Student not found in your school');
     }
 
+    const subject =
+      `Parent message re: ${student.first_name} ${student.last_name}`.slice(
+        0,
+        500,
+      );
+
+    // Idempotency: a double-submit would otherwise duplicate the message AND
+    // re-notify every admin. Mirror messages-send.service.ts and dedup on a
+    // recent (30s) natural match — same tenant, sender, subject and body —
+    // returning the existing message instead of creating + re-pushing.
+    const existing = await this.prisma.messages.findFirst({
+      where: {
+        tenant_id: tenantId,
+        sender_id: parentId,
+        subject,
+        body: dto.body,
+        sent_at: { gte: new Date(Date.now() - 30_000) },
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      return { success: true, messageId: existing.id };
+    }
+
     const admins = await this.prisma.user_roles.findMany({
       where: {
         tenant_id: tenantId,
@@ -96,11 +120,6 @@ export class CommunicationExtendedMessagesService {
     });
     const adminIds = [...new Set(admins.map((a) => a.user_id))];
 
-    const subject =
-      `Parent message re: ${student.first_name} ${student.last_name}`.slice(
-        0,
-        500,
-      );
     const message = await this.prisma.messages.create({
       data: {
         tenant_id: tenantId,

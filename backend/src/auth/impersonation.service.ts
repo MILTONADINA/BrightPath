@@ -73,11 +73,13 @@ export class ImpersonationService {
       };
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;
+      // SG-29/BDB-12/F-035: a failed impersonation_logs audit write is a genuine
+      // 500 — surface it like the sibling methods instead of a 200 soft-error.
       this.logger.error(
         'startImpersonation failed',
         (error as Error)?.message || error,
       );
-      return { error: 'Failed to start impersonation' };
+      throw new InternalServerErrorException('Failed to start impersonation');
     }
   }
 

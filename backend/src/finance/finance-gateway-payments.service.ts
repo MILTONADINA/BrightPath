@@ -12,6 +12,7 @@ import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolveCallerRoles } from './payments-roles.util';
 import { mpesaDuplicatePendingResponse } from './pending-payment-idempotency.helper';
 import { raiseMpesaStkPush } from './mpesa-stk-push.helper';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 type MpesaResult = {
   paymentId: string;
@@ -99,7 +100,11 @@ export class FinanceGatewayPaymentsService {
         payment_method: method,
         payment_reference: reference,
         receipt_number: reference,
-        payment_date: new Date(),
+        // payment_date is @db.Date (date-only). Writing new Date() (a UTC
+        // timestamp) truncates to the UTC calendar date — off-by-one for an
+        // early-morning create in a UTC+ tenant (and payment_date is indexed +
+        // surfaces on receipts). Store the tenant-LOCAL calendar date.
+        payment_date: await resolveTenantLocalDate(this.prisma, tenantId),
         status: 'pending',
       },
       select: { id: true },

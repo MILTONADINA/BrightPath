@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { DisciplinaryController } from './disciplinary.controller';
 import { DisciplinaryActionsController } from './disciplinary-actions.controller';
 import { DisciplinaryHearingsController } from './disciplinary-hearings.controller';
@@ -8,6 +9,8 @@ import { DisciplinaryCounselingController } from './disciplinary-counseling.cont
 import { DisciplinaryService } from './disciplinary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { COUNSELING_ROLES } from '../counseling/counseling.access';
 import { Request } from 'express';
 
 describe('DisciplinaryController', () => {
@@ -107,6 +110,65 @@ describe('DisciplinaryController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ========== COUNSELING PII ROLE GATE (R77) ==========
+  // counseling_sessions hold welfare PII. The disciplinary counseling routes
+  // must guard the SAME table with the SAME role set as the counseling module
+  // (COUNSELING_ROLES = admin/counselor/principal/senior_master) — NOT blanket
+  // @Roles(admin, principal, teacher), which let every teacher read welfare PII.
+  describe('counseling routes are gated by COUNSELING_ROLES (not blanket TEACHER)', () => {
+    const reflector = new Reflector();
+    const rolesFor = (method: (...args: never[]) => unknown) =>
+      reflector.get<string[]>(ROLES_KEY, method);
+
+    const counselingHandlers: Array<[string, (...args: never[]) => unknown]> = [
+      [
+        'createCounselingSession',
+        DisciplinaryCounselingController.prototype.createCounselingSession,
+      ],
+      [
+        'findCounselingSessions',
+        DisciplinaryCounselingController.prototype.findCounselingSessions,
+      ],
+      [
+        'updateCounselingSession',
+        DisciplinaryCounselingController.prototype.updateCounselingSession,
+      ],
+      [
+        'getStudentBehaviorSummary',
+        DisciplinaryCounselingController.prototype.getStudentBehaviorSummary,
+      ],
+    ];
+
+    it.each(counselingHandlers)(
+      '%s carries exactly the COUNSELING_ROLES set',
+      (_name, handler) => {
+        expect(rolesFor(handler)).toEqual([...COUNSELING_ROLES]);
+      },
+    );
+
+    it.each(counselingHandlers)(
+      '%s grants COUNSELOR and SENIOR_MASTER welfare roles',
+      (_name, handler) => {
+        const roles = rolesFor(handler);
+        expect(roles).toContain(UserRole.COUNSELOR);
+        expect(roles).toContain(UserRole.SENIOR_MASTER);
+      },
+    );
+
+    it.each(counselingHandlers)(
+      '%s no longer grants blanket TEACHER access to welfare PII',
+      (_name, handler) => {
+        expect(rolesFor(handler)).not.toContain(UserRole.TEACHER);
+      },
+    );
+
+    it('getStats remains admin/principal only (unchanged)', () => {
+      expect(
+        rolesFor(DisciplinaryCounselingController.prototype.getStats),
+      ).toEqual([UserRole.ADMIN, UserRole.PRINCIPAL]);
+    });
   });
 
   // ========== INCIDENTS ==========

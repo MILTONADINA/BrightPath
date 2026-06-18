@@ -806,17 +806,17 @@ describe('AuthController', () => {
       expect((result as any).session.expires_at).toBeInstanceOf(Date);
     });
 
-    it('should return error on unexpected failure', async () => {
+    it('throws 500 on unexpected failure (R79: no soft-error swallow)', async () => {
       (mockPrisma as any).profiles.findUnique.mockRejectedValue(
         new Error('DB error'),
       );
 
-      const result = await controller.startImpersonation(mockReq() as any, {
-        targetUserId: 'target-1',
-        reason: 'debugging',
-      });
-
-      expect((result as any).error).toContain('Failed to start impersonation');
+      await expect(
+        controller.startImpersonation(mockReq() as any, {
+          targetUserId: 'target-1',
+          reason: 'debugging',
+        }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 

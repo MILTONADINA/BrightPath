@@ -733,12 +733,11 @@ describe('ClassesService', () => {
       expect(result).toBe(15);
     });
 
-    it('should return 0 on error', async () => {
+    it('should rethrow on DB error (never mask a failure as an empty class)', async () => {
       service['prisma'].$queryRaw = jest
         .fn()
         .mockRejectedValue(new Error('fail'));
-      const result = await service.getStudentCount('c1', 't1');
-      expect(result).toBe(0);
+      await expect(service.getStudentCount('c1', 't1')).rejects.toThrow('fail');
     });
   });
 

@@ -35,6 +35,28 @@ export class CommunicationBroadcastDispatchService {
     const tenantId = data.tenant_id;
     if (!tenantId) return { id: null, status: 'failed', recipientCount: 0 };
 
+    // Idempotency: a double-click would otherwise re-fan-out to the whole tenant
+    // (up to 5000 users) and write a 2nd log row. Dedup BEFORE resolving the
+    // audience on a recent (60s) natural match — same tenant, type, content and
+    // initiator — and return the existing log without a 2nd createBulkNotifications.
+    const existing = await this.prisma.broadcast_logs.findFirst({
+      where: {
+        tenant_id: tenantId,
+        broadcast_type: data.recipient_type || 'all',
+        content: data.message,
+        initiated_by: data.sender_id || null,
+        created_at: { gte: new Date(Date.now() - 60_000) },
+      },
+      select: { id: true, recipient_count: true },
+    });
+    if (existing) {
+      return {
+        id: existing.id,
+        status: 'queued',
+        recipientCount: existing.recipient_count ?? 0,
+      };
+    }
+
     const recipientIds = await this.resolveRecipients(
       tenantId,
       data.recipient_type,

@@ -49308,7 +49308,16 @@
         "properties": {
           "status": {
             "type": "string",
-            "description": "New status for the student (e.g. active, inactive, graduated)"
+            "description": "New status for the student (e.g. active, inactive, graduated)",
+            "enum": [
+              "active",
+              "inactive",
+              "enrolled",
+              "graduated",
+              "transferred",
+              "withdrawn",
+              "suspended"
+            ]
           }
         },
         "required": [
@@ -55665,6 +55674,17 @@
           "recommendations": {
             "type": "string",
             "description": "Recommendations based on assessment"
+          },
+          "counselor_notes": {
+            "type": "string",
+            "description": "Counselor session notes"
+          },
+          "recommended_careers": {
+            "description": "Recommended career paths for the student",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "assessment_date": {
             "type": "string",

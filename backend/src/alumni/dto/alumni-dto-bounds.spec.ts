@@ -164,3 +164,88 @@ describe('Alumni graduation-year bounds', () => {
     });
   });
 });
+
+/**
+ * Regression guard for the R-input-validation finding: `current_email` was a
+ * bare @IsString (malformed addresses persisted to a VarChar(255) column) and
+ * `current_phone` was unbounded (VarChar(20)). Both fields are now validated on
+ * CreateAlumniDto and UpdateAlumniDto:
+ *   - current_email -> @IsEmail + @MaxLength(255)
+ *   - current_phone -> @IsString + @MaxLength(20)
+ * Both remain @IsOptional.
+ */
+describe('Alumni contact-field bounds', () => {
+  async function fieldErrors(
+    cls: new () => object,
+    field: string,
+    base: Record<string, unknown>,
+    value: unknown,
+  ) {
+    const dto = plainToInstance(cls, { ...base, [field]: value });
+    const errors = await validate(dto);
+    return errors.filter((e) => e.property === field);
+  }
+
+  describe.each<[string, new () => object, Record<string, unknown>]>([
+    [
+      'CreateAlumniDto',
+      CreateAlumniDto,
+      {
+        student_id: '00000000-0000-0000-0000-000000000000',
+        graduation_year: 2024,
+      },
+    ],
+    ['UpdateAlumniDto', UpdateAlumniDto, {}],
+  ])('%s', (_name, cls, base) => {
+    describe('current_email', () => {
+      it('rejects a malformed email', async () => {
+        expect(
+          await fieldErrors(cls, 'current_email', base, 'not-an-email'),
+        ).not.toHaveLength(0);
+      });
+
+      it('rejects an over-long email (>255 chars)', async () => {
+        const local = 'x'.repeat(250);
+        expect(
+          await fieldErrors(cls, 'current_email', base, `${local}@a.io`),
+        ).not.toHaveLength(0);
+      });
+
+      it('accepts a well-formed email', async () => {
+        expect(
+          await fieldErrors(cls, 'current_email', base, 'grad@example.com'),
+        ).toHaveLength(0);
+      });
+
+      it('accepts an omitted (optional) value', async () => {
+        const dto = plainToInstance(cls, { ...base });
+        const errors = await validate(dto);
+        expect(
+          errors.filter((e) => e.property === 'current_email'),
+        ).toHaveLength(0);
+      });
+    });
+
+    describe('current_phone', () => {
+      it('rejects an over-long phone (>20 chars)', async () => {
+        expect(
+          await fieldErrors(cls, 'current_phone', base, 'x'.repeat(21)),
+        ).not.toHaveLength(0);
+      });
+
+      it('accepts an in-bounds international phone', async () => {
+        expect(
+          await fieldErrors(cls, 'current_phone', base, '+254712345678'),
+        ).toHaveLength(0);
+      });
+
+      it('accepts an omitted (optional) value', async () => {
+        const dto = plainToInstance(cls, { ...base });
+        const errors = await validate(dto);
+        expect(
+          errors.filter((e) => e.property === 'current_phone'),
+        ).toHaveLength(0);
+      });
+    });
+  });
+});

@@ -47,6 +47,8 @@ describe('AssessmentsService', () => {
     mockPrisma.subjects.findFirst.mockImplementation(ownEcho);
     mockPrisma.class_sections.findFirst.mockImplementation(ownEcho);
     mockPrisma.terms.findFirst.mockImplementation(ownEcho);
+    // Idempotency dedup: no duplicate assessment in the happy path → create.
+    mockPrisma.assessments.findFirst.mockResolvedValue(null);
   };
 
   beforeEach(async () => {
@@ -292,6 +294,37 @@ describe('AssessmentsService', () => {
   // =========================================================================
   // Additional coverage: create, findGrades, updateStatus, update verified
   // =========================================================================
+
+  it('create is idempotent: returns the prior row on a duplicate natural key', async () => {
+    // A double-submit must not create a second assessment. A row matching the
+    // natural key short-circuits the create; the prior row is re-fetched (with
+    // the list include) and returned.
+    mockPrisma.assessments.findFirst
+      .mockResolvedValueOnce({ id: 'existing-a' }) // dedup hit (select id)
+      .mockResolvedValueOnce({ id: 'existing-a', name: 'Test' }); // re-fetch
+    await service.create(
+      {
+        tenant_id: tenantId,
+        name: 'Test',
+        subject_id: 's1',
+        class_section_id: 'c1',
+        term_id: 't1',
+      } as any,
+      'u1',
+    );
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+    expect(mockPrisma.assessments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          name: 'Test',
+          subject_id: 's1',
+          class_section_id: 'c1',
+          term_id: 't1',
+        }),
+      }),
+    );
+  });
 
   it('create should use default max_marks and status when not provided', async () => {
     mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });

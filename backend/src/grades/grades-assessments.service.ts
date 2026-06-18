@@ -11,6 +11,7 @@ import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-gu
 import {
   scopeAssessmentToCaller,
   assertAssessmentRefsInTenant,
+  dedupeOrCreateAssessment,
 } from '../assessments/assessment-tenant-guard';
 import { computeAssessmentStats } from './assessment-stats.util';
 import { upsertImportedGrade } from './grades-import.helper';
@@ -30,21 +31,14 @@ export class GradesAssessmentsService {
       userId,
       data,
     );
-    return this.prisma.assessments.create({
-      data: {
-        tenant_id: tenantId,
-        name: data.name,
-        type: data.type ?? 'exam',
-        weight: data.weight,
-        max_marks: data.max_marks,
-        due_date: data.due_date ? new Date(data.due_date) : null,
-        status: data.status,
-        subject_id: data.subject_id,
-        class_section_id: classSectionId,
-        term_id: data.term_id,
-        updated_at: new Date(),
-      },
-    });
+    // Idempotency: dedup on the natural key before insert (returns the existing
+    // row on a double-submit). Extracted to the guard to stay under 200 lines.
+    return dedupeOrCreateAssessment(
+      this.prisma,
+      tenantId,
+      classSectionId,
+      data,
+    );
   }
 
   async findAllAssessments(

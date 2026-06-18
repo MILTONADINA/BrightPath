@@ -10,6 +10,8 @@ import {
   IsUUID,
   IsNumber,
   IsBoolean,
+  IsArray,
+  MaxLength,
   Min,
   Max,
 } from 'class-validator';
@@ -607,6 +609,21 @@ export class CreateCareerAssessmentDto {
   @IsString()
   @IsOptional()
   recommendations?: string;
+
+  @ApiPropertyOptional({ description: 'Counselor session notes' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(5000)
+  counselor_notes?: string;
+
+  @ApiPropertyOptional({
+    description: 'Recommended career paths for the student',
+    type: [String],
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  recommended_careers?: string[];
 
   @ApiPropertyOptional({ description: 'Assessment date in ISO 8601 format' })
   @IsDateString()

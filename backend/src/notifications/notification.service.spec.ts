@@ -1217,6 +1217,46 @@ describe('NotificationService', () => {
   // fanOutGradeRelease
   // =========================================================================
   describe('fanOutGradeRelease', () => {
+    // Idempotency: no prior grade-release notification in the happy path → the
+    // dedup findFirst resolves null and the fan-out proceeds to create.
+    beforeEach(() => {
+      mockPrismaService.notifications.findFirst.mockResolvedValue(null);
+    });
+
+    it('returns the prior recipient count WITHOUT re-sending on a re-submit', async () => {
+      // A re-submit must not re-notify + re-push. A prior grade-release row for
+      // this assessment short-circuits the fan-out (count returned, no creates).
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-2' } },
+      ]);
+      mockPrismaService.notifications.findFirst.mockResolvedValue({
+        id: 'prior-notif',
+      });
+
+      const count = await service.fanOutGradeRelease(
+        'tenant-1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Form 1A',
+      );
+
+      expect(count).toBe(2);
+      expect(mockPrismaService.notifications.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            AND: [
+              { metadata: { path: ['assessment_id'], equals: 'assess-1' } },
+              { metadata: { path: ['type'], equals: 'grade_release' } },
+            ],
+          }),
+        }),
+      );
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
+    });
+
     it('should send notifications to all students with grades', async () => {
       // R31-01: recipient resolved via students.profile_id, never students.id.
       mockPrismaService.grades.findMany.mockResolvedValue([
@@ -1599,6 +1639,7 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('fanOutGradeRelease — message content', () => {
     it('should include assessment name and course in notification message', async () => {
+      mockPrismaService.notifications.findFirst.mockResolvedValue(null);
       mockPrismaService.grades.findMany.mockResolvedValue([
         { students: { profile_id: 'profile-1' } },
       ]);

@@ -86,16 +86,17 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
       if (!profile?.tenant_id) {
         throw new Error("Tenant information not found");
       }
+      // UpsertSmsSettingsDto whitelists ONLY provider/api_key/sender_id/
+      // is_active/daily_limit (forbidNonWhitelisted rejects anything else).
+      // Send the minimal Africa's Talking payload; is_enabled maps to is_active.
+      // tenant_id is derived from the JWT. username/account_sid/auth_token/
+      // is_sandbox have no backing DTO column and are dropped (see followup re
+      // the Twilio gap).
       await upsertSmsDialogSettings({
-        tenant_id: profile.tenant_id,
         provider: formData.provider,
         api_key: formData.api_key.trim() || undefined,
-        username: formData.username.trim() || undefined,
         sender_id: formData.sender_id.trim() || undefined,
-        account_sid: formData.account_sid.trim() || undefined,
-        auth_token: formData.auth_token.trim() || undefined,
-        is_enabled: formData.is_enabled,
-        is_sandbox: formData.is_sandbox,
+        is_active: formData.is_enabled,
       });
     },
     onSuccess: () => {

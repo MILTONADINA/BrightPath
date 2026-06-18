@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart' show syncQueueProvider;
@@ -41,11 +42,25 @@ class _RecordingApiClient extends ApiClient {
   }
 }
 
+/// Fake AuthNotifier returning a fixed AuthState so `build()` never reaches
+/// Supabase.instance. The real [fileUploadServiceProvider] reads
+/// `ref.read(authProvider).user?.id` when stamping a queued offline op; with no
+/// `user` the op is left unstamped (which these provider tests don't assert on —
+/// the per-user stamp itself is covered via `buildService(currentUserId:)`).
+class _FakeAuthNotifier extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(status: AuthStatus.authenticated);
+}
+
 /// Builds a [FileUploadService] with a real, in-memory-backed sync queue.
 /// [reconcile] (R74) is injected so we can observe whether a replay's URL
 /// write-back fires WITHOUT touching the real reconcile network calls.
 Future<({FileUploadService service, SyncQueueManager queue, _RecordingApiClient api})>
-    buildService({required bool online, FileUploadReconcile? reconcile}) async {
+    buildService({
+  required bool online,
+  FileUploadReconcile? reconcile,
+  String? currentUserId,
+}) async {
   final queue = SyncQueueManager(storage: FakeSecureStorage());
   await queue.init();
   final api = _RecordingApiClient();
@@ -54,6 +69,7 @@ Future<({FileUploadService service, SyncQueueManager queue, _RecordingApiClient 
     isOnline: () => online,
     syncQueue: queue,
     reconcile: reconcile,
+    currentUserId: () => currentUserId,
   );
   return (service: service, queue: queue, api: api);
 }
@@ -134,6 +150,32 @@ void main() {
       expect(op.tenantId, ''); // populated by sync service on retry
       expect(op.status, SyncStatus.pending);
       expect(op.data['filePath'], file.path);
+    });
+
+    // F-008: a queued offline upload must carry its creator's user id so the
+    // sync drain fences it per-user on a shared device.
+    test('stamps the current session user id onto the queued op', () async {
+      final ctx = await buildService(online: false, currentUserId: 'user-42');
+      final file = _makeTempFile('coverage_user_stamp.txt');
+
+      try {
+        await ctx.service.upload(file);
+      } catch (_) {/* expected offline */}
+
+      expect(ctx.queue.pending.single.userId, 'user-42');
+    });
+
+    // No session (background isolate / signed out) → unstamped, drain treats it
+    // as unfenced rather than crashing.
+    test('leaves userId empty when there is no current session user', () async {
+      final ctx = await buildService(online: false);
+      final file = _makeTempFile('coverage_no_user.txt');
+
+      try {
+        await ctx.service.upload(file);
+      } catch (_) {/* expected offline */}
+
+      expect(ctx.queue.pending.single.userId, '');
     });
 
     test('omits context key from queued data when context is null', () async {
@@ -338,6 +380,9 @@ void main() {
           apiClientProvider.overrideWithValue(api),
           isOnlineProvider.overrideWithValue(false),
           syncQueueProvider.overrideWithValue(queue),
+          // The queue path reads authProvider to stamp userId — fake it so
+          // build() never reaches the uninitialised Supabase instance.
+          authProvider.overrideWith(_FakeAuthNotifier.new),
         ],
       );
       addTearDown(container.dispose);

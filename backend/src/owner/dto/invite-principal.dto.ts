@@ -1,4 +1,4 @@
-import { IsString, IsEmail } from 'class-validator';
+import { IsString, IsEmail, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class InvitePrincipalDto {
@@ -8,5 +8,6 @@ export class InvitePrincipalDto {
 
   @ApiProperty({ description: 'Full name of the principal to invite' })
   @IsString()
+  @MaxLength(255)
   name!: string;
 }

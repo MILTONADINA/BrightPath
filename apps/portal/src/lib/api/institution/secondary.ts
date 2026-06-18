@@ -61,7 +61,7 @@ export interface CareerAssessment {
   results?: object;
   recommended_careers?: string[];
   counselor_notes?: string;
-  conducted_by: string;
+  conducted_by?: string; // derived server-side from counselor staff row; not sent on create
   created_at: string;
 }
 

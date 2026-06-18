@@ -1000,6 +1000,47 @@ describe('NotificationService', () => {
   });
 
   describe('fanOutGradeRelease', () => {
+    // Idempotency: no prior grade-release notification exists in the happy path,
+    // so the dedup findFirst resolves null and the fan-out proceeds to create.
+    beforeEach(() => {
+      mockPrismaService.notifications.findFirst.mockResolvedValue(null);
+    });
+
+    it('returns the prior recipient count WITHOUT re-sending on a re-submit', async () => {
+      // A second POST /notifications/grade-release for the same assessment must
+      // not re-notify + re-push every recipient. A prior grade-release row for
+      // this assessment short-circuits the fan-out (count returned, zero creates).
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-2' } },
+      ]);
+      mockPrismaService.notifications.findFirst.mockResolvedValue({
+        id: 'prior-notif',
+      });
+
+      const count = await service.fanOutGradeRelease(
+        't1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Class A',
+      );
+
+      expect(count).toBe(2);
+      expect(mockPrismaService.notifications.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't1',
+            AND: [
+              { metadata: { path: ['assessment_id'], equals: 'assess-1' } },
+              { metadata: { path: ['type'], equals: 'grade_release' } },
+            ],
+          }),
+        }),
+      );
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
+    });
+
     it('should send notifications addressed to each student profile_id (not students.id)', async () => {
       // R31-01: recipient must be students.profile_id (a public_users.id), never
       // the students-table PK — the latter FK-violates notifications.recipient_id.

@@ -17,7 +17,11 @@ describe('ReportCardEmailService', () => {
     profiles: { findUnique: jest.Mock };
     students: { findFirst: jest.Mock };
     terms: { findFirst: jest.Mock };
-    report_card_email_log: { create: jest.Mock; update: jest.Mock };
+    report_card_email_log: {
+      findFirst: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+    };
   };
   let email: { sendEmail: jest.Mock };
   let reportCards: { generateReportCard: jest.Mock };
@@ -37,6 +41,8 @@ describe('ReportCardEmailService', () => {
       },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: TERM }) },
       report_card_email_log: {
+        // Idempotency dedup: no prior log in the happy path → proceeds to create.
+        findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'log1' }),
         update: jest.fn().mockResolvedValue({}),
       },
@@ -73,6 +79,34 @@ describe('ReportCardEmailService', () => {
       prisma.report_card_email_log.update.mock.calls[0][0].data.status,
     ).toBe('sent');
     expect(res.status).toBe('sent');
+  });
+
+  it('is idempotent: a recent queued/sent log short-circuits without re-emailing', async () => {
+    // A double-submit must not re-render+re-email the same PDF or double-log it.
+    // A recent log on (tenant_id, student_id, term_id, recipient_email) returns
+    // its id idempotently — no PDF generated, no email sent, no new log created.
+    prisma.report_card_email_log.findFirst.mockResolvedValue({
+      id: 'prior-log',
+      status: 'sent',
+    });
+
+    const res = await service.send(USER, dto);
+
+    expect(res).toEqual({ success: true, logId: 'prior-log', status: 'sent' });
+    expect(prisma.report_card_email_log.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          student_id: STUDENT,
+          term_id: TERM,
+          recipient_email: dto.recipientEmail,
+          status: { in: ['queued', 'sent'] },
+        }),
+      }),
+    );
+    expect(prisma.report_card_email_log.create).not.toHaveBeenCalled();
+    expect(reportCards.generateReportCard).not.toHaveBeenCalled();
+    expect(email.sendEmail).not.toHaveBeenCalled();
   });
 
   it('throws Forbidden when caller has no tenant', async () => {

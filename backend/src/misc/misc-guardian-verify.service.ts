@@ -39,6 +39,18 @@ export class MiscGuardianVerifyService {
     // bypasses RLS, so confirm it belongs to the caller's tenant before linking a
     // parent to it (404 on miss) — otherwise a foreign student could be linked.
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+    // Symmetric cross-tenant FK guard for the client-supplied parent_id. It is
+    // an FK to the tenant-scoped `guardians` table (there is no `parents` model)
+    // and Prisma bypasses RLS, so confirm the guardian belongs to the caller's
+    // tenant before linking — otherwise a foreign guardian could be stamped onto
+    // a verification (uniform 404 for missing/foreign — no existence oracle).
+    const guardian = await this.prisma.guardians.findFirst({
+      where: { id: dto.parent_id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!guardian) {
+      throw new NotFoundException('Guardian not found');
+    }
     const existing = await this.prisma.parent_verifications.findFirst({
       where: {
         tenant_id: tenantId,

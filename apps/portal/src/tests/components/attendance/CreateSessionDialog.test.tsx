@@ -1,12 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const navigateMock = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => navigateMock, useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
@@ -15,6 +16,12 @@ vi.mock('@/lib/api/attendance', () => ({
   fetchClassSectionsForAttendance: vi.fn().mockResolvedValue([]),
   fetchCoursesForAttendance: vi.fn().mockResolvedValue([]),
   createAttendanceSession: vi.fn().mockResolvedValue({ id: 'session-1' }),
+}));
+
+// Passthrough resolver so handleSubmit reaches onSubmit (the mocked FormFields
+// don't wire real values), letting us exercise the mutation's onSuccess guard.
+vi.mock('@hookform/resolvers/zod', () => ({
+  zodResolver: () => async (values: Record<string, unknown>) => ({ values, errors: {} }),
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -67,11 +74,18 @@ vi.mock('@/components/ui/popover', () => ({
 }));
 
 import { CreateSessionDialog } from '@/components/attendance/CreateSessionDialog';
+import { createAttendanceSession } from '@/lib/api/attendance';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
+
+// The mocked Button forwards type="submit"; the real submit button is the last one.
+const submit = (getAllByTestId: (id: string) => HTMLElement[]) => {
+  const buttons = getAllByTestId('button') as HTMLButtonElement[];
+  fireEvent.click(buttons[buttons.length - 1]);
+};
 
 describe('CreateSessionDialog', () => {
   it('renders nothing when closed', () => {
@@ -125,5 +139,29 @@ describe('CreateSessionDialog', () => {
       <CreateSessionDialog open={true} onOpenChange={vi.fn()} />
     );
     expect(getByText(/Create & Mark Attendance/i)).toBeTruthy();
+  });
+
+  it('navigates to the mark page when a session id is returned', async () => {
+    navigateMock.mockClear();
+    vi.mocked(createAttendanceSession).mockResolvedValueOnce({ id: 'session-1' } as never);
+    const { getAllByTestId } = wrap(
+      <CreateSessionDialog open={true} onOpenChange={vi.fn()} />
+    );
+    submit(getAllByTestId);
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/attendance/mark/session-1'));
+  });
+
+  it('does NOT navigate when the response has no session id (missing backend resource — no crash)', async () => {
+    navigateMock.mockClear();
+    const onOpenChange = vi.fn();
+    // POST /attendance/sessions is not a real backend resource yet; simulate an
+    // id-less response. The onSuccess guard must skip the navigate, not crash.
+    vi.mocked(createAttendanceSession).mockResolvedValueOnce({} as never);
+    const { getAllByTestId } = wrap(
+      <CreateSessionDialog open={true} onOpenChange={onOpenChange} />
+    );
+    submit(getAllByTestId);
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 });

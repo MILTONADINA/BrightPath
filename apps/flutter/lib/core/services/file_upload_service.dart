@@ -1,9 +1,10 @@
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
+import '../auth/auth_service.dart';
 import '../offline/connectivity_monitor.dart';
 import '../offline/sync_queue.dart';
-import '../offline/sync_service.dart' show syncQueueProvider;
+import '../offline/sync_service.dart' show CurrentUserIdProvider, syncQueueProvider;
 import 'file_upload_http.dart';
 import 'file_upload_models.dart';
 import 'file_upload_reconciler.dart';
@@ -47,14 +48,22 @@ class FileUploadService {
   /// referenced the local path (e.g. send the deferred chat image / set avatar).
   final FileUploadReconcile _reconcile;
 
+  /// F-008: resolves the current session user id so a queued offline upload is
+  /// stamped with its creator. The sync drain fences ops by `userId`, so an
+  /// unstamped op would replay under whoever next signs in on a shared device.
+  /// Null (background-isolate replay path, which never queues) → unstamped.
+  final CurrentUserIdProvider? _currentUserId;
+
   FileUploadService({
     required ApiClient apiClient,
     required bool Function() isOnline,
     required SyncQueueManager syncQueue,
     FileUploadReconcile? reconcile,
+    CurrentUserIdProvider? currentUserId,
   })  : _http = FileUploadHttp(apiClient),
         _isOnline = isOnline,
         _syncQueue = syncQueue,
+        _currentUserId = currentUserId,
         _reconcile = reconcile ?? FileUploadReconciler(apiClient).reconcile;
 
   /// Upload [file] with an optional [onProgress] callback.
@@ -156,12 +165,17 @@ class FileUploadService {
     String? context,
     Map<String, dynamic>? reconcile,
   }) async {
+    // F-008: stamp the current session user so the drain fences this op to its
+    // creator (mirrors the attendance/grade/clinic save services). Without it a
+    // second user on a shared device could replay another user's queued upload.
+    final userId = _currentUserId?.call() ?? '';
     final operation = SyncOperation(
       id: 'upload_${DateTime.now().millisecondsSinceEpoch}',
       type: SyncOperationType.create,
       table: 'file_uploads',
       entityId: file.path,
       tenantId: '', // populated by sync service on retry
+      userId: userId,
       data: {
         'filePath': file.path,
         if (context != null) 'context': context,
@@ -179,5 +193,7 @@ final fileUploadServiceProvider = Provider<FileUploadService>((ref) {
     apiClient: ref.read(apiClientProvider),
     isOnline: () => ref.read(isOnlineProvider),
     syncQueue: ref.read(syncQueueProvider),
+    // F-008: stamp queued offline uploads with the signed-in user.
+    currentUserId: () => ref.read(authProvider).user?.id,
   );
 });

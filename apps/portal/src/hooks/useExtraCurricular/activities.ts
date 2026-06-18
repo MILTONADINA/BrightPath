@@ -66,6 +66,7 @@ export function useCreateActivity() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities"] });
+      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Activity created successfully" });
     },
     onError: () => { toast({ title: "Failed to create activity", variant: "destructive" }); },
@@ -91,6 +92,7 @@ export function useUpdateActivity() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities"] });
+      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Activity updated successfully" });
     },
     onError: () => { toast({ title: "Failed to update activity", variant: "destructive" }); },
@@ -131,6 +133,7 @@ export function useEnrollInActivity() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activity-participation"] });
       queryClient.invalidateQueries({ queryKey: ["activities"] });
+      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Student enrolled successfully" });
     },
     onError: () => { toast({ title: "Failed to enroll student", variant: "destructive" }); },
@@ -157,6 +160,7 @@ export function useUnenrollFromActivity() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activity-participation"] });
       queryClient.invalidateQueries({ queryKey: ["activities"] });
+      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Student unenrolled" });
     },
     onError: () => { toast({ title: "Failed to unenroll student", variant: "destructive" }); },

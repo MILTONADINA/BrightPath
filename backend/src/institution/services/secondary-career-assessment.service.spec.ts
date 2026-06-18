@@ -14,6 +14,7 @@ describe('SecondaryCareerAssessmentService', () => {
     user_roles: { findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn() },
     career_assessments: { findMany: jest.fn(), create: jest.fn() },
   };
 
@@ -123,6 +124,7 @@ describe('SecondaryCareerAssessmentService', () => {
     it('creates for an in-tenant student', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
 
       const result = await service.createCareerAssessment(userId, {
@@ -136,6 +138,58 @@ describe('SecondaryCareerAssessmentService', () => {
           data: expect.objectContaining({
             tenant_id: tenantId,
             student_id: 'stu-1',
+          }),
+        }),
+      );
+    });
+
+    it('persists counselor_notes/recommended_careers and the in-tenant staff id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
+
+      await service.createCareerAssessment(userId, {
+        student_id: 'stu-1',
+        assessment_type: 'counselor_session',
+        counselor_notes: 'Discussed STEM pathways',
+        recommended_careers: ['Engineer', 'Architect'],
+      } as any);
+
+      // staff lookup is tenant-scoped on the caller's user_id
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: userId, tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(mockPrisma.career_assessments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            counselor_notes: 'Discussed STEM pathways',
+            recommended_careers: ['Engineer', 'Architect'],
+            assessed_by: 'staff-1',
+          }),
+        }),
+      );
+    });
+
+    it('falls back to recommendations and null staff when fields absent', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue(null); // counselor has no staff row
+      mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
+
+      await service.createCareerAssessment(userId, {
+        student_id: 'stu-1',
+        assessment_type: 'aptitude',
+        recommendations: 'Pursue sciences',
+      } as any);
+
+      expect(mockPrisma.career_assessments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            recommended_careers: ['Pursue sciences'],
+            counselor_notes: null,
+            assessed_by: null,
           }),
         }),
       );

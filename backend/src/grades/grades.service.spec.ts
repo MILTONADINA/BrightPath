@@ -1021,6 +1021,42 @@ describe('GradesService', () => {
       mockPrismaService.subjects.findFirst.mockImplementation(ownFirst);
       mockPrismaService.class_sections.findFirst.mockImplementation(ownFirst);
       mockPrismaService.terms.findFirst.mockImplementation(ownFirst);
+      // Idempotency dedup: no duplicate assessment in the happy path → create.
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+    });
+
+    it('is idempotent: returns the existing row on a duplicate natural key', async () => {
+      // A double-submit must not create a second assessment. A row matching
+      // (tenant_id, name, subject_id, class_section_id, term_id) short-circuits
+      // the create; the existing row is re-fetched and returned.
+      const dto = {
+        name: 'Midterm Exam',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+      };
+      mockPrismaService.assessments.findFirst
+        .mockResolvedValueOnce({ id: 'existing-a' }) // dedup hit (select id)
+        .mockResolvedValueOnce({ id: 'existing-a', name: 'Midterm Exam' }); // re-fetch
+      (mockPrismaService.assessments as any).create = jest.fn();
+
+      const result = await service.createAssessment(dto as any, 'user-1');
+
+      expect(result.id).toBe('existing-a');
+      expect(
+        (mockPrismaService.assessments as any).create,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.assessments.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            name: 'Midterm Exam',
+            subject_id: 'sub1',
+            class_section_id: 'cs1',
+            term_id: 'term1',
+          }),
+        }),
+      );
     });
 
     it('should create an assessment', async () => {

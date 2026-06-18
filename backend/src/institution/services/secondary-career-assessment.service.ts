@@ -63,6 +63,21 @@ export class SecondaryCareerAssessmentService {
     // the client student_id is sufficient — no caller-self scope needed.
     await assertStudentOwned(this.prisma, data.student_id, profile.tenant_id);
 
+    // assessed_by is a FK to staff (NOT profiles): resolve the caller's staff
+    // row in-tenant and stamp it server-side. Leave null when the counselor has
+    // no staff record (the column is nullable) rather than breaking the FK.
+    const staff = await this.prisma.staff.findFirst({
+      where: { user_id: userId, tenant_id: profile.tenant_id },
+      select: { id: true },
+    });
+
+    const recommendedCareers =
+      data.recommended_careers && data.recommended_careers.length > 0
+        ? data.recommended_careers
+        : data.recommendations
+          ? [data.recommendations]
+          : [];
+
     return this.prisma.career_assessments.create({
       data: {
         tenant_id: profile.tenant_id,
@@ -74,7 +89,9 @@ export class SecondaryCareerAssessmentService {
         results: data.results
           ? (JSON.parse(data.results) as Prisma.InputJsonValue)
           : {},
-        recommended_careers: data.recommendations ? [data.recommendations] : [],
+        recommended_careers: recommendedCareers,
+        counselor_notes: data.counselor_notes ?? null,
+        assessed_by: staff?.id ?? null,
       },
     });
   }

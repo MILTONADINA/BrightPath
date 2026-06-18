@@ -25,6 +25,7 @@ export function useReconcilePayment() {
             queryClient.invalidateQueries({ queryKey: ['payments'] });
             queryClient.invalidateQueries({ queryKey: ['recent-invoices'] });
             queryClient.invalidateQueries({ queryKey: ['recent-payments'] });
+            queryClient.invalidateQueries({ queryKey: ['payment-history'] });
             queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
         },
     });
@@ -56,6 +57,7 @@ export function useCreateInvoice() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['invoices'] });
             queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
+            queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
         },
     });
 }
@@ -113,6 +115,7 @@ export function useDeleteInvoice() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['invoices'] });
             queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
+            queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
         }
     });
 }
@@ -154,7 +157,9 @@ export function useRecordPayment() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['invoices'] });
             queryClient.invalidateQueries({ queryKey: ['payments'] });
+            queryClient.invalidateQueries({ queryKey: ['payment-history'] });
             queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
+            queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
         },
     });
 }

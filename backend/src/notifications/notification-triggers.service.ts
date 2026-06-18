@@ -105,6 +105,24 @@ export class NotificationTriggersService {
       ),
     ];
     if (!recipientIds.length) return 0;
+    // Idempotency: a re-submit of POST /notifications/grade-release must not
+    // re-notify + re-push every recipient. Detect a prior grade-release fan-out
+    // for this assessment (tenant-scoped metadata json-path match on assessment_id
+    // + the grade_release marker written in notification-delivery) and return the
+    // prior recipient count without re-sending. Clients send no X-Idempotency-Key
+    // so the inert global interceptor cannot cover this. FOLLOWUP(owner migration):
+    // a partial unique index would make this atomic (closes read-then-send TOCTOU).
+    const prior = await this.prisma.notifications.findFirst({
+      where: {
+        tenant_id: tenantId,
+        AND: [
+          { metadata: { path: ['assessment_id'], equals: assessmentId } },
+          { metadata: { path: ['type'], equals: 'grade_release' } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (prior) return recipientIds.length;
     const notifs = recipientIds.map((userId) => ({
       tenantId,
       userId,

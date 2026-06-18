@@ -20,6 +20,9 @@ interface GenerateBulkReportsData {
   tenantId: string;
 }
 
+/** Signed-URL lifetime for report-card PDFs (7 days) — see the R80 SEC note. */
+const REPORT_CARD_URL_TTL_SECONDS = 60 * 60 * 24 * 7;
+
 /**
  * Report Queue Processor
  * Handles report card generation; uploads to Supabase Storage for
@@ -101,13 +104,16 @@ export class ReportProcessor {
         );
       }
 
-      // Get public URL
-      const { data: urlData } = this.supabase.storage
+      // R80 SEC: report cards contain a named student's full marks (PII). Mint a
+      // time-limited SIGNED url instead of getPublicUrl so the link is not a
+      // permanent, enumerable, world-readable URL — and keeps working once the
+      // 'report-cards' bucket is made PRIVATE (owner action). Mirrors R71 files.
+      const { data: urlData } = await this.supabase.storage
         .from('report-cards')
-        .getPublicUrl(filename);
+        .createSignedUrl(filename, REPORT_CARD_URL_TTL_SECONDS);
 
-      const pdfUrl = urlData.publicUrl;
-      this.logger.log(`Report card uploaded: ${pdfUrl}`);
+      const pdfUrl = urlData?.signedUrl ?? '';
+      this.logger.log(`Report card uploaded: ${filename}`);
 
       return { pdfUrl };
     } else {
@@ -160,10 +166,11 @@ export class ReportProcessor {
           });
 
         if (!error) {
-          const { data: urlData } = this.supabase.storage
+          // R80 SEC: signed url, not getPublicUrl (PII — see the single path).
+          const { data: urlData } = await this.supabase.storage
             .from('report-cards')
-            .getPublicUrl(filename);
-          urls.push(urlData.publicUrl);
+            .createSignedUrl(filename, REPORT_CARD_URL_TTL_SECONDS);
+          urls.push(urlData?.signedUrl ?? '');
           savedCount++;
         } else {
           // R11-09: record the per-student loss; do NOT mark it saved. A failed

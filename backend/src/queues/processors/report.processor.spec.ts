@@ -351,9 +351,9 @@ describe('ReportProcessor', () => {
       const mockStorage = {
         from: jest.fn().mockReturnValue({
           upload: jest.fn().mockResolvedValue({ error: null }),
-          getPublicUrl: jest.fn().mockReturnValue({
+          createSignedUrl: jest.fn().mockResolvedValue({
             data: {
-              publicUrl: 'https://test.supabase.co/storage/v1/reports/file.pdf',
+              signedUrl: 'https://test.supabase.co/storage/v1/reports/file.pdf',
             },
           }),
         }),
@@ -404,7 +404,7 @@ describe('ReportProcessor', () => {
           upload: jest
             .fn()
             .mockResolvedValue({ error: { message: 'Upload failed' } }),
-          getPublicUrl: jest.fn(),
+          createSignedUrl: jest.fn(),
         }),
       };
       createClient.mockReturnValue({ storage: mockStorage });
@@ -459,8 +459,8 @@ describe('ReportProcessor', () => {
       const mockStorage = {
         from: jest.fn().mockReturnValue({
           upload: jest.fn().mockImplementation(uploadImpl),
-          getPublicUrl: jest.fn().mockReturnValue({
-            data: { publicUrl: 'https://test.supabase.co/report.pdf' },
+          createSignedUrl: jest.fn().mockResolvedValue({
+            data: { signedUrl: 'https://test.supabase.co/report.pdf' },
           }),
         }),
       };

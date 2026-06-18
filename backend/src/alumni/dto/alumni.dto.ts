@@ -8,6 +8,7 @@ import {
   IsDateString,
   IsNotEmpty,
   IsBoolean,
+  IsEmail,
   MaxLength,
   Min,
   Max,
@@ -26,14 +27,20 @@ export class CreateAlumniDto {
   @Max(2100)
   graduation_year!: number;
 
+  // alumni.current_email is VarChar(255); @IsEmail bounds the shape and
+  // @MaxLength bounds length to fail-fast before the DB write.
   @ApiPropertyOptional({ description: 'Current email address' })
   @IsOptional()
-  @IsString()
+  @IsEmail()
+  @MaxLength(255)
   current_email?: string;
 
+  // alumni.current_phone is VarChar(20). Use @IsString (not @Matches) so the
+  // many valid African/international formats are accepted.
   @ApiPropertyOptional({ description: 'Current phone number' })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   current_phone?: string;
 
   @ApiPropertyOptional({ description: 'Whether alumnus is contactable' })
@@ -45,12 +52,14 @@ export class CreateAlumniDto {
 export class UpdateAlumniDto {
   @ApiPropertyOptional({ description: 'Current email' })
   @IsOptional()
-  @IsString()
+  @IsEmail()
+  @MaxLength(255)
   current_email?: string;
 
   @ApiPropertyOptional({ description: 'Current phone' })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   current_phone?: string;
 
   @ApiPropertyOptional({ description: 'Graduation year' })

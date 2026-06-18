@@ -5,6 +5,7 @@ import {
   RecordReadingAssessmentDto,
   CreatePracticalAssessmentDto,
   RecordPracticalScoreDto,
+  CreateCareerAssessmentDto,
 } from './institution.dto';
 
 /**
@@ -124,6 +125,78 @@ describe('institution assessment DTO score bounds', () => {
 
     it('accepts a valid score', async () => {
       expect(await hasError(72.5)).toBe(false);
+    });
+  });
+
+  // Dead-UI fix: CareerSessionDialog sends counselor_notes + recommended_careers
+  // (a string list). forbidNonWhitelisted previously 400'd them; the DTO now
+  // whitelists both. counselor_notes is length-bounded; recommended_careers must
+  // be an array of strings.
+  describe('CreateCareerAssessmentDto counselor_notes / recommended_careers', () => {
+    function build(overrides: Record<string, unknown>) {
+      return plainToInstance(CreateCareerAssessmentDto, {
+        student_id: UUID,
+        assessment_type: 'counselor_session',
+        ...overrides,
+      });
+    }
+
+    async function errorsFor(
+      field: string,
+      overrides: Record<string, unknown>,
+    ) {
+      return (await validate(build(overrides))).some(
+        (e) => e.property === field,
+      );
+    }
+
+    it('accepts a counselor_notes string', async () => {
+      expect(
+        await errorsFor('counselor_notes', { counselor_notes: 'Met student' }),
+      ).toBe(false);
+    });
+
+    it('rejects counselor_notes over the length cap', async () => {
+      expect(
+        await errorsFor('counselor_notes', {
+          counselor_notes: 'x'.repeat(5001),
+        }),
+      ).toBe(true);
+    });
+
+    it('accepts a recommended_careers string list', async () => {
+      expect(
+        await errorsFor('recommended_careers', {
+          recommended_careers: ['Engineer', 'Doctor'],
+        }),
+      ).toBe(false);
+    });
+
+    it('rejects recommended_careers with a non-string element', async () => {
+      expect(
+        await errorsFor('recommended_careers', {
+          recommended_careers: [1, 2],
+        }),
+      ).toBe(true);
+    });
+
+    it('rejects a non-array recommended_careers', async () => {
+      expect(
+        await errorsFor('recommended_careers', {
+          recommended_careers: 'Engineer',
+        }),
+      ).toBe(true);
+    });
+
+    it('treats both fields as optional', async () => {
+      const errors = await validate(build({}));
+      expect(
+        errors.some(
+          (e) =>
+            e.property === 'counselor_notes' ||
+            e.property === 'recommended_careers',
+        ),
+      ).toBe(false);
     });
   });
 });

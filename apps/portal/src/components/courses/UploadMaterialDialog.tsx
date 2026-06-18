@@ -107,11 +107,13 @@ export function UploadMaterialDialog({
       // Upload file to storage using storageService
       const { filePath } = await uploadCourseMaterial(profile.tenant_id, selectedFile);
 
-      // Insert material record via backend API
+      // Insert material record via backend API.
+      // tenant_id + uploaded_by are NOT sent: CreateCourseMaterialDto does not
+      // whitelist them, so forbidNonWhitelisted would 400 (after the file is
+      // already stored). The backend derives both from req.user (JWT).
       await backendApi.post("/course-materials", {
-        tenant_id: profile.tenant_id,
         title: values.title,
-        description: values.description || null,
+        description: values.description || undefined,
         course_id: values.course_id,
         category: values.category,
         file_name: selectedFile.name,
@@ -119,7 +121,6 @@ export function UploadMaterialDialog({
         file_type: selectedFile.type,
         file_size: selectedFile.size,
         is_published: values.is_published,
-        uploaded_by: user.id,
       });
     },
     onSuccess: () => {

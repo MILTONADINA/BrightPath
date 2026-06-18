@@ -12,6 +12,7 @@ describe('MiscGuardianVerifyService', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     students: { findFirst: jest.fn() },
+    guardians: { findFirst: jest.fn() },
     parent_verifications: {
       findFirst: jest.fn(),
       update: jest.fn(),
@@ -32,6 +33,8 @@ describe('MiscGuardianVerifyService', () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
     // R16-01 FK guard default: the linked student is in the caller's tenant.
     prisma.students.findFirst.mockResolvedValue({ id: 's1' });
+    // Symmetric FK guard default: the linked guardian is in the caller's tenant.
+    prisma.guardians.findFirst.mockResolvedValue({ id: 'p1' });
   });
 
   it('throws Forbidden when no tenant', async () => {
@@ -94,6 +97,26 @@ describe('MiscGuardianVerifyService', () => {
     ).rejects.toThrow('not found');
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
       where: { id: 'foreign-s', tenant_id: 't1', deleted_at: null },
+      select: { id: true },
+    });
+    expect(prisma.parent_verifications.findFirst).not.toHaveBeenCalled();
+    expect(prisma.parent_verifications.create).not.toHaveBeenCalled();
+  });
+
+  // Symmetric to R16-01: parent_id is a client-supplied FK to the tenant-scoped
+  // guardians table; a foreign-tenant guardian must 404 before any link/write.
+  it('rejects a foreign-tenant parent_id and never writes', async () => {
+    prisma.guardians.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.createVerification('u1', {
+        parent_id: 'foreign-p',
+        student_id: 's1',
+        verification_method: 'phone',
+      }),
+    ).rejects.toThrow('Guardian not found');
+    expect(prisma.guardians.findFirst).toHaveBeenCalledWith({
+      where: { id: 'foreign-p', tenant_id: 't1' },
       select: { id: true },
     });
     expect(prisma.parent_verifications.findFirst).not.toHaveBeenCalled();

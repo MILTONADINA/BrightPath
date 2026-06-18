@@ -113,6 +113,90 @@ export async function assertAssessmentRefsInTenant(
   );
 }
 
+/**
+ * Idempotency dedup for the assessment CREATE paths.
+ *
+ * Both create paths (assessments/ and grades/assessments/) re-create a duplicate
+ * assessment on a client double-submit — the clients send no X-Idempotency-Key,
+ * so the inert global IdempotencyInterceptor cannot cover it. Look up an existing
+ * row by the natural key (tenant_id, name, subject_id, class_section_id, term_id)
+ * and let the caller return it instead of inserting a duplicate. Nullable FKs are
+ * matched as null so a same-named assessment with no subject/term still dedups.
+ *
+ * FOLLOWUP(owner migration): a partial unique index on that natural key makes
+ * this atomic (closes the read-then-create TOCTOU under concurrent submits).
+ */
+export function findDuplicateAssessment(
+  prisma: PrismaService,
+  key: {
+    tenantId: string;
+    name: string;
+    subject_id?: string | null;
+    class_section_id?: string | null;
+    term_id?: string | null;
+  },
+): Promise<{ id: string } | null> {
+  return prisma.assessments.findFirst({
+    where: {
+      tenant_id: key.tenantId,
+      name: key.name,
+      subject_id: key.subject_id ?? null,
+      class_section_id: key.class_section_id ?? null,
+      term_id: key.term_id ?? null,
+    },
+    select: { id: true },
+  });
+}
+
+/**
+ * Idempotent create for the grades/assessments path: returns the existing row
+ * (via findDuplicateAssessment) on a double-submit, else inserts a new one. Kept
+ * out of the service to stay under the 200-line service limit.
+ */
+export async function dedupeOrCreateAssessment(
+  prisma: PrismaService,
+  tenantId: string,
+  classSectionId: string | null | undefined,
+  data: {
+    name: string;
+    type?: string | null;
+    weight?: number | null;
+    max_marks?: number | null;
+    due_date?: string | null;
+    status?: string | null;
+    subject_id?: string | null;
+    term_id?: string | null;
+  },
+) {
+  const dup = await findDuplicateAssessment(prisma, {
+    tenantId,
+    name: data.name,
+    subject_id: data.subject_id,
+    class_section_id: classSectionId,
+    term_id: data.term_id,
+  });
+  if (dup) {
+    return prisma.assessments.findFirst({
+      where: { id: dup.id, tenant_id: tenantId },
+    });
+  }
+  return prisma.assessments.create({
+    data: {
+      tenant_id: tenantId,
+      name: data.name,
+      type: data.type ?? 'exam',
+      weight: data.weight,
+      max_marks: data.max_marks ?? undefined,
+      due_date: data.due_date ? new Date(data.due_date) : null,
+      status: data.status,
+      subject_id: data.subject_id,
+      class_section_id: classSectionId,
+      term_id: data.term_id,
+      updated_at: new Date(),
+    },
+  });
+}
+
 async function assertRefOwned(
   label: string,
   id: string | null | undefined,

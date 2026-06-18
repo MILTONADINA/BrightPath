@@ -91,6 +91,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 import { UploadMaterialDialog } from '@/components/courses/UploadMaterialDialog';
+import { backendApi } from '@/lib/backend-api';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -153,6 +154,40 @@ describe('UploadMaterialDialog', () => {
           (arg as { queryKey: unknown[] }).queryKey[0] === 'course-materials',
       );
       expect(usedHyphenKey).toBe(false);
+    });
+
+    it('omits tenant_id and uploaded_by from the POST body (CreateCourseMaterialDto whitelist)', async () => {
+      const freshQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+      const { getByTestId } = render(
+        <QueryClientProvider client={freshQc}>
+          <MemoryRouter>
+            <UploadMaterialDialog open={true} onOpenChange={vi.fn()} courseId="course-1" />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      fireEvent.click(getByTestId('pick-file'));
+      fireEvent.click(getByTestId('submit-upload'));
+
+      const postSpy = vi.mocked(backendApi.post);
+      await waitFor(() => {
+        expect(postSpy).toHaveBeenCalledWith('/course-materials', expect.any(Object));
+      });
+      const body = postSpy.mock.calls.find(([url]) => url === '/course-materials')?.[1] as Record<string, unknown>;
+      // Non-whitelisted keys would trip forbidNonWhitelisted (400) — they must be absent.
+      expect(body).not.toHaveProperty('tenant_id');
+      expect(body).not.toHaveProperty('uploaded_by');
+      // Only the DTO-whitelisted fields are sent.
+      expect(body).toMatchObject({
+        title: expect.anything(),
+        course_id: 'course-1',
+        category: expect.anything(),
+        file_name: 'note.pdf',
+        file_path: 'mock/path',
+        file_type: 'application/pdf',
+        is_published: expect.anything(),
+      });
     });
   });
 });

@@ -83,10 +83,18 @@ describe('StaffCoreCrudService', () => {
 
       await service.findOne('staff-1', 't-1');
 
-      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 't-1', deleted_at: null },
-        include: { users: true, profiles: true },
+      const arg = prisma.staff.findFirst.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        id: 'staff-1',
+        tenant_id: 't-1',
+        deleted_at: null,
       });
+      // The users relation must be a secret-stripped SELECT, never a raw include.
+      expect(arg.include.users.select).toBeDefined();
+      expect(arg.include.users.select.password_hash).toBeUndefined();
+      expect(arg.include.users.select.two_factor_secret).toBeUndefined();
+      expect(arg.include.users.select.settings).toBeUndefined();
+      expect(arg.include.users.select.email).toBe(true);
     });
 
     it('findAll excludes soft-deleted staff from the list and count', async () => {
@@ -99,6 +107,20 @@ describe('StaffCoreCrudService', () => {
       });
       const countWhere = prisma.staff.count.mock.calls[0][0].where;
       expect(countWhere).toMatchObject({ tenant_id: 't-1', deleted_at: null });
+    });
+
+    it('findAll never projects user credentials (no password_hash / two_factor_secret / settings)', async () => {
+      await service.findAll({ tenantId: 't-1', page: 1, limit: 50 });
+
+      const userSel =
+        prisma.staff.findMany.mock.calls[0][0].include.users.select;
+      // A bare `include: { users: true }` would serialise every staff member's
+      // bcrypt hash + TOTP secret to GET /staff — the SELECT is the guarantee.
+      expect(userSel).toBeDefined();
+      expect(userSel.password_hash).toBeUndefined();
+      expect(userSel.two_factor_secret).toBeUndefined();
+      expect(userSel.settings).toBeUndefined();
+      expect(userSel.email).toBe(true);
     });
 
     it('getStats counts only non-deleted staff', async () => {

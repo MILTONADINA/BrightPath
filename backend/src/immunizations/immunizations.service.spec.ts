@@ -94,6 +94,43 @@ describe('ImmunizationsService', () => {
       expect(res.created_at).toBe('2026-06-04T10:00:00.000Z');
     });
 
+    it('returns the existing record on a duplicate, skipping the insert (idempotency)', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      prisma.immunization_records.findFirst.mockResolvedValue(row());
+      const res = await service.create(TENANT, {
+        student_id: 'stu-1',
+        vaccine_name: 'MMR',
+        administration_date: '2026-06-04',
+        dose_number: 1,
+      });
+      expect(prisma.immunization_records.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: TENANT,
+          student_id: 'stu-1',
+          vaccine_name: 'MMR',
+          dose_number: 1,
+          administration_date: new Date('2026-06-04T00:00:00.000Z'),
+        },
+      });
+      expect(prisma.immunization_records.create).not.toHaveBeenCalled();
+      expect(res.id).toBe('im-1');
+    });
+
+    it('treats a missing dose_number as null in the dedup key', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      prisma.immunization_records.findFirst.mockResolvedValue(null);
+      prisma.immunization_records.create.mockResolvedValue(row());
+      await service.create(TENANT, {
+        student_id: 'stu-1',
+        vaccine_name: 'BCG',
+        administration_date: '2026-06-04',
+      });
+      expect(
+        prisma.immunization_records.findFirst.mock.calls[0][0].where
+          .dose_number,
+      ).toBeNull();
+    });
+
     it('leaves next_dose_date null when omitted', async () => {
       prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       prisma.immunization_records.create.mockResolvedValue(

@@ -406,10 +406,16 @@ describe('StaffService', () => {
       const result = await service.findOne('staff-1', 'tenant-1');
 
       expect(result).toEqual(mockStaff);
-      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
-        include: { users: true, profiles: true },
+      const arg = mockPrismaService.staff.findFirst.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        id: 'staff-1',
+        tenant_id: 'tenant-1',
+        deleted_at: null,
       });
+      // users is a secret-stripped SELECT (no password_hash/two_factor_secret).
+      expect(arg.include.users.select.password_hash).toBeUndefined();
+      expect(arg.include.users.select.two_factor_secret).toBeUndefined();
+      expect(arg.include.profiles).toBe(true);
     });
 
     it('should return null when staff not found', async () => {

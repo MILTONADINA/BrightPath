@@ -35,6 +35,10 @@ export interface Class {
 
 export interface CreateClassInput {
     name: string;
+    // Backend CreateClassDto requires these three UUIDs (@IsNotEmpty @IsUUID):
+    // organization_id, academic_year_id, grade_level_id. organization_id is NOT
+    // in the JWT (a tenant can own several organizations) so it must be supplied.
+    organization_id?: string;
     grade_level_id?: string;
     academic_year_id?: string;
     class_teacher_id?: string;

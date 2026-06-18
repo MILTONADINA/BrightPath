@@ -5,6 +5,33 @@ import { UpdateStaffDto } from './dto/update-staff.dto';
 import { buildStaffUpdateData } from './staff-update.helper';
 
 /**
+ * Secret-stripped projection of the related `users` (public_users) row. GET
+ * /staff[/:id] is ADMIN-facing, but the raw `users` relation carries
+ * password_hash, two_factor_secret and the settings JSON — an `include: {users:
+ * true}` would serialise every staff member's credentials to the response. The
+ * SELECT (not the role) is the guarantee; mirrors staff-by-user.service.ts.
+ */
+const STAFF_USER_SAFE_SELECT = {
+  id: true,
+  tenant_id: true,
+  email: true,
+  phone: true,
+  first_name: true,
+  last_name: true,
+  preferred_name: true,
+  avatar_url: true,
+  status: true,
+  email_verified_at: true,
+  phone_verified_at: true,
+  last_login_at: true,
+  two_factor_enabled: true,
+  preferred_language: true,
+  timezone: true,
+  created_at: true,
+  updated_at: true,
+} satisfies Prisma.public_usersSelect;
+
+/**
  * StaffCoreCrudService — findAll/findOne/update/remove/getStats split from StaffCoreService.
  */
 @Injectable()
@@ -96,7 +123,7 @@ export class StaffCoreCrudService {
         where,
         take: limit,
         skip,
-        include: { users: true, profiles: true },
+        include: { users: { select: STAFF_USER_SAFE_SELECT }, profiles: true },
         orderBy: { created_at: 'desc' },
       }),
       this.prisma.staff.count({ where }),
@@ -108,7 +135,7 @@ export class StaffCoreCrudService {
   async findOne(id: string, tenantId: string) {
     return this.prisma.staff.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
-      include: { users: true, profiles: true },
+      include: { users: { select: STAFF_USER_SAFE_SELECT }, profiles: true },
     });
   }
 

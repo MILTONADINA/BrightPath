@@ -12,6 +12,7 @@ import {
   IsIn,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { INVOICE_STATUSES } from '../invoice-status';
@@ -59,9 +60,11 @@ export class CreateInvoiceWithItemsDto {
   @ApiProperty({
     description: 'Unique invoice number',
     example: 'INV-2026-001',
+    maxLength: 100,
   })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
   invoice_number!: string;
 
   @ApiProperty({

@@ -62,7 +62,9 @@ export class StatsMetricsService {
   async fetchLatestUsageSnapshot() {
     try {
       const [students, staff, invoices] = await Promise.all([
-        this.prisma.students.count({ where: { current_status: 'active' } }),
+        this.prisma.students.count({
+          where: { current_status: 'active', deleted_at: null },
+        }),
         this.prisma.staff.count({ where: { deleted_at: null } }),
         this.prisma.invoices.count(),
       ]);
@@ -81,7 +83,9 @@ export class StatsMetricsService {
       const [tenants, schools, totalStudents] = await Promise.all([
         this.prisma.tenants.count(),
         this.prisma.schools.count(),
-        this.prisma.students.count({ where: { current_status: 'active' } }),
+        this.prisma.students.count({
+          where: { current_status: 'active', deleted_at: null },
+        }),
       ]);
       return { tenants, schools, totalStudents };
     } catch (error) {
@@ -121,19 +125,21 @@ export class StatsMetricsService {
 
   async getStudentEnrollmentStats(tenantId: string) {
     try {
+      // deleted_at: null excludes soft-deleted students (mirrors
+      // organization-metrics.service.ts).
+      const countByStatus = (status: string) =>
+        this.prisma.students.count({
+          where: {
+            tenant_id: tenantId,
+            current_status: status,
+            deleted_at: null,
+          },
+        });
       const [active, graduated, withdrawn, transferred] = await Promise.all([
-        this.prisma.students.count({
-          where: { tenant_id: tenantId, current_status: 'active' },
-        }),
-        this.prisma.students.count({
-          where: { tenant_id: tenantId, current_status: 'graduated' },
-        }),
-        this.prisma.students.count({
-          where: { tenant_id: tenantId, current_status: 'withdrawn' },
-        }),
-        this.prisma.students.count({
-          where: { tenant_id: tenantId, current_status: 'transferred' },
-        }),
+        countByStatus('active'),
+        countByStatus('graduated'),
+        countByStatus('withdrawn'),
+        countByStatus('transferred'),
       ]);
       return { active, graduated, withdrawn, transferred };
     } catch (error) {

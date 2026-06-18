@@ -24,9 +24,13 @@ export class AttendanceTrendsService {
     // timezone so an EAT tenant near midnight isn't shown the previous weekday.
     const tz = await resolveTenantTimezone(this.prisma, user.tenant_id);
 
+    // attendance_records.date is @db.Date (date-only); the per-day buckets
+    // below are UTC-keyed (toISOString). Anchor the query window start at UTC
+    // midnight too so the gte boundary doesn't drift a day for non-UTC tenants.
     const endDate = new Date();
     const startDate = new Date();
-    startDate.setDate(startDate.getDate() - days);
+    startDate.setUTCHours(0, 0, 0, 0);
+    startDate.setUTCDate(startDate.getUTCDate() - days);
 
     const records = await this.prisma.attendance_records.findMany({
       where: {

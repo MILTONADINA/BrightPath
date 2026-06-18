@@ -83,17 +83,18 @@ export default function CreateAssessmentDialog() {
 
   const createMutation = useMutation({
     mutationFn: async (values: AssessmentFormData) => {
+      // Map to the backend CreateAssessmentDto whitelist: name, type (REQUIRED),
+      // class_section_id, term_id, total_marks (Int 1..1000), status, due_date.
+      // course_id / passing_marks / workflow_status are NOT whitelisted, so the
+      // global ValidationPipe (forbidNonWhitelisted) 400'd every create — drop them.
       await backendApi.post("/assessments", {
         name: values.name,
-        assessment_type: values.assessment_type,
+        type: values.assessment_type,
         class_section_id: values.class_section_id,
-        course_id: values.course_id,
         term_id: values.term_id,
-        date: values.date,
-        max_marks: parseFloat(values.max_marks),
-        passing_marks: parseFloat(values.passing_marks),
+        total_marks: Math.trunc(parseFloat(values.max_marks)),
+        due_date: values.date,
         status: ASSESSMENT_STATUS.DRAFT,
-        workflow_status: ASSESSMENT_STATUS.DRAFT,
       });
     },
     onSuccess: () => {

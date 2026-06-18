@@ -92,6 +92,17 @@ export class UpdateIncidentDto {
   @IsString()
   @MaxLength(200)
   location?: string;
+
+  @ApiPropertyOptional({ description: 'Date the incident occurred' })
+  @IsOptional()
+  @IsDateString()
+  incident_date?: string;
+
+  @ApiPropertyOptional({ description: 'Witnesses to the incident' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  witnesses?: string;
 }
 
 // ============ ACTIONS ============

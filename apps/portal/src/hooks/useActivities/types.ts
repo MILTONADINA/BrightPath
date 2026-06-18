@@ -78,4 +78,11 @@ export interface CreateActivityInput {
     status?: 'active' | 'inactive';
 }
 
-export type UpdateActivityInput = Partial<CreateActivityInput>;
+// The PATCH endpoint maps to UpdateActivityDto, which whitelists `max_members`
+// (the real extra_curricular_activities column) rather than the create-side
+// `max_participants` alias. Everything else mirrors the create input.
+export type UpdateActivityInput = Partial<
+    Omit<CreateActivityInput, 'max_participants'>
+> & {
+    max_members?: number;
+};

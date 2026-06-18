@@ -145,8 +145,12 @@ export async function createBehaviorIncident(input: {
   location?: string;
   description: string;
   witnesses?: string;
-  reported_by: string;
+  status?: BehaviorIncident['status'];
 }): Promise<BehaviorIncident> {
+  // reported_by is derived server-side from req.user.sub; the backend
+  // CreateIncidentDto whitelists only these 8 fields (student_id,
+  // incident_type, description, severity, incident_date, status, location,
+  // witnesses), so sending reported_by would 400 via forbidNonWhitelisted.
   const { data } = await backendApi.post<BehaviorIncident>(
     '/disciplinary/incidents',
     input

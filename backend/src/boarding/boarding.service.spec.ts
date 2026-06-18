@@ -673,6 +673,8 @@ describe('BoardingService', () => {
       };
       const created = { id: 'exeat-1', ...data };
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      // No prior pending exeat for this student/leave_start → not a duplicate.
+      mockPrismaService.exeat_requests.findFirst.mockResolvedValue(null);
       mockPrismaService.exeat_requests.create.mockResolvedValue(created);
 
       const result = await service.createExeatRequest(data as any);
@@ -740,6 +742,7 @@ describe('BoardingService', () => {
         .mockResolvedValueOnce({ id: 's1' }) // tenant guard
         .mockResolvedValueOnce(null); // not the student themselves
       mockPrismaService.guardians.findFirst.mockResolvedValue({ id: 'g1' });
+      mockPrismaService.exeat_requests.findFirst.mockResolvedValue(null);
       mockPrismaService.exeat_requests.create.mockResolvedValue({
         id: 'exeat-1',
         ...data,
@@ -766,6 +769,7 @@ describe('BoardingService', () => {
         leave_start: new Date(),
       };
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.exeat_requests.findFirst.mockResolvedValue(null);
       mockPrismaService.exeat_requests.create.mockResolvedValue({
         id: 'exeat-1',
         ...data,
@@ -778,6 +782,33 @@ describe('BoardingService', () => {
       // Staff short-circuit: no guardian lookup, write proceeds.
       expect(mockPrismaService.guardians.findFirst).not.toHaveBeenCalled();
       expect(mockPrismaService.exeat_requests.create).toHaveBeenCalled();
+    });
+
+    it('returns an existing pending exeat instead of filing a duplicate (idempotency)', async () => {
+      const leave_start = new Date('2026-06-20T08:00:00.000Z');
+      const data = {
+        student_id: 's1',
+        tenant_id: 'tenant-1',
+        reason: 'Family',
+        leave_start,
+      };
+      const existing = { id: 'exeat-existing', status: 'pending', ...data };
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.exeat_requests.findFirst.mockResolvedValue(existing);
+
+      const result = await service.createExeatRequest(data as any);
+
+      // The pending request is reused; no second row is written to the queue.
+      expect(mockPrismaService.exeat_requests.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          student_id: 's1',
+          leave_start,
+          status: 'pending',
+        },
+      });
+      expect(mockPrismaService.exeat_requests.create).not.toHaveBeenCalled();
+      expect(result).toEqual(existing);
     });
   });
 

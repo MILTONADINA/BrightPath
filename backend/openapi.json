@@ -47599,7 +47599,8 @@
           "invoice_number": {
             "type": "string",
             "description": "Unique invoice number",
-            "example": "INV-2026-001"
+            "example": "INV-2026-001",
+            "maxLength": 100
           },
           "student_id": {
             "type": "string",
@@ -47688,7 +47689,8 @@
           "receipt_number": {
             "type": "string",
             "description": "Unique receipt number",
-            "example": "RCP-2026-001"
+            "example": "RCP-2026-001",
+            "maxLength": 100
           },
           "student_id": {
             "type": "string",
@@ -47707,17 +47709,20 @@
           "payment_method": {
             "type": "string",
             "description": "Payment method",
-            "example": "mpesa"
+            "example": "mpesa",
+            "maxLength": 50
           },
           "payment_reference": {
             "type": "string",
             "description": "External payment reference",
-            "example": "TXN-123456"
+            "example": "TXN-123456",
+            "maxLength": 255
           },
           "phone_number": {
             "type": "string",
             "description": "Phone number for mobile payments",
-            "example": "+254712345678"
+            "example": "+254712345678",
+            "maxLength": 20
           },
           "payment_date": {
             "type": "string",
@@ -47727,7 +47732,8 @@
           "status": {
             "type": "string",
             "description": "Payment status",
-            "example": "completed"
+            "example": "completed",
+            "maxLength": 50
           },
           "notes": {
             "type": "string",
@@ -49458,13 +49464,13 @@
             "type": "string",
             "description": "Guardian first name",
             "example": "James",
-            "maxLength": 255
+            "maxLength": 100
           },
           "last_name": {
             "type": "string",
             "description": "Guardian last name",
             "example": "Kamau",
-            "maxLength": 255
+            "maxLength": 100
           },
           "phone_primary": {
             "type": "string",
@@ -49600,13 +49606,13 @@
             "type": "string",
             "description": "Guardian first name",
             "example": "James",
-            "maxLength": 255
+            "maxLength": 100
           },
           "last_name": {
             "type": "string",
             "description": "Guardian last name",
             "example": "Kamau",
-            "maxLength": 255
+            "maxLength": 100
           },
           "phone_primary": {
             "type": "string",
@@ -53351,6 +53357,14 @@
           "location": {
             "type": "string",
             "description": "Location of incident"
+          },
+          "incident_date": {
+            "type": "string",
+            "description": "Date the incident occurred"
+          },
+          "witnesses": {
+            "type": "string",
+            "description": "Witnesses to the incident"
           }
         }
       },
@@ -54751,19 +54765,23 @@
           "asset_code": {
             "type": "string",
             "description": "Asset code",
-            "example": "AST-001"
+            "example": "AST-001",
+            "maxLength": 100
           },
           "serial_number": {
             "type": "string",
-            "description": "Serial number"
+            "description": "Serial number",
+            "maxLength": 255
           },
           "manufacturer": {
             "type": "string",
-            "description": "Manufacturer"
+            "description": "Manufacturer",
+            "maxLength": 255
           },
           "model": {
             "type": "string",
-            "description": "Model"
+            "description": "Model",
+            "maxLength": 255
           },
           "purchase_date": {
             "type": "string",
@@ -54782,17 +54800,20 @@
           "location": {
             "type": "string",
             "description": "Location",
-            "example": "Room 201"
+            "example": "Room 201",
+            "maxLength": 255
           },
           "status": {
             "type": "string",
             "description": "Status",
-            "example": "available"
+            "example": "available",
+            "maxLength": 50
           },
           "condition": {
             "type": "string",
             "description": "Condition",
-            "example": "good"
+            "example": "good",
+            "maxLength": 50
           },
           "asset_category_id": {
             "type": "string",
@@ -54822,19 +54843,23 @@
           },
           "asset_code": {
             "type": "string",
-            "description": "Asset code"
+            "description": "Asset code",
+            "maxLength": 100
           },
           "serial_number": {
             "type": "string",
-            "description": "Serial number"
+            "description": "Serial number",
+            "maxLength": 255
           },
           "manufacturer": {
             "type": "string",
-            "description": "Manufacturer"
+            "description": "Manufacturer",
+            "maxLength": 255
           },
           "model": {
             "type": "string",
-            "description": "Model"
+            "description": "Model",
+            "maxLength": 255
           },
           "purchase_date": {
             "type": "string",
@@ -54850,15 +54875,18 @@
           },
           "location": {
             "type": "string",
-            "description": "Location"
+            "description": "Location",
+            "maxLength": 255
           },
           "status": {
             "type": "string",
-            "description": "Status"
+            "description": "Status",
+            "maxLength": 50
           },
           "condition": {
             "type": "string",
-            "description": "Condition"
+            "description": "Condition",
+            "maxLength": 50
           }
         }
       },

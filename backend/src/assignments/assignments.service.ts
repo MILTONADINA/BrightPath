@@ -9,6 +9,7 @@ import {
   dedupeOrCreateAssignment,
 } from './assignment-tenant-guard';
 import { assertAssignmentHasNoSubmissions } from './assignment-delete-guard';
+import { assertMaxScoreNotBelowGradedSubmissions } from './assignment-max-score-guard';
 
 @Injectable()
 export class AssignmentsService {
@@ -123,11 +124,19 @@ export class AssignmentsService {
     userId?: string,
     roles?: string[],
   ) {
-    await this.verifyOwnership(id, tenantId, userId, roles);
+    const existing = await this.verifyOwnership(id, tenantId, userId, roles);
     // R10-06: re-pointing class_id at a foreign tenant is the same FK hole.
     await assertAssignmentRefsInTenant(this.prisma, tenantId, {
       class_id: updateAssignmentDto.class_section_id,
     });
+    // Refuse to lower max_score below an already-graded submission.
+    await assertMaxScoreNotBelowGradedSubmissions(
+      this.prisma,
+      id,
+      tenantId,
+      existing.max_score == null ? null : Number(existing.max_score),
+      updateAssignmentDto.total_points,
+    );
     return this.prisma.lms_assignments.update({
       where: { id },
       data: {

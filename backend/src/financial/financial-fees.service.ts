@@ -12,6 +12,7 @@ import { childStudentIds } from './financial-child-scope.helper';
 import { buildFeeStructureUpdateData } from './fee-structure-update.helper';
 import { withRecomputedBalances } from './invoice-balance.helper';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class FinancialFeesService {
@@ -116,7 +117,10 @@ export class FinancialFeesService {
     // student's invoices in the tenant.
     parentScopeUserId?: string,
   ) {
-    const where: Record<string, unknown> = { tenant_id: tenantId };
+    const where: Prisma.invoicesWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+    };
     if (query.studentId) where.student_id = query.studentId;
     if (query.status) where.status = query.status;
     if (parentScopeUserId) {
@@ -133,11 +137,7 @@ export class FinancialFeesService {
       }
     }
     const rows = await this.prisma.invoices.findMany({
-      where: where as {
-        tenant_id: string;
-        student_id?: string | { in: string[] };
-        status?: string;
-      },
+      where,
       take: 100,
       orderBy: { created_at: 'desc' },
       include: {
@@ -154,7 +154,7 @@ export class FinancialFeesService {
     parentScopeUserId?: string,
   ) {
     const invoice = await this.prisma.invoices.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, deleted_at: null },
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
         invoiceItems: true,

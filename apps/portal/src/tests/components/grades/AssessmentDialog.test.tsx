@@ -33,7 +33,7 @@ vi.mock('@/hooks/useAcademicData', () => ({
 vi.mock('@/lib/constants/grades', () => ({
   ASSESSMENT_TYPES: [
     { value: 'exam', label: 'Exam' },
-    { value: 'test', label: 'Test' },
+    { value: 'cat', label: 'CAT' },
     { value: 'quiz', label: 'Quiz' },
   ],
   ASSESSMENT_STATUS: { DRAFT: 'draft', SUBMITTED: 'submitted', VERIFIED: 'verified', RELEASED: 'released' },

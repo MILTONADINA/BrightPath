@@ -22,17 +22,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-const ASSESSMENT_TYPES = [
-  "exam",
-  "test",
-  "quiz",
-  "assignment",
-  "project",
-  "practical",
-  "midterm",
-  "final",
-];
+// Single canonical source of truth — must match the backend AssessmentType
+// @IsEnum. Importing it (instead of a hand-maintained local copy) guarantees
+// the dropdown can never offer an option the backend rejects with a 400.
+import { ASSESSMENT_TYPES } from "@/lib/constants/grades";
 
 interface Term {
   id: string;
@@ -109,8 +102,8 @@ export function AssessmentFormDialog({
                 </SelectTrigger>
                 <SelectContent>
                   {ASSESSMENT_TYPES.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {type.charAt(0).toUpperCase() + type.slice(1)}
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -201,4 +194,6 @@ export function AssessmentFormDialog({
   );
 }
 
+// Re-export the canonical list so existing importers (AssessmentsFilters)
+// keep working off the single source of truth.
 export { ASSESSMENT_TYPES };

@@ -160,11 +160,10 @@ export class ReconciliationMatchingService {
       if (claimed.count === 0) return;
 
       // Atomic, tenant-scoped increment (no lost update), THEN derive the status
-      // from the post-increment paid total (R10-09 sibling). Computing the status
-      // from the pre-increment `invoiceRecord.amount_paid` lets two concurrent
-      // credits both write a status from a stale base → the last writer can leave
-      // a fully-paid invoice marked 'partial'. Re-reading after the increment
-      // (inside this tx) sees the serialized true total.
+      // from the post-increment paid total (R10-09 sibling). Deriving from the
+      // pre-increment `invoiceRecord.amount_paid` lets two concurrent credits both
+      // write a status off a stale base → last writer can leave a fully-paid
+      // invoice marked 'partial'. Re-reading post-increment (in-tx) sees the truth.
       await tx.invoices.updateMany({
         where: { id: invoiceId, tenant_id: tenantId },
         data: { amount_paid: { increment: amt } },
@@ -187,6 +186,7 @@ export class ReconciliationMatchingService {
       where: {
         tenant_id: tenantId,
         status: 'completed',
+        deleted_at: null,
         invoices: { isNot: null },
       },
       take: Math.min(Math.max(Number(limit) || 10, 1), 100),

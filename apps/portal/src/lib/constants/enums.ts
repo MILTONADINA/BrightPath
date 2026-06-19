@@ -37,12 +37,16 @@ export const ATTENDANCE_STATUSES = [
   { value: "excused", label: "Excused" },
 ] as const;
 
+// Must match the backend AssessmentType @IsEnum
+// (backend/src/assessments/dto/create-assessment.dto.ts). Any other value 400s.
 export const ASSESSMENT_TYPES = [
   { value: "exam", label: "Exam" },
-  { value: "test", label: "Test" },
   { value: "quiz", label: "Quiz" },
   { value: "assignment", label: "Assignment" },
   { value: "project", label: "Project" },
+  { value: "cat", label: "CAT" },
+  { value: "midterm", label: "Midterm" },
+  { value: "final", label: "Final" },
 ] as const;
 
 export const GRADE_RANGES = [

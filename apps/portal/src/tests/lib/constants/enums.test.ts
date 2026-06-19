@@ -142,13 +142,17 @@ describe('ATTENDANCE_STATUSES (enums)', () => {
 
 // ------------------------------------------------------------------ ASSESSMENT_TYPES
 describe('ASSESSMENT_TYPES', () => {
-  it('contains exam, test, quiz, assignment, project', () => {
+  it('matches the backend AssessmentType enum values', () => {
     const values = ASSESSMENT_TYPES.map((t) => t.value);
-    expect(values).toContain('exam');
-    expect(values).toContain('test');
-    expect(values).toContain('quiz');
-    expect(values).toContain('assignment');
-    expect(values).toContain('project');
+    expect(values).toEqual([
+      'exam',
+      'quiz',
+      'assignment',
+      'project',
+      'cat',
+      'midterm',
+      'final',
+    ]);
   });
 
   it('has no duplicate type values', () => {

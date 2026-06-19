@@ -101,17 +101,20 @@ export class TeacherService {
   getTeacherAssessments(userId: string, tenantId: string) {
     return this.assessments.getTeacherAssessments(userId, tenantId);
   }
-  createAssessment(data: {
-    title: string;
-    type: string;
-    class_id: string;
-    subject_id: string;
-    date?: string;
-    max_marks?: number;
-    tenant_id: string;
-    term_id?: string;
-  }) {
-    return this.assessments.createAssessment(data);
+  createAssessment(
+    data: {
+      title: string;
+      type: string;
+      class_id: string;
+      subject_id: string;
+      date?: string;
+      max_marks?: number;
+      tenant_id: string;
+      term_id?: string;
+    },
+    caller?: { userId: string; roles?: string[] },
+  ) {
+    return this.assessments.createAssessment(data, caller);
   }
   deleteAssessment(
     assessmentId: string,

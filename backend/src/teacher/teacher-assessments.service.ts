@@ -31,16 +31,19 @@ export class TeacherAssessmentsService {
     });
   }
 
-  async createAssessment(data: {
-    title: string;
-    type: string;
-    class_id: string;
-    subject_id: string;
-    date?: string;
-    max_marks?: number;
-    tenant_id: string;
-    term_id?: string;
-  }) {
+  async createAssessment(
+    data: {
+      title: string;
+      type: string;
+      class_id: string;
+      subject_id: string;
+      date?: string;
+      max_marks?: number;
+      tenant_id: string;
+      term_id?: string;
+    },
+    caller?: AssessmentCaller,
+  ) {
     // R12-04: the body's class_id/subject_id/term_id FKs must belong to the
     // caller's tenant before they are written. tenant_id is stamped from
     // req.tenantId (JWT-derived, server-authoritative) by the controller, but
@@ -53,6 +56,16 @@ export class TeacherAssessmentsService {
       class_section_id: data.class_id,
       term_id: data.term_id,
     });
+    // Object-level auth (parity with delete + grade-entry siblings): the @Roles
+    // gate lets any teacher hit this; a plain teacher may only create an
+    // assessment for a (class_section, subject) pair they teach. Privileged
+    // roles bypass inside the helper.
+    await assertCallerCanMutateAssessment(
+      this.prisma,
+      { class_section_id: data.class_id, subject_id: data.subject_id },
+      data.tenant_id,
+      caller,
+    );
     return this.prisma.assessments.create({
       data: {
         name: data.title,

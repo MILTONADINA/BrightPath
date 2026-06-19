@@ -663,6 +663,8 @@ describe('ReconciliationMatchingService', () => {
         where: {
           tenant_id: 't1',
           status: 'completed',
+          // Soft-deleted/voided payments excluded from reconciliation history.
+          deleted_at: null,
           invoices: { isNot: null },
         },
         take: 25,

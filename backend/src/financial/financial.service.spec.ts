@@ -463,7 +463,7 @@ describe('FinancialService', () => {
         { id: 'inv-1', total_amount: 100, amount_paid: 0, balance: 100 },
       ]);
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1' },
+        where: { tenant_id: 't1', deleted_at: null },
         take: 100,
         orderBy: { created_at: 'desc' },
         include: {
@@ -501,7 +501,12 @@ describe('FinancialService', () => {
       });
 
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1', student_id: 'stu-1', status: 'paid' },
+        where: {
+          tenant_id: 't1',
+          deleted_at: null,
+          student_id: 'stu-1',
+          status: 'paid',
+        },
         take: 100,
         orderBy: { created_at: 'desc' },
         include: expect.any(Object),
@@ -518,7 +523,11 @@ describe('FinancialService', () => {
       await service.findAllInvoices('t1', {}, 'parent-1');
       expect(
         mockPrismaService.invoices.findMany.mock.calls[0][0].where,
-      ).toEqual({ tenant_id: 't1', student_id: { in: ['c1', 'c2'] } });
+      ).toEqual({
+        tenant_id: 't1',
+        deleted_at: null,
+        student_id: { in: ['c1', 'c2'] },
+      });
     });
 
     it('parent scope: fails closed for a studentId not among the children', async () => {
@@ -548,7 +557,11 @@ describe('FinancialService', () => {
       await service.findAllInvoices('t1', {}, 'stu-user');
       expect(
         mockPrismaService.invoices.findMany.mock.calls[0][0].where,
-      ).toEqual({ tenant_id: 't1', student_id: { in: ['me-stu'] } });
+      ).toEqual({
+        tenant_id: 't1',
+        deleted_at: null,
+        student_id: { in: ['me-stu'] },
+      });
     });
   });
 
@@ -561,7 +574,7 @@ describe('FinancialService', () => {
 
       expect(result).toEqual(inv);
       expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
         include: {
           students: { select: STUDENT_IDENTITY_SELECT },
           invoiceItems: true,

@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -531,6 +532,48 @@ describe('AssignmentsService', () => {
           }),
         }),
       );
+    });
+
+    // Floor guard: lowering max_score below an already-graded submission's score
+    // must be refused (400) and NEVER write — the assessment twin precedent.
+    it('rejects lowering max_score below a graded submission (400, no write)', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+        max_score: 100,
+      });
+      // one graded submission scored above the proposed new max
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(1);
+
+      await expect(
+        service.update('a-1', 'tenant-1', { total_points: 50 } as any),
+      ).rejects.toThrow(BadRequestException);
+      expect(
+        mockPrismaService.assignment_submissions.count,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            assignment_id: 'a-1',
+            tenant_id: 'tenant-1',
+            score: { gt: 50 },
+          }),
+        }),
+      );
+      expect(mockPrismaService.lms_assignments.update).not.toHaveBeenCalled();
+    });
+
+    it('allows lowering max_score when no graded submission exceeds it', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+        max_score: 100,
+      });
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a-1' });
+
+      await service.update('a-1', 'tenant-1', { total_points: 50 } as any);
+
+      expect(mockPrismaService.lms_assignments.update).toHaveBeenCalled();
     });
 
     // R10-06: re-pointing an owned assignment at a foreign tenant's class is the

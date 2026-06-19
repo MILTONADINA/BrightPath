@@ -1877,3 +1877,16 @@ The enumerator is NOT draining to zero — the parallel-path seam is deep (8→2
 | MED | **University chair-FK guard omitted `deleted_at:null`** — `assertChairInTenant` accepted a soft-deleted/offboarded user as `chair_id` (its alumni-organizer twin filters it), so an offboarded user could be assigned/resurface as an active department chair. | `deleted_at:null` on the FK guard. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,044 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS (kept alumni-events at 200 via const extraction + a comment trim); lint 0/0; openapi unchanged; +2 spec assertions. **Convergence …3→3→2** — the parallel-path seam continues to thin. **R108 = continue draining.**
+
+## Round 108 — parallel-path enumerator (7th run, systematic) — 8 confirmed, all fixed
+
+The systematic-inventory instruction surfaced a deeper batch — **soft-delete-parity is the dominant sub-family**. 8 confirmed; twin-authz-strip, twin-validation-fk, sensitive-data all EMPTY.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Offline-pack PULL used `SELECT *`** for students/staff — returned national_id/DOB/guardian/salary/bank to the device, while every online read is clamped. | Explicit safe column lists mirroring the online LIST projections (identity + sync FKs only). |
+| HIGH | **Finance reports export + `/financial/invoices` list** omitted `deleted_at:null` their siblings enforce (export reconciles to an inflated total; the invoice list is parent/student-reachable). | `deleted_at:null` on both (+ reconciliation getHistory MED). |
+| MED ×2 | Teacher `createAssessment` skipped the teaching-assignment ownership the delete/grade siblings enforce → `assertCallerCanMutateAssessment`; assignment `update` lowered `max_score` below graded submissions → new `assertMaxScoreNotBelowGradedSubmissions`. | (as noted) |
+| MED ×2 | **Two portal assessment-type dropdowns** offered options (test/homework/practical) the backend `@IsEnum(AssessmentType)` rejects (400 on submit). | Aligned both to the 7 canonical backend values via a single shared `ASSESSMENT_TYPES`. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,048 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0 (fixed an unnecessary-type-assertion); openapi unchanged. **Convergence …3→2→8** — the soft-delete-parity sub-family is large; the enumerator oscillates by sampling depth. **R109 = ONE exhaustive soft-delete-parity sweep** (enumerate every read on every soft-deleting table vs the `deleted_at` convention) to drain the dominant sub-family in a single campaign.

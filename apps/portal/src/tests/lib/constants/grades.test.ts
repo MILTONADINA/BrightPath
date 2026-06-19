@@ -13,19 +13,18 @@ describe('grades constants', () => {
       expect(Array.isArray(ASSESSMENT_TYPES)).toBe(true);
     });
 
-    it('contains exam, test, quiz', () => {
+    it('exactly matches the backend AssessmentType enum values', () => {
       const values = ASSESSMENT_TYPES.map((a) => a.value);
-      expect(values).toContain('exam');
-      expect(values).toContain('test');
-      expect(values).toContain('quiz');
-    });
-
-    it('contains assignment, project, homework, practical', () => {
-      const values = ASSESSMENT_TYPES.map((a) => a.value);
-      expect(values).toContain('assignment');
-      expect(values).toContain('project');
-      expect(values).toContain('homework');
-      expect(values).toContain('practical');
+      // backend/src/assessments/dto/create-assessment.dto.ts AssessmentType
+      expect(values).toEqual([
+        'exam',
+        'quiz',
+        'assignment',
+        'project',
+        'cat',
+        'midterm',
+        'final',
+      ]);
     });
 
     it('every entry has value and label', () => {

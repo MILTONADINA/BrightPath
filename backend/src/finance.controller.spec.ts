@@ -948,11 +948,18 @@ describe('FinanceController', () => {
       expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
+            // Soft-deleted/voided invoices must never land in the official report.
+            deleted_at: null,
             created_at: expect.objectContaining({
               gte: expect.any(Date),
               lte: expect.any(Date),
             }),
           }),
+        }),
+      );
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ deleted_at: null }),
         }),
       );
     });
@@ -1122,8 +1129,14 @@ describe('FinanceController', () => {
       expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
+            deleted_at: null,
             created_at: undefined,
           }),
+        }),
+      );
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ deleted_at: null }),
         }),
       );
     });

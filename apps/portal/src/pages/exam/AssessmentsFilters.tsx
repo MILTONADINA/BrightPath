@@ -80,8 +80,8 @@ export function AssessmentsFilters({
               <SelectContent>
                 <SelectItem value="all">All Types</SelectItem>
                 {ASSESSMENT_TYPES.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {type.charAt(0).toUpperCase() + type.slice(1)}
+                  <SelectItem key={type.value} value={type.value}>
+                    {type.label}
                   </SelectItem>
                 ))}
               </SelectContent>

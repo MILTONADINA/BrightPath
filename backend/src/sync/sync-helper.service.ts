@@ -1,5 +1,35 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+// HIGH-PII (offline parity): the offline-pack PULL must mirror the ONLINE LIST
+// projection — NOT SELECT *. SELECT * leaked national_id / date_of_birth /
+// guardian_* (students) and salary / bank_* / national_id / tax_pin / nssf /
+// nhif / address / emergency_* (staff) to every device. These column lists are
+// the broadest SAFE set the online list endpoints expose, so the offline
+// roster still renders while PII stays on the access-controlled detail path.
+//
+// The identifiers are static, code-controlled literals (no user input), so
+// Prisma.raw is safe here; tenant_id / since stay parameterized below.
+
+// Mirrors STUDENTS_LIST_SELECT (students-list-select.ts): identity scalars the
+// portal Students list renders, plus the sync-protocol columns the device needs
+// (tenant_id scope + updated_at cursor). Deliberately OMITS date_of_birth /
+// national_id / nationality / guardian_* / notes / special_needs.
+const STUDENTS_SYNC_COLUMNS = Prisma.raw(
+  'id, organization_id, admission_number, first_name, last_name, ' +
+    'current_status, updated_at',
+);
+
+// Mirrors STAFF_IDENTITY_SELECT (timetable/staff-identity-select.ts): the staff
+// identity fields a roster/timetable cell renders, plus department (the online
+// list filters/renders it — non-PII) and the sync-protocol columns. Deliberately
+// OMITS salary / bank_* / national_id / tax_pin / nssf_number / nhif_number /
+// date_of_birth / address / emergency_* / phone*.
+const STAFF_SYNC_COLUMNS = Prisma.raw(
+  'id, organization_id, user_id, staff_number, designation, ' +
+    'department, updated_at',
+);
 
 const ALLOWED_SYNC_TABLES = [
   'attendance_records',
@@ -35,9 +65,9 @@ export class SyncHelperService {
         // deleted_at; classes/subjects below do not, so they omit the predicate.
         return since
           ? this.prisma
-              .$queryRaw`SELECT * FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL AND updated_at > ${since} LIMIT 100`
+              .$queryRaw`SELECT ${STUDENTS_SYNC_COLUMNS} FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL AND updated_at > ${since} LIMIT 100`
           : this.prisma
-              .$queryRaw`SELECT * FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL LIMIT 100`;
+              .$queryRaw`SELECT ${STUDENTS_SYNC_COLUMNS} FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL LIMIT 100`;
       case 'classes':
         return since
           ? this.prisma
@@ -55,9 +85,9 @@ export class SyncHelperService {
         // deleted_at, so a tombstoned staff row must not sync down as live.
         return since
           ? this.prisma
-              .$queryRaw`SELECT * FROM staff WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL AND updated_at > ${since} LIMIT 100`
+              .$queryRaw`SELECT ${STAFF_SYNC_COLUMNS} FROM staff WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL AND updated_at > ${since} LIMIT 100`
           : this.prisma
-              .$queryRaw`SELECT * FROM staff WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL LIMIT 100`;
+              .$queryRaw`SELECT ${STAFF_SYNC_COLUMNS} FROM staff WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL LIMIT 100`;
       default:
         return [];
     }

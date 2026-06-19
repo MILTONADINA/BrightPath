@@ -16,7 +16,11 @@ vi.mock('@/lib/production-logger', () => ({ default: { log: vi.fn(), error: vi.f
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/components/exam/AssessmentFormDialog', () => ({
-  ASSESSMENT_TYPES: ['quiz', 'exam', 'assignment'],
+  ASSESSMENT_TYPES: [
+    { value: 'quiz', label: 'Quiz' },
+    { value: 'exam', label: 'Exam' },
+    { value: 'assignment', label: 'Assignment' },
+  ],
 }));
 
 vi.mock('@/components/ui/card', () => ({

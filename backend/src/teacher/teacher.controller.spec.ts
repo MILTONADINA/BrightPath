@@ -432,6 +432,7 @@ describe('TeacherController', () => {
       const result = await controller.createAssessment(mockReq, dto);
       expect(mockTeacherService.createAssessment).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'Test 1', tenant_id: 'tenant-1' }),
+        { userId: 'user-1', roles: ['teacher'] },
       );
       expect(result).toEqual({ id: 'assess-1' });
     });
@@ -862,6 +863,7 @@ describe('TeacherController', () => {
       await controller.createAssessment(reqNoTenant, { name: 'Test' } as any);
       expect(mockTeacherService.createAssessment).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: '' }),
+        expect.objectContaining({ userId: 'u1' }),
       );
     });
 
@@ -1274,6 +1276,7 @@ describe('TeacherController', () => {
       await controller.createAssessment(mockReq, { name: 'Test' } as any);
       expect(mockTeacherService.createAssessment).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'Test', tenant_id: 'tenant-1' }),
+        { userId: 'user-1', roles: ['teacher'] },
       );
     });
 

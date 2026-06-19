@@ -52,6 +52,7 @@ export class FinanceReportsController {
       this.prisma.invoices.findMany({
         where: {
           tenant_id: tenantId,
+          deleted_at: null,
           created_at: startDate || endDate ? dateFilter : undefined,
         },
         include: { students: { include: { profiles: true } } },
@@ -60,6 +61,7 @@ export class FinanceReportsController {
       this.prisma.payments.findMany({
         where: {
           tenant_id: tenantId,
+          deleted_at: null,
           created_at: startDate || endDate ? dateFilter : undefined,
         },
         include: { students: { include: { profiles: true } } },

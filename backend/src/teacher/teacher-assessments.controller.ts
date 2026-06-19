@@ -55,10 +55,9 @@ export class TeacherAssessmentsController {
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateTeacherAssessmentDto,
   ) {
-    return this.teacherService.createAssessment({
-      ...dto,
-      tenant_id: req.tenantId ?? '',
-    });
+    const caller = { userId: req.user.sub, roles: req.userRoles };
+    const data = { ...dto, tenant_id: req.tenantId ?? '' };
+    return this.teacherService.createAssessment(data, caller);
   }
 
   @Delete('assessments/:assessmentId')

@@ -1024,6 +1024,50 @@ describe('TeacherService', () => {
       expect(mockPrismaService.terms.findFirst).not.toHaveBeenCalled();
       expect(mockPrismaService.assessments.create).toHaveBeenCalled();
     });
+
+    // Object-level authz parity with delete/grade-entry siblings: a plain
+    // teacher NOT assigned to the (class_section, subject) is denied (403) and
+    // NEVER writes, even when the FKs are tenant-owned.
+    it('rejects a non-owner teacher (403, no write)', async () => {
+      ownTenantFks();
+      // teacher is not assigned to this class/subject
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createAssessment(
+          {
+            title: 'Not mine',
+            type: 'CAT',
+            class_id: 'cs-1',
+            subject_id: 'subj-1',
+            tenant_id: 'tenant-1',
+          },
+          { userId: 'teacher-x', roles: ['teacher'] },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.assessments.create).not.toHaveBeenCalled();
+    });
+
+    // A privileged caller (admin) bypasses the teaching-assignment check.
+    it('allows a privileged caller even when not assigned', async () => {
+      ownTenantFks();
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.assessments.create.mockResolvedValue({ id: 'a-1' });
+
+      const result = await service.createAssessment(
+        {
+          title: 'Admin made',
+          type: 'CAT',
+          class_id: 'cs-1',
+          subject_id: 'subj-1',
+          tenant_id: 'tenant-1',
+        },
+        { userId: 'admin-1', roles: ['admin'] },
+      );
+
+      expect(result.id).toBe('a-1');
+      expect(mockPrismaService.assessments.create).toHaveBeenCalled();
+    });
   });
 
   describe('deleteAssessment', () => {

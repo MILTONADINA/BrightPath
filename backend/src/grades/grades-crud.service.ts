@@ -115,21 +115,22 @@ export class GradesCrudService {
         `Grade ${id} is verified and cannot be modified`,
         { gradeId: id },
       );
-    // Mirror the create-path guard: the PATCH route must not let marks_obtained
-    // exceed the assessment's max_marks (percentage > 100% + Decimal overflow).
-    // Resolve the effective marks (dto value if present, else the existing row).
+    // Mirror the create-path guard: bound marks_obtained by the assessment max.
     const effectiveMarks = updateDto.marks_obtained ?? grade.marks_obtained;
-    await assertGradeMarksWithinAssessmentMax(
+    const assessmentMax = await assertGradeMarksWithinAssessmentMax(
       this.prisma,
       grade.assessment_id,
       tenantId,
       Number(effectiveMarks),
     );
+    // R106: persist the SERVER-authoritative divisor (percentage is DB-generated
+    // marks/max*100), never raw client max_marks — mirrors create/upsert/sync.
     return this.prisma.grades.update({
       where: { id },
       data: {
         marks_obtained: updateDto.marks_obtained,
-        max_marks: updateDto.max_marks,
+        max_marks:
+          assessmentMax ?? updateDto.max_marks ?? Number(grade.max_marks),
         letter_grade: updateDto.letter_grade,
         points: updateDto.points,
         remarks: updateDto.remarks,

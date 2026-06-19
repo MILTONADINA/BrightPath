@@ -66,7 +66,7 @@ export class BoardingWardenService {
       SELECT a.*,
         json_build_object('first_name', s.first_name, 'last_name', s.last_name) AS students
       FROM public.hostel_attendance a
-      JOIN public.students s ON s.id = a.student_id
+      JOIN public.students s ON s.id = a.student_id AND s.deleted_at IS NULL
       WHERE a.tenant_id = ${tenantId}::uuid
       ORDER BY a.marked_at DESC
       LIMIT ${take}

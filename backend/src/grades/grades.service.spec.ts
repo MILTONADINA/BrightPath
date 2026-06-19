@@ -795,6 +795,34 @@ describe('GradesService', () => {
       expect(result).toEqual(updated);
       expect(mockPrismaService.grades.update).toHaveBeenCalled();
     });
+
+    it('R106: persists the SERVER assessment max_marks, not a forged client value', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        tenant_id: 'tenant-1',
+        assessment_id: 'a1',
+        marks_obtained: 40,
+        max_marks: 100,
+        verified_at: null,
+      });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.grades.update.mockResolvedValue({ id: 'g1' });
+
+      // Client forges a tiny divisor (max_marks:10) to inflate the DB-generated
+      // percentage; the server max (100) must be persisted instead.
+      await service.update('g1', 'tenant-1', {
+        marks_obtained: 10,
+        max_marks: 10,
+      });
+
+      expect(mockPrismaService.grades.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ max_marks: 100 }),
+        }),
+      );
+    });
   });
 
   describe('publish', () => {

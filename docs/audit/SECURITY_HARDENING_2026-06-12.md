@@ -1855,3 +1855,14 @@ The enumerator is NOT draining to zero — the parallel-path seam is deep (8→2
 | LOW (dormant) | misc-events `addAttendees` dedup omitted `deleted_at:null` that `listAttendees`/`updateAttendee` enforce — event_attendees never soft-deleted today. | `deleted_at:null` — parity. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,043 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged. **Convergence …8→2→6→3** — the parallel-path vein is thinning and the residual is shifting from active HIGHs to dormant defense-in-depth parity (still fixed per no-deferred-items). **R106 = continue — the active findings are draining.**
+
+## Round 106 — parallel-path enumerator (5th run) — 3 confirmed (2 unique), all fixed
+
+5th run, R105 in ledger. **3 (2 unique)** — twin-pii, twin-validation-fk, sensitive-data, permission-escalation, dead-UI all EMPTY.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`PATCH /grades/:id` persisted client `max_marks`** — `grades.percentage` is a DB-generated column `(marks/max)*100` into Decimal(5,2); the update path called the marks-guard but **discarded** its returned authoritative max and wrote the raw client value, so a forged tiny divisor (e.g. max_marks:10 on a real-100 assessment) inflates the percentage to 100%/overflows Decimal. R104 fixed create/upsert/sync; this was the **last unguarded grade-write path**. | Capture the guard's returned assessment max and persist it (`assessmentMax ?? dto ?? existing`); +regression test (forged max_marks:10 → persists 100). |
+| MED | **Boarding warden hostel-attendance roster** JOINed `students` without `deleted_at`, while the `markAttendance` write path in the same service filters it. | `AND s.deleted_at IS NULL` on the JOIN. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,044 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS (trimmed grades-crud 206→200); lint 0/0; openapi unchanged. (A transient `npm ci` registry flake aborted the first Docker run; re-ran clean.) **Convergence …6→3→3** — the parallel-path family is a deep/broad seam hovering at 2–3 genuine twins/run (this round closed the last grade-write divisor path). **R107 = continue draining.**

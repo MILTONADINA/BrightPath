@@ -52229,7 +52229,8 @@
           "capacity": {
             "type": "number",
             "description": "Seating capacity",
-            "example": 30
+            "example": 30,
+            "minimum": 1
           },
           "organization_id": {
             "type": "string",
@@ -52249,7 +52250,9 @@
           "year": {
             "type": "number",
             "description": "Year of manufacture",
-            "example": 2020
+            "example": 2020,
+            "minimum": 1900,
+            "maximum": 2100
           },
           "status": {
             "type": "string",
@@ -52307,11 +52310,14 @@
           },
           "year": {
             "type": "number",
-            "description": "Year of manufacture"
+            "description": "Year of manufacture",
+            "minimum": 1900,
+            "maximum": 2100
           },
           "capacity": {
             "type": "number",
-            "description": "Seating capacity"
+            "description": "Seating capacity",
+            "minimum": 1
           },
           "status": {
             "type": "string",
@@ -55148,7 +55154,15 @@
           },
           "status": {
             "type": "string",
-            "description": "Milestone status"
+            "description": "Milestone status",
+            "enum": [
+              "not_started",
+              "emerging",
+              "developing",
+              "in_progress",
+              "achieved",
+              "exceeded"
+            ]
           },
           "notes": {
             "type": "string",

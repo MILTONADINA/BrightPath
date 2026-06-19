@@ -4,12 +4,15 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
 import { OverageInvoiceDto } from './dto/overage-invoice.dto';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
-import { runGenerateInvoice, listPlanInstances } from './owner-invoice.helper';
+import {
+  runGenerateInvoice,
+  runGenerateOverageInvoice,
+  listPlanInstances,
+} from './owner-invoice.helper';
 
 /**
  * Owner-level billing / principal-transfer / live-usage reads and writes.
@@ -154,31 +157,9 @@ export class OwnerBillingService {
       targetTenantId = dto.tenantId;
     }
 
-    const total = dto.items.reduce(
-      (sum, item) => sum.add(new Prisma.Decimal(item.amount)),
-      new Prisma.Decimal(0),
-    );
-
-    const now = new Date();
-    const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    const invoiceNumber = `OVG-${now.getFullYear()}${String(
-      now.getMonth() + 1,
-    ).padStart(2, '0')}-${now.getTime().toString(36).toUpperCase()}`;
-
-    return this.prisma.subscription_invoices.create({
-      data: {
-        tenant_id: targetTenantId,
-        invoice_number: invoiceNumber,
-        amount: total,
-        total_amount: total,
-        billing_period_start: periodStart,
-        billing_period_end: periodEnd,
-        due_date: periodEnd,
-        status: 'draft',
-        line_items: dto.items as unknown as Prisma.InputJsonValue,
-      },
-    });
+    // Idempotency + create delegated to the helper (god-file limit): a retry
+    // for the same tenant + billing period returns the existing draft.
+    return runGenerateOverageInvoice(this.prisma, targetTenantId, dto.items);
   }
 
   /**

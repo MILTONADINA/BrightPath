@@ -13,6 +13,36 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useBulkImportStudents, useStudentStats } from "@/hooks/queries/useStudentServices";
+import { parseCSV } from "@/lib/csvParser";
+import type { CreateStudentInput } from "@/lib/api/students";
+
+/**
+ * Maps a parsed CSV row (documented columns: first_name, last_name, email,
+ * date_of_birth, gender, grade_level, class_name) to the backend
+ * CreateStudentDto whitelist. admission_number and enrollment_date are required
+ * by the DTO but not part of the documented columns, so they are taken from the
+ * row when present and otherwise defaulted (admission auto-numbered by row).
+ */
+function rowToStudentInput(
+  row: Record<string, unknown>,
+  index: number,
+): CreateStudentInput {
+  const get = (k: string): string => String(row[k] ?? "").trim();
+  const gender = get("gender").toLowerCase();
+  return {
+    first_name: get("first_name"),
+    last_name: get("last_name"),
+    email: get("email") || undefined,
+    date_of_birth: get("date_of_birth"),
+    gender: (["male", "female", "other"].includes(gender) ? gender : "other") as
+      CreateStudentInput["gender"],
+    admission_number:
+      get("admission_number") ||
+      `IMP-${new Date().getFullYear()}-${String(index + 1).padStart(4, "0")}`,
+    enrollment_date:
+      get("enrollment_date") || new Date().toISOString().slice(0, 10),
+  };
+}
 
 import Box from "@mui/material/Box";
 export default function StudentBulkImport() {
@@ -32,21 +62,33 @@ export default function StudentBulkImport() {
     }
   };
 
-  const handleImport = () => {
+  const handleImport = async () => {
     if (!file) return;
-    
-    const formData = new FormData();
-    formData.append("file", file);
 
-    bulkImport.mutate(formData, {
-      onSuccess: (data: unknown) => {
-        const typedData = data as { success: number; failed: number; errors?: string[] };
-        setResult(typedData);
+    let students: CreateStudentInput[];
+    try {
+      const rows = await parseCSV(file);
+      students = rows
+        .map((row, index) => rowToStudentInput(row, index))
+        .filter((s) => s.first_name && s.last_name && s.date_of_birth);
+    } catch {
+      setResult({ success: 0, failed: 1, errors: ["Could not read the file. Please upload a valid CSV with a header row."] });
+      return;
+    }
+
+    if (students.length === 0) {
+      setResult({ success: 0, failed: 1, errors: ["No valid rows found. Each row needs first_name, last_name and date_of_birth."] });
+      return;
+    }
+
+    bulkImport.mutate(students, {
+      onSuccess: (data) => {
+        setResult(data);
         setFile(null);
         if (fileInputRef.current) fileInputRef.current.value = "";
       },
       onError: () => {
-        setResult({ success: 0, failed: 1, errors: ["Import failed. Please check your file format."] });
+        setResult({ success: 0, failed: students.length, errors: ["Import failed. Please check your file format."] });
       },
     });
   };

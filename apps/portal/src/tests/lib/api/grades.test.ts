@@ -356,13 +356,17 @@ describe('grades API', () => {
   // ============================
 
   describe('bulkUpdateGrades', () => {
-    it('should POST to /grades/bulk-update', async () => {
-      const updates = [{ gradeId: 'g1', marks_obtained: 90 }];
-      mockPost.mockResolvedValue({ data: { success: 1, failed: 0 } });
+    it('should POST a bare array to /grades/bulk-upsert and derive counts from the returned array', async () => {
+      const updates = [
+        { tenant_id: 'ten1', student_id: 's1', subject_id: 'sub1', assessment_id: 'a1', term_id: 't1', class_id: 'c1', marks_obtained: 90, max_marks: 100 },
+        { tenant_id: 'ten1', student_id: 's2', subject_id: 'sub1', assessment_id: 'a1', term_id: 't1', class_id: 'c1', marks_obtained: 80, max_marks: 100 },
+      ];
+      // bulk-upsert returns the BARE ARRAY of upserted rows (no { updates } wrapper)
+      mockPost.mockResolvedValue({ data: [{ id: 'g1' }, { id: 'g2' }] });
 
       const result = await bulkUpdateGrades(updates);
-      expect(mockPost).toHaveBeenCalledWith('/grades/bulk-update', { updates });
-      expect(result.success).toBe(1);
+      expect(mockPost).toHaveBeenCalledWith('/grades/bulk-upsert', updates);
+      expect(result).toEqual({ success: 2, failed: 0 });
     });
   });
 

@@ -8,6 +8,7 @@ import { TimetableActivationService } from './timetable-activation.service';
 import { assertTimetableFksInTenant } from './timetable-tenant-guard';
 import { createTimetableForTenant } from './timetable-create.helper';
 import { CreateTimetableDto } from './dto/timetable.dto';
+import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 
 @Injectable()
 export class TimetableService {
@@ -59,7 +60,7 @@ export class TimetableService {
           include: {
             class_sections: true,
             subjects: true,
-            staff: { include: { profiles: true } },
+            staff: { select: STAFF_IDENTITY_SELECT },
           },
           orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
         },

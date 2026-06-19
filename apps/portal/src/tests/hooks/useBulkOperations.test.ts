@@ -82,11 +82,12 @@ describe('useBulkOperations', () => {
       result.current.mutate({
         studentIds: ['s1', 's2'],
         classSectionId: 'cs1',
+        gradeLevelId: 'gl1',
         academicYearId: 'ay1',
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockBulkEnrollWithAuth).toHaveBeenCalledWith(['s1', 's2'], 'cs1', 'ay1');
+      expect(mockBulkEnrollWithAuth).toHaveBeenCalledWith(['s1', 's2'], 'cs1', 'gl1', 'ay1');
     });
 
     it('shows error toast on failure', async () => {
@@ -97,6 +98,7 @@ describe('useBulkOperations', () => {
       result.current.mutate({
         studentIds: ['s1'],
         classSectionId: 'cs1',
+        gradeLevelId: 'gl1',
         academicYearId: 'ay1',
       });
 
@@ -148,21 +150,23 @@ describe('useBulkOperations', () => {
   // ========== useBulkUpdateGrades ==========
   describe('useBulkUpdateGrades', () => {
     it('updates grades successfully', async () => {
-      mockBulkUpdateGrades.mockResolvedValueOnce({
-        inserted: [{ id: 'g1' }],
-        updated: [{ id: 'g2' }],
-      });
+      mockBulkUpdateGrades.mockResolvedValueOnce({ success: 2, failed: 0 });
 
       const { result } = renderHook(() => useBulkUpdateGrades(), { wrapper: createWrapper() });
 
       result.current.mutate({
         grades: [
-          { assessment_id: 'a1', student_id: 's1', score: 85 },
-          { id: 'g2', assessment_id: 'a1', student_id: 's2', score: 90 },
+          { student_id: 's1', subject_id: 'sub1', assessment_id: 'a1', term_id: 't1', class_id: 'c1', marks_obtained: 85, max_marks: 100 },
+          { student_id: 's2', subject_id: 'sub1', assessment_id: 'a1', term_id: 't1', class_id: 'c1', marks_obtained: 90, max_marks: 100 },
         ],
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      // hook stamps the caller's tenant_id onto every element
+      expect(mockBulkUpdateGrades).toHaveBeenCalledWith([
+        expect.objectContaining({ student_id: 's1', tenant_id: 'tenant1' }),
+        expect.objectContaining({ student_id: 's2', tenant_id: 'tenant1' }),
+      ]);
       expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('2 grades'));
     });
 
@@ -188,11 +192,12 @@ describe('useBulkOperations', () => {
       result.current.mutate({
         enrollmentIds: ['e1', 'e2'],
         newClassSectionId: 'cs2',
+        newGradeLevelId: 'gl2',
         newAcademicYearId: 'ay2',
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockBulkPromoteWithAuth).toHaveBeenCalledWith(['e1', 'e2'], 'cs2', 'ay2');
+      expect(mockBulkPromoteWithAuth).toHaveBeenCalledWith(['e1', 'e2'], 'cs2', 'gl2', 'ay2');
     });
 
     it('shows error toast on failure', async () => {
@@ -203,6 +208,7 @@ describe('useBulkOperations', () => {
       result.current.mutate({
         enrollmentIds: ['e1'],
         newClassSectionId: 'cs2',
+        newGradeLevelId: 'gl2',
         newAcademicYearId: 'ay2',
       });
 

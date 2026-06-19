@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertTimetableEntryFksInTenant } from './timetable-entry-tenant-guard';
+import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 
 @Injectable()
 export class TimetableEntriesService {
@@ -50,7 +51,7 @@ export class TimetableEntriesService {
       include: {
         class_sections: true,
         subjects: true,
-        staff: { include: { profiles: true } },
+        staff: { select: STAFF_IDENTITY_SELECT },
       },
     });
   }
@@ -81,7 +82,7 @@ export class TimetableEntriesService {
       include: {
         class_sections: true,
         subjects: true,
-        staff: { include: { profiles: true } },
+        staff: { select: STAFF_IDENTITY_SELECT },
         timetables: true,
       },
       orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
@@ -94,7 +95,7 @@ export class TimetableEntriesService {
       include: {
         class_sections: true,
         subjects: true,
-        staff: { include: { profiles: true } },
+        staff: { select: STAFF_IDENTITY_SELECT },
         timetables: true,
       },
     });
@@ -137,7 +138,7 @@ export class TimetableEntriesService {
       include: {
         class_sections: true,
         subjects: true,
-        staff: { include: { profiles: true } },
+        staff: { select: STAFF_IDENTITY_SELECT },
       },
     });
   }

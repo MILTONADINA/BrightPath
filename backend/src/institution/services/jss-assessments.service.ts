@@ -2,6 +2,7 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveJssScoreTenant } from './jss-tenant-guard';
+import { duplicateAssessmentWhere } from './jss-assessment-dedup.helper';
 import {
   CreatePracticalAssessmentDto,
   RecordPracticalScoreDto,
@@ -37,6 +38,12 @@ export class JssAssessmentsService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    // Idempotency: dedup on the existing natural key, return prior on hit.
+    const existing = await this.prisma.jss_practical_assessments.findFirst({
+      where: duplicateAssessmentWhere(profile.tenant_id, data),
+    });
+    if (existing) return existing;
 
     return this.prisma.jss_practical_assessments.create({
       data: {
@@ -75,9 +82,7 @@ export class JssAssessmentsService {
   }
 
   async recordScore(userId: string, data: RecordPracticalScoreDto) {
-    // Tenant guard (404 on miss): the upsert key (assessment_id, student_id)
-    // is a global unique + Prisma bypasses RLS, so both referenced ids must be
-    // confirmed in the caller's tenant before the update branch can run.
+    // Tenant guard (404 on miss): both ids confirmed in-tenant pre-upsert.
     const tenantId = await resolveJssScoreTenant(
       this.prisma,
       userId,
@@ -146,9 +151,7 @@ export class JssAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // Read from student_career_interests, scoped by tenant + optional
-    // studentId. Graceful-degradation: an absent optional table returns an
-    // empty list instead of 500-ing.
+    // Tenant + optional studentId scope; absent table degrades to empty list.
     try {
       const rows = studentId
         ? await this.prisma.$queryRaw<Record<string, unknown>[]>`
@@ -164,9 +167,7 @@ export class JssAssessmentsService {
             LIMIT 200`;
       return rows;
     } catch {
-      // envelope: graceful degradation when the optional
-      // student_career_interests table is absent — the portal treats an empty
-      // list as "no data", not an HTTP error.
+      // Graceful degradation: portal treats empty list as "no data", not 500.
       return [] as unknown[];
     }
   }
@@ -189,8 +190,7 @@ export class JssAssessmentsService {
       `;
       return { success: true };
     } catch {
-      // envelope: intentional 200 — graceful degradation when the optional
-      // student_career_interests table is absent; soft-fail, not HTTP error.
+      // Intentional 200: soft-fail when the optional table is absent.
       return {
         success: false,
         message: 'Career interests table not available',

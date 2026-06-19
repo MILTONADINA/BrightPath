@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { GradesService } from './grades.service';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesReadsService } from './grades-reads.service';
@@ -452,6 +452,114 @@ describe('GradesService', () => {
       );
       const subjectCall = mockPrismaService.subjects.findMany.mock.calls[0][0];
       expect(subjectCall.where.tenant_id).toBe('tenant-1');
+    });
+  });
+
+  // SECURITY (object-level auth): a plain teacher may only write grades for a
+  // (class, subject) they are assigned to (class_subjects.teacher_id). The
+  // create/upsert/bulk paths reuse the SAME assertCanImport(Many) check that
+  // PATCH/DELETE/publish use; privileged roles bypass. The bulk arrays carry
+  // MANY distinct pairs, so the guard dedupes and asserts EACH pair.
+  describe('grade-write object-level ownership guard (assertCanImportMany)', () => {
+    const dto = {
+      tenant_id: 'tenant-1',
+      student_id: 's1',
+      subject_id: 'sub1',
+      assessment_id: 'a1',
+      class_id: 'c1',
+      term_id: 'term1',
+      marks_obtained: 70,
+      max_marks: 100,
+    };
+
+    beforeEach(() => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a1', max_marks: 100 },
+      ]);
+      mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
+      mockPrismaService.grades.findFirst.mockResolvedValue(null);
+      mockPrismaService.grades.create.mockResolvedValue({ id: 'g1' });
+    });
+
+    it('403s an unassigned teacher creating a grade — no write', async () => {
+      // Not assigned to (class, subject) → class_subjects lookup misses.
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create({ ...dto } as any, 'teacher-1', ['teacher']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.grades.create).not.toHaveBeenCalled();
+    });
+
+    it('403s an unassigned teacher bulk-upserting a foreign (class,subject) — no write', async () => {
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.bulkUpsert([{ ...dto }] as any, 'teacher-1', ['teacher']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.grades.upsert).not.toHaveBeenCalled();
+    });
+
+    it('403s an unassigned teacher via the /bulk path (createBulk → bulkUpsert)', async () => {
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createBulk([{ ...dto }] as any, 'teacher-1', ['teacher']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.grades.upsert).not.toHaveBeenCalled();
+    });
+
+    it('lets an ASSIGNED teacher create a grade', async () => {
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+        id: 'cs-assigned',
+      });
+      const result = await service.create({ ...dto } as any, 'teacher-1', [
+        'teacher',
+      ]);
+      expect(result).toEqual({ id: 'g1' });
+      expect(mockPrismaService.class_subjects.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            class_section_id: 'c1',
+            subject_id: 'sub1',
+            teacher_id: 'teacher-1',
+          }),
+        }),
+      );
+    });
+
+    it('lets an ADMIN bulk-upsert without any class_subjects lookup (privileged bypass)', async () => {
+      mockPrismaService.class_subjects.findFirst.mockClear();
+      const result = await service.bulkUpsert([{ ...dto }] as any, 'admin-1', [
+        'admin',
+      ]);
+      expect(result).toEqual([{ id: 'g1' }]);
+      // Privileged roles short-circuit before the assignment lookup.
+      expect(mockPrismaService.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('dedupes repeated (class,subject) pairs — one lookup per distinct pair', async () => {
+      mockPrismaService.class_subjects.findFirst.mockClear();
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+        id: 'cs-assigned',
+      });
+      // Two rows share (c1, sub1); a third uses a distinct pair (c2, sub2).
+      await service.bulkUpsert(
+        [
+          { ...dto, student_id: 's1' },
+          { ...dto, student_id: 's2' },
+          { ...dto, student_id: 's3', class_id: 'c2', subject_id: 'sub2' },
+        ] as any,
+        'teacher-1',
+        ['teacher'],
+      );
+      // 2 distinct pairs → exactly 2 assignment lookups (not 3).
+      expect(mockPrismaService.class_subjects.findFirst).toHaveBeenCalledTimes(
+        2,
+      );
     });
   });
 

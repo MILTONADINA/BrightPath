@@ -12,14 +12,14 @@ export function useBulkEnrollStudents() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ studentIds, classSectionId, academicYearId }: {
-      studentIds: string[]; classSectionId: string; academicYearId: string;
+    mutationFn: async ({ studentIds, classSectionId, gradeLevelId, academicYearId }: {
+      studentIds: string[]; classSectionId: string; gradeLevelId: string; academicYearId: string;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "create", "enrollments");
 
-      const result = await enrollmentsApi.bulkEnrollWithAuth(studentIds, classSectionId, academicYearId);
+      const result = await enrollmentsApi.bulkEnrollWithAuth(studentIds, classSectionId, gradeLevelId, academicYearId);
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
@@ -31,7 +31,7 @@ export function useBulkEnrollStudents() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      toast.success(`Successfully enrolled ${data.length} students`);
+      toast.success(`Successfully enrolled ${data.success} students`);
     },
     onError: (error: Error) => { toast.error(`Bulk enrollment failed: ${error.message}`); },
   });
@@ -73,26 +73,30 @@ export function useBulkUpdateGrades() {
 
   return useMutation({
     mutationFn: async ({ grades }: {
-      grades: Array<{ id?: string; assessment_id: string; student_id: string; score: number; grade?: string; remarks?: string }>;
+      grades: Array<Omit<gradesApi.BulkGradeUpdate, "tenant_id">>;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "grades");
 
-      const result = await gradesApi.bulkUpdateGrades(grades);
+      // Stamp the caller's tenant_id so each element passes BulkGradesArrayPipe's
+      // CreateGradeDto validation (the backend re-scopes to the caller's tenant).
+      const tenantId = profile.tenant_id;
+      const result = await gradesApi.bulkUpdateGrades(
+        grades.map((g) => ({ ...g, tenant_id: tenantId })),
+      );
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "grades.bulk_updated", entityType: "grade",
-        details: { count: grades.length, inserted: result.inserted.length, updated: result.updated.length },
+        details: { count: grades.length, saved: result.success, failed: result.failed },
       });
 
       return result;
     },
-    onSuccess: ({ inserted, updated }) => {
+    onSuccess: ({ success }) => {
       queryClient.invalidateQueries({ queryKey: ["grades"] });
-      const total = inserted.length + updated.length;
-      toast.success(`Successfully saved ${total} grades`);
+      toast.success(`Successfully saved ${success} grades`);
     },
     onError: (error: Error) => { toast.error(`Bulk grade update failed: ${error.message}`); },
   });
@@ -103,14 +107,14 @@ export function useBulkPromoteStudents() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ enrollmentIds, newClassSectionId, newAcademicYearId }: {
-      enrollmentIds: string[]; newClassSectionId: string; newAcademicYearId: string;
+    mutationFn: async ({ enrollmentIds, newClassSectionId, newGradeLevelId, newAcademicYearId }: {
+      enrollmentIds: string[]; newClassSectionId: string; newGradeLevelId: string; newAcademicYearId: string;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "enrollments");
 
-      const result = await enrollmentsApi.bulkPromoteWithAuth(enrollmentIds, newClassSectionId, newAcademicYearId);
+      const result = await enrollmentsApi.bulkPromoteWithAuth(enrollmentIds, newClassSectionId, newGradeLevelId, newAcademicYearId);
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
@@ -122,7 +126,7 @@ export function useBulkPromoteStudents() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      toast.success(`Successfully promoted ${data.length} students`);
+      toast.success(`Successfully promoted ${data.success} students`);
     },
     onError: (error: Error) => { toast.error(`Bulk promotion failed: ${error.message}`); },
   });

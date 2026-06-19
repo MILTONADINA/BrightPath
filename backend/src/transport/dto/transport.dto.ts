@@ -40,8 +40,9 @@ export class CreateVehicleDto {
   @MaxLength(50)
   vehicle_type!: string;
 
-  @ApiProperty({ description: 'Seating capacity', example: 30 })
+  @ApiProperty({ description: 'Seating capacity', example: 30, minimum: 1 })
   @IsInt()
+  @Min(1)
   capacity!: number;
 
   @ApiProperty({ description: 'Organization ID', format: 'uuid' })
@@ -60,9 +61,16 @@ export class CreateVehicleDto {
   @MaxLength(100)
   model?: string;
 
-  @ApiPropertyOptional({ description: 'Year of manufacture', example: 2020 })
+  @ApiPropertyOptional({
+    description: 'Year of manufacture',
+    example: 2020,
+    minimum: 1900,
+    maximum: 2100,
+  })
   @IsOptional()
   @IsInt()
+  @Min(1900)
+  @Max(2100)
   year?: number;
 
   @ApiPropertyOptional({ description: 'Vehicle status', example: 'active' })
@@ -125,14 +133,21 @@ export class UpdateVehicleDto {
   @MaxLength(100)
   model?: string;
 
-  @ApiPropertyOptional({ description: 'Year of manufacture' })
+  @ApiPropertyOptional({
+    description: 'Year of manufacture',
+    minimum: 1900,
+    maximum: 2100,
+  })
   @IsOptional()
   @IsInt()
+  @Min(1900)
+  @Max(2100)
   year?: number;
 
-  @ApiPropertyOptional({ description: 'Seating capacity' })
+  @ApiPropertyOptional({ description: 'Seating capacity', minimum: 1 })
   @IsOptional()
   @IsInt()
+  @Min(1)
   capacity?: number;
 
   @ApiPropertyOptional({ description: 'Vehicle status' })

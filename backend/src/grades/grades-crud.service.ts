@@ -6,15 +6,16 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { GradesUpsertService } from './grades-upsert.service';
-import { scopeGradesToCaller } from './grades-tenant-guard';
+import { GradesOwnershipService } from './grades-ownership.service';
+import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
+import {
+  type GradeRange,
+  calculateLetterGrade,
+  loadGradeRanges,
+} from './grades-scale.helper';
 
-// Grade range entry from the grading_systems.grade_ranges JSON field
-export interface GradeRange {
-  letter?: string;
-  grade?: string;
-  minScore?: number;
-  maxScore?: number;
-}
+// Re-exported for backward compatibility with prior `GradeRange` import sites.
+export type { GradeRange } from './grades-scale.helper';
 
 @Injectable()
 export class GradesCrudService {
@@ -22,49 +23,32 @@ export class GradesCrudService {
     private prisma: PrismaService,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
     private upsertService: GradesUpsertService,
+    private ownership: GradesOwnershipService,
   ) {}
 
   calculateLetterGrade(
     percentage: number,
     gradeRanges?: GradeRange[] | null,
   ): string {
-    if (gradeRanges && Array.isArray(gradeRanges) && gradeRanges.length > 0) {
-      const sorted = [...gradeRanges].sort(
-        (a, b) => (b.minScore ?? 0) - (a.minScore ?? 0),
-      );
-      for (const range of sorted) {
-        if (percentage >= (range.minScore ?? 0))
-          return range.letter ?? range.grade ?? 'N/A';
-      }
-      const lowest = sorted[sorted.length - 1];
-      return lowest?.letter ?? lowest?.grade ?? 'F';
-    }
-    if (percentage >= 90) return 'A';
-    if (percentage >= 80) return 'B';
-    if (percentage >= 70) return 'C';
-    if (percentage >= 60) return 'D';
-    if (percentage >= 50) return 'E';
-    return 'F';
+    return calculateLetterGrade(percentage, gradeRanges);
   }
 
   async loadGradeRanges(tenantId: string): Promise<GradeRange[] | null> {
-    const gradingSystem = await this.prisma.grading_systems.findFirst({
-      where: { tenant_id: tenantId, is_active: true, is_default: true },
-    });
-    const system =
-      gradingSystem ??
-      (await this.prisma.grading_systems.findFirst({
-        where: { tenant_id: tenantId, is_active: true },
-      }));
-    if (!system?.grade_ranges) return null;
-    const ranges = system.grade_ranges as unknown;
-    if (Array.isArray(ranges)) return ranges as GradeRange[];
-    return null;
+    return loadGradeRanges(this.prisma, tenantId);
   }
 
-  async create(createDto: CreateGradeDto, userId: string) {
+  async create(createDto: CreateGradeDto, userId: string, roles?: string[]) {
     // Anti cross-tenant: force caller tenant + verify the student is theirs.
-    await scopeGradesToCaller(this.prisma, [createDto], userId);
+    // Object-level auth: a plain teacher must be assigned to the (class,
+    // subject) — assertCanImportMany (same check the PATCH path reuses) 403s
+    // BEFORE any write; privileged roles bypass.
+    await scopeAndAuthorizeGradeWrites(
+      this.prisma,
+      this.ownership,
+      [createDto],
+      userId,
+      roles,
+    );
     const assessment = await this.prisma.assessments.findFirst({
       where: { id: createDto.assessment_id, tenant_id: createDto.tenant_id },
       select: { max_marks: true },
@@ -189,12 +173,24 @@ export class GradesCrudService {
     });
   }
 
-  async upsert(dto: CreateGradeDto, userId: string) {
-    await scopeGradesToCaller(this.prisma, [dto], userId);
+  async upsert(dto: CreateGradeDto, userId: string, roles?: string[]) {
+    await scopeAndAuthorizeGradeWrites(
+      this.prisma,
+      this.ownership,
+      [dto],
+      userId,
+      roles,
+    );
     return this.upsertService.upsert(dto, userId);
   }
-  async bulkUpsert(dtos: CreateGradeDto[], userId: string) {
-    await scopeGradesToCaller(this.prisma, dtos, userId);
+  async bulkUpsert(dtos: CreateGradeDto[], userId: string, roles?: string[]) {
+    await scopeAndAuthorizeGradeWrites(
+      this.prisma,
+      this.ownership,
+      dtos,
+      userId,
+      roles,
+    );
     return this.upsertService.bulkUpsert(dtos, userId);
   }
 }

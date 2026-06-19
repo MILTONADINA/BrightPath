@@ -84,10 +84,21 @@ export async function getEnrollmentStats(academicYearId?: string): Promise<{ tot
 // Bulk Operations with Auth
 // ============================================
 
-export async function bulkEnrollWithAuth(studentIds: string[], classSectionId: string, academicYearId: string): Promise<{ success: number; failed: number }> {
-  const { data } = await backendApi.post<{ success: number; failed: number }>('/enrollments/bulk-enroll', { studentIds, classSectionId, academicYearId }); return data;
+// POST /enrollments/bulk-students (BulkEnrollStudentsDto). gradeLevelId is
+// REQUIRED by the DTO; the legacy /enrollments/bulk-enroll route is a 404. The
+// endpoint returns the created enrollments array — success = its length.
+export async function bulkEnrollWithAuth(studentIds: string[], classSectionId: string, gradeLevelId: string, academicYearId: string): Promise<{ success: number; failed: number }> {
+  const { data } = await backendApi.post<Enrollment[]>('/enrollments/bulk-students', { studentIds, classSectionId, gradeLevelId, academicYearId });
+  const created = Array.isArray(data) ? data.length : 0;
+  return { success: created, failed: studentIds.length - created };
 }
 
-export async function bulkPromoteWithAuth(enrollmentIds: string[], newClassSectionId: string, newAcademicYearId: string): Promise<{ success: number; failed: number }> {
-  const { data } = await backendApi.post<{ success: number; failed: number }>('/enrollments/bulk-promote', { enrollmentIds, newClassSectionId, newAcademicYearId }); return data;
+// POST /enrollments/batch-promote (BatchPromoteDto). toGradeLevelId is REQUIRED;
+// the legacy /enrollments/bulk-promote route is a 404. The endpoint returns a
+// bare array of per-item results ({ enrollmentId, success, ... }).
+export async function bulkPromoteWithAuth(enrollmentIds: string[], toClassSectionId: string, toGradeLevelId: string, academicYearId: string): Promise<{ success: number; failed: number }> {
+  const { data } = await backendApi.post<Array<{ success: boolean }>>('/enrollments/batch-promote', { enrollmentIds, toClassSectionId, toGradeLevelId, academicYearId });
+  const rows = Array.isArray(data) ? data : [];
+  const success = rows.filter((r) => r.success).length;
+  return { success, failed: rows.length - success };
 }

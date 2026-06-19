@@ -48,7 +48,7 @@ export class GradesController {
   @ApiOperation({ summary: 'Create a single grade entry' })
   @ApiResponse({ status: 201, description: 'Grade created' })
   create(@Body() createDto: CreateGradeDto, @Req() req: AuthenticatedRequest) {
-    return this.gradesService.create(createDto, req.user.sub);
+    return this.gradesService.create(createDto, req.user.sub, req.userRoles);
   }
 
   @Post('bulk')
@@ -65,7 +65,11 @@ export class GradesController {
     @Body(BulkGradesArrayPipe) createDtos: CreateGradeDto[],
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.gradesService.createBulk(createDtos, req.user.sub);
+    return this.gradesService.createBulk(
+      createDtos,
+      req.user.sub,
+      req.userRoles,
+    );
   }
 
   @Post('upsert')
@@ -73,7 +77,7 @@ export class GradesController {
   @ApiOperation({ summary: 'Create or update a grade entry (upsert)' })
   @ApiResponse({ status: 201, description: 'Grade created or updated' })
   upsert(@Body() createDto: CreateGradeDto, @Req() req: AuthenticatedRequest) {
-    return this.gradesService.upsert(createDto, req.user.sub);
+    return this.gradesService.upsert(createDto, req.user.sub, req.userRoles);
   }
 
   @Post('bulk-upsert')
@@ -84,7 +88,11 @@ export class GradesController {
     @Body(BulkGradesArrayPipe) createDtos: CreateGradeDto[],
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.gradesService.bulkUpsert(createDtos, req.user.sub);
+    return this.gradesService.bulkUpsert(
+      createDtos,
+      req.user.sub,
+      req.userRoles,
+    );
   }
 
   @Patch(':id')

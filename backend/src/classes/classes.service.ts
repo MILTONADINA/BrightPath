@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { assertClassFksInTenant, ClassFkInput } from './class-fk-guard';
+import { CLASS_WITH_TEACHER_INCLUDE } from './class-teacher-select';
 
 @Injectable()
 export class ClassesService {
@@ -69,7 +70,7 @@ export class ClassesService {
         where,
         skip: (page - 1) * limit,
         take: limit,
-        include: { grade_levels: true, academic_years: true, staff: true },
+        include: CLASS_WITH_TEACHER_INCLUDE, // PII-clamped class teacher
       }),
       this.prisma.classes.count({ where }),
     ]);
@@ -107,7 +108,7 @@ export class ClassesService {
   findOne(id: string, tenantId: string) {
     return this.prisma.classes.findFirst({
       where: { id, tenant_id: tenantId },
-      include: { grade_levels: true, academic_years: true, staff: true },
+      include: CLASS_WITH_TEACHER_INCLUDE, // PII-clamped class teacher
     });
   }
 
@@ -145,12 +146,7 @@ export class ClassesService {
       take: 100,
       include: {
         subjects: {
-          select: {
-            id: true,
-            name: true,
-            code: true,
-            category: true,
-          },
+          select: { id: true, name: true, code: true, category: true },
         },
         users: { select: { id: true, first_name: true, last_name: true } },
       },

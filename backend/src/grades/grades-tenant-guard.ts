@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
+import { GradesOwnershipService } from './grades-ownership.service';
 
 /**
  * Server-authoritative tenant enforcement for grade writes.
@@ -59,6 +60,43 @@ export async function scopeGradesToCaller(
   // class section, or term. Confirm every referenced FK is the caller's too.
   await assertGradeRefsToCaller(prisma, dtos, tenantId);
 
+  return tenantId;
+}
+
+/**
+ * Object-level authorization for grade WRITE paths (create / bulk-create /
+ * upsert / bulk-upsert).
+ *
+ * scopeGradesToCaller proves the referenced rows are all in the caller's
+ * tenant, but NOT that a plain teacher is allowed to grade THIS class+subject.
+ * Without this, a teacher could create/upsert grades for a (class, subject)
+ * they are not assigned to — broken object-level auth, mirroring the IDOR the
+ * PATCH/DELETE/publish paths already block via assertCanMutate.
+ *
+ * Because the bulk paths accept an ARRAY whose dtos carry MANY distinct
+ * (class_id, subject_id) pairs, a single body check is insufficient: we map
+ * every dto to its (class_section_id, subject_id) pair and hand the full list
+ * to assertCanImportMany, which dedupes the pairs and asserts EACH one
+ * (class_subjects.teacher_id) before any write. Privileged roles
+ * (admin/principal/exam_officer/HOD-of-dept, per PRIVILEGED_GRADE_ROLES) bypass.
+ *
+ * Runs scopeGradesToCaller FIRST so the tenant is the server-resolved caller
+ * tenant (never the body tenant_id) and the ownership lookup is tenant-safe.
+ * Returns the resolved tenant id for callers that need it.
+ */
+export async function scopeAndAuthorizeGradeWrites(
+  prisma: PrismaService,
+  ownership: GradesOwnershipService,
+  dtos: CreateGradeDto[],
+  userId: string,
+  roles?: string[],
+): Promise<string> {
+  const tenantId = await scopeGradesToCaller(prisma, dtos, userId);
+  const pairs = dtos.map((d) => ({
+    classSectionId: d.class_id,
+    subjectId: d.subject_id,
+  }));
+  await ownership.assertCanImportMany(pairs, tenantId, userId, roles);
   return tenantId;
 }
 

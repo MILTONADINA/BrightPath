@@ -16,7 +16,7 @@ export class GradesGradingService {
     private gradesCrud: GradesCrudService,
   ) {}
 
-  async createBulk(grades: CreateGradeDto[], userId: string) {
+  async createBulk(grades: CreateGradeDto[], userId: string, roles?: string[]) {
     // Force the caller's tenant + verify students are theirs, then read the
     // assessments scoped to that tenant (no cross-tenant max_marks leak).
     const tenantId = await scopeGradesToCaller(this.prisma, grades, userId);
@@ -48,7 +48,10 @@ export class GradesGradingService {
     // rows (deleted_at: null) — the same hardening the single-create and
     // /grades/bulk-upsert paths already use. scopeGradesToCaller has forced the
     // caller's tenant_id onto every dto, so the upsert keys are tenant-safe.
-    return this.gradesCrud.bulkUpsert(grades, userId);
+    // Pass roles through: bulkUpsert applies the per-(class,subject) ownership
+    // guard (assertCanImportMany) so a teacher cannot grade a class/subject
+    // they are not assigned to; privileged roles bypass.
+    return this.gradesCrud.bulkUpsert(grades, userId, roles);
   }
 
   async setupGradingSystems(

@@ -6,6 +6,7 @@ import {
   CreatePracticalAssessmentDto,
   RecordPracticalScoreDto,
   CreateCareerAssessmentDto,
+  RecordMilestoneProgressDto,
 } from './institution.dto';
 
 /**
@@ -197,6 +198,40 @@ describe('institution assessment DTO score bounds', () => {
             e.property === 'recommended_careers',
         ),
       ).toBe(false);
+    });
+  });
+
+  // child_milestone_progress.status is VarChar(50): the value must be one of the
+  // grounded progression statuses, and length-capped to avoid overflow.
+  describe('RecordMilestoneProgressDto.status', () => {
+    async function statusErrors(value: unknown) {
+      const dto = plainToInstance(RecordMilestoneProgressDto, {
+        student_id: UUID,
+        milestone_id: UUID,
+        status: value,
+      });
+      return (await validate(dto)).some((e) => e.property === 'status');
+    }
+
+    for (const ok of [
+      'not_started',
+      'emerging',
+      'developing',
+      'in_progress',
+      'achieved',
+      'exceeded',
+    ]) {
+      it(`accepts the "${ok}" status`, async () => {
+        expect(await statusErrors(ok)).toBe(false);
+      });
+    }
+
+    it('rejects an unknown status (@IsIn)', async () => {
+      expect(await statusErrors('mastered')).toBe(true);
+    });
+
+    it('rejects a status over 50 chars (@MaxLength)', async () => {
+      expect(await statusErrors('x'.repeat(51))).toBe(true);
     });
   });
 });

@@ -120,9 +120,16 @@ export interface SetupGradingSystemsInput {
 }
 
 export interface BulkGradeUpdate {
-  gradeId: string;
+  tenant_id: string;
+  student_id: string;
+  subject_id: string;
+  assessment_id: string;
+  term_id: string;
+  class_id: string;
   marks_obtained: number;
+  max_marks: number;
   letter_grade?: string;
+  points?: number;
   remarks?: string;
 }
 
@@ -241,14 +248,19 @@ export async function setupGradingSystems(input: SetupGradingSystemsInput) {
   return data;
 }
 
+/**
+ * Bulk save grades via POST /grades/bulk-upsert. The endpoint takes a BARE
+ * ARRAY of CreateGradeDto (validated by BulkGradesArrayPipe — no { updates }
+ * wrapper) and returns the BARE ARRAY of upserted grade rows. The legacy
+ * POST /grades/bulk-update route does not exist (404). The saved-count is
+ * derived from the returned array length.
+ */
 export async function bulkUpdateGrades(
   updates: BulkGradeUpdate[]
 ): Promise<{ success: number; failed: number }> {
-  const { data } = await backendApi.post<{ success: number; failed: number }>(
-    '/grades/bulk-update',
-    { updates }
-  );
-  return data;
+  const { data } = await backendApi.post<Grade[]>('/grades/bulk-upsert', updates);
+  const saved = Array.isArray(data) ? data.length : 0;
+  return { success: saved, failed: updates.length - saved };
 }
 
 export async function generateReportCard(

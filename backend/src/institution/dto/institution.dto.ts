@@ -11,10 +11,23 @@ import {
   IsNumber,
   IsBoolean,
   IsArray,
+  IsIn,
   MaxLength,
   Min,
   Max,
 } from 'class-validator';
+
+// Milestone progression statuses persisted to child_milestone_progress.status
+// (VarChar(50)). Grounded in the portal statusConfig + the in_progress value
+// emitted by the preprimary hooks/API; the DB default is not_started.
+const MILESTONE_STATUSES = [
+  'not_started',
+  'emerging',
+  'developing',
+  'in_progress',
+  'achieved',
+  'exceeded',
+] as const;
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 // =============================================================================
@@ -57,8 +70,13 @@ export class RecordMilestoneProgressDto {
   @IsUUID()
   milestone_id!: string;
 
-  @ApiProperty({ description: 'Milestone status' })
+  @ApiProperty({
+    description: 'Milestone status',
+    enum: MILESTONE_STATUSES,
+  })
   @IsString()
+  @MaxLength(50)
+  @IsIn(MILESTONE_STATUSES)
   status!: string;
 
   @ApiPropertyOptional({ description: 'Notes on milestone progress' })

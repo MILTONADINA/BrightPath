@@ -6,6 +6,7 @@ import { TimetableSchedulesService } from './timetable-schedules.service';
 import { TimetableStatsService } from './timetable-stats.service';
 import { TimetableActivationService } from './timetable-activation.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 
 describe('TimetableService', () => {
   let service: TimetableService;
@@ -1079,15 +1080,35 @@ describe('TimetableService', () => {
       const result = await service.getClassSchedule('cs-1', 'tenant-1');
 
       expect(result).toHaveLength(2);
-      expect(mockPrismaService.timetable_entries.findMany).toHaveBeenCalledWith(
+      const arg = mockPrismaService.timetable_entries.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual(
         expect.objectContaining({
-          where: expect.objectContaining({
-            tenant_id: 'tenant-1',
-            timetable_id: 'tt-1',
-            class_section_id: 'cs-1',
-          }),
+          tenant_id: 'tenant-1',
+          timetable_id: 'tt-1',
+          class_section_id: 'cs-1',
         }),
       );
+      // PII clamp: this list is served to STUDENT callers. The staff (teacher)
+      // relation must be a NARROW select, never include:{profiles:true} (which
+      // serialized salary/national_id/bank_*/tax_pin/DOB/address/emergency_*).
+      expect(arg.include.staff).toEqual({ select: STAFF_IDENTITY_SELECT });
+      expect(arg.include.staff.include).toBeUndefined();
+      const staffKeys = Object.keys(STAFF_IDENTITY_SELECT);
+      for (const banned of [
+        'salary',
+        'national_id',
+        'bank_name',
+        'bank_account_number',
+        'tax_pin',
+        'nssf_number',
+        'nhif_number',
+        'tsc_number',
+        'date_of_birth',
+        'address',
+        'emergency_contact_name',
+      ]) {
+        expect(staffKeys).not.toContain(banned);
+      }
     });
   });
 

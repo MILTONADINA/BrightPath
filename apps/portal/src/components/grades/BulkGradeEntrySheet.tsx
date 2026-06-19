@@ -109,14 +109,20 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
   };
 
   const handleSave = async () => {
+    // Map sheet rows to the backend CreateGradeDto shape consumed by
+    // POST /grades/bulk-upsert: score->marks_obtained, grade->letter_grade,
+    // and subject_id/term_id/class_id/max_marks sourced from the assessment.
     const changedEntries = gradeEntries
       .filter((entry) => entry.changed && entry.score !== null)
       .map((entry) => ({
-        id: entry.id,
-        assessment_id: assessment.id,
         student_id: entry.student_id,
-        score: entry.score!,
-        grade: entry.grade,
+        subject_id: assessment.course_id ?? "",
+        assessment_id: assessment.id,
+        term_id: assessment.term_id,
+        class_id: assessment.class_id,
+        marks_obtained: entry.score!,
+        max_marks: assessment.total_marks ?? 0,
+        letter_grade: entry.grade,
         remarks: entry.remarks,
       }));
 

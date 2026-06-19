@@ -44,6 +44,42 @@ describe('CreateVehicleDto', () => {
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'make')).toBe(true);
   });
+
+  // capacity must seat at least one rider; year is bounded to a plausible range.
+  it('rejects a capacity below 1 (@Min)', async () => {
+    const dto = plainToInstance(CreateVehicleDto, {
+      vehicle_registration: 'KAA 123B',
+      vehicle_type: 'bus',
+      capacity: 0,
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'capacity')).toBe(true);
+  });
+
+  it('rejects a year below 1900 (@Min)', async () => {
+    const dto = plainToInstance(CreateVehicleDto, {
+      vehicle_registration: 'KAA 123B',
+      vehicle_type: 'bus',
+      capacity: 30,
+      year: 1899,
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'year')).toBe(true);
+  });
+
+  it('rejects a year above 2100 (@Max)', async () => {
+    const dto = plainToInstance(CreateVehicleDto, {
+      vehicle_registration: 'KAA 123B',
+      vehicle_type: 'bus',
+      capacity: 30,
+      year: 2101,
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'year')).toBe(true);
+  });
 });
 
 describe('CreateDriverDto', () => {

@@ -23,6 +23,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow, format } from "date-fns";
 
 import { ErrorState } from "@/components/shared/ErrorState";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 import Box from "@mui/material/Box";
 interface SecurityEvent {
@@ -108,18 +109,17 @@ export default function SecurityAuditLog() {
     return true;
   });
 
+  // Neutralize formula-injection FIRST, then CSV-quote so embedded
+  // commas/quotes/newlines (notably in details) can't break columns.
+  const csvCell = (v: unknown) => '"' + String(neutralizeSpreadsheetValue(v ?? "")).replace(/"/g, '""') + '"';
+
   const exportLogs = () => {
     const csv = [
       ["Timestamp", "Type", "Severity", "User", "IP", "Location", "Details"].join(","),
       ...(filteredEvents || []).map(e => [
         format(new Date(e.created_at), "yyyy-MM-dd HH:mm:ss"),
-        e.event_type,
-        e.severity,
-        e.user_email || "",
-        e.ip_address,
-        e.location || "",
-        `"${e.details}"`,
-      ].join(","))
+        e.event_type, e.severity, e.user_email || "", e.ip_address, e.location || "", e.details,
+      ].map(csvCell).join(","))
     ].join("\n");
 
     const blob = new Blob([csv], { type: "text/csv" });

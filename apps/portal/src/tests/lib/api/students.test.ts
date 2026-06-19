@@ -112,13 +112,13 @@ describe('api/students', () => {
     expect(result.total).toBe(850);
   });
 
-  it('bulkImportStudents calls POST /students/bulk', async () => {
-    mockPost.mockResolvedValue({ data: [{ id: 's1' }, { id: 's2' }] });
+  it('bulkImportStudents calls POST /students/bulk-import', async () => {
+    mockPost.mockResolvedValue({ data: { successful: 2, failed: 0 } });
     const result = await bulkImportStudents([
-      { organization_id: 'org1', first_name: 'Alice', last_name: 'A', date_of_birth: '2010-01-01', gender: 'female', enrollment_date: '2026-01-01' },
+      { first_name: 'Alice', last_name: 'A', date_of_birth: '2010-01-01', gender: 'female', enrollment_date: '2026-01-01' },
     ]);
-    expect(mockPost).toHaveBeenCalledWith('/students/bulk', { students: expect.any(Array) });
-    expect(result).toHaveLength(2);
+    expect(mockPost).toHaveBeenCalledWith('/students/bulk-import', { students: expect.any(Array) });
+    expect(result).toEqual({ success: 2, failed: 0, errors: undefined });
   });
 
   // ---- Export / Lists ----

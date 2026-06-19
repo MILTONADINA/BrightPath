@@ -41,12 +41,18 @@ export function PromoteStudentsDialog({
 
   const nextYear = academicYears?.find((year) => !year.is_current && new Date(year.start_date) > new Date());
 
+  // toGradeLevelId is REQUIRED by the batch-promote endpoint — derive it from
+  // the selected destination class section (each class row carries grade_level_id).
+  const newSection = classSections?.find((s) => s.id === newClassSectionId);
+  const newGradeLevelId = (newSection as { grade_level_id?: string } | undefined)?.grade_level_id ?? "";
+
   const handlePromote = async () => {
-    if (!newClassSectionId || !newAcademicYearId) return;
+    if (!newClassSectionId || !newAcademicYearId || !newGradeLevelId) return;
 
     await promoteMutation.mutateAsync({
       enrollmentIds: enrollments.map((e) => e.id),
       newClassSectionId,
+      newGradeLevelId,
       newAcademicYearId,
     });
 
@@ -147,7 +153,7 @@ export function PromoteStudentsDialog({
           </Button>
           <Button
             onClick={handlePromote}
-            disabled={!newClassSectionId || !newAcademicYearId || promoteMutation.isPending}
+            disabled={!newClassSectionId || !newGradeLevelId || !newAcademicYearId || promoteMutation.isPending}
           >
             {promoteMutation.isPending ? (
               <>

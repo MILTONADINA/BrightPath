@@ -74,7 +74,7 @@ export function useBulkImportStudents() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "students.bulk_imported", entityType: "student", details: { count: students.length } });
       return result;
     },
-    onSuccess: (data) => { queryClient.invalidateQueries({ queryKey: ['students'] }); toast.success(`${data.length} students imported`); },
+    onSuccess: (data) => { queryClient.invalidateQueries({ queryKey: ['students'] }); toast.success(`${data.success} students imported`); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to import'); },
   });
 }

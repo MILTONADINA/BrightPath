@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import { assertPrefectInTenant } from './prefect-tenant.helper';
+import { PREFECT_BOARD_SELECT } from './prefect-board-select';
 import {
   CreateSubjectCombinationDto,
   AppointPrefectDto,
@@ -100,12 +101,10 @@ export class SecondaryPrefectService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // PII clamp: served to STUDENT callers — see PREFECT_BOARD_SELECT.
     return this.prisma.prefect_board.findMany({
       where: { tenant_id: profile.tenant_id },
-      include: {
-        students: { include: { profiles: true } },
-        academic_years: true,
-      },
+      select: PREFECT_BOARD_SELECT,
       take: 100,
     });
   }

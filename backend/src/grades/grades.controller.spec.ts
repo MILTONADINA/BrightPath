@@ -28,6 +28,9 @@ describe('GradesController', () => {
 
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    // Resolved by RolesGuard; the write paths forward it to the service so the
+    // object-level ownership guard can let privileged roles bypass.
+    userRoles: ['teacher'],
   } as any;
 
   beforeEach(async () => {
@@ -86,7 +89,9 @@ describe('GradesController', () => {
       mockGradesService.create.mockReturnValue({ id: 'g-1', ...dto });
       const result = controller.create(dto as any, mockReq);
       expect(result).toEqual({ id: 'g-1', ...dto });
-      expect(mockGradesService.create).toHaveBeenCalledWith(dto, 'user-1');
+      expect(mockGradesService.create).toHaveBeenCalledWith(dto, 'user-1', [
+        'teacher',
+      ]);
     });
   });
 
@@ -99,7 +104,11 @@ describe('GradesController', () => {
       mockGradesService.createBulk.mockReturnValue(dtos);
       const result = controller.createBulk(dtos as any, mockReq);
       expect(result).toEqual(dtos);
-      expect(mockGradesService.createBulk).toHaveBeenCalledWith(dtos, 'user-1');
+      expect(mockGradesService.createBulk).toHaveBeenCalledWith(
+        dtos,
+        'user-1',
+        ['teacher'],
+      );
     });
   });
 
@@ -109,7 +118,9 @@ describe('GradesController', () => {
       mockGradesService.upsert.mockReturnValue({ id: 'g-1', ...dto });
       const result = controller.upsert(dto as any, mockReq);
       expect(result).toEqual({ id: 'g-1', ...dto });
-      expect(mockGradesService.upsert).toHaveBeenCalledWith(dto, 'user-1');
+      expect(mockGradesService.upsert).toHaveBeenCalledWith(dto, 'user-1', [
+        'teacher',
+      ]);
     });
   });
 
@@ -119,7 +130,11 @@ describe('GradesController', () => {
       mockGradesService.bulkUpsert.mockReturnValue(dtos);
       const result = controller.bulkUpsert(dtos as any, mockReq);
       expect(result).toEqual(dtos);
-      expect(mockGradesService.bulkUpsert).toHaveBeenCalledWith(dtos, 'user-1');
+      expect(mockGradesService.bulkUpsert).toHaveBeenCalledWith(
+        dtos,
+        'user-1',
+        ['teacher'],
+      );
     });
   });
 

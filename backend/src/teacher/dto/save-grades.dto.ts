@@ -2,6 +2,7 @@ import {
   IsArray,
   ValidateNested,
   IsString,
+  IsUUID,
   IsNumber,
   IsOptional,
   Min,
@@ -14,8 +15,8 @@ import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class GradeEntryDto {
-  @ApiProperty({ description: 'Student ID' })
-  @IsString()
+  @ApiProperty({ description: 'Student ID', format: 'uuid' })
+  @IsUUID()
   student_id!: string;
 
   // Lower bound (no negatives) and a generous absolute ceiling enforced here;

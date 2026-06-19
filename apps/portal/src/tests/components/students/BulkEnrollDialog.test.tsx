@@ -29,8 +29,8 @@ vi.mock('@/hooks/useBulkOperations', () => ({
 vi.mock('@/hooks/useAcademicData', () => ({
   useClassSections: () => ({
     data: [
-      { id: 'cs-1', name: 'Form 1A' },
-      { id: 'cs-2', name: 'Form 2B' },
+      { id: 'cs-1', name: 'Form 1A', grade_level_id: 'gl-1' },
+      { id: 'cs-2', name: 'Form 2B', grade_level_id: 'gl-2' },
     ],
   }),
   useAcademicYears: () => ({

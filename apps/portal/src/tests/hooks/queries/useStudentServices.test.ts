@@ -208,8 +208,7 @@ describe('useStudentServices', () => {
   // ========== useBulkImportStudents ==========
   describe('useBulkImportStudents', () => {
     it('imports students successfully', async () => {
-      const imported = [{ id: 's1' }, { id: 's2' }];
-      mockBulkImportStudents.mockResolvedValueOnce(imported);
+      mockBulkImportStudents.mockResolvedValueOnce({ success: 2, failed: 0 });
 
       const { result } = renderHook(() => useBulkImportStudents(), { wrapper: createWrapper() });
 

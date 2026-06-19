@@ -35,7 +35,18 @@ export class JssClubsService {
     return this.prisma.student_clubs.findMany({
       where,
       include: {
-        staff: true,
+        // PII clamp: the club list is served to STUDENT callers. Never project
+        // the full patron staff row (salary/national_id/bank_*/tax_pin/nssf/
+        // nhif/tsc/DOB/address/emergency_*) — only the identity fields the UI
+        // renders. Mirrors StaffByUserService's safe projection.
+        staff: {
+          select: {
+            id: true,
+            staff_number: true,
+            designation: true,
+            profiles: { select: { full_name: true } },
+          },
+        },
         _count: { select: { club_memberships: true } },
       },
       orderBy: { name: 'asc' },

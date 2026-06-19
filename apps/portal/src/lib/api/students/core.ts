@@ -135,16 +135,24 @@ export async function getStudentStats(_organizationId?: string): Promise<{ total
   return data;
 }
 
-/** Bulk import students */
-export async function bulkImportStudents(students: CreateStudentInput[]): Promise<Student[]> {
-  const { data } = await backendApi.post<Student[]>('/students/bulk', { students });
-  return data;
+/**
+ * Bulk import students via POST /students/bulk-import (BulkImportStudentsDto
+ * { students }). Legacy POST /students/bulk is a 404. Maps the backend
+ * { successful, failed, errors } summary to { success, failed, errors }.
+ */
+export async function bulkImportStudents(
+  students: CreateStudentInput[],
+): Promise<{ success: number; failed: number; errors?: string[] }> {
+  type ImportResult = { successful: number; failed: number; errors?: { row: number; message: string }[] };
+  const { data } = await backendApi.post<ImportResult>('/students/bulk-import', { students });
+  return {
+    success: data.successful ?? 0,
+    failed: data.failed ?? 0,
+    errors: data.errors?.map((e) => `Row ${e.row + 1}: ${e.message}`),
+  };
 }
 
-/**
- * Fetch students for CSV export
- * Uses backend export endpoint instead of direct Supabase calls
- */
+/** Fetch students for CSV export via the backend export endpoint. */
 export async function fetchStudentsForExport(schoolId: string): Promise<Record<string, unknown>[]> {
   // Backend uses tenantId param - schoolId maps to tenant context
   const { data } = await backendApi.get<Record<string, unknown>[]>('/export/students/json', {
@@ -278,13 +286,7 @@ export async function getCurrentUserContext(): Promise<{
   return data;
 }
 
-/**
- * Import students via backend
- *
- * Posts to POST /students/bulk-import (students-profile.controller.ts),
- * whose body matches BulkImportStudentsDto ({ students }) and whose
- * response is { successful, failed, context }.
- */
+/** Import students via POST /students/bulk-import ({ students } body). */
 export async function importStudentsViaEdgeFunction(
   students: StudentImportRecord[]
 ): Promise<{ successful: number; failed: number; context: unknown }> {

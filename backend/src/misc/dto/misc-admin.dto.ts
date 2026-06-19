@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsDateString,
+  IsEmail,
   IsNumber,
   IsOptional,
   IsString,
@@ -13,7 +14,7 @@ import {
 
 export class CreateEmailWhitelistDto {
   @ApiProperty({ description: 'Email address to pre-approve' })
-  @IsString()
+  @IsEmail()
   @MaxLength(320)
   email!: string;
 

@@ -32,8 +32,8 @@ vi.mock('@/hooks/useAcademicData', () => ({
   }),
   useClassSections: () => ({
     data: [
-      { id: 'sec1', name: 'Form 1A' },
-      { id: 'sec2', name: 'Form 2B' },
+      { id: 'sec1', name: 'Form 1A', grade_level_id: 'gl1' },
+      { id: 'sec2', name: 'Form 2B', grade_level_id: 'gl2' },
     ],
   }),
 }));

@@ -112,6 +112,42 @@ describe('JssService', () => {
     );
   });
 
+  // PII clamp: the club list reaches STUDENT callers. The patron (staff) must
+  // be a NARROW select — never staff:true (the full row with salary/
+  // national_id/bank_*/tax_pin/DOB/address/emergency_*).
+  it('getClubs projects only the narrow PII-clamped patron staff fields', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.student_clubs.findMany.mockResolvedValue([]);
+    await service.getClubs(userId);
+    const arg = mockPrisma.student_clubs.findMany.mock.calls[0][0];
+    expect(arg.include.staff).toEqual({
+      select: {
+        id: true,
+        staff_number: true,
+        designation: true,
+        profiles: { select: { full_name: true } },
+      },
+    });
+    // staff is a select, never `true` (which serializes the whole row).
+    expect(arg.include.staff).not.toBe(true);
+    const staffKeys = Object.keys(arg.include.staff.select);
+    for (const banned of [
+      'salary',
+      'national_id',
+      'bank_name',
+      'bank_account_number',
+      'tax_pin',
+      'nssf_number',
+      'nhif_number',
+      'tsc_number',
+      'date_of_birth',
+      'address',
+      'emergency_contact_name',
+    ]) {
+      expect(staffKeys).not.toContain(banned);
+    }
+  });
+
   it('joinClub creates membership scoped to tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
@@ -617,6 +653,34 @@ describe('JssService', () => {
         mockPrisma.jss_practical_assessments.create.mock.calls[0][0].data;
       expect(callData.max_score).toBe(50);
       expect(callData.assessment_date).toEqual(new Date('2026-06-15'));
+    });
+
+    it('idempotent: returns the prior row on a natural-key hit (no create)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.jss_practical_assessments.findFirst.mockResolvedValue({
+        id: 'existing-pa',
+      });
+
+      const result = await service.createAssessment(userId, {
+        name: 'Lab Experiment',
+        subject: 'Chemistry',
+        due_date: '2026-06-15',
+      } as any);
+
+      expect(result).toEqual({ id: 'existing-pa' });
+      expect(
+        mockPrisma.jss_practical_assessments.findFirst,
+      ).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          subject: 'Chemistry',
+          assessment_name: 'Lab Experiment',
+          assessment_date: new Date('2026-06-15'),
+        }),
+      });
+      expect(
+        mockPrisma.jss_practical_assessments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

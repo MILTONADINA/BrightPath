@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 
 const STANDARD_SLOTS = [
   { periodNumber: 1, start: '08:00', end: '08:40', name: 'Period 1' },
@@ -50,7 +51,8 @@ export class TimetableSchedulesService {
         class_section_id: classSectionId,
       },
       take: 100,
-      include: { subjects: true, staff: { include: { profiles: true } } },
+      // PII clamp: served to STUDENT callers — narrow staff identity only.
+      include: { subjects: true, staff: { select: STAFF_IDENTITY_SELECT } },
       orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
     });
   }

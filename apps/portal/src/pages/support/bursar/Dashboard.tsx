@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { useBursarStats, useRecentPayments, useOutstandingAccounts, useSendPaymentReminder, Invoice, Payment } from "@/hooks/useBursar";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 import { Box } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -43,7 +44,7 @@ export default function BursarDashboard() {
     ]);
     const header = ["Student", "Admission", "Method", "Reference", "Amount", "Date"];
     const csv = [header, ...rows]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
+      .map((r) => r.map((c) => `"${String(neutralizeSpreadsheetValue(c)).replace(/"/g, '""')}"`).join(","))
       .join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

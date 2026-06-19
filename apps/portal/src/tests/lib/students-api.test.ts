@@ -171,12 +171,12 @@ describe('Students API', () => {
   });
 
   describe('bulkImportStudents', () => {
-    it('should bulk import students', async () => {
-      const students = [{ organization_id: 'o1', first_name: 'A', last_name: 'B', date_of_birth: '2010-01-01', gender: 'male' as const, enrollment_date: '2024-01-01' }];
-      mockPost.mockResolvedValue({ data: [{ id: 's1' }] } as never);
+    it('should POST the array to /students/bulk-import and map the summary', async () => {
+      const students = [{ first_name: 'A', last_name: 'B', date_of_birth: '2010-01-01', gender: 'male' as const, enrollment_date: '2024-01-01' }];
+      mockPost.mockResolvedValue({ data: { successful: 1, failed: 1, errors: [{ row: 1, message: 'bad email' }] } } as never);
       const result = await bulkImportStudents(students);
-      expect(mockPost).toHaveBeenCalledWith('/students/bulk', { students });
-      expect(result).toEqual([{ id: 's1' }]);
+      expect(mockPost).toHaveBeenCalledWith('/students/bulk-import', { students });
+      expect(result).toEqual({ success: 1, failed: 1, errors: ['Row 2: bad email'] });
     });
   });
 

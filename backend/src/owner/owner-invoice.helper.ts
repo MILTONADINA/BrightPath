@@ -2,6 +2,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
+import { OverageInvoiceItemDto } from './dto/overage-invoice.dto';
 
 /**
  * Helpers for owner subscription-invoice generation, factored out of
@@ -53,6 +54,25 @@ export function existingPlanInvoiceWhere(args: {
     line_items: {
       array_contains: [{ plan_instance_id: args.planInstanceId }],
     },
+  };
+}
+
+/**
+ * Where-clause matching an existing draft overage invoice for the same tenant
+ * and billing period — used for idempotent overage generation so a retry
+ * returns the prior draft instead of duplicating it. Overage invoices have no
+ * plan_instance line marker, so (tenant, period, status:'draft') is the key.
+ */
+export function existingOverageInvoiceWhere(args: {
+  tenantId: string;
+  periodStart: Date;
+  periodEnd: Date;
+}): Prisma.subscription_invoicesWhereInput {
+  return {
+    tenant_id: args.tenantId,
+    billing_period_start: args.periodStart,
+    billing_period_end: args.periodEnd,
+    status: 'draft',
   };
 }
 
@@ -140,6 +160,55 @@ export async function runGenerateInvoice(
     select: { id: true },
   });
   return { invoiceId: created.id };
+}
+
+/**
+ * Generate (or idempotently return) a draft overage invoice for a sub-tenant
+ * over the current calendar month. The target tenant is already network-
+ * validated by the caller. A retry for the same tenant + billing period returns
+ * the existing draft instead of stacking duplicates. Factored out of
+ * OwnerBillingService to keep it under the 200-line god-file limit.
+ */
+export async function runGenerateOverageInvoice(
+  prisma: PrismaService,
+  targetTenantId: string,
+  items: OverageInvoiceItemDto[],
+) {
+  const total = items.reduce(
+    (sum, item) => sum.add(new Prisma.Decimal(item.amount)),
+    new Prisma.Decimal(0),
+  );
+
+  const now = new Date();
+  const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+  const existing = await prisma.subscription_invoices.findFirst({
+    where: existingOverageInvoiceWhere({
+      tenantId: targetTenantId,
+      periodStart,
+      periodEnd,
+    }),
+  });
+  if (existing) return existing;
+
+  const invoiceNumber = `OVG-${now.getFullYear()}${String(
+    now.getMonth() + 1,
+  ).padStart(2, '0')}-${now.getTime().toString(36).toUpperCase()}`;
+
+  return prisma.subscription_invoices.create({
+    data: {
+      tenant_id: targetTenantId,
+      invoice_number: invoiceNumber,
+      amount: total,
+      total_amount: total,
+      billing_period_start: periodStart,
+      billing_period_end: periodEnd,
+      due_date: periodEnd,
+      status: 'draft',
+      line_items: items as unknown as Prisma.InputJsonValue,
+    },
+  });
 }
 
 /**

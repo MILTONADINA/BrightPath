@@ -3,6 +3,10 @@ import { ConflictException } from '@nestjs/common';
 import { ClassesService } from './classes.service';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  CLASS_TEACHER_SELECT,
+  CLASS_WITH_TEACHER_INCLUDE,
+} from './class-teacher-select';
 
 describe('ClassesService', () => {
   let service: ClassesService;
@@ -266,6 +270,50 @@ describe('ClassesService', () => {
       expect(result.meta.total).toBe(1);
       expect(result.meta.page).toBe(1);
       expect(result.meta.limit).toBe(25);
+    });
+
+    // PII clamp: the class teacher (staff) must be projected via a NARROW
+    // select, never the full row. These lists reach STUDENT/TEACHER callers,
+    // so salary/national_id/bank_*/tax_pin/nssf/nhif/tsc/date_of_birth/address/
+    // emergency_* must never be selected.
+    it('projects only the narrow PII-clamped class-teacher fields', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(
+        mockProfile,
+      );
+      mockPrismaService.classes.findMany.mockResolvedValue([]);
+      mockPrismaService.classes.count.mockResolvedValue(0);
+
+      await service.findAll('user-1');
+
+      expect(mockPrismaService.classes.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ include: CLASS_WITH_TEACHER_INCLUDE }),
+      );
+      // The staff relation is a select (not include:true) listing only safe keys.
+      expect(CLASS_WITH_TEACHER_INCLUDE.staff).toEqual({
+        select: CLASS_TEACHER_SELECT,
+      });
+      const staffKeys = Object.keys(CLASS_TEACHER_SELECT);
+      expect(staffKeys).toEqual([
+        'id',
+        'staff_number',
+        'designation',
+        'profiles',
+      ]);
+      for (const banned of [
+        'salary',
+        'national_id',
+        'bank_name',
+        'bank_account_number',
+        'tax_pin',
+        'nssf_number',
+        'nhif_number',
+        'tsc_number',
+        'date_of_birth',
+        'address',
+        'emergency_contact_name',
+      ]) {
+        expect(staffKeys).not.toContain(banned);
+      }
     });
 
     it('should throw ForbiddenException when user has no tenant', async () => {
@@ -711,8 +759,13 @@ describe('ClassesService', () => {
       expect(mockPrismaService.classes.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'c1', tenant_id: 'tenant-1' },
+          // PII clamp: class teacher projected via the narrow select, not full row.
+          include: CLASS_WITH_TEACHER_INCLUDE,
         }),
       );
+      expect(
+        (CLASS_WITH_TEACHER_INCLUDE.staff as { select: object }).select,
+      ).toBe(CLASS_TEACHER_SELECT);
     });
 
     it('should return null when class not found', async () => {

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { SecondaryPrefectService } from './secondary-prefect.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PREFECT_BOARD_SELECT } from './prefect-board-select';
 
 describe('SecondaryPrefectService', () => {
   let service: SecondaryPrefectService;
@@ -15,6 +16,7 @@ describe('SecondaryPrefectService', () => {
     academic_years: { findFirst: jest.fn() },
     prefect_board: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       update: jest.fn(),
       create: jest.fn(),
     },
@@ -70,6 +72,43 @@ describe('SecondaryPrefectService', () => {
 
       expect(result.id).toBe('pb-1');
       expect(mockPrisma.prefect_board.create).toHaveBeenCalled();
+    });
+  });
+
+  // PII clamp: getPrefectBoard is served to STUDENT callers. It must project
+  // only non-PII board fields + a narrow student identity (id/first_name/
+  // last_name) — never the full students row (national_id/date_of_birth/
+  // guardian_*) nor its profiles relation.
+  describe('getPrefectBoard PII clamp', () => {
+    it('queries with the narrow select, never an eager full-row include', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_board.findMany.mockResolvedValue([]);
+
+      await service.getPrefectBoard(userId);
+
+      const arg = mockPrisma.prefect_board.findMany.mock.calls[0][0];
+      expect(arg).toEqual({
+        where: { tenant_id: tenantId },
+        select: PREFECT_BOARD_SELECT,
+        take: 100,
+      });
+      // No eager `include` (which would serialize the whole students/profiles row).
+      expect(arg.include).toBeUndefined();
+      // Student relation is itself a narrow select of identity-only keys.
+      expect(PREFECT_BOARD_SELECT.students).toEqual({
+        select: { id: true, first_name: true, last_name: true },
+      });
+      const boardKeys = Object.keys(PREFECT_BOARD_SELECT);
+      for (const banned of [
+        'national_id',
+        'date_of_birth',
+        'guardian_name',
+        'guardian_phone',
+        'guardian_email',
+        'profiles',
+      ]) {
+        expect(boardKeys).not.toContain(banned);
+      }
     });
   });
 

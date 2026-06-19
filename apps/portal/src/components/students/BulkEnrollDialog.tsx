@@ -44,14 +44,20 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
     }
   };
 
+  // gradeLevelId is REQUIRED by the bulk-students endpoint — derive it from the
+  // selected class section (each class row carries its grade_level_id).
+  const selectedSection = classSections?.find((s) => s.id === classSectionId);
+  const gradeLevelId = selectedSection?.grade_level_id ?? "";
+
   const handleSubmit = async () => {
-    if (!classSectionId || !academicYearId) {
+    if (!classSectionId || !academicYearId || !gradeLevelId) {
       return;
     }
 
     await bulkEnrollMutation.mutateAsync({
       studentIds: selectedStudentIds,
       classSectionId,
+      gradeLevelId,
       academicYearId,
     });
 
@@ -147,6 +153,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
             disabled={
               selectedStudentIds.length === 0 ||
               !classSectionId ||
+              !gradeLevelId ||
               !academicYearId ||
               bulkEnrollMutation.isPending
             }

@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { useToast } from "@/hooks/useToast";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 // Key tables that are safe to browse
 const BROWSABLE_TABLES = [
@@ -69,8 +70,8 @@ export default function DatabaseBrowser() {
     const csvRows = tableData.rows.map((row) =>
       columns.map((col) => {
         const val = (row as Record<string, unknown>)[col];
-        // Escape quotes and wrap in quotes
-        const escaped = String(val ?? "").replace(/"/g, '""');
+        // Neutralize formula-injection FIRST, then escape quotes and wrap.
+        const escaped = String(neutralizeSpreadsheetValue(val ?? "")).replace(/"/g, '""');
         return `"${escaped}"`;
       }).join(",")
     );

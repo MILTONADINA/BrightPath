@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { format } from "date-fns";
 import { useCustomReports, useCustomReportMutations, type ReportDefinition } from "@/hooks/usePlatform";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { ReportBuilderDialog } from "./ReportBuilderDialog";
 
 import Box from "@mui/material/Box";
@@ -95,7 +96,7 @@ export default function CustomReportBuilder() {
     const headers = Object.keys(previewData[0]);
     const csv = [
       headers.join(","),
-      ...previewData.map(row => headers.map(h => `"${row[h as keyof typeof row] || ""}"`).join(","))
+      ...previewData.map(row => headers.map(h => `"${String(neutralizeSpreadsheetValue(row[h as keyof typeof row] ?? "")).replace(/"/g, '""')}"`).join(","))
     ].join("\n");
 
     const blob = new Blob([csv], { type: "text/csv" });

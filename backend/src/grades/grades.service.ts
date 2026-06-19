@@ -29,11 +29,11 @@ export class GradesService {
   ) {}
 
   // ---- CRUD ----
-  create(dto: CreateGradeDto, userId: string) {
-    return this.crud.create(dto, userId);
+  create(dto: CreateGradeDto, userId: string, roles?: string[]) {
+    return this.crud.create(dto, userId, roles);
   }
-  createBulk(grades: CreateGradeDto[], userId: string) {
-    return this.grading.createBulk(grades, userId);
+  createBulk(grades: CreateGradeDto[], userId: string, roles?: string[]) {
+    return this.grading.createBulk(grades, userId, roles);
   }
   setupGradingSystems(
     dto: SetupGradingSystemsDto,
@@ -91,11 +91,11 @@ export class GradesService {
   remove(id: string, tenantId: string) {
     return this.crud.remove(id, tenantId);
   }
-  upsert(dto: CreateGradeDto, userId: string) {
-    return this.crud.upsert(dto, userId);
+  upsert(dto: CreateGradeDto, userId: string, roles?: string[]) {
+    return this.crud.upsert(dto, userId, roles);
   }
-  bulkUpsert(dtos: CreateGradeDto[], userId: string) {
-    return this.crud.bulkUpsert(dtos, userId);
+  bulkUpsert(dtos: CreateGradeDto[], userId: string, roles?: string[]) {
+    return this.crud.bulkUpsert(dtos, userId, roles);
   }
   getGradeStatistics(
     tenantId: string,

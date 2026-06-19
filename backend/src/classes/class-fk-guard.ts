@@ -11,10 +11,11 @@ import { PrismaService } from '../prisma/prisma.service';
  * requires the referenced row to exist in SOME tenant. Without this guard a
  * tenant-A ADMIN could POST/PATCH a class whose `class_teacher_id` points at
  * another tenant's staff member — the row is stamped tenant_id=A but references
- * foreign staff. ClassesService.findAll / findOne then eagerly
- * `include: { staff: true, academic_years: true, grade_levels: true }` with NO
- * tenant predicate on those joins, leaking the foreign staff member's full PII
- * (names, contact, employment) back to tenant A. Mirrors
+ * foreign staff. ClassesService.findAll / findOne then join that staff row via
+ * CLASS_WITH_TEACHER_INCLUDE with NO tenant predicate on the join. The staff
+ * projection is now PII-clamped (id/staff_number/designation/full_name only —
+ * never salary/national_id/bank/etc.), but even those identity fields belong to
+ * another tenant and must not leak, so this FK guard remains required. Mirrors
  * assertDepartmentFksInTenant (R15-02) and the activities-sports coach_id guard
  * (R11). A null/undefined value clears the field and is allowed.
  *

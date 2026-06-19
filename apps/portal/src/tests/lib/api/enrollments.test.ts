@@ -166,16 +166,24 @@ describe('enrollments API', () => {
 
   // ========== Bulk Operations with Auth ==========
 
-  it('bulkEnrollWithAuth posts student IDs', async () => {
-    mockPost.mockResolvedValueOnce({ data: { success: 5, failed: 0 } } as any);
-    const result = await bulkEnrollWithAuth(['s1', 's2'], 'cs1', 'ay1');
-    expect(result).toEqual({ success: 5, failed: 0 });
+  it('bulkEnrollWithAuth posts to /enrollments/bulk-students with gradeLevelId', async () => {
+    // endpoint returns the created enrollments array; success = its length
+    mockPost.mockResolvedValueOnce({ data: [{ id: 'e1' }, { id: 'e2' }] } as any);
+    const result = await bulkEnrollWithAuth(['s1', 's2'], 'cs1', 'gl1', 'ay1');
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/bulk-students', {
+      studentIds: ['s1', 's2'], classSectionId: 'cs1', gradeLevelId: 'gl1', academicYearId: 'ay1',
+    });
+    expect(result).toEqual({ success: 2, failed: 0 });
   });
 
-  it('bulkPromoteWithAuth posts enrollment IDs', async () => {
-    mockPost.mockResolvedValueOnce({ data: { success: 3, failed: 1 } } as any);
-    const result = await bulkPromoteWithAuth(['e1', 'e2'], 'cs2', 'ay2');
-    expect(result).toEqual({ success: 3, failed: 1 });
+  it('bulkPromoteWithAuth posts to /enrollments/batch-promote with toGradeLevelId', async () => {
+    // endpoint returns a bare array of per-item results
+    mockPost.mockResolvedValueOnce({ data: [{ success: true }, { success: false }] } as any);
+    const result = await bulkPromoteWithAuth(['e1', 'e2'], 'cs2', 'gl2', 'ay2');
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/batch-promote', {
+      enrollmentIds: ['e1', 'e2'], toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay2',
+    });
+    expect(result).toEqual({ success: 1, failed: 1 });
   });
 
   // ========== Detailed CRUD ==========

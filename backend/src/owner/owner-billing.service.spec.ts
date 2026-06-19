@@ -249,6 +249,20 @@ describe('OwnerBillingService', () => {
       ).rejects.toThrow(NotFoundException);
       expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
     });
+
+    it('idempotent: returns the existing draft for the same period (no create)', async () => {
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce({
+        id: 'existing-ovg',
+      });
+      const result = await service.generateOverageInvoice(T, { items } as any);
+      expect(result).toEqual({ id: 'existing-ovg' });
+      expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
+      const where =
+        prisma.subscription_invoices.findFirst.mock.calls[0][0].where;
+      expect(where).toMatchObject({ tenant_id: T, status: 'draft' });
+      expect(where.billing_period_start).toBeInstanceOf(Date);
+      expect(where.billing_period_end).toBeInstanceOf(Date);
+    });
   });
 
   describe('generateInvoice', () => {

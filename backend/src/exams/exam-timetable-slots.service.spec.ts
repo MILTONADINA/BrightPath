@@ -140,6 +140,21 @@ describe('ExamTimetableSlotsService', () => {
       expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
     });
 
+    it('R-update-invariant: rejects end_time <= start_time on create (4xx, no write)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+
+      await expect(
+        service.create(USER, {
+          ...createDto,
+          start_time: '11:00',
+          end_time: '09:00',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
+    });
+
     it('defaults venue/invigilator to null when omitted', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
@@ -166,7 +181,7 @@ describe('ExamTimetableSlotsService', () => {
 
       expect(prisma.exam_timetable_slots.findFirst).toHaveBeenCalledWith({
         where: { id: SLOT, tenant_id: TENANT, deleted_at: null },
-        select: { id: true },
+        select: { id: true, start_time: true, end_time: true },
       });
       expect(prisma.exam_timetable_slots.update).toHaveBeenCalledWith({
         where: { id: SLOT },
@@ -231,6 +246,34 @@ describe('ExamTimetableSlotsService', () => {
       expect(data.end_time).toBeInstanceOf(Date);
       expect(data.venue).toBe('Hall C');
       expect(data.invigilator_id).toBe('inv-1');
+    });
+
+    it('R-update-invariant: rejects a PATCH whose end_time <= start_time (4xx, no write)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue({
+        id: SLOT,
+        start_time: new Date('1970-01-01T08:00:00Z'),
+        end_time: new Date('1970-01-01T10:00:00Z'),
+      });
+
+      await expect(
+        service.update(USER, SLOT, { end_time: '07:00' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.exam_timetable_slots.update).not.toHaveBeenCalled();
+    });
+
+    it('R-update-invariant: rejects a PATCH start_time pushed past existing end_time', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue({
+        id: SLOT,
+        start_time: new Date('1970-01-01T08:00:00Z'),
+        end_time: new Date('1970-01-01T10:00:00Z'),
+      });
+
+      await expect(
+        service.update(USER, SLOT, { start_time: '11:00' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.exam_timetable_slots.update).not.toHaveBeenCalled();
     });
 
     it('nulls venue and invigilator when explicitly cleared', async () => {

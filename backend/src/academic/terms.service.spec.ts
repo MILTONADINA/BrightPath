@@ -216,6 +216,11 @@ describe('TermsService', () => {
         end_date: new Date('2025-04-01'),
         academic_year_id: 'ay-1',
       });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-12-31'),
+      });
 
       await expect(
         service.update('t-1', 'tenant-1', {
@@ -223,6 +228,42 @@ describe('TermsService', () => {
           end_date: '2025-04-01',
         }),
       ).rejects.toThrow('Term start date must be before end date');
+    });
+
+    it('should throw NotFoundException when parent academic year is missing', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 't-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-04-01'),
+        academic_year_id: 'ay-1',
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update('t-1', 'tenant-1', { name: 'X' }),
+      ).rejects.toThrow('Academic year not found');
+    });
+
+    it('R-update-invariant: PATCH cannot push term dates outside academic year (4xx, no write)', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 't-1',
+        start_date: new Date('2025-02-01'),
+        end_date: new Date('2025-04-01'),
+        academic_year_id: 'ay-1',
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-06-30'),
+      });
+
+      await expect(
+        service.update('t-1', 'tenant-1', {
+          // end pushed past the academic-year end_date
+          end_date: '2025-09-01',
+        }),
+      ).rejects.toThrow('Term dates must be within academic year');
+      expect(mockPrismaService.terms.update).not.toHaveBeenCalled();
     });
 
     it('should throw ConflictException when update causes overlap', async () => {
@@ -234,6 +275,11 @@ describe('TermsService', () => {
           academic_year_id: 'ay-1',
         })
         .mockResolvedValueOnce({ name: 'Overlapping Term' });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-12-31'),
+      });
 
       await expect(
         service.update('t-1', 'tenant-1', {
@@ -252,6 +298,11 @@ describe('TermsService', () => {
           academic_year_id: 'ay-1',
         })
         .mockResolvedValueOnce(null); // no overlap
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-12-31'),
+      });
       mockPrismaService.terms.update.mockResolvedValue({
         id: 't-1',
         name: 'Updated',

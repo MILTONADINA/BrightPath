@@ -1,5 +1,9 @@
 /**
  * Tests for lib/api/course-import.ts
+ *
+ * The helpers are repointed onto live academic routes (no /imports/course/*
+ * controller exists): /auth/context, /academic/programs, /departments,
+ * /academic/courses.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -36,27 +40,33 @@ describe('api/course-import', () => {
 
   // ---- User Context ----
 
-  it('getCourseImportContext calls GET /imports/course/context', async () => {
-    mockGet.mockResolvedValue({
-      data: {
-        user: { id: 'u1', email: 'user@test.com' },
-        profile: { tenant_id: 't1', school_id: 'sc1' },
-      },
-    });
+  it('getCourseImportContext calls GET /auth/context and maps tenantId', async () => {
+    mockGet.mockResolvedValue({ data: { tenantId: 't1' } });
     const result = await getCourseImportContext();
-    expect(mockGet).toHaveBeenCalledWith('/imports/course/context');
-    expect(result.user.email).toBe('user@test.com');
+    expect(mockGet).toHaveBeenCalledWith('/auth/context');
     expect(result.profile.tenant_id).toBe('t1');
+    expect(result.profile.school_id).toBeNull();
+  });
+
+  it('getCourseImportContext defaults tenant_id to empty string', async () => {
+    mockGet.mockResolvedValue({ data: { tenantId: null } });
+    const result = await getCourseImportContext();
+    expect(result.profile.tenant_id).toBe('');
   });
 
   // ---- Reference Data ----
 
-  it('getProgramsForImport calls GET /imports/course/programs', async () => {
-    mockGet.mockResolvedValue({ data: [{ name: 'Computer Science' }, { name: 'Business' }] });
+  it('getProgramsForImport calls GET /academic/programs and maps program_name', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'p1', program_name: 'Computer Science' },
+        { id: 'p2', program_name: 'Business' },
+      ],
+    });
     const result = await getProgramsForImport('t1');
-    expect(mockGet).toHaveBeenCalledWith('/imports/course/programs');
+    expect(mockGet).toHaveBeenCalledWith('/academic/programs');
     expect(result).toHaveLength(2);
-    expect(result[0].name).toBe('Computer Science');
+    expect(result[0]).toEqual({ id: 'p1', name: 'Computer Science' });
   });
 
   it('getProgramsForImport returns empty array when data is falsy', async () => {
@@ -65,14 +75,17 @@ describe('api/course-import', () => {
     expect(result).toEqual([]);
   });
 
-  it('getDepartmentsForCourseImport calls GET /imports/course/departments', async () => {
+  it('getDepartmentsForCourseImport calls GET /departments', async () => {
     mockGet.mockResolvedValue({
-      data: [{ name: 'Mathematics' }, { name: 'Sciences' }],
+      data: [
+        { id: 'd1', name: 'Mathematics' },
+        { id: 'd2', name: 'Sciences' },
+      ],
     });
     const result = await getDepartmentsForCourseImport('t1');
-    expect(mockGet).toHaveBeenCalledWith('/imports/course/departments');
+    expect(mockGet).toHaveBeenCalledWith('/departments');
     expect(result).toHaveLength(2);
-    expect(result[1].name).toBe('Sciences');
+    expect(result[1]).toEqual({ id: 'd2', name: 'Sciences' });
   });
 
   it('getDepartmentsForCourseImport returns empty array when data is falsy', async () => {
@@ -83,47 +96,45 @@ describe('api/course-import', () => {
 
   // ---- Duplicate / Lookup Checks ----
 
-  it('checkDuplicateCourseCode calls GET /imports/course/check-code with code param', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'course1' } });
-    const result = await checkDuplicateCourseCode('CS101');
-    expect(mockGet).toHaveBeenCalledWith('/imports/course/check-code', {
-      params: { code: 'CS101' },
+  it('checkDuplicateCourseCode matches an existing course_code via GET /academic/courses', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'course1', course_code: 'CS101' }],
     });
+    const result = await checkDuplicateCourseCode('cs101');
+    expect(mockGet).toHaveBeenCalledWith('/academic/courses');
     expect(result).toEqual({ id: 'course1' });
   });
 
   it('checkDuplicateCourseCode returns null when code is unique', async () => {
-    mockGet.mockResolvedValue({ data: null });
+    mockGet.mockResolvedValue({ data: [{ id: 'c1', course_code: 'OTHER' }] });
     const result = await checkDuplicateCourseCode('UNIQUE999');
     expect(result).toBeNull();
   });
 
-  it('getProgramByName calls GET /imports/course/program-by-name', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'prog1' } });
-    const result = await getProgramByName('Computer Science', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/imports/course/program-by-name', {
-      params: { name: 'Computer Science' },
+  it('getProgramByName matches program_name via GET /academic/programs', async () => {
+    mockGet.mockResolvedValue({
+      data: [{ id: 'prog1', program_name: 'Computer Science' }],
     });
+    const result = await getProgramByName('computer science', 't1');
+    expect(mockGet).toHaveBeenCalledWith('/academic/programs');
     expect(result).toEqual({ id: 'prog1' });
   });
 
   it('getProgramByName returns null when program not found', async () => {
-    mockGet.mockResolvedValue({ data: null });
+    mockGet.mockResolvedValue({ data: [] });
     const result = await getProgramByName('Nonexistent Program');
     expect(result).toBeNull();
   });
 
-  it('getDepartmentByName calls GET /imports/course/department-by-name', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'dept1' } });
-    const result = await getDepartmentByName('Mathematics');
-    expect(mockGet).toHaveBeenCalledWith('/imports/course/department-by-name', {
-      params: { name: 'Mathematics' },
-    });
+  it('getDepartmentByName matches name via GET /departments', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'dept1', name: 'Mathematics' }] });
+    const result = await getDepartmentByName('mathematics');
+    expect(mockGet).toHaveBeenCalledWith('/departments');
     expect(result).toEqual({ id: 'dept1' });
   });
 
   it('getDepartmentByName returns null when department not found', async () => {
-    mockGet.mockResolvedValue({ data: null });
+    mockGet.mockResolvedValue({ data: [] });
     const result = await getDepartmentByName('Unknown Department');
     expect(result).toBeNull();
   });

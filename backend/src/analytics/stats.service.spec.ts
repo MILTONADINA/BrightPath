@@ -177,6 +177,12 @@ describe('StatsService', () => {
         collectionRate: 70,
         pendingInvites: 5,
       });
+      // Revenue aggregate must exclude soft-deleted invoices.
+      expect(mockPrismaService.invoices.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ deleted_at: null }),
+        }),
+      );
     });
 
     it('should return 0 attendance rate when no attendance entries exist', async () => {

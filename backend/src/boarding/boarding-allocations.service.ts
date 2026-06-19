@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -93,6 +94,48 @@ export class BoardingAllocationsService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+  }
+
+  // Warden Approve/Reject on a pending boarding allocation. The portal models a
+  // request lifecycle (pending -> active | rejected); a warden may only act on a
+  // request that is still pending, and exactly once.
+  async transitionAllocationStatus(
+    allocationId: string,
+    tenantId: string,
+    target: 'active' | 'rejected',
+  ) {
+    // Atomic compare-and-set: scope by tenant AND require the row to still be
+    // 'pending'. updateMany returns the affected count, so two concurrent
+    // approvals (or an approve racing a reject) cannot both win — the second
+    // sees count=0 and is rejected. This also tenant-isolates the write without
+    // a separate read (a foreign id simply matches 0 rows).
+    const { count } = await this.prisma.bed_allocations.updateMany({
+      where: { id: allocationId, tenant_id: tenantId, status: 'pending' },
+      data: {
+        status: target,
+        ...(target === 'active' ? { allocation_date: new Date() } : {}),
+      },
+    });
+
+    if (count === 0) {
+      // Distinguish "no such allocation for this tenant" (404) from "already
+      // processed / not pending" (409) so the warden UI can message correctly.
+      const existing = await this.prisma.bed_allocations.findFirst({
+        where: { id: allocationId, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!existing) throw new NotFoundException('Allocation not found');
+      throw new ConflictException('Allocation is no longer pending');
+    }
+
+    const updated = await this.prisma.bed_allocations.findFirst({
+      where: { id: allocationId, tenant_id: tenantId },
+      include: {
+        students: { select: STUDENT_IDENTITY_SELECT },
+        dormitory_rooms: { include: { dormitories: true } },
+      },
+    });
+    return updated;
   }
 
   async endBedAllocation(

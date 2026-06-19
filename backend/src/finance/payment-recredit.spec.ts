@@ -235,8 +235,39 @@ describe('applyPaymentUpdate (R6-20)', () => {
       invoices: { 'inv-1': { amount_paid: 400, total_amount: 400 } },
     });
     await applyPaymentUpdate(tx as never, T, 'p-1', { status: 'completed' });
-    // findFirst is only the creditInvoice post-increment re-reads (reverse +
-    // re-apply), never the target-tenant validation (same invoice).
-    expect(tx.invoices.findFirst).toHaveBeenCalledTimes(2);
+    // findFirst runs for the over-balance guard (1) plus the creditInvoice
+    // post-increment re-reads (reverse + re-apply = 2), never the target-tenant
+    // validation (same invoice). 3 total.
+    expect(tx.invoices.findFirst).toHaveBeenCalledTimes(3);
+  });
+
+  it('R-over-balance: rejects a PATCH that would over-credit the invoice past its total (no write)', async () => {
+    // existing credits inv-1 with 100 (paid 100 / total 100, fully paid). The
+    // PATCH raises amount to 500 -> after the -100 reversal paid is 0, projected
+    // 0 + 500 = 500 > total 100 -> reject, mirroring the create-path guard.
+    const tx = makeTx({
+      existing: { amount: 100, status: 'completed', invoice_id: 'inv-1' },
+      invoices: { 'inv-1': { amount_paid: 100, total_amount: 100 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { amount: 500 }),
+    ).rejects.toThrow(/over-credit/);
+    // The patch write never runs (guard throws first -> tx rolls back).
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
+  it('R-over-balance: allows a PATCH that exactly fills the remaining balance', async () => {
+    // inv-1 total 1000, currently paid 200 by OTHER payments; this payment
+    // currently contributes 0 (was pending). PATCH -> completed + amount 800
+    // fills it exactly (200 + 800 = 1000), so it is allowed.
+    const tx = makeTx({
+      existing: { amount: 800, status: 'pending', invoice_id: 'inv-1' },
+      invoices: { 'inv-1': { amount_paid: 200, total_amount: 1000 } },
+    });
+    const updated = await applyPaymentUpdate(tx as never, T, 'p-1', {
+      status: 'completed',
+    });
+    expect(updated).toEqual({ id: 'p-1', updated: true });
+    expect(tx.payments.update).toHaveBeenCalled();
   });
 });

@@ -10,6 +10,7 @@ import {
   ListExamSlotsQueryDto,
   UpdateExamSlotDto,
 } from './dto/exam-timetable-slots.dto';
+import * as slotTime from './exam-slot-time-guard';
 
 /**
  * ExamTimetableSlotsService — TERM-scoped exam slots (course_id + term_id +
@@ -32,7 +33,7 @@ export class ExamTimetableSlotsService {
     return profile.tenant_id;
   }
 
-  private static toTime(value: string): Date {
+  private static toTime(this: void, value: string): Date {
     const full = /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
     return new Date(`1970-01-01T${full}Z`);
   }
@@ -79,6 +80,8 @@ export class ExamTimetableSlotsService {
 
     const examDate = new Date(dto.exam_date);
     const startTime = ExamTimetableSlotsService.toTime(dto.start_time);
+    const endTime = ExamTimetableSlotsService.toTime(dto.end_time);
+    slotTime.assertSlotTimes(startTime, endTime);
     const venue = dto.venue?.trim() ?? null;
 
     // Idempotency: a double-submit must not create a duplicate slot. Dedup on
@@ -105,7 +108,7 @@ export class ExamTimetableSlotsService {
         course_id: dto.course_id,
         exam_date: examDate,
         start_time: startTime,
-        end_time: ExamTimetableSlotsService.toTime(dto.end_time),
+        end_time: endTime,
         venue,
         invigilator_id: dto.invigilator_id ?? null,
       },
@@ -115,10 +118,12 @@ export class ExamTimetableSlotsService {
   async update(userId: string, slotId: string, dto: UpdateExamSlotDto) {
     const tenantId = await this.resolveTenant(userId);
 
-    // Tenant-scope the slot before mutating (guards IDOR).
+    // Tenant-scope the slot before mutating (guards IDOR). Also pull the stored
+    // times so a partial PATCH can be merged + re-validated against the same
+    // create-path invariant.
     const existing = await this.prisma.exam_timetable_slots.findFirst({
       where: { id: slotId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+      select: { id: true, start_time: true, end_time: true },
     });
     if (!existing) {
       throw new NotFoundException('Exam slot not found for this tenant');
@@ -149,20 +154,21 @@ export class ExamTimetableSlotsService {
       }
     }
 
+    const toTime = ExamTimetableSlotsService.toTime;
     const data: Prisma.exam_timetable_slotsUpdateInput = {};
     if (dto.term_id !== undefined) data.term_id = dto.term_id;
     if (dto.course_id !== undefined) data.course_id = dto.course_id;
     if (dto.exam_date !== undefined) data.exam_date = new Date(dto.exam_date);
-    if (dto.start_time !== undefined) {
-      data.start_time = ExamTimetableSlotsService.toTime(dto.start_time);
-    }
-    if (dto.end_time !== undefined) {
-      data.end_time = ExamTimetableSlotsService.toTime(dto.end_time);
-    }
+    if (dto.start_time !== undefined) data.start_time = toTime(dto.start_time);
+    if (dto.end_time !== undefined) data.end_time = toTime(dto.end_time);
     if (dto.venue !== undefined) data.venue = dto.venue?.trim() ?? null;
     if (dto.invigilator_id !== undefined) {
       data.invigilator_id = dto.invigilator_id ?? null;
     }
+
+    // Re-run the create-path time invariant over the MERGED times: a PATCH that
+    // touches only one time must still respect the other (existing) one.
+    slotTime.assertSlotTimesForUpdate(existing, dto, toTime);
 
     return this.prisma.exam_timetable_slots.update({
       where: { id: slotId },

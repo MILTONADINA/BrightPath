@@ -8,6 +8,13 @@ import {
 } from './payments-aggregates.util';
 import { applyPaymentUpdate } from './payment-recredit';
 
+const STUDENT_SUMMARY_SELECT = {
+  id: true,
+  first_name: true,
+  last_name: true,
+  admission_number: true,
+} as const;
+
 @Injectable()
 export class PaymentsQueryService {
   constructor(private prisma: PrismaService) {}
@@ -24,7 +31,10 @@ export class PaymentsQueryService {
     });
     if (!user?.tenant_id) return [];
 
-    const where: Prisma.paymentsWhereInput = { tenant_id: user.tenant_id };
+    const where: Prisma.paymentsWhereInput = {
+      tenant_id: user.tenant_id,
+      deleted_at: null,
+    };
     if (studentId) where.student_id = studentId;
     if (status) {
       where.status = status.includes(',') ? { in: status.split(',') } : status;
@@ -39,17 +49,7 @@ export class PaymentsQueryService {
       where,
       take: 100,
       orderBy: { created_at: 'desc' },
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        invoices: true,
-      },
+      include: { students: { select: STUDENT_SUMMARY_SELECT }, invoices: true },
     });
   }
 
@@ -61,7 +61,11 @@ export class PaymentsQueryService {
     });
     if (!user?.tenant_id) return [];
     return this.prisma.payments.findMany({
-      where: { tenant_id: user.tenant_id, invoice_id: invoiceId },
+      where: {
+        tenant_id: user.tenant_id,
+        invoice_id: invoiceId,
+        deleted_at: null,
+      },
       take: 100,
       orderBy: { created_at: 'desc' },
     });
@@ -115,17 +119,7 @@ export class PaymentsQueryService {
 
     return this.prisma.payments.findUnique({
       where: { id, tenant_id: user.tenant_id },
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        invoices: true,
-      },
+      include: { students: { select: STUDENT_SUMMARY_SELECT }, invoices: true },
     });
   }
 

@@ -1,12 +1,12 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertTimetableEntryFksInTenant } from './timetable-entry-tenant-guard';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
+import {
+  assertValidSlot,
+  assertValidSlotForUpdate,
+} from './timetable-slot-guard';
 
 @Injectable()
 export class TimetableEntriesService {
@@ -22,26 +22,11 @@ export class TimetableEntriesService {
     );
   }
 
-  /** Reject impossible slots (end before start, non-positive period). */
-  private assertValidSlot(data: Prisma.timetable_entriesUncheckedCreateInput) {
-    const toMin = (t: unknown): number | null => {
-      if (typeof t !== 'string') return null;
-      const [h, m] = t.split(':').map(Number);
-      return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
-    };
-    const s = toMin(data.start_time);
-    const e = toMin(data.end_time);
-    if (s != null && e != null && s >= e)
-      throw new BadRequestException('start_time must be before end_time');
-    if (data.period_number != null && Number(data.period_number) < 1)
-      throw new BadRequestException('period_number must be >= 1');
-  }
-
   async createEntry(
     data: Prisma.timetable_entriesUncheckedCreateInput,
     tenantId: string,
   ) {
-    this.assertValidSlot(data);
+    assertValidSlot(data);
     // R9-01: validate every client FK belongs to the caller's tenant before the
     // create — otherwise the include join below leaks the foreign tenant's
     // subject/section names and teacher PII.
@@ -109,7 +94,11 @@ export class TimetableEntriesService {
     tenantId: string,
     data: Prisma.timetable_entriesUncheckedUpdateInput,
   ) {
-    await this.findEntryById(id, tenantId);
+    const existing = await this.findEntryById(id, tenantId);
+    // Re-run the create-path slot invariant over the MERGED row: a bare update
+    // admitted start_time >= end_time that createEntry()'s assertValidSlot
+    // rejects. The merge + @db.Time→"HH:MM" coercion live in the shared guard.
+    assertValidSlotForUpdate(existing, data);
     // R14-01: verifying only the entry row's own tenant is insufficient — an
     // update that re-points a CLIENT-supplied FK (timetable_id / section /
     // subject / teacher) could aim it at a foreign tenant's row, which the

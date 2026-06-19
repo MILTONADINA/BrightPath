@@ -150,6 +150,70 @@ describe('TvetLogbookService', () => {
     });
   });
 
+  describe('addLogbookEntry — supervisor-attestation escalation', () => {
+    const ownByStudent = () => {
+      mockPrismaService.industry_attachments.findFirst
+        .mockResolvedValueOnce({ id: 'att-1' })
+        .mockResolvedValueOnce({ student_id: 'own-student' });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'own-student',
+      });
+      mockPrismaService.attachment_logbooks.create.mockResolvedValue({
+        id: 'lb-1',
+      });
+    };
+
+    it('strips supervisor sign-off fields a student tries to self-forge on create', async () => {
+      ownByStudent();
+
+      await service.addLogbookEntry(
+        {
+          tenant_id: 'tenant-a',
+          attachment_id: 'att-1',
+          entry_date: '2024-06-01',
+          activities_description: 'Welding',
+          supervisor_comments: 'Forged — looks great',
+          supervisor_signature_url: 'https://evil/sig.png',
+        },
+        studentOwner(),
+      );
+
+      const data =
+        mockPrismaService.attachment_logbooks.create.mock.calls[0][0].data;
+      // Student's own content is kept...
+      expect(data.activities_description).toBe('Welding');
+      // ...but the supervisor attestation is stripped (undefined, not written).
+      expect(data.supervisor_comments).toBeUndefined();
+      expect(data.supervisor_signature_url).toBeUndefined();
+    });
+
+    it('keeps supervisor sign-off fields when an instructor (staff) creates the entry', async () => {
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'att-1',
+      });
+      mockPrismaService.attachment_logbooks.create.mockResolvedValue({
+        id: 'lb-1',
+      });
+
+      await service.addLogbookEntry(
+        {
+          tenant_id: 'tenant-a',
+          attachment_id: 'att-1',
+          entry_date: '2024-06-01',
+          activities_description: 'Welding',
+          supervisor_comments: 'Good work',
+          supervisor_signature_url: 'https://files/sig.png',
+        },
+        { userId: 'u-staff', userRoles: ['instructor'], tenantId: 'tenant-a' },
+      );
+
+      const data =
+        mockPrismaService.attachment_logbooks.create.mock.calls[0][0].data;
+      expect(data.supervisor_comments).toBe('Good work');
+      expect(data.supervisor_signature_url).toBe('https://files/sig.png');
+    });
+  });
+
   describe('findLogbookEntries (R4-04 cross-tenant read IDOR)', () => {
     it('scopes the query by the caller tenant_id, not just attachment_id', async () => {
       mockPrismaService.attachment_logbooks.findMany.mockResolvedValue([
@@ -258,6 +322,60 @@ describe('TvetLogbookService', () => {
       );
 
       expect(result).toEqual({ id: 'lb-1' });
+    });
+
+    it('strips supervisor sign-off fields a student tries to patch (own entry)', async () => {
+      mockPrismaService.attachment_logbooks.findFirst
+        .mockResolvedValueOnce({ id: 'lb-1' })
+        .mockResolvedValueOnce({ attachment_id: 'att-1' });
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        student_id: 'own-student',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'own-student',
+      });
+      mockPrismaService.attachment_logbooks.update.mockResolvedValue({
+        id: 'lb-1',
+      });
+
+      await service.updateLogbookEntry(
+        'lb-1',
+        {
+          skills_learned: 'Wiring',
+          supervisor_comments: 'Forged approval',
+          supervisor_signature_url: 'https://evil/sig.png',
+        } as never,
+        studentOwner(),
+      );
+
+      const data =
+        mockPrismaService.attachment_logbooks.update.mock.calls[0][0].data;
+      expect(data.skills_learned).toBe('Wiring');
+      expect(data.supervisor_comments).toBeUndefined();
+      expect(data.supervisor_signature_url).toBeUndefined();
+    });
+
+    it('keeps supervisor sign-off fields when an instructor (staff) patches the entry', async () => {
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue({
+        id: 'lb-1',
+      });
+      mockPrismaService.attachment_logbooks.update.mockResolvedValue({
+        id: 'lb-1',
+      });
+
+      await service.updateLogbookEntry(
+        'lb-1',
+        {
+          supervisor_comments: 'Verified',
+          supervisor_signature_url: 'https://files/sig.png',
+        } as never,
+        { userId: 'u-staff', userRoles: ['instructor'], tenantId: 'tenant-a' },
+      );
+
+      const data =
+        mockPrismaService.attachment_logbooks.update.mock.calls[0][0].data;
+      expect(data.supervisor_comments).toBe('Verified');
+      expect(data.supervisor_signature_url).toBe('https://files/sig.png');
     });
   });
 

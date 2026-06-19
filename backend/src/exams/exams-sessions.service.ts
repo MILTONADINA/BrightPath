@@ -51,6 +51,21 @@ export class ExamsSessionsService {
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new BadRequestException('Exam session not found');
+    // Re-run the create-path date invariant (exams-create.helper:39) over the
+    // MERGED dates: a bare update admitted an end_date before start_date that
+    // create() rejects. The patch fields are optional, so fall back to the
+    // existing row's value for whichever date the PATCH omits.
+    const start =
+      data.start_date === undefined
+        ? existing.start_date
+        : new Date(data.start_date as string);
+    const end =
+      data.end_date === undefined
+        ? existing.end_date
+        : new Date(data.end_date as string);
+    if (start && end && new Date(end) < new Date(start)) {
+      throw new BadRequestException('end_date must not be before start_date');
+    }
     return this.prisma.exam_sessions.update({ where: { id }, data });
   }
 

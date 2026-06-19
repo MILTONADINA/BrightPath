@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
@@ -14,6 +18,7 @@ describe('BoardingAllocationsService', () => {
       count: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     dormitory_rooms: {
       findFirst: jest.fn(),
@@ -271,6 +276,71 @@ describe('BoardingAllocationsService', () => {
         service.endBedAllocation('a1', 'tenant-1', new Date()),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrismaService.bed_allocations.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('transitionAllocationStatus', () => {
+    it('compare-and-sets a pending allocation to active (tenant-scoped)', async () => {
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'active',
+      });
+
+      const result = await service.transitionAllocationStatus(
+        'a1',
+        'tenant-1',
+        'active',
+      );
+
+      const arg = mockPrismaService.bed_allocations.updateMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        id: 'a1',
+        tenant_id: 'tenant-1',
+        status: 'pending',
+      });
+      expect(arg.data.status).toBe('active');
+      expect(arg.data.allocation_date).toBeInstanceOf(Date);
+      expect(result).toEqual({ id: 'a1', status: 'active' });
+    });
+
+    it('does not stamp allocation_date when rejecting', async () => {
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'rejected',
+      });
+
+      await service.transitionAllocationStatus('a1', 'tenant-1', 'rejected');
+      const arg = mockPrismaService.bed_allocations.updateMany.mock.calls[0][0];
+      expect(arg.data.status).toBe('rejected');
+      expect(arg.data.allocation_date).toBeUndefined();
+    });
+
+    it('throws NotFound when no such allocation in the caller tenant', async () => {
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 0,
+      });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      await expect(
+        service.transitionAllocationStatus('a1', 'tenant-1', 'active'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('throws Conflict when the allocation is no longer pending', async () => {
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 0,
+      });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
+        id: 'a1',
+      });
+      await expect(
+        service.transitionAllocationStatus('a1', 'tenant-1', 'active'),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
   });
 

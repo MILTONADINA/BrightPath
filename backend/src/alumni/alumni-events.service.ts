@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import {
   assertAlumniEventOrganizerInTenant,
   findRecentDuplicateContribution,
+  ALUMNI_DONOR_INCLUDE,
 } from './alumni-events-tenant-guard';
 
 @Injectable()
@@ -48,13 +49,7 @@ export class AlumniEventsService {
 
     return this.prisma.alumni_contributions.findMany({
       where,
-      include: {
-        alumni: {
-          include: {
-            students: { select: { first_name: true, last_name: true } },
-          },
-        },
-      }, // R54-01: nest student so the donor name resolves; PII clamp — name only, not national_id/dob/guardian_*
+      include: ALUMNI_DONOR_INCLUDE,
       orderBy: { contribution_date: 'desc' },
       take: 100,
     });
@@ -97,7 +92,6 @@ export class AlumniEventsService {
     data: Prisma.alumni_eventsUncheckedUpdateInput,
   ) {
     await this.findEventById(id, tenantId);
-    // R9-03-sib: a client-supplied organizer_id on update must also be in-tenant.
     await assertAlumniEventOrganizerInTenant(
       this.prisma,
       tenantId,

@@ -887,7 +887,11 @@ describe('FinancialPaymentsService', () => {
       await service.getFeeStats('t1');
 
       expect(mockPrismaService.invoices.aggregate).toHaveBeenCalledWith({
-        where: { tenant_id: 't1', status: { not: 'cancelled' } },
+        where: {
+          tenant_id: 't1',
+          status: { not: 'cancelled' },
+          deleted_at: null,
+        },
         _sum: { total_amount: true },
       });
     });

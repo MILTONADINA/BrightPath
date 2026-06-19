@@ -11,6 +11,34 @@ import { Prisma } from '@prisma/client';
 export class TermsService {
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * Shared create+update invariant: a term's [start, end) must be a valid
+   * forward range AND fall entirely within its parent academic year's window.
+   * Extracted so update() cannot drift from create() (R-update-invariant).
+   * No-op when either date is absent (partial term with no dates yet).
+   */
+  private assertTermDatesValid(
+    start: Date | string | null | undefined,
+    end: Date | string | null | undefined,
+    academicYear: { start_date: Date; end_date: Date },
+  ) {
+    if (!start || !end) return;
+    const termStart = new Date(start);
+    const termEnd = new Date(end);
+    const yearStart = new Date(academicYear.start_date);
+    const yearEnd = new Date(academicYear.end_date);
+
+    if (termStart >= termEnd) {
+      throw new BadRequestException('Term start date must be before end date');
+    }
+
+    if (termStart < yearStart || termEnd > yearEnd) {
+      throw new BadRequestException(
+        `Term dates must be within academic year (${academicYear.start_date.toISOString().split('T')[0]} to ${academicYear.end_date.toISOString().split('T')[0]})`,
+      );
+    }
+  }
+
   async create(data: Prisma.termsUncheckedCreateInput) {
     // Validate academic year exists and get boundaries
     const academicYear = await this.prisma.academic_years.findFirst({
@@ -24,20 +52,8 @@ export class TermsService {
     if (data.start_date && data.end_date) {
       const termStart = new Date(data.start_date);
       const termEnd = new Date(data.end_date);
-      const yearStart = new Date(academicYear.start_date);
-      const yearEnd = new Date(academicYear.end_date);
 
-      if (termStart >= termEnd) {
-        throw new BadRequestException(
-          'Term start date must be before end date',
-        );
-      }
-
-      if (termStart < yearStart || termEnd > yearEnd) {
-        throw new BadRequestException(
-          `Term dates must be within academic year (${academicYear.start_date.toISOString().split('T')[0]} to ${academicYear.end_date.toISOString().split('T')[0]})`,
-        );
-      }
+      this.assertTermDatesValid(termStart, termEnd, academicYear);
 
       // Check for overlapping terms
       const overlapping = await this.prisma.terms.findFirst({
@@ -106,9 +122,17 @@ export class TermsService {
       ? new Date(data.end_date as string)
       : existing.end_date;
 
-    if (newStart >= newEnd) {
-      throw new BadRequestException('Term start date must be before end date');
+    // Re-run the SAME create-path date invariant: the merged dates must be a
+    // forward range AND stay within the (immutable) parent academic year. The
+    // bare `newStart >= newEnd` check that lived here let a PATCH push a term's
+    // dates outside its academic year window — a bypass of create()'s guard.
+    const academicYear = await this.prisma.academic_years.findFirst({
+      where: { id: existing.academic_year_id, tenant_id: tenantId },
+    });
+    if (!academicYear) {
+      throw new NotFoundException('Academic year not found');
     }
+    this.assertTermDatesValid(newStart, newEnd, academicYear);
 
     const overlapping = await this.prisma.terms.findFirst({
       where: {

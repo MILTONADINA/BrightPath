@@ -833,6 +833,44 @@ describe('TimetableService', () => {
       expect(mockPrismaService.timetables.findMany).not.toHaveBeenCalled();
       expect(mockPrismaService.timetable_entries.update).toHaveBeenCalled();
     });
+
+    // R-update-invariant: a PATCH must re-run the create-path slot guard over
+    // the MERGED times — start_time >= end_time was previously admitted.
+    it('rejects a PATCH whose start_time is at/after end_time (4xx, no write)', async () => {
+      const existing = {
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+        start_time: new Date('1970-01-01T08:00:00Z'),
+        end_time: new Date('1970-01-01T09:00:00Z'),
+        period_number: 1,
+      };
+      mockPrismaService.timetable_entries.findFirst.mockResolvedValue(existing);
+
+      await expect(
+        service.updateEntry('entry-1', 'tenant-1', {
+          start_time: '10:00', // pushed past the existing 09:00 end_time
+        } as any),
+      ).rejects.toThrow('start_time must be before end_time');
+      expect(mockPrismaService.timetable_entries.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a PATCH end_time that lands before the existing start_time', async () => {
+      const existing = {
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+        start_time: new Date('1970-01-01T08:00:00Z'),
+        end_time: new Date('1970-01-01T09:00:00Z'),
+        period_number: 1,
+      };
+      mockPrismaService.timetable_entries.findFirst.mockResolvedValue(existing);
+
+      await expect(
+        service.updateEntry('entry-1', 'tenant-1', {
+          end_time: '07:00',
+        } as any),
+      ).rejects.toThrow('start_time must be before end_time');
+      expect(mockPrismaService.timetable_entries.update).not.toHaveBeenCalled();
+    });
   });
 
   // ====================================================================

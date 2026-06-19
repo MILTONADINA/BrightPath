@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ENROLLED_STATUSES } from './enrollment-status';
+import { STUDENTS_LIST_SELECT } from './students-list-select';
 
 interface FindAllOptions {
   userId: string;
@@ -56,18 +57,14 @@ export class StudentsCoreService {
     const [students, total] = await Promise.all([
       this.prisma.students.findMany({
         where,
-        include: {
-          student_enrollments: {
-            where: {
-              status: { in: ENROLLED_STATUSES },
-              deleted_at: null,
-            },
-            include: { class_sections: { include: { classes: true } } },
-          },
-          // Medical PII is intentionally NOT eager-loaded: it is encrypted at
-          // rest and only served (decrypted) via /medical-records endpoints.
-          student_guardians: { include: { guardians: true } },
-        },
+        // PII clamp (HIGH): the student LIST renders only id / admission_number /
+        // name / status + the enrolled class name + a primary-guardian display
+        // line (name + primary phone). A bare `students` row (or
+        // `guardians: true`) leaked national_id / date_of_birth / notes /
+        // special_needs / guardian_email|phone to every ADMIN/TEACHER/FINANCE/
+        // NURSE/COUNSELOR/PRINCIPAL list reader. Project ONLY list columns; the
+        // wider bio-data stays on the access-controlled detail (findOne) path.
+        select: STUDENTS_LIST_SELECT,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { admission_number: 'asc' },

@@ -4,9 +4,11 @@ import {
   IsUUID,
   IsDateString,
   IsEmail,
+  IsIn,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { STUDENT_STATUSES } from './update-student-status.dto';
 
 /**
  * Single imported student record that references an already-created profile.
@@ -27,9 +29,10 @@ export class ImportStudentRecordDto {
   @IsOptional()
   admission_date?: string;
 
-  @ApiProperty({ description: 'Student status' })
+  @ApiProperty({ description: 'Student status', enum: STUDENT_STATUSES })
   @IsString()
   @MaxLength(50)
+  @IsIn(STUDENT_STATUSES)
   status!: string;
 
   @ApiPropertyOptional({ description: 'Guardian full name' })

@@ -123,7 +123,10 @@ describe('PaymentsService', () => {
     await service.findAll(userId);
     expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: tenantId }),
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          deleted_at: null,
+        }),
       }),
     );
   });
@@ -1308,7 +1311,7 @@ describe('PaymentsService', () => {
       const res = await service.findPaymentPlans(userId, 's1');
       expect(
         mockPrisma.payment_plans.findMany.mock.calls.at(-1)[0].where,
-      ).toEqual({ tenant_id: tenantId, student_id: 's1' });
+      ).toEqual({ tenant_id: tenantId, deleted_at: null, student_id: 's1' });
       expect(res[0]).toMatchObject({
         installments: 4,
         total_amount: 12000,
@@ -1332,6 +1335,7 @@ describe('PaymentsService', () => {
       ).toMatchObject({
         tenant_id: 't-1',
         invoice_id: 'inv-1',
+        deleted_at: null,
       });
       expect(res).toEqual([{ id: 'p-1' }]);
     });

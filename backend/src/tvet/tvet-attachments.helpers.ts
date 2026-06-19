@@ -37,7 +37,7 @@ export async function assertAttachmentInTenant(
  * set is treated as NOT student-only so we never restrict an un-roled service
  * caller. Mirrors ParentChildGuard.isParentOrStudentOnly / validateParentChildAccess.
  */
-function isStudentOnlyCaller(userRoles: string[]): boolean {
+export function isStudentOnlyCaller(userRoles: string[]): boolean {
   if (userRoles.length === 0) return false;
   return userRoles.every((role) => {
     const level = ROLE_HIERARCHY[role];

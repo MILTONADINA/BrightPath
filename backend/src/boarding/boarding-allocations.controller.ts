@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Body,
   Param,
   Query,
@@ -22,7 +23,11 @@ import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AllocateBedDto, EndAllocationDto } from './dto/boarding.dto';
+import {
+  AllocateBedDto,
+  EndAllocationDto,
+  UpdateAllocationStatusDto,
+} from './dto/boarding.dto';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -59,6 +64,26 @@ export class BoardingAllocationsController {
       id,
       tenantId,
       new Date(data.endDate),
+    );
+  }
+
+  @Patch('allocations/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.WARDEN, UserRole.MATRON)
+  @ApiOperation({ summary: 'Approve or reject a pending bed allocation' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Allocation status updated' })
+  @ApiResponse({ status: 404, description: 'Allocation not found' })
+  @ApiResponse({ status: 409, description: 'Allocation is no longer pending' })
+  updateAllocationStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateAllocationStatusDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.boardingService.transitionAllocationStatus(
+      id,
+      tenantId,
+      data.status,
     );
   }
 

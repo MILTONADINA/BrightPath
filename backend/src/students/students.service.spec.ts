@@ -649,6 +649,69 @@ describe('StudentsService', () => {
 
       expect(result.meta.hasMore).toBe(true);
     });
+
+    it('PII clamp: list uses a narrow select (no include) projecting only list columns', async () => {
+      const mockUser = { tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.students.findMany.mockResolvedValue([]);
+      mockPrismaService.students.count.mockResolvedValue(0);
+
+      await service.findAll({ userId: 'user-1' });
+
+      const arg = mockPrismaService.students.findMany.mock.calls[0][0];
+      // The clamp replaces the raw include with an explicit select.
+      expect(arg.include).toBeUndefined();
+      expect(arg.select).toBeDefined();
+      // Only the columns the portal list renders are projected.
+      expect(arg.select.id).toBe(true);
+      expect(arg.select.admission_number).toBe(true);
+      expect(arg.select.first_name).toBe(true);
+      expect(arg.select.last_name).toBe(true);
+      expect(arg.select.current_status).toBe(true);
+      expect(arg.select.student_enrollments).toBeDefined();
+      expect(arg.select.student_guardians).toBeDefined();
+    });
+
+    it('PII clamp: list select omits national_id / date_of_birth / guardian PII columns', async () => {
+      const mockUser = { tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.students.findMany.mockResolvedValue([]);
+      mockPrismaService.students.count.mockResolvedValue(0);
+
+      await service.findAll({ userId: 'user-1' });
+
+      const select = mockPrismaService.students.findMany.mock.calls[0][0]
+        .select as Record<string, unknown>;
+      // Banned PII columns must NOT be projected on the list.
+      for (const banned of [
+        'national_id',
+        'date_of_birth',
+        'nationality',
+        'notes',
+        'special_needs',
+        'guardian_email',
+        'guardian_phone',
+        'guardian_name',
+        'medical_records',
+      ]) {
+        expect(select[banned]).toBeUndefined();
+      }
+      // The guardian relation projects only display fields — never email/national_id.
+      const guardianSelect = (
+        select.student_guardians as {
+          select: { guardians: { select: Record<string, unknown> } };
+        }
+      ).select.guardians.select;
+      expect(guardianSelect.first_name).toBe(true);
+      expect(guardianSelect.last_name).toBe(true);
+      expect(guardianSelect.phone_primary).toBe(true);
+      expect(guardianSelect.email).toBeUndefined();
+      expect(guardianSelect.national_id).toBeUndefined();
+    });
   });
 
   describe('findOne', () => {

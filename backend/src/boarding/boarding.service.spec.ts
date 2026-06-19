@@ -35,6 +35,7 @@ describe('BoardingService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
     },
     exeat_requests: {
@@ -1048,6 +1049,48 @@ describe('BoardingService', () => {
       await expect(
         service.endBedAllocation('bad', 'tenant-1', new Date()),
       ).rejects.toThrow('Allocation not found');
+    });
+  });
+
+  // =========================================================================
+  // transitionAllocationStatus
+  // =========================================================================
+  describe('transitionAllocationStatus', () => {
+    it('delegates to the allocations service compare-and-set', async () => {
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
+        id: 'ba-1',
+        status: 'active',
+      });
+
+      const result = await service.transitionAllocationStatus(
+        'ba-1',
+        'tenant-1',
+        'active',
+      );
+
+      expect(mockPrismaService.bed_allocations.updateMany).toHaveBeenCalledWith(
+        {
+          where: { id: 'ba-1', tenant_id: 'tenant-1', status: 'pending' },
+          data: expect.objectContaining({ status: 'active' }),
+        },
+      );
+      expect(result?.status).toBe('active');
+    });
+
+    it('throws when the allocation is no longer pending', async () => {
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 0,
+      });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
+        id: 'ba-1',
+      });
+
+      await expect(
+        service.transitionAllocationStatus('ba-1', 'tenant-1', 'rejected'),
+      ).rejects.toThrow('no longer pending');
     });
   });
 

@@ -21394,6 +21394,52 @@
         ]
       }
     },
+    "/api/v1/boarding/allocations/{id}": {
+      "patch": {
+        "operationId": "BoardingAllocationsController_updateAllocationStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAllocationStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Allocation status updated"
+          },
+          "404": {
+            "description": "Allocation not found"
+          },
+          "409": {
+            "description": "Allocation is no longer pending"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve or reject a pending bed allocation",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
     "/api/v1/boarding/hostels": {
       "get": {
         "operationId": "BoardingHostelsController_findAll",
@@ -49678,7 +49724,16 @@
           },
           "status": {
             "type": "string",
-            "description": "Student status"
+            "description": "Student status",
+            "enum": [
+              "active",
+              "inactive",
+              "enrolled",
+              "graduated",
+              "transferred",
+              "withdrawn",
+              "suspended"
+            ]
           },
           "guardian_name": {
             "type": "string",
@@ -53542,6 +53597,23 @@
         },
         "required": [
           "endDate"
+        ]
+      },
+      "UpdateAllocationStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Target allocation status",
+            "enum": [
+              "active",
+              "rejected"
+            ],
+            "example": "active"
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "CreateMealPlanDto": {

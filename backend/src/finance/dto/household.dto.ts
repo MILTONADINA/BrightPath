@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateHouseholdDto {
   @ApiProperty({ description: 'Household name' })
@@ -22,7 +28,7 @@ export class CreateHouseholdDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @IsEmail()
   @MaxLength(200)
   primary_contact_email?: string;
 
@@ -54,7 +60,7 @@ export class UpdateHouseholdDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
+  @IsEmail()
   @MaxLength(200)
   primary_contact_email?: string;
 

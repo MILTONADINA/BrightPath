@@ -155,16 +155,17 @@ export class FinancialPaymentsService {
       // Canonical spelling is 'cancelled' (double-l); the legacy single-l
       // 'canceled' can never match a persisted row, so the exclusion silently
       // no-op'd and cancelled invoices inflated the total.
-      where: { tenant_id: tenantId, status: { not: 'cancelled' } },
+      // prettier-ignore
+      where: { tenant_id: tenantId, status: { not: 'cancelled' }, deleted_at: null },
       _sum: { total_amount: true },
     });
     const totalCollected = await this.prisma.payments.aggregate({
-      where: { tenant_id: tenantId, status: 'completed' },
+      where: { tenant_id: tenantId, status: 'completed', deleted_at: null },
       _sum: { amount: true },
     });
     const invoiceCounts = await this.prisma.invoices.groupBy({
       by: ['status'],
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, deleted_at: null },
       _count: { id: true },
     });
     const totalInvoices = invoiceCounts.reduce(

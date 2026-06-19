@@ -66,6 +66,17 @@ export class BoardingService {
   endBedAllocation(allocationId: string, tenantId: string, endDate: Date) {
     return this.allocations.endBedAllocation(allocationId, tenantId, endDate);
   }
+  transitionAllocationStatus(
+    allocationId: string,
+    tenantId: string,
+    target: 'active' | 'rejected',
+  ) {
+    return this.allocations.transitionAllocationStatus(
+      allocationId,
+      tenantId,
+      target,
+    );
+  }
   findBedAllocations(
     tenantId: string,
     filters?: Parameters<BoardingAllocationsService['findBedAllocations']>[1],

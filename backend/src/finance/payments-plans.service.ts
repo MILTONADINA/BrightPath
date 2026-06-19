@@ -16,6 +16,7 @@ export class PaymentsPlansService {
     const rows = await this.prisma.payment_plans.findMany({
       where: {
         tenant_id: user.tenant_id,
+        deleted_at: null,
         ...(studentId ? { student_id: studentId } : {}),
       },
       take: 200,

@@ -4,7 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 // students.current_status is VarChar(50). 'enrolled' is included because the
 // read/enroll paths persist it as a valid status; omitting it here would 400 a
 // legitimate value.
-const STUDENT_STATUSES = [
+export const STUDENT_STATUSES = [
   'active',
   'inactive',
   'enrolled',

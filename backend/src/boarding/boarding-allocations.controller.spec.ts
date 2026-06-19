@@ -12,6 +12,7 @@ describe('BoardingAllocationsController', () => {
     allocateBed: jest.fn(),
     endBedAllocation: jest.fn(),
     findBedAllocations: jest.fn(),
+    transitionAllocationStatus: jest.fn(),
   };
 
   const mockReq = (
@@ -84,6 +85,41 @@ describe('BoardingAllocationsController', () => {
         'tenant-1',
         new Date('2024-06-30'),
       );
+    });
+  });
+
+  describe('updateAllocationStatus', () => {
+    it('should call service with id, tenant_id, and target status', () => {
+      controller.updateAllocationStatus(
+        'a1',
+        { status: 'active' } as any,
+        mockReq(),
+      );
+      expect(
+        mockBoardingService.transitionAllocationStatus,
+      ).toHaveBeenCalledWith('a1', 'tenant-1', 'active');
+    });
+
+    it('should pass rejected status through', () => {
+      controller.updateAllocationStatus(
+        'a1',
+        { status: 'rejected' } as any,
+        mockReq(),
+      );
+      expect(
+        mockBoardingService.transitionAllocationStatus,
+      ).toHaveBeenCalledWith('a1', 'tenant-1', 'rejected');
+    });
+
+    it('should use empty tenantId when user missing', () => {
+      controller.updateAllocationStatus(
+        'a1',
+        { status: 'active' } as any,
+        {} as any,
+      );
+      expect(
+        mockBoardingService.transitionAllocationStatus,
+      ).toHaveBeenCalledWith('a1', '', 'active');
     });
   });
 

@@ -65,3 +65,15 @@ export function findRecentDuplicateContribution(
     },
   });
 }
+
+/**
+ * Donor-name nest for alumni contributions. PII clamp: project only the donor's
+ * student first/last name — never national_id / date_of_birth / guardian_*.
+ */
+export const ALUMNI_DONOR_INCLUDE = {
+  alumni: {
+    include: {
+      students: { select: { first_name: true, last_name: true } },
+    },
+  },
+} as const;

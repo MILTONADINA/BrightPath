@@ -69,7 +69,11 @@ export class StatsDashboardService {
         : 0;
 
     const invoiceStats = await this.prisma.invoices.aggregate({
-      where: { tenant_id: tenantId, status: { not: 'canceled' } },
+      where: {
+        tenant_id: tenantId,
+        status: { not: 'canceled' },
+        deleted_at: null,
+      },
       _sum: { total_amount: true, amount_paid: true },
     });
     const totalInvoiced = Number(invoiceStats._sum.total_amount || 0);

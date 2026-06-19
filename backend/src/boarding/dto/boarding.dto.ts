@@ -7,6 +7,7 @@ import {
   IsInt,
   IsUUID,
   IsNumber,
+  IsIn,
   MaxLength,
   IsNotEmpty,
   Min,
@@ -328,6 +329,19 @@ export class EndAllocationDto {
   @ApiProperty({ description: 'End date of allocation', example: '2026-06-30' })
   @IsDateString()
   endDate!: string;
+}
+
+export const ALLOCATION_STATUS_TARGETS = ['active', 'rejected'] as const;
+export type AllocationStatusTarget = (typeof ALLOCATION_STATUS_TARGETS)[number];
+
+export class UpdateAllocationStatusDto {
+  @ApiProperty({
+    description: 'Target allocation status',
+    enum: ALLOCATION_STATUS_TARGETS,
+    example: 'active',
+  })
+  @IsIn(ALLOCATION_STATUS_TARGETS)
+  status!: AllocationStatusTarget;
 }
 
 // ============ EXEAT REQUESTS ============

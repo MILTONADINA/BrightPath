@@ -402,6 +402,38 @@ describe('ExamsService', () => {
         service.updateSession('session-1', 'tenant-2', { status: 'published' }),
       ).rejects.toThrow(BadRequestException);
     });
+
+    it('R-update-invariant: PATCH cannot set end_date before start_date (4xx, no write)', async () => {
+      mockPrismaService.exam_sessions.findFirst.mockResolvedValue({
+        id: 'session-1',
+        tenant_id: 'tenant-1',
+        start_date: new Date('2025-06-01'),
+        end_date: new Date('2025-06-10'),
+      });
+
+      await expect(
+        service.updateSession('session-1', 'tenant-1', {
+          end_date: '2025-05-01',
+        }),
+      ).rejects.toThrow('end_date must not be before start_date');
+      expect(mockPrismaService.exam_sessions.update).not.toHaveBeenCalled();
+    });
+
+    it('R-update-invariant: PATCH start_date after existing end_date is rejected', async () => {
+      mockPrismaService.exam_sessions.findFirst.mockResolvedValue({
+        id: 'session-1',
+        tenant_id: 'tenant-1',
+        start_date: new Date('2025-06-01'),
+        end_date: new Date('2025-06-10'),
+      });
+
+      await expect(
+        service.updateSession('session-1', 'tenant-1', {
+          start_date: '2025-07-01',
+        }),
+      ).rejects.toThrow('end_date must not be before start_date');
+      expect(mockPrismaService.exam_sessions.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('getStatistics', () => {

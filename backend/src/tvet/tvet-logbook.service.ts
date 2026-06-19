@@ -8,6 +8,7 @@ import {
   assertAttachmentInTenant,
   assertAttachmentOwnedBySelf,
   assertLogbookEntryOwnedBySelf,
+  isStudentOnlyCaller,
   AttachmentOwnershipContext,
 } from './tvet-attachments.helpers';
 
@@ -63,6 +64,12 @@ export class TvetLogbookService {
     );
     // R62: a student caller may only write to their OWN attachment's logbook.
     await assertAttachmentOwnedBySelf(this.prisma, owner, input.attachment_id);
+    // Attestation escalation: the supervisor_comments / supervisor_signature_url
+    // fields are the SUPERVISOR's sign-off. A trainee (student-only caller)
+    // writes only their own logbook content — strip the attestation so a student
+    // cannot self-forge a supervisor signature. Only a supervisor/instructor
+    // (staff) role may set them. Mirrors assertAttachmentOwnedBySelf's tier gate.
+    const studentCaller = isStudentOnlyCaller(owner.userRoles);
     // Build the prisma data object from named fields (no blind cast) so a
     // DTO/column mismatch fails the build, not at runtime.
     return this.prisma.attachment_logbooks.create({
@@ -73,8 +80,12 @@ export class TvetLogbookService {
         activities_description: input.activities_description,
         skills_learned: input.skills_learned,
         week_number: input.week_number,
-        supervisor_comments: input.supervisor_comments,
-        supervisor_signature_url: input.supervisor_signature_url,
+        supervisor_comments: studentCaller
+          ? undefined
+          : input.supervisor_comments,
+        supervisor_signature_url: studentCaller
+          ? undefined
+          : input.supervisor_signature_url,
       },
     });
   }
@@ -104,6 +115,11 @@ export class TvetLogbookService {
     if (!existing) throw new NotFoundException('Logbook entry not found');
     // R62: a student caller may only edit their OWN attachment's logbook.
     await assertLogbookEntryOwnedBySelf(this.prisma, owner, id);
+    // Attestation escalation: drop the supervisor sign-off fields
+    // (supervisor_comments / supervisor_signature_url) for a student-only
+    // caller — a trainee edits only their own content and may not forge or
+    // overwrite the supervisor's attestation. Only staff may patch them.
+    const studentCaller = isStudentOnlyCaller(owner.userRoles);
     // Map only the fields the caller supplied, from named columns (no cast).
     return this.prisma.attachment_logbooks.update({
       where: { id },
@@ -120,12 +136,14 @@ export class TvetLogbookService {
         ...(input.week_number !== undefined && {
           week_number: input.week_number,
         }),
-        ...(input.supervisor_comments !== undefined && {
-          supervisor_comments: input.supervisor_comments,
-        }),
-        ...(input.supervisor_signature_url !== undefined && {
-          supervisor_signature_url: input.supervisor_signature_url,
-        }),
+        ...(!studentCaller &&
+          input.supervisor_comments !== undefined && {
+            supervisor_comments: input.supervisor_comments,
+          }),
+        ...(!studentCaller &&
+          input.supervisor_signature_url !== undefined && {
+            supervisor_signature_url: input.supervisor_signature_url,
+          }),
         updated_at: new Date(),
       },
     });

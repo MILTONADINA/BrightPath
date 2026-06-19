@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { creditInvoice } from './credit-invoice';
 
@@ -77,6 +77,29 @@ export async function applyPaymentUpdate(
   // 1. Reverse the old contribution.
   if (oldCredits && oldInvoiceId) {
     await creditInvoice(tx, tenantId, oldInvoiceId, -oldAmount);
+  }
+
+  // R-over-balance: mirror the create-path guard (payments-write:64-71). A bare
+  // PATCH could raise a payment's amount (or re-point/flip it to crediting) and
+  // over-credit the invoice past its total — the create path rejects that. Read
+  // the target invoice's total + its CURRENT amount_paid (already net of the
+  // step-1 reversal above) and reject when the new contribution would push paid
+  // past total. Rounded to cents to match creditInvoice's accounting.
+  if (newCredits && newInvoiceId) {
+    const target = await tx.invoices.findFirst({
+      where: { id: newInvoiceId, tenant_id: tenantId },
+      select: { amount_paid: true, total_amount: true },
+    });
+    if (target) {
+      const cents = (v: unknown) => Math.round((Number(v) || 0) * 100);
+      const projected = cents(target.amount_paid) + cents(newAmount);
+      const total = cents(target.total_amount);
+      if (total >= 0 && projected > total) {
+        throw new BadRequestException(
+          `Payment would over-credit invoice: projected paid (${projected / 100}) exceeds total (${total / 100}).`,
+        );
+      }
+    }
   }
 
   // 2. Persist the patch (tenant-scoped).

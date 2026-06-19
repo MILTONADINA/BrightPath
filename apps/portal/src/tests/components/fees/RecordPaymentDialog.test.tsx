@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -21,8 +21,9 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
 
+const mockRecordPayment = vi.fn().mockResolvedValue({ id: 'pay-1' });
 vi.mock('@/hooks/useFees', () => ({
-  useRecordPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRecordPayment: () => ({ mutateAsync: mockRecordPayment, isPending: false }),
   useSendReceiptEmail: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useFees: () => ({}),
 }));
@@ -106,6 +107,7 @@ const wrap = (ui: React.ReactElement) =>
 const mockInvoice = {
   id: 'inv-1',
   invoice_number: 'INV-2024-001',
+  student_id: 'stu-1',
   total_amount: 10000,
   paid_amount: 2000,
   status: 'partially_paid',
@@ -167,5 +169,22 @@ describe('RecordPaymentDialog', () => {
   it('passes balance to RecordPaymentForm', () => {
     wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
     expect(screen.getByText('Balance: 8000')).toBeInTheDocument();
+  });
+
+  it('submits a CreatePaymentDto-shaped payload (receipt_number/payment_date/payment_method, no method/paid_at)', async () => {
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+    await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
+    const payload = mockRecordPayment.mock.calls[0][0];
+    expect(payload).toMatchObject({
+      invoice_id: 'inv-1',
+      student_id: 'stu-1',
+      payment_method: 'cash',
+      status: 'completed',
+    });
+    expect(payload.receipt_number).toMatch(/^RCP-\d+$/);
+    expect(payload.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(payload).not.toHaveProperty('method');
+    expect(payload).not.toHaveProperty('paid_at');
   });
 });

@@ -1,0 +1,54 @@
+/**
+ * Build a 1970-epoch Date for a `HH:mm[:ss]` string, matching the
+ * `@db.Time` columns on `university_exam_timetable`. Extracted from
+ * UniversityExamsService to keep that file under the 200-line service limit.
+ */
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+export function toExamTime(value: string): Date {
+  const full = /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
+  return new Date(`1970-01-01T${full}Z`);
+}
+
+/**
+ * R86 business-logic guard: reject a negative-duration exam period. Throws
+ * BadRequestException when `end_date` is before `start_date`.
+ */
+export function assertPeriodDates(startDate: string, endDate: string): void {
+  if (new Date(endDate) < new Date(startDate)) {
+    throw new BadRequestException('end_date must not be before start_date');
+  }
+}
+
+/**
+ * R86 business-logic guard: reject a negative-duration exam slot. Returns the
+ * parsed [start, end] Date pair; throws BadRequestException when `end` is at or
+ * before `start`.
+ */
+export function parseSlotTimes(start: string, end: string): [Date, Date] {
+  const startTime = toExamTime(start);
+  const endTime = toExamTime(end);
+  if (endTime <= startTime) {
+    throw new BadRequestException('end_time must be after start_time');
+  }
+  return [startTime, endTime];
+}
+
+/**
+ * Cross-tenant FK guard: the optional `exam_venue_id` is client-supplied and
+ * Prisma bypasses RLS, so confirm the venue belongs to the caller's tenant
+ * (404 on miss) before stamping a timetable row. No-op when no venue is given.
+ */
+export async function assertExamVenueInTenant(
+  prisma: PrismaService,
+  tenantId: string,
+  venueId?: string,
+): Promise<void> {
+  if (!venueId) return;
+  const venue = await prisma.university_exam_venues.findFirst({
+    where: { id: venueId, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!venue) throw new NotFoundException('Exam venue not found for this tenant');
+}

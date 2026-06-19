@@ -171,6 +171,15 @@ describe('MedicalRecordsService', () => {
         'Medical record already exists',
       );
     });
+
+    it('should throw BadRequest when tenant_id is server-omitted', async () => {
+      // tenant_id is server-injected by the controller; an absent value means a
+      // misconfigured tenant context, not a client payload field.
+      const dto = { student_id: 'stu-1' } as any;
+      await expect(service.create(dto)).rejects.toThrow(
+        'Missing tenant context',
+      );
+    });
   });
 
   describe('findAll', () => {

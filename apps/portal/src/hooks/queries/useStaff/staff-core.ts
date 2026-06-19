@@ -13,7 +13,7 @@ import {
     deleteStaff,
     getStaffStatistics,
     type StaffListParams,
-    type CreateStaffInput,
+    type CreateStaffPayload,
     type UpdateStaffInput,
 } from '@/lib/api/staff';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
@@ -51,7 +51,7 @@ export function useCreateStaff() {
     const { profile } = useAuth();
 
     return useMutation({
-        mutationFn: async (input: CreateStaffInput) => {
+        mutationFn: async (input: CreateStaffPayload) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
             await requirePermission(profile.id, "create", "staff");

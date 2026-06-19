@@ -59,10 +59,17 @@ export default function MedicalRecords() {
             return;
         }
 
+        // Drop empty-string fields so optional backend enums (blood_group,
+        // genotype) validate — an "" value fails @IsEnum and 400s the request.
+        // Sending undefined (omitted) lets the optional validators pass.
+        const cleanedData = Object.fromEntries(
+            Object.entries(formData).filter(([, value]) => value !== "")
+        ) as Partial<MedicalFormData>;
+
         if (editingRecord) {
             updateMutation.mutate({
                 studentId: selectedStudentId,
-                data: formData
+                data: cleanedData
             }, {
                 onSuccess: () => {
                     setIsDialogOpen(false);
@@ -72,7 +79,7 @@ export default function MedicalRecords() {
         } else {
             createMutation.mutate({
                 student_id: selectedStudentId,
-                ...formData
+                ...cleanedData
             } as Omit<MedicalRecord, 'id'>, {
                 onSuccess: () => {
                     setIsDialogOpen(false);

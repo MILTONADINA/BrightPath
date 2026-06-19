@@ -100,7 +100,23 @@ export async function fetchStaffById(id: string): Promise<Staff> {
   return data;
 }
 
-export async function createStaff(input: Partial<Staff> & { fullName: string; email: string; departmentId?: string }) {
+// Mirrors the backend CreateStaffDto (camelCase). The global ValidationPipe
+// (forbidNonWhitelisted) rejects any other key, so callers must send exactly
+// these fields — not the snake_case staff row shape.
+export interface CreateStaffPayload {
+  fullName: string;
+  email: string;
+  phone: string;
+  hireDate: string;
+  staffNumber?: string;
+  departmentId?: string;
+  designation?: string;
+  employeeType?: string;
+  dateOfBirth?: string;
+  gender?: string;
+}
+
+export async function createStaff(input: CreateStaffPayload) {
   const { data } = await backendApi.post('/staff', input);
   return data;
 }

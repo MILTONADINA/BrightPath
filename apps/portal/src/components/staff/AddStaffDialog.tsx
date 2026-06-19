@@ -126,12 +126,15 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
       createStaff(
         {
-          full_name: data.full_name,
+          // CreateStaffDto is camelCase; the global ValidationPipe
+          // (forbidNonWhitelisted) 400s on snake_case keys. departmentId is an
+          // optional @IsUUID — send undefined (not null) when unset.
+          fullName: data.full_name,
           email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
           phone: data.phone || "",
           designation: data.role,
-          department_id: data.department_id || null,
-          hire_date: data.hire_date,
+          departmentId: data.department_id || undefined,
+          hireDate: data.hire_date,
         },
         {
           onSuccess: async () => {

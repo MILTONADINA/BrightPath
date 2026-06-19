@@ -25,7 +25,11 @@ describe('UniversityExamsService', () => {
       findMany: jest.fn(),
     },
     university_exam_venues: { findFirst: jest.fn() },
-    university_exam_timetable: { create: jest.fn(), findMany: jest.fn() },
+    university_exam_timetable: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
   };
 
   const USER = 'user-1';
@@ -132,6 +136,22 @@ describe('UniversityExamsService', () => {
       await expect(service.createPeriod(USER, dto)).rejects.toBeInstanceOf(
         NotFoundException,
       );
+      expect(prisma.university_exam_periods.create).not.toHaveBeenCalled();
+    });
+
+    // R86 business-logic: a period whose end_date precedes start_date is a
+    // negative-duration window and must be rejected before the create.
+    it('R86: throws BadRequest when end_date is before start_date (no create)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.semesters.findFirst.mockResolvedValue({ id: SEM });
+
+      await expect(
+        service.createPeriod(USER, {
+          ...dto,
+          start_date: '2026-05-15',
+          end_date: '2026-05-01',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(prisma.university_exam_periods.create).not.toHaveBeenCalled();
     });
   });
@@ -347,6 +367,44 @@ describe('UniversityExamsService', () => {
       await expect(
         service.createTimetableEntry(USER, { ...dto, exam_venue_id: 'v9' }),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
+    });
+
+    // R86 business-logic: a slot whose end_time is at/before start_time is a
+    // negative-duration exam and must be rejected before the create.
+    it('R86: throws BadRequest when end_time is not after start_time (no create)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+
+      await expect(
+        service.createTimetableEntry(USER, {
+          ...dto,
+          start_time: '11:00',
+          end_time: '09:00',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
+    });
+
+    // R86 idempotency: a retry on the same (tenant, period, course offering)
+    // returns the existing row instead of inserting a duplicate.
+    it('R86: returns the existing timetable row on the natural key (no duplicate insert)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_timetable.findFirst.mockResolvedValue({
+        id: 'tt-existing',
+      });
+
+      const result = await service.createTimetableEntry(USER, dto);
+
+      expect(result).toEqual({ id: 'tt-existing' });
+      expect(prisma.university_exam_timetable.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: TENANT,
+          exam_period_id: 'p1',
+          course_offering_id: 'co1',
+        },
+      });
       expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
     });
   });

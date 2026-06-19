@@ -697,6 +697,10 @@ describe('LibraryService', () => {
         status: 'active',
       };
       mockPrismaService.library_reservations.create.mockResolvedValue(expected);
+      // R86: createReservation is now a race-safe $transaction find-or-create.
+      mockPrismaService.$transaction.mockImplementation(async (cb) =>
+        cb(mockPrismaService),
+      );
 
       const result = await service.createReservation({
         bookId: 'b-1',
@@ -712,23 +716,31 @@ describe('LibraryService', () => {
       });
     });
 
-    it('should throw BadRequestException if already reserved', async () => {
+    it('returns the existing active reservation idempotently (no duplicate insert)', async () => {
       mockPrismaService.library_books.findFirst.mockResolvedValue({
         id: 'b-1',
       });
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's-1' });
+      // R86: an existing active reservation is returned (idempotent) rather than
+      // throwing — a double-click yields the same reservation, no duplicate row.
       mockPrismaService.library_reservations.findFirst.mockResolvedValue({
         id: 'res-existing',
       });
+      mockPrismaService.$transaction.mockImplementation(async (cb) =>
+        cb(mockPrismaService),
+      );
 
-      await expect(
-        service.createReservation({
-          bookId: 'b-1',
-          studentId: 's-1',
-          tenantId: 'tenant-1',
-          userId: 'u-1',
-        }),
-      ).rejects.toThrow(BadRequestException);
+      const result = await service.createReservation({
+        bookId: 'b-1',
+        studentId: 's-1',
+        tenantId: 'tenant-1',
+        userId: 'u-1',
+      });
+
+      expect(result).toEqual({ id: 'res-existing' });
+      expect(
+        mockPrismaService.library_reservations.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException if book not found', async () => {
@@ -811,19 +823,26 @@ describe('LibraryService', () => {
   // ========== payFine ==========
   describe('payFine', () => {
     it('should pay a pending fine', async () => {
-      mockPrismaService.library_fines.findFirst.mockResolvedValue({
-        id: 'f-1',
-        status: 'pending',
-      });
-      mockPrismaService.library_fines.update.mockResolvedValue({
-        id: 'f-1',
-        status: 'paid',
-        paid_date: new Date(),
+      // R86: payFine is now an atomic guarded updateMany(status:'pending') then
+      // a re-read — mirrors waiveFine. findFirst: guard hit (pending) then re-read.
+      mockPrismaService.library_fines.findFirst
+        .mockResolvedValueOnce({ id: 'f-1', status: 'pending' })
+        .mockResolvedValueOnce({
+          id: 'f-1',
+          status: 'paid',
+          paid_date: new Date(),
+        });
+      mockPrismaService.library_fines.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const result = await service.payFine('f-1', 'tenant-1');
 
       expect(result.status).toBe('paid');
+      expect(mockPrismaService.library_fines.updateMany).toHaveBeenCalledWith({
+        where: { id: 'f-1', tenant_id: 'tenant-1', status: 'pending' },
+        data: { status: 'paid', paid_date: expect.any(Date) },
+      });
     });
 
     it('should throw NotFoundException when fine not found', async () => {
@@ -838,6 +857,10 @@ describe('LibraryService', () => {
       mockPrismaService.library_fines.findFirst.mockResolvedValue({
         id: 'f-1',
         status: 'paid',
+      });
+      // R86: the guarded updateMany matches 0 rows (status no longer pending).
+      mockPrismaService.library_fines.updateMany.mockResolvedValue({
+        count: 0,
       });
 
       await expect(service.payFine('f-1', 'tenant-1')).rejects.toThrow(

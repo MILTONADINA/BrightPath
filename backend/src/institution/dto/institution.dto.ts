@@ -579,17 +579,42 @@ export class CreateUniversityApplicationDto {
   @IsOptional()
   student_id?: string;
 
-  @ApiProperty({ description: 'Name of the university' })
+  @ApiProperty({ description: 'Name of the university', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   university_name!: string;
 
-  @ApiPropertyOptional({ description: 'Course applied for' })
+  @ApiPropertyOptional({
+    description: 'Country the university is in',
+    maxLength: 100,
+  })
   @IsString()
+  @MaxLength(100)
+  @IsOptional()
+  country?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Program/course applied for (persisted to program_applied). Preferred field.',
+    maxLength: 255,
+  })
+  @IsString()
+  @MaxLength(255)
+  @IsOptional()
+  program_applied?: string;
+
+  @ApiPropertyOptional({
+    description: 'Course applied for (legacy alias of program_applied)',
+    maxLength: 255,
+  })
+  @IsString()
+  @MaxLength(255)
   @IsOptional()
   course?: string;
 
-  @ApiPropertyOptional({ description: 'Application status' })
+  @ApiPropertyOptional({ description: 'Application status', maxLength: 50 })
   @IsString()
+  @MaxLength(50)
   @IsOptional()
   status?: string;
 
@@ -621,8 +646,9 @@ export class CreateCareerAssessmentDto {
   @IsUUID()
   student_id!: string;
 
-  @ApiProperty({ description: 'Type of career assessment' })
+  @ApiProperty({ description: 'Type of career assessment', maxLength: 100 })
   @IsString()
+  @MaxLength(100)
   assessment_type!: string;
 
   @ApiPropertyOptional({ description: 'Assessment results' })
@@ -681,16 +707,19 @@ export class AssignPrefectDutyDto {
 }
 
 export class CreateSubjectCombinationDto {
-  @ApiProperty({ description: 'Combination code' })
+  @ApiProperty({ description: 'Combination code', maxLength: 50 })
   @IsString()
+  @MaxLength(50)
   combination_code!: string;
 
-  @ApiProperty({ description: 'Combination name' })
+  @ApiProperty({ description: 'Combination name', maxLength: 255 })
   @IsString()
+  @MaxLength(255)
   combination_name!: string;
 
-  @ApiPropertyOptional({ description: 'Stream identifier' })
+  @ApiPropertyOptional({ description: 'Stream identifier', maxLength: 100 })
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   stream?: string;
 

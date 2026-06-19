@@ -84,32 +84,31 @@ export async function fetchNapLogs(studentId: string, date: string): Promise<Nap
 }
 
 export async function logMeal(
-  _tenantId: string,
-  studentId: string,
-  date: string,
-  mealTime: string,
-  formData: MealFormData,
-  _recordedBy?: string
+  _tenantId: string, studentId: string, date: string,
+  mealTime: string, formData: MealFormData, _recordedBy?: string
 ): Promise<void> {
   await backendApi.post(`/institution/pre-primary/feeding-logs`, {
     student_id: studentId,
-    date,
-    mealTime,
-    ...formData,
+    feeding_time: `${date}T${mealTime}`,
+    log_date: date,
+    meal_type: formData.meal_type,
+    amount_eaten: formData.ate_amount,
+    food_items: formData.food_items || undefined,
+    notes: formData.notes || undefined,
   });
 }
 
 export async function logNap(
-  _tenantId: string,
-  studentId: string,
-  date: string,
-  formData: NapFormData,
-  _recordedBy?: string
+  _tenantId: string, studentId: string, date: string,
+  formData: NapFormData, _recordedBy?: string
 ): Promise<void> {
   await backendApi.post(`/institution/pre-primary/nap-logs`, {
     student_id: studentId,
-    date,
-    ...formData,
+    log_date: date,
+    start_time: formData.nap_start,
+    end_time: formData.nap_end || undefined,
+    quality: formData.quality || undefined,
+    notes: formData.notes || undefined,
   });
 }
 

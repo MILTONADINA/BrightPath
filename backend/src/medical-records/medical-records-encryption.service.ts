@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
@@ -62,10 +63,17 @@ export class MedicalRecordsEncryptionService {
   }
 
   async create(createDto: CreateMedicalRecordDto) {
+    // tenant_id is server-injected by the controller from the caller's JWT and
+    // is optional on the DTO (the client never sends it). Narrow to a string for
+    // the NOT-NULL column; a missing value means a misconfigured tenant context.
+    const tenantId = createDto.tenant_id;
+    if (!tenantId) {
+      throw new BadRequestException('Missing tenant context');
+    }
     const student = await this.prisma.students.findFirst({
       where: {
         id: createDto.student_id,
-        tenant_id: createDto.tenant_id,
+        tenant_id: tenantId,
         deleted_at: null,
       },
       select: { id: true },
@@ -79,7 +87,7 @@ export class MedicalRecordsEncryptionService {
     const existing = await this.prisma.student_medical_records.findFirst({
       where: {
         student_id: createDto.student_id,
-        tenant_id: createDto.tenant_id,
+        tenant_id: tenantId,
       },
     });
     if (existing) {
@@ -88,11 +96,11 @@ export class MedicalRecordsEncryptionService {
       );
     }
 
-    const { tenant_id, student_id, ...medicalData } = createDto;
+    const { student_id, ...medicalData } = createDto;
 
     const prismaData: Prisma.student_medical_recordsUncheckedCreateInput = {
       student_id,
-      tenant_id,
+      tenant_id: tenantId,
       blood_group: medicalData.blood_group,
       genotype: medicalData.genotype,
       known_allergies: medicalData.known_allergies,

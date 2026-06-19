@@ -25,23 +25,38 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRouteDto, UpdateRouteDto } from './dto/transport.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
 @Controller('transport')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TransportRoutesController {
-  constructor(private readonly transportService: TransportService) {}
+  constructor(
+    private readonly transportService: TransportService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   // ========== ROUTES ==========
   @Post('routes')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a transport route' })
   @ApiResponse({ status: 201, description: 'Route created' })
-  createRoute(@Body() data: CreateRouteDto, @Req() req: Request) {
+  async createRoute(@Body() data: CreateRouteDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.transportService.createRoute({ ...data, tenant_id: tenantId });
+    // organization_id is server-derived from the caller's tenant when the client
+    // does not supply one (mirrors the tenant_id pattern). The service validates
+    // an explicitly-supplied org against the tenant.
+    const organizationId =
+      data.organization_id ??
+      (await resolveTenantOrganizationId(this.prisma, tenantId));
+    return this.transportService.createRoute({
+      ...data,
+      organization_id: organizationId,
+      tenant_id: tenantId,
+    });
   }
 
   @Get('routes')

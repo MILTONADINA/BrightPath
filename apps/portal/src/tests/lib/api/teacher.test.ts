@@ -291,7 +291,7 @@ describe('Teacher API', () => {
 
   describe('createHomeworkAssignment', () => {
     it('should create homework', async () => {
-      const homework = { class_id: 'c1', subject_id: 's1', title: 'HW1', created_by: 'u1' };
+      const homework = { class_id: 'c1', subject_id: 's1', title: 'HW1' };
       mockPost.mockResolvedValue({ data: { id: 'h1', ...homework } });
       const res = await createHomeworkAssignment(homework);
       expect(mockPost).toHaveBeenCalledWith('/teacher/homework', homework);

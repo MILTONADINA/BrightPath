@@ -96,6 +96,26 @@ export class SecondaryUniversityService {
       profile.tenant_id,
     );
 
+    // R86-02: idempotency BEFORE the create — university_applications has no
+    // natural @@unique, so a retry/double-click/offline-replay would insert a
+    // duplicate application row (later surfaced/counted via getUniversityApplications).
+    // Dedup on the tenant-scoped natural key as STORED: (tenant_id, student_id,
+    // university_name, program_applied) — program_applied is fed by the DTO's
+    // `program_applied` (the field the portal sends) and falls back to the legacy
+    // `course` alias (default 'General'). Tenant-scoped because the Prisma DB
+    // role bypasses RLS. Mirrors jss-assessments.createAssessment.
+    const resolvedStudentId = data.student_id ?? userId;
+    const program = data.program_applied ?? data.course ?? 'General';
+    const existing = await this.prisma.university_applications.findFirst({
+      where: {
+        tenant_id: profile.tenant_id,
+        student_id: resolvedStudentId,
+        university_name: data.university_name,
+        program_applied: program,
+      },
+    });
+    if (existing) return existing;
+
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
     });
@@ -103,9 +123,13 @@ export class SecondaryUniversityService {
     return this.prisma.university_applications.create({
       data: {
         tenant_id: profile.tenant_id,
-        student_id: data.student_id ?? userId,
+        student_id: resolvedStudentId,
         university_name: data.university_name,
-        program_applied: data.course ?? 'General',
+        country: data.country ?? null,
+        program_applied: program,
+        application_date: data.application_date
+          ? new Date(data.application_date)
+          : null,
         status: data.status ?? 'pending',
         counselor_id: staff?.id ?? null,
       },

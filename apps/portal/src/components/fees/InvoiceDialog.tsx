@@ -72,34 +72,34 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.student_id || !formData.term_id || items.length === 0) {
-      return;
-    }
+    // academic_year_id is a REQUIRED @IsUUID on CreateInvoiceWithItemsDto; resolve
+    // it from the selected term row (terms carry their academic_year_id).
+    const selectedTerm = terms?.find((t) => t.id === formData.term_id);
+    if (!formData.student_id || !formData.term_id || !selectedTerm?.academic_year_id || items.length === 0) return;
     const formattedItems: InvoiceItemInput[] = items.map(item => ({
-      description: item.description,
-      amount: item.amount,
-      fee_profile_id: item.fee_profile_id,
-      quantity: 1,
-      unit_price: item.amount
+      description: item.description, amount: item.amount,
+      fee_profile_id: item.fee_profile_id, quantity: 1, unit_price: item.amount
     }));
 
     const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
 
+    // invoice_number/academic_year_id/issue_date are DTO-required; top-level
+    // `description` isn't whitelisted (maps to `notes`); client_request_id is the
+    // idempotency key so a double-submit returns the existing invoice.
     createInvoiceMut.mutate({
       student_id: formData.student_id,
+      invoice_number: `INV-${Date.now()}`,
+      academic_year_id: selectedTerm.academic_year_id,
       term_id: formData.term_id,
+      issue_date: new Date().toISOString().slice(0, 10),
       due_date: formData.due_date,
-      description: formData.notes,
+      notes: formData.notes,
+      client_request_id: crypto.randomUUID(),
       items: formattedItems,
       total_amount: totalAmount,
     }, {
       onSuccess: async () => {
-        setFormData({
-          student_id: "",
-          term_id: "",
-          due_date: "",
-          notes: "",
-        });
+        setFormData({ student_id: "", term_id: "", due_date: "", notes: "" });
         setItems([{ description: "", amount: 0, id: crypto.randomUUID() }]);
         setSendNotification(true);
         setSendEmail(true);

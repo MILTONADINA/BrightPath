@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * Minimal Prisma surface needed to resolve a borrower against a tenant. Both the
@@ -39,4 +40,63 @@ export async function assertBorrowerInTenant(
           select: { id: true },
         });
   if (!borrower) throw new NotFoundException('Borrower not found');
+}
+
+/**
+ * R86 race-safe active-reservation upsert.
+ *
+ * The bare findFirst-then-create had a TOCTOU window — two concurrent
+ * reservations (double-click / retry) could both miss the pre-check and
+ * double-insert an active reservation. This wraps find+create in a
+ * $transaction and catches P2002 from the partial unique index proposed in
+ * docs/audit/proposed-migrations/r86_assignment_unique_indexes.sql, returning
+ * the existing active row idempotently. Mirrors tvet-unit-instructor.assign().
+ *
+ * Extracted to a helper to keep LibraryCirculationService under the 200-line
+ * service limit.
+ */
+export async function findOrCreateActiveReservation(
+  prisma: PrismaService,
+  args: { bookId: string; studentId: string; tenantId: string },
+) {
+  const find = () =>
+    prisma.library_reservations.findFirst({
+      where: {
+        book_id: args.bookId,
+        student_id: args.studentId,
+        status: 'active',
+        tenant_id: args.tenantId,
+      },
+    });
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const existing = await tx.library_reservations.findFirst({
+        where: {
+          book_id: args.bookId,
+          student_id: args.studentId,
+          status: 'active',
+          tenant_id: args.tenantId,
+        },
+      });
+      if (existing) return existing;
+      return tx.library_reservations.create({
+        data: {
+          book_id: args.bookId,
+          student_id: args.studentId,
+          status: 'active',
+          expiry_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          tenant_id: args.tenantId,
+        },
+      });
+    });
+  } catch (err) {
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === 'P2002'
+    ) {
+      // Lost the race: a concurrent tx created the active reservation first.
+      return find();
+    }
+    throw err;
+  }
 }

@@ -34,7 +34,7 @@ export function useCreateAssessment() {
                 action: "assessment.created",
                 entityType: "assessment",
                 entityId: result?.id,
-                details: { name: input.name, type: input.assessment_type },
+                details: { name: input.name, type: input.type },
             });
 
             return result;

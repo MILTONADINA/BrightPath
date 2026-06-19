@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { TransportRoutesController } from './transport-routes.controller';
 import { TransportService } from './transport.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Request } from 'express';
@@ -17,6 +18,12 @@ describe('TransportRoutesController', () => {
     deleteRoute: jest.fn(),
   };
 
+  // organization_id is resolved server-side from the caller's tenant when the
+  // client omits it (resolveTenantOrganizationId → organizations.findFirst).
+  const mockPrisma = {
+    organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) },
+  };
+
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
@@ -29,6 +36,7 @@ describe('TransportRoutesController', () => {
       controllers: [TransportRoutesController],
       providers: [
         { provide: TransportService, useValue: mockTransportService },
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -49,18 +57,28 @@ describe('TransportRoutesController', () => {
   });
 
   describe('createRoute', () => {
-    it('should call service with tenant_id merged into data', () => {
-      const data = { name: 'Route A', vehicle_id: 'v1' } as any;
-      controller.createRoute(data, mockReq());
+    it('should call service with tenant_id + server-resolved organization_id', async () => {
+      const data = { route_name: 'Route A' } as any;
+      await controller.createRoute(data, mockReq());
       expect(mockTransportService.createRoute).toHaveBeenCalledWith({
         ...data,
+        organization_id: 'org-1',
         tenant_id: 'tenant-1',
       });
     });
 
-    it('should throw BadRequestException when tenant_id is empty', () => {
+    it('should use a client-supplied organization_id when present', async () => {
+      const data = { route_name: 'Route A', organization_id: 'org-x' } as any;
+      await controller.createRoute(data, mockReq());
+      expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
+      expect(mockTransportService.createRoute).toHaveBeenCalledWith(
+        expect.objectContaining({ organization_id: 'org-x' }),
+      );
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', async () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createRoute({} as any, req)).toThrow(
+      await expect(controller.createRoute({} as any, req)).rejects.toThrow(
         BadRequestException,
       );
     });
@@ -127,10 +145,10 @@ describe('TransportRoutesController', () => {
   describe('branch coverage — missing tenant_id', () => {
     const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
 
-    it('createRoute with missing tenant_id should throw', () => {
-      expect(() => controller.createRoute({} as any, reqNoTenant())).toThrow(
-        BadRequestException,
-      );
+    it('createRoute with missing tenant_id should throw', async () => {
+      await expect(
+        controller.createRoute({} as any, reqNoTenant()),
+      ).rejects.toThrow(BadRequestException);
     });
     it('findAllRoutes with missing tenant_id', () => {
       controller.findAllRoutes(reqNoTenant());

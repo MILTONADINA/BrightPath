@@ -6,6 +6,7 @@ import {
   IsNumber,
   IsIn,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 
@@ -31,8 +32,9 @@ export class CreateRequisitionDto {
   description?: string;
 
   @ApiProperty({ example: 50000 })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(10000000)
   estimated_cost!: number;
 
   @ApiProperty({ enum: PRIORITIES })

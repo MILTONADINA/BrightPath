@@ -51,6 +51,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 const defaultFormData = {
   student_id: '',
+  enrollment_id: '',
   competency_unit_id: '',
   theory_result: '',
   practical_result: '',

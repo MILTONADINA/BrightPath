@@ -23,7 +23,14 @@ describe('JssClubMembershipService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       deleteMany: jest.fn(),
+      count: jest.fn(),
     },
+    // R86-05: when max_members is set, joinClub recounts + creates inside an
+    // interactive $transaction. The mock passes the same Prisma mock as the `tx`
+    // handle so the count/create assertions still observe the calls.
+    $transaction: jest.fn((cb: (tx: typeof mockPrisma) => unknown) =>
+      cb(mockPrisma),
+    ),
   };
 
   beforeEach(async () => {
@@ -153,6 +160,77 @@ describe('JssClubMembershipService', () => {
           student_id: 'stu-1',
         } as never),
       ).rejects.toThrow(ConflictException);
+    });
+
+    // R86-05: capacity cap — when the club is at max_members the join is
+    // rejected inside the $transaction (no create).
+    it('rejects a join when the club is at capacity', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({
+        id: 'club-1',
+        max_members: 3,
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+      // In-tx recount sees the club already full.
+      mockPrisma.club_memberships.count.mockResolvedValue(3);
+
+      await expect(
+        service.joinClub(userId, {
+          club_id: 'club-1',
+          student_id: 'stu-1',
+        } as never),
+      ).rejects.toThrow('club is full');
+      expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      const txOpts = mockPrisma.$transaction.mock.calls[0][1];
+      expect(txOpts.isolationLevel).toBe('Serializable');
+    });
+
+    it('allows a join below capacity (recount inside the tx)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({
+        id: 'club-1',
+        max_members: 5,
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+      mockPrisma.club_memberships.count.mockResolvedValue(2);
+      mockPrisma.club_memberships.create.mockResolvedValue({ id: 'mem-ok' });
+
+      const result = await service.joinClub(userId, {
+        club_id: 'club-1',
+        student_id: 'stu-1',
+      } as never);
+
+      expect(result).toEqual({ id: 'mem-ok' });
+      expect(mockPrisma.club_memberships.count).toHaveBeenCalledWith({
+        where: { club_id: 'club-1', tenant_id: tenantId },
+      });
+    });
+
+    it('skips the $transaction when the club has no max_members cap', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({
+        id: 'club-1',
+        max_members: null,
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+      mockPrisma.club_memberships.create.mockResolvedValue({
+        id: 'mem-uncapped',
+      });
+
+      await service.joinClub(userId, {
+        club_id: 'club-1',
+        student_id: 'stu-1',
+      } as never);
+
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.club_memberships.create).toHaveBeenCalled();
     });
   });
 

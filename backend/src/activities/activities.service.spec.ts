@@ -75,6 +75,11 @@ describe('ActivitiesService', () => {
       update: jest.fn(),
       count: jest.fn(),
     },
+    // R86-04: enrollStudent now runs the dup-check + capacity recount + create
+    // inside an interactive $transaction. The mock passes the same Prisma mock as
+    // the `tx` handle so the existing findFirst/count/create assertions still
+    // observe the calls; capacity tests inspect the isolation options.
+    $transaction: jest.fn((cb) => cb(mockPrismaService)),
   };
 
   beforeEach(async () => {
@@ -871,8 +876,11 @@ describe('ActivitiesService', () => {
     // to exercise the cross-tenant rejection branches.
     beforeEach(() => {
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      // R86-04: default to an activity with no cap (max_members null) so the
+      // existing happy-path tests skip the capacity branch; capacity tests
+      // override max_members + count below.
       mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
-        { id: 'a1' },
+        { id: 'a1', max_members: null },
       );
     });
 
@@ -916,7 +924,8 @@ describe('ActivitiesService', () => {
         mockPrismaService.extra_curricular_activities.findFirst,
       ).toHaveBeenCalledWith({
         where: { id: 'foreign-activity', tenant_id: 'tenant-1' },
-        select: { id: true },
+        // R86-04: max_members is selected so the capacity cap can be enforced.
+        select: { id: true, max_members: true },
       });
       expect(
         mockPrismaService.activity_participation.create,
@@ -1054,6 +1063,74 @@ describe('ActivitiesService', () => {
         mockPrismaService.activity_participation.create,
       ).toHaveBeenCalledWith({
         data: expect.objectContaining({ role: 'captain' }),
+      });
+    });
+
+    // R86-04: capacity cap — when the active member count already meets
+    // max_members the enrollment is rejected inside the $transaction (no create).
+    it('rejects enrollment when the activity is at capacity', async () => {
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+          max_members: 2,
+        },
+      );
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+      // In-tx recount sees the activity already full.
+      mockPrismaService.activity_participation.count.mockResolvedValue(2);
+
+      await expect(
+        service.enrollStudent({
+          studentId: 's1',
+          activityId: 'a1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('activity is full');
+      expect(
+        mockPrismaService.activity_participation.create,
+      ).not.toHaveBeenCalled();
+      // The recount + create run inside a Serializable $transaction (TOCTOU).
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      const txOpts = mockPrismaService.$transaction.mock.calls[0][1];
+      expect(txOpts.isolationLevel).toBe('Serializable');
+    });
+
+    it('allows enrollment when below capacity (recount inside the tx)', async () => {
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+          max_members: 5,
+        },
+      );
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+      mockPrismaService.activity_participation.count.mockResolvedValue(3);
+      mockPrismaService.activity_participation.create.mockResolvedValue({
+        id: 'p-ok',
+      });
+
+      const result = await service.enrollStudent({
+        studentId: 's1',
+        activityId: 'a1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(result).toEqual({ id: 'p-ok' });
+      const countArg =
+        mockPrismaService.activity_participation.count.mock.calls[0][0];
+      expect(countArg.where).toEqual({
+        activity_id: 'a1',
+        tenant_id: 'tenant-1',
+        status: 'active',
       });
     });
   });

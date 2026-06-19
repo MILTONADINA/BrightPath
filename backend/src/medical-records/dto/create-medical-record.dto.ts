@@ -57,12 +57,17 @@ export class ImmunizationRecord {
 }
 
 export class CreateMedicalRecordDto {
-  @ApiProperty({
-    description: 'Tenant UUID',
+  // tenant_id is server-injected by the controller from the caller's JWT
+  // (createDto.tenant_id = req.user.tenant_id) — the client must NOT supply it.
+  // Optional here so an omitted value validates cleanly instead of 400-ing on
+  // @IsUUID before the handler stamps it (mirrors the tenant_id pattern).
+  @ApiPropertyOptional({
+    description: 'Tenant UUID (server-injected; do not send)',
     example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
   })
+  @IsOptional()
   @IsUUID()
-  tenant_id!: string;
+  tenant_id?: string;
 
   @ApiProperty({
     description: 'Student UUID',

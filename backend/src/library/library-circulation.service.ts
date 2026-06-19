@@ -6,7 +6,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { LibraryBooksService } from './library-books.service';
-import { assertBorrowerInTenant } from './library.helpers';
+import {
+  assertBorrowerInTenant,
+  findOrCreateActiveReservation,
+} from './library.helpers';
 
 @Injectable()
 export class LibraryCirculationService {
@@ -62,25 +65,14 @@ export class LibraryCirculationService {
       'student',
     );
 
-    const existing = await this.prisma.library_reservations.findFirst({
-      where: {
-        book_id: data.bookId,
-        student_id: studentId,
-        status: 'active',
-        tenant_id: data.tenantId,
-      },
-    });
-
-    if (existing) throw new BadRequestException('Already reserved this book');
-
-    return this.prisma.library_reservations.create({
-      data: {
-        book_id: data.bookId,
-        student_id: studentId,
-        status: 'active',
-        expiry_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        tenant_id: data.tenantId,
-      },
+    // R86 race: race-safe active-reservation upsert — $transaction + P2002
+    // catch returns the existing active row instead of double-inserting on a
+    // concurrent double-click / retry (durable backstop = proposed partial
+    // unique index r86_assignment_unique_indexes.sql).
+    return findOrCreateActiveReservation(this.prisma, {
+      bookId: data.bookId,
+      studentId,
+      tenantId: data.tenantId,
     });
   }
 
@@ -149,13 +141,21 @@ export class LibraryCirculationService {
   async payFine(fineId: string, tenantId: string) {
     const fine = await this.prisma.library_fines.findFirst({
       where: { id: fineId, tenant_id: tenantId },
+      select: { id: true },
     });
     if (!fine) throw new NotFoundException('Fine not found');
-    if (fine.status !== 'pending')
-      throw new BadRequestException('Fine is not pending');
-    return this.prisma.library_fines.update({
-      where: { id: fineId },
+    // Status guard (mirrors waiveFine): only a PENDING fine may be paid.
+    // The bare findFirst-then-update had a TOCTOU race — two concurrent pay
+    // requests (double-click / retry) could both pass the check and double-mark
+    // the fine paid. Use an atomic guarded write; count===0 means the fine is no
+    // longer pending (already paid/waived by the racing request).
+    const { count } = await this.prisma.library_fines.updateMany({
+      where: { id: fineId, tenant_id: tenantId, status: 'pending' },
       data: { status: 'paid', paid_date: new Date() },
+    });
+    if (count === 0) throw new BadRequestException('Fine is not pending');
+    return this.prisma.library_fines.findFirst({
+      where: { id: fineId, tenant_id: tenantId },
     });
   }
 

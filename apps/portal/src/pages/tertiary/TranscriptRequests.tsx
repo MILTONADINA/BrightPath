@@ -11,6 +11,8 @@ import DownloadIcon from "@mui/icons-material/Download";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import EmailIcon from "@mui/icons-material/Email";
 import CircularProgress from "@mui/material/CircularProgress";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -126,6 +128,12 @@ export default function TranscriptRequests() {
         description="Request official and unofficial academic transcripts"
       />
 
+      <Alert severity="info">
+        <AlertTitle>Coming soon</AlertTitle>
+        Submitting transcript requests is not yet available. The request queue
+        and online submission will be enabled in an upcoming release.
+      </Alert>
+
       {/* Summary Cards */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
@@ -170,7 +178,7 @@ export default function TranscriptRequests() {
 
       {/* Actions */}
       <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button onClick={() => setIsRequestDialogOpen(true)}>
+        <Button disabled>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Request Transcript
         </Button>
@@ -239,7 +247,7 @@ export default function TranscriptRequests() {
               <Button
                 variant="outline"
                 sx={{ mt: 2 }}
-                onClick={() => setIsRequestDialogOpen(true)}
+                disabled
               >
                 Request your first transcript
               </Button>

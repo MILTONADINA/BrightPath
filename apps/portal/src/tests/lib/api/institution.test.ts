@@ -338,7 +338,6 @@ describe('Institution API', () => {
     it('createStudentClub posts club data', async () => {
       const input = {
         name: 'Chess Club', category: 'academic' as const,
-        is_active: true,
       };
       mockPost.mockResolvedValue({ data: { id: '1', ...input } });
 

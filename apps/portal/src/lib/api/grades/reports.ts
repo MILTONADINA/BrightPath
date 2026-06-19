@@ -29,25 +29,37 @@ export async function fetchTranscriptRequests(
   return data;
 }
 
+export interface CreateTranscriptRequestPayload {
+  student_id: string;
+  transcript_type: 'official' | 'unofficial' | 'sealed';
+  purpose?: string;
+  recipient_name?: string;
+  recipient_address?: string;
+  delivery_method?: 'email' | 'mail' | 'pickup';
+  copies_requested?: number;
+}
+
+// NOTE: there is no backend transcript-request resource yet (no
+// /grades/transcripts/requests route exists), so this is intentionally not
+// wired to a live control — the page guards the create with a Coming-soon
+// notice. tenant_id is server-derived and never sent.
 export async function createTranscriptRequest(
-  studentId: string,
-  transcriptType: 'official' | 'unofficial',
-  deliveryMethod: 'email' | 'pickup' | 'mail'
+  request: CreateTranscriptRequestPayload
 ): Promise<TranscriptRequest> {
   const { data } = await backendApi.post<TranscriptRequest>(
     '/grades/transcripts/requests',
-    { studentId, transcriptType, deliveryMethod }
+    request
   );
   return data;
 }
 
 export async function updateTranscriptStatus(
   requestId: string,
-  status: TranscriptRequest['status']
+  update: { status?: TranscriptRequest['status']; fee_paid?: boolean }
 ): Promise<TranscriptRequest> {
   const { data } = await backendApi.patch<TranscriptRequest>(
     `/grades/transcripts/requests/${requestId}`,
-    { status }
+    update
   );
   return data;
 }

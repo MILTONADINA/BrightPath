@@ -34,6 +34,7 @@ export class CreateStudentDto {
   // === Personal Information ===
   @ApiProperty({ description: 'Student first name', example: 'John' })
   @IsString()
+  @MaxLength(100)
   first_name!: string;
 
   @ApiPropertyOptional({
@@ -41,11 +42,13 @@ export class CreateStudentDto {
     example: 'Ochieng',
   })
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   middle_name?: string;
 
   @ApiProperty({ description: 'Student last name', example: 'Doe' })
   @IsString()
+  @MaxLength(100)
   last_name!: string;
 
   @ApiPropertyOptional({
@@ -53,6 +56,7 @@ export class CreateStudentDto {
     example: 'Johnny',
   })
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   preferred_name?: string;
 
@@ -61,6 +65,7 @@ export class CreateStudentDto {
     example: 'ADM-2025-001',
   })
   @IsString()
+  @MaxLength(100)
   admission_number!: string;
 
   @ApiProperty({
@@ -80,8 +85,12 @@ export class CreateStudentDto {
   @MaxLength(20)
   gender!: string;
 
-  @ApiPropertyOptional({ description: 'Nationality', example: 'Kenyan' })
+  @ApiPropertyOptional({
+    description: 'Nationality (ISO 3166-1 alpha-2)',
+    example: 'KE',
+  })
   @IsString()
+  @MaxLength(2)
   @IsOptional()
   nationality?: string;
 
@@ -90,6 +99,7 @@ export class CreateStudentDto {
     example: '12345678',
   })
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   national_id?: string;
 

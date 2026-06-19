@@ -83,13 +83,19 @@ export function RecordPaymentDialog({
     const paymentRef = formData.payment_reference || `PAY-${Date.now()}`;
 
     try {
+      // Map to the backend CreatePaymentDto: receipt_number + student_id +
+      // payment_method (was `method`) + payment_date (was `paid_at`) are all
+      // required/whitelisted. `method`/`paid_at`/`completed` status are not DTO
+      // keys for the wire payload, so they're renamed/replaced here.
       const payment = await recordPaymentMutation.mutateAsync({
         invoice_id: invoice.id,
+        student_id: invoice.student_id,
+        receipt_number: `RCP-${Date.now()}`,
         amount: formData.amount,
-        method: formData.method as DbPaymentMethod,
+        payment_method: formData.method as DbPaymentMethod,
         payment_reference: paymentRef,
         status: "completed",
-        paid_at: new Date().toISOString(),
+        payment_date: new Date().toISOString().slice(0, 10),
         phone_number: formData.phone_number || null,
       });
 

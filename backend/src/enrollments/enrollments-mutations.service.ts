@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
+import { applyActiveTransition } from './enrollment-status-guard';
 
 @Injectable()
 export class EnrollmentsMutationsService {
@@ -86,14 +87,13 @@ export class EnrollmentsMutationsService {
 
   async withdraw(tenantId: string, id: string, reason: string) {
     await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
-    return this.prisma.student_enrollments.update({
-      where: { id },
-      data: {
-        status: 'withdrawn',
-        transfer_details: {
-          withdrawal_reason: reason,
-          withdrawn_at: new Date().toISOString(),
-        },
+    // R86 state-machine: status-guarded compare-and-set so a terminal
+    // (withdrawn/completed/transferred) enrolment cannot be re-withdrawn.
+    return applyActiveTransition(this.prisma, tenantId, id, {
+      status: 'withdrawn',
+      transfer_details: {
+        withdrawal_reason: reason,
+        withdrawn_at: new Date().toISOString(),
       },
     });
   }
@@ -116,15 +116,26 @@ export class EnrollmentsMutationsService {
       classSectionId: newClassSectionId,
       gradeLevelId: newGradeLevelId,
     });
+    // R86 idempotency: a retry / double-click / offline-sync replay of the same
+    // transfer must not create a second active enrolment in the target section.
+    // If an active enrolment for this student+target-section+year already
+    // exists, return it instead of inserting a duplicate (mirrors create()).
+    const existingTarget = await this.querySvc.checkExisting(
+      tenantId,
+      existing.student_id,
+      newClassSectionId,
+      existing.academic_year_id,
+    );
+    if (existingTarget) return existingTarget;
     return this.prisma.$transaction(async (tx) => {
-      await tx.student_enrollments.update({
-        where: { id },
-        data: {
-          status: 'transferred',
-          transfer_details: {
-            transferred_to: newClassSectionId,
-            transferred_at: new Date().toISOString(),
-          },
+      // R86 state-machine: guarded compare-and-set so an already-terminal
+      // source enrolment cannot be re-transferred (which would mint another
+      // active row). Throws Conflict when the source is no longer active.
+      await applyActiveTransition(tx, tenantId, id, {
+        status: 'transferred',
+        transfer_details: {
+          transferred_to: newClassSectionId,
+          transferred_at: new Date().toISOString(),
         },
       });
       return tx.student_enrollments.create({
@@ -143,9 +154,11 @@ export class EnrollmentsMutationsService {
 
   async complete(tenantId: string, id: string) {
     await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
-    return this.prisma.student_enrollments.update({
-      where: { id },
-      data: { status: 'completed', completion_date: new Date() },
+    // R86 state-machine: only an active enrolment may be completed (no
+    // re-stamping a terminal row with a fresh completion_date).
+    return applyActiveTransition(this.prisma, tenantId, id, {
+      status: 'completed',
+      completion_date: new Date(),
     });
   }
 }

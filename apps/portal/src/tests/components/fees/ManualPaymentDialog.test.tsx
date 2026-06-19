@@ -49,9 +49,11 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ id, type, placeholder, onChange, step, ...props }: any) => (
-    <input id={id} type={type} placeholder={placeholder} onChange={onChange} step={step} {...props} />
-  ),
+  // forwardRef so react-hook-form's register() ref attaches and value reads work
+  // when the payload-mapping test fills and submits the form.
+  Input: React.forwardRef(({ id, type, placeholder, step, ...props }: any, ref: any) => (
+    <input ref={ref} id={id} type={type} placeholder={placeholder} step={step} {...props} />
+  )),
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -109,6 +111,7 @@ const defaultProps = {
   invoiceId: 'inv-1',
   invoiceNumber: 'INV-2026-001',
   outstandingAmount: 7500,
+  studentId: 'stu-9',
 };
 
 const wrap = (ui: React.ReactElement) =>
@@ -222,5 +225,24 @@ describe('ManualPaymentDialog', () => {
     wrap(<ManualPaymentDialog {...defaultProps} />);
     const recordBtn = screen.getByRole('button', { name: 'Recording...' });
     expect(recordBtn).toBeDisabled();
+  });
+
+  it('submits a CreatePaymentDto-shaped payload (receipt_number + payment_date + student_id)', async () => {
+    const { container } = wrap(<ManualPaymentDialog {...defaultProps} />);
+    // Fill the two required fields without defaults (receipt_number, payer_name).
+    fireEvent.change(container.querySelector('#receipt_number')!, { target: { value: 'RCP-MANUAL-001' } });
+    fireEvent.change(container.querySelector('#payer_name')!, { target: { value: 'Jane Payer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+    await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
+    const payload = mockRecordPayment.mock.calls[0][0];
+    expect(payload).toMatchObject({
+      invoice_id: 'inv-1',
+      student_id: 'stu-9',
+      payment_method: 'bank_transfer',
+      receipt_number: 'RCP-MANUAL-001',
+      payment_reference: 'RCP-MANUAL-001',
+    });
+    // transaction_date default is today's date-only ISO string.
+    expect(payload.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

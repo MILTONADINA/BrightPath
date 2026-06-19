@@ -37,6 +37,7 @@ interface CompetencyUnit {
 
 interface AssessmentFormData {
   student_id: string;
+  enrollment_id: string;
   competency_unit_id: string;
   theory_result: string;
   practical_result: string;
@@ -79,6 +80,15 @@ export function CompetencyAssessmentDialog({
               placeholder="Enter student ID"
               value={formData.student_id}
               onChange={(e) => onFormDataChange({ ...formData, student_id: e.target.value })}
+            />
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label htmlFor="enrollment">Program Enrollment *</Label>
+            <Input
+              id="enrollment"
+              placeholder="Enter program enrollment ID"
+              value={formData.enrollment_id}
+              onChange={(e) => onFormDataChange({ ...formData, enrollment_id: e.target.value })}
             />
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

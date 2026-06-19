@@ -6,6 +6,8 @@ import {
   findExistingInvoice,
 } from './invoice-create.helper';
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
+// prettier-ignore
+import { findExistingFeeStructure, buildFeeStructureCreateData } from './fee-structure-dedup.helper';
 import { childStudentIds } from './financial-child-scope.helper';
 import { buildFeeStructureUpdateData } from './fee-structure-update.helper';
 import { withRecomputedBalances } from './invoice-balance.helper';
@@ -26,18 +28,15 @@ export class FinancialFeesService {
       academic_year_id: data.academic_year_id as string | undefined,
       grade_level_id: data.grade_level_id as string | undefined,
     });
+    // R86-01: idempotency BEFORE the create — fee_structures has no natural
+    // @@unique, so a retry/double-click/offline-replay would insert a second
+    // identical fee line and double-bill every student. Dedup on the tenant-
+    // scoped natural key (academic_year_id, name, category, grade_level_id).
+    // prettier-ignore
+    const existing = await findExistingFeeStructure(this.prisma, tenantId, data);
+    if (existing) return existing;
     return this.prisma.fee_structures.create({
-      data: {
-        tenant_id: tenantId,
-        academic_year_id: data.academic_year_id as string,
-        name: data.name as string,
-        category: data.category as string,
-        amount: data.amount as number,
-        billing_frequency: (data.billing_frequency as string) || '',
-        grade_level_id: (data.grade_level_id as string) || undefined,
-        is_mandatory: (data.is_mandatory as boolean) ?? true,
-        is_active: (data.is_active as boolean) ?? true,
-      },
+      data: buildFeeStructureCreateData(tenantId, data),
     });
   }
 

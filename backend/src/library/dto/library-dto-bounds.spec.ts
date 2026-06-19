@@ -198,3 +198,31 @@ describe('library book DTO publication_year bounds', () => {
     });
   });
 });
+
+/**
+ * organization_id is server-derived from the caller's tenant (the portal never
+ * sends it), so an omitted value must validate cleanly — but a present value is
+ * still validated as a UUID.
+ */
+describe('library book DTO organization_id (server-injected)', () => {
+  it('passes when organization_id is omitted', async () => {
+    const dto = plainToInstance(CreateBookDto, {
+      title: 'Introduction to Algorithms',
+      category: 'textbook',
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'organization_id')).toHaveLength(
+      0,
+    );
+  });
+
+  it('rejects a non-UUID organization_id when present', async () => {
+    const dto = plainToInstance(CreateBookDto, {
+      title: 'Introduction to Algorithms',
+      category: 'textbook',
+      organization_id: 'not-a-uuid',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'organization_id')).toBe(true);
+  });
+});

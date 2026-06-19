@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ConflictException } from '@nestjs/common';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { EnrollmentsListsService } from './enrollments-lists.service';
@@ -423,19 +423,20 @@ describe('EnrollmentsService', () => {
   });
 
   describe('withdraw', () => {
-    it('should set status to withdrawn with reason', async () => {
+    it('should set status to withdrawn with reason via a guarded compare-and-set', async () => {
       const mockEnrollment = {
         id: 'enroll-1',
         tenant_id: 'tenant-1',
         status: 'enrolled',
       };
       const mockWithdrawn = { ...mockEnrollment, status: 'withdrawn' };
-      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(
-        mockEnrollment,
-      );
-      mockPrismaService.student_enrollments.update.mockResolvedValue(
-        mockWithdrawn,
-      );
+      // findFirst: (1) ownership check, (2) re-read after the guarded updateMany.
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce(mockEnrollment)
+        .mockResolvedValueOnce(mockWithdrawn);
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.withdraw(
         'tenant-1',
@@ -444,11 +445,40 @@ describe('EnrollmentsService', () => {
       );
 
       expect(result.status).toBe('withdrawn');
-      expect(mockPrismaService.student_enrollments.update).toHaveBeenCalledWith(
+      // R86: the write is a status-scoped updateMany, never a bare update.
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'enroll-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            status: { in: ['active', 'enrolled'] },
+          }),
           data: expect.objectContaining({ status: 'withdrawn' }),
         }),
       );
+      expect(
+        mockPrismaService.student_enrollments.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R86 state-machine: a terminal (already withdrawn/completed/transferred)
+    // enrolment cannot be re-withdrawn — the guarded updateMany matches 0 rows.
+    it('throws Conflict when the enrolment is no longer active (terminal state)', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValueOnce({
+        id: 'enroll-1',
+        tenant_id: 'tenant-1',
+        status: 'withdrawn',
+      });
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 0,
+      });
+
+      await expect(
+        service.withdraw('tenant-1', 'enroll-1', 'again'),
+      ).rejects.toThrow(ConflictException);
     });
   });
 
@@ -1381,26 +1411,51 @@ describe('EnrollmentsService', () => {
   });
 
   describe('complete', () => {
-    it('should set status to completed with completion_date', async () => {
-      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
-        id: 'e-1',
-        tenant_id: 'tenant-1',
-      });
-      mockPrismaService.student_enrollments.update.mockResolvedValue({
-        id: 'e-1',
-        status: 'completed',
+    it('should set status to completed with completion_date via a guarded compare-and-set', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({ id: 'e-1', tenant_id: 'tenant-1' }) // ownership
+        .mockResolvedValueOnce({ id: 'e-1', status: 'completed' }); // re-read
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const result = await service.complete('tenant-1', 'e-1');
 
       expect(result.status).toBe('completed');
-      expect(mockPrismaService.student_enrollments.update).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'e-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            status: { in: ['active', 'enrolled'] },
+          }),
           data: expect.objectContaining({
             status: 'completed',
             completion_date: expect.any(Date),
           }),
         }),
+      );
+      expect(
+        mockPrismaService.student_enrollments.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R86 state-machine: a terminal enrolment cannot be re-completed.
+    it('throws Conflict when the enrolment is no longer active', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValueOnce({
+        id: 'e-1',
+        tenant_id: 'tenant-1',
+        status: 'withdrawn',
+      });
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 0,
+      });
+
+      await expect(service.complete('tenant-1', 'e-1')).rejects.toThrow(
+        ConflictException,
       );
     });
   });
@@ -1522,15 +1577,25 @@ describe('EnrollmentsService', () => {
   // =========================================================================
 
   describe('transfer', () => {
-    it('should withdraw from old class and enroll in new class', async () => {
-      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
-        id: 'e-1',
-        tenant_id: 'tenant-1',
-        student_id: 'stu-1',
-      });
+    it('should demote the old class (guarded) and enroll in the new class', async () => {
+      // findFirst calls: (1) ownership, (2) R86 idempotency checkExisting -> null
+      // so the transfer proceeds into the transaction.
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'e-1',
+          tenant_id: 'tenant-1',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+        })
+        .mockResolvedValueOnce(null);
       const txMock = {
         student_enrollments: {
-          update: jest.fn().mockResolvedValue({ status: 'transferred' }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          // applyActiveTransition re-reads the demoted row after the guarded
+          // updateMany (R86 state-machine) before the new-class create.
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'e-1', status: 'transferred' }),
           create: jest
             .fn()
             .mockResolvedValue({ id: 'e-new', status: 'enrolled' }),
@@ -1546,9 +1611,65 @@ describe('EnrollmentsService', () => {
         'new-class-1',
         'Transfer reason',
       );
-      expect(txMock.student_enrollments.update).toHaveBeenCalled();
+      // R86 state-machine: source demotion is a status-scoped updateMany.
+      expect(txMock.student_enrollments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'e-1',
+            status: { in: ['active', 'enrolled'] },
+          }),
+          data: expect.objectContaining({ status: 'transferred' }),
+        }),
+      );
       expect(txMock.student_enrollments.create).toHaveBeenCalled();
-      expect(result).toBeDefined();
+      expect(result).toEqual({ id: 'e-new', status: 'enrolled' });
+    });
+
+    // R86 idempotency: a replayed transfer (active enrolment already in the
+    // target section) returns the existing row and never enters the transaction.
+    it('returns the existing target enrolment idempotently (no second insert)', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'e-1',
+          tenant_id: 'tenant-1',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+        })
+        .mockResolvedValueOnce({ id: 'e-target', status: 'enrolled' });
+      const txSpy = jest.fn();
+      mockPrismaService.$transaction.mockImplementation(txSpy);
+
+      const result = await service.transfer('tenant-1', 'e-1', 'new-class-1');
+
+      expect(result).toEqual({ id: 'e-target', status: 'enrolled' });
+      expect(txSpy).not.toHaveBeenCalled();
+    });
+
+    // R86 state-machine: an already-terminal source cannot be re-transferred —
+    // the guarded updateMany inside the tx matches 0 rows and Conflicts.
+    it('throws Conflict when the source enrolment is no longer active', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'e-1',
+          tenant_id: 'tenant-1',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+        })
+        .mockResolvedValueOnce(null);
+      const txMock = {
+        student_enrollments: {
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          create: jest.fn(),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        fn(txMock),
+      );
+
+      await expect(
+        service.transfer('tenant-1', 'e-1', 'new-class-1'),
+      ).rejects.toThrow(ConflictException);
+      expect(txMock.student_enrollments.create).not.toHaveBeenCalled();
     });
 
     // R9-02 regression: a foreign newClassSectionId must 404 before any write —

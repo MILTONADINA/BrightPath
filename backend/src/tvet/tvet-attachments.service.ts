@@ -30,6 +30,23 @@ export class TvetAttachmentsService {
   // + unknown supervisor_id/notes args).
   async createAttachment(data: AttachmentCreateInput) {
     const createData = await resolveAttachmentCreateData(this.prisma, data);
+    // R86-03: idempotency BEFORE the create — industry_attachments has no natural
+    // @@unique, so a retry/double-click/offline-replay would insert a duplicate
+    // attachment for the same placement. Dedup on the tenant-scoped natural key
+    // as resolved: (tenant_id, enrollment_id, company_name, start_date), limited
+    // to active statuses (NOT terminal: completed/rejected/cancelled) so a fresh
+    // placement after a prior one ended is still allowed. Tenant-scoped because
+    // the Prisma DB role bypasses RLS. Return the prior row on hit.
+    const existing = await this.prisma.industry_attachments.findFirst({
+      where: {
+        tenant_id: createData.tenant_id,
+        enrollment_id: createData.enrollment_id,
+        company_name: createData.company_name,
+        start_date: createData.start_date,
+        status: { notIn: ['completed', 'rejected', 'cancelled'] },
+      },
+    });
+    if (existing) return existing;
     return this.prisma.industry_attachments.create({ data: createData });
   }
 

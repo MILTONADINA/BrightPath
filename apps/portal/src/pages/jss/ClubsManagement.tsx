@@ -67,7 +67,6 @@ const ClubsManagement: React.FC = () => {
       category: formData.category as StudentClub['category'],
       description: formData.description || undefined,
       meeting_schedule: formData.meetingSchedule || undefined,
-      is_active: true,
     }, {
       onSuccess: () => {
         setIsCreateDialogOpen(false);

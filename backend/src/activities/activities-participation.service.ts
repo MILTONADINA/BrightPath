@@ -36,52 +36,77 @@ export class ActivitiesParticipationService {
       }),
       this.prisma.extra_curricular_activities.findFirst({
         where: { id: data.activityId, tenant_id: data.tenantId },
-        select: { id: true },
+        select: { id: true, max_members: true },
       }),
     ]);
     if (!student) throw new NotFoundException('Student not found');
     if (!activity) throw new NotFoundException('Activity not found');
 
-    const existing = await this.prisma.activity_participation.findFirst({
-      where: {
-        student_id: data.studentId,
-        activity_id: data.activityId,
-        tenant_id: data.tenantId,
-        status: 'active',
+    // R86-04: enforce the configured max_members atomically. The dup-check, the
+    // capacity recount and the create MUST share one $transaction, otherwise two
+    // concurrent enrollments for the last slot both read count < max and both
+    // insert — over-filling the activity (the @@unique on
+    // (activity_id, student_id, academic_year_id) does NOT bound the count).
+    // Serializable isolation forces one racing tx to abort, so the in-tx recount
+    // is authoritative. Mirrors boarding-allocations.allocateBed (R7-24). The
+    // dup-check stays first (preserving the prior early-out) and the academic
+    // year is resolved between it and the capacity recount.
+    return this.prisma.$transaction(
+      async (tx) => {
+        const existing = await tx.activity_participation.findFirst({
+          where: {
+            student_id: data.studentId,
+            activity_id: data.activityId,
+            tenant_id: data.tenantId,
+            status: 'active',
+          },
+        });
+        if (existing) {
+          throw new BadRequestException(
+            'Student already enrolled in this activity',
+          );
+        }
+
+        let academicYearId = data.academicYearId;
+        if (!academicYearId) {
+          const currentYear = await tx.academic_years.findFirst({
+            where: { tenant_id: data.tenantId, is_current: true },
+            select: { id: true },
+          });
+          if (!currentYear) {
+            throw new BadRequestException(
+              'No current academic year found. Please specify academicYearId.',
+            );
+          }
+          academicYearId = currentYear.id;
+        }
+
+        if (activity.max_members != null) {
+          const active = await tx.activity_participation.count({
+            where: {
+              activity_id: data.activityId,
+              tenant_id: data.tenantId,
+              status: 'active',
+            },
+          });
+          if (active >= activity.max_members) {
+            throw new BadRequestException('activity is full');
+          }
+        }
+        return tx.activity_participation.create({
+          data: {
+            student_id: data.studentId,
+            activity_id: data.activityId,
+            academic_year_id: academicYearId,
+            role: data.role || 'member',
+            status: 'active',
+            joined_date: new Date(),
+            tenant_id: data.tenantId,
+          },
+        });
       },
-    });
-
-    if (existing) {
-      throw new BadRequestException(
-        'Student already enrolled in this activity',
-      );
-    }
-
-    let academicYearId = data.academicYearId;
-    if (!academicYearId) {
-      const currentYear = await this.prisma.academic_years.findFirst({
-        where: { tenant_id: data.tenantId, is_current: true },
-        select: { id: true },
-      });
-      if (!currentYear) {
-        throw new BadRequestException(
-          'No current academic year found. Please specify academicYearId.',
-        );
-      }
-      academicYearId = currentYear.id;
-    }
-
-    return this.prisma.activity_participation.create({
-      data: {
-        student_id: data.studentId,
-        activity_id: data.activityId,
-        academic_year_id: academicYearId,
-        role: data.role || 'member',
-        status: 'active',
-        joined_date: new Date(),
-        tenant_id: data.tenantId,
-      },
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 
   async unenrollStudent(participationId: string, tenantId: string) {

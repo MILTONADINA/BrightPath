@@ -87,10 +87,18 @@ describe('api/preprimary', () => {
   it('logMeal posts to /institution/pre-primary/feeding-logs', async () => {
     const formData = { meal_type: 'breakfast', ate_amount: 'half', food_items: 'porridge', notes: '' };
     await logMeal('t1', 'child1', '2026-01-15', '08:00', formData);
-    // POST route does not carry studentId in the path, so the DTO body includes student_id.
+    // Body maps to RecordFeedingLogDto: feeding_time + log_date + amount_eaten.
     expect(mockPost).toHaveBeenCalledWith(
       '/institution/pre-primary/feeding-logs',
-      { student_id: 'child1', date: '2026-01-15', mealTime: '08:00', ...formData }
+      {
+        student_id: 'child1',
+        feeding_time: '2026-01-15T08:00',
+        log_date: '2026-01-15',
+        meal_type: 'breakfast',
+        amount_eaten: 'half',
+        food_items: 'porridge',
+        notes: undefined,
+      }
     );
   });
 
@@ -99,10 +107,17 @@ describe('api/preprimary', () => {
   it('logNap posts to /institution/pre-primary/nap-logs', async () => {
     const formData = { nap_start: '13:00', nap_end: '14:00', quality: 'good', notes: 'Slept well' };
     await logNap('t1', 'child1', '2026-01-15', formData);
-    // POST route does not carry studentId in the path, so the DTO body includes student_id.
+    // Body maps to RecordNapLogDto: start_time + end_time + log_date.
     expect(mockPost).toHaveBeenCalledWith(
       '/institution/pre-primary/nap-logs',
-      { student_id: 'child1', date: '2026-01-15', ...formData }
+      {
+        student_id: 'child1',
+        log_date: '2026-01-15',
+        start_time: '13:00',
+        end_time: '14:00',
+        quality: 'good',
+        notes: 'Slept well',
+      }
     );
   });
 

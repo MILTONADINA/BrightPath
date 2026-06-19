@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryController } from './library.controller';
 import { LibraryService } from './library.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -17,12 +18,21 @@ describe('LibraryController', () => {
     getLibraryStats: jest.fn(),
   };
 
+  // organization_id is resolved server-side from the caller's tenant when the
+  // client omits it (resolveTenantOrganizationId → organizations.findFirst).
+  const mockPrisma = {
+    organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }) },
+  };
+
   const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LibraryController],
-      providers: [{ provide: LibraryService, useValue: mockService }],
+      providers: [
+        { provide: LibraryService, useValue: mockService },
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -68,14 +78,24 @@ describe('LibraryController', () => {
       const result = await controller.createBook(dto, req);
       expect(result).toEqual({ id: 'b1', title: 'Test' });
       expect(service.createBook).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 't1' }),
+        expect.objectContaining({ tenant_id: 't1', organization_id: 'org-1' }),
       );
     });
 
-    it('should throw when tenant_id is missing', () => {
+    it('should use a client-supplied organization_id when present', async () => {
+      service.createBook.mockResolvedValue({ id: 'b2' });
+      const dto: any = { title: 'Test', organization_id: 'org-explicit' };
+      await controller.createBook(dto, req);
+      expect(mockPrisma.organizations.findFirst).not.toHaveBeenCalled();
+      expect(service.createBook).toHaveBeenCalledWith(
+        expect.objectContaining({ organization_id: 'org-explicit' }),
+      );
+    });
+
+    it('should throw when tenant_id is missing', async () => {
       const noTenantReq: any = { user: { tenant_id: '', sub: 'u1' } };
       const dto: any = { title: 'Test' };
-      expect(() => controller.createBook(dto, noTenantReq)).toThrow(
+      await expect(controller.createBook(dto, noTenantReq)).rejects.toThrow(
         'Tenant ID is required',
       );
     });
@@ -110,10 +130,10 @@ describe('LibraryController', () => {
   const getSvc = () => controller['libraryService'] as any;
 
   describe('branch: createBook with no tenant_id', () => {
-    it('should throw BadRequestException when tenant_id is empty', () => {
-      expect(() => controller.createBook({} as any, noTenantReq())).toThrow(
-        'Tenant ID is required',
-      );
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      await expect(
+        controller.createBook({} as any, noTenantReq()),
+      ).rejects.toThrow('Tenant ID is required');
     });
   });
 
@@ -202,8 +222,8 @@ describe('LibraryController', () => {
   });
 
   // Branch coverage — req.user undefined
-  it('createBook with undefined req.user triggers BadRequest', () => {
-    expect(() => controller.createBook({} as any, reqNoUser())).toThrow(
+  it('createBook with undefined req.user triggers BadRequest', async () => {
+    await expect(controller.createBook({} as any, reqNoUser())).rejects.toThrow(
       'Tenant ID is required',
     );
   });

@@ -137,6 +137,16 @@ describe('CreateRouteDto', () => {
     expect(errors).toHaveLength(0);
   });
 
+  // organization_id is server-derived from the caller's tenant — the portal
+  // never sends it, so an omitted value must validate cleanly.
+  it('passes when organization_id is omitted (server-injected)', async () => {
+    const dto = plainToInstance(CreateRouteDto, {
+      route_name: 'Westlands Route',
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+
   // route_code is VarChar(50); driver_phone is VarChar(20). Reject over-width.
   it('rejects route_code over VarChar(50)', async () => {
     const dto = plainToInstance(CreateRouteDto, {

@@ -28,7 +28,7 @@ export async function fetchHomeworkAssignments(tenantId: string, classId?: strin
   return data;
 }
 
-export async function createHomeworkAssignment(homework: Omit<HomeworkAssignment, 'id' | 'tenant_id' | 'created_at'>): Promise<HomeworkAssignment> {
+export async function createHomeworkAssignment(homework: Omit<HomeworkAssignment, 'id' | 'tenant_id' | 'created_at' | 'created_by'>): Promise<HomeworkAssignment> {
   const { data } = await backendApi.post<HomeworkAssignment>('/teacher/homework', homework);
   return data;
 }

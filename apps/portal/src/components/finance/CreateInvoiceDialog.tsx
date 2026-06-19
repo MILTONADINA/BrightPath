@@ -99,10 +99,14 @@ export default function CreateInvoiceDialog() {
       invoice_number: invoiceNumber,
       client_request_id: clientRequestId,
       total_amount: parseFloat(values.total_amount),
+      // CreateInvoiceWithItemsDto requires issue_date (@IsDateString); supply a
+      // date-only string for today. `description` is not a whitelisted top-level
+      // key — it maps to `notes`. `school_id` is server-derived from the JWT, so
+      // sending it tripped forbidNonWhitelisted (400 "school_id should not exist").
+      issue_date: new Date().toISOString().slice(0, 10),
       due_date: values.due_date,
-      description: values.description,
+      notes: values.description,
       status: "pending",
-      school_id: profile.school_id,
       academic_year_id: values.academic_year_id,
     }, {
       onSuccess: () => {

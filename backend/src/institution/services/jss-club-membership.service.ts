@@ -3,7 +3,9 @@ import {
   ForbiddenException,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { JoinClubDto, LeaveClubDto } from '../dto/institution.dto';
 import { resolveOwnedStudentId } from './jss-clubs-fk-guard';
@@ -54,15 +56,47 @@ export class JssClubMembershipService {
     });
     if (existing) throw new ConflictException('Already a member');
 
-    return this.prisma.club_memberships.create({
-      data: {
-        tenant_id: profile.tenant_id,
-        club_id: clubId,
-        student_id: studentId,
-        role: 'member',
-        joined_date: new Date(),
+    const tenantId = profile.tenant_id;
+
+    // R86-05: enforce student_clubs.max_members atomically when configured. The
+    // capacity recount and the create MUST share one $transaction, otherwise two
+    // concurrent joins for the last slot both read count < max and both insert —
+    // over-filling the club (the @@unique on (club_id, student_id, academic_year_id)
+    // does NOT bound the total count). Serializable isolation forces one racing
+    // tx to abort, so the in-tx recount is authoritative. Mirrors
+    // boarding-allocations.allocateBed (R7-24). When max_members is null, no cap.
+    if (club.max_members == null) {
+      return this.prisma.club_memberships.create({
+        data: {
+          tenant_id: tenantId,
+          club_id: clubId,
+          student_id: studentId,
+          role: 'member',
+          joined_date: new Date(),
+        },
+      });
+    }
+    const maxMembers = club.max_members;
+    return this.prisma.$transaction(
+      async (tx) => {
+        const count = await tx.club_memberships.count({
+          where: { club_id: clubId, tenant_id: tenantId },
+        });
+        if (count >= maxMembers) {
+          throw new BadRequestException('club is full');
+        }
+        return tx.club_memberships.create({
+          data: {
+            tenant_id: tenantId,
+            club_id: clubId,
+            student_id: studentId,
+            role: 'member',
+            joined_date: new Date(),
+          },
+        });
       },
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 
   async leaveClub(userId: string, data: LeaveClubDto) {

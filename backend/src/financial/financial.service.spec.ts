@@ -196,6 +196,36 @@ describe('FinancialService', () => {
       ).rejects.toThrow('Grade level not found');
       expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
     });
+
+    // R86-01: idempotency — a double-submit of the same natural key
+    // (tenant_id, academic_year_id, name, category, grade_level_id) returns the
+    // prior row instead of inserting a duplicate fee line (which would double-bill).
+    it('R86-01: dedups a double-submit and returns the prior row (no second insert)', async () => {
+      const prior = { id: 'fs-existing', name: 'Tuition' };
+      mockPrismaService.fee_structures.findFirst.mockResolvedValue(prior);
+
+      const result = await service.createFeeStructure('t1', {
+        academic_year_id: 'ay-1',
+        name: 'Tuition',
+        category: 'tuition',
+        amount: 50000,
+        grade_level_id: 'gl-1',
+      });
+
+      expect(result).toEqual(prior);
+      expect(mockPrismaService.fee_structures.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          tenant_id: 't1',
+          academic_year_id: 'ay-1',
+          name: 'Tuition',
+          category: 'tuition',
+          grade_level_id: 'gl-1',
+          is_active: true,
+          deleted_at: null,
+        }),
+      });
+      expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('findAllFeeStructures', () => {

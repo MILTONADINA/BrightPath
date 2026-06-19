@@ -100,7 +100,7 @@ export function useTranscriptRequests(studentId?: string) {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["transcript-requests", studentId, profile?.tenant_id],
-    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return gradesApi.fetchTranscriptRequests(profile.tenant_id, studentId); },
+    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return gradesApi.fetchTranscriptRequests(studentId); },
     enabled: !!profile?.tenant_id,
   });
 }
@@ -113,7 +113,7 @@ export function useRequestTranscript() {
     mutationFn: async (request: { student_id: string; transcript_type: "official" | "unofficial" | "sealed"; purpose?: string; recipient_name?: string; recipient_address?: string; delivery_method?: "email" | "mail" | "pickup"; copies_requested?: number }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "transcript_requests");
-      const result = await gradesApi.createTranscriptRequest(profile.tenant_id, profile.id, request);
+      const result = await gradesApi.createTranscriptRequest(request);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "transcript.requested", entityType: "transcript_request", entityId: result?.id, details: { studentId: request.student_id, type: request.transcript_type } });
       return result;
     },

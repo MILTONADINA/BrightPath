@@ -29,6 +29,7 @@ import {
   useCompetencyUnits,
   useCreateCompetencyAssessment,
 } from "@/hooks/useTvet";
+import type { CompetencyAssessment } from "@/hooks/useTvet/types";
 import { format } from "date-fns";
 import { CompetencyAssessmentDialog } from "./CompetencyAssessmentDialog";
 
@@ -39,6 +40,7 @@ export default function CompetencyAssessments() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     student_id: "",
+    enrollment_id: "",
     competency_unit_id: "",
     theory_result: "",
     practical_result: "",
@@ -57,16 +59,22 @@ export default function CompetencyAssessments() {
   );
 
   const handleCreate = () => {
-    if (!formData.student_id || !formData.competency_unit_id) {
+    // enrollment_id is a required FK on CreateCompetencyAssessmentDto.
+    if (!formData.student_id || !formData.enrollment_id || !formData.competency_unit_id) {
       return;
     }
 
+    // Map to the CreateCompetencyAssessmentDto column names: the form's
+    // competency_unit_id -> unit_id and remarks -> feedback. enrollment_id is
+    // sent through; competency_unit_id/remarks are dropped (not DTO fields,
+    // would 400 under forbidNonWhitelisted).
     createMutation.mutate({
       student_id: formData.student_id,
-      competency_unit_id: formData.competency_unit_id,
-      theory_result: formData.theory_result as "competent" | "not_yet_competent" | "pending",
-      practical_result: formData.practical_result as "competent" | "not_yet_competent" | "pending",
-      remarks: formData.remarks,
+      enrollment_id: formData.enrollment_id,
+      unit_id: formData.competency_unit_id,
+      theory_result: (formData.theory_result || undefined) as CompetencyAssessment["theory_result"] | undefined,
+      practical_result: (formData.practical_result || undefined) as CompetencyAssessment["practical_result"] | undefined,
+      feedback: formData.remarks || undefined,
     });
 
     setIsCreateDialogOpen(false);
@@ -76,6 +84,7 @@ export default function CompetencyAssessments() {
   const resetForm = () => {
     setFormData({
       student_id: "",
+      enrollment_id: "",
       competency_unit_id: "",
       theory_result: "",
       practical_result: "",

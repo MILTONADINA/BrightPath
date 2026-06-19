@@ -102,7 +102,11 @@ export function ManualPaymentDialog({
       student_id: studentId ?? '',
       amount: data.amount,
       payment_method: data.receipt_type,
+      // CreatePaymentDto requires receipt_number (the typed receipt/reference)
+      // and payment_date (the transaction date, a date-only ISO string).
+      receipt_number: data.receipt_number,
       payment_reference: data.receipt_number,
+      payment_date: data.transaction_date,
     }, {
       onSuccess: () => {
         toast.success("Payment recorded successfully");

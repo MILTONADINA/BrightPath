@@ -28,6 +28,12 @@ export interface CompetencyAssessment {
   assessor_id?: string;
   competency_units?: CompetencyUnit;
   students?: { first_name: string; last_name: string };
+  // Write-side (CreateCompetencyAssessmentDto) field names — the table columns
+  // are `unit_id`, `enrollment_id`, `feedback` (NOT competency_unit_id/remarks),
+  // and enrollment_id is a required FK on create.
+  unit_id?: string;
+  enrollment_id?: string;
+  feedback?: string;
 }
 
 export interface IndustryAttachment {

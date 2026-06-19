@@ -49257,7 +49257,13 @@
             "nullable": true
           },
           "p_gender": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "other",
+              "prefer_not_to_say"
+            ]
           },
           "p_admission_number": {
             "type": "string"
@@ -49343,8 +49349,8 @@
           },
           "nationality": {
             "type": "string",
-            "description": "Nationality",
-            "example": "Kenyan"
+            "description": "Nationality (ISO 3166-1 alpha-2)",
+            "example": "KE"
           },
           "national_id": {
             "type": "string",
@@ -50123,7 +50129,8 @@
           "fullName": {
             "type": "string",
             "description": "Full name of the staff member",
-            "example": "Jane Doe"
+            "example": "Jane Doe",
+            "maxLength": 255
           },
           "email": {
             "type": "string",
@@ -50133,12 +50140,14 @@
           "phone": {
             "type": "string",
             "description": "Phone number",
-            "example": "+254712345678"
+            "example": "+254712345678",
+            "maxLength": 20
           },
           "staffNumber": {
             "type": "string",
             "description": "Staff number / employee ID",
-            "example": "STF-001"
+            "example": "STF-001",
+            "maxLength": 100
           },
           "departmentId": {
             "type": "string",
@@ -50153,12 +50162,21 @@
           "designation": {
             "type": "string",
             "description": "Job designation / title",
-            "example": "Senior Teacher"
+            "example": "Senior Teacher",
+            "maxLength": 255
           },
           "employeeType": {
             "type": "string",
             "description": "Type of employment",
-            "example": "full-time"
+            "example": "full_time",
+            "enum": [
+              "full_time",
+              "part_time",
+              "contract",
+              "intern",
+              "consultant"
+            ],
+            "maxLength": 50
           },
           "dateOfBirth": {
             "type": "string",
@@ -50168,7 +50186,8 @@
           "gender": {
             "type": "string",
             "description": "Gender",
-            "example": "female"
+            "example": "female",
+            "maxLength": 20
           }
         },
         "required": [
@@ -50706,7 +50725,7 @@
         "properties": {
           "tenant_id": {
             "type": "string",
-            "description": "Tenant UUID",
+            "description": "Tenant UUID (server-injected; do not send)",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
           },
           "student_id": {
@@ -50798,7 +50817,6 @@
           }
         },
         "required": [
-          "tenant_id",
           "student_id"
         ]
       },
@@ -50807,7 +50825,7 @@
         "properties": {
           "tenant_id": {
             "type": "string",
-            "description": "Tenant UUID",
+            "description": "Tenant UUID (server-injected; do not send)",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
           },
           "student_id": {
@@ -52124,7 +52142,6 @@
           }
         },
         "required": [
-          "organization_id",
           "title",
           "category"
         ]
@@ -52609,8 +52626,7 @@
           }
         },
         "required": [
-          "route_name",
-          "organization_id"
+          "route_name"
         ]
       },
       "UpdateRouteDto": {
@@ -55778,15 +55794,18 @@
         "properties": {
           "combination_code": {
             "type": "string",
-            "description": "Combination code"
+            "description": "Combination code",
+            "maxLength": 50
           },
           "combination_name": {
             "type": "string",
-            "description": "Combination name"
+            "description": "Combination name",
+            "maxLength": 255
           },
           "stream": {
             "type": "string",
-            "description": "Stream identifier"
+            "description": "Stream identifier",
+            "maxLength": 100
           },
           "subjects": {
             "description": "List of subject identifiers",
@@ -55881,15 +55900,28 @@
           },
           "university_name": {
             "type": "string",
-            "description": "Name of the university"
+            "description": "Name of the university",
+            "maxLength": 255
+          },
+          "country": {
+            "type": "string",
+            "description": "Country the university is in",
+            "maxLength": 100
+          },
+          "program_applied": {
+            "type": "string",
+            "description": "Program/course applied for (persisted to program_applied). Preferred field.",
+            "maxLength": 255
           },
           "course": {
             "type": "string",
-            "description": "Course applied for"
+            "description": "Course applied for (legacy alias of program_applied)",
+            "maxLength": 255
           },
           "status": {
             "type": "string",
-            "description": "Application status"
+            "description": "Application status",
+            "maxLength": 50
           },
           "application_date": {
             "type": "string",
@@ -55927,7 +55959,8 @@
           },
           "assessment_type": {
             "type": "string",
-            "description": "Type of career assessment"
+            "description": "Type of career assessment",
+            "maxLength": 100
           },
           "results": {
             "type": "string",
@@ -58422,7 +58455,8 @@
         "properties": {
           "userId": {
             "type": "string",
-            "description": "User ID to assign as principal"
+            "description": "User ID (UUID) to assign as principal",
+            "format": "uuid"
           }
         },
         "required": [

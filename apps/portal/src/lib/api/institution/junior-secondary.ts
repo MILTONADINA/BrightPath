@@ -222,7 +222,7 @@ export async function joinClub(
 }
 
 export async function createStudentClub(
-  input: Omit<StudentClub, 'id' | 'tenant_id' | 'created_at'>
+  input: Omit<StudentClub, 'id' | 'tenant_id' | 'created_at' | 'is_active'>
 ): Promise<StudentClub> {
   const { data } = await backendApi.post<StudentClub>(
     '/institution/junior-secondary/clubs',

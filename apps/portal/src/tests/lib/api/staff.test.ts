@@ -122,7 +122,13 @@ describe('Staff API Service', () => {
 
   describe('createStaff', () => {
     it('calls POST /staff', async () => {
-      const input = { fullName: 'Test', email: 'test@test.com', department: 'IT' };
+      const input = {
+        fullName: 'Test',
+        email: 'test@test.com',
+        phone: '+254712345678',
+        hireDate: '2025-01-15',
+        designation: 'teacher',
+      };
       mockPost.mockResolvedValueOnce({ data: { id: 's1' } });
       const result = await createStaff(input);
       expect(mockPost).toHaveBeenCalledWith('/staff', input);

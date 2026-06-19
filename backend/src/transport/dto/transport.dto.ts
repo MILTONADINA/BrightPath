@@ -302,9 +302,14 @@ export class CreateRouteDto {
   @MaxLength(255)
   route_name!: string;
 
-  @ApiProperty({ description: 'Organization ID', format: 'uuid' })
+  // organization_id is a NOT-NULL FK the client must NOT be trusted to supply —
+  // the controller stamps it from the caller's tenant (resolveTenantOrganizationId),
+  // mirroring the tenant_id pattern. When a value IS supplied the service's
+  // assertOrganizationInTenant validates it belongs to the caller's tenant.
+  @ApiPropertyOptional({ description: 'Organization ID', format: 'uuid' })
+  @IsOptional()
   @IsUUID()
-  organization_id!: string;
+  organization_id?: string;
 
   @ApiPropertyOptional({ description: 'Vehicle registration for this route' })
   @IsOptional()

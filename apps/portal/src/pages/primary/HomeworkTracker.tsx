@@ -56,10 +56,11 @@ const HomeworkTracker: React.FC = () => {
       return;
     }
     createHomeworkMutation.mutate({
-        ...newHomework,
-        tenant_id: tenantId,
-        assigned_by: user.id,
-        status: 'active'
+        title: newHomework.title,
+        description: newHomework.description || undefined,
+        class_id: newHomework.class_id,
+        subject_id: newHomework.subject_id,
+        due_date: newHomework.due_date || undefined,
     }, {
         onSuccess: () => {
             setIsCreateDialogOpen(false);

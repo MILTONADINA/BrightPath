@@ -90,7 +90,6 @@ const UniversityApplications: React.FC = () => {
       country: formData.country,
       program_applied: formData.programApplied,
       application_date: formData.applicationDate,
-      application_ref: formData.applicationRef || undefined,
       status: 'drafting',
     });
   };

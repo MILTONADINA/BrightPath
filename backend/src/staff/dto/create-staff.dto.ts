@@ -5,6 +5,8 @@ import {
   IsString,
   IsUUID,
   IsDateString,
+  IsIn,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -12,9 +14,11 @@ export class CreateStaffDto {
   @ApiProperty({
     description: 'Full name of the staff member',
     example: 'Jane Doe',
+    maxLength: 255,
   })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(255)
   fullName!: string;
 
   @ApiProperty({ description: 'Email address', example: 'jane.doe@school.edu' })
@@ -22,17 +26,24 @@ export class CreateStaffDto {
   @IsEmail()
   email!: string;
 
-  @ApiProperty({ description: 'Phone number', example: '+254712345678' })
+  @ApiProperty({
+    description: 'Phone number',
+    example: '+254712345678',
+    maxLength: 20,
+  })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(20)
   phone!: string;
 
   @ApiPropertyOptional({
     description: 'Staff number / employee ID',
     example: 'STF-001',
+    maxLength: 100,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   staffNumber?: string;
 
   @ApiPropertyOptional({
@@ -54,17 +65,23 @@ export class CreateStaffDto {
   @ApiPropertyOptional({
     description: 'Job designation / title',
     example: 'Senior Teacher',
+    maxLength: 255,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   designation?: string;
 
   @ApiPropertyOptional({
     description: 'Type of employment',
-    example: 'full-time',
+    example: 'full_time',
+    enum: ['full_time', 'part_time', 'contract', 'intern', 'consultant'],
+    maxLength: 50,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
+  @IsIn(['full_time', 'part_time', 'contract', 'intern', 'consultant'])
   employeeType?: string;
 
   @ApiPropertyOptional({
@@ -75,8 +92,13 @@ export class CreateStaffDto {
   @IsDateString()
   dateOfBirth?: string;
 
-  @ApiPropertyOptional({ description: 'Gender', example: 'female' })
+  @ApiPropertyOptional({
+    description: 'Gender',
+    example: 'female',
+    maxLength: 20,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   gender?: string;
 }

@@ -19,6 +19,17 @@ describe('CreateMedicalRecordDto', () => {
     expect(errors).toHaveLength(0);
   });
 
+  it('passes when tenant_id is omitted (server-injected)', async () => {
+    // tenant_id is stamped server-side from the caller's JWT — the client never
+    // sends it, so an omitted value must validate cleanly (no @IsUUID 400).
+    const dto = plainToInstance(CreateMedicalRecordDto, {
+      student_id: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+      blood_group: BloodGroup.O_POSITIVE,
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'tenant_id')).toHaveLength(0);
+  });
+
   it('should validate optional fields', async () => {
     const { plainToInstance } = require('class-transformer');
     const { validate } = require('class-validator');

@@ -40,8 +40,8 @@ vi.mock('@/hooks/useStudents', () => ({
 vi.mock('@/hooks/useAcademicData', () => ({
   useTerms: () => ({
     data: [
-      { id: 't1', name: 'Term 1', is_current: true },
-      { id: 't2', name: 'Term 2', is_current: false },
+      { id: 't1', name: 'Term 1', is_current: true, academic_year_id: 'ay-1' },
+      { id: 't2', name: 'Term 2', is_current: false, academic_year_id: 'ay-1' },
     ],
   }),
 }));
@@ -179,6 +179,33 @@ describe('CreateInvoiceDialog', () => {
     // query hook and the click was a silent no-op.
     const createBtn = screen.getByRole('button', { name: 'Create Invoice' });
     expect(createBtn).not.toBeDisabled();
+  });
+
+  it('submits a CreateInvoiceWithItemsDto-shaped payload (invoice_number/academic_year_id/issue_date/notes, no top-level description)', () => {
+    const { container } = renderDialog();
+    // Select student (first trigger) and term (second trigger).
+    fireEvent.mouseDown(screen.getByText('Select student'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/John Doe/));
+    fireEvent.mouseDown(screen.getByText('Term 1'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/Term 1 \(Current\)/));
+    // Fill the first invoice item's description + amount.
+    fireEvent.change(screen.getByPlaceholderText('Description (e.g., Tuition Fee)'), { target: { value: 'Tuition' } });
+    fireEvent.change(screen.getByPlaceholderText('Amount (KES)'), { target: { value: '15000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Invoice' }));
+    expect(mockCreateInvoice).toHaveBeenCalledTimes(1);
+    const payload = mockCreateInvoice.mock.calls[0][0];
+    expect(payload).toMatchObject({
+      student_id: 's1',
+      term_id: 't1',
+      academic_year_id: 'ay-1',
+      notes: '',
+      total_amount: 15000,
+    });
+    expect(payload.invoice_number).toMatch(/^INV-\d+$/);
+    expect(payload.issue_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(payload.client_request_id).toBeTruthy();
+    expect(payload).not.toHaveProperty('description');
+    void container;
   });
 
   it('populates the Apply Fee Profile dropdown from useFeeProfiles().data (R74 #10)', () => {

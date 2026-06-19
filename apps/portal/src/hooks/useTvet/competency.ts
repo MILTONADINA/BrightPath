@@ -81,7 +81,7 @@ export function useCreateCompetencyAssessment() {
       await requirePermission(profile.id, "create", "competency_assessments");
       const { data } = await backendApi.post("/tvet/assessments", assessment);
       const result = data?.data ?? data;
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_assessment.created", entityType: "competency_assessment", entityId: result?.id, details: { studentId: assessment.student_id, unitId: assessment.competency_unit_id } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_assessment.created", entityType: "competency_assessment", entityId: result?.id, details: { studentId: assessment.student_id, unitId: assessment.unit_id } });
       return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-assessments"] }); toast({ title: "Assessment recorded successfully" }); },

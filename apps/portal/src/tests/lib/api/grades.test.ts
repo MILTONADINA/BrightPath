@@ -506,10 +506,13 @@ describe('grades API', () => {
     it('should POST to /grades/transcripts/requests', async () => {
       mockPost.mockResolvedValue({ data: { id: 'tr1', status: 'pending' } });
 
-      const result = await createTranscriptRequest('s1', 'official', 'email');
-      expect(mockPost).toHaveBeenCalledWith('/grades/transcripts/requests', {
-        studentId: 's1', transcriptType: 'official', deliveryMethod: 'email',
-      });
+      const request = {
+        student_id: 's1',
+        transcript_type: 'official' as const,
+        delivery_method: 'email' as const,
+      };
+      const result = await createTranscriptRequest(request);
+      expect(mockPost).toHaveBeenCalledWith('/grades/transcripts/requests', request);
       expect(result.status).toBe('pending');
     });
   });
@@ -518,8 +521,8 @@ describe('grades API', () => {
     it('should PATCH /grades/transcripts/requests/:id', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'tr1', status: 'ready' } });
 
-      const result = await updateTranscriptStatus('tr1', 'ready');
-      expect(mockPatch).toHaveBeenCalledWith('/grades/transcripts/requests/tr1', { status: 'ready' });
+      const result = await updateTranscriptStatus('tr1', { status: 'ready', fee_paid: true });
+      expect(mockPatch).toHaveBeenCalledWith('/grades/transcripts/requests/tr1', { status: 'ready', fee_paid: true });
       expect(result.status).toBe('ready');
     });
   });

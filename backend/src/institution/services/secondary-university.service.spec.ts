@@ -276,4 +276,112 @@ describe('SecondaryUniversityService', () => {
       expect(mockPrisma.university_applications.create).toHaveBeenCalled();
     });
   });
+
+  // R86-02 — idempotency: a double-submit of the same stored natural key
+  // (tenant_id, student_id, university_name, program_applied) returns the prior
+  // application instead of inserting a duplicate.
+  describe('createUniversityApplication idempotency (R86-02)', () => {
+    it('dedups a double-submit and returns the prior row (no second insert)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      const prior = { id: 'ua-prior', university_name: 'MIT' };
+      mockPrisma.university_applications.findFirst.mockResolvedValue(prior);
+
+      const result = await service.createUniversityApplication(userId, {
+        student_id: 'stu-1',
+        university_name: 'MIT',
+        course: 'CS',
+      } as any);
+
+      expect(result).toEqual(prior);
+      expect(mockPrisma.university_applications.findFirst).toHaveBeenCalledWith(
+        {
+          where: {
+            tenant_id: tenantId,
+            student_id: 'stu-1',
+            university_name: 'MIT',
+            program_applied: 'CS',
+          },
+        },
+      );
+      expect(mockPrisma.university_applications.create).not.toHaveBeenCalled();
+    });
+
+    it('dedups on the default program_applied "General" when no course supplied', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.university_applications.findFirst.mockResolvedValue({
+        id: 'ua-prior',
+      });
+
+      await service.createUniversityApplication(userId, {
+        student_id: 'stu-1',
+        university_name: 'MIT',
+      } as any);
+
+      expect(mockPrisma.university_applications.findFirst).toHaveBeenCalledWith(
+        {
+          where: expect.objectContaining({ program_applied: 'General' }),
+        },
+      );
+    });
+  });
+
+  // Dead-UI parity: the portal posts country + program_applied (+ application_date)
+  // — program_applied is the preferred source for the column and country persists.
+  describe('createUniversityApplication portal payload mapping', () => {
+    it('persists country, program_applied and application_date from the portal body', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.university_applications.findFirst.mockResolvedValue(null);
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.university_applications.create.mockResolvedValue({
+        id: 'ua-2',
+      });
+
+      await service.createUniversityApplication(userId, {
+        student_id: 'stu-1',
+        university_name: 'UoN',
+        country: 'KE',
+        program_applied: 'CS',
+        application_date: '2026-01-01',
+        status: 'drafting',
+      } as any);
+
+      expect(mockPrisma.university_applications.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          university_name: 'UoN',
+          country: 'KE',
+          program_applied: 'CS',
+          application_date: new Date('2026-01-01'),
+          status: 'drafting',
+        }),
+      });
+    });
+
+    it('prefers program_applied over the legacy course alias', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.university_applications.findFirst.mockResolvedValue(null);
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.university_applications.create.mockResolvedValue({
+        id: 'ua-3',
+      });
+
+      await service.createUniversityApplication(userId, {
+        student_id: 'stu-1',
+        university_name: 'UoN',
+        program_applied: 'Law',
+        course: 'CS',
+      } as any);
+
+      expect(mockPrisma.university_applications.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ program_applied: 'Law' }),
+      });
+    });
+  });
 });

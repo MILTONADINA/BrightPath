@@ -2,8 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   IsDateString,
   IsEmail,
+  IsIn,
   IsOptional,
   IsString,
+  MaxLength,
   ValidateIf,
 } from 'class-validator';
 
@@ -18,7 +20,8 @@ import {
  * of being persisted (the per-row HTTP path lacked CreateStudentDto's guards).
  */
 export class CreateStudentWithProfileDto {
-  @ApiProperty() @IsString() p_full_name!: string;
+  // Split into first_name/last_name (each @db.VarChar(100)) downstream.
+  @ApiProperty() @IsString() @MaxLength(200) p_full_name!: string;
   @ApiProperty()
   @ValidateIf(
     (o: CreateStudentWithProfileDto) => o.p_email !== '' && o.p_email != null,
@@ -33,8 +36,12 @@ export class CreateStudentWithProfileDto {
   )
   @IsDateString()
   p_date_of_birth!: string | null;
-  @ApiProperty() @IsString() p_gender!: string;
-  @ApiProperty() @IsString() p_admission_number!: string;
+  @ApiProperty({ enum: ['male', 'female', 'other', 'prefer_not_to_say'] })
+  @IsString()
+  @IsIn(['male', 'female', 'other', 'prefer_not_to_say'])
+  @MaxLength(20)
+  p_gender!: string;
+  @ApiProperty() @IsString() @MaxLength(100) p_admission_number!: string;
   @ApiProperty() @IsDateString() p_admission_date!: string;
   @ApiProperty() @IsString() p_guardian_name!: string;
   @ApiProperty() @IsString() p_guardian_phone!: string;

@@ -90,13 +90,24 @@ export function CreateAssessmentDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Map the snake_case form to the whitelisted CreateAssessmentDto fields.
+    // The DTO requires `type` (from assessment_type) and only accepts
+    // name/description/type/subject_id/class_section_id/term_id/total_marks/
+    // weight/due_date/status — the global ValidationPipe (forbidNonWhitelisted)
+    // 400s on any other key, so class_id -> class_section_id, date -> due_date,
+    // and course_id/passing_marks are dropped (not DTO columns).
+    // `total_marks` is the DTO field name (the service maps it to the
+    // assessments.max_marks column); the local Assessment type calls it
+    // max_marks, so the wire payload is cast to the mutation input type.
     const submitData = {
-      ...formData,
-      course_id: formData.course_id || null,
-      date: formData.date || null,
-      date: formData.date || null,
+      name: formData.name,
+      type: formData.assessment_type,
+      class_section_id: formData.class_id || undefined,
+      term_id: formData.term_id || undefined,
+      total_marks: formData.total_marks,
+      due_date: formData.date || undefined,
       status: ASSESSMENT_STATUS.DRAFT,
-    };
+    } as unknown as Parameters<typeof createMutation.mutateAsync>[0];
 
     if (assessment) {
       await updateMutation.mutateAsync({

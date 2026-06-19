@@ -117,4 +117,43 @@ describe('TvetAttachmentsService', () => {
       ).not.toHaveBeenCalled();
     });
   });
+
+  // R86-03: idempotency — a double-submit of the same active placement
+  // (tenant_id, enrollment_id, company_name, start_date) returns the prior row
+  // instead of inserting a duplicate attachment.
+  describe('createAttachment idempotency (R86-03)', () => {
+    it('dedups a double-submit and returns the prior row (no second insert)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
+        {
+          id: 'enr-1',
+        },
+      );
+      const prior = { id: 'att-prior' };
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue(prior);
+
+      const result = await service.createAttachment({
+        tenant_id: 'tenant-a',
+        student_id: 'stu-1',
+        company_name: 'Acme Ltd',
+        start_date: '2026-01-01',
+        end_date: '2026-03-01',
+      });
+
+      expect(result).toEqual(prior);
+      const where =
+        mockPrismaService.industry_attachments.findFirst.mock.calls[0][0].where;
+      expect(where.tenant_id).toBe('tenant-a');
+      expect(where.enrollment_id).toBe('enr-1');
+      expect(where.company_name).toBe('Acme Ltd');
+      expect(where.start_date).toBeInstanceOf(Date);
+      // Terminal placements must NOT block a fresh one.
+      expect(where.status).toEqual({
+        notIn: ['completed', 'rejected', 'cancelled'],
+      });
+      expect(
+        mockPrismaService.industry_attachments.create,
+      ).not.toHaveBeenCalled();
+    });
+  });
 });

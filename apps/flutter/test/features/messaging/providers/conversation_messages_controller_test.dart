@@ -1,7 +1,39 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/features/messaging/data/message_offline_queue.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/providers/conversation_messages_controller.dart';
 import 'package:brightpath/features/messaging/repositories/messages_repository.dart';
+
+/// Records every offline-enqueue call so the controller's offline branch can be
+/// asserted without a real SyncQueueManager.
+class _RecordingOfflineEnqueue {
+  final List<Map<String, Object?>> calls = [];
+
+  MessageOfflineEnqueue get fn => ({
+        required String conversationId,
+        required String content,
+        required String clientMessageId,
+        required String contentType,
+        String? attachmentUrl,
+        String? replyToId,
+      }) async {
+        calls.add({
+          'conversationId': conversationId,
+          'content': content,
+          'clientMessageId': clientMessageId,
+          'contentType': contentType,
+          'attachmentUrl': attachmentUrl,
+          'replyToId': replyToId,
+        });
+      };
+}
+
+DioException _connectivityError() => DioException(
+      requestOptions: RequestOptions(path: '/messages'),
+      type: DioExceptionType.connectionError,
+      message: 'no internet',
+    );
 
 /// Minimal fake repository — exposes per-method futures and recorded calls
 /// so we can drive every branch of [ConversationMessagesController] without
@@ -248,6 +280,118 @@ void main() {
       );
 
       // After rollback: messages list contains no optimistic entry.
+      expect(ctrl.state.messages, isEmpty);
+    });
+
+    test(
+        'sendMessage OFFLINE keeps the optimistic message and enqueues it for '
+        'replay — the typed text is NOT lost (DATA-LOSS fix)', () async {
+      final enqueue = _RecordingOfflineEnqueue();
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        offlineEnqueue: enqueue.fn,
+      );
+
+      repo.onSendMessage = ({
+        required String conversationId,
+        required String content,
+        required String clientMessageId,
+        String contentType = 'text',
+        String? attachmentUrl,
+        String? replyToId,
+      }) =>
+          Future.error(_connectivityError());
+
+      // The send completes WITHOUT throwing — the message is queued, not lost.
+      await ctrl.sendMessage(
+        'hello offline',
+        attachmentUrl: 'https://cdn/img.png',
+        replyToId: 'parent-1',
+      );
+
+      // Optimistic bubble is KEPT (still 'pending_*').
+      expect(ctrl.state.messages, hasLength(1));
+      expect(ctrl.state.messages.single.id, startsWith('pending_'));
+      expect(ctrl.state.messages.single.content, 'hello offline');
+
+      // The op was enqueued with the full self-describing payload.
+      expect(enqueue.calls, hasLength(1));
+      final op = enqueue.calls.single;
+      expect(op['conversationId'], 'conv-1');
+      expect(op['content'], 'hello offline');
+      expect(op['contentType'], 'text');
+      expect(op['attachmentUrl'], 'https://cdn/img.png');
+      expect(op['replyToId'], 'parent-1');
+      expect(op['clientMessageId'], isNotNull);
+      // clientMessageId on the queued op matches the kept optimistic message.
+      expect(op['clientMessageId'], ctrl.state.messages.single.clientMessageId);
+    });
+
+    test(
+        'sendMessage on a NON-connectivity DioException (real HTTP error) still '
+        'rolls back and rethrows — does NOT enqueue', () async {
+      final enqueue = _RecordingOfflineEnqueue();
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        offlineEnqueue: enqueue.fn,
+      );
+
+      repo.onSendMessage = ({
+        required String conversationId,
+        required String content,
+        required String clientMessageId,
+        String contentType = 'text',
+        String? attachmentUrl,
+        String? replyToId,
+      }) =>
+          Future.error(
+            DioException(
+              requestOptions: RequestOptions(path: '/messages'),
+              type: DioExceptionType.badResponse,
+              response: Response<dynamic>(
+                statusCode: 403,
+                requestOptions: RequestOptions(path: '/messages'),
+              ),
+            ),
+          );
+
+      await expectLater(
+        ctrl.sendMessage('forbidden'),
+        throwsA(isA<DioException>()),
+      );
+      // Real server error → optimistic removed, nothing queued.
+      expect(ctrl.state.messages, isEmpty);
+      expect(enqueue.calls, isEmpty);
+    });
+
+    test(
+        'sendMessage with NO offlineEnqueue wired falls back to remove+rethrow '
+        'even on a connectivity error', () async {
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        // offlineEnqueue intentionally omitted (null).
+      );
+
+      repo.onSendMessage = ({
+        required String conversationId,
+        required String content,
+        required String clientMessageId,
+        String contentType = 'text',
+        String? attachmentUrl,
+        String? replyToId,
+      }) =>
+          Future.error(_connectivityError());
+
+      await expectLater(
+        ctrl.sendMessage('hi'),
+        throwsA(isA<DioException>()),
+      );
       expect(ctrl.state.messages, isEmpty);
     });
 

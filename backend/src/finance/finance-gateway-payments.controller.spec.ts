@@ -5,6 +5,7 @@ import { FinanceGatewayPaymentsController } from './finance-gateway-payments.con
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
 import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
+import { BankTransferService } from './bank-transfer.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY } from '../auth/roles.decorator';
@@ -16,6 +17,7 @@ describe('FinanceGatewayPaymentsController', () => {
   let pay: jest.Mocked<FinanceGatewayPaymentsService>;
   let stripeSvc: jest.Mocked<FinanceGatewayStripeService>;
   let momo: jest.Mocked<FinanceMomoService>;
+  let bankTransfer: jest.Mocked<BankTransferService>;
 
   beforeEach(async () => {
     pay = {
@@ -28,12 +30,18 @@ describe('FinanceGatewayPaymentsController', () => {
     momo = {
       initiate: jest.fn().mockResolvedValue({ success: true }),
     } as unknown as jest.Mocked<FinanceMomoService>;
+    bankTransfer = {
+      recordBankTransfer: jest
+        .fn()
+        .mockResolvedValue({ id: 'pay-1', status: 'pending' }),
+    } as unknown as jest.Mocked<BankTransferService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceGatewayPaymentsController],
       providers: [
         { provide: FinanceGatewayPaymentsService, useValue: pay },
         { provide: FinanceGatewayStripeService, useValue: stripeSvc },
         { provide: FinanceMomoService, useValue: momo },
+        { provide: BankTransferService, useValue: bankTransfer },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -70,6 +78,20 @@ describe('FinanceGatewayPaymentsController', () => {
     expect(momo.initiate).toHaveBeenCalledWith('u-1', 'airtel', dto);
   });
 
+  it('bankTransferRecord delegates with the caller sub + a numeric stamp', async () => {
+    const dto = {
+      invoice_id: 'inv-1',
+      amount: 500,
+      payment_reference: 'FT26ABC',
+    };
+    await controller.bankTransferRecord(req, dto);
+    expect(bankTransfer.recordBankTransfer).toHaveBeenCalledWith(
+      'u-1',
+      dto,
+      expect.any(Number),
+    );
+  });
+
   it('mpesaStatus delegates with the caller sub and checkout id', async () => {
     await controller.mpesaStatus(req, 'chk-1');
     expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'chk-1');
@@ -103,6 +125,7 @@ describe('FinanceGatewayPaymentsController', () => {
       ['stripe', controllerProto('stripe')],
       ['mtn', controllerProto('mtn')],
       ['airtel', controllerProto('airtel')],
+      ['bankTransferRecord', controllerProto('bankTransferRecord')],
     ];
 
     it.each(handlers)("%s grants 'student' (and keeps parent)", (_name, fn) => {

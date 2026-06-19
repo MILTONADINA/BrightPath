@@ -8889,6 +8889,36 @@
         ]
       }
     },
+    "/api/v1/finance/bank-transfer": {
+      "post": {
+        "operationId": "FinanceGatewayPaymentsController_bankTransferRecord",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankTransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a pending bank-transfer payment",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/invoices/pdf": {
       "post": {
         "operationId": "FinanceDocumentsController_invoicePdf",
@@ -36815,6 +36845,36 @@
         ]
       }
     },
+    "/api/v1/owner/billing/generate-invoice": {
+      "post": {
+        "operationId": "OwnerBillingController_generateInvoice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Generate a draft invoice for a single plan instance",
+        "tags": [
+          "Owner"
+        ]
+      }
+    },
     "/api/v1/onboarding/incomplete-state": {
       "get": {
         "operationId": "OnboardingController_getIncompleteState",
@@ -48195,6 +48255,35 @@
           "reference"
         ]
       },
+      "BankTransferDto": {
+        "type": "object",
+        "properties": {
+          "invoice_id": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "example": 5000
+          },
+          "payment_reference": {
+            "type": "string",
+            "description": "Bank transaction reference the payer enters from their bank",
+            "example": "FT26ABC1234"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Free-text notes from the payer"
+          },
+          "bank_account_id": {
+            "type": "string",
+            "description": "Which configured school bank account the transfer targeted"
+          }
+        },
+        "required": [
+          "invoice_id",
+          "amount"
+        ]
+      },
       "InvoicePdfDto": {
         "type": "object",
         "properties": {
@@ -58245,6 +58334,28 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "GenerateInvoiceDto": {
+        "type": "object",
+        "properties": {
+          "planInstanceId": {
+            "type": "string",
+            "description": "Plan instance to bill (must be in the tenant)"
+          },
+          "billingPeriodStart": {
+            "type": "string",
+            "description": "Billing period start (ISO date)"
+          },
+          "billingPeriodEnd": {
+            "type": "string",
+            "description": "Billing period end (ISO date)"
+          }
+        },
+        "required": [
+          "planInstanceId",
+          "billingPeriodStart",
+          "billingPeriodEnd"
         ]
       },
       "SendOtpDto": {

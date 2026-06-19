@@ -60,20 +60,17 @@ export function BankTransferDialog({
         throw new Error("Transaction reference is required");
       }
 
-      // Create pending payment record via API
-      const paymentResponse = await backendApi.post('/finance/payments', {
+      // Record the pending bank transfer via the parent/student self-service
+      // endpoint. POST /finance/payments is Roles(ADMIN,FINANCE) and would 403
+      // this parent-facing flow; /finance/bank-transfer derives student_id from
+      // the invoice and enforces per-charge ownership server-side, so the client
+      // sends only the invoice, amount, reference and notes (never student_id).
+      const paymentResponse = await backendApi.post('/finance/bank-transfer', {
         invoice_id: invoiceId,
         amount: amount,
-        method: "bank_transfer",
-        provider: primaryAccount?.bank_name || "bank",
-        status: "pending",
         payment_reference: transactionReference.trim(),
-        metadata: {
-          notes: notes.trim() || null,
-          bank_account_id: primaryAccount?.id || null,
-          bank_name: primaryAccount?.bank_name || null,
-          account_number: primaryAccount?.account_number || null,
-        },
+        notes: notes.trim() || undefined,
+        bank_account_id: primaryAccount?.id || undefined,
       });
 
       const payment = paymentResponse.data;

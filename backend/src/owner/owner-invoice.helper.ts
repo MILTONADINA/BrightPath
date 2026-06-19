@@ -1,0 +1,143 @@
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
+
+/**
+ * Helpers for owner subscription-invoice generation, factored out of
+ * OwnerBillingService to keep it under the 200-line god-file limit. The pure
+ * builders below take already-loaded rows; runGenerateInvoice owns the I/O.
+ */
+
+/** Minimal shape of a plan_instances row needed to bill it. */
+export interface PlanInstanceRow {
+  id: string;
+  billing_cycle: string | null;
+  plan_definitions?: {
+    monthly_price: Prisma.Decimal;
+    yearly_price: Prisma.Decimal;
+  } | null;
+}
+
+/**
+ * The invoice amount for one billing period: yearly price for annual cycles,
+ * otherwise the monthly price. Falls back to 0 when no plan definition is
+ * linked so the draft can still be created and corrected by the owner.
+ */
+export function invoiceAmountForCycle(
+  instance: PlanInstanceRow,
+): Prisma.Decimal {
+  const def = instance.plan_definitions;
+  if (!def) return new Prisma.Decimal(0);
+  const cycle = (instance.billing_cycle ?? 'monthly').toLowerCase();
+  const annual = cycle === 'annual' || cycle === 'yearly' || cycle === 'year';
+  return new Prisma.Decimal(annual ? def.yearly_price : def.monthly_price);
+}
+
+/**
+ * Where-clause matching an existing draft/pending invoice for the same tenant,
+ * plan instance and billing period — used for idempotent generation so a retry
+ * returns the prior draft instead of duplicating it.
+ */
+export function existingPlanInvoiceWhere(args: {
+  tenantId: string;
+  planInstanceId: string;
+  periodStart: Date;
+  periodEnd: Date;
+}): Prisma.subscription_invoicesWhereInput {
+  return {
+    tenant_id: args.tenantId,
+    billing_period_start: args.periodStart,
+    billing_period_end: args.periodEnd,
+    status: { in: ['draft', 'pending'] },
+    line_items: {
+      array_contains: [{ plan_instance_id: args.planInstanceId }],
+    },
+  };
+}
+
+/**
+ * Build the subscription_invoices.create() data for a plan-instance invoice
+ * over an explicit billing period. Period dates are validated/parsed by the
+ * caller; `tenant_id` is the caller's tenant (never trusted from the body).
+ */
+export function buildPlanInvoiceData(args: {
+  tenantId: string;
+  instance: PlanInstanceRow;
+  periodStart: Date;
+  periodEnd: Date;
+}): Prisma.subscription_invoicesUncheckedCreateInput {
+  const amount = invoiceAmountForCycle(args.instance);
+  const now = new Date();
+  const invoiceNumber = `INV-${now.getFullYear()}${String(
+    now.getMonth() + 1,
+  ).padStart(2, '0')}-${now.getTime().toString(36).toUpperCase()}`;
+
+  return {
+    tenant_id: args.tenantId,
+    invoice_number: invoiceNumber,
+    amount,
+    total_amount: amount,
+    billing_period_start: args.periodStart,
+    billing_period_end: args.periodEnd,
+    due_date: args.periodEnd,
+    status: 'draft',
+    line_items: [
+      {
+        description: 'Subscription charge',
+        plan_instance_id: args.instance.id,
+        quantity: 1,
+        unit_price: amount.toNumber(),
+        amount: amount.toNumber(),
+      },
+    ],
+  };
+}
+
+/**
+ * Generate (or idempotently return) a draft subscription invoice for one plan
+ * instance over an explicit billing period. The plan instance must belong to
+ * the caller's tenant (cross-tenant ids 404 — Prisma bypasses RLS). There is no
+ * FK relation to plan_definitions, so the price row is fetched separately.
+ */
+export async function runGenerateInvoice(
+  prisma: PrismaService,
+  tenantId: string,
+  dto: GenerateInvoiceDto,
+): Promise<{ invoiceId: string }> {
+  if (!tenantId) throw new ForbiddenException('Tenant context required');
+
+  const row = await prisma.plan_instances.findFirst({
+    where: { id: dto.planInstanceId, tenant_id: tenantId },
+    select: { id: true, billing_cycle: true, plan_definition_id: true },
+  });
+  if (!row) throw new NotFoundException('Plan instance not found');
+
+  const def = row.plan_definition_id
+    ? await prisma.plan_definitions.findUnique({
+        where: { id: row.plan_definition_id },
+        select: { monthly_price: true, yearly_price: true },
+      })
+    : null;
+  const instance: PlanInstanceRow = { ...row, plan_definitions: def };
+
+  const periodStart = new Date(dto.billingPeriodStart);
+  const periodEnd = new Date(dto.billingPeriodEnd);
+
+  const existing = await prisma.subscription_invoices.findFirst({
+    where: existingPlanInvoiceWhere({
+      tenantId,
+      planInstanceId: dto.planInstanceId,
+      periodStart,
+      periodEnd,
+    }),
+    select: { id: true },
+  });
+  if (existing) return { invoiceId: existing.id };
+
+  const created = await prisma.subscription_invoices.create({
+    data: buildPlanInvoiceData({ tenantId, instance, periodStart, periodEnd }),
+    select: { id: true },
+  });
+  return { invoiceId: created.id };
+}

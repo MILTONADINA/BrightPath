@@ -20,7 +20,9 @@ describe('OwnerBilling', () => {
     principal_transfer_requests: { create: jest.Mock };
     organizations: { findMany: jest.Mock };
     tenants: { findFirst: jest.Mock };
-    subscription_invoices: { create: jest.Mock };
+    subscription_invoices: { create: jest.Mock; findFirst: jest.Mock };
+    plan_instances: { findFirst: jest.Mock };
+    plan_definitions: { findUnique: jest.Mock };
   };
 
   const req = (tenantId: string | null = 'tenant-1') =>
@@ -34,7 +36,9 @@ describe('OwnerBilling', () => {
       principal_transfer_requests: { create: jest.fn() },
       organizations: { findMany: jest.fn() },
       tenants: { findFirst: jest.fn() },
-      subscription_invoices: { create: jest.fn() },
+      subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
+      plan_instances: { findFirst: jest.fn() },
+      plan_definitions: { findUnique: jest.fn() },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -210,6 +214,49 @@ describe('OwnerBilling', () => {
     it('defaults the tenant to empty string when req.user is undefined (?. branch)', async () => {
       await expect(
         controller.generateOverageInvoice({ items } as any, {} as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('generateInvoice', () => {
+    const dto = {
+      planInstanceId: 'pi-1',
+      billingPeriodStart: '2026-06-01',
+      billingPeriodEnd: '2026-06-30',
+    };
+
+    it('generates a draft invoice scoped to the JWT tenant', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValue({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: 'pd-1',
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValue({
+        monthly_price: '50',
+        yearly_price: '500',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValue(null);
+      prisma.subscription_invoices.create.mockResolvedValue({ id: 'inv-1' });
+
+      const res = await controller.generateInvoice(dto as any, req() as any);
+
+      expect(prisma.plan_instances.findFirst).toHaveBeenCalledWith({
+        where: { id: 'pi-1', tenant_id: 'tenant-1' },
+        select: { id: true, billing_cycle: true, plan_definition_id: true },
+      });
+      expect(res).toEqual({ invoiceId: 'inv-1' });
+    });
+
+    it('404s when the plan instance is not in the caller tenant', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValue(null);
+      await expect(
+        controller.generateInvoice(dto as any, req() as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('forbids when tenant context is missing', async () => {
+      await expect(
+        controller.generateInvoice(dto as any, req(null) as any),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });

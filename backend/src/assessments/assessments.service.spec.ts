@@ -475,6 +475,62 @@ describe('AssessmentsService', () => {
     );
   });
 
+  // Privilege-escalation / mass-assignment: a plain teacher cannot create an
+  // assessment directly into a role-gated TERMINAL state (verified/released)
+  // and thereby bypass the HOD/exam-officer approval chain. The create surface
+  // clamps any non-creatable status to 'draft'.
+  it('create clamps a client status of released to draft', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });
+    await service.create(
+      { name: 'Forged release', status: 'released' } as any,
+      'u1',
+    );
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'draft' }),
+      }),
+    );
+  });
+
+  it('create clamps a client status of verified to draft', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });
+    await service.create(
+      { name: 'Forged verify', status: 'verified' } as any,
+      'u1',
+    );
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'draft' }),
+      }),
+    );
+  });
+
+  it('create preserves an allowed status of published', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });
+    await service.create(
+      { name: 'Open assessment', status: 'published' } as any,
+      'u1',
+    );
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'published' }),
+      }),
+    );
+  });
+
+  it('create preserves an allowed status of draft', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });
+    await service.create(
+      { name: 'Draft assessment', status: 'draft' } as any,
+      'u1',
+    );
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'draft' }),
+      }),
+    );
+  });
+
   // R8-03: cross-tenant write hardening — the body tenant_id must be IGNORED
   // and the row stamped with the caller's resolved tenant instead.
   it('create stamps the caller tenant, never the body tenant_id', async () => {

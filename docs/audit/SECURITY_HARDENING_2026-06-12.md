@@ -1991,3 +1991,18 @@ Re-ran the 10-lens union after R117's dialog-vs-DTO sweep. **The dialog-vs-DTO l
 | MED | **Payment-PATCH update-invariant** — `applyPaymentUpdate` re-points `invoice_id` after re-checking the tenant + over-balance guards, but NOT the create-path **student↔invoice** match, so a FINANCE/ADMIN could re-point a payment to a same-tenant *foreign-student* invoice (student A's cash settles student B's balance). | Added the `target.student_id !== existing.student_id` → 400 check on the re-point branch (mirrors `payments-write` create); +regression test. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,062 tests PASS, coverage 99.32/99.15/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged. **The convergence is real — the dialog-DTO family is drained; the residual is now occasional narrow backend findings.** **R119 = re-run the union — first-zero candidate.**
+
+## Round 119 — comprehensive union — **0 confirmed (genuine zero)**
+
+All 10 lenses of the comprehensive union came back EMPTY; tree confirmed clean. First genuinely-zero round of the convergence run.
+
+## Round 120 — second-zero confirmation (classic-security angle) — 2 confirmed (both HIGH), all fixed (streak reset)
+
+Per the two-angle discipline, the second-zero check used a **different angle** — the classic-security families (race/mass-assign/crypto/SSRF/upload/export/idempotency/RBAC/IDOR), not the union's framing. It earned its keep again: R119 (union)=0 but R120 caught 2 real HIGH the union missed.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`batchPromote` TOCTOU race** — read-then-write with no compare-and-set (the sibling `promote()` is hardened); concurrent/replayed calls double-create enrollments. | Reordered to claim source rows atomically first (`updateMany WHERE status:'enrolled'`), bail on `count===0` before `createMany`, + partial-overlap guard; regression test. |
+| HIGH | **Assessment-create mass-assignment** — a plain TEACHER could POST `status:'verified'`/`'released'` to land an assessment in the HOD-verified/officer-released terminal state, bypassing the role-gated approval chain. | `clampCreateAssessmentStatus` (draft/published only) on both create paths + narrowed both create-DTOs' status `@IsIn(['draft','published'])`. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,077 tests PASS, coverage 99.32/99.15/99.1/81.43** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (DTO status narrowing). **The two-angle discipline validated again** (union zero ≠ clean — the classic-security angle found a race + a privilege escalation). Streak resets → **R121 = re-confirm; the loop continues to two consecutive genuinely-zero rounds.**

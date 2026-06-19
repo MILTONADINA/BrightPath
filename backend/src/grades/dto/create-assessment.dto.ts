@@ -16,14 +16,13 @@ import {
 // grouping key on. Out-of-enum values silently break publish/verify and
 // findAll(where.status). Mirrors assessments/dto/create-assessment.dto.ts.
 const ASSESSMENT_TYPES = ['cat', 'exam', 'quiz', 'assignment', 'project'];
-const ASSESSMENT_STATUSES = [
-  'draft',
-  'published',
-  'locked',
-  'submitted',
-  'verified',
-  'released',
-];
+// Privilege-escalation / mass-assignment guard: the create surface may only
+// EXPRESS a non-privileged initial state. verified/released (and the
+// downstream locked/submitted) are reached ONLY via the role-gated
+// transition/verify chain (verifyAssessmentAsHOD / verifyAssessmentAsExamOfficer
+// -> transitionAssessmentStatus). Defense-in-depth alongside the service-layer
+// clampCreateAssessmentStatus.
+const CREATE_ALLOWED_STATUSES = ['draft', 'published'];
 
 export class CreateAssessmentDto {
   @ApiPropertyOptional({
@@ -80,11 +79,13 @@ export class CreateAssessmentDto {
   due_date?: string;
 
   @ApiPropertyOptional({
-    description: 'Status',
-    enum: ASSESSMENT_STATUSES,
+    description:
+      'Initial status (draft|published only; verified/released are set via ' +
+      'the role-gated approval chain)',
+    enum: CREATE_ALLOWED_STATUSES,
   })
   @IsString()
-  @IsIn(ASSESSMENT_STATUSES)
+  @IsIn(CREATE_ALLOWED_STATUSES)
   @IsOptional()
   status?: string;
 

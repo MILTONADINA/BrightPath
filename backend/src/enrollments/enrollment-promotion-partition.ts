@@ -40,3 +40,68 @@ export function partitionPromotable<T extends { id: string; status: string }>(
   const eligible = existing.filter((e) => e.status === 'enrolled');
   return { eligible, results };
 }
+
+/**
+ * Build the per-item result envelope for the rows a batchPromote actually
+ * claimed + created. `claimed` is the subset whose enrolled→completed flip the
+ * caller won atomically; `newIdByStudent` maps each student to their freshly
+ * created target enrollment id. Kept here so the service stays under the gate.
+ */
+export function buildBatchPromoteResults(
+  claimed: Array<{ id: string; student_id: string }>,
+  newIdByStudent: Map<string, string>,
+): PromotionResult[] {
+  return claimed.map((e) => {
+    const newId = newIdByStudent.get(e.student_id);
+    return {
+      enrollmentId: e.id,
+      success: !!newId,
+      newEnrollmentId: newId,
+      error: newId ? undefined : 'Failed to create new enrollment',
+    };
+  });
+}
+
+export interface PromotionTarget {
+  toClassSectionId: string;
+  toGradeLevelId: string;
+  academicYearId: string;
+}
+
+/**
+ * Build the createMany payload for the claimed source enrollments, skipping any
+ * student who ALREADY has an active enrollment in the target (class_section,
+ * academic_year). The skip covers the partial-overlap race: a concurrent
+ * batchPromote may have claimed + created some of these students first, so we
+ * must not insert a duplicate active target row for them.
+ */
+export function buildPromotionInserts<
+  T extends { student_id: string; tenant_id: string },
+>(claimed: T[], skipStudentIds: Set<string>, target: PromotionTarget) {
+  return claimed
+    .filter((e) => !skipStudentIds.has(e.student_id))
+    .map((e) => ({
+      student_id: e.student_id,
+      class_section_id: target.toClassSectionId,
+      grade_level_id: target.toGradeLevelId,
+      academic_year_id: target.academicYearId,
+      tenant_id: e.tenant_id,
+      enrollment_date: new Date(),
+      status: 'enrolled' as const,
+    }));
+}
+
+/**
+ * When the atomic claim wins zero rows, every eligible id was already promoted
+ * by a concurrent / replayed batchPromote. Report each as a non-success so no
+ * duplicate target enrollment is created.
+ */
+export function markAllAlreadyPromoted(
+  eligible: Array<{ id: string }>,
+): PromotionResult[] {
+  return eligible.map((e) => ({
+    enrollmentId: e.id,
+    success: false,
+    error: 'Already promoted',
+  }));
+}

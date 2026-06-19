@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsUUID,
   IsEnum,
+  IsIn,
   IsDateString,
   MaxLength,
   Min,
@@ -29,6 +30,16 @@ export enum AssessmentStatus {
   VERIFIED = 'verified',
   RELEASED = 'released',
 }
+
+// Privilege-escalation / mass-assignment guard: the create surface may only
+// EXPRESS a non-privileged initial state. verified/released are the role-gated
+// terminal states of the HOD/exam-officer approval chain and are reachable ONLY
+// via transitionAssessmentStatus — so they are intentionally excluded here as
+// defense-in-depth alongside the service-layer clamp.
+const CREATE_ALLOWED_STATUSES = [
+  AssessmentStatus.DRAFT,
+  AssessmentStatus.PUBLISHED,
+];
 
 export class CreateAssessmentDto {
   // R60-05: the service resolves the caller's tenant server-side
@@ -108,10 +119,12 @@ export class CreateAssessmentDto {
   due_date?: string;
 
   @ApiPropertyOptional({
-    enum: AssessmentStatus,
-    description: 'Assessment status',
+    enum: CREATE_ALLOWED_STATUSES,
+    description:
+      'Initial assessment status (draft|published only; verified/released ' +
+      'are set via the role-gated approval chain)',
   })
   @IsOptional()
-  @IsEnum(AssessmentStatus)
+  @IsIn(CREATE_ALLOWED_STATUSES)
   status?: AssessmentStatus;
 }

@@ -43,17 +43,21 @@ describe('grades CreateAssessmentDto validation (R8-31)', () => {
     });
   });
 
-  describe('status (@IsIn enum)', () => {
-    for (const s of [
-      'draft',
-      'published',
-      'locked',
-      'submitted',
-      'verified',
-      'released',
-    ]) {
-      it(`accepts the documented status "${s}"`, async () => {
+  describe('status (@IsIn CREATE_ALLOWED — priv-esc guard)', () => {
+    // The create surface may only EXPRESS a non-privileged initial state.
+    for (const s of ['draft', 'published']) {
+      it(`accepts the creatable status "${s}"`, async () => {
         expect(await fieldErrors('status', s)).toBe(false);
+      });
+    }
+
+    // Privilege-escalation: verified/released are the role-gated TERMINAL
+    // states (HOD/exam-officer chain) and MUST NOT be expressible on create —
+    // a plain teacher could otherwise land an assessment directly in the
+    // approved state. locked/submitted are likewise non-creatable.
+    for (const s of ['verified', 'released', 'locked', 'submitted']) {
+      it(`rejects the role-gated/non-creatable status "${s}"`, async () => {
+        expect(await fieldErrors('status', s)).toBe(true);
       });
     }
 

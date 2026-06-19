@@ -1,6 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { clampCreateAssessmentStatus } from './assessment-status-transition';
 
 /**
  * Server-authoritative tenant enforcement for assessment writes.
@@ -188,7 +189,11 @@ export async function dedupeOrCreateAssessment(
       weight: data.weight,
       max_marks: data.max_marks ?? undefined,
       due_date: data.due_date ? new Date(data.due_date) : null,
-      status: data.status,
+      // Privilege-escalation guard (sibling parity with assessments.service):
+      // clamp the client status to a non-privileged initial state so a plain
+      // teacher cannot create directly into verified/released and bypass the
+      // role-gated HOD/exam-officer approval chain.
+      status: clampCreateAssessmentStatus(data.status),
       subject_id: data.subject_id,
       class_section_id: classSectionId,
       term_id: data.term_id,

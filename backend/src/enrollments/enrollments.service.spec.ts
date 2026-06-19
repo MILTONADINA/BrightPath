@@ -896,6 +896,7 @@ describe('EnrollmentsService', () => {
         student_enrollments: {
           findMany: jest
             .fn()
+            // 1) source-id lookup (existing enrolled rows)
             .mockResolvedValueOnce([
               {
                 id: 'enroll-1',
@@ -904,9 +905,13 @@ describe('EnrollmentsService', () => {
                 status: 'enrolled',
               },
             ])
+            // 2) partial-overlap pre-existing-target check (none already active)
+            .mockResolvedValueOnce([])
+            // 3) new-target re-query for the promoted_to back-links
             .mockResolvedValueOnce([
               { id: 'new-enroll-1', student_id: 'student-1' },
             ]),
+          // claim wins all 1 requested rows (enrolled→completed)
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           update: jest.fn().mockResolvedValue({}),
@@ -928,6 +933,15 @@ describe('EnrollmentsService', () => {
           expect.objectContaining({ enrollmentId: 'enroll-1', success: true }),
         ]),
       );
+      // TOCTOU: the atomic enrolled→completed claim runs BEFORE createMany.
+      expect(mockTx.student_enrollments.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['enroll-1'] },
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        },
+        data: { status: 'completed' },
+      });
     });
 
     it('should return empty array when no enrollment IDs provided', async () => {
@@ -1036,8 +1050,10 @@ describe('EnrollmentsService', () => {
         student_enrollments: {
           findMany: jest
             .fn()
-            .mockResolvedValueOnce(existing)
-            .mockResolvedValueOnce(created),
+            .mockResolvedValueOnce(existing) // source-id lookup
+            .mockResolvedValueOnce([]) // partial-overlap pre-existing check
+            .mockResolvedValueOnce(created), // new-target re-query
+          // claim wins all `count` rows.
           createMany: jest.fn().mockResolvedValue({ count }),
           updateMany: jest.fn().mockResolvedValue({ count }),
           update: jest.fn().mockResolvedValue({}),
@@ -1064,6 +1080,125 @@ describe('EnrollmentsService', () => {
       expect(results).toHaveLength(count);
       expect(results.every((r: any) => r.success)).toBe(true);
       expect(mockTx.student_enrollments.update).toHaveBeenCalledTimes(count);
+    });
+
+    // TOCTOU (HIGH): a SECOND batchPromote with the SAME enrollmentIds — a retry,
+    // double-click, or offline replay — must create ZERO new target rows. The
+    // first call already flipped the source rows enrolled→completed, so the
+    // atomic compare-and-set claim wins 0 rows on the replay and we bail BEFORE
+    // createMany instead of inserting duplicate active enrollments. Mirrors the
+    // promote() "bails (no createMany) when the source roster was claimed
+    // concurrently" guarantee.
+    it('replayed batchPromote with the same ids creates 0 new rows', async () => {
+      const createMany = jest.fn();
+      const mockTx = {
+        student_enrollments: {
+          // The source rows still resolve (deleted_at:null, in the id list) but
+          // they are already 'completed' from the first call.
+          findMany: jest.fn().mockResolvedValueOnce([
+            {
+              id: 'enroll-1',
+              student_id: 'student-1',
+              tenant_id: 'tenant-1',
+              status: 'enrolled',
+            },
+          ]),
+          // Atomic claim WHERE status:'enrolled' matches 0 rows on the replay.
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          createMany,
+          update: jest.fn(),
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const results = await service.batchPromote(
+        'tenant-1',
+        ['enroll-1'],
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      // No second target enrollment is created and no back-link runs.
+      expect(createMany).not.toHaveBeenCalled();
+      expect(mockTx.student_enrollments.update).not.toHaveBeenCalled();
+      // The claim ran with the enrolled-only compare-and-set predicate.
+      expect(mockTx.student_enrollments.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['enroll-1'] },
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        },
+        data: { status: 'completed' },
+      });
+      // The replayed id is reported as already-promoted, not a fresh success.
+      expect(results).toEqual([
+        {
+          enrollmentId: 'enroll-1',
+          success: false,
+          error: 'Already promoted',
+        },
+      ]);
+    });
+
+    // Partial-overlap (HIGH): when a concurrent batchPromote already promoted
+    // SOME of the requested students (so they hold an active target enrollment),
+    // the survivor must NOT insert a duplicate active row for those students —
+    // it skips them in createMany while still promoting the rest.
+    it('skips students already holding an active target enrollment', async () => {
+      const createMany = jest.fn().mockResolvedValue({ count: 1 });
+      const mockTx = {
+        student_enrollments: {
+          findMany: jest
+            .fn()
+            // 1) source-id lookup: both students still enrolled at source
+            .mockResolvedValueOnce([
+              {
+                id: 'enroll-1',
+                student_id: 'student-1',
+                tenant_id: 'tenant-1',
+                status: 'enrolled',
+              },
+              {
+                id: 'enroll-2',
+                student_id: 'student-2',
+                tenant_id: 'tenant-1',
+                status: 'enrolled',
+              },
+            ])
+            // 2) partial-overlap: student-1 ALREADY has an active target row
+            .mockResolvedValueOnce([{ student_id: 'student-1' }])
+            // 3) new-target re-query after the dedup'd createMany
+            .mockResolvedValueOnce([
+              { id: 'new-1', student_id: 'student-1' },
+              { id: 'new-2', student_id: 'student-2' },
+            ]),
+          updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+          createMany,
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      await service.batchPromote(
+        'tenant-1',
+        ['enroll-1', 'enroll-2'],
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      // Only the non-overlapping student-2 is inserted; student-1 is skipped.
+      expect(createMany).toHaveBeenCalledWith({
+        data: [
+          expect.objectContaining({
+            student_id: 'student-2',
+            class_section_id: 'to-class',
+          }),
+        ],
+      });
     });
 
     // R18-05 (LOW): a cross-tenant academic_year_id on batch promotion must 404
@@ -1930,12 +2065,14 @@ describe('EnrollmentsService', () => {
             tenant_id: 'tenant-1',
             status: 'enrolled',
           },
-        ]) // existing enrollments (line 497)
-        .mockResolvedValueOnce([]); // new enrollments (line 535) - empty => no newId
+        ]) // 1) source-id lookup (existing enrolled rows)
+        .mockResolvedValueOnce([]) // 2) partial-overlap pre-existing check (none)
+        .mockResolvedValueOnce([]); // 3) new-target re-query - empty => no newId
 
       mockPrismaService.student_enrollments.createMany.mockResolvedValue({
         count: 1,
       });
+      // claim wins the 1 requested row (enrolled→completed before createMany).
       mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
         count: 1,
       });

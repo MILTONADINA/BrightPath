@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
-import { partitionPromotable } from './enrollment-promotion-partition';
+import {
+  partitionPromotable,
+  markAllAlreadyPromoted,
+} from './enrollment-promotion-partition';
+import { writePromotedEnrollments } from './enrollment-promotion-writer';
 
 // Promotion flows extracted from EnrollmentsMutationsService for Q-10.
 // Single-class and batch promotion both move enrollments from one class
@@ -135,65 +139,38 @@ export class EnrollmentsPromotionsService {
           tenant_id: tenantId,
         },
       });
-      // Partition into eligible (status==='enrolled') vs ineligible; not-found
-      // + not-enrolled rows are seeded into the per-item result envelope and
-      // only the eligible subset is written. See partitionPromotable.
+      // not-found + not-enrolled rows seed the envelope; only eligible written.
       const { eligible: validEnrollments, results } = partitionPromotable(
         enrollmentIds,
         existingEnrollments,
       );
       if (validEnrollments.length === 0) return results;
       const validIds = validEnrollments.map((e) => e.id);
-      await tx.student_enrollments.createMany({
-        data: validEnrollments.map((e) => ({
-          student_id: e.student_id,
-          class_section_id: toClassSectionId,
-          grade_level_id: toGradeLevelId,
-          academic_year_id: academicYearId,
-          tenant_id: e.tenant_id,
-          enrollment_date: new Date(),
-          status: 'enrolled',
-        })),
-      });
-      const newEnrollments = await tx.student_enrollments.findMany({
+      // TOCTOU: claim the source rows atomically FIRST (enrolled→completed only
+      // while still 'enrolled'). A concurrent / replayed batchPromote that
+      // already completed them makes count===0, so we bail before createMany
+      // instead of inserting duplicate target enrollments. Mirrors promote().
+      const claim = await tx.student_enrollments.updateMany({
         where: {
-          deleted_at: null,
-          class_section_id: toClassSectionId,
-          academic_year_id: academicYearId,
+          id: { in: validIds },
           tenant_id: tenantId,
           status: 'enrolled',
-          student_id: { in: validEnrollments.map((e) => e.student_id) },
         },
-        // prisma-scan-allow-unbounded: one row per just-promoted student;
-        // matches the (uncapped) batch source query above.
-        select: { id: true, student_id: true },
-      });
-      const newEnrollmentByStudent = new Map(
-        newEnrollments.map((ne) => [ne.student_id, ne.id]),
-      );
-      await tx.student_enrollments.updateMany({
-        where: { id: { in: validIds } },
         data: { status: 'completed' },
       });
-      await Promise.all(
-        validEnrollments.map((e) => {
-          const newId = newEnrollmentByStudent.get(e.student_id);
-          if (!newId) return Promise.resolve();
-          return tx.student_enrollments.update({
-            where: { id: e.id },
-            data: { promoted_to: newId },
-          });
-        }),
-      );
-      for (const e of validEnrollments) {
-        const newId = newEnrollmentByStudent.get(e.student_id);
-        results.push({
-          enrollmentId: e.id,
-          success: !!newId,
-          newEnrollmentId: newId,
-          error: newId ? undefined : 'Failed to create new enrollment',
-        });
+      if (claim.count === 0) {
+        results.push(...markAllAlreadyPromoted(validEnrollments));
+        return results;
       }
+      // Claim won (>=1 row): create the target rows for the claimed subset,
+      // dedupe partial-overlap students, wire back-links, emit per-item results.
+      results.push(
+        ...(await writePromotedEnrollments(tx, tenantId, validEnrollments, {
+          toClassSectionId,
+          toGradeLevelId,
+          academicYearId,
+        })),
+      );
       return results;
     });
   }

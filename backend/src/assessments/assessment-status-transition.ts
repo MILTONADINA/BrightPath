@@ -11,6 +11,35 @@ import {
 } from './assessment-ownership';
 
 /**
+ * Privilege-escalation / mass-assignment guard for the assessment CREATE
+ * surfaces.
+ *
+ * `verified` and `released` are the HOD-verified / exam-officer-released
+ * TERMINAL states of the role-gated approval chain — they are set ONLY by
+ * transitionAssessmentStatus (object-level auth) via verifyAssessmentAsHOD /
+ * verifyAssessmentAsExamOfficer / releaseGrades. A plain teacher must not be
+ * able to land an assessment directly in one of those states by sending it on
+ * the create body, so a create may only START in a non-privileged initial
+ * state. `draft` is the default; `published` is the legitimate create-as-open
+ * state (it still requires the full draft -> verified -> released chain to
+ * reach a terminal state). Anything else is clamped to `draft`.
+ */
+export const CREATE_ALLOWED_ASSESSMENT_STATUSES = [
+  'draft',
+  'published',
+] as const;
+
+/** Clamp a client-supplied create status to a non-privileged initial state. */
+export function clampCreateAssessmentStatus(
+  status?: string | null,
+): 'draft' | 'published' {
+  return status &&
+    (CREATE_ALLOWED_ASSESSMENT_STATUSES as readonly string[]).includes(status)
+    ? (status as 'draft' | 'published')
+    : 'draft';
+}
+
+/**
  * Atomic, object-level-authorized assessment status transition.
  *
  * Two controls in one place:

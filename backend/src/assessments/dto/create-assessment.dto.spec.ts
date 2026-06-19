@@ -69,4 +69,32 @@ describe('CreateAssessmentDto', () => {
     const err = errors.find((e) => e.property === 'name');
     expect(err?.constraints).toHaveProperty('maxLength');
   });
+
+  // Privilege-escalation / mass-assignment guard: the create surface may only
+  // EXPRESS a non-privileged initial state. verified/released are the
+  // role-gated TERMINAL states of the HOD/exam-officer approval chain and MUST
+  // NOT be expressible on create — defense-in-depth alongside the service-layer
+  // clamp (clampCreateAssessmentStatus).
+  for (const s of ['draft', 'published']) {
+    it(`accepts the creatable status "${s}"`, async () => {
+      const dto = plainToInstance(CreateAssessmentDto, {
+        ...baseValid,
+        status: s,
+      });
+      const errors = await validate(dto);
+      expect(errors.filter((e) => e.property === 'status')).toHaveLength(0);
+    });
+  }
+
+  for (const s of ['verified', 'released', 'submitted']) {
+    it(`rejects the role-gated/non-creatable status "${s}"`, async () => {
+      const dto = plainToInstance(CreateAssessmentDto, {
+        ...baseValid,
+        status: s,
+      });
+      const errors = await validate(dto);
+      const err = errors.find((e) => e.property === 'status');
+      expect(err?.constraints).toHaveProperty('isIn');
+    });
+  }
 });

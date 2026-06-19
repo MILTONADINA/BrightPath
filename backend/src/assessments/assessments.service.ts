@@ -9,6 +9,7 @@ import {
   scopeAssessmentToCaller,
   findDuplicateAssessment,
 } from './assessment-tenant-guard';
+import { clampCreateAssessmentStatus } from './assessment-status-transition';
 
 const ASSESSMENT_INCLUDE = {
   classes: { select: { name: true } },
@@ -62,7 +63,10 @@ export class AssessmentsService {
         max_marks: createDto.total_marks || 100,
         weight: createDto.weight,
         due_date: createDto.due_date ? new Date(createDto.due_date) : null,
-        status: createDto.status || 'draft',
+        // Privilege-escalation guard: a create may only start in a
+        // non-privileged initial state; verified/released are reachable only
+        // via the role-gated transition/verify chain. See clamp helper.
+        status: clampCreateAssessmentStatus(createDto.status),
       },
       include: ASSESSMENT_INCLUDE,
     });

@@ -1440,6 +1440,70 @@ describe('GradesService', () => {
       expect(createCall.data.tenant_id).toBe('tenant-1');
     });
 
+    // Privilege-escalation / mass-assignment: a plain teacher must not be able
+    // to create directly into a role-gated TERMINAL state (verified/released)
+    // and bypass the HOD/exam-officer chain. dedupeOrCreateAssessment clamps a
+    // non-creatable status to 'draft'.
+    it('clamps a client status of released to draft', async () => {
+      (mockPrismaService.assessments as any).create = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1' });
+
+      await service.createAssessment(
+        { name: 'Forged release', status: 'released' } as any,
+        'user-1',
+      );
+
+      const createCall = (mockPrismaService.assessments as any).create.mock
+        .calls[0][0];
+      expect(createCall.data.status).toBe('draft');
+    });
+
+    it('clamps a client status of verified to draft', async () => {
+      (mockPrismaService.assessments as any).create = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1' });
+
+      await service.createAssessment(
+        { name: 'Forged verify', status: 'verified' } as any,
+        'user-1',
+      );
+
+      const createCall = (mockPrismaService.assessments as any).create.mock
+        .calls[0][0];
+      expect(createCall.data.status).toBe('draft');
+    });
+
+    it('preserves an allowed status of published', async () => {
+      (mockPrismaService.assessments as any).create = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1' });
+
+      await service.createAssessment(
+        { name: 'Open assessment', status: 'published' } as any,
+        'user-1',
+      );
+
+      const createCall = (mockPrismaService.assessments as any).create.mock
+        .calls[0][0];
+      expect(createCall.data.status).toBe('published');
+    });
+
+    it('preserves an allowed status of draft', async () => {
+      (mockPrismaService.assessments as any).create = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1' });
+
+      await service.createAssessment(
+        { name: 'Draft assessment', status: 'draft' } as any,
+        'user-1',
+      );
+
+      const createCall = (mockPrismaService.assessments as any).create.mock
+        .calls[0][0];
+      expect(createCall.data.status).toBe('draft');
+    });
+
     it('resolves class_section_id from the class_id alias', async () => {
       (mockPrismaService.assessments as any).create = jest
         .fn()

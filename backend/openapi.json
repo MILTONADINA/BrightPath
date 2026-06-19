@@ -51787,12 +51787,9 @@
             "type": "string",
             "enum": [
               "draft",
-              "published",
-              "submitted",
-              "verified",
-              "released"
+              "published"
             ],
-            "description": "Assessment status"
+            "description": "Initial assessment status (draft|published only; verified/released are set via the role-gated approval chain)"
           }
         },
         "required": [

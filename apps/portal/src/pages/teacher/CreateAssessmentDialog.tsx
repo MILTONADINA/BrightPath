@@ -21,6 +21,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+// Single canonical source of truth — must match the backend AssessmentType
+// @IsEnum. Importing it (instead of a hand-maintained local copy) guarantees
+// the dropdown can never offer an option the backend rejects with a 400.
+// Mirrors the already-aligned sibling exam/AssessmentFormDialog.tsx (R108).
+import { ASSESSMENT_TYPES } from "@/lib/constants/grades";
 
 interface Course {
   id: string;
@@ -94,12 +99,11 @@ export function CreateAssessmentDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="classwork">Classwork</SelectItem>
-                  <SelectItem value="homework">Homework</SelectItem>
-                  <SelectItem value="quiz">Quiz</SelectItem>
-                  <SelectItem value="test">Test</SelectItem>
-                  <SelectItem value="exam">Exam</SelectItem>
-                  <SelectItem value="project">Project</SelectItem>
+                  {ASSESSMENT_TYPES.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </Box>

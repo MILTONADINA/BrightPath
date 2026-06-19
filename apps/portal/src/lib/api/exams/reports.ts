@@ -118,6 +118,12 @@ export interface AssessmentFormData {
     weight: number;
     due_date: string;
     term_id: string;
+    // Optional FK linkage — the teacher Create flow supplies these so the new
+    // assessment is tied to a subject + class section. Both map to NULLABLE
+    // @IsOptional @IsUUID DTO fields (subject_id / class_section_id), so they
+    // are only sent when present (forbidNonWhitelisted strips nothing).
+    subject_id?: string;
+    class_section_id?: string;
 }
 
 /**
@@ -146,18 +152,25 @@ export async function fetchAssessmentsForManager(
 export async function createAssessment(
     _tenantId: string,
     data: AssessmentFormData
-): Promise<void> {
+): Promise<{ id?: string }> {
     // R60-05: the backend DTO field is `total_marks` (mapped to the
     // assessments.max_marks column) — sending `max_marks` was non-whitelisted
     // and `is_published` is not on the DTO, so every Create 400'd.
-    await backendApi.post('/assessments', {
+    // subject_id / class_section_id are @IsOptional @IsUUID on the DTO — only
+    // send them when present so an empty string never trips the UUID validator.
+    const body: Record<string, unknown> = {
         name: data.name,
         type: data.type,
         total_marks: data.max_marks,
         weight: data.weight || null,
         due_date: data.due_date || null,
         term_id: data.term_id || null,
-    });
+    };
+    if (data.subject_id) body.subject_id = data.subject_id;
+    if (data.class_section_id) body.class_section_id = data.class_section_id;
+
+    const response = await backendApi.post('/assessments', body);
+    return (response.data ?? {}) as { id?: string };
 }
 
 /**

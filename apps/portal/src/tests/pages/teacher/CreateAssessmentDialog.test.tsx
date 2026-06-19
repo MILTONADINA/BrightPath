@@ -99,4 +99,33 @@ describe('CreateAssessmentDialog', () => {
     );
     expect(getByText('Creating...')).toBeTruthy();
   });
+
+  it('offers only backend-accepted assessment types (no classwork/homework/test)', () => {
+    const { getAllByTestId } = wrap(
+      <CreateAssessmentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        formData={defaultFormData}
+        onFormDataChange={vi.fn()}
+        onSubmit={vi.fn()}
+        isPending={false}
+        courses={[]}
+        classes={[]}
+      />
+    );
+    // The type dropdown is rendered from the canonical ASSESSMENT_TYPES list.
+    const values = getAllByTestId('select-item').map((el) => el.getAttribute('data-value'));
+    // Invalid enum values that the backend @IsEnum(AssessmentType) rejects must be gone.
+    expect(values).not.toContain('classwork');
+    expect(values).not.toContain('homework');
+    expect(values).not.toContain('test');
+    // Canonical values are present.
+    expect(values).toContain('exam');
+    expect(values).toContain('quiz');
+    expect(values).toContain('assignment');
+    expect(values).toContain('project');
+    expect(values).toContain('cat');
+    expect(values).toContain('midterm');
+    expect(values).toContain('final');
+  });
 });

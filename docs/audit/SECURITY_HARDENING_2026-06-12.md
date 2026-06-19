@@ -1901,3 +1901,17 @@ Strategic drain: 6 area-enumerators checked every read on every soft-deleting ta
 | **activities/owner (4)** | LOW staff-FK guards (house_master, activity coordinator ×2, assignPrincipal) accepted a soft-deleted/former staff member. | `deleted_at:null` on each FK check. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,048 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged. Fixed one facade ripple (`financial.service.spec` M-Pesa-initiate asserted the old `resolveChargeContext` where — the agent updated the momo facade but missed the mpesa one). **The exhaustive sweep confirms the soft-delete-parity sub-family is now largely drained** (half the backend areas already clean; finance/activities residual closed). **R110 = re-confirm soft-delete drained + the other parallel-path lenses → candidate approaching-zero.**
+
+## Round 110 — parallel-path enumerator (8th run) — **0 confirmed (FIRST genuine zero)**
+
+With the soft-delete sub-family drained (R109), the parallel-path enumerator + all 8 lenses came back **completely EMPTY**. Working tree confirmed clean (no detection over-reach). **First genuinely-zero detection round.**
+
+## Round 111 — different-angle second-zero confirmation — 1 confirmed, fixed (streak reset)
+
+Per the verification protocol, the second-zero check used a **different angle** (the broad general-families net, not the twin-enumerator). It earned its keep — catching a HIGH the parallel-path angle missed: **the teacher Create-Assessment feature was broken end-to-end.**
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Teacher assessment-create doubly broken** — `CreateAssessmentDialog` offered + **defaulted to** `classwork`/`homework`/`test` (backend `@IsEnum` rejects → 400 on every submit; the R108 enum alignment missed this 3rd dialog); AND `handleCreate` passed `title` while `createAssessment` reads `data.name` (→ `name: undefined` → 400), dropping `subject_id`/`class_section_id` too. | Aligned the dialog to the shared `ASSESSMENT_TYPES`; default `classwork`→`quiz`; fixed the chain to send `name` + `subject_id` + `class_section_id` end-to-end; audit-log reads `data.name`. |
+
+**Central-verify:** portal-only — portal tsc 0, lint 0/0, ci-local-gates PASS, +2 new test suites (48 tests); backend unchanged (14,048 green from R109). **The different-angle round validated the two-angle discipline: R110 (twin-enumerator)=0 but R111 (general net) caught a real HIGH.** Streak resets → **R112 = fresh first-zero candidate; need two consecutive genuinely-zero rounds to stop.**

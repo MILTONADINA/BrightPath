@@ -352,6 +352,27 @@ describe('exams API', () => {
       expect(mockPost).toHaveBeenCalledWith('/assessments', expect.objectContaining({ name: 'Quiz 1', total_marks: 50 }));
     });
 
+    it('createAssessment maps subject_id + class_section_id when present', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'a1' } });
+      const result = await createAssessment('t1', {
+        name: 'Homework 1', type: 'assignment', max_marks: 20, weight: 5,
+        due_date: '2026-06-02', term_id: 'term1',
+        subject_id: 'subj1', class_section_id: 'cs1',
+      });
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(body.subject_id).toBe('subj1');
+      expect(body.class_section_id).toBe('cs1');
+      expect(result.id).toBe('a1');
+    });
+
+    it('createAssessment omits FK fields when absent (forbidNonWhitelisted-safe)', async () => {
+      mockPost.mockResolvedValue({});
+      await createAssessment('t1', { name: 'Quiz 2', type: 'quiz', max_marks: 50, weight: 10, due_date: '2026-06-01', term_id: 'term1' });
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(body).not.toHaveProperty('subject_id');
+      expect(body).not.toHaveProperty('class_section_id');
+    });
+
     it('updateAssessment patches assessment', async () => {
       mockPatch.mockResolvedValue({});
       await updateAssessment('t1', 'a1', { name: 'Updated', type: 'exam', max_marks: 100, weight: 40, due_date: '2026-07-01', term_id: 'term1' });

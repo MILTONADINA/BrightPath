@@ -47,7 +47,7 @@ const TeacherAssessments = () => {
   // Form state
   const [formData, setFormData] = useState({
     name: "",
-    assessment_type: "classwork",
+    assessment_type: "quiz",
     total_marks: 100,
     date: format(new Date(), "yyyy-MM-dd"),
     course_id: "",
@@ -74,7 +74,7 @@ const TeacherAssessments = () => {
   function resetForm() {
     setFormData({
       name: "",
-      assessment_type: "classwork",
+      assessment_type: "quiz",
       total_marks: 100,
       date: format(new Date(), "yyyy-MM-dd"),
       course_id: "",
@@ -88,15 +88,18 @@ const TeacherAssessments = () => {
       return;
     }
 
+    // Maps to AssessmentFormData -> CreateAssessmentDto. The teacher form's
+    // course/class selections map to the DTO's subject_id / class_section_id
+    // (both @IsOptional @IsUUID); `name` (NOT title) satisfies @IsString name.
     createMutation.mutate({
-      title: formData.name,
+      name: formData.name,
       type: formData.assessment_type,
       max_marks: formData.total_marks,
+      weight: 0,
       due_date: formData.date,
       subject_id: formData.course_id,
-      class_id: formData.class_id,
-      term_id: currentTerm?.id,
-      is_published: false,
+      class_section_id: formData.class_id,
+      term_id: currentTerm?.id ?? "",
     });
   };
 

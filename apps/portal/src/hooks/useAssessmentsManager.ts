@@ -69,7 +69,7 @@ export function useCreateAssessment(resetForm: () => void, closeDialog: () => vo
         action: "assessment.created",
         entityType: "assessment",
         entityId: result?.id,
-        details: { title: data.title, type: data.type },
+        details: { name: data.name, type: data.type },
       });
 
       return result;

@@ -104,19 +104,36 @@ describe('api/preprimary', () => {
 
   // ---- logNap ----
 
-  it('logNap posts to /institution/pre-primary/nap-logs', async () => {
+  it('logNap posts ISO datetimes to /institution/pre-primary/nap-logs', async () => {
     const formData = { nap_start: '13:00', nap_end: '14:00', quality: 'good', notes: 'Slept well' };
     await logNap('t1', 'child1', '2026-01-15', formData);
-    // Body maps to RecordNapLogDto: start_time + end_time + log_date.
+    // RecordNapLogDto start_time/end_time are @IsDateString — bare "HH:mm" 400s, so
+    // logNap builds full ISO datetimes from `date` (mirrors logMeal's feeding_time).
     expect(mockPost).toHaveBeenCalledWith(
       '/institution/pre-primary/nap-logs',
       {
         student_id: 'child1',
         log_date: '2026-01-15',
-        start_time: '13:00',
-        end_time: '14:00',
+        start_time: '2026-01-15T13:00:00',
+        end_time: '2026-01-15T14:00:00',
         quality: 'good',
         notes: 'Slept well',
+      }
+    );
+  });
+
+  it('logNap omits end_time when nap_end is blank (no bare-time 400)', async () => {
+    const formData = { nap_start: '13:00', nap_end: '', quality: '', notes: '' };
+    await logNap('t1', 'child1', '2026-01-15', formData);
+    expect(mockPost).toHaveBeenCalledWith(
+      '/institution/pre-primary/nap-logs',
+      {
+        student_id: 'child1',
+        log_date: '2026-01-15',
+        start_time: '2026-01-15T13:00:00',
+        end_time: undefined,
+        quality: undefined,
+        notes: undefined,
       }
     );
   });

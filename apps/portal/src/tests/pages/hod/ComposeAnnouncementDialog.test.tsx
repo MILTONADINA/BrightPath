@@ -143,4 +143,24 @@ describe('ComposeAnnouncementDialog', () => {
     );
     expect(container.textContent).toContain('Sending...');
   });
+
+  it('offers only backend-valid recipients (no rejected "parents" option)', () => {
+    const { container } = wrap(
+      <ComposeAnnouncementDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        formData={defaultFormData}
+        onFormDataChange={vi.fn()}
+        onSend={vi.fn()}
+        isPending={false}
+      />
+    );
+    // 'parents'/'Student Guardians' 400s on @IsIn(['all','staff','students']) — must be gone.
+    const items = container.querySelectorAll('[data-testid="selectitem"]');
+    const values = Array.from(items).map((el) => el.getAttribute('value'));
+    expect(values).toEqual(['staff', 'all']);
+    expect(values).not.toContain('parents');
+    expect(container.textContent).not.toContain('Student Guardians');
+    expect(container.textContent).toContain('Department Staff Only');
+  });
 });

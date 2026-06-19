@@ -48,7 +48,9 @@ const DepartmentCommunications = () => {
   const [formData, setFormData] = useState({
     title: "",
     content: "",
-    target: "staff" as "staff" | "parents" | "all",
+    // Backend allowlists target_audience to ['all','staff','students']; 'parents'
+    // 400s and is never matched on read, so only the supported subset is offered.
+    target: "staff" as "staff" | "all",
   });
 
   // Use hooks instead of direct Supabase calls
@@ -170,7 +172,7 @@ const DepartmentCommunications = () => {
                 <Label htmlFor="quick-target">Send To</Label>
                 <Select
                   value={formData.target}
-                  onValueChange={(value: "staff" | "parents" | "all") =>
+                  onValueChange={(value: "staff" | "all") =>
                     setFormData({ ...formData, target: value })
                   }
                 >
@@ -179,8 +181,7 @@ const DepartmentCommunications = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="staff">Department Staff Only</SelectItem>
-                    <SelectItem value="parents">Student Guardians</SelectItem>
-                    <SelectItem value="all">All (Staff + Guardians)</SelectItem>
+                    <SelectItem value="all">All Staff</SelectItem>
                   </SelectContent>
                 </Select>
               </Box>

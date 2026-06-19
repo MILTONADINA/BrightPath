@@ -22,7 +22,10 @@ import {
 interface FormData {
   title: string;
   content: string;
-  target: "staff" | "parents" | "all";
+  // Backend CreateHodAnnouncementDto.target_audience @IsIn(['all','staff','students']);
+  // 'parents' is rejected (and the read-side filter never matches it), so this dialog
+  // only offers the backend-valid subset it actually supports: 'staff' | 'all'.
+  target: "staff" | "all";
 }
 
 interface ComposeAnnouncementDialogProps {
@@ -75,7 +78,7 @@ export function ComposeAnnouncementDialog({
             <Label htmlFor="target">Recipients</Label>
             <Select
               value={formData.target}
-              onValueChange={(value: "staff" | "parents" | "all") =>
+              onValueChange={(value: "staff" | "all") =>
                 onFormDataChange({ ...formData, target: value })
               }
             >
@@ -84,8 +87,7 @@ export function ComposeAnnouncementDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="staff">Department Staff Only</SelectItem>
-                <SelectItem value="parents">Student Guardians</SelectItem>
-                <SelectItem value="all">All (Staff + Guardians)</SelectItem>
+                <SelectItem value="all">All Staff</SelectItem>
               </SelectContent>
             </Select>
           </Box>

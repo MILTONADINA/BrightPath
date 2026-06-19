@@ -9,7 +9,23 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
+    BLOOD_GROUP_OPTIONS,
+    GENOTYPE_OPTIONS,
+} from "@/lib/constants/people";
 import AddIcon from "@mui/icons-material/Add";
+
+// Select cannot hold an empty-string item value, so a sentinel represents "no
+// selection". It is mapped back to "" on change; handleSave then strips the
+// empty field so the optional backend enum validates (omitted, not "").
+const NONE_VALUE = "__none__";
 
 export interface MedicalFormData {
     blood_group: string;
@@ -81,19 +97,48 @@ export function MedicalRecordFormDialog({
                     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                         <Box sx={{ display: 'grid', gap: 1 }}>
                             <Label>Blood Group</Label>
-                            <Input
-                                value={formData.blood_group}
-                                onChange={(e) => onFormDataChange({ ...formData, blood_group: e.target.value })}
-                                placeholder="e.g. O+"
-                            />
+                            {/* Backend CreateMedicalRecordDto.blood_group @IsEnum(BloodGroup) — */}
+                            {/* free text 400s. Constrain to the shared, backend-matching set. */}
+                            <Select
+                                value={formData.blood_group || NONE_VALUE}
+                                onValueChange={(value) =>
+                                    onFormDataChange({ ...formData, blood_group: value === NONE_VALUE ? "" : value })
+                                }
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select blood group" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={NONE_VALUE}>None</SelectItem>
+                                    {BLOOD_GROUP_OPTIONS.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </Box>
                         <Box sx={{ display: 'grid', gap: 1 }}>
                             <Label>Genotype</Label>
-                            <Input
-                                value={formData.genotype}
-                                onChange={(e) => onFormDataChange({ ...formData, genotype: e.target.value })}
-                                placeholder="e.g. AA"
-                            />
+                            {/* Backend genotype @IsEnum(Genotype) — constrain to shared set. */}
+                            <Select
+                                value={formData.genotype || NONE_VALUE}
+                                onValueChange={(value) =>
+                                    onFormDataChange({ ...formData, genotype: value === NONE_VALUE ? "" : value })
+                                }
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select genotype" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={NONE_VALUE}>None</SelectItem>
+                                    {GENOTYPE_OPTIONS.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </Box>
                     </Box>
                     <Box sx={{ display: 'grid', gap: 1 }}>

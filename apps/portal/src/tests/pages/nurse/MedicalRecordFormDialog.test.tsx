@@ -21,6 +21,17 @@ vi.mock('@/components/ui/input', () => ({
 
 vi.mock('@/components/ui/label', () => ({ Label: ({ children, ...p }: any) => <label {...p}>{children}</label> }));
 
+// Select renders its item children so option labels/values are assertable.
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, value, onValueChange }: any) => (
+    <div data-testid="select" data-value={value} data-onchange={typeof onValueChange}>{children}</div>
+  ),
+  SelectContent: ({ children }: any) => <div data-testid="select-content">{children}</div>,
+  SelectItem: ({ children, value }: any) => <div data-testid="select-item" data-value={value}>{children}</div>,
+  SelectTrigger: ({ children }: any) => <div data-testid="select-trigger">{children}</div>,
+  SelectValue: ({ placeholder }: any) => <div data-testid="select-value">{placeholder}</div>,
+}));
+
 // Dialog: always render content regardless of open state so we can test trigger + content together
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children }: any) => <div data-testid="dialog">{children}</div>,
@@ -31,6 +42,7 @@ vi.mock('@/components/ui/dialog', () => ({
 }));
 
 import { MedicalRecordFormDialog } from '@/pages/nurse/MedicalRecordFormDialog';
+import { BLOOD_GROUP_OPTIONS, GENOTYPE_OPTIONS } from '@/lib/constants/people';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -193,6 +205,51 @@ describe('MedicalRecordFormDialog', () => {
     );
     fireEvent.click(screen.getByText('Save Record'));
     expect(onSave).toHaveBeenCalled();
+  });
+
+  it('renders blood group as a Select of the shared BLOOD_GROUP_OPTIONS (not free text)', () => {
+    const { container } = wrap(
+      <MedicalRecordFormDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        editing={false}
+        formData={defaultFormData}
+        onFormDataChange={vi.fn()}
+        selectedStudentId=""
+        onStudentChange={vi.fn()}
+        students={mockStudents}
+        onSave={vi.fn()}
+      />
+    );
+    const itemValues = Array.from(container.querySelectorAll('[data-testid="select-item"]'))
+      .map((el) => el.getAttribute('data-value'));
+    // Every backend-valid blood group from the shared constant is offered (no enum 400).
+    for (const opt of BLOOD_GROUP_OPTIONS) {
+      expect(itemValues).toContain(opt.value);
+    }
+    // Plus a None sentinel so blank stays possible.
+    expect(itemValues).toContain('__none__');
+  });
+
+  it('renders genotype as a Select of the shared GENOTYPE_OPTIONS', () => {
+    const { container } = wrap(
+      <MedicalRecordFormDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        editing={false}
+        formData={defaultFormData}
+        onFormDataChange={vi.fn()}
+        selectedStudentId=""
+        onStudentChange={vi.fn()}
+        students={mockStudents}
+        onSave={vi.fn()}
+      />
+    );
+    const itemValues = Array.from(container.querySelectorAll('[data-testid="select-item"]'))
+      .map((el) => el.getAttribute('data-value'));
+    for (const opt of GENOTYPE_OPTIONS) {
+      expect(itemValues).toContain(opt.value);
+    }
   });
 
   it('renders student options', () => {

@@ -105,8 +105,9 @@ export async function logNap(
   await backendApi.post(`/institution/pre-primary/nap-logs`, {
     student_id: studentId,
     log_date: date,
-    start_time: formData.nap_start,
-    end_time: formData.nap_end || undefined,
+    // RecordNapLogDto start_time/end_time are @IsDateString — build full ISO from `date` (logMeal does the same; bare "HH:mm" 400s).
+    start_time: `${date}T${formData.nap_start}:00`,
+    end_time: formData.nap_end ? `${date}T${formData.nap_end}:00` : undefined,
     quality: formData.quality || undefined,
     notes: formData.notes || undefined,
   });

@@ -1915,3 +1915,15 @@ Per the verification protocol, the second-zero check used a **different angle** 
 | HIGH | **Teacher assessment-create doubly broken** — `CreateAssessmentDialog` offered + **defaulted to** `classwork`/`homework`/`test` (backend `@IsEnum` rejects → 400 on every submit; the R108 enum alignment missed this 3rd dialog); AND `handleCreate` passed `title` while `createAssessment` reads `data.name` (→ `name: undefined` → 400), dropping `subject_id`/`class_section_id` too. | Aligned the dialog to the shared `ASSESSMENT_TYPES`; default `classwork`→`quiz`; fixed the chain to send `name` + `subject_id` + `class_section_id` end-to-end; audit-log reads `data.name`. |
 
 **Central-verify:** portal-only — portal tsc 0, lint 0/0, ci-local-gates PASS, +2 new test suites (48 tests); backend unchanged (14,048 green from R109). **The different-angle round validated the two-angle discipline: R110 (twin-enumerator)=0 but R111 (general net) caught a real HIGH.** Streak resets → **R112 = fresh first-zero candidate; need two consecutive genuinely-zero rounds to stop.**
+
+## Round 112 — form-vs-DTO enumerator (3rd angle) — 3 confirmed, all fixed
+
+Fresh first-zero candidate after the streak reset; a **dedicated portal-form-vs-backend-DTO enumerator** (targeting the family R111 exposed) + general net. The general lenses (IDOR, PII, soft-delete, business-logic, dead-UI) all **EMPTY**; the form-DTO enumerator drained 3 more dialog mismatches.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **HOD announcement "Student Guardians" (parents)** target rejected by `@IsIn(['all','staff','students'])` → 400 on every parents-targeted send (read-side filter never matched it either). | Removed the `parents` option from both HOD dialogs; tightened the union to `'staff'\|'all'`. |
+| HIGH | **Pre-primary nap log** posted bare `"HH:mm"` into `@IsDateString` `start_time`/`end_time` → every submit 400'd (the sibling `logMeal` builds a full ISO datetime; nap never got the date prefix). | `start_time:` `${date}T${nap_start}:00` (+end_time), mirroring `logMeal`. |
+| MED | **Medical record** `blood_group`/`genotype` were free-text Inputs bound to `@IsEnum(BloodGroup/Genotype)` → any non-exact value 400'd. | Replaced with Selects sourced from the shared `BLOOD_GROUP_OPTIONS`/`GENOTYPE_OPTIONS` (matching the backend enums) + a strip-to-blank sentinel. |
+
+**Central-verify:** portal-only — portal tsc 0, lint 0/0, ci-local-gates PASS, 3 test suites green; backend unchanged (14,048 from R109). The dialog-vs-DTO family (R108×2 + R111×1 + R112×3) is now substantially drained. **Streak still 0; R113 = a 4th angle → fresh first-zero candidate.**

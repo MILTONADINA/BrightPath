@@ -1818,3 +1818,14 @@ Strategic shift: rather than another generic sweep, enumerated the **parallel-pa
 | MED ×4 | Owner `getAvailablePrincipals` full staff row → narrow; clinic-visit online create/update trusted client `attended_by` (sync twin server-derives) → `assertStaffInTenant`; activities `updateActivity` missed the create-path coordinator FK guard → added; `invoices-analytics.getCollectionByGrade` missed `deleted_at:null` (every sibling has it) → added. | (as noted) |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,024 tests PASS, coverage 99.32/99.15/99.09/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (also corrects an R97 `@ApiResponse`-description drift). **Convergence …2→2→8** — the exhaustive enumerator drained the parallel-path vein in one campaign (4 HIGH the piecemeal sweeps would have taken many rounds to find). **R103 = re-confirm the parallel-path pattern drained + general angles.**
+
+## Round 103 — parallel-path enumerator re-run — 2 confirmed, all fixed
+
+Re-ran the parallel-path enumerator with R102 in the ledger. **8→2 — the meta-pattern drain held**; only 2 deeper twins remained (twin-authz-strip, twin-validation-fk, sensitive-data, permission-escalation, business-logic, dead-UI all EMPTY).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **messages `findAll`/`findOne` embedded recipient array missed `deleted_at:null`** — the `getThread` sibling filters it, so soft-deleted (delete-for-me/all) recipient rows + their PII/read-status leaked into the inbox/detail; the `findOne` participation gate also matched a self-deleted recipient. | `where:{deleted_at:null}` on both recipient includes (also fixes the gate). |
+| MED | **guardian-students roster (TEACHER-reachable) leaked student `date_of_birth`+`gender`** — every sibling student-link projection omits them. | Dropped DOB/gender from the select (full row stays on the detail path). |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,025 tests PASS, coverage 99.32/99.15/99.09/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged; +2 spec assertions. **Convergence …2→8→2** — the parallel-path enumerator spike (R102=8) drained to 2; the meta-pattern vein is nearly exhausted. **R104 = re-confirm — candidate approaching-zero toward two-consecutive-zero.**

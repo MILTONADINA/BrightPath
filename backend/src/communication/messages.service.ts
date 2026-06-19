@@ -95,7 +95,11 @@ export class MessagesService {
         orderBy: { created_at: 'desc' },
         include: {
           users: { select: { first_name: true, last_name: true, email: true } },
+          // R103: exclude soft-deleted recipient rows (delete-for-me/all) from
+          // the embedded array, mirroring the getThread sibling — otherwise
+          // removed recipients + their PII/read-status leak into the inbox.
           message_recipients: {
+            where: { deleted_at: null },
             include: {
               users: {
                 select: { first_name: true, last_name: true, email: true },
@@ -120,7 +124,10 @@ export class MessagesService {
       where,
       include: {
         users: { select: { first_name: true, last_name: true, email: true } },
+        // R103: same soft-delete filter as findAll/getThread — also makes the
+        // participation gate below reject a recipient who did delete-for-me.
         message_recipients: {
+          where: { deleted_at: null },
           include: {
             users: {
               select: { first_name: true, last_name: true, email: true },

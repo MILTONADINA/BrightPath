@@ -98,13 +98,14 @@ export class GuardiansLinksService {
       },
       include: {
         students: {
+          // R103: TEACHER-reachable roster — omit date_of_birth/gender (PII),
+          // matching every sibling student-link projection; the full student
+          // row stays on the access-controlled detail path (GET /students/:id).
           select: {
             id: true,
             admission_number: true,
             first_name: true,
             last_name: true,
-            date_of_birth: true,
-            gender: true,
             current_status: true,
           },
         },

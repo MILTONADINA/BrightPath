@@ -678,6 +678,13 @@ describe('GuardiansService', () => {
           },
         }),
       );
+      // R103: this TEACHER-reachable roster omits date_of_birth/gender PII —
+      // the full student row stays on the access-controlled detail path.
+      const callArg =
+        mockPrismaService.student_guardians.findMany.mock.calls[0][0];
+      expect(callArg.include.students.select.date_of_birth).toBeUndefined();
+      expect(callArg.include.students.select.gender).toBeUndefined();
+      expect(callArg.include.students.select.first_name).toBe(true);
       expect(result).toBe(rows);
     });
   });

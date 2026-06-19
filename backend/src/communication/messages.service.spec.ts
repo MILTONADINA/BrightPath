@@ -273,6 +273,23 @@ describe('Communication MessagesService', () => {
         expect.objectContaining({ skip: 20, take: 10 }),
       );
     });
+
+    it('R103: excludes soft-deleted recipients from the embedded array', async () => {
+      mockPrismaService.messages.findMany.mockResolvedValue([]);
+      mockPrismaService.messages.count.mockResolvedValue(0);
+
+      await service.findAll('user-1', 'tenant-1');
+
+      expect(mockPrismaService.messages.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({
+            message_recipients: expect.objectContaining({
+              where: { deleted_at: null },
+            }),
+          }),
+        }),
+      );
+    });
   });
 
   // ========== FIND ONE ==========

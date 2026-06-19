@@ -51,12 +51,25 @@ describe('CommunicationExtendedMessagesController', () => {
     expect(service.broadcast).toHaveBeenCalledWith('t-2', '', dto);
   });
 
-  it('parentToSchool forwards tenant, parent and dto', () => {
+  it('parentToSchool forwards tenant, parent, dto and caller roles', () => {
+    service.parentToSchool.mockReturnValue({ delivered: true });
+    const req = {
+      user: { tenant_id: 't-3', sub: 'p-3' },
+      userRoles: ['parent'],
+    } as never;
+    const dto = { childId: 'c-3', body: 'about my child' } as never;
+    controller.parentToSchool(dto, req);
+    expect(service.parentToSchool).toHaveBeenCalledWith('t-3', 'p-3', dto, [
+      'parent',
+    ]);
+  });
+
+  it('parentToSchool defaults to empty roles when none on request', () => {
     service.parentToSchool.mockReturnValue({ delivered: true });
     const req = { user: { tenant_id: 't-3', sub: 'p-3' } } as never;
     const dto = { childId: 'c-3', body: 'about my child' } as never;
     controller.parentToSchool(dto, req);
-    expect(service.parentToSchool).toHaveBeenCalledWith('t-3', 'p-3', dto);
+    expect(service.parentToSchool).toHaveBeenCalledWith('t-3', 'p-3', dto, []);
   });
 
   it('throws Forbidden when no tenant context on broadcast', () => {

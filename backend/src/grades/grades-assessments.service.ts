@@ -14,9 +14,9 @@ import {
 } from '../assessments/assessment-ownership';
 import {
   scopeAssessmentToCaller,
-  assertAssessmentRefsInTenant,
   dedupeOrCreateAssessment,
 } from '../assessments/assessment-tenant-guard';
+import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
 import { computeAssessmentStats } from './assessment-stats.util';
 import { upsertImportedGrade } from './grades-import.helper';
 
@@ -82,15 +82,9 @@ export class GradesAssessmentsService {
     const a = await this.findAssessmentById(id, tenantId);
     // Object-level auth (R88 parity): plain teacher bound to taught class/subject.
     await assertCallerCanMutateAssessment(this.prisma, a, tenantId, caller);
-    // R16-03: the row is the caller's, but re-pointing subject/class/term at a
-    // foreign tenant's id is the same cross-tenant FK hole R10-05 closed on the
-    // assessments/ path — the list join would leak that tenant's names. Validate
-    // every incoming FK against the caller's tenant before the write (403 on miss).
-    await assertAssessmentRefsInTenant(this.prisma, tenantId, {
-      subject_id: data.subject_id,
-      class_section_id: data.class_section_id,
-      term_id: data.term_id,
-    });
+    // Sibling-parity domain locks (assessments/ twin): released/verified
+    // edit-lock + R16-03 cross-tenant FK re-point guard + max_marks floor.
+    await assertAssessmentUpdatable(this.prisma, id, tenantId, a, data);
     return this.prisma.assessments.update({
       where: { id },
       data: {

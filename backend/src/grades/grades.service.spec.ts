@@ -984,6 +984,58 @@ describe('GradesService', () => {
       expect(txGrades.update).not.toHaveBeenCalled();
       expect(txGrades.create).not.toHaveBeenCalled();
     });
+
+    // Integrity (HIGH): the persisted max_marks must be the assessment's
+    // SERVER value, never the client dto.max_marks. A client inflating
+    // dto.max_marks (here 9999 over a real max of 100) would decouple the
+    // DB-generated percentage; the server divisor must win on create.
+    it('persists the SERVER assessment max_marks, ignoring an inflated client dto.max_marks (create)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      const mockTx = {
+        grades: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn(),
+          create: jest.fn().mockResolvedValue({ id: 'new-1' }),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn: any) => fn(mockTx));
+
+      await service.upsert(
+        { ...dto, marks_obtained: 50, max_marks: 9999 } as any,
+        'user-1',
+      );
+
+      expect(mockTx.grades.create.mock.calls[0][0].data.max_marks).toBe(100);
+    });
+
+    // Same invariant on the UPDATE branch: a replay must correct the divisor
+    // back to the assessment's server max, not honour a forged dto.max_marks.
+    it('persists the SERVER assessment max_marks on the update branch too', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      const mockTx = {
+        grades: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'existing-1' }),
+          update: jest.fn().mockResolvedValue({ id: 'existing-1' }),
+          create: jest.fn(),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn: any) => fn(mockTx));
+
+      await service.upsert(
+        { ...dto, marks_obtained: 50, max_marks: 9999 } as any,
+        'user-1',
+      );
+
+      expect(mockTx.grades.update.mock.calls[0][0].data.max_marks).toBe(100);
+    });
   });
 
   describe('bulkUpsert', () => {
@@ -1036,6 +1088,38 @@ describe('GradesService', () => {
         service.bulkUpsert(dtos as any, 'user-1'),
       ).rejects.toMatchObject({ code: ErrorCode.GRADE_OUT_OF_RANGE });
       expect(mockPrismaService.grades.upsert).not.toHaveBeenCalled();
+    });
+
+    // Integrity (HIGH): each persisted row's max_marks must be the assessment's
+    // SERVER value, never the client dto.max_marks. A row inflating
+    // dto.max_marks (9999 over a real max of 100) must still persist 100 on
+    // BOTH the create and update arms of the idempotent upsert.
+    it('persists the SERVER assessment max_marks per row, ignoring an inflated client dto.max_marks', async () => {
+      const dtos = [
+        {
+          tenant_id: 'tenant-1',
+          student_id: 's1',
+          subject_id: 'sub1',
+          assessment_id: 'a1',
+          class_id: 'c1',
+          term_id: 'term1',
+          marks_obtained: 50,
+          max_marks: 9999,
+        },
+      ];
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockResolvedValue([{ id: 'g1' }]);
+
+      await service.bulkUpsert(dtos as any, 'user-1');
+
+      const arg = mockPrismaService.grades.upsert.mock.calls[0][0];
+      expect(arg.create.max_marks).toBe(100);
+      expect(arg.update.max_marks).toBe(100);
     });
   });
 
@@ -1608,6 +1692,82 @@ describe('GradesService', () => {
         { userId: 'admin-user', roles: ['admin'] },
       );
       expect(result.name).toBe('Updated');
+    });
+
+    // Sibling parity: a RELEASED/VERIFIED assessment is edit-locked. The grades/
+    // twin must reject the write with 400 just like the assessments/ sibling.
+    it('rejects editing a released assessment with 400 and never updates', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'released',
+      });
+      (mockPrismaService.assessments as any).update = jest.fn();
+
+      await expect(
+        service.updateAssessment('a1', 'tenant-1', { name: 'X' } as any),
+      ).rejects.toThrow('Cannot update a released or verified assessment');
+      await expect(
+        service.updateAssessment('a1', 'tenant-1', { name: 'X' } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(
+        (mockPrismaService.assessments as any).update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects editing a verified assessment with 400 and never updates', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'verified',
+      });
+      (mockPrismaService.assessments as any).update = jest.fn();
+
+      await expect(
+        service.updateAssessment('a1', 'tenant-1', { name: 'X' } as any),
+      ).rejects.toThrow('Cannot update a released or verified assessment');
+      expect(
+        (mockPrismaService.assessments as any).update,
+      ).not.toHaveBeenCalled();
+    });
+
+    // Sibling parity (max-marks floor): lowering max_marks below an already
+    // recorded grade must 400 — those grades would otherwise be out-of-range.
+    it('rejects lowering max_marks below an existing grade with 400', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+        max_marks: 100,
+      });
+      // One recorded grade (90) exceeds the proposed new cap (50).
+      mockPrismaService.grades.count.mockResolvedValue(1);
+      (mockPrismaService.assessments as any).update = jest.fn();
+
+      await expect(
+        service.updateAssessment('a1', 'tenant-1', { max_marks: 50 } as any),
+      ).rejects.toThrow(
+        'Cannot lower max marks below existing recorded grades',
+      );
+      expect(mockPrismaService.grades.count).toHaveBeenCalled();
+      expect(
+        (mockPrismaService.assessments as any).update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('allows lowering max_marks when no grade exceeds the new cap', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+        max_marks: 100,
+      });
+      mockPrismaService.grades.count.mockResolvedValue(0);
+      (mockPrismaService.assessments as any).update = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1', max_marks: 50 });
+
+      const result = await service.updateAssessment('a1', 'tenant-1', {
+        max_marks: 50,
+      } as any);
+      expect(result.max_marks).toBe(50);
+      expect((mockPrismaService.assessments as any).update).toHaveBeenCalled();
     });
   });
 

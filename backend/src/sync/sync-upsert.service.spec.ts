@@ -441,6 +441,36 @@ describe('SyncUpsertService', () => {
     expect(data).not.toHaveProperty('percentage'); // computed column, never set
   });
 
+  // Integrity (HIGH): the persisted max_marks must be the assessment's SERVER
+  // value, never the client dto.max_marks. A forged smaller/larger max
+  // decouples the DB-generated percentage. Here the server max is 100 and the
+  // offline client claims 9999 — the create must persist 100.
+  it('persists the SERVER assessment max_marks, ignoring an inflated client dto.max_marks (create)', async () => {
+    const res = await service.upsert(
+      'grades',
+      { ...gradeRaw(), marks_obtained: 85, max_marks: 9999 },
+      USER,
+      TENANT,
+    );
+    expect(res.created).toBe(true);
+    expect(tx.grades.create.mock.calls[0][0].data.max_marks).toBe(100);
+  });
+
+  it('persists the SERVER assessment max_marks on the grade UPDATE branch too', async () => {
+    tx.grades.findFirst.mockResolvedValueOnce({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+      entered_by: USER,
+    });
+    await service.upsert(
+      'grades',
+      { ...gradeRaw(), marks_obtained: 85, max_marks: 9999 },
+      USER,
+      TENANT,
+    );
+    expect(tx.grades.update.mock.calls[0][0].data.max_marks).toBe(100);
+  });
+
   it('idempotent grade replay updates the existing grade (no duplicate create)', async () => {
     tx.grades.findFirst.mockResolvedValueOnce({
       id: U.id,

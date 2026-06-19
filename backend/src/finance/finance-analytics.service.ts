@@ -175,7 +175,7 @@ export class FinanceAnalyticsService {
       this.prisma.$queryRaw<Array<{ days: unknown }>>(Prisma.sql`
         SELECT COALESCE(AVG(p.payment_date - i.issue_date), 0) AS days
         FROM payments p JOIN invoices i ON p.invoice_id = i.id
-        WHERE p.tenant_id = ${t}::uuid AND p.status = 'completed' AND p.deleted_at IS NULL
+        WHERE p.tenant_id = ${t}::uuid AND p.status = 'completed' AND p.deleted_at IS NULL AND i.deleted_at IS NULL
       `),
     ]);
     const total_collected = n(collected._sum.amount);

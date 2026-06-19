@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { Prisma } from '@prisma/client';
+import {
+  assertGradeMarksWithinAssessmentMax,
+  resolveAssessmentMaxByAssessment,
+} from './grades-marks-guard.helper';
 
 @Injectable()
 export class GradesUpsertService {
@@ -42,7 +46,22 @@ export class GradesUpsertService {
     );
   }
 
+  /**
+   * Persists the assessment's SERVER-AUTHORITATIVE max_marks, never the client
+   * dto.max_marks — a forged smaller max corrupts the DB-generated percentage
+   * (>100% / Decimal overflow). Falls back to dto.max_marks only for an ad-hoc
+   * grade whose assessment has no max (null), matching the create path.
+   */
   async upsert(dto: CreateGradeDto, userId: string) {
+    // Resolve the assessment's SERVER max (and validate marks <= it) here, so
+    // the persisted divisor is authoritative regardless of dto.max_marks.
+    const assessmentMax = await assertGradeMarksWithinAssessmentMax(
+      this.prisma,
+      dto.assessment_id,
+      dto.tenant_id,
+      dto.marks_obtained,
+    );
+    const serverMax = assessmentMax ?? dto.max_marks;
     return this.prisma.$transaction(
       async (tx) => {
         // Dedup lookup intentionally does NOT filter deleted_at: a soft-deleted
@@ -60,6 +79,7 @@ export class GradesUpsertService {
             where: { id: existing.id },
             data: {
               marks_obtained: dto.marks_obtained,
+              max_marks: serverMax,
               letter_grade: dto.letter_grade,
               remarks: dto.remarks,
               updated_at: new Date(),
@@ -77,7 +97,7 @@ export class GradesUpsertService {
               class_section_id: dto.class_id,
               term_id: dto.term_id,
               marks_obtained: dto.marks_obtained,
-              max_marks: dto.max_marks,
+              max_marks: serverMax,
               letter_grade: dto.letter_grade,
               points: dto.points,
               remarks: dto.remarks,
@@ -92,10 +112,21 @@ export class GradesUpsertService {
   }
 
   async bulkUpsert(dtos: CreateGradeDto[], userId: string) {
+    // Resolve each assessment's SERVER max (and validate marks) so the persisted
+    // divisor is authoritative regardless of the client dto.max_marks.
+    const maxByAssessment = await resolveAssessmentMaxByAssessment(
+      this.prisma,
+      dtos,
+    );
     const now = new Date();
     return this.prisma.$transaction(
-      dtos.map((dto) =>
-        this.prisma.grades.upsert({
+      dtos.map((dto) => {
+        // SERVER-AUTHORITATIVE max for this assessment, never the client
+        // dto.max_marks. Falls back to dto.max_marks only for an ad-hoc
+        // assessment with no max (null), matching `upsert`.
+        const maxMarks =
+          maxByAssessment.get(dto.assessment_id) ?? dto.max_marks;
+        return this.prisma.grades.upsert({
           where: {
             student_id_subject_id_assessment_id_term_id: {
               student_id: dto.student_id,
@@ -112,7 +143,7 @@ export class GradesUpsertService {
             class_section_id: dto.class_id,
             term_id: dto.term_id,
             marks_obtained: dto.marks_obtained,
-            max_marks: dto.max_marks,
+            max_marks: maxMarks,
             letter_grade: dto.letter_grade,
             points: dto.points,
             remarks: dto.remarks,
@@ -121,6 +152,7 @@ export class GradesUpsertService {
           },
           update: {
             marks_obtained: dto.marks_obtained,
+            max_marks: maxMarks,
             letter_grade: dto.letter_grade,
             remarks: dto.remarks,
             updated_at: now,
@@ -128,8 +160,8 @@ export class GradesUpsertService {
             // BDB-3: resurrect a soft-deleted row occupying the unique slot.
             deleted_at: null,
           },
-        }),
-      ),
+        });
+      }),
     );
   }
 }

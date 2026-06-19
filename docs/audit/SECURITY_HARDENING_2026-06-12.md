@@ -1829,3 +1829,17 @@ Re-ran the parallel-path enumerator with R102 in the ledger. **8→2 — the met
 | MED | **guardian-students roster (TEACHER-reachable) leaked student `date_of_birth`+`gender`** — every sibling student-link projection omits them. | Dropped DOB/gender from the select (full row stays on the detail path). |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,025 tests PASS, coverage 99.32/99.15/99.09/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged; +2 spec assertions. **Convergence …2→8→2** — the parallel-path enumerator spike (R102=8) drained to 2; the meta-pattern vein is nearly exhausted. **R104 = re-confirm — candidate approaching-zero toward two-consecutive-zero.**
+
+## Round 104 — parallel-path enumerator (3rd run) — 6 confirmed (5 unique), all fixed
+
+The enumerator is NOT draining to zero — the parallel-path seam is deep (8→2→6). 3rd run surfaced a fresh batch; twin-pii, sensitive-data, dead-UI EMPTY.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Duplicate assessment-update controller bypassed the edit-lock + max-marks guard** — `GradesAssessmentsService.updateAssessment` (PATCH /grades/assessments/:id) had ownership (R96) but not the released/verified edit-lock nor `assertMaxMarksNotBelowGrades` its `/assessments` twin enforces, so a teacher could edit a published assessment and lower max_marks below recorded grades. | Extracted `assertAssessmentUpdatable` (released/verified lock + FK ref-guard + max-marks floor); service 194 lines. |
+| HIGH | **Leaderboard leaked withdrawn-student PII** — `getTopPerformers` joined `students` but filtered only `g.deleted_at`, not `s.deleted_at`. | `AND s.deleted_at IS NULL`. |
+| HIGH | **Grades persisted client-supplied `max_marks`** (sync + online) instead of the assessment's authoritative value. | Server-derived `max_marks` from the assessment on both the sync runner + `GradesUpsertService`. |
+| MED | **Parent-to-school message skipped guardian-linkage** — a parent could message naming any student. | `validateParentChildAccess` (the canonical ParentChildGuard helper) before composing. |
+| LOW | finance `avg_payment_time` raw join omitted `i.deleted_at`. | `AND i.deleted_at IS NULL`. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,038 tests PASS, coverage 99.32/99.15/99.09/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged. (Note: two fix-agents concurrently edited `grades.service.spec.ts` — both test sets coexisted cleanly via non-overlapping Edits; verified intact.) **Convergence …2→8→2→6** — the parallel-path family is deep; the loop keeps finding genuine twins (3 HIGH this round). **R105 = continue draining.**

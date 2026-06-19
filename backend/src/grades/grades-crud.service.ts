@@ -70,7 +70,7 @@ export class GradesCrudService {
       class_section_id: createDto.class_id,
       term_id: createDto.term_id,
       marks_obtained: createDto.marks_obtained,
-      max_marks: createDto.max_marks,
+      max_marks: maxMarks, // server divisor (not client) — DB percentage gen
       letter_grade: letterGrade,
       points: createDto.points,
       remarks: createDto.remarks,

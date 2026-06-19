@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
+import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import {
   BroadcastMessageDto,
   ParentToSchoolMessageDto,
@@ -77,6 +78,7 @@ export class CommunicationExtendedMessagesService {
     tenantId: string,
     parentId: string,
     dto: ParentToSchoolMessageDto,
+    parentRoles: string[] = ['parent'],
   ): Promise<{ success: boolean; messageId: string }> {
     const student = await this.prisma.students.findFirst({
       where: { id: dto.studentId, tenant_id: tenantId, deleted_at: null },
@@ -85,6 +87,19 @@ export class CommunicationExtendedMessagesService {
     if (!student) {
       throw new ForbiddenException('Student not found in your school');
     }
+
+    // Cross-family IDOR guard: a parent may only message the school ABOUT their
+    // OWN child. Without this a parent could compose a message naming ANY
+    // in-tenant student. Reuse the canonical guardian-linkage helper (which also
+    // short-circuits for staff and student-self), tenant-scoped; throws Forbidden
+    // when the caller is not linked to dto.studentId.
+    await validateParentChildAccess(
+      this.prisma,
+      parentId,
+      dto.studentId,
+      parentRoles,
+      tenantId,
+    );
 
     const subject =
       `Parent message re: ${student.first_name} ${student.last_name}`.slice(

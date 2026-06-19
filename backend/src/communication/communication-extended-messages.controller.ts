@@ -56,7 +56,8 @@ export class CommunicationExtendedMessagesController {
   parentToSchool(@Body() dto: ParentToSchoolMessageDto, @Req() req: Request) {
     const tenantId = commTenantOrThrow(req);
     const parentId = req.user?.sub ?? '';
-    return this.service.parentToSchool(tenantId, parentId, dto);
+    const roles = (req as Request & { userRoles?: string[] }).userRoles ?? [];
+    return this.service.parentToSchool(tenantId, parentId, dto, roles);
   }
 
   @Post(':id/archive')

@@ -185,7 +185,17 @@ export async function upsertGrade(
       }));
     const data = {
       marks_obtained: dto.marks_obtained,
-      max_marks: dto.max_marks,
+      // Store the assessment's SERVER-AUTHORITATIVE max_marks, never the
+      // client-supplied dto.max_marks. The grades.percentage column is
+      // DB-generated as (marks_obtained / max_marks) * 100 into a Decimal(5,2):
+      // a forged smaller max_marks (validated marks <= REAL max still passes,
+      // since the range check uses the server value) computes a > 100% (and for
+      // a tiny max, > 999.99) percentage that corrupts transcripts/reports and
+      // can overflow the column → 500 → the offline op self-evicts and the mark
+      // is lost. Mirrors the online teacher.saveGrades / grades-import paths,
+      // which persist assessment.max_marks. Falls back to dto.max_marks only
+      // when the assessment has a null max (lenient, matches the range check).
+      max_marks: maxMarks ?? dto.max_marks,
       letter_grade: dto.letter_grade ?? null,
       points: dto.points ?? null,
       remarks: dto.remarks ?? null,

@@ -9,6 +9,7 @@ describe('CommunicationExtendedMessagesService', () => {
   let service: CommunicationExtendedMessagesService;
   let prisma: {
     students: { findFirst: jest.Mock };
+    guardians: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
     messages: { create: jest.Mock; findFirst: jest.Mock };
     message_recipients: { updateMany: jest.Mock };
@@ -19,11 +20,21 @@ describe('CommunicationExtendedMessagesService', () => {
   beforeEach(async () => {
     prisma = {
       students: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 's-1',
-          first_name: 'Ada',
-          last_name: 'Lovelace',
+        // The service's own existence check matches by id only; the guardian
+        // helper's STUDENT-self check additionally requires profile_id == userId
+        // (a parent has no own-student row, so that arm returns null for them).
+        findFirst: jest.fn().mockImplementation((args) => {
+          if (args?.where?.profile_id) return Promise.resolve(null);
+          return Promise.resolve({
+            id: 's-1',
+            first_name: 'Ada',
+            last_name: 'Lovelace',
+          });
         }),
+      },
+      guardians: {
+        // Default: the parent IS linked to the named student (happy path).
+        findFirst: jest.fn().mockResolvedValue({ id: 'g-1' }),
       },
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ user_id: 'admin-1' }]),
@@ -143,6 +154,54 @@ describe('CommunicationExtendedMessagesService', () => {
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.messages.create).not.toHaveBeenCalled();
+    });
+
+    it('asserts guardian linkage and persists when the parent IS linked', async () => {
+      const res = await service.parentToSchool(
+        't-1',
+        'parent-1',
+        { studentId: 's-1', body: 'Please call me' },
+        ['parent'],
+      );
+      // guardian-linkage helper queried with the caller + named student, tenant-scoped
+      const where = prisma.guardians.findFirst.mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        user_id: 'parent-1',
+        tenant_id: 't-1',
+        student_guardians: {
+          some: { student_id: 's-1', tenant_id: 't-1' },
+        },
+      });
+      expect(prisma.messages.create).toHaveBeenCalledTimes(1);
+      expect(res).toEqual({ success: true, messageId: 'msg-1' });
+    });
+
+    it('rejects (403, no message) when the parent is NOT linked to the named student', async () => {
+      prisma.guardians.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.parentToSchool(
+          't-1',
+          'parent-1',
+          { studentId: 's-1', body: 'spying' },
+          ['parent'],
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.messages.create).not.toHaveBeenCalled();
+      expect(prisma.messages.findFirst).not.toHaveBeenCalled();
+      expect(notifications.sendNotification).not.toHaveBeenCalled();
+    });
+
+    it('staff caller bypasses the guardian-linkage check', async () => {
+      const res = await service.parentToSchool(
+        't-1',
+        'admin-9',
+        { studentId: 's-1', body: 'note' },
+        ['admin'],
+      );
+      // staff short-circuit inside validateParentChildAccess -> no guardian lookup
+      expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+      expect(prisma.messages.create).toHaveBeenCalledTimes(1);
+      expect(res).toEqual({ success: true, messageId: 'msg-1' });
     });
 
     it('creates the message without recipients when no admins exist', async () => {

@@ -29,3 +29,27 @@ export async function assertGradeMarksWithinAssessmentMax(
   }
   return assessment?.max_marks ?? null;
 }
+
+/**
+ * Validate every dto's marks against its assessment's SERVER max AND return a
+ * (assessment_id → server max) map so the bulk upsert can persist the server
+ * value, never the client dto.max_marks (which a forged client could inflate to
+ * decouple the DB-generated percentage). A null entry = ad-hoc assessment with
+ * no max ⇒ caller keeps the dto value (lenient, matches the single-row paths).
+ */
+export async function resolveAssessmentMaxByAssessment(
+  prisma: PrismaService,
+  dtos: { assessment_id: string; tenant_id: string; marks_obtained: number }[],
+): Promise<Map<string, number | null>> {
+  const maxByAssessment = new Map<string, number | null>();
+  for (const dto of dtos) {
+    const max = await assertGradeMarksWithinAssessmentMax(
+      prisma,
+      dto.assessment_id,
+      dto.tenant_id,
+      dto.marks_obtained,
+    );
+    maxByAssessment.set(dto.assessment_id, max);
+  }
+  return maxByAssessment;
+}

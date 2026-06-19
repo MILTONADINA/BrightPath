@@ -36736,6 +36736,43 @@
         ]
       }
     },
+    "/api/v1/owner/plan-instances": {
+      "get": {
+        "operationId": "OwnerBillingController_listPlanInstances",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the tenant plan instances (optional status)",
+        "tags": [
+          "Owner"
+        ]
+      }
+    },
     "/api/v1/owner/schools/{schoolId}/eligible-principals": {
       "get": {
         "operationId": "OwnerBillingController_getEligiblePrincipals",

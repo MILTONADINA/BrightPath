@@ -141,3 +141,22 @@ export async function runGenerateInvoice(
   });
   return { invoiceId: created.id };
 }
+
+/**
+ * R81: tenant-scoped plan-instance list for GET /owner/plan-instances (the
+ * BulkInvoice dialog's instance loader, previously 404 → false "N failed").
+ * Filtered to the caller's tenant (Prisma bypasses RLS); optional status filter;
+ * capped at 100.
+ */
+export async function listPlanInstances(
+  prisma: PrismaService,
+  tenantId: string,
+  status?: string,
+  limit = 100,
+) {
+  return prisma.plan_instances.findMany({
+    where: { tenant_id: tenantId, ...(status ? { status } : {}) },
+    orderBy: { created_at: 'desc' },
+    take: Math.min(Math.max(1, limit), 100),
+  });
+}

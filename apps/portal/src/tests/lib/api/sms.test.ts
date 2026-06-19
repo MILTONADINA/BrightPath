@@ -123,24 +123,32 @@ describe('api/sms', () => {
 
   // ---- Edge Function SMS ----
 
-  it('sendEdgeFunctionSMS calls POST /sms/send-edge with params', async () => {
-    mockPost.mockResolvedValue({ data: { success: true } });
+  it('sendEdgeFunctionSMS maps onto POST /sms/send, dropping tenant_id', async () => {
+    mockPost.mockResolvedValue({ data: [{ success: true }] });
     const result = await sendEdgeFunctionSMS({
       tenant_id: 't1',
       to: '+254700000000',
       message: 'Test edge',
     });
-    expect(mockPost).toHaveBeenCalledWith('/sms/send-edge', expect.objectContaining({ tenant_id: 't1', to: '+254700000000' }));
+    expect(mockPost).toHaveBeenCalledWith('/sms/send', {
+      recipients: [{ phone: '+254700000000' }],
+      message: 'Test edge',
+    });
+    // tenant_id / notification_id are not forwarded (forbidNonWhitelisted),
+    // and the array result is normalized to { success: true } on 2xx.
     expect(result.success).toBe(true);
   });
 
   it('sendEdgeFunctionSMS supports multiple recipients', async () => {
-    mockPost.mockResolvedValue({ data: { success: true } });
+    mockPost.mockResolvedValue({ data: [{ success: true }] });
     await sendEdgeFunctionSMS({
       tenant_id: 't1',
       to: ['+254700000001', '+254700000002'],
       message: 'Bulk edge',
     });
-    expect(mockPost).toHaveBeenCalledWith('/sms/send-edge', expect.objectContaining({ to: ['+254700000001', '+254700000002'] }));
+    expect(mockPost).toHaveBeenCalledWith('/sms/send', {
+      recipients: [{ phone: '+254700000001' }, { phone: '+254700000002' }],
+      message: 'Bulk edge',
+    });
   });
 });

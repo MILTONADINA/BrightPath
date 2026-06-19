@@ -3,7 +3,7 @@ import {
   IsUUID,
   IsEnum,
   IsDateString,
-  IsNumber,
+  IsInt,
   IsOptional,
   IsUrl,
   Min,
@@ -79,7 +79,7 @@ export class CreateLeaveRequestDto {
     minimum: 1,
     maximum: 366,
   })
-  @IsNumber()
+  @IsInt()
   @Min(1)
   @Max(366)
   total_days!: number;

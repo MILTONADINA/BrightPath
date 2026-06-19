@@ -74,7 +74,7 @@ export class JssAssessmentsService {
       where,
       include: {
         jss_practical_assessments: true,
-        students: { include: { profiles: true } },
+        students: { select: { id: true, first_name: true, last_name: true } },
         profiles: true,
       },
       take: 100,

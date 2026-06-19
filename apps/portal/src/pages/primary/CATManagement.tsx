@@ -8,6 +8,7 @@ import FilterListIcon from "@mui/icons-material/FilterList";
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useClasses } from '@/hooks/useClasses';
+import { useSubjects } from '@/hooks/useSubjectCatalog';
 import { useTerms } from '@/hooks/useAdmin';
 import { useCATs, useCreateTeacherAssessment } from '@/hooks/useTeacher';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,6 +44,7 @@ const CATManagement: React.FC = () => {
 
   // Use existing hooks instead of inline queries
   const { classes } = useClasses();
+  const { data: subjects } = useSubjects();
   const { data: terms } = useTerms(tenantId ?? undefined);
 
   // Fetch CATs (Continuous Assessment Tests)
@@ -260,6 +262,7 @@ const CATManagement: React.FC = () => {
         onSubmit={handleSubmit}
         isPending={createMutation.isPending}
         classes={classes}
+        subjects={subjects?.map((s) => ({ id: s.id, name: s.name })) ?? []}
       />
     </Box>
   );

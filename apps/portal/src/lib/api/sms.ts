@@ -131,8 +131,19 @@ export interface SendEdgeSMSParams {
 export async function sendEdgeFunctionSMS(
   params: SendEdgeSMSParams
 ): Promise<{ success: boolean }> {
-  const { data } = await backendApi.post<{ success: boolean }>('/sms/send-edge', params);
-  return data;
+  // Maps onto the real route POST /sms/send (SendSmsDto). tenant_id and
+  // notification_id are derived/unused server-side and would trip the global
+  // forbidNonWhitelisted ValidationPipe, so they are dropped here. The route
+  // returns SendSmsResult[] (per-recipient), so we normalize a 2xx response to
+  // the { success } shape the useSMS hook reads.
+  const recipients = (Array.isArray(params.to) ? params.to : [params.to]).map(
+    (phone) => ({ phone })
+  );
+  await backendApi.post('/sms/send', {
+    recipients,
+    message: params.message,
+  });
+  return { success: true };
 }
 
 // ============================================

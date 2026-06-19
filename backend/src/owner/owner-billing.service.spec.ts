@@ -18,7 +18,10 @@ describe('OwnerBillingService', () => {
       schools: { findFirst: jest.fn() },
       staff: { findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
       students: { count: jest.fn() },
-      principal_transfer_requests: { create: jest.fn() },
+      principal_transfer_requests: {
+        create: jest.fn(),
+        findFirst: jest.fn(),
+      },
       organizations: { findMany: jest.fn() },
       tenants: { findFirst: jest.fn() },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
@@ -173,6 +176,29 @@ describe('OwnerBillingService', () => {
       await expect(
         service.createPrincipalTransferRequest(dto, T),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('idempotent: returns the existing pending request for the same source (no second create)', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        principal_id: 'profile-9',
+      });
+      prisma.staff.findFirst.mockResolvedValueOnce({ user_id: 'user-9' });
+      prisma.principal_transfer_requests.findFirst.mockResolvedValueOnce({
+        id: 'pending-existing',
+      });
+
+      const res = await service.createPrincipalTransferRequest(dto, T);
+
+      expect(res).toEqual({ id: 'pending-existing' });
+      expect(prisma.principal_transfer_requests.create).not.toHaveBeenCalled();
+      const where =
+        prisma.principal_transfer_requests.findFirst.mock.calls[0][0].where;
+      expect(where).toEqual({
+        tenant_id: T,
+        from_principal_id: 'user-9',
+        status: 'pending',
+      });
     });
   });
 

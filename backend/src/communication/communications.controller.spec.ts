@@ -28,6 +28,7 @@ describe('CommunicationsController', () => {
       list: jest.fn().mockResolvedValue([]),
       createDraft: jest.fn().mockResolvedValue({ id: 'c-1' }),
       send: jest.fn().mockResolvedValue({ id: 'c-1' }),
+      softDelete: jest.fn().mockResolvedValue({ id: 'c-1' }),
     } as unknown as jest.Mocked<CommunicationsComposeService>;
     recipients = {
       candidates: jest.fn().mockResolvedValue([]),
@@ -99,6 +100,23 @@ describe('CommunicationsController', () => {
     ]);
     await controller.send('c-1', req());
     expect(compose.send).toHaveBeenCalledWith('t-1', 'c-1');
+  });
+
+  it('remove soft-deletes the communication tenant-scoped + audits', async () => {
+    await controller.remove('c-1', req());
+    expect(compose.softDelete).toHaveBeenCalledWith('t-1', 'c-1');
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceType: 'Communication',
+        changes: { scope: 'delete' },
+      }),
+    );
+  });
+
+  it('remove throws Forbidden without tenant context', () => {
+    expect(() => controller.remove('c-1', req({ user: {} }))).toThrow(
+      ForbiddenException,
+    );
   });
 
   describe('sendEmail (server-side relay, F-036)', () => {

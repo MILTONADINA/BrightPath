@@ -16,6 +16,10 @@ vi.mock('@/lib/api/grades', () => ({
   gradeToPoints: vi.fn().mockReturnValue(4.0),
 }));
 
+vi.mock('@/lib/api/tertiary', () => ({
+  registerStudentForCourse: vi.fn().mockResolvedValue({ id: 'reg-1' }),
+}));
+
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },

@@ -737,7 +737,16 @@ describe('FinancialPaymentsService', () => {
       expect(mockPrismaService.payments.findFirst).toHaveBeenCalledWith({
         where: { id: 'pay-1', tenant_id: 't1' },
         include: {
-          students: { include: { profiles: true } },
+          // PII clamp: the receipt projects only the student's name, never
+          // date_of_birth / national_id / guardian_* / address.
+          students: {
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              profiles: { select: { full_name: true } },
+            },
+          },
           invoices: true,
         },
       });

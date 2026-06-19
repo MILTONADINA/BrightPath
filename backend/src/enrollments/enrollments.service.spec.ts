@@ -363,25 +363,65 @@ describe('EnrollmentsService', () => {
   });
 
   describe('update', () => {
-    it('should update enrollment status after verifying ownership', async () => {
+    it('routes a status change through the guarded compare-and-set', async () => {
       const mockEnrollment = {
         id: 'enroll-1',
         tenant_id: 'tenant-1',
         status: 'enrolled',
       };
       const mockUpdated = { ...mockEnrollment, status: 'withdrawn' };
-      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(
-        mockEnrollment,
-      );
-      mockPrismaService.student_enrollments.update.mockResolvedValue(
-        mockUpdated,
-      );
+      // findFirst: (1) ownership check, (2) re-read after the guarded updateMany.
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce(mockEnrollment)
+        .mockResolvedValueOnce(mockUpdated);
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.update('tenant-1', 'enroll-1', {
         status: 'withdrawn',
       });
 
       expect(result.status).toBe('withdrawn');
+      // R86: a status change must be a status-scoped updateMany, not a bare
+      // update — otherwise a terminal row could be revived to active.
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'enroll-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            status: { in: ['active', 'enrolled'] },
+          }),
+          data: expect.objectContaining({ status: 'withdrawn' }),
+        }),
+      );
+      expect(
+        mockPrismaService.student_enrollments.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R86 state-machine: a terminal (withdrawn/completed/transferred) enrolment
+    // cannot be revived to 'enrolled' via the generic PATCH — the guarded
+    // updateMany matches 0 rows → Conflict.
+    it('throws Conflict when reviving a terminal enrolment to active', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValueOnce({
+        id: 'enroll-1',
+        tenant_id: 'tenant-1',
+        status: 'withdrawn',
+      });
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 0,
+      });
+
+      await expect(
+        service.update('tenant-1', 'enroll-1', { status: 'enrolled' }),
+      ).rejects.toThrow(ConflictException);
+      expect(
+        mockPrismaService.student_enrollments.update,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when updating enrollment from different tenant', async () => {

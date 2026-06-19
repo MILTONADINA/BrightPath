@@ -33,6 +33,7 @@ const levels = [
 ];
 
 interface CompetencyUnitFormData {
+  program_id: string;
   code: string;
   title: string;
   description: string;
@@ -41,11 +42,17 @@ interface CompetencyUnitFormData {
   practical_hours: number;
 }
 
+interface ProgramOption {
+  id: string;
+  name: string;
+}
+
 interface CompetencyUnitDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   formData: CompetencyUnitFormData;
   onFormDataChange: (data: CompetencyUnitFormData) => void;
+  programs: ProgramOption[];
   onSubmit: () => void;
   isPending: boolean;
 }
@@ -55,6 +62,7 @@ export function CompetencyUnitDialog({
   onOpenChange,
   formData,
   onFormDataChange,
+  programs,
   onSubmit,
   isPending,
 }: CompetencyUnitDialogProps) {
@@ -68,6 +76,24 @@ export function CompetencyUnitDialog({
           </DialogDescription>
         </DialogHeader>
         <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label htmlFor="program">Program *</Label>
+            <Select
+              value={formData.program_id}
+              onValueChange={(value) => onFormDataChange({ ...formData, program_id: value })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select program" />
+              </SelectTrigger>
+              <SelectContent>
+                {programs.map((program) => (
+                  <SelectItem key={program.id} value={program.id}>
+                    {program.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="code">Unit Code *</Label>

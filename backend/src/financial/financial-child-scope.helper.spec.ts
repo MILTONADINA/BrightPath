@@ -91,6 +91,34 @@ describe('financial-child-scope.helper', () => {
       expect(mockPrisma.student_guardians.findMany).not.toHaveBeenCalled();
     });
 
+    it('PII clamp: student projection is a narrow select (name only, no PII)', async () => {
+      (mockPrisma.payments.findFirst as jest.Mock).mockResolvedValue({
+        id: 'pay-1',
+      });
+
+      await getReceiptScoped(mockPrisma, 't1', 'pay-1');
+
+      const arg = (mockPrisma.payments.findFirst as jest.Mock).mock.calls[0][0];
+      const students = arg.include.students;
+      // Receipt renders only the student name (parent/student-exposed read).
+      expect(students.include).toBeUndefined();
+      expect(students.select).toEqual({
+        id: true,
+        first_name: true,
+        last_name: true,
+        profiles: { select: { full_name: true } },
+      });
+      for (const banned of [
+        'date_of_birth',
+        'national_id',
+        'guardian_name',
+        'guardian_email',
+        'guardian_phone',
+      ]) {
+        expect(students.select[banned]).toBeUndefined();
+      }
+    });
+
     it('returns the receipt when the payment student is the parent child', async () => {
       (mockPrisma.payments.findFirst as jest.Mock).mockResolvedValue({
         id: 'pay-1',

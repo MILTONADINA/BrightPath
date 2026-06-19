@@ -23,6 +23,10 @@ vi.mock('@/hooks/useUniversity', () => ({
   useDeptStaff: () => ({ data: [] }),
 }));
 
+vi.mock('@/hooks/useAcademicData', () => ({
+  useAcademicYears: () => ({ data: [{ id: 'ay-current', is_current: true }], isLoading: false }),
+}));
+
 vi.mock('@/lib/api/university', () => ({
   assignInstructorToSection: vi.fn().mockResolvedValue({}),
   createCourseSection: vi.fn().mockResolvedValue({}),

@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AssetsStoresService } from './assets-stores.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -125,5 +129,28 @@ describe('AssetsStoresService (R5-04)', () => {
       service.processRequisition('user-1', 'req-1', 'pending'),
     ).rejects.toThrow(BadRequestException);
     expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('processRequisition flips a valid pending->approved (compare-and-set UPDATE)', async () => {
+    queryRaw
+      .mockResolvedValueOnce([{ status: 'pending' }]) // status pre-read
+      .mockResolvedValueOnce([{ id: 'req-1', status: 'approved' }]); // UPDATE … RETURNING
+    const res = (await service.processRequisition(
+      'user-1',
+      'req-1',
+      'approved',
+    )) as { status: string };
+    expect(res.status).toBe('approved');
+    // The UPDATE must carry the source state as a guard so it is the CAS.
+    expect(lastBound()).toContain('pending');
+  });
+
+  it('processRequisition 409s when the status changed between read and write (CAS miss)', async () => {
+    queryRaw
+      .mockResolvedValueOnce([{ status: 'pending' }]) // pre-read says pending
+      .mockResolvedValueOnce([]); // but a concurrent flip already moved it -> 0 rows
+    await expect(
+      service.processRequisition('user-1', 'req-1', 'approved'),
+    ).rejects.toThrow(ConflictException);
   });
 });

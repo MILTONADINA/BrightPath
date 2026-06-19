@@ -11,6 +11,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { assignInstructorToSection, createCourseSection } from "@/lib/api/university";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDeptChairStats, useDeptCourses, useDeptStaff } from "@/hooks/useUniversity";
+import { useAcademicYears } from "@/hooks/useAcademicData";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,11 @@ export default function DepartmentChairDashboard() {
   const { data: stats, isLoading } = useDeptChairStats(tenantId);
   const { data: courses } = useDeptCourses(tenantId);
   const { data: staffMembers } = useDeptStaff(tenantId);
+  const { data: academicYears } = useAcademicYears();
+
+  // Resolve the tenant's active academic year (falls back to the first one).
+  const activeAcademicYearId =
+    academicYears?.find((y) => y.is_current)?.id ?? academicYears?.[0]?.id;
 
   // Mutation for assigning instructor to section
   const _assignInstructorMutation = useMutation({
@@ -62,11 +68,14 @@ export default function DepartmentChairDashboard() {
   // Mutation for creating new section
   const createSectionMutation = useMutation({
     mutationFn: async ({ courseId, sectionNumber }: { courseId: string; sectionNumber: string }) => {
+      if (!activeAcademicYearId) {
+        throw new Error("No active academic year found. Please configure one first.");
+      }
       await createCourseSection({
         courseId,
         sectionNumber,
         semester: selectedSemester,
-        academicYearId: "00000000-0000-0000-0000-000000000000",
+        academicYearId: activeAcademicYearId,
         maxEnrollment: 50,
         status: "open",
       });

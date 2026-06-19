@@ -142,6 +142,30 @@ describe('MiscIpWhitelistService', () => {
     expect(data.expires_at).toBeInstanceOf(Date);
   });
 
+  it('create is idempotent: re-activates/refreshes an existing (tenant, ip) row in place', async () => {
+    prisma.ip_whitelist.findFirst.mockResolvedValueOnce({ id: 'existing-ip' });
+    prisma.ip_whitelist.update.mockResolvedValue({ id: 'existing-ip' });
+
+    const res = await service.create('u1', {
+      ip_address: '1.2.3.4',
+      description: 'refreshed',
+      expires_at: '2027-01-01T00:00:00.000Z',
+    } as never);
+
+    expect(res).toEqual({ id: 'existing-ip' });
+    expect(prisma.ip_whitelist.create).not.toHaveBeenCalled();
+    expect(prisma.ip_whitelist.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 't1', ip_address: '1.2.3.4' },
+      select: { id: true },
+    });
+    const update = prisma.ip_whitelist.update.mock.calls[0][0];
+    expect(update.where).toEqual({ id: 'existing-ip' });
+    expect(update.data.is_active).toBe(true);
+    expect(update.data.description).toBe('refreshed');
+    expect(update.data.expires_at).toBeInstanceOf(Date);
+    expect(update.data.updated_at).toBeInstanceOf(Date);
+  });
+
   it('remove soft-deletes via is_active=false for an in-tenant row', async () => {
     prisma.ip_whitelist.findFirst.mockResolvedValueOnce({ id: 'i1' });
     prisma.ip_whitelist.update.mockResolvedValue({ id: 'i1' });

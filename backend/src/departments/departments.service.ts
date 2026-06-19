@@ -87,8 +87,16 @@ export class DepartmentsService {
       include: {
         staff_departments: {
           include: {
+            // PII clamp (HOD-exposed): NEVER project salary / national_id /
+            // bank_* / tax_pin / nssf / nhif / tsc / date_of_birth / address.
+            // Only identity fields the dept UI renders (cf. staff-by-user).
             staff: {
-              include: { profiles: true },
+              select: {
+                id: true,
+                staff_number: true,
+                designation: true,
+                profiles: { select: { full_name: true } },
+              },
             },
           },
         },

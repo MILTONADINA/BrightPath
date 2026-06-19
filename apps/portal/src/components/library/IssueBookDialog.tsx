@@ -21,6 +21,9 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
+import { useLibraryBooks, useBorrowBook } from "@/hooks/useLibrary";
+import { useStudents } from "@/hooks/queries/useStudents";
+import { toast } from "sonner";
 
 interface IssueBookDialogProps {
   open: boolean;
@@ -30,6 +33,40 @@ interface IssueBookDialogProps {
 export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
   const [issueDate, setIssueDate] = useState<Date>();
   const [dueDate, setDueDate] = useState<Date>();
+  const [studentId, setStudentId] = useState("");
+  const [bookId, setBookId] = useState("");
+
+  const { data: students } = useStudents();
+  const { data: books } = useLibraryBooks({ available: true });
+  const borrowBook = useBorrowBook();
+
+  const handleIssue = () => {
+    if (!studentId || !bookId) {
+      toast.error("Please select a student and a book");
+      return;
+    }
+    if (!dueDate) {
+      toast.error("Please pick a due date");
+      return;
+    }
+    borrowBook.mutate(
+      {
+        bookId,
+        borrowerId: studentId,
+        borrowerType: "student",
+        dueDate: format(dueDate, "yyyy-MM-dd"),
+      },
+      {
+        onSuccess: () => {
+          onOpenChange(false);
+          setStudentId("");
+          setBookId("");
+          setIssueDate(undefined);
+          setDueDate(undefined);
+        },
+      },
+    );
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -44,28 +81,33 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="student">Student</Label>
-            <Select>
+            <Select value={studentId} onValueChange={setStudentId}>
               <SelectTrigger id="student">
                 <SelectValue placeholder="Select student" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">John Kamau - 2024/001</SelectItem>
-                <SelectItem value="2">Sarah Wanjiku - 2024/002</SelectItem>
-                <SelectItem value="3">David Otieno - 2024/003</SelectItem>
+                {students?.map((student) => (
+                  <SelectItem key={student.id} value={student.id}>
+                    {student.first_name} {student.last_name}
+                    {student.admission_number ? ` - ${student.admission_number}` : ""}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="book">Book</Label>
-            <Select>
+            <Select value={bookId} onValueChange={setBookId}>
               <SelectTrigger id="book">
                 <SelectValue placeholder="Select book" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">Mathematics for Secondary Schools</SelectItem>
-                <SelectItem value="2">Things Fall Apart</SelectItem>
-                <SelectItem value="3">Chemistry Practical Guide</SelectItem>
+                {books?.map((book) => (
+                  <SelectItem key={book.id} value={book.id}>
+                    {book.title}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </Box>
@@ -131,7 +173,9 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button>Issue Book</Button>
+          <Button onClick={handleIssue} disabled={borrowBook.isPending}>
+            {borrowBook.isPending ? "Issuing..." : "Issue Book"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

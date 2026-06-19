@@ -2,7 +2,9 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { OrganizationTransferWriteService } from './organization-transfer-write.service';
 
 describe('OrganizationTransferWriteService', () => {
@@ -60,7 +62,7 @@ describe('OrganizationTransferWriteService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('rejects a transfer (no role swap)', async () => {
+  it('rejects a transfer (no role swap) via the compare-and-set claim', async () => {
     prisma.principal_transfer_requests.findFirst.mockResolvedValue({
       id: 'r1',
       status: 'pending',
@@ -68,16 +70,23 @@ describe('OrganizationTransferWriteService', () => {
       to_principal_id: 't',
     });
     const tx = {
-      principal_transfer_requests: { update: jest.fn() },
+      principal_transfer_requests: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
     const res = await service.decideTransferRequest('r1', 't1', 'rev', false);
     expect(res).toEqual({ success: true, status: 'rejected' });
+    // The status guard is keyed on the source state INSIDE the tx.
+    expect(tx.principal_transfer_requests.updateMany).toHaveBeenCalledWith({
+      where: { id: 'r1', tenant_id: 't1', status: 'pending' },
+      data: expect.objectContaining({ status: 'rejected' }),
+    });
     expect(tx.user_roles.create).not.toHaveBeenCalled();
   });
 
-  it('approves a transfer and swaps the principal role', async () => {
+  it('approves a transfer and swaps the principal role (winning claim)', async () => {
     prisma.principal_transfer_requests.findFirst.mockResolvedValue({
       id: 'r1',
       status: 'pending',
@@ -86,7 +95,9 @@ describe('OrganizationTransferWriteService', () => {
     });
     prisma.user_roles.findFirst.mockResolvedValue({ id: 'role1' });
     const tx = {
-      principal_transfer_requests: { update: jest.fn() },
+      principal_transfer_requests: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       user_roles: { deleteMany: jest.fn(), create: jest.fn() },
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
@@ -96,6 +107,48 @@ describe('OrganizationTransferWriteService', () => {
     expect(tx.user_roles.create).toHaveBeenCalledWith({
       data: { user_id: 'to', role: 'principal', tenant_id: 't1' },
     });
+  });
+
+  it('409s when a concurrent decision claimed it first (count===0, no role swap)', async () => {
+    prisma.principal_transfer_requests.findFirst.mockResolvedValue({
+      id: 'r1',
+      status: 'pending',
+      from_principal_id: 'from',
+      to_principal_id: 'to',
+    });
+    prisma.user_roles.findFirst.mockResolvedValue({ id: 'role1' });
+    const tx = {
+      principal_transfer_requests: {
+        // Lost the race: another approve/reject flipped pending between read
+        // and this claim.
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      user_roles: { deleteMany: jest.fn(), create: jest.fn() },
+    };
+    prisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
+    await expect(
+      service.decideTransferRequest('r1', 't1', 'rev', true),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.user_roles.create).not.toHaveBeenCalled();
+  });
+
+  it('translates a unique-constraint collision (P2002) to 409', async () => {
+    prisma.principal_transfer_requests.findFirst.mockResolvedValue({
+      id: 'r1',
+      status: 'pending',
+      from_principal_id: 'from',
+      to_principal_id: 'to',
+    });
+    prisma.user_roles.findFirst.mockResolvedValue({ id: 'role1' });
+    prisma.$transaction.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'x',
+      }),
+    );
+    await expect(
+      service.decideTransferRequest('r1', 't1', 'rev', true),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('rejects approval when source is not a principal', async () => {

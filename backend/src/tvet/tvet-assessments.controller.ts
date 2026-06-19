@@ -63,11 +63,9 @@ export class TvetAssessmentsController {
     @Body() dto: UpdateCompetencyAssessmentDto,
     @Req() req: Request,
   ) {
-    return this.tvetService.updateCompetencyAssessment(
-      id,
-      dto,
-      req.user?.tenant_id ?? '',
-    );
+    // Object-level auth: a plain teacher may only edit a result they assessed.
+    // prettier-ignore
+    return this.tvetService.updateCompetencyAssessment(id, dto, req.user?.tenant_id ?? '', { userId: req.user?.sub ?? '', roles: req.userRoles });
   }
 
   @Delete('assessments/:id')

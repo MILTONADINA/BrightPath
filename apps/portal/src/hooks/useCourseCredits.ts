@@ -4,6 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as gradesApi from "@/lib/api/grades";
+import { registerStudentForCourse } from "@/lib/api/tertiary";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
@@ -39,11 +40,21 @@ export function useEnrollInCourse() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (enrollment: { student_id: string; course_id: string; academic_year_id: string; term_id: string }) => {
+    // Tertiary/university course registration routes through the dedicated
+    // tertiary API: registerStudentForCourse(studentId, courseOfferingId,
+    // enrollmentId). The prior call passed (tenant_id, enrollmentObject) into
+    // gradesApi.createCourseEnrollment(studentId, courseId, termId?) — the
+    // tenant id was being used as the student id and the whole enrollment
+    // object as the course id.
+    mutationFn: async (enrollment: { student_id: string; course_offering_id: string; enrollment_id: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "course_enrollments");
-      const result = await gradesApi.createCourseEnrollment(profile.tenant_id, enrollment);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "course.enrolled", entityType: "course_enrollment", entityId: result?.id, details: { studentId: enrollment.student_id, courseId: enrollment.course_id } });
+      const result = await registerStudentForCourse(
+        enrollment.student_id,
+        enrollment.course_offering_id,
+        enrollment.enrollment_id,
+      );
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "course.enrolled", entityType: "course_enrollment", entityId: result?.id, details: { studentId: enrollment.student_id, courseOfferingId: enrollment.course_offering_id } });
       return result;
     },
     onSuccess: (_, variables) => { queryClient.invalidateQueries({ queryKey: ["course-enrollments", variables.student_id] }); toast.success("Course enrollment successful"); },

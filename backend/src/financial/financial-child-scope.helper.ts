@@ -88,7 +88,19 @@ export async function getReceiptScoped(
 ) {
   const payment = await prisma.payments.findFirst({
     where: { id, tenant_id: tenantId },
-    include: { students: { include: { profiles: true } }, invoices: true },
+    include: {
+      // PII clamp (parent/student-exposed): NEVER project date_of_birth /
+      // national_id / guardian_* / address. The receipt renders only the name.
+      students: {
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          profiles: { select: { full_name: true } },
+        },
+      },
+      invoices: true,
+    },
   });
   if (parentScopeUserId) {
     if (!payment) return null;

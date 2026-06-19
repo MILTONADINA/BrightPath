@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Delete,
   Body,
   Param,
   Query,
@@ -110,12 +111,19 @@ export class CommunicationsController {
     return this.compose.send(tenantId, id);
   }
 
-  /**
-   * Server-side email relay (portal F-036). Tenant-scoped + role-gated to
-   * sender staff. Relays via EmailService, which is fail-closed when
-   * RESEND_API_KEY is missing: a non-delivery returns 503, never a fabricated
-   * success.
-   */
+  @Delete(':id')
+  @Roles(...COMM_SENDER_ROLES)
+  @ApiOperation({ summary: 'Soft-delete a communication' })
+  @ApiParam({ name: 'id', description: 'Communication UUID' })
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = commTenantOrThrow(req);
+    auditComm(this.auditService, req, 'DELETE', 'Communication', 'delete', id);
+    return this.compose.softDelete(tenantId, id);
+  }
+
+  // Server-side email relay (portal F-036). Tenant-scoped + role-gated to
+  // sender staff. Relays via EmailService (fail-closed: 503 when RESEND_API_KEY
+  // is missing, never a fabricated success).
   @Post('email')
   @HttpCode(HttpStatus.OK)
   @Roles(...COMM_SENDER_ROLES)

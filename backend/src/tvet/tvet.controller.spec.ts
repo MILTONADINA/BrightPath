@@ -261,10 +261,12 @@ describe('TvetController', () => {
     it('should call service with id, dto, and tenant_id', () => {
       const dto = { theory_result: 'competent' } as any;
       controller.updateAssessment('a1', dto, mockReq());
+      // R87: the caller (sub + roles) is forwarded for object-level assessor auth.
       expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
         'a1',
         expect.anything(),
         'tenant-1',
+        { userId: 'user-1', roles: undefined },
       );
     });
   });
@@ -794,6 +796,7 @@ describe('TvetController', () => {
         'id1',
         expect.anything(),
         '',
+        { userId: 'u1', roles: undefined },
       );
     });
 
@@ -1302,6 +1305,7 @@ describe('TvetController', () => {
         'a1',
         expect.anything(),
         'tenant-1',
+        { userId: 'user-1', roles: undefined },
       );
     });
 

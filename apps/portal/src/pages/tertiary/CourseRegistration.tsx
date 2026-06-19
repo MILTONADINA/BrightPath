@@ -41,11 +41,11 @@ import {
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCourseOfferings } from "@/hooks/queries/useTertiaryTVET";
-import { useStudentEnrollments, useEnrollInCourse } from "@/hooks/useCourseCredits";
-import { useCurrentTerm } from "@/hooks/useTeacher";
-import { toast } from "sonner";
+import { useStudentEnrollments } from "@/hooks/useCourseCredits";
 
 import Box from "@mui/material/Box";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 
 interface _CourseOffering {
   id: string;
@@ -86,12 +86,6 @@ export default function CourseRegistration() {
   const { data: availableCourses, isLoading: coursesLoading } = useCourseOfferings();
   const { data: registrations, isLoading: registrationsLoading, error, } = useStudentEnrollments(user?.id);
 
-  // Get current term for enrollment
-  const { data: currentTerm, } = useCurrentTerm();
-
-  // Enrollment mutation
-  const enrollMutation = useEnrollInCourse();
-
   const isLoading = coursesLoading || registrationsLoading;
 
   const totalCredits = registrations?.reduce((sum, r) => {
@@ -100,32 +94,6 @@ export default function CourseRegistration() {
     }
     return sum;
   }, 0) || 0;
-
-  const handleRegister = () => {
-    if (!selectedCourse) {
-      toast.error("Please select a course");
-      return;
-    }
-    if (!user?.id || !currentTerm?.academic_year_id || !currentTerm?.id) {
-      toast.error("Missing required data for registration");
-      return;
-    }
-
-    enrollMutation.mutate(
-      {
-        student_id: user.id,
-        course_id: selectedCourse,
-        academic_year_id: currentTerm.academic_year_id,
-        term_id: currentTerm.id,
-      },
-      {
-        onSuccess: () => {
-          setIsRegisterDialogOpen(false);
-          setSelectedCourse("");
-        },
-      }
-    );
-  };
 
   if (isLoading) {
     return (
@@ -264,9 +232,15 @@ export default function CourseRegistration() {
             </DialogDescription>
           </DialogHeader>
           <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Alert severity="info">
+              <AlertTitle>Coming soon</AlertTitle>
+              Online self-registration for tertiary course offerings is being
+              finalised. Please contact the registrar's office to register for
+              now.
+            </Alert>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="course">Available Courses</Label>
-              <Select value={selectedCourse} onValueChange={setSelectedCourse}>
+              <Select value={selectedCourse} onValueChange={setSelectedCourse} disabled>
                 <SelectTrigger>
                   <SelectValue placeholder="Select a course" />
                 </SelectTrigger>
@@ -284,7 +258,7 @@ export default function CourseRegistration() {
             <Button variant="outline" onClick={() => setIsRegisterDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleRegister}>
+            <Button disabled>
               <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Register
             </Button>

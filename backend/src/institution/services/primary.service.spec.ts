@@ -82,6 +82,34 @@ describe('PrimaryService', () => {
     );
   });
 
+  it('getProgress: student projection is a narrow select excluding PII', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
+    await service.getProgress(userId);
+    const arg = mockPrisma.kcpe_student_progress.findMany.mock.calls[0][0];
+    const students = arg.include.students;
+    // Whole-row include leak is gone; clamped select (TEACHER/STUDENT-exposed).
+    expect(students.include).toBeUndefined();
+    expect(students.select).toEqual({
+      id: true,
+      first_name: true,
+      last_name: true,
+      admission_number: true,
+      profiles: { select: { full_name: true } },
+    });
+    for (const banned of [
+      'date_of_birth',
+      'national_id',
+      'guardian_name',
+      'guardian_email',
+      'guardian_phone',
+      'notes',
+      'special_needs',
+    ]) {
+      expect(students.select[banned]).toBeUndefined();
+    }
+  });
+
   it('getStats returns tenant-scoped statistics', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.kcpe_prep_modules.findMany.mockResolvedValue([]);

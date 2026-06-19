@@ -53,6 +53,11 @@ const mockClasses = [
   { id: 'cls2', name: 'Class 5B' },
 ];
 
+const mockSubjects = [
+  { id: 'sub-uuid-1', name: 'Mathematics' },
+  { id: 'sub-uuid-2', name: 'Kiswahili' },
+];
+
 describe('CreateCATDialog', () => {
   it('renders without crashing with open=false', () => {
     const { container } = wrap(
@@ -64,6 +69,7 @@ describe('CreateCATDialog', () => {
         onSubmit={vi.fn()}
         isPending={false}
         classes={mockClasses}
+        subjects={mockSubjects}
       />
     );
     expect(container).toBeTruthy();
@@ -79,6 +85,7 @@ describe('CreateCATDialog', () => {
         onSubmit={vi.fn()}
         isPending={false}
         classes={mockClasses}
+        subjects={mockSubjects}
       />
     );
     expect(getByTestId('dialog')).toBeTruthy();
@@ -94,6 +101,7 @@ describe('CreateCATDialog', () => {
         onSubmit={vi.fn()}
         isPending={false}
         classes={mockClasses}
+        subjects={mockSubjects}
       />
     );
     expect(getByText('Create New CAT')).toBeTruthy();
@@ -109,6 +117,7 @@ describe('CreateCATDialog', () => {
         onSubmit={vi.fn()}
         isPending={false}
         classes={mockClasses}
+        subjects={mockSubjects}
       />
     );
     expect(getByText('CAT Name *')).toBeTruthy();
@@ -128,6 +137,7 @@ describe('CreateCATDialog', () => {
         onSubmit={vi.fn()}
         isPending={false}
         classes={mockClasses}
+        subjects={mockSubjects}
       />
     );
     expect(getByText('Create CAT')).toBeTruthy();
@@ -143,6 +153,7 @@ describe('CreateCATDialog', () => {
         onSubmit={vi.fn()}
         isPending={true}
         classes={mockClasses}
+        subjects={mockSubjects}
       />
     );
     expect(getByText('Creating...')).toBeTruthy();
@@ -158,8 +169,28 @@ describe('CreateCATDialog', () => {
         onSubmit={vi.fn()}
         isPending={false}
         classes={mockClasses}
+        subjects={mockSubjects}
       />
     );
     expect(getByText('Cancel')).toBeTruthy();
+  });
+
+  it('drives the subject options from the subjects prop (real UUIDs, not hardcoded values)', () => {
+    const { getByText, queryByText } = wrap(
+      <CreateCATDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        formData={mockFormData}
+        setFormData={vi.fn()}
+        onSubmit={vi.fn()}
+        isPending={false}
+        classes={mockClasses}
+        subjects={mockSubjects}
+      />
+    );
+    expect(getByText('Mathematics')).toBeTruthy();
+    expect(getByText('Kiswahili')).toBeTruthy();
+    // The old hardcoded "Social Studies"/"Science" options are gone.
+    expect(queryByText('Social Studies')).toBeNull();
   });
 });

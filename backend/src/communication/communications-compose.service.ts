@@ -21,7 +21,10 @@ export class CommunicationsComposeService {
   async list(tenantId: string, limit = 20) {
     const take = Math.min(Math.max(limit, 1), 100);
     const rows = await this.prisma.communications.findMany({
-      where: { tenant_id: tenantId },
+      // Soft-deleted rows (status 'deleted') are excluded — the table has no
+      // deleted_at column (migration is owner-gated), so deletion is modelled
+      // on the existing status field.
+      where: { tenant_id: tenantId, NOT: { status: 'deleted' } },
       orderBy: { created_at: 'desc' },
       take,
     });
@@ -83,6 +86,17 @@ export class CommunicationsComposeService {
         data: { delivery_status: 'sent', updated_at: now },
       }),
     ]);
+    return { id };
+  }
+
+  async softDelete(tenantId: string, id: string) {
+    await this.ensureExists(tenantId, id);
+    // Soft-delete via the status field (no deleted_at column; migration is
+    // owner-gated). The list query filters status 'deleted' out.
+    await this.prisma.communications.update({
+      where: { id },
+      data: { status: 'deleted', updated_at: new Date() },
+    });
     return { id };
   }
 

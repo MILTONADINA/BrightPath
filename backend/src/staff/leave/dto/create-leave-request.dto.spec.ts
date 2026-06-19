@@ -90,6 +90,23 @@ describe('CreateLeaveRequestDto', () => {
     expect(daysError?.constraints).toHaveProperty('max');
   });
 
+  it('rejects a fractional total_days (column is Int — must validate as @IsInt)', async () => {
+    const dto = plainToInstance(
+      CreateLeaveRequestDto,
+      base({ total_days: 5.5 }),
+    );
+    const errors = await validate(dto);
+    const daysError = errors.find((e) => e.property === 'total_days');
+    expect(daysError).toBeDefined();
+    expect(daysError?.constraints).toHaveProperty('isInt');
+  });
+
+  it('accepts an integer total_days', async () => {
+    const dto = plainToInstance(CreateLeaveRequestDto, base({ total_days: 7 }));
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'total_days')).toBeUndefined();
+  });
+
   // ===================== R35-02 attachment_url bounds =====================
   it('R35-02: rejects a non-URL attachment_url', async () => {
     const dto = plainToInstance(

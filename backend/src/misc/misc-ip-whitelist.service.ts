@@ -36,6 +36,24 @@ export class MiscIpWhitelistService {
 
   async create(userId: string, dto: CreateIpWhitelistDto) {
     const tenantId = await this.resolveTenant(userId);
+    // Idempotency: (tenant_id, ip_address) is the natural key — a re-submit of
+    // the same IP must not stack duplicate allowlist rows. On a hit, re-activate
+    // and refresh the entry in place (description/expires_at) rather than create.
+    const existing = await this.prisma.ip_whitelist.findFirst({
+      where: { tenant_id: tenantId, ip_address: dto.ip_address },
+      select: { id: true },
+    });
+    if (existing) {
+      return this.prisma.ip_whitelist.update({
+        where: { id: existing.id },
+        data: {
+          description: dto.description ?? null,
+          is_active: dto.is_active ?? true,
+          expires_at: dto.expires_at ? new Date(dto.expires_at) : null,
+          updated_at: new Date(),
+        },
+      });
+    }
     return this.prisma.ip_whitelist.create({
       data: {
         tenant_id: tenantId,

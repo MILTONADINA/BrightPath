@@ -19,6 +19,10 @@ vi.mock('@/hooks/useClasses', () => ({
   useClasses: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
+vi.mock('@/hooks/useSubjectCatalog', () => ({
+  useSubjects: () => ({ data: [{ id: 'sub-1', name: 'Mathematics' }], isLoading: false, error: null })
+}));
+
 vi.mock('@/hooks/useAdmin', () => ({
   useTerms: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));

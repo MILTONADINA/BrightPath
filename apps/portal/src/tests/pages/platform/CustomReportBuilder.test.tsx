@@ -72,4 +72,13 @@ describe('CustomReportBuilder', () => {
     const { container } = wrap(<CustomReportBuilder />);
     expect(container).toBeTruthy();
   });
+
+  it('guards the unbuilt feature with a Coming soon notice and disables New Report', () => {
+    const { getByText } = wrap(<CustomReportBuilder />);
+    // The save/run/delete routes 404 (custom_reports migration is owner-gated),
+    // so the controls are guarded behind a coming-soon Alert.
+    expect(getByText('Coming soon')).toBeTruthy();
+    const newReportBtn = getByText('New Report').closest('[data-testid="button"]');
+    expect(newReportBtn?.getAttribute('disabled')).not.toBeNull();
+  });
 });

@@ -92,6 +92,22 @@ export class OwnerBillingService {
       );
     }
 
+    // Idempotency: a double-submit must not open competing pending approvals
+    // for the same source principal. There is no school column on the request,
+    // so the SOURCE is keyed by (tenant_id, from_principal_id, status:'pending').
+    // If one already awaits approval, return it instead of creating a second.
+    const existingPending =
+      await this.prisma.principal_transfer_requests.findFirst({
+        where: {
+          tenant_id: tenantId,
+          from_principal_id: fromPrincipalId,
+          status: 'pending',
+        },
+      });
+    if (existingPending) {
+      return existingPending;
+    }
+
     return this.prisma.principal_transfer_requests.create({
       data: {
         tenant_id: tenantId,

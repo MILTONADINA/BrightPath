@@ -56,4 +56,36 @@ describe('UpdatePolicyDto', () => {
       0,
     );
   });
+
+  it('rejects a name over 200 chars (mirrors CreatePolicyDto bound)', async () => {
+    const dto = plainToInstance(UpdatePolicyDto, { name: 'x'.repeat(201) });
+    const errors = await validate(dto);
+    const nameError = errors.find((e) => e.property === 'name');
+    expect(nameError).toBeDefined();
+    expect(nameError?.constraints).toHaveProperty('maxLength');
+  });
+
+  it('accepts a name at the 200-char boundary', async () => {
+    const dto = plainToInstance(UpdatePolicyDto, { name: 'x'.repeat(200) });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'name')).toBeUndefined();
+  });
+
+  it('rejects a description over 2000 chars (mirrors CreatePolicyDto bound)', async () => {
+    const dto = plainToInstance(UpdatePolicyDto, {
+      description: 'x'.repeat(2001),
+    });
+    const errors = await validate(dto);
+    const descError = errors.find((e) => e.property === 'description');
+    expect(descError).toBeDefined();
+    expect(descError?.constraints).toHaveProperty('maxLength');
+  });
+
+  it('accepts a description at the 2000-char boundary', async () => {
+    const dto = plainToInstance(UpdatePolicyDto, {
+      description: 'x'.repeat(2000),
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'description')).toBeUndefined();
+  });
 });

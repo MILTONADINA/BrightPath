@@ -35,6 +35,7 @@ describe('TvetService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
     },
     attachment_logbooks: {
@@ -603,13 +604,11 @@ describe('TvetService', () => {
 
   describe('updateCompetencyAssessment', () => {
     it('should recalculate overall_result when theory changes', async () => {
-      mockPrismaService.competency_assessments.findFirst
-        .mockResolvedValueOnce({
-          id: 'ca1',
-          theory_result: 'not_yet_competent',
-          practical_result: 'competent',
-        })
-        .mockResolvedValueOnce({ id: 'ca1' });
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'ca1',
+        theory_result: 'not_yet_competent',
+        practical_result: 'competent',
+      });
       mockPrismaService.competency_assessments.update.mockResolvedValue({
         id: 'ca1',
         overall_result: 'competent',
@@ -631,13 +630,9 @@ describe('TvetService', () => {
     });
 
     it('should throw NotFoundException when assessment not found', async () => {
-      mockPrismaService.competency_assessments.findFirst
-        .mockResolvedValueOnce({
-          id: 'ca1',
-          theory_result: 'competent',
-          practical_result: 'competent',
-        })
-        .mockResolvedValueOnce(null);
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue(
+        null,
+      );
 
       await expect(
         service.updateCompetencyAssessment(
@@ -645,7 +640,7 @@ describe('TvetService', () => {
           { theory_result: 'competent' } as any,
           't1',
         ),
-      ).rejects.toThrow('Competency assessment not found');
+      ).rejects.toThrow('Assessment not found');
     });
 
     // R32-01: realigned DTO writes the REAL columns. feedback passes through
@@ -672,6 +667,71 @@ describe('TvetService', () => {
       expect((call.data.assessment_date as Date).toISOString()).toBe(
         '2026-03-15T00:00:00.000Z',
       );
+    });
+  });
+
+  describe('updateCompetencyAssessment — object-level assessor auth', () => {
+    it('forbids a non-privileged teacher overriding a peer-assessed result', async () => {
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'ca1',
+        assessor_id: 'teacher-OWNER',
+      });
+
+      await expect(
+        service.updateCompetencyAssessment(
+          'ca1',
+          { theory_result: 'competent' } as any,
+          't1',
+          { userId: 'teacher-OTHER', roles: ['teacher'] },
+        ),
+      ).rejects.toThrow('You can only modify a competency assessment');
+      expect(
+        mockPrismaService.competency_assessments.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('allows the assessor to edit their own result', async () => {
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'ca1',
+        assessor_id: 'teacher-OWNER',
+        theory_result: 'competent',
+        practical_result: 'competent',
+      });
+      mockPrismaService.competency_assessments.update.mockResolvedValue({
+        id: 'ca1',
+      });
+
+      await service.updateCompetencyAssessment(
+        'ca1',
+        { feedback: 'ok' } as any,
+        't1',
+        { userId: 'teacher-OWNER', roles: ['teacher'] },
+      );
+
+      expect(
+        mockPrismaService.competency_assessments.update,
+      ).toHaveBeenCalled();
+    });
+
+    it('lets a privileged role (HOD) edit any assessor’s result', async () => {
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'ca1',
+        assessor_id: 'teacher-OWNER',
+      });
+      mockPrismaService.competency_assessments.update.mockResolvedValue({
+        id: 'ca1',
+      });
+
+      await service.updateCompetencyAssessment(
+        'ca1',
+        { feedback: 'reviewed' } as any,
+        't1',
+        { userId: 'hod-user', roles: ['hod'] },
+      );
+
+      expect(
+        mockPrismaService.competency_assessments.update,
+      ).toHaveBeenCalled();
     });
   });
 
@@ -838,24 +898,39 @@ describe('TvetService', () => {
 
   describe('approveAttachment', () => {
     it('should approve a pending attachment', async () => {
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-        status: 'pending',
+      // Atomic compare-and-set claims the pending row (count 1), then re-reads.
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 1,
       });
-      mockPrismaService.industry_attachments.update.mockResolvedValue({
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
         status: 'approved',
       });
 
-      const result = await service.approveAttachment('ia1', 't1', 'approver-1');
+      const result = (await service.approveAttachment(
+        'ia1',
+        't1',
+        'approver-1',
+      )) as { status: string };
 
       expect(result.status).toBe('approved');
+      const claim =
+        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
+      expect(claim.where).toEqual({
+        id: 'ia1',
+        tenant_id: 't1',
+        status: 'pending',
+      });
     });
 
-    it('should throw BadRequestException when not pending', async () => {
+    it('should throw ConflictException when not pending', async () => {
+      // The guarded updateMany matches nothing (wrong source state)...
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 0,
+      });
+      // ...but the row exists in-tenant, so it's a 409 not a 404.
       mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
-        status: 'ongoing',
       });
 
       await expect(
@@ -866,24 +941,34 @@ describe('TvetService', () => {
 
   describe('startAttachment', () => {
     it('should start an approved attachment', async () => {
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-        status: 'approved',
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 1,
       });
-      mockPrismaService.industry_attachments.update.mockResolvedValue({
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
         status: 'ongoing',
       });
 
-      const result = await service.startAttachment('ia1', 't1');
+      const result = (await service.startAttachment('ia1', 't1')) as {
+        status: string;
+      };
 
       expect(result.status).toBe('ongoing');
+      const claim =
+        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
+      expect(claim.where).toEqual({
+        id: 'ia1',
+        tenant_id: 't1',
+        status: 'approved',
+      });
     });
 
-    it('should throw BadRequestException when not approved', async () => {
+    it('should throw ConflictException when not approved', async () => {
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 0,
+      });
       mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
-        status: 'pending',
       });
 
       await expect(service.startAttachment('ia1', 't1')).rejects.toThrow(
@@ -894,26 +979,37 @@ describe('TvetService', () => {
 
   describe('completeAttachment', () => {
     it('should complete an ongoing attachment', async () => {
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-        status: 'ongoing',
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 1,
       });
-      mockPrismaService.industry_attachments.update.mockResolvedValue({
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
         status: 'completed',
         final_score: 85,
       });
 
-      const result = await service.completeAttachment('ia1', 't1', 85);
+      const result = (await service.completeAttachment('ia1', 't1', 85)) as {
+        status: string;
+        final_score: number;
+      };
 
       expect(result.status).toBe('completed');
       expect(result.final_score).toBe(85);
+      const claim =
+        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
+      expect(claim.where).toEqual({
+        id: 'ia1',
+        tenant_id: 't1',
+        status: 'ongoing',
+      });
     });
 
-    it('should throw BadRequestException when not ongoing', async () => {
+    it('should throw ConflictException when not ongoing', async () => {
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 0,
+      });
       mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
-        status: 'approved',
       });
 
       await expect(service.completeAttachment('ia1', 't1', 85)).rejects.toThrow(
@@ -1085,32 +1181,35 @@ describe('TvetService', () => {
 
   describe('gradeAttachment', () => {
     it('should grade an ongoing attachment and calculate final score', async () => {
-      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
-        id: 'ia1',
-        status: 'ongoing',
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 1,
       });
-      mockPrismaService.industry_attachments.update.mockResolvedValue({
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
         status: 'completed',
         final_score: 82.5,
       });
 
-      const result = await service.gradeAttachment('ia1', 't1', {
+      const result = (await service.gradeAttachment('ia1', 't1', {
         industry_supervisor_score: 80,
         institution_assessor_score: 85,
-      });
+      })) as { status: string; final_score: number };
 
       expect(result.final_score).toBe(82.5);
       expect(result.status).toBe('completed');
-      const call =
-        mockPrismaService.industry_attachments.update.mock.calls[0][0];
-      expect(call.data.final_score).toBe(82.5);
+      // The computed final score is written via the guarded compare-and-set.
+      const claim =
+        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
+      expect(claim.where.status).toBe('ongoing');
+      expect(claim.data.final_score).toBe(82.5);
     });
 
     it('should throw when attachment is not ongoing', async () => {
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 0,
+      });
       mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'ia1',
-        status: 'pending',
       });
 
       await expect(
@@ -1168,13 +1267,11 @@ describe('TvetService', () => {
   // =========================================================================
   describe('updateCompetencyAssessment — overallResult recalculation', () => {
     it('should recalculate overallResult to competent when both are competent', async () => {
-      mockPrismaService.competency_assessments.findFirst
-        .mockResolvedValueOnce({
-          id: 'ca1',
-          theory_result: 'competent',
-          practical_result: 'competent',
-        })
-        .mockResolvedValueOnce({ id: 'ca1' }); // tenant ownership check
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'ca1',
+        theory_result: 'competent',
+        practical_result: 'competent',
+      });
       mockPrismaService.competency_assessments.update.mockResolvedValue({
         id: 'ca1',
         overall_result: 'competent',
@@ -1190,13 +1287,11 @@ describe('TvetService', () => {
     });
 
     it('should set not_yet_competent when theory is not competent', async () => {
-      mockPrismaService.competency_assessments.findFirst
-        .mockResolvedValueOnce({
-          id: 'ca1',
-          theory_result: 'not_yet_competent',
-          practical_result: 'competent',
-        })
-        .mockResolvedValueOnce({ id: 'ca1' });
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'ca1',
+        theory_result: 'not_yet_competent',
+        practical_result: 'competent',
+      });
       mockPrismaService.competency_assessments.update.mockResolvedValue({
         id: 'ca1',
         overall_result: 'not_yet_competent',
@@ -1229,7 +1324,7 @@ describe('TvetService', () => {
           { feedback: 'test' } as any,
           't1',
         ),
-      ).rejects.toThrow('Competency assessment not found');
+      ).rejects.toThrow('Assessment not found');
     });
   });
 

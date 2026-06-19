@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { TvetAttachmentsService } from './tvet-attachments.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -15,6 +16,7 @@ describe('TvetAttachmentsService', () => {
     industry_attachments: {
       findFirst: jest.fn(),
       create: jest.fn(),
+      updateMany: jest.fn(),
     },
     students: {
       findFirst: jest.fn(),
@@ -154,6 +156,79 @@ describe('TvetAttachmentsService', () => {
       expect(
         mockPrismaService.industry_attachments.create,
       ).not.toHaveBeenCalled();
+    });
+  });
+
+  // TOCTOU: each status transition is an atomic compare-and-set — guarded
+  // updateMany scoped by tenant_id + expected source status, then a re-read. A
+  // concurrent double-flip -> 409; an absent/foreign row -> 404.
+  describe('status transitions (compare-and-set)', () => {
+    it('approveAttachment flips pending->approved on a winning claim', async () => {
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'att-1',
+        status: 'approved',
+      });
+      const res = (await service.approveAttachment(
+        'att-1',
+        'tenant-a',
+        'approver-1',
+      )) as { status: string };
+      expect(res.status).toBe('approved');
+      const call =
+        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
+      // Guard is keyed on tenant + the expected SOURCE status.
+      expect(call.where).toEqual({
+        id: 'att-1',
+        tenant_id: 'tenant-a',
+        status: 'pending',
+      });
+      expect(call.data.status).toBe('approved');
+    });
+
+    it('approveAttachment 409s on a concurrent double-approve (count===0, row still present)', async () => {
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 0,
+      });
+      // The row exists in-tenant but already left 'pending' -> conflict, not 404.
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'att-1',
+      });
+      await expect(
+        service.approveAttachment('att-1', 'tenant-a', 'approver-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('approveAttachment 404s when the row is absent in the tenant', async () => {
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 0,
+      });
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue(null);
+      await expect(
+        service.approveAttachment('att-x', 'tenant-a', 'approver-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('gradeAttachment 409s on a concurrent flip off ongoing', async () => {
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 0,
+      });
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'att-1',
+      });
+      await expect(
+        service.gradeAttachment('att-1', 'tenant-a', {
+          industry_supervisor_score: 80,
+          institution_assessor_score: 90,
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      // CAS guard keyed on 'ongoing' with the averaged final score.
+      const call =
+        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
+      expect(call.where.status).toBe('ongoing');
+      expect(call.data.final_score).toBe(85);
     });
   });
 });

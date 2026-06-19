@@ -10,6 +10,21 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { CompetencyUnit, CompetencyAssessment } from './types';
 
+/** Matches the backend CreateCompetencyUnitDto field names. */
+export interface CreateCompetencyUnitPayload {
+  program_id: string;
+  unit_code: string;
+  unit_title: string;
+  description?: string;
+  level: number;
+  theory_hours?: number;
+  practical_hours?: number;
+  total_hours: number;
+  is_core?: boolean;
+  learning_outcomes?: string;
+  assessment_criteria?: string;
+}
+
 export function useCompetencyUnits(filters?: { programId?: string; level?: string; search?: string }) {
   return useQuery({
     queryKey: ["competency-units", filters],
@@ -40,12 +55,12 @@ export function useCreateCompetencyUnit() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (unit: Partial<CompetencyUnit>) => {
+    mutationFn: async (unit: CreateCompetencyUnitPayload) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "competency_units");
       const { data } = await backendApi.post("/tvet/competency-units", unit);
       const result = data?.data ?? data;
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_unit.created", entityType: "competency_unit", entityId: result?.id, details: { code: unit.code, title: unit.title } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_unit.created", entityType: "competency_unit", entityId: result?.id, details: { code: unit.unit_code, title: unit.unit_title } });
       return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-units"] }); toast({ title: "Competency unit created successfully" }); },

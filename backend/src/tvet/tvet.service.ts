@@ -15,6 +15,7 @@ import {
   AttachmentCreateInput,
   AttachmentOwnershipContext,
 } from './tvet-attachments.helpers';
+import { CompetencyAssessmentCaller } from './tvet-assessment-ownership';
 
 // TvetService — thin facade delegating to focused sub-services.
 @Injectable()
@@ -73,8 +74,14 @@ export class TvetService {
     id: string,
     data: Prisma.competency_assessmentsUncheckedUpdateInput,
     tenantId: string,
+    caller?: CompetencyAssessmentCaller,
   ) {
-    return this.assessments.updateCompetencyAssessment(id, data, tenantId);
+    return this.assessments.updateCompetencyAssessment(
+      id,
+      data,
+      tenantId,
+      caller,
+    );
   }
   deleteCompetencyAssessment(id: string, tenantId: string) {
     return this.assessments.deleteCompetencyAssessment(id, tenantId);

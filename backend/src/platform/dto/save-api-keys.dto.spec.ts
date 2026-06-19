@@ -10,4 +10,32 @@ describe('SaveApiKeysDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('should pass with the persisted entity shape (GET -> PUT round-trip)', async () => {
+    const dto = plainToInstance(SaveApiKeysDto, {
+      keys: [
+        {
+          id: '11111111-1111-1111-1111-111111111111',
+          name: 'mpesa',
+          key_prefix: 'bp_pub_abc',
+          permissions: ['read', 'write'],
+          last_used_at: '2026-06-19T00:00:00.000Z',
+          created_at: '2026-06-01T00:00:00.000Z',
+          expires_at: null,
+          is_active: true,
+          usage_count: 42,
+        },
+      ],
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+
+  it('should fail when name is missing', async () => {
+    const dto = plainToInstance(SaveApiKeysDto, {
+      keys: [{ key_prefix: 'bp_pub_abc', is_active: true }],
+    });
+    const errors = await validate(dto);
+    expect(errors.length).toBeGreaterThan(0);
+  });
 });

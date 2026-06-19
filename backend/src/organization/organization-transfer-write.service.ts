@@ -4,7 +4,9 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -82,34 +84,58 @@ export class OrganizationTransferWriteService {
       }
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.principal_transfer_requests.update({
-        where: { id: requestId },
-        data: {
-          status: newStatus,
-          approved_by: reviewerId,
-          approved_at: new Date(),
-          updated_at: new Date(),
-        },
-      });
-
-      if (approved) {
-        await tx.user_roles.deleteMany({
-          where: {
-            user_id: request.from_principal_id,
-            role: { contains: 'principal' },
-            tenant_id: tenantId,
-          },
-        });
-        await tx.user_roles.create({
+    // TOCTOU: the pending check above is advisory only. Move the real guard
+    // INTO the tx as a compare-and-set keyed on the source state — updateMany
+    // where status:'pending'. count===0 => a concurrent approve/reject already
+    // claimed it between read and write -> 409 (no double role swap). The
+    // user_roles mutation runs ONLY after this single winning claim.
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const claim = await tx.principal_transfer_requests.updateMany({
+          where: { id: requestId, tenant_id: tenantId, status: 'pending' },
           data: {
-            user_id: request.to_principal_id,
-            role: 'principal',
-            tenant_id: tenantId,
+            status: newStatus,
+            approved_by: reviewerId,
+            approved_at: new Date(),
+            updated_at: new Date(),
           },
         });
+        if (claim.count === 0) {
+          throw new ConflictException(
+            'Transfer request has already been decided',
+          );
+        }
+
+        if (approved) {
+          await tx.user_roles.deleteMany({
+            where: {
+              user_id: request.from_principal_id,
+              role: { contains: 'principal' },
+              tenant_id: tenantId,
+            },
+          });
+          await tx.user_roles.create({
+            data: {
+              user_id: request.to_principal_id,
+              role: 'principal',
+              tenant_id: tenantId,
+            },
+          });
+        }
+      });
+    } catch (e) {
+      // A unique-constraint collision (e.g. the target user_role created by a
+      // racing winner) also means we lost the race -> 409, not a 500.
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Transfer request has already been decided',
+        );
       }
-    });
+      throw e;
+    }
 
     return { success: true, status: newStatus };
   }

@@ -98,6 +98,31 @@ describe('PrePrimaryService', () => {
     );
   });
 
+  it('findAll: student projection is a narrow name-only select (no PII)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.activity_assessments.findMany.mockResolvedValue([]);
+    await service.findAll(userId);
+    const arg = mockPrisma.activity_assessments.findMany.mock.calls[0][0];
+    const students = arg.include.students;
+    // Whole-row include leak gone; UI renders only the name.
+    expect(students.include).toBeUndefined();
+    expect(students.select).toEqual({
+      id: true,
+      first_name: true,
+      last_name: true,
+    });
+    for (const banned of [
+      'date_of_birth',
+      'national_id',
+      'guardian_name',
+      'guardian_email',
+      'guardian_phone',
+      'profiles',
+    ]) {
+      expect(students.select[banned]).toBeUndefined();
+    }
+  });
+
   it('create scopes to tenant and sets assessed_by', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.activity_assessments.create.mockResolvedValue({ id: 'a1' });

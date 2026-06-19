@@ -18,6 +18,10 @@ vi.mock('@/hooks/useTvet', () => ({
   useCreateCompetencyUnit: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
+vi.mock('@/hooks/useAcademicData', () => ({
+  usePrograms: () => ({ data: [{ id: 'p1', name: 'Electrical Engineering' }], isLoading: false, error: null }),
+}));
+
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
 }));

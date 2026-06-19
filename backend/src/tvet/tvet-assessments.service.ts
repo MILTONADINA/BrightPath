@@ -10,6 +10,8 @@ import {
   toDateOnly,
 } from '../counseling/counseling.helpers';
 import { findDuplicateCompetencyAssessment } from './tvet-assessments.helpers';
+// prettier-ignore
+import { assertCallerCanMutateCompetencyAssessment, CompetencyAssessmentCaller } from './tvet-assessment-ownership';
 
 @Injectable()
 export class TvetAssessmentsService {
@@ -35,16 +37,13 @@ export class TvetAssessmentsService {
     });
     if (!enrollment)
       throw new NotFoundException(`Enrollment ${data.enrollment_id} not found`);
-    const theoryResult = data.theory_result;
-    const practicalResult = data.practical_result;
-    let overallResult = 'not_yet_competent';
-    if (theoryResult === 'competent' && practicalResult === 'competent')
-      overallResult = 'competent';
-    const duplicate = await findDuplicateCompetencyAssessment(
-      this.prisma,
-      data,
-    );
-    if (duplicate) return duplicate;
+    const overallResult =
+      data.theory_result === 'competent' &&
+      data.practical_result === 'competent'
+        ? 'competent'
+        : 'not_yet_competent';
+    const dup = await findDuplicateCompetencyAssessment(this.prisma, data);
+    if (dup) return dup;
     return this.prisma.competency_assessments.create({
       data: {
         ...data,
@@ -94,27 +93,27 @@ export class TvetAssessmentsService {
     id: string,
     data: Prisma.competency_assessmentsUncheckedUpdateInput,
     tenantId: string,
+    caller?: CompetencyAssessmentCaller,
   ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
+    const existing = await this.prisma.competency_assessments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) throw new NotFoundException('Assessment not found');
+    // Object-level auth: a plain teacher may only edit a result they assessed;
+    // privileged roles bypass. Prevents a peer overriding another's grade.
+    assertCallerCanMutateCompetencyAssessment(existing, caller);
     let overallResult: string | undefined = undefined;
     if (data.theory_result || data.practical_result) {
-      const current = await this.prisma.competency_assessments.findFirst({
-        where: { id, tenant_id: tenantId },
-      });
       const theoryResult =
-        (data.theory_result as string) || current?.theory_result;
+        (data.theory_result as string) || existing.theory_result;
       const practicalResult =
-        (data.practical_result as string) || current?.practical_result;
+        (data.practical_result as string) || existing.practical_result;
       overallResult =
         theoryResult === 'competent' && practicalResult === 'competent'
           ? 'competent'
           : 'not_yet_competent';
     }
-    const existing = await this.prisma.competency_assessments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing)
-      throw new NotFoundException('Competency assessment not found');
     return this.prisma.competency_assessments.update({
       where: { id },
       data: {

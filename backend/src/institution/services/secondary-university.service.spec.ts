@@ -197,6 +197,34 @@ describe('SecondaryUniversityService', () => {
         expect.objectContaining({ where: { tenant_id: tenantId } }),
       );
     });
+
+    it('clamps the student projection to a narrow select (no PII)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.university_applications.findMany.mockResolvedValue([]);
+
+      await service.getUniversityApplications(userId);
+
+      const arg = mockPrisma.university_applications.findMany.mock.calls[0][0];
+      const students = arg.include.students;
+      expect(students.include).toBeUndefined();
+      expect(students.select).toEqual({
+        id: true,
+        first_name: true,
+        last_name: true,
+        admission_number: true,
+        profiles: { select: { full_name: true } },
+      });
+      for (const banned of [
+        'date_of_birth',
+        'national_id',
+        'guardian_name',
+        'guardian_email',
+        'guardian_phone',
+      ]) {
+        expect(students.select[banned]).toBeUndefined();
+      }
+    });
   });
 
   // R16-01 (sweep): the write method stamps the caller tenant onto a row

@@ -3,6 +3,7 @@ import {
   Logger,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -111,14 +112,23 @@ export class PlatformTransfersService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.principal_transfer_requests.update({
-        where: { id: requestId },
+      // TOCTOU: the pending check above is advisory. Guard the flip atomically
+      // — updateMany where status:'pending'. count===0 => a concurrent review
+      // already claimed it between read and write -> 409, BEFORE the role swap
+      // (no double-review racing the role swap).
+      const claim = await tx.principal_transfer_requests.updateMany({
+        where: { id: requestId, status: 'pending' },
         data: {
           status: newStatus,
           approved_by: reviewerId,
           approved_at: new Date(),
         },
       });
+      if (claim.count === 0) {
+        throw new ConflictException(
+          'Transfer request has already been reviewed',
+        );
+      }
 
       if (action === 'approve') {
         await tx.user_roles.deleteMany({

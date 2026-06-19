@@ -12,6 +12,8 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import DownloadIcon from "@mui/icons-material/Download";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { IconButton, Tooltip } from "@mui/material";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import { useQueryClient } from "@tanstack/react-query";
 import { runCustomReport } from "@/lib/api/platform";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,6 +45,13 @@ export default function CustomReportBuilder() {
   const [editing, setEditing] = useState<ReportDefinition | null>(null);
   const [previewData, setPreviewData] = useState<Record<string, unknown>[] | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+
+  // The custom_reports table + its save/run/delete endpoints are not built yet
+  // (the backing migration is owner-gated/BLOCKED). GET /platform/custom-reports
+  // intentionally returns []; the write/run routes would 404. Guard the Save +
+  // Run + Delete controls so they cannot fire those 404s, mirroring the
+  // LMS-forums coming-soon pattern.
+  const reportsUnavailable = true;
 
   // Use hook instead of inline query
   const { data: reports, isLoading, error, } = useCustomReports();
@@ -137,11 +146,17 @@ export default function CustomReportBuilder() {
               Build and run custom reports
             </Box>
           </div>
-          <Button onClick={handleNew}>
+          <Button onClick={handleNew} disabled={reportsUnavailable}>
             <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             New Report
           </Button>
         </Box>
+
+        <Alert severity="info">
+          <AlertTitle>Coming soon</AlertTitle>
+          Custom report building is not yet available. Creating, running, and
+          deleting reports will be enabled in an upcoming release.
+        </Alert>
 
         {/* Saved Reports */}
         <Card>
@@ -177,10 +192,10 @@ export default function CustomReportBuilder() {
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                        <Button size="sm" onClick={() => runReport(report)}>
+                        <Button size="sm" onClick={() => runReport(report)} disabled={reportsUnavailable}>
                           <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Run
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => { setEditing(report); setDialogOpen(true); }}>
+                        <Button size="sm" variant="outline" onClick={() => { setEditing(report); setDialogOpen(true); }} disabled={reportsUnavailable}>
                           Edit
                         </Button>
                         <Tooltip title="Delete Report">
@@ -188,6 +203,7 @@ export default function CustomReportBuilder() {
                             aria-label="Delete"
                             size="small"
                             onClick={() => deleteMutation.mutate(report.id)}
+                            disabled={reportsUnavailable}
                             sx={{ color: 'error.main' }}
                           >
                             <DeleteIcon fontSize="small" />

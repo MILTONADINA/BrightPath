@@ -334,8 +334,8 @@ describe('api/notifications', () => {
 
   // ---- deleteCommunication ----
 
-  it('deleteCommunication calls DELETE /notifications/:id', async () => {
+  it('deleteCommunication calls DELETE /communications/:id (not /notifications)', async () => {
     await deleteCommunication('comm1');
-    expect(mockDelete).toHaveBeenCalledWith('/notifications/comm1');
+    expect(mockDelete).toHaveBeenCalledWith('/communications/comm1');
   });
 });

@@ -54,7 +54,7 @@ const DevelopmentMilestones: React.FC = () => {
   const { data: childProgress } = useChildMilestoneProgress(selectedChild || undefined);
   const recordProgressMutation = useRecordMilestoneProgress();
 
-  const _handleRecordSubmit = () => {
+  const handleRecordSubmit = () => {
     if (!selectedChild || !selectedMilestone) return;
     recordProgressMutation.mutate({
       studentId: selectedChild,
@@ -258,7 +258,7 @@ const DevelopmentMilestones: React.FC = () => {
           selectedMilestone={selectedMilestone}
           recordForm={recordForm}
           onFormChange={setRecordForm}
-          onSubmit={() => recordProgressMutation.mutate(recordForm)}
+          onSubmit={handleRecordSubmit}
         />
       </Box>
     </>

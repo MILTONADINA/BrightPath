@@ -67,9 +67,13 @@ describe('CommunicationsComposeService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('list composes sender + counts and clamps the limit', async () => {
+  it('list composes sender + counts, clamps the limit, and excludes deleted', async () => {
     const res = await service.list(TENANT, 9999);
     expect(prisma.communications.findMany.mock.calls[0][0].take).toBe(100);
+    expect(prisma.communications.findMany.mock.calls[0][0].where).toEqual({
+      tenant_id: TENANT,
+      NOT: { status: 'deleted' },
+    });
     expect(res[0].profiles).toEqual({ full_name: 'Ada', avatar_url: null });
     expect(res[0]._count).toEqual({ recipients: 0, sent: 0, failed: 0 });
   });
@@ -122,6 +126,25 @@ describe('CommunicationsComposeService', () => {
   it('send throws NotFound for an unknown communication', async () => {
     prisma.communications.findFirst.mockResolvedValueOnce(null);
     await expect(service.send(TENANT, 'x')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('softDelete stamps status deleted tenant-scoped', async () => {
+    const res = await service.softDelete(TENANT, 'c-1');
+    expect(prisma.communications.findFirst).toHaveBeenCalledWith({
+      where: { id: 'c-1', tenant_id: TENANT },
+      select: { id: true },
+    });
+    expect(prisma.communications.update.mock.calls[0][0].data.status).toBe(
+      'deleted',
+    );
+    expect(res).toEqual({ id: 'c-1' });
+  });
+
+  it('softDelete throws NotFound for an unknown communication', async () => {
+    prisma.communications.findFirst.mockResolvedValueOnce(null);
+    await expect(service.softDelete(TENANT, 'x')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });

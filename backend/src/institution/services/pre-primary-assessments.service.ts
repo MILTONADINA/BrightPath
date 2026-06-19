@@ -22,7 +22,11 @@ export class PrePrimaryAssessmentsService {
     return this.prisma.activity_assessments.findMany({
       where,
       include: {
-        students: { include: { profiles: true } },
+        // PII clamp: NEVER project date_of_birth / national_id / guardian_* /
+        // address. The activity-assessment UI renders only the student name.
+        students: {
+          select: { id: true, first_name: true, last_name: true },
+        },
         profiles: true,
       },
       orderBy: { assessment_date: 'desc' },

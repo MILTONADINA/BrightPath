@@ -10,6 +10,7 @@ import { VerifyReceiptStatusDto } from './dto/verify-receipt-status.dto';
 import { creditInvoice } from './credit-invoice';
 import { writeNonMoneyReceiptStatus } from './receipt-status-write';
 import { deliverInvoiceReminder } from './finance-reminder-delivery.helper';
+import { applyInvoiceCancel } from './invoice-cancel-guard';
 
 /**
  * Per-invoice / per-receipt lifecycle actions that the portal hits as discrete
@@ -33,11 +34,11 @@ export class FinanceInvoiceActionsService {
   async cancelInvoice(userId: string, invoiceId: string) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const { count } = await this.prisma.invoices.updateMany({
-      where: { id: invoiceId, tenant_id: t, deleted_at: null },
-      data: { status: 'cancelled', updated_at: new Date() },
+    // Guard: only a cancellable, unpaid invoice may be cancelled (409 else).
+    await applyInvoiceCancel(this.prisma, t, invoiceId, {
+      status: 'cancelled',
+      updated_at: new Date(),
     });
-    if (count === 0) throw new NotFoundException('Invoice not found');
     return { success: true, id: invoiceId, status: 'cancelled' };
   }
 
@@ -57,11 +58,8 @@ export class FinanceInvoiceActionsService {
       updated_at: new Date(),
     };
     if (reason) data.notes = `Voided: ${reason}`;
-    const { count } = await this.prisma.invoices.updateMany({
-      where: { id: invoiceId, tenant_id: t, deleted_at: null },
-      data,
-    });
-    if (count === 0) throw new NotFoundException('Invoice not found');
+    // Guard: a paid/terminal invoice cannot be voided (409); missing → 404.
+    await applyInvoiceCancel(this.prisma, t, invoiceId, data);
     return { success: true, id: invoiceId, status: data.status };
   }
 

@@ -172,6 +172,30 @@ describe('JssService', () => {
     );
   });
 
+  it('getScores: student projection is a narrow name-only select (no PII)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.jss_practical_scores.findMany.mockResolvedValue([]);
+    await service.getScores(userId);
+    const arg = mockPrisma.jss_practical_scores.findMany.mock.calls[0][0];
+    const students = arg.include.students;
+    // Whole-row include leak gone; scores UI renders only the student name.
+    expect(students.include).toBeUndefined();
+    expect(students.select).toEqual({
+      id: true,
+      first_name: true,
+      last_name: true,
+    });
+    for (const banned of [
+      'date_of_birth',
+      'national_id',
+      'guardian_name',
+      'guardian_email',
+      'guardian_phone',
+    ]) {
+      expect(students.select[banned]).toBeUndefined();
+    }
+  });
+
   it('findAllCareerActivities scopes to tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.career_exploration_activities.findMany.mockResolvedValue([]);

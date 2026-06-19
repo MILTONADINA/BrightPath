@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -61,18 +65,42 @@ describe('FinanceInvoiceActionsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('cancelInvoice scopes by tenant + soft-delete and 404s when absent', async () => {
+  it('cancelInvoice scopes by tenant + soft-delete + cancellable/unpaid and 404s when absent', async () => {
     const res = await service.cancelInvoice(U, 'inv-1');
     expect(res).toEqual({ success: true, id: 'inv-1', status: 'cancelled' });
+    // Guard: cancellable states only + no recorded payment (amount_paid = 0).
     expect(prisma.invoices.updateMany.mock.calls[0][0].where).toEqual({
       id: 'inv-1',
       tenant_id: T,
       deleted_at: null,
+      amount_paid: 0,
+      status: { in: ['draft', 'pending', 'partial', 'overdue'] },
     });
+    // count 0 + the disambiguating findFirst returning null ⇒ genuine 404.
     prisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
+    prisma.invoices.findFirst.mockResolvedValueOnce(null);
     await expect(service.cancelInvoice(U, 'inv-x')).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  // MED: a fully/partially paid invoice must not be cancellable (would drive
+  // balance negative / collection > 100%). count 0 but the row still exists ⇒
+  // 409 Conflict, distinct from the 404 not-found above.
+  it('cancelInvoice 409s when the invoice has recorded payments', async () => {
+    prisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
+    prisma.invoices.findFirst.mockResolvedValueOnce({ id: 'inv-1' });
+    await expect(service.cancelInvoice(U, 'inv-1')).rejects.toThrow(
+      ConflictException,
+    );
+  });
+
+  it('voidInvoice 409s when the invoice has recorded payments', async () => {
+    prisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
+    prisma.invoices.findFirst.mockResolvedValueOnce({ id: 'inv-1' });
+    await expect(
+      service.voidInvoice(U, 'inv-1', { status: 'cancelled' }),
+    ).rejects.toThrow(ConflictException);
   });
 
   it('voidInvoice folds the reason into notes', async () => {
@@ -109,6 +137,7 @@ describe('FinanceInvoiceActionsService', () => {
 
   it('voidInvoice 404s when no matching invoice is updated', async () => {
     prisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
+    prisma.invoices.findFirst.mockResolvedValueOnce(null);
     await expect(
       service.voidInvoice(U, 'inv-x', { status: 'cancelled' }),
     ).rejects.toThrow(NotFoundException);

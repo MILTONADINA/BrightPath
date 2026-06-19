@@ -804,7 +804,8 @@ describe('PlatformService', () => {
     beforeEach(() => {
       prisma.principal_transfer_requests = {
         findUnique: jest.fn(),
-        update: jest.fn(),
+        // guarded compare-and-set: claim the pending row inside the tx
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findMany: jest.fn(),
       };
       prisma.user_roles = {
@@ -860,7 +861,9 @@ describe('PlatformService', () => {
         tenant_id: 't1',
         reason: 'Retirement',
       });
-      prisma.principal_transfer_requests.update.mockResolvedValue({});
+      prisma.principal_transfer_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
       prisma.user_roles.deleteMany.mockResolvedValue({});
       prisma.user_roles.create.mockResolvedValue({});
 
@@ -889,7 +892,9 @@ describe('PlatformService', () => {
         tenant_id: 't1',
         reason: 'Change of mind',
       });
-      prisma.principal_transfer_requests.update.mockResolvedValue({});
+      prisma.principal_transfer_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.reviewTransferRequest(
         'tr1',
@@ -1178,7 +1183,7 @@ describe('PlatformService', () => {
           tenant_id: 't1',
           reason: 'Retirement',
         }),
-        update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findMany: jest.fn(),
       };
       prisma.user_roles = {

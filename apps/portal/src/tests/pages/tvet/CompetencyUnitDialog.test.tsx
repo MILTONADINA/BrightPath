@@ -50,6 +50,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 const defaultFormData = {
+  program_id: '',
   code: '',
   title: '',
   description: '',
@@ -57,6 +58,8 @@ const defaultFormData = {
   theory_hours: 0,
   practical_hours: 0,
 };
+
+const programs = [{ id: 'p1', name: 'Electrical Engineering' }];
 
 describe('CompetencyUnitDialog', () => {
   it('renders without crashing when closed', () => {
@@ -66,6 +69,7 @@ describe('CompetencyUnitDialog', () => {
         onOpenChange={vi.fn()}
         formData={defaultFormData}
         onFormDataChange={vi.fn()}
+        programs={programs}
         onSubmit={vi.fn()}
         isPending={false}
       />
@@ -80,6 +84,7 @@ describe('CompetencyUnitDialog', () => {
         onOpenChange={vi.fn()}
         formData={defaultFormData}
         onFormDataChange={vi.fn()}
+        programs={programs}
         onSubmit={vi.fn()}
         isPending={false}
       />
@@ -94,6 +99,7 @@ describe('CompetencyUnitDialog', () => {
         onOpenChange={vi.fn()}
         formData={defaultFormData}
         onFormDataChange={vi.fn()}
+        programs={programs}
         onSubmit={vi.fn()}
         isPending={false}
       />
@@ -110,6 +116,7 @@ describe('CompetencyUnitDialog', () => {
         onOpenChange={vi.fn()}
         formData={defaultFormData}
         onFormDataChange={vi.fn()}
+        programs={programs}
         onSubmit={vi.fn()}
         isPending={true}
       />
@@ -126,6 +133,7 @@ describe('CompetencyUnitDialog', () => {
         onOpenChange={vi.fn()}
         formData={defaultFormData}
         onFormDataChange={vi.fn()}
+        programs={programs}
         onSubmit={vi.fn()}
         isPending={false}
       />

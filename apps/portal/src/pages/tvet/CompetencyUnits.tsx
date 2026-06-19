@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CompetencyUnitDialog } from "./CompetencyUnitDialog";
 import { useCompetencyUnits, useCreateCompetencyUnit } from "@/hooks/useTvet";
+import { usePrograms } from "@/hooks/useAcademicData";
 import { toast } from "sonner";
 
 import Box from "@mui/material/Box";
@@ -46,6 +47,7 @@ export default function CompetencyUnits() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteUnitId, setDeleteUnitId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
+    program_id: "",
     code: "",
     title: "",
     description: "",
@@ -55,6 +57,7 @@ export default function CompetencyUnits() {
   });
 
   const { data: units, isLoading, error, } = useCompetencyUnits();
+  const { data: programs } = usePrograms();
   const createMutation = useCreateCompetencyUnit();
 
   const filteredUnits = units?.filter(
@@ -64,18 +67,31 @@ export default function CompetencyUnits() {
   );
 
   const handleCreate = async () => {
+    if (!formData.program_id) {
+      toast.error("Please select a program");
+      return;
+    }
     if (!formData.code || !formData.title) {
       toast.error("Unit code and title are required");
       return;
     }
+    if (!formData.level) {
+      toast.error("Please select a level");
+      return;
+    }
+
+    const theory = Number(formData.theory_hours) || 0;
+    const practical = Number(formData.practical_hours) || 0;
 
     createMutation.mutate({
-      code: formData.code,
-      title: formData.title,
-      description: formData.description,
-      level: formData.level,
-      theory_hours: formData.theory_hours,
-      practical_hours: formData.practical_hours,
+      program_id: formData.program_id,
+      unit_code: formData.code,
+      unit_title: formData.title,
+      description: formData.description || undefined,
+      level: parseInt(formData.level, 10),
+      theory_hours: theory,
+      practical_hours: practical,
+      total_hours: theory + practical,
     });
 
     setIsCreateDialogOpen(false);
@@ -84,6 +100,7 @@ export default function CompetencyUnits() {
 
   const resetForm = () => {
     setFormData({
+      program_id: "",
       code: "",
       title: "",
       description: "",
@@ -176,10 +193,11 @@ export default function CompetencyUnits() {
                           aria-label={`Edit ${unit.code}`}
                           onClick={() => {
                             setFormData({
+                              program_id: unit.program_id || "",
                               code: unit.code,
                               title: unit.title,
                               description: unit.description || "",
-                              level: unit.level || "",
+                              level: unit.level ? String(unit.level) : "",
                               theory_hours: unit.theory_hours || 0,
                               practical_hours: unit.practical_hours || 0,
                             });
@@ -222,6 +240,7 @@ export default function CompetencyUnits() {
         onOpenChange={setIsCreateDialogOpen}
         formData={formData}
         onFormDataChange={setFormData}
+        programs={programs?.map((p) => ({ id: p.id, name: p.name })) ?? []}
         onSubmit={handleCreate}
         isPending={createMutation.isPending}
       />

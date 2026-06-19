@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -180,15 +181,18 @@ export class AssetsStoresService {
       );
     }
 
+    // TOCTOU: pre-read is advisory. Make the UPDATE itself the compare-and-set
+    // (AND status = <from>) so a concurrent flip yields 0 rows -> 409.
     const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
       Prisma.sql`
         UPDATE public.store_requisitions
         SET status = ${status}, processed_at = now(), updated_at = now()
         WHERE id = ${requisitionId}::uuid AND tenant_id = ${tenantId}::uuid
+          AND status = ${from}
         RETURNING *
       `,
     );
-    if (!row) throw new NotFoundException('Requisition not found');
+    if (!row) throw new ConflictException('Requisition changed concurrently');
     return row;
   }
 }

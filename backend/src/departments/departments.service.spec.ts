@@ -223,6 +223,37 @@ describe('DepartmentsService', () => {
         'Department with ID nonexistent not found',
       );
     });
+
+    it('PII clamp: staff projection is a narrow select with no financial/identity columns', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+      });
+      await service.findOne('dept-1', 'tenant-1');
+      const arg = mockPrismaService.departments.findFirst.mock.calls[0][0];
+      const staff = arg.include.staff_departments.include.staff;
+      // Whole-row include leak is gone; a clamped select is used (HOD-exposed).
+      expect(staff.include).toBeUndefined();
+      expect(staff.select).toEqual({
+        id: true,
+        staff_number: true,
+        designation: true,
+        profiles: { select: { full_name: true } },
+      });
+      for (const banned of [
+        'salary',
+        'national_id',
+        'bank_name',
+        'bank_account_number',
+        'tax_pin',
+        'nssf_number',
+        'nhif_number',
+        'tsc_number',
+        'date_of_birth',
+        'address',
+      ]) {
+        expect(staff.select[banned]).toBeUndefined();
+      }
+    });
   });
 
   describe('update', () => {

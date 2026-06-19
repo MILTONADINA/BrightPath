@@ -22,6 +22,7 @@ interface CreateCATDialogProps {
   onSubmit: () => void;
   isPending: boolean;
   classes?: Array<{ id: string; name: string }>;
+  subjects?: Array<{ id: string; name: string }>;
 }
 
 export function CreateCATDialog({
@@ -32,6 +33,7 @@ export function CreateCATDialog({
   onSubmit,
   isPending,
   classes,
+  subjects,
 }: CreateCATDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -78,11 +80,9 @@ export function CreateCATDialog({
                   <SelectValue placeholder="Select subject" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="math">Mathematics</SelectItem>
-                  <SelectItem value="english">English</SelectItem>
-                  <SelectItem value="science">Science</SelectItem>
-                  <SelectItem value="social">Social Studies</SelectItem>
-                  <SelectItem value="kiswahili">Kiswahili</SelectItem>
+                  {subjects?.map(subject => (
+                    <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

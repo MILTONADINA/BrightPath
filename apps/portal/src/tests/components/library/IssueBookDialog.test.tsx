@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { toast } from 'sonner';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,6 +20,20 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('date-fns', () => ({
   format: (date: Date, fmt: string) => date.toDateString(),
+}));
+
+const borrowMutate = vi.fn();
+vi.mock('@/hooks/useLibrary', () => ({
+  useLibraryBooks: () => ({ data: [{ id: 'book-1', title: 'Things Fall Apart' }], isLoading: false }),
+  useBorrowBook: () => ({ mutate: borrowMutate, isPending: false }),
+}));
+
+vi.mock('@/hooks/queries/useStudents', () => ({
+  useStudents: () => ({ data: [{ id: 'stu-1', first_name: 'John', last_name: 'Kamau', admission_number: '2024/001' }], isLoading: false }),
+}));
+
+vi.mock('sonner', () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -41,11 +56,9 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => (
-    <div data-testid="select">{children}</div>
-  ),
+  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
   SelectContent: ({ children }: any) => <>{children}</>,
-  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
+  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
   SelectTrigger: ({ children, id, ...props }: any) => <div data-testid={`select-trigger-${id}`} id={id} {...props}>{children}</div>,
   SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
 }));
@@ -77,6 +90,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('IssueBookDialog', () => {
+  beforeEach(() => {
+    borrowMutate.mockClear();
+    (toast.error as ReturnType<typeof vi.fn>).mockClear();
+  });
+
   it('renders nothing when open=false', () => {
     const { container } = wrap(<IssueBookDialog open={false} onOpenChange={vi.fn()} />);
     expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
@@ -150,5 +168,19 @@ describe('IssueBookDialog', () => {
   it('renders calendar components via popovers', () => {
     wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getAllByTestId('popover').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('lists real student and book options from the queries', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText(/John Kamau - 2024\/001/)).toBeDefined();
+    expect(screen.getByText('Things Fall Apart')).toBeDefined();
+  });
+
+  it('blocks issuing when no student/book selected and does not call the mutation', () => {
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    const issueBtn = screen.getAllByText('Issue Book').find((el) => el.tagName === 'BUTTON');
+    fireEvent.click(issueBtn!);
+    expect(toast.error).toHaveBeenCalledWith('Please select a student and a book');
+    expect(borrowMutate).not.toHaveBeenCalled();
   });
 });

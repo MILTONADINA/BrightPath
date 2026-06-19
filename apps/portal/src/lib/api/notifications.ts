@@ -292,8 +292,8 @@ export async function saveNotificationPreferences(
 }
 
 /**
- * Delete a communication by ID (used in CommunicationsTab)
+ * Delete a communication by ID — communications resource, NOT /notifications.
  */
 export async function deleteCommunication(id: string): Promise<void> {
-  await backendApi.delete(`/notifications/${id}`);
+  await backendApi.delete(`/communications/${id}`);
 }

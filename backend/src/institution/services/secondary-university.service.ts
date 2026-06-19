@@ -60,7 +60,19 @@ export class SecondaryUniversityService {
 
     return this.prisma.university_applications.findMany({
       where,
-      include: { students: { include: { profiles: true } } },
+      include: {
+        // PII clamp: NEVER project date_of_birth / national_id / guardian_* /
+        // address. Only the student identity fields the applications UI renders.
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+            profiles: { select: { full_name: true } },
+          },
+        },
+      },
       orderBy: { created_at: 'desc' },
       take: 100,
     });

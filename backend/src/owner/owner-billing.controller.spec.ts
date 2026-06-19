@@ -17,7 +17,7 @@ describe('OwnerBilling', () => {
     schools: { findFirst: jest.Mock };
     staff: { findMany: jest.Mock; findFirst: jest.Mock; count: jest.Mock };
     students: { count: jest.Mock };
-    principal_transfer_requests: { create: jest.Mock };
+    principal_transfer_requests: { create: jest.Mock; findFirst: jest.Mock };
     organizations: { findMany: jest.Mock };
     tenants: { findFirst: jest.Mock };
     subscription_invoices: { create: jest.Mock; findFirst: jest.Mock };
@@ -33,7 +33,7 @@ describe('OwnerBilling', () => {
       schools: { findFirst: jest.fn() },
       staff: { findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
       students: { count: jest.fn() },
-      principal_transfer_requests: { create: jest.fn() },
+      principal_transfer_requests: { create: jest.fn(), findFirst: jest.fn() },
       organizations: { findMany: jest.fn() },
       tenants: { findFirst: jest.fn() },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
@@ -117,6 +117,7 @@ describe('OwnerBilling', () => {
         id: 'school-1',
         principal_id: 'prof-old',
       });
+      prisma.principal_transfer_requests.findFirst.mockResolvedValue(null);
       prisma.principal_transfer_requests.create.mockResolvedValue({
         id: 'r-1',
       });

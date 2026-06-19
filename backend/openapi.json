@@ -11306,6 +11306,36 @@
         ]
       }
     },
+    "/api/v1/communications/{id}": {
+      "delete": {
+        "operationId": "CommunicationsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Communication UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Soft-delete a communication",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communications/email": {
       "post": {
         "operationId": "CommunicationsController_sendEmail",
@@ -56700,23 +56730,56 @@
       "ApiKeyItemDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "Persisted API key id"
+          },
           "name": {
             "type": "string",
             "description": "Name of the API key"
           },
           "key": {
             "type": "string",
-            "description": "The API key value"
+            "description": "The API key secret value (create only)"
+          },
+          "key_prefix": {
+            "type": "string",
+            "description": "Non-secret prefix of the persisted key"
+          },
+          "permissions": {
+            "description": "Permission scopes granted to the key",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "last_used_at": {
+            "type": "object",
+            "description": "Last time the key was used (ISO 8601)"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Creation timestamp (ISO 8601)"
+          },
+          "expires_at": {
+            "type": "object",
+            "description": "Expiry timestamp (ISO 8601)"
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the key is active"
           },
           "enabled": {
             "type": "boolean",
             "description": "Whether the API key is enabled"
+          },
+          "usage_count": {
+            "type": "number",
+            "description": "Number of times the key has been used"
           }
         },
         "required": [
-          "name",
-          "key",
-          "enabled"
+          "name"
         ]
       },
       "SaveApiKeysDto": {

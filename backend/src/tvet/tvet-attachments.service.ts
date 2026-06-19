@@ -1,12 +1,9 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
   resolveAttachmentCreateData,
+  transitionAttachmentStatus,
   AttachmentCreateInput,
 } from './tvet-attachments.helpers';
 
@@ -119,28 +116,33 @@ export class TvetAttachmentsService {
     });
   }
 
+  // Each transition is an atomic compare-and-set (transitionAttachmentStatus):
+  // guarded updateMany scoped by tenant_id + the expected source status, then a
+  // re-read. A concurrent double-flip -> 409; absent/foreign row -> 404.
   async approveAttachment(id: string, tenantId: string, approverId: string) {
-    const attachment = await this.findAttachmentById(id, tenantId);
-    if (attachment.status !== 'pending')
-      throw new BadRequestException('Attachment is not pending approval');
-    return this.prisma.industry_attachments.update({
-      where: { id },
-      data: {
+    return transitionAttachmentStatus(
+      this.prisma,
+      id,
+      tenantId,
+      'pending',
+      {
         status: 'approved',
         approved_by: approverId,
         approval_date: new Date(),
       },
-    });
+      'Attachment is not pending approval',
+    );
   }
 
   async startAttachment(id: string, tenantId: string) {
-    const attachment = await this.findAttachmentById(id, tenantId);
-    if (attachment.status !== 'approved')
-      throw new BadRequestException('Attachment must be approved first');
-    return this.prisma.industry_attachments.update({
-      where: { id },
-      data: { status: 'ongoing' },
-    });
+    return transitionAttachmentStatus(
+      this.prisma,
+      id,
+      tenantId,
+      'approved',
+      { status: 'ongoing' },
+      'Attachment must be approved first',
+    );
   }
 
   async completeAttachment(
@@ -148,13 +150,14 @@ export class TvetAttachmentsService {
     tenantId: string,
     evaluationScore: number,
   ) {
-    const attachment = await this.findAttachmentById(id, tenantId);
-    if (attachment.status !== 'ongoing')
-      throw new BadRequestException('Attachment is not ongoing');
-    return this.prisma.industry_attachments.update({
-      where: { id },
-      data: { status: 'completed', final_score: evaluationScore },
-    });
+    return transitionAttachmentStatus(
+      this.prisma,
+      id,
+      tenantId,
+      'ongoing',
+      { status: 'completed', final_score: evaluationScore },
+      'Attachment is not ongoing',
+    );
   }
 
   async gradeAttachment(
@@ -165,21 +168,22 @@ export class TvetAttachmentsService {
       institution_assessor_score: number;
     },
   ) {
-    const attachment = await this.findAttachmentById(id, tenantId);
-    if (attachment.status !== 'ongoing')
-      throw new BadRequestException('Attachment must be ongoing to grade');
     const finalScore =
       (scores.industry_supervisor_score + scores.institution_assessor_score) /
       2;
-    return this.prisma.industry_attachments.update({
-      where: { id },
-      data: {
+    return transitionAttachmentStatus(
+      this.prisma,
+      id,
+      tenantId,
+      'ongoing',
+      {
         industry_supervisor_score: scores.industry_supervisor_score,
         institution_assessor_score: scores.institution_assessor_score,
         final_score: finalScore,
         status: 'completed',
         updated_at: new Date(),
       },
-    });
+      'Attachment must be ongoing to grade',
+    );
   }
 }

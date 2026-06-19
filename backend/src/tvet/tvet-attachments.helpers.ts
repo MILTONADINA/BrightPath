@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
@@ -124,6 +128,44 @@ export async function assertLogbookEntryOwnedBySelf(
     );
   }
   await assertAttachmentOwnedBySelf(prisma, ctx, entry.attachment_id);
+}
+
+/**
+ * TOCTOU compare-and-set for an attachment status transition. A bare id-keyed
+ * update flips status off a stale read, so two concurrent callers double-write
+ * (e.g. two approvals, or a complete racing a grade). Guard the flip atomically:
+ * updateMany scoped by tenant_id + the EXPECTED source status. count===0 means
+ * either the row is absent in this tenant (404) or it already left the source
+ * state between read and write (409). Re-reads the full row for the response.
+ * Extracted as a free function so the service stays under the line limit.
+ */
+export async function transitionAttachmentStatus(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  fromStatus: string,
+  data: Prisma.industry_attachmentsUncheckedUpdateManyInput,
+  conflictMessage: string,
+): Promise<unknown> {
+  const claim = await prisma.industry_attachments.updateMany({
+    where: { id, tenant_id: tenantId, status: fromStatus },
+    data,
+  });
+  if (claim.count === 0) {
+    const exists = await prisma.industry_attachments.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!exists) throw new NotFoundException('Attachment not found');
+    throw new ConflictException(conflictMessage);
+  }
+  return prisma.industry_attachments.findFirst({
+    where: { id, tenant_id: tenantId },
+    include: {
+      students: true,
+      attachment_logbooks: { orderBy: { entry_date: 'desc' } },
+    },
+  });
 }
 
 export interface AttachmentCreateInput {

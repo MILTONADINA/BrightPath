@@ -2,6 +2,7 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import { computeSubjectExtremes } from './kcpe-stats.util';
+import { STUDENT_IDENTITY_SELECT } from './student-identity-select';
 import {
   assertModuleInTenant,
   assertOwnStudentScopeResolving,
@@ -49,7 +50,7 @@ export class PrimaryService {
       where,
       include: {
         kcpe_prep_modules: true,
-        students: { include: { profiles: true } },
+        students: { select: STUDENT_IDENTITY_SELECT },
       },
       take: 100,
     });
@@ -160,7 +161,7 @@ export class PrimaryService {
 
     return this.prisma.reading_levels.findMany({
       where,
-      include: { students: { include: { profiles: true } } },
+      include: { students: { select: STUDENT_IDENTITY_SELECT } },
       orderBy: { assessment_date: 'desc' },
       take: 100,
     });

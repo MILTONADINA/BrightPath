@@ -2016,3 +2016,7 @@ The race + mass-assignment families (R120) came back EMPTY (the fixes held); cry
 | HIGH | **`POST :tenantId/config` was `@SkipRoles`** — any STUDENT/PARENT could overwrite the school-wide config envelope (siblings are `@Roles(ADMIN,PRINCIPAL,OWNER)`). R115 audited `@SkipRoles` **reads** for data leaks; this is `@SkipRoles` on a **mutating** endpoint. | `@SkipRoles()` → `@Roles(ADMIN,OWNER,PRINCIPAL)`; +role-metadata spec asserting STUDENT/PARENT get 403. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,078 tests PASS, coverage 99.32/99.15/99.1/81.43** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged (guard decorator). **This reveals an untargeted sub-pattern: `@SkipRoles` on WRITE endpoints.** **R122 = an exhaustive `@SkipRoles`-on-WRITE audit** (every `@SkipRoles` `@Post`/`@Patch`/`@Put`/`@Delete` — does it let a low-priv role mutate privileged/tenant-wide state?) to drain it, as the read-audit (R115) and dialog-DTO sweep (R117) did.
+
+## Round 122 — @SkipRoles-on-WRITE audit — 0 confirmed (sub-pattern drained)
+
+Audited all 8 `@SkipRoles` mutating endpoints (org initialize, 3× onboarding, offline-pack, conversation-participants, send-message, mark-read). **All LEGIT** (self-scoped to `req.user.sub` / own-data / role-gated bootstrap); the config write (R121) was the only leak. The `@SkipRoles`-write sub-pattern is drained. No code change. **R123 = a mega-comprehensive sweep (union ∪ classic-security, ~14 lenses) toward two consecutive comprehensive zeros.**

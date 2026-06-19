@@ -16,9 +16,11 @@ export function useTranslations(localeCode?: string) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: translations, isLoading } = useQuery({
+  const { data: translations, isLoading, error } = useQuery({
     queryKey: ["translations", profile?.tenant_id, localeCode],
-    queryFn: async () => { if (!profile?.tenant_id) return []; return tenantApi.fetchTranslations(profile.tenant_id, localeCode); },
+    // fetchTranslations(language?) derives tenant from the JWT — passing tenant_id
+    // leading sent the UUID as the `language` filter and dropped the real localeCode.
+    queryFn: async () => { if (!profile?.tenant_id) return []; return tenantApi.fetchTranslations(localeCode); },
     enabled: !!profile?.tenant_id,
   });
 
@@ -48,5 +50,5 @@ export function useTranslations(localeCode?: string) {
 
   const t = (key: string, fallback?: string): string => { const translation = translations?.find(t => t.translation_key === key); return translation?.translation_value || fallback || key; };
 
-  return { translations: translations || [], isLoading, createTranslation: createMutation.mutate, updateTranslation: updateMutation.mutate, isCreating: createMutation.isPending, isUpdating: updateMutation.isPending, t };
+  return { translations: translations || [], isLoading, error, createTranslation: createMutation.mutate, updateTranslation: updateMutation.mutate, isCreating: createMutation.isPending, isUpdating: updateMutation.isPending, t };
 }

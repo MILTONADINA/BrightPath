@@ -47,10 +47,12 @@ function renderWithProviders(ui: React.ReactElement) {
 describe('SocialLoginButtons', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('VITE_OAUTH_PROVIDERS', 'google,azure,facebook,twitter');
     mockSignInWithOAuth.mockResolvedValue({ error: null });
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     cleanup();
   });
 
@@ -62,7 +64,7 @@ describe('SocialLoginButtons', () => {
     expect(screen.getByLabelText('Sign in with Google')).toBeInTheDocument();
     expect(screen.getByLabelText('Sign in with Microsoft')).toBeInTheDocument();
     expect(screen.getByLabelText('Sign in with Facebook')).toBeInTheDocument();
-    expect(screen.getByLabelText('Sign in with X')).toBeInTheDocument();
+    expect(screen.getByLabelText('Sign in with X (Twitter)')).toBeInTheDocument();
   });
 
   it('renders divider text', () => {
@@ -120,7 +122,7 @@ describe('SocialLoginButtons', () => {
       React.createElement(SocialLoginButtons, { user: null })
     );
 
-    fireEvent.click(screen.getByLabelText('Sign in with X'));
+    fireEvent.click(screen.getByLabelText('Sign in with X (Twitter)'));
 
     expect(mockSignInWithOAuth).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -161,7 +163,7 @@ describe('SocialLoginButtons', () => {
     await vi.waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: 'Error',
+          title: 'Sign-in unavailable',
           variant: 'destructive',
         })
       );

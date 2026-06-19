@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useFeeStructures } from "@/hooks/useFees";
+import { useCreateFeeStructure, useAcademicYearsDirect } from "@/hooks/useFees";
 import { Box } from "@mui/material";
 
 const feeStructureSchema = z.object({
@@ -49,7 +49,9 @@ export function CreateFeeStructureDialog({
   open,
   onOpenChange,
 }: CreateFeeStructureDialogProps) {
-  const { createFeeStructure, isCreating } = useFeeStructures();
+  const createFeeStructure = useCreateFeeStructure();
+  const isCreating = createFeeStructure.isPending;
+  const { data: academicYears } = useAcademicYearsDirect();
 
   const form = useForm<FeeStructureFormData>({
     resolver: zodResolver(feeStructureSchema),
@@ -62,19 +64,22 @@ export function CreateFeeStructureDialog({
     },
   });
 
-  const onSubmit = (data: FeeStructureFormData) => {
-    createFeeStructure({
+  const onSubmit = async (data: FeeStructureFormData) => {
+    const academicYearId =
+      academicYears?.find((y) => y.is_current)?.id ?? academicYears?.[0]?.id;
+    if (!academicYearId) return;
+
+    await createFeeStructure.mutateAsync({
+      academic_year_id: academicYearId,
       name: data.name,
       amount: parseFloat(data.amount),
       category: data.category,
-      frequency: data.frequency,
+      billing_frequency: data.frequency,
+      is_mandatory: true,
       is_active: data.is_active,
-    }, {
-      onSuccess: () => {
-        form.reset();
-        onOpenChange(false);
-      }
     });
+    form.reset();
+    onOpenChange(false);
   };
 
   return (

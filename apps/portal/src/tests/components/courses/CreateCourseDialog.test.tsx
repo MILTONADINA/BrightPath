@@ -108,14 +108,19 @@ describe('CreateCourseDialog', () => {
     expect(screen.getByTestId('form-field-program_id')).toBeTruthy();
   });
 
-  it('renders Department form field', () => {
+  it('does not render a Department form field (dropped — not in CreateCourseDto)', () => {
     wrap(<CreateCourseDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByTestId('form-field-department_id')).toBeTruthy();
+    expect(screen.queryByTestId('form-field-department_id')).toBeNull();
   });
 
   it('renders Credits form field', () => {
     wrap(<CreateCourseDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByTestId('form-field-credits')).toBeTruthy();
+  });
+
+  it('renders Level form field (required @IsInt on CreateCourseDto)', () => {
+    wrap(<CreateCourseDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByTestId('form-field-level')).toBeTruthy();
   });
 
   it('shows Course Code label', () => {

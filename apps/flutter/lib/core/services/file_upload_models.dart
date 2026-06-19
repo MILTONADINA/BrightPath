@@ -37,3 +37,14 @@ class FileUploadException implements Exception {
 class FileUploadOfflineException extends FileUploadException {
   const FileUploadOfflineException(super.message);
 }
+
+/// Thrown when a queued offline upload can never succeed on retry — the source
+/// file was evicted from disk before it could be replayed, or the queued op is
+/// malformed (no `filePath`). The sync drain routes this to the dead-letter
+/// (`failed`) state rather than silently dropping it, so the user-visible
+/// failed-sync surface ([SyncStatusBanner]) reports the lost attachment.
+/// Distinct from a transient (retryable) network error, which keeps the op
+/// queued for another attempt.
+class FileUploadNonRetryableException extends FileUploadException {
+  const FileUploadNonRetryableException(super.message);
+}

@@ -117,7 +117,7 @@ export function DuplicatePaymentDetector({
                 size="sm"
                 onClick={() => {
                   try {
-                    navigate(`/finance/invoices/${existingPayment.invoice_id}`);
+                    navigate(`/invoice/${existingPayment.invoice_id}`);
                   } catch (error) {
                     import("@/lib/production-logger")
                       .then(({ prodConsole }) => {

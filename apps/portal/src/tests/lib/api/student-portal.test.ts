@@ -34,11 +34,11 @@ describe('api/student-portal - studentPortalService', () => {
 
   // ---- Student Profile ----
 
-  it('getStudentProfile calls GET /students/profile/:id/enrollments', async () => {
+  it('getStudentProfile calls GET /students/by-profile/:id/with-enrollments', async () => {
     const profile = { id: 's1', admission_number: 'A001', student_enrollments: [] };
     mockGet.mockResolvedValue({ data: profile });
     const result = await studentPortalService.getStudentProfile('u1');
-    expect(mockGet).toHaveBeenCalledWith('/students/profile/u1/enrollments');
+    expect(mockGet).toHaveBeenCalledWith('/students/by-profile/u1/with-enrollments');
     expect(result?.id).toBe('s1');
   });
 
@@ -48,10 +48,10 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result).toBeNull();
   });
 
-  it('getCoursesCount calls GET /students/:id/courses/count and returns count', async () => {
+  it('getCoursesCount calls GET /students/:id/courses-count and returns count', async () => {
     mockGet.mockResolvedValue({ data: { count: 6 } });
     const result = await studentPortalService.getCoursesCount('s1', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/students/s1/courses/count');
+    expect(mockGet).toHaveBeenCalledWith('/students/s1/courses-count');
     expect(result).toBe(6);
   });
 
@@ -87,6 +87,66 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result[0].invoice_number).toBe('INV-001');
   });
 
+  it('getChildInvoices calls GET /finance/students/:id/invoices', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await studentPortalService.getChildInvoices('s1', 't1');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices');
+  });
+
+  it('getChildInvoices maps the real wire columns (amount_paid -> paid_amount) so Paid is not 0 (R25-02)', async () => {
+    // Backend returns RAW Prisma invoices rows: total_amount / amount_paid /
+    // balance (Decimal -> JSON strings). There is NO paid_amount column. Before
+    // the fix the client returned the row unmapped, so inv.paid_amount was
+    // undefined and the parent ChildFees page rendered Paid=0 / full balance.
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'inv1',
+          invoice_number: 'INV-001',
+          total_amount: '5000.00',
+          amount_paid: '2000.00',
+          balance: '3000.00',
+          status: 'partial',
+          due_date: '2026-03-01',
+          created_at: '2026-01-01',
+          description: null,
+          terms: null,
+          academic_years: null,
+        },
+      ],
+    });
+    const result = await studentPortalService.getChildInvoices('s1', 't1');
+    // paid_amount must be the real amount_paid coerced from the Decimal string,
+    // NOT undefined/0.
+    expect(result[0].paid_amount).toBe(2000);
+    expect(result[0].total_amount).toBe(5000);
+    expect(result[0].balance).toBe(3000);
+    // No phantom field leaks the raw column name onward.
+    expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
+  });
+
+  it('getChildInvoices derives balance when the column is absent', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'inv2',
+          invoice_number: 'INV-002',
+          total_amount: 8000,
+          amount_paid: 8000,
+          status: 'paid',
+          due_date: null,
+          created_at: '2026-01-01',
+          description: null,
+          terms: null,
+          academic_years: null,
+        },
+      ],
+    });
+    const result = await studentPortalService.getChildInvoices('s2', 't1');
+    expect(result[0].paid_amount).toBe(8000);
+    expect(result[0].balance).toBe(0);
+  });
+
   it('getStudentPayments calls GET /finance/payments/by-invoices with invoiceIds', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'pay1' }] });
     const result = await studentPortalService.getStudentPayments(['inv1', 'inv2'], 't1');
@@ -114,13 +174,21 @@ describe('api/student-portal - studentPortalService', () => {
 
   // ---- Timetable ----
 
-  it('getLegacyTimetableEntries calls GET /timetable/by-classes with joined classIds', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'e1' }] });
+  it('getLegacyTimetableEntries fans out to the per-class schedule route and flattens', async () => {
+    // R63: must hit the real plural `/timetables/class/:id/schedule` route per
+    // class section (the old `/timetable/by-classes` was a 404 that silently
+    // dead-ended the whole Student Materials page).
+    mockGet
+      .mockResolvedValueOnce({ data: [{ id: 'e1', subjects: { id: 'su1' } }] })
+      .mockResolvedValueOnce({ data: [{ id: 'e2', subjects: { id: 'su2' } }] });
     const result = await studentPortalService.getLegacyTimetableEntries(['cs1', 'cs2']);
-    expect(mockGet).toHaveBeenCalledWith('/timetable/by-classes', {
-      params: { classIds: 'cs1,cs2' },
-    });
-    expect(result).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/timetables/class/cs1/schedule');
+    expect(mockGet).toHaveBeenCalledWith('/timetables/class/cs2/schedule');
+    expect(mockGet).not.toHaveBeenCalledWith(
+      '/timetable/by-classes',
+      expect.anything(),
+    );
+    expect(result).toHaveLength(2);
   });
 
   it('getLegacyTimetableEntries returns empty array when classIds is empty', async () => {
@@ -164,15 +232,68 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result[0].full_name).toBe('Jane Doe');
   });
 
-  it('updateParentProfile calls PATCH /users/profile/:id', async () => {
+  it('updateParentProfile calls PATCH /users/me/profile (self-update via JWT)', async () => {
     mockPatch.mockResolvedValue({});
     await studentPortalService.updateParentProfile('u1', { full_name: 'New Name' });
-    expect(mockPatch).toHaveBeenCalledWith('/users/profile/u1', { full_name: 'New Name' });
+    expect(mockPatch).toHaveBeenCalledWith('/users/me/profile', { full_name: 'New Name' });
   });
 
   it('upsertNotificationPreferences calls POST /users/notification-preferences', async () => {
     mockPost.mockResolvedValue({});
     await studentPortalService.upsertNotificationPreferences('u1', 't1', { email_enabled: true, sms_enabled: false });
     expect(mockPost).toHaveBeenCalledWith('/users/notification-preferences', { email_enabled: true, sms_enabled: false });
+  });
+
+  // ---- Announcements (read-render field drift) ----
+
+  it('getAnnouncements unwraps { data } and hits /communication/announcements', async () => {
+    mockGet.mockResolvedValue({ data: { data: [] } });
+    const result = await studentPortalService.getAnnouncements('t1');
+    expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
+      params: { type: 'announcement', limit: 50 },
+    });
+    expect(result).toEqual([]);
+  });
+
+  it('getAnnouncements maps the real wire columns (title->subject, content->body, users->profiles)', async () => {
+    // The backend returns RAW Prisma announcements rows: the columns are
+    // `title` / `content` (NOT subject / body) and the author is joined as
+    // `users: { first_name, last_name }` (NOT profiles.full_name). Before the
+    // fix the client typed every row as { subject, body, profiles } so the
+    // StudentAnnouncements page rendered a blank heading + body for EVERY card.
+    mockGet.mockResolvedValue({
+      data: {
+        data: [
+          {
+            id: 'a1',
+            title: 'School closed Friday',
+            content: 'No classes due to a public holiday.',
+            priority: 'urgent',
+            created_at: '2026-01-01T08:00:00Z',
+            publish_at: '2026-01-01T08:00:00Z',
+            users: { first_name: 'Grace', last_name: 'Mwangi' },
+          },
+        ],
+      },
+    });
+    const result = await studentPortalService.getAnnouncements('t1');
+    expect(result[0].subject).toBe('School closed Friday');
+    expect(result[0].body).toBe('No classes due to a public holiday.');
+    expect(result[0].priority).toBe('urgent');
+    expect(result[0].profiles?.full_name).toBe('Grace Mwangi');
+    expect(result[0].type).toBe('announcement');
+    expect(result[0].sent_at).toBe('2026-01-01T08:00:00Z');
+    // No raw column names leak onward.
+    expect((result[0] as Record<string, unknown>).title).toBeUndefined();
+    expect((result[0] as Record<string, unknown>).content).toBeUndefined();
+  });
+
+  it('getAnnouncements leaves profiles null when the author join is missing', async () => {
+    mockGet.mockResolvedValue({
+      data: { data: [{ id: 'a2', title: 'Notice', content: 'Body', created_at: '2026-01-02T00:00:00Z' }] },
+    });
+    const result = await studentPortalService.getAnnouncements('t1');
+    expect(result[0].subject).toBe('Notice');
+    expect(result[0].profiles).toBeNull();
   });
 });

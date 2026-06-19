@@ -86,7 +86,7 @@ export function AppHeader() {
       setImpersonationTarget(null);
       toast.success("Exited impersonation mode");
       // Redirect to platform admin dashboard
-      navigate("/platform/users");
+      navigate("/platform-admin/dashboard");
       // Force page reload to restore admin context
       window.location.reload();
     } catch (error) {
@@ -212,7 +212,7 @@ export function AppHeader() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => navigate("/profile")}
+                onClick={() => navigate("/settings")}
                 sx={{ cursor: 'pointer', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
                 <PersonIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />

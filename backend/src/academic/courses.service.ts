@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertNoCourseDependents } from './academic-delete-guard';
 
 @Injectable()
 export class CoursesService {
@@ -37,6 +38,14 @@ export class CoursesService {
     };
 
     if (program_id) {
+      const program = await this.prisma.programs.findFirst({
+        where: { id: program_id, tenant_id: user.tenant_id },
+        select: { id: true },
+      });
+      if (!program) {
+        throw new NotFoundException('Program not found');
+      }
+
       createInput.program_courses = {
         create: {
           program_id: program_id,
@@ -132,19 +141,36 @@ export class CoursesService {
     const { program_id, ...courseData } = data;
 
     if (program_id) {
-      // Delete existing program links for this course (assuming 1-to-1 enforcement for legacy UI)
-      await this.prisma.program_courses.deleteMany({
-        where: { course_id: id },
+      const program = await this.prisma.programs.findFirst({
+        where: { id: program_id, tenant_id: tenantId },
+        select: { id: true },
       });
+      if (!program) {
+        throw new NotFoundException('Program not found');
+      }
 
-      // Create new link
-      await this.prisma.program_courses.create({
-        data: {
-          course_id: id,
-          program_id: program_id,
-          year_level: 1,
-          semester: 1,
-        },
+      // Replace the course→program link atomically so a failed create
+      // can't leave the course with its prior link deleted and no replacement.
+      return this.prisma.$transaction(async (tx) => {
+        // Delete existing program links for this course (assuming 1-to-1 enforcement for legacy UI)
+        await tx.program_courses.deleteMany({
+          where: { course_id: id },
+        });
+
+        // Create new link
+        await tx.program_courses.create({
+          data: {
+            course_id: id,
+            program_id: program_id,
+            year_level: 1,
+            semester: 1,
+          },
+        });
+
+        return tx.courses.update({
+          where: { id },
+          data: courseData,
+        });
       });
     }
 
@@ -156,6 +182,10 @@ export class CoursesService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
+    // R9-10-sib: courses is hard-delete only and student_course_enrollments
+    // (grade/credits), course_offerings and lms_assignments all Cascade — block
+    // the wipe when academic dependents exist instead of silently deleting them.
+    await assertNoCourseDependents(this.prisma, id, tenantId);
     return this.prisma.courses.deleteMany({
       where: { id, tenant_id: tenantId },
     });

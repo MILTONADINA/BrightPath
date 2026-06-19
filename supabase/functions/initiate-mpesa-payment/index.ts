@@ -2,12 +2,21 @@
 // Integrates with Safaricom Daraja API for STK Push
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 
 // CORS configuration - allowed origins
-const allowedOrigins = ["http://localhost:5173", "http://localhost:3000", "https://brightpath.app", "https://schoolhub.africa"];
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "https://brightpath.app",
+  "https://schoolhub.africa",
+];
 const getCorsHeaders = (origin: string | null) => ({
-  "Access-Control-Allow-Origin": origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0],
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Origin": origin && allowedOrigins.includes(origin)
+    ? origin
+    : allowedOrigins[0],
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
 });
 
 interface MpesaRequest {
@@ -34,7 +43,7 @@ interface StkPushResponse {
 serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   const corsHeaders = getCorsHeaders(origin);
-  
+
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -48,7 +57,7 @@ serve(async (req: Request) => {
         {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
@@ -57,43 +66,63 @@ serve(async (req: Request) => {
     const supabaseKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabaseClient = createClient(supabaseUrlAuth, supabaseKeyAuth);
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token);
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authError } = await supabaseClient.auth
+      .getUser(token);
     if (authError || !user) {
       return new Response(
         JSON.stringify({ error: "Unauthorized" }),
         {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
     // Get user's tenant_id from profile
     const { data: userProfile } = await supabaseClient
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
+      .from("profiles")
+      .select("tenant_id")
+      .eq("id", user.id)
       .single();
 
     const userTenantId = userProfile?.tenant_id;
 
-    // Parse request body
+    // Parse request body. NOTE: a client-supplied `amount` is deliberately
+    // ignored — the charge is derived from the invoice server-side (below).
     const body: MpesaRequest = await req.json();
-    const { phone_number, amount, invoice_id, account_reference, description } =
-      body;
+    const { phone_number, invoice_id, account_reference, description } = body;
 
-    if (!phone_number || !amount || !invoice_id) {
+    if (!phone_number || !invoice_id) {
       return new Response(
         JSON.stringify({
-          error: "Missing required fields: phone_number, amount, invoice_id",
+          error: "Missing required fields: phone_number, invoice_id",
         }),
         {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
+
+    // Resolve the invoice scoped to the caller's tenant and derive the amount
+    // from it. Trusting the client-supplied amount would let a tenant mark a
+    // subscription invoice 'paid' by paying any smaller amount; scoping by
+    // tenant also rejects cross-tenant invoice ids (404).
+    const { data: invoice } = await supabaseClient
+      .from("subscription_invoices")
+      .select("total_amount, currency, status")
+      .eq("id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
+      .maybeSingle();
+
+    if (!invoice) {
+      return new Response(JSON.stringify({ error: "Invoice not found" }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const amount = Number(invoice.total_amount);
 
     // --- Double-tap prevention ---
     // Block duplicate STK Push for the same invoice within 2 minutes.
@@ -102,9 +131,12 @@ serve(async (req: Request) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    // NOTE: This edge function services OWNER SUBSCRIPTION billing only.
+    // It writes to `subscription_payments` (NOT the student-fee `payments`
+    // table). Student fee payments use the backend /finance/* gateway path.
     const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     const { data: recentPending } = await supabase
-      .from("payments")
+      .from("subscription_payments")
       .select("id")
       .eq("invoice_id", invoice_id)
       .eq("status", "pending")
@@ -114,13 +146,14 @@ serve(async (req: Request) => {
     if (recentPending && recentPending.length > 0) {
       return new Response(
         JSON.stringify({
-          error: "A payment for this invoice is already being processed. Please wait 2 minutes before retrying.",
+          error:
+            "A payment for this invoice is already being processed. Please wait 2 minutes before retrying.",
           code: "PAYMENT_COOLDOWN",
         }),
         {
           status: 429,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
@@ -135,52 +168,29 @@ serve(async (req: Request) => {
     const callbackUrl = Deno.env.get("MPESA_CALLBACK_URL");
     const environment = Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
 
-    // Check if we're in simulation mode (no credentials)
+    // Fail-closed when the provider is not configured. We never fabricate a
+    // success or insert a fabricated payment row (mirrors the backend
+    // FinancialMpesaService fail-closed posture — MPESA_NOT_CONFIGURED).
     if (!consumerKey || !consumerSecret) {
-      // Simulation mode - return mock success
-      const mockCheckoutId = `sim_${Date.now()}_${Math.random()
-        .toString(36)
-        .substring(7)}`;
-
-      // Store pending transaction
-      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-      const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-      const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-      await supabase.from("payments").insert({
-        invoice_id,
-        amount,
-        payment_method: "mpesa",
-        transaction_reference: mockCheckoutId,
-        status: "pending",
-        tenant_id: userTenantId,
-        metadata: {
-          phone_number: formattedPhone,
-          simulation: true,
-          checkout_request_id: mockCheckoutId,
-        },
-      });
-
+      console.error(
+        "[initiate-mpesa-payment] M-Pesa credentials not configured — failing closed",
+      );
       return new Response(
         JSON.stringify({
-          success: true,
-          simulation: true,
-          checkout_request_id: mockCheckoutId,
-          message:
-            "M-Pesa STK push simulated. No actual transaction will occur.",
+          error: "M-Pesa payment provider is not configured.",
+          code: "PROVIDER_NOT_CONFIGURED",
         }),
         {
-          status: 200,
+          status: 503,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+        },
       );
     }
 
     // Production mode - call Daraja API
-    const baseUrl =
-      environment === "production"
-        ? "https://api.safaricom.co.ke"
-        : "https://sandbox.safaricom.co.ke";
+    const baseUrl = environment === "production"
+      ? "https://api.safaricom.co.ke"
+      : "https://sandbox.safaricom.co.ke";
 
     // Step 1: Get access token
     const authString = btoa(`${consumerKey}:${consumerSecret}`);
@@ -191,7 +201,7 @@ serve(async (req: Request) => {
         headers: {
           Authorization: `Basic ${authString}`,
         },
-      }
+      },
     );
 
     if (!tokenResponse.ok) {
@@ -215,11 +225,10 @@ serve(async (req: Request) => {
       PartyA: formattedPhone,
       PartyB: shortcode,
       PhoneNumber: formattedPhone,
-      CallBackURL:
-        callbackUrl ||
+      CallBackURL: callbackUrl ||
         `${Deno.env.get("SUPABASE_URL")}/functions/v1/mpesa-callback`,
-      AccountReference:
-        account_reference || `INV-${invoice_id.substring(0, 8)}`,
+      AccountReference: account_reference ||
+        `INV-${invoice_id.substring(0, 8)}`,
       TransactionDesc: description || "School Fee Payment",
     };
 
@@ -232,7 +241,7 @@ serve(async (req: Request) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(stkPushPayload),
-      }
+      },
     );
 
     const stkData: StkPushResponse = await stkResponse.json();
@@ -241,24 +250,55 @@ serve(async (req: Request) => {
       throw new Error(stkData.ResponseDescription || "STK Push failed");
     }
 
-    // Store pending transaction
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    // Store pending transaction (reuse the service-role client from the
+    // double-tap guard above — re-declaring supabase/supabaseUrl in the same
+    // scope was a redeclaration error).
+    //
+    // R10-11: the STK push is now LIVE at Safaricom. supabase-js .insert()
+    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
+    // bare unchecked insert would silently lose the pending row while still
+    // returning success — the payer confirms, money is collected, and the
+    // webhook has no row to reconcile against ("No pending payment found").
+    // Mirror the round-7 finance-momo two-phase guard: capture the error,
+    // log the orphaned reference for manual reconciliation, and surface a
+    // failure instead of a false success.
+    const pendingInsert = await supabase
+      .from("subscription_payments")
+      .insert({
+        invoice_id,
+        // R62-02: store the SAME rounded value that was charged to Daraja
+        // (Amount: Math.round(amount) above). Storing the unrounded fractional
+        // total here disagrees with the charge by up to ~1 unit on every
+        // fractional-total invoice — the sibling MTN/Airtel initiators were
+        // aligned to the rounded store in round 59.
+        amount: Math.round(amount),
+        currency: "KES",
+        payment_method: "mpesa",
+        payment_reference: stkData.CheckoutRequestID,
+        status: "pending",
+        tenant_id: userTenantId,
+      });
 
-    await supabase.from("payments").insert({
-      invoice_id,
-      amount,
-      payment_method: "mpesa",
-      transaction_reference: stkData.CheckoutRequestID,
-      status: "pending",
-      tenant_id: userTenantId,
-      metadata: {
-        phone_number: formattedPhone,
-        merchant_request_id: stkData.MerchantRequestID,
-        checkout_request_id: stkData.CheckoutRequestID,
-      },
+    const pendingDecision = interpretPendingInsert(pendingInsert, {
+      provider: "M-Pesa STK push",
+      invoiceId: invoice_id,
+      tenantId: userTenantId,
+      reference: stkData.CheckoutRequestID,
     });
+    if (!pendingDecision.persisted) {
+      console.error(pendingDecision.logMessage);
+      return new Response(
+        JSON.stringify({
+          error:
+            "Payment was initiated but could not be recorded. Please contact support before retrying.",
+          reference: stkData.CheckoutRequestID,
+        }),
+        {
+          status: 502,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
+    }
 
     return new Response(
       JSON.stringify({
@@ -270,7 +310,7 @@ serve(async (req: Request) => {
       {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      },
     );
   } catch (error) {
     console.error("M-Pesa payment error:", error);
@@ -281,7 +321,7 @@ serve(async (req: Request) => {
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      },
     );
   }
 });

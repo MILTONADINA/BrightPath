@@ -204,10 +204,12 @@ export async function fetchClassGrades(
   subjectId: string,
   assessmentId: string
 ): Promise<Grade[]> {
-  const { data } = await backendApi.get<Grade[]>('/grades', {
+  const { data } = await backendApi.get<Grade[] | { data: Grade[] }>('/grades', {
     params: { classId, subjectId, assessmentId },
   });
-  return data;
+  // GET /grades paginates ({ data, meta }); backendApi unwraps only the outer
+  // {success,data} envelope, so `data` is the inner page object — return its array.
+  return Array.isArray(data) ? data : (data?.data ?? []);
 }
 
 export async function fetchAssessmentGrades(

@@ -87,8 +87,18 @@ export class FinanceInvoiceOpsService {
   async bulkGenerate(userId: string, dto: BulkInvoiceDto, stamp: number) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
+    // Only bill from LIVE fee structures. Removal is a soft-delete
+    // (fee-structures.service.ts remove() / financial-fees deleteFeeStructure()
+    // both set is_active=false), and every other reader filters is_active=true.
+    // Without this filter a deactivated/retired fee structure supplied by id in
+    // dto.feeStructureIds would still bill students for a fee the school pulled.
     const structures = await this.prisma.fee_structures.findMany({
-      where: { id: { in: dto.feeStructureIds }, tenant_id: t },
+      where: {
+        id: { in: dto.feeStructureIds },
+        tenant_id: t,
+        is_active: true,
+        deleted_at: null,
+      },
       select: { id: true, name: true, amount: true },
       take: 100,
     });

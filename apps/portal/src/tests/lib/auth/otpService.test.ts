@@ -1,7 +1,9 @@
 /**
  * Tests for otpService.ts
  *
- * Mocks backendApi, config, and OTPProvider to test OTPService methods.
+ * Mocks backendApi to test OTPService methods. OTP send/verify is fully
+ * backend-routed — the client holds no provider secrets and performs no
+ * direct SMS dispatch (audit F-036).
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -13,17 +15,6 @@ vi.mock('@/lib/api/backendApi', () => ({
     get: vi.fn(),
     post: vi.fn(),
   },
-}));
-
-vi.mock('@/lib/config', () => ({
-  getConfig: vi.fn(() => ({
-    communication: {
-      sms: {
-        enabled: false,
-        provider: 'africas_talking',
-      },
-    },
-  })),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -45,11 +36,31 @@ describe('OTPService', () => {
   });
 
   // ============================================================================
-  // sendOTP - no providers configured
+  // sendOTP - backend-routed
   // ============================================================================
 
-  describe('sendOTP (no providers)', () => {
-    it('returns failure when no SMS providers are configured', async () => {
+  describe('sendOTP', () => {
+    it('asks the backend to send the OTP (no client-side provider/secret)', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'verif-1' } });
+      const service = new OTPService();
+      const result = await service.sendOTP('+254 700 000 000');
+      expect(mockPost).toHaveBeenCalledWith('/auth/otp/send', {
+        phone: '254700000000',
+      });
+      expect(result.success).toBe(true);
+      expect(result.verificationId).toBe('verif-1');
+    });
+
+    it('returns failure when the backend does not return a verification id', async () => {
+      mockPost.mockResolvedValue({ data: { error: 'SMS provider down' } });
+      const service = new OTPService();
+      const result = await service.sendOTP('+254700000000');
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('SMS provider down');
+    });
+
+    it('returns failure when the backend call throws', async () => {
+      mockPost.mockRejectedValue(new Error('Network error'));
       const service = new OTPService();
       const result = await service.sendOTP('+254700000000');
       expect(result.success).toBe(false);
@@ -102,10 +113,10 @@ describe('OTPService', () => {
   describe('isPhoneVerified', () => {
     const service = new OTPService();
 
-    it('returns true when phone is verified', async () => {
+    it('returns true when phone is verified (self-scoped, JWT-derived)', async () => {
       mockGet.mockResolvedValue({ data: { phone_verified: true } });
       const result = await service.isPhoneVerified('user-1');
-      expect(mockGet).toHaveBeenCalledWith('/auth/otp/phone-verified/user-1');
+      expect(mockGet).toHaveBeenCalledWith('/auth/otp/phone-verified');
       expect(result).toBe(true);
     });
 
@@ -135,11 +146,10 @@ describe('OTPService', () => {
   describe('markPhoneVerified', () => {
     const service = new OTPService();
 
-    it('marks phone as verified via backend', async () => {
+    it('marks phone as verified via backend (phone only; user derived from JWT)', async () => {
       mockPost.mockResolvedValue({ data: { success: true } });
       await service.markPhoneVerified('user-1', '+254700000000');
       expect(mockPost).toHaveBeenCalledWith('/auth/otp/mark-phone-verified', {
-        userId: 'user-1',
         phone: '+254700000000',
       });
     });

@@ -32,8 +32,8 @@ export class SecurityService {
   }
 
   // ===== Security Events =====
-  fetchSecurityEvents(userId: string, limit = 50) {
-    return this.sessions.fetchSecurityEvents(userId, limit);
+  fetchSecurityEvents(userId: string, tenantId: string, limit = 50) {
+    return this.sessions.fetchSecurityEvents(userId, tenantId, limit);
   }
   async logSecurityEvent(
     data: Prisma.security_audit_eventsUncheckedCreateInput,
@@ -86,6 +86,12 @@ export class SecurityService {
   verifyBackupCode(userId: string, code: string) {
     return this.mfa.verifyBackupCode(userId, code);
   }
+  verifyMfaMethodById(callerId: string, mfaId: string) {
+    return this.mfa.verifyMfaMethodById(callerId, mfaId);
+  }
+  removeMfaMethodById(callerId: string, mfaId: string) {
+    return this.mfa.removeMfaMethodById(callerId, mfaId);
+  }
 
   // ===== Lockout =====
   async recordLoginAttempt(
@@ -129,7 +135,7 @@ export class SecurityService {
         'adminUnlockAccount failed',
         (error as Error)?.message || error,
       );
-      // envelope: intentional — internal service result (no controller
+      // justified: envelope intentional — internal service result (no controller
       // exposes this method over HTTP); callers branch on the boolean
       // (SG-29/BDB-12 reviewed).
       return { success: false };

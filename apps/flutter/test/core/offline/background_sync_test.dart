@@ -7,6 +7,20 @@ import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
+/// A queued offline file-upload op, exactly as
+/// `FileUploadService._queueForLater` enqueues it.
+SyncOperation _uploadOp({String id = 'upload_1'}) => SyncOperation(
+      id: id,
+      type: SyncOperationType.create,
+      table: 'file_uploads',
+      entityId: '/cache/img_$id.jpg',
+      tenantId: '',
+      // A path that does not exist on disk: replayQueued raises a
+      // FileUploadNonRetryableException (cache evicted) WITHOUT network, so the
+      // op dead-letters deterministically (isolate-friendly, no host I/O).
+      data: {'filePath': '/cache/does_not_exist_$id.jpg', 'context': 'message'},
+    );
+
 /// Records every POST so the test can assert the flush hit /sync/record.
 class _RecordingApi extends ApiClient {
   _RecordingApi() : super(storage: FakeSecureStorage());
@@ -57,5 +71,61 @@ void main() {
 
     expect(processed, 1);
     expect(api.posts, contains('/sync/record/clinic_visits'));
+  });
+
+  // R6-02 + R4-44: the background isolate replays a queued `file_uploads` op via
+  // the auto-built FileUploadReplay (never null-crashes, never POSTs to the
+  // rejected generic endpoint). When the source file was evicted, the op is
+  // DEAD-LETTERED to `failed` (so it surfaces on the failed-sync banner) rather
+  // than being silently dropped — the lost attachment is never invisible.
+  test(
+      'runQueueFlush dead-letters a file_uploads op with an evicted source — '
+      'no crash, no generic POST, no silent drop', () async {
+    final storage = FakeSecureStorage();
+    final seed = SyncQueueManager(storage: storage);
+    await seed.init();
+    await seed.enqueue(_uploadOp());
+
+    final api = _RecordingApi();
+    final queue = SyncQueueManager(storage: storage);
+
+    final processed = await runQueueFlush(api: api, queue: queue);
+
+    // Source missing → non-retryable → dead-lettered, NOT completed/dropped.
+    expect(processed, 0, reason: 'a non-retryable upload is not "processed"');
+    expect(
+      queue.failedCount,
+      1,
+      reason: 'evicted-source upload must dead-letter, not vanish',
+    );
+    expect(queue.pendingCount, 0);
+    expect(queue.all, hasLength(1), reason: 'op survives as a dead-letter');
+    // It must NOT have been POSTed to the generic sync endpoint (backend 400s).
+    expect(
+      api.posts.any((p) => p.contains('file_uploads')),
+      isFalse,
+      reason: 'file_uploads must never hit /sync/record',
+    );
+  });
+
+  test('runQueueFlush honours an explicitly supplied uploadReplay', () async {
+    final storage = FakeSecureStorage();
+    final seed = SyncQueueManager(storage: storage);
+    await seed.init();
+    await seed.enqueue(_uploadOp());
+
+    final api = _RecordingApi();
+    final queue = SyncQueueManager(storage: storage);
+
+    final replayed = <SyncOperation>[];
+    final processed = await runQueueFlush(
+      api: api,
+      queue: queue,
+      uploadReplay: (op) async => replayed.add(op),
+    );
+
+    expect(processed, 1);
+    expect(replayed, hasLength(1));
+    expect(replayed.single.table, 'file_uploads');
   });
 }

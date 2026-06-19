@@ -121,6 +121,27 @@ void main() {
     });
   });
 
+  group('healthCheckUrl', () {
+    test('falls back to the prod backend health endpoint when API_BASE_URL '
+        'is unset', () {
+      // No --dart-define=API_BASE_URL is set in the test environment, so the
+      // helper must fall back to the prod constant (mirroring ApiClient).
+      expect(
+        healthCheckUrl(),
+        'https://brightpath-backend-delta.vercel.app/api/v1/health',
+      );
+    });
+
+    test('derives /health from the configured base (no double slash)', () {
+      // The URL is built from <base>/health and must never produce `//health`.
+      final url = healthCheckUrl();
+      expect(url.endsWith('/health'), isTrue);
+      expect(url.endsWith('//health'), isFalse);
+      // The base portion preserves the /api/v1 prefix that ApiClient uses.
+      expect(url.contains('/api/v1/health'), isTrue);
+    });
+  });
+
   group('connectivityProvider', () {
     test('is a StreamProvider<bool>', () {
       expect(connectivityProvider, isA<StreamProvider<bool>>());

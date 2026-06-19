@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
   IsString,
   IsUUID,
   IsOptional,
@@ -9,9 +11,15 @@ import {
   IsArray,
   IsDateString,
   IsNotEmpty,
+  Matches,
   MaxLength,
+  Min,
+  Max,
   ValidateNested,
 } from 'class-validator';
+
+// HH:mm or HH:mm:ss — @db.Time(6) columns reject anything else at runtime.
+const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 import { Type } from 'class-transformer';
 
 // ============ VEHICLES ============
@@ -29,6 +37,7 @@ export class CreateVehicleDto {
   @ApiProperty({ description: 'Vehicle type', example: 'bus' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(50)
   vehicle_type!: string;
 
   @ApiProperty({ description: 'Seating capacity', example: 30 })
@@ -42,11 +51,13 @@ export class CreateVehicleDto {
   @ApiPropertyOptional({ description: 'Vehicle make', example: 'Toyota' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   make?: string;
 
   @ApiPropertyOptional({ description: 'Vehicle model', example: 'HiAce' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   model?: string;
 
   @ApiPropertyOptional({ description: 'Year of manufacture', example: 2020 })
@@ -57,11 +68,13 @@ export class CreateVehicleDto {
   @ApiPropertyOptional({ description: 'Vehicle status', example: 'active' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Insurance policy number' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   insurance_policy?: string;
 
   @ApiPropertyOptional({ description: 'Insurance expiry date' })
@@ -72,11 +85,13 @@ export class CreateVehicleDto {
   @ApiPropertyOptional({ description: 'Fuel type', example: 'diesel' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   fuel_type?: string;
 
   @ApiPropertyOptional({ description: 'Vehicle condition', example: 'good' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   condition?: string;
 
   @ApiPropertyOptional({ description: 'Notes' })
@@ -95,16 +110,19 @@ export class UpdateVehicleDto {
   @ApiPropertyOptional({ description: 'Vehicle type' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   vehicle_type?: string;
 
   @ApiPropertyOptional({ description: 'Vehicle make' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   make?: string;
 
   @ApiPropertyOptional({ description: 'Vehicle model' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   model?: string;
 
   @ApiPropertyOptional({ description: 'Year of manufacture' })
@@ -120,6 +138,7 @@ export class UpdateVehicleDto {
   @ApiPropertyOptional({ description: 'Vehicle status' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Insurance expiry date' })
@@ -130,11 +149,13 @@ export class UpdateVehicleDto {
   @ApiPropertyOptional({ description: 'Fuel type' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   fuel_type?: string;
 
   @ApiPropertyOptional({ description: 'Vehicle condition' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   condition?: string;
 
   @ApiPropertyOptional({ description: 'Notes' })
@@ -149,21 +170,25 @@ export class CreateDriverDto {
   @ApiProperty({ description: 'Driver first name', example: 'John' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   first_name!: string;
 
   @ApiProperty({ description: 'Driver last name', example: 'Doe' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   last_name!: string;
 
   @ApiProperty({ description: 'Phone number', example: '+254712345678' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(20)
   phone!: string;
 
   @ApiProperty({ description: 'License number' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   license_number!: string;
 
   @ApiProperty({ description: 'License expiry date' })
@@ -182,16 +207,19 @@ export class CreateDriverDto {
   @ApiPropertyOptional({ description: 'National ID number' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   national_id?: string;
 
   @ApiPropertyOptional({ description: 'License class' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   license_class?: string;
 
   @ApiPropertyOptional({ description: 'Driver status', example: 'active' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Notes' })
@@ -204,21 +232,25 @@ export class UpdateDriverDto {
   @ApiPropertyOptional({ description: 'Driver first name' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   first_name?: string;
 
   @ApiPropertyOptional({ description: 'Driver last name' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   last_name?: string;
 
   @ApiPropertyOptional({ description: 'Phone number' })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   phone?: string;
 
   @ApiPropertyOptional({ description: 'License number' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   license_number?: string;
 
   @ApiPropertyOptional({ description: 'License expiry date' })
@@ -229,6 +261,7 @@ export class UpdateDriverDto {
   @ApiPropertyOptional({ description: 'Driver status' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Notes' })
@@ -261,6 +294,7 @@ export class CreateRouteDto {
   @ApiPropertyOptional({ description: 'Vehicle registration for this route' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   vehicle_registration?: string;
 
   @ApiPropertyOptional({
@@ -279,16 +313,19 @@ export class CreateRouteDto {
   @ApiPropertyOptional({ description: 'Route code' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   route_code?: string;
 
   @ApiPropertyOptional({ description: 'Driver name' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   driver_name?: string;
 
   @ApiPropertyOptional({ description: 'Driver phone' })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   driver_phone?: string;
 
   @ApiPropertyOptional({ description: 'Capacity' })
@@ -296,9 +333,15 @@ export class CreateRouteDto {
   @IsInt()
   capacity?: number;
 
-  @ApiPropertyOptional({ description: 'Monthly fee' })
+  @ApiPropertyOptional({
+    description: 'Monthly fee',
+    minimum: 0,
+    maximum: 10_000_000,
+  })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   monthly_fee?: number;
 }
 
@@ -312,6 +355,7 @@ export class UpdateRouteDto {
   @ApiPropertyOptional({ description: 'Vehicle registration' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   vehicle_registration?: string;
 
   @ApiPropertyOptional({ description: 'Whether route is active' })
@@ -327,16 +371,19 @@ export class UpdateRouteDto {
   @ApiPropertyOptional({ description: 'Route code' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   route_code?: string;
 
   @ApiPropertyOptional({ description: 'Driver name' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   driver_name?: string;
 
   @ApiPropertyOptional({ description: 'Driver phone' })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   driver_phone?: string;
 
   @ApiPropertyOptional({ description: 'Capacity' })
@@ -344,9 +391,15 @@ export class UpdateRouteDto {
   @IsInt()
   capacity?: number;
 
-  @ApiPropertyOptional({ description: 'Monthly fee' })
+  @ApiPropertyOptional({
+    description: 'Monthly fee',
+    minimum: 0,
+    maximum: 10_000_000,
+  })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   monthly_fee?: number;
 }
 
@@ -356,20 +409,23 @@ export class CreateRouteStopDto {
   @ApiProperty({ description: 'Stop name', example: 'Westlands Junction' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(255)
   stop_name!: string;
 
   @ApiProperty({ description: 'Stop order / sequence number', example: 1 })
   @IsInt()
   stop_order!: number;
 
-  @ApiPropertyOptional({ description: 'Pickup time' })
+  @ApiPropertyOptional({ description: 'Pickup time (HH:mm or HH:mm:ss)' })
   @IsOptional()
   @IsString()
+  @Matches(TIME_REGEX, { message: 'pickup_time must be HH:mm or HH:mm:ss' })
   pickup_time?: string;
 
-  @ApiPropertyOptional({ description: 'Dropoff time' })
+  @ApiPropertyOptional({ description: 'Dropoff time (HH:mm or HH:mm:ss)' })
   @IsOptional()
   @IsString()
+  @Matches(TIME_REGEX, { message: 'dropoff_time must be HH:mm or HH:mm:ss' })
   dropoff_time?: string;
 
   @ApiPropertyOptional({ description: 'Location description' })
@@ -382,6 +438,7 @@ export class UpdateRouteStopDto {
   @ApiPropertyOptional({ description: 'Stop name' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   stop_name?: string;
 
   @ApiPropertyOptional({ description: 'Stop order' })
@@ -389,14 +446,16 @@ export class UpdateRouteStopDto {
   @IsInt()
   stop_order?: number;
 
-  @ApiPropertyOptional({ description: 'Pickup time' })
+  @ApiPropertyOptional({ description: 'Pickup time (HH:mm or HH:mm:ss)' })
   @IsOptional()
   @IsString()
+  @Matches(TIME_REGEX, { message: 'pickup_time must be HH:mm or HH:mm:ss' })
   pickup_time?: string;
 
-  @ApiPropertyOptional({ description: 'Dropoff time' })
+  @ApiPropertyOptional({ description: 'Dropoff time (HH:mm or HH:mm:ss)' })
   @IsOptional()
   @IsString()
+  @Matches(TIME_REGEX, { message: 'dropoff_time must be HH:mm or HH:mm:ss' })
   dropoff_time?: string;
 
   @ApiPropertyOptional({ description: 'Location description' })
@@ -416,11 +475,18 @@ export class StopOrderItemDto {
 }
 
 export class ReorderStopsDto {
+  // R14-05: each element becomes a separate route_stops.updateMany packed into
+  // one $transaction, so an unbounded array holds many statements + row locks
+  // for a long time. Bound 1..100, mirroring TransferAssetsDto.transfers (F-020).
   @ApiProperty({
-    description: 'Array of stop order updates',
+    description: 'Array of stop order updates (1..100)',
     type: [StopOrderItemDto],
+    minItems: 1,
+    maxItems: 100,
   })
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100, { message: 'stops cannot exceed 100 items' })
   @ValidateNested({ each: true })
   @Type(() => StopOrderItemDto)
   stops!: StopOrderItemDto[];

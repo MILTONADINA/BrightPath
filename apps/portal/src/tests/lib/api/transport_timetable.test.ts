@@ -126,7 +126,8 @@ describe('Transport & Timetable API', () => {
       const assignments = [{ id: 'ta1', student_id: 'stu-1', route_id: 'r1' }];
       mockGet.mockResolvedValue({ data: assignments });
       const result = await fetchRouteAssignments('r1');
-      expect(mockGet).toHaveBeenCalledWith('/transport/routes/r1/assignments');
+      // Real route: GET /transport/assignments?routeId=:id (query-filtered list).
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments?routeId=r1');
       expect(result[0].student_id).toBe('stu-1');
     });
   });
@@ -216,7 +217,8 @@ describe('Transport & Timetable API', () => {
       ];
       mockGet.mockResolvedValue({ data: timetable });
       const result = await fetchClassTimetable('cls1');
-      expect(mockGet).toHaveBeenCalledWith('/timetable/class/cls1');
+      // Real route: @Controller('timetables') + @Get('class/:classSectionId/schedule').
+      expect(mockGet).toHaveBeenCalledWith('/timetables/class/cls1/schedule');
       expect(result[0].day_of_week).toBe('tuesday');
     });
 

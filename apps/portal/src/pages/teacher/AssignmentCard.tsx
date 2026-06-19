@@ -131,7 +131,7 @@ export function AssignmentCard({ assignment, onPublish, onClose, onDelete }: Ass
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   onClick={() =>
-                    navigate(`/teacher/assignments/${assignment.id}`)
+                    navigate(`/teacher/assignments/${assignment.id}/submissions`)
                   }
                 >
                   <VisibilityIcon sx={{ height: 16, width: 16, mr: 1 }} />

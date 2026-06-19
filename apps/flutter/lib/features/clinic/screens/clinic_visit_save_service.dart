@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -5,9 +6,10 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
-import '../../../core/offline/sync_service.dart';
+import '../../../core/offline/sync_retry_policy.dart';
 
 /// Result of a clinic-visit save operation.
 class ClinicVisitSaveResult {
@@ -51,7 +53,7 @@ class ClinicVisitSaveService {
   ClinicVisitSaveService(WidgetRef ref)
       : _apiPost = _apiPostFromRef(ref),
         _isOnline = (() => ref.read(isOnlineProvider)),
-        _enqueueSync = ((op) => ref.read(syncQueueProvider).enqueue(op)),
+        _enqueueSync = ref.read(enqueueSyncProvider),
         _tenantIdProvider = (() => ref.read(authProvider).tenantId);
 
   /// Test-only constructor with explicit dependencies.
@@ -71,12 +73,10 @@ class ClinicVisitSaveService {
     return (path, body) async => api.post<dynamic>(path, data: body);
   }
 
-  /// Saves a clinic visit.
-  ///
-  /// Online: POSTs to `/clinic-visits` (tenant_id + attended_by are
-  /// server-derived — never sent). On failure (or when offline), generates a
-  /// client UUID and enqueues ONE `clinic_visits` sync op whose `data` matches
-  /// SyncPushClinicVisitDto exactly, so replay round-trips instead of 400-ing.
+  /// Saves a clinic visit. R8-15: ONE client UUID is minted up front and reused
+  /// for BOTH the online POST `id` and the offline op, so a server-committed but
+  /// response-lost write re-queues the SAME id and dedupes (backend keys
+  /// idempotency on it) instead of double-inserting a medical record.
   Future<ClinicVisitSaveResult> save({
     required String studentId,
     required String complaint,
@@ -87,7 +87,9 @@ class ClinicVisitSaveService {
     bool? returnToClass,
     String? status,
   }) async {
+    final visitId = _uuid.v4();
     final body = <String, dynamic>{
+      'id': visitId,
       'student_id': studentId,
       'complaint': complaint,
       if (diagnosis != null && diagnosis.isNotEmpty) 'diagnosis': diagnosis,
@@ -98,26 +100,11 @@ class ClinicVisitSaveService {
       if (status != null) 'status': status,
     };
 
-    try {
-      if (_isOnline()) {
-        await _apiPost('/clinic-visits', body);
-        return const ClinicVisitSaveResult(success: true);
-      }
-      await _queueOffline(
-        studentId: studentId,
-        complaint: complaint,
-        diagnosis: diagnosis,
-        treatment: treatment,
-        temperature: temperature,
-        notes: notes,
-        returnToClass: returnToClass,
-        status: status,
-      );
-      return const ClinicVisitSaveResult(success: true, savedOffline: true);
-    } catch (e) {
-      // Online save failed — fall back to the offline queue.
+    // Re-queues the SAME visitId offline so a committed-but-lost write dedupes.
+    Future<ClinicVisitSaveResult> queueOffline(Object? cause) async {
       try {
         await _queueOffline(
+          visitId: visitId,
           studentId: studentId,
           complaint: complaint,
           diagnosis: diagnosis,
@@ -132,13 +119,30 @@ class ClinicVisitSaveService {
         // Queue-full StateError carries the actionable guidance — surface it.
         return ClinicVisitSaveResult(
           success: false,
-          errorMessage: qe is StateError ? qe.message : e.toString(),
+          errorMessage: qe is StateError ? qe.message : (cause ?? qe).toString(),
         );
       }
+    }
+
+    if (!_isOnline()) return queueOffline(null);
+    try {
+      await _apiPost('/clinic-visits', body);
+      return const ClinicVisitSaveResult(success: true);
+    } catch (e) {
+      // R9-22: ONLY a genuine connectivity drop falls to the offline queue.
+      // A server HTTP response (e.g. a 400 from the validation pipe) means the
+      // visit was REJECTED, not "saved offline" — queueing it would create a
+      // poison op that 400s forever and loses the record while the nurse thinks
+      // it saved. Surface the real error so the form can correct it.
+      if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
+        return queueOffline(e);
+      }
+      return ClinicVisitSaveResult(success: false, errorMessage: e.toString());
     }
   }
 
   Future<void> _queueOffline({
+    required String visitId,
     required String studentId,
     required String complaint,
     String? diagnosis,
@@ -150,17 +154,14 @@ class ClinicVisitSaveService {
   }) async {
     final tenantId = _tenantIdProvider() ?? '';
     // On-device visit time — replay later must keep when it actually happened.
-    final now = DateTime.now();
-    final hh = now.hour.toString().padLeft(2, '0');
-    final mm = now.minute.toString().padLeft(2, '0');
-    final ss = now.second.toString().padLeft(2, '0');
+    final iso = DateTime.now().toIso8601String();
     final op = SyncFieldPayloads.clinicVisitOp(
-      visitId: _uuid.v4(),
+      visitId: visitId,
       studentId: studentId,
       complaint: complaint,
       tenantId: tenantId,
-      visitDate: now.toIso8601String().split('T').first,
-      visitTime: '$hh:$mm:$ss',
+      visitDate: iso.split('T').first,
+      visitTime: iso.split('T').last.substring(0, 8),
       diagnosis: diagnosis,
       treatment: treatment,
       temperature: temperature,
@@ -192,9 +193,7 @@ void showClinicVisitSaveSnackBar(
     );
   } else {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Failed to save visit: ${result.errorMessage}'),
-      ),
+      SnackBar(content: Text('Failed to save visit: ${result.errorMessage}')),
     );
   }
 }

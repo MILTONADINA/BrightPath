@@ -1,6 +1,5 @@
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
-import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import {
@@ -36,7 +35,6 @@ export function UpgradeRequestDialog({
   onOpenChange,
   currentPlan,
 }: UpgradeRequestDialogProps) {
-  const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
@@ -55,13 +53,17 @@ export function UpgradeRequestDialog({
 
   const submitRequest = useMutation({
     mutationFn: async () => {
+      // Only DTO-whitelisted fields — backend derives tenant + requester +
+      // status from the JWT. requested_template_id must be a real template UUID:
+      // the "custom" sentinel (and empty) are sent as undefined so the optional
+      // @IsUUID() validation passes. Optional UUIDs use undefined, never null.
       await backendApi.post("/upgrade-requests", {
-        organization_id: profile?.tenant_id || '',
-        requested_by: profile?.id || '',
-        current_plan_id: currentPlan?.id || null,
-        requested_template_id: selectedTemplate || null,
-        reason: reason,
-        status: "pending",
+        current_plan_id: currentPlan?.id || undefined,
+        requested_template_id:
+          selectedTemplate && selectedTemplate !== "custom"
+            ? selectedTemplate
+            : undefined,
+        reason,
       });
     },
     onSuccess: () => {

@@ -34,8 +34,8 @@ const formSchema = z.object({
   code: z.string().min(2, "Course code is required"),
   name: z.string().min(2, "Course name is required"),
   program_id: z.string().min(1, "Program is required"),
-  department_id: z.string().optional(),
   credits: z.number().min(0).optional(),
+  level: z.number().int("Level must be a whole number").min(1, "Level is required"),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -54,8 +54,8 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
       code: "",
       name: "",
       program_id: "",
-      department_id: "",
       credits: 0,
+      level: 1,
     },
   });
 
@@ -68,22 +68,18 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
     },
   });
 
-  const { data: departments } = useQuery({
-    queryKey: ["departments"],
-    queryFn: async () => {
-      const response = await backendApi.get('/departments');
-      return response.data || [];
-    },
-  });
-
   const createCourseMutation = useMutation({
     mutationFn: async (values: FormData) => {
+      // Map to the backend CreateCourseDto whitelist: course_code, course_name,
+      // credit_hours (Int), level (Int, required), program_id. The old
+      // code/name/credits/department_id keys are not whitelisted and the global
+      // ValidationPipe (forbidNonWhitelisted) 400'd every create.
       await backendApi.post('/academic/courses', {
-        code: values.code,
-        name: values.name,
+        course_code: values.code,
+        course_name: values.name,
+        credit_hours: Math.trunc(values.credits ?? 0),
+        level: values.level,
         program_id: values.program_id,
-        department_id: values.department_id || null,
-        credits: values.credits || null,
       });
     },
     onSuccess: () => {
@@ -146,6 +142,26 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
                   </FormItem>
                 )}
               />
+
+              <FormField
+                control={form.control}
+                name="level"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Level</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={1}
+                        placeholder="1"
+                        {...field}
+                        onChange={(e) => field.onChange(Number(e.target.value))}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </Box>
 
             <FormField
@@ -178,31 +194,6 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
                       {programs?.map((program) => (
                         <SelectItem key={program.id} value={program.id}>
                           {program.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="department_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Department (Optional)</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select department" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {departments?.map((dept) => (
-                        <SelectItem key={dept.id} value={dept.id}>
-                          {dept.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

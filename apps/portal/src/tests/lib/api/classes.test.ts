@@ -45,7 +45,33 @@ describe('api/classes', () => {
 
   // ---- Classes ----
 
-  it('fetchClasses calls GET /classes and maps student_count from _count', async () => {
+  it('fetchClasses unwraps the paginated { data, meta } envelope and maps student_count from _count', async () => {
+    // GET /classes returns a paginated envelope, not a plain array.
+    mockGet.mockResolvedValue({
+      data: {
+        data: [
+          {
+            id: 'c1',
+            name: 'Form 1A',
+            grade_level_id: 'gl1',
+            academic_year_id: 'ay1',
+            is_active: true,
+            _count: { student_enrollments: 30 },
+          },
+        ],
+        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+      },
+    });
+    const result = await fetchClasses();
+    expect(mockGet).toHaveBeenCalledWith('/classes', {
+      params: { academic_year_id: undefined },
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0].name).toBe('Form 1A');
+    expect(result[0].student_count).toBe(30);
+  });
+
+  it('fetchClasses still handles a plain-array body (defensive fallback)', async () => {
     mockGet.mockResolvedValue({
       data: [
         {
@@ -59,14 +85,12 @@ describe('api/classes', () => {
       ],
     });
     const result = await fetchClasses();
-    expect(mockGet).toHaveBeenCalledWith('/classes', {
-      params: { academic_year_id: undefined },
-    });
+    expect(result).toHaveLength(1);
     expect(result[0].student_count).toBe(30);
   });
 
   it('fetchClasses passes academic_year_id param', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } } });
     await fetchClasses('ay1');
     expect(mockGet).toHaveBeenCalledWith('/classes', { params: { academic_year_id: 'ay1' } });
   });

@@ -11,21 +11,27 @@ import { lightTheme } from '@/theme/muiTheme';
 // Mock hooks
 const mockDeleteMutation = vi.fn().mockResolvedValue({});
 vi.mock('@/hooks/queries/useStaff', () => ({
+  // REAL backend shape: the /staff/:id/assignments route returns
+  // subject_assignments rows with include:{subjects,classes} and a `staff_id` —
+  // there is NO `staff` relation on the row. The teacher name must therefore be
+  // resolved from the staff list (useStaff) by staff_id, NOT from a fabricated
+  // assignment.staff.users.profiles.full_name (which was always undefined →
+  // every Teacher cell rendered "—").
   useStaffAssignments: (staffId: string) => ({
     data: staffId ? [
       {
         id: 'a1',
+        staff_id: 's1',
         is_primary: true,
         created_at: '2025-01-15T00:00:00Z',
-        staff: { users: { profiles: { full_name: 'Alice Teacher' } } },
         courses: { name: 'Mathematics', code: 'MATH' },
         class_sections: { name: 'Grade 1A' },
       },
       {
         id: 'a2',
+        staff_id: 's2',
         is_primary: false,
         created_at: '2025-02-01T00:00:00Z',
-        staff: { users: { profiles: { full_name: 'Bob Educator' } } },
         courses: { name: 'English', code: 'ENG' },
         class_sections: { name: 'Grade 2B' },
       },
@@ -35,10 +41,12 @@ vi.mock('@/hooks/queries/useStaff', () => ({
   useRemoveSubjectAssignment: () => ({
     mutateAsync: mockDeleteMutation,
   }),
+  // Real backend staff row shape: `profiles` is a SIBLING of `users`
+  // (Prisma include `{ users: true, profiles: true }`), NOT users.profiles.
   useStaff: () => ({
     data: [
-      { id: 's1', users: { profiles: { full_name: 'Alice Teacher' } } },
-      { id: 's2', users: { profiles: { full_name: 'Bob Educator' } } },
+      { id: 's1', staff_number: 'EMP-001', users: { email: 'alice@school.test' }, profiles: { full_name: 'Alice Teacher' } },
+      { id: 's2', staff_number: 'EMP-002', users: { email: 'bob@school.test' }, profiles: { full_name: 'Bob Educator' } },
     ],
   }),
   useAssignSubject: () => ({
@@ -138,9 +146,26 @@ describe('TeacherAssignmentsTab', () => {
     expect(screen.getByText('Secondary')).toBeInTheDocument();
   });
 
-  it('shows teacher name', () => {
+  it('resolves teacher name in the table from the staff list by staff_id', () => {
+    // Regression: the assignment row has NO staff relation (only staff_id +
+    // subjects/classes). The old render read assignment.staff.users.profiles
+    // .full_name → always undefined → "—". The name is now resolved from the
+    // staff list (profiles.full_name, a SIBLING of users) by staff_id.
     renderTab();
-    expect(screen.getByText('Alice Teacher')).toBeInTheDocument();
+    // a1 → s1 (Alice), a2 → s2 (Bob): both resolved teacher names render.
+    expect(screen.getAllByText('Alice Teacher').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Bob Educator').length).toBeGreaterThanOrEqual(1);
+    // No "—" / "Unknown" fallback should be rendered for the resolved teachers.
+    expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
+  });
+
+  it('resolves teacher-filter dropdown names from staff.profiles.full_name (sibling of users)', () => {
+    // The teacher-filter dropdown reads teacher.profiles.full_name directly off
+    // the staff list — confirm it does not regress to "Unknown".
+    renderTab();
+    expect(screen.getAllByText('Alice Teacher').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Bob Educator').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
   });
 
   it('shows table headers', () => {

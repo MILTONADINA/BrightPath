@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertNoProgramDependents } from './academic-delete-guard';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class ProgramsService {
@@ -22,7 +24,10 @@ export class ProgramsService {
       );
     }
 
-    // Get organization_id from the first organization in the tenant if not provided
+    // Get organization_id from the first organization in the tenant if not
+    // provided. R42-02: when the client DOES supply organization_id, validate it
+    // belongs to the caller's tenant (Prisma bypasses RLS) before the write —
+    // otherwise the program row references a foreign tenant's organization.
     let organization_id = data.organization_id;
     if (!organization_id) {
       const org = await this.prisma.organizations.findFirst({
@@ -35,6 +40,12 @@ export class ProgramsService {
         );
       }
       organization_id = org.id;
+    } else {
+      await assertOrganizationInTenant(
+        this.prisma,
+        user.tenant_id,
+        organization_id,
+      );
     }
 
     return this.prisma.programs.create({
@@ -69,6 +80,38 @@ export class ProgramsService {
     });
   }
 
+  /**
+   * Active student enrollment counts keyed by program_id, tenant-scoped.
+   * Powers the admin ProgramsManagement "Total Enrollments" stat and the
+   * per-program count column. Resolves tenant from the caller (mirrors
+   * findAll) so the body/query never supplies tenant_id. Returns a plain
+   * Record<programId, count>; programs with no active enrollment are absent
+   * (the client defaults missing keys to 0).
+   */
+  async getEnrollmentCounts(userId: string): Promise<Record<string, number>> {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user || !user.tenant_id) {
+      throw new BadRequestException(
+        'User not found or not associated with a tenant',
+      );
+    }
+
+    const grouped = await this.prisma.student_program_enrollments.groupBy({
+      by: ['program_id'],
+      where: { tenant_id: user.tenant_id, status: 'active' },
+      _count: { _all: true },
+    });
+
+    return grouped.reduce<Record<string, number>>((acc, row) => {
+      acc[row.program_id] = row._count._all;
+      return acc;
+    }, {});
+  }
+
   async findOne(id: string, tenantId: string) {
     const program = await this.prisma.programs.findFirst({
       where: { id, tenant_id: tenantId },
@@ -90,6 +133,10 @@ export class ProgramsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
+    // R9-10-sib: programs is hard-delete only and student_program_enrollments
+    // (GPA/registration, itself a cascade parent) plus competency_units all
+    // Cascade — block the wipe when real academic dependents exist.
+    await assertNoProgramDependents(this.prisma, id, tenantId);
     return this.prisma.programs.deleteMany({
       where: { id, tenant_id: tenantId },
     });

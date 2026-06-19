@@ -1,16 +1,24 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+// Mock the REAL post-interceptor shape — backendApi already unwraps the
+// {success,data} envelope, so a GET/POST/PATCH resolves to the bare payload
+// (`{ data: <entity> }`), not the pre-interceptor `{ data: { data: <entity> } }`.
+// The old double-wrapped mock masked the mutation/detail hooks' `data.data`
+// double-unwrap (e.g. useReturnBook reading `data.data?.fineAmount` →
+// undefined → onSuccess crash on `data.fineAmount > 0`).
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: { data: [] } }),
-    post: vi.fn().mockResolvedValue({ data: { data: { id: 'book1' } } }),
-    patch: vi.fn().mockResolvedValue({ data: { data: { id: 'book1' } } }),
+    get: vi.fn().mockResolvedValue({ data: [] }),
+    post: vi.fn().mockResolvedValue({ data: { id: 'book1' } }),
+    patch: vi.fn().mockResolvedValue({ data: { id: 'book1' } }),
     delete: vi.fn().mockResolvedValue({}),
   },
 }));
+
+import { backendApi } from '@/lib/backend-api';
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -134,6 +142,32 @@ describe('useReturnBook', () => {
     const { result } = renderHook(() => useReturnBook(), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  // Proves the onSuccess path does NOT crash on the real (post-interceptor)
+  // shape. The backend POST /library/return/:id resolves to `{ data: <row> }`,
+  // so the hook returns the bare row and onSuccess reads `data.fineAmount`
+  // directly. Under the old `data.data` double-unwrap the mutation returned
+  // undefined and `data.fineAmount > 0` threw a TypeError.
+  it('succeeds (no onSuccess crash) when backend returns a fine amount', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'borrow1', fineAmount: 250 },
+    });
+    const { result } = renderHook(() => useReturnBook(), { wrapper });
+    await result.current.mutateAsync('borrow1');
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.isError).toBe(false);
+    expect(result.current.data).toEqual({ id: 'borrow1', fineAmount: 250 });
+  });
+
+  it('succeeds when backend returns no fine (fineAmount falsy)', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'borrow2' },
+    });
+    const { result } = renderHook(() => useReturnBook(), { wrapper });
+    await result.current.mutateAsync('borrow2');
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.isError).toBe(false);
   });
 });
 

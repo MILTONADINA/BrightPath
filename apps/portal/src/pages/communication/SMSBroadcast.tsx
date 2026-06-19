@@ -23,17 +23,16 @@ export default function SMSBroadcast() {
   const [message, setMessage] = useState("");
   const [sentCount, setSentCount] = useState<{ sent: number; failed: number } | null>(null);
 
-  const sendBulkSms = useSendBulkSms();
+  const { sendBulk, isBulkLoading } = useSendBulkSms();
 
   const handleSend = () => {
     if (!message.trim()) return;
 
-    sendBulkSms.mutate(
+    sendBulk(
       { recipientType, message },
       {
-        onSuccess: (data: unknown) => {
-          const typedData = data as { sent: number; failed: number };
-          setSentCount(typedData);
+        onSuccess: (data) => {
+          setSentCount(data);
           setMessage("");
         },
       }
@@ -93,8 +92,8 @@ export default function SMSBroadcast() {
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{characterCount} characters • {smsCount} SMS part(s)</Box>
           </Box>
 
-          <Button onClick={handleSend} disabled={!message.trim() || sendBulkSms.isPending} sx={{ width: '100%' }}>
-            {sendBulkSms.isPending ? (<><CircularProgress sx={{ height: 16, width: 16, mr: 1 }} />Sending...</>) : (<><SendIcon sx={{ height: 16, width: 16, mr: 1 }} />Send SMS</>)}
+          <Button onClick={handleSend} disabled={!message.trim() || isBulkLoading} sx={{ width: '100%' }}>
+            {isBulkLoading ? (<><CircularProgress sx={{ height: 16, width: 16, mr: 1 }} />Sending...</>) : (<><SendIcon sx={{ height: 16, width: 16, mr: 1 }} />Send SMS</>)}
           </Button>
 
           {sentCount && (

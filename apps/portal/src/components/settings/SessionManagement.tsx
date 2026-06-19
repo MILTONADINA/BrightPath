@@ -7,7 +7,6 @@ import ErrorIcon from "@mui/icons-material/Error";
 import PlaceIcon from "@mui/icons-material/Place";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import TabletIcon from "@mui/icons-material/Tablet";
-import { useAuth } from "@/contexts/AuthContext";
 import { useSessionManagement } from "@/hooks/useSessionManagement";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,7 +24,6 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export function SessionManagement() {
-  const { session } = useAuth();
   const { sessions, isLoading, revokeSession, revokeAllOtherSessions } = useSessionManagement();
   const [sessionToRevoke, setSessionToRevoke] = useState<string | null>(null);
 
@@ -75,10 +73,7 @@ export function SessionManagement() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  const currentToken = session?.access_token || '';
-                  revokeAllOtherSessions.mutate(currentToken);
-                }}
+                onClick={() => revokeAllOtherSessions.mutate({ keepCurrent: true })}
               >
                 Revoke All Other Sessions
               </Button>
@@ -110,7 +105,7 @@ export function SessionManagement() {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                         <span>
-                          Last active {format(new Date(session.last_active), "PPp")}
+                          Last active {session.last_active_at ? format(new Date(session.last_active_at), "PPp") : "—"}
                         </span>
                       </Box>
                     </Box>

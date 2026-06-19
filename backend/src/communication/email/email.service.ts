@@ -11,6 +11,8 @@ export interface EmailOptions {
   context?: Record<string, unknown>;
   from?: string;
   replyTo?: string;
+  cc?: string | string[];
+  bcc?: string | string[];
   attachments?: Array<{
     filename: string;
     content?: Buffer | string;

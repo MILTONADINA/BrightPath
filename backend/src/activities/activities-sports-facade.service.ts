@@ -1,12 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ActivitiesHousesService } from './activities-houses.service';
+import {
+  ActivitiesHousesService,
+  HouseCreateInput,
+} from './activities-houses.service';
+import { ActivitiesHousePointsService } from './activities-house-points.service';
 import { ActivitiesSportsService } from './activities-sports.service';
 
 @Injectable()
 export class ActivitiesSportsFacadeService {
   constructor(
     private readonly housesService: ActivitiesHousesService,
+    private readonly housePointsService: ActivitiesHousePointsService,
     private readonly sportsService: ActivitiesSportsService,
   ) {}
 
@@ -15,7 +20,7 @@ export class ActivitiesSportsFacadeService {
     return this.housesService.findHouses(tenantId);
   }
 
-  createHouse(data: Prisma.housesUncheckedCreateInput) {
+  createHouse(data: HouseCreateInput) {
     return this.housesService.createHouse(data);
   }
 
@@ -37,22 +42,22 @@ export class ActivitiesSportsFacadeService {
   }
 
   awardHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
-    return this.housesService.awardHousePoints(data);
+    return this.housePointsService.awardHousePoints(data);
   }
 
   deductHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
-    return this.housesService.deductHousePoints(data);
+    return this.housePointsService.deductHousePoints(data);
   }
 
   getHousePointsLeaderboard(tenantId: string, academicYearId?: string) {
-    return this.housesService.getHousePointsLeaderboard(
+    return this.housePointsService.getHousePointsLeaderboard(
       tenantId,
       academicYearId,
     );
   }
 
   getHousePointsHistory(houseId: string, tenantId: string) {
-    return this.housesService.getHousePointsHistory(houseId, tenantId);
+    return this.housePointsService.getHousePointsHistory(houseId, tenantId);
   }
 
   // ── Sports ───────────────────────────────────────────────────────────

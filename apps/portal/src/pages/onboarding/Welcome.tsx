@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
+import { onActivate } from "@/lib/a11y/activate";
 import Box from "@mui/material/Box";
 
 export default function OnboardingWelcome() {
@@ -60,7 +61,7 @@ export default function OnboardingWelcome() {
 
         {choice === "standalone" ? (
           <Box sx={{ maxWidth: '42rem', mx: 'auto' }}>
-            <Card sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', border: 2, borderColor: 'primary.light', '&:hover': { borderColor: 'primary.main' } }} onClick={() => handleChoice("standalone")}>
+            <Card sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', border: 2, borderColor: 'primary.light', '&:hover': { borderColor: 'primary.main' } }} role="button" tabIndex={0} onClick={() => handleChoice("standalone")} onKeyDown={onActivate(() => handleChoice("standalone"))}>
               <CardHeader>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light', opacity: 0.1 }}>
@@ -81,7 +82,7 @@ export default function OnboardingWelcome() {
           </Box>
         ) : (
           <Box sx={{ maxWidth: '42rem', mx: 'auto' }}>
-            <Card sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', border: 2, borderColor: 'primary.light', '&:hover': { borderColor: 'primary.main' } }} onClick={() => handleChoice("group")}>
+            <Card sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', border: 2, borderColor: 'primary.light', '&:hover': { borderColor: 'primary.main' } }} role="button" tabIndex={0} onClick={() => handleChoice("group")} onKeyDown={onActivate(() => handleChoice("group"))}>
               <CardHeader>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light', opacity: 0.1 }}>

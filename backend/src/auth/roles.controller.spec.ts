@@ -15,6 +15,9 @@ describe('RolesController', () => {
     user_roles: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
+      // R30-04: deleteRoleContext resolves the target row's role via findFirst
+      // before the revoke-ceiling check.
+      findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -30,6 +33,15 @@ describe('RolesController', () => {
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
   } as any;
+
+  // R20-05: createRoleContext/updateRoleContext now enforce the role ceiling via
+  // assertInviterCanGrant, which resolves the ACTING user's roles from
+  // user_roles.findMany before any write. Seed that lookup so the acting user
+  // (sub: 'user-1') is treated as the given role for the next ceiling check.
+  const asActorRoles = (...roles: string[]) =>
+    mockPrismaService.user_roles.findMany.mockResolvedValueOnce(
+      roles.map((role) => ({ role })),
+    );
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -64,28 +76,8 @@ describe('RolesController', () => {
   });
 
   // ========== GET ROLES ==========
-
-  describe('getMyRoles', () => {
-    it('should return roles for the current user', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([
-        { role: 'admin' },
-        { role: 'teacher' },
-      ]);
-      const result = await controller.getMyRoles(mockReq);
-      expect(result).toEqual({ roles: ['admin', 'teacher'] });
-      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
-        where: { user_id: 'user-1' },
-        orderBy: { created_at: 'desc' },
-        take: 100,
-      });
-    });
-
-    it('should return empty roles array when user has no roles', async () => {
-      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
-      const result = await controller.getMyRoles(mockReq);
-      expect(result).toEqual({ roles: [] });
-    });
-  });
+  // F-017 dedup: getMyRoles (GET /auth/roles) was removed — the canonical
+  // handler is AuthController.getCurrentUserRoles (tenant-scoped, no role gate).
 
   describe('getEffectiveRoles', () => {
     it('returns effective roles scoped to the caller tenant', async () => {
@@ -156,6 +148,7 @@ describe('RolesController', () => {
 
   describe('createRoleContext', () => {
     it('should create a new role context', async () => {
+      asActorRoles('admin');
       const data = { user_id: 'user-2', role: 'teacher' };
       mockPrismaService.user_roles.create.mockResolvedValue({
         id: 'rc-1',
@@ -173,6 +166,7 @@ describe('RolesController', () => {
     });
 
     it('IGNORES a body-supplied tenant_id (no spoof) — uses the JWT tenant', async () => {
+      asActorRoles('admin');
       const data = {
         user_id: 'user-2',
         role: 'teacher',
@@ -194,10 +188,92 @@ describe('RolesController', () => {
       ).rejects.toThrow('No tenant context');
       expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
     });
+
+    // R7-22 + R20-05: an arbitrary role string must be rejected before the write
+    // (the DTO only checks @IsString/@MaxLength, so the controller is the gate).
+    // The ceiling guard subsumes the catalogue check (throws "Unknown role").
+    it('rejects an invalid role string on create (no write)', async () => {
+      asActorRoles('admin');
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'user-2',
+          role: 'not-a-real-role',
+        } as any),
+      ).rejects.toThrow('Unknown role: not-a-real-role');
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('canonicalises a valid role on create (uppercase/alias → canonical)', async () => {
+      asActorRoles('admin');
+      mockPrismaService.user_roles.create.mockResolvedValue({ id: 'rc-3' });
+      await contextsController.createRoleContext(mockReq, {
+        user_id: 'user-2',
+        role: 'TEACHER',
+      } as any);
+      expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          role: 'teacher',
+          tenant_id: 'tenant-1',
+        }),
+      });
+    });
+
+    // R20-05: vertical privilege escalation guard on the direct write path.
+    it('rejects an ADMIN actor minting an owner context (role ceiling)', async () => {
+      asActorRoles('admin');
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'victim',
+          role: 'owner',
+        } as any),
+      ).rejects.toThrow(
+        'Only a platform admin or owner may grant a platform or governance role',
+      );
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an ADMIN actor minting a platform_admin context (role ceiling)', async () => {
+      asActorRoles('admin');
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'victim',
+          role: 'platform_admin',
+        } as any),
+      ).rejects.toThrow(
+        'Only a platform admin or owner may grant a platform or governance role',
+      );
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when the acting user has no recognised role', async () => {
+      asActorRoles(); // acting user has zero roles
+      await expect(
+        contextsController.createRoleContext(mockReq, {
+          user_id: 'victim',
+          role: 'teacher',
+        } as any),
+      ).rejects.toThrow(
+        'You do not have a recognised role to grant invitations',
+      );
+      expect(mockPrismaService.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('allows a PLATFORM_ADMIN actor to mint a platform_admin context', async () => {
+      asActorRoles('platform_admin');
+      mockPrismaService.user_roles.create.mockResolvedValue({ id: 'rc-pa' });
+      await contextsController.createRoleContext(mockReq, {
+        user_id: 'user-2',
+        role: 'platform_admin',
+      } as any);
+      expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ role: 'platform_admin' }),
+      });
+    });
   });
 
   describe('updateRoleContext', () => {
     it('updates only within the caller tenant (updateMany scoped) + returns the row', async () => {
+      asActorRoles('owner'); // owner outranks principal, so the grant is allowed
       mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
       mockPrismaService.user_roles.findUnique.mockResolvedValue({
         id: 'rc-1',
@@ -216,17 +292,75 @@ describe('RolesController', () => {
     });
 
     it('404s a cross-tenant id (count 0)', async () => {
+      asActorRoles('admin');
       mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 0 });
       await expect(
         contextsController.updateRoleContext(mockReq, 'rc-x', {
-          role: 'x',
+          role: 'teacher',
         } as any),
       ).rejects.toThrow('Role context not found');
+    });
+
+    // R7-22 + R20-05: a bogus/non-canonical role string must be rejected before
+    // any write; the ceiling guard subsumes the catalogue check ("Unknown role").
+    it('rejects an update with an invalid role string (no write)', async () => {
+      asActorRoles('admin');
+      await expect(
+        contextsController.updateRoleContext(mockReq, 'rc-1', {
+          role: 'super-hacker',
+        } as any),
+      ).rejects.toThrow('Unknown role: super-hacker');
+      expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('canonicalises a valid role on update (e.g. school_admin → admin)', async () => {
+      asActorRoles('admin');
+      mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.user_roles.findUnique.mockResolvedValue({ id: 'rc-1' });
+      await contextsController.updateRoleContext(mockReq, 'rc-1', {
+        role: 'school_admin',
+        title: 'Head',
+      } as any);
+      expect(mockPrismaService.user_roles.updateMany).toHaveBeenCalledWith({
+        where: { id: 'rc-1', tenant_id: 'tenant-1' },
+        data: { role: 'admin', title: 'Head' },
+      });
+    });
+
+    it('passes through an update with no role field (title only)', async () => {
+      mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.user_roles.findUnique.mockResolvedValue({ id: 'rc-1' });
+      await contextsController.updateRoleContext(mockReq, 'rc-1', {
+        title: 'Bursar',
+      } as any);
+      expect(mockPrismaService.user_roles.updateMany).toHaveBeenCalledWith({
+        where: { id: 'rc-1', tenant_id: 'tenant-1' },
+        data: { title: 'Bursar' },
+      });
+    });
+
+    // R20-05: an ADMIN actor may not re-point a role context at owner.
+    it('rejects an ADMIN actor updating a context to owner (role ceiling)', async () => {
+      asActorRoles('admin');
+      await expect(
+        contextsController.updateRoleContext(mockReq, 'rc-1', {
+          role: 'owner',
+        } as any),
+      ).rejects.toThrow(
+        'Only a platform admin or owner may grant a platform or governance role',
+      );
+      expect(mockPrismaService.user_roles.updateMany).not.toHaveBeenCalled();
     });
   });
 
   describe('deleteRoleContext', () => {
     it('deletes only within the caller tenant (deleteMany scoped)', async () => {
+      // R30-04: the revoke path first resolves the target row's role then
+      // ceiling-checks the actor. An admin removing a teacher row is allowed.
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+        role: 'teacher',
+      });
+      asActorRoles('admin'); // revoke ceiling for 'teacher' -> ok
       mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
       const result = await contextsController.deleteRoleContext(
         mockReq,
@@ -238,11 +372,42 @@ describe('RolesController', () => {
       });
     });
 
-    it('404s a cross-tenant id (count 0)', async () => {
-      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 0 });
+    it('404s a cross-tenant id (target row not found in tenant)', async () => {
+      // The fail-closed resolve returns null for a row outside the caller tenant.
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce(null);
       await expect(
         contextsController.deleteRoleContext(mockReq, 'rc-x'),
       ).rejects.toThrow('Role context not found');
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
+    });
+
+    // R30-04: revoke is ceiling-bound. An ADMIN may not delete an OWNER's role
+    // row — without this an admin could strip the incumbent owner and lock them
+    // out via DELETE /auth/roles/contexts/:id. Fail closed: NO delete occurs.
+    it('rejects an ADMIN deleting an owner role row (revoke ceiling)', async () => {
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+        role: 'owner',
+      });
+      asActorRoles('admin'); // revoke ceiling for 'owner' -> Forbidden
+      await expect(
+        contextsController.deleteRoleContext(mockReq, 'rc-owner'),
+      ).rejects.toThrow(
+        'Only a platform admin or owner may grant a platform or governance role',
+      );
+      expect(mockPrismaService.user_roles.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('allows an OWNER to delete an owner role row (governance granter)', async () => {
+      mockPrismaService.user_roles.findFirst.mockResolvedValueOnce({
+        role: 'owner',
+      });
+      asActorRoles('owner'); // revoke ceiling for 'owner' -> ok
+      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 1 });
+      const result = await contextsController.deleteRoleContext(
+        mockReq,
+        'rc-owner',
+      );
+      expect(result).toEqual({ success: true });
     });
   });
 
@@ -253,19 +418,39 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'platform_admin' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'delete',
         entityType: 'students',
       } as any);
       expect(result).toEqual({ allowed: true });
+      // R5-15/R5-16: the target lookup MUST be scoped to the caller's tenant
+      // (or tenant-global), never an unscoped cross-tenant permission oracle.
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+        },
+        select: { role: true },
+        take: 100,
+      });
+    });
+
+    it('returns Permission denied (fail closed) when the caller has no tenant', async () => {
+      // No tenant context -> cannot scope the lookup -> deny without querying.
+      const result = await permissionsController.checkPermission(
+        { user: { sub: 'user-1' } } as any,
+        { userId: 'user-1', action: 'read', entityType: 'students' } as any,
+      );
+      expect(result).toEqual({ allowed: false, reason: 'Permission denied' });
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
     });
 
     it('should allow owner all permissions via wildcard', async () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'owner' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'create',
         entityType: 'anything',
@@ -277,7 +462,7 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'teacher' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'create',
         entityType: 'assessments',
@@ -289,7 +474,7 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'teacher' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'delete',
         entityType: 'students',
@@ -301,7 +486,7 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'unknown_role' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'read',
         entityType: 'students',
@@ -313,7 +498,7 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'finance' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'create',
         entityType: 'invoices',
@@ -325,7 +510,7 @@ describe('RolesController', () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'parent' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'read',
         entityType: 'grades',
@@ -338,7 +523,7 @@ describe('RolesController', () => {
         { role: 'parent' },
         { role: 'teacher' },
       ]);
-      const result = await permissionsController.checkPermission({
+      const result = await permissionsController.checkPermission(mockReq, {
         userId: 'user-1',
         action: 'create',
         entityType: 'grades',
@@ -350,19 +535,24 @@ describe('RolesController', () => {
   // ========== IDENTITY LOOKUP — now in RolesPermissionsController ==========
 
   describe('getIdentityByUsername', () => {
-    it('should look up user by email or full_name', async () => {
+    it('scopes the lookup to the caller tenant (R4-16, no cross-tenant leak)', async () => {
       const profile = {
         id: 'u-1',
         email: 'john@example.com',
         full_name: 'John',
-        tenant_id: 't-1',
+        tenant_id: 'tenant-1',
       };
       mockPrismaService.profiles.findFirst.mockResolvedValue(profile);
-      const result =
-        await permissionsController.getIdentityByUsername('john@example.com');
+      const result = await permissionsController.getIdentityByUsername(
+        mockReq,
+        'john@example.com',
+      );
       expect(result).toEqual(profile);
+      // The where MUST carry the caller's tenant_id alongside the OR clause —
+      // without it an admin of tenant A could read any user in any tenant.
       expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
         where: {
+          tenant_id: 'tenant-1',
           OR: [
             { email: 'john@example.com' },
             { full_name: 'john@example.com' },
@@ -374,55 +564,94 @@ describe('RolesController', () => {
 
     it('should lowercase the email for lookup', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
-      await permissionsController.getIdentityByUsername('John@Example.COM');
+      await permissionsController.getIdentityByUsername(
+        mockReq,
+        'John@Example.COM',
+      );
       expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
+            tenant_id: 'tenant-1',
             OR: expect.arrayContaining([{ email: 'john@example.com' }]),
           }),
         }),
       );
     });
 
+    it('throws 400 (not a 500) when username is omitted (R4-16)', async () => {
+      await expect(
+        permissionsController.getIdentityByUsername(
+          mockReq,
+          undefined as never,
+        ),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('returns null without querying when the caller has no tenant', async () => {
+      const noTenant = { user: { sub: 'u-1' } } as never;
+      const result = await permissionsController.getIdentityByUsername(
+        noTenant,
+        'john',
+      );
+      expect(result).toBeNull();
+      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
+    });
+
     it('should return null when user not found', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
-      const result =
-        await permissionsController.getIdentityByUsername('nobody');
+      const result = await permissionsController.getIdentityByUsername(
+        mockReq,
+        'nobody',
+      );
       expect(result).toBeNull();
     });
   });
 
   describe('getIdentity', () => {
-    it('should return user identity by userId', async () => {
+    it('scopes the by-id lookup to the caller tenant (R4-16)', async () => {
       const profile = {
         id: 'u-1',
         email: 'john@e.com',
         full_name: 'John',
-        tenant_id: 't-1',
+        tenant_id: 'tenant-1',
       };
-      mockPrismaService.profiles.findUnique.mockResolvedValue(profile);
-      const result = await permissionsController.getIdentity('u-1');
+      mockPrismaService.profiles.findFirst.mockResolvedValue(profile);
+      const result = await permissionsController.getIdentity(mockReq, 'u-1');
       expect(result).toEqual(profile);
-      expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
-        where: { id: 'u-1' },
+      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'u-1', tenant_id: 'tenant-1' },
         select: { id: true, email: true, full_name: true, tenant_id: true },
       });
     });
 
-    it('should return null when user not found', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
-      const result = await permissionsController.getIdentity('bad-id');
+    it('returns null without querying when the caller has no tenant', async () => {
+      const noTenant = { user: { sub: 'u-1' } } as never;
+      const result = await permissionsController.getIdentity(noTenant, 'u-1');
+      expect(result).toBeNull();
+      expect(mockPrismaService.profiles.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('should return null when user not found (cross-tenant id 404s)', async () => {
+      mockPrismaService.profiles.findFirst.mockResolvedValue(null);
+      const result = await permissionsController.getIdentity(mockReq, 'bad-id');
       expect(result).toBeNull();
     });
   });
 
   // ========== BRANCH COVERAGE ==========
-  it('getMyRoles — falsy tenant/sub', async () => {
+  // F-017 dedup: getMyRoles (GET /auth/roles) was removed from RolesController
+  // (the canonical handler is AuthController.getCurrentUserRoles). This probe
+  // now exercises the falsy-tenant branch on a surviving handler instead.
+  it('getEffectiveRoles — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.getMyRoles({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
+        controller.getEffectiveRoles(
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          } as any,
+          'user-2',
+        ),
       );
     } catch (_) {}
   });

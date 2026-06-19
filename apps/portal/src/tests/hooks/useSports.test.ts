@@ -35,6 +35,7 @@ vi.mock('@/lib/authorization/checkPermissions', () => ({
   requirePermission: vi.fn().mockResolvedValue(undefined),
 }));
 
+import * as sportsApi from '@/lib/api/sports';
 import {
   useSportsStats,
   useSportsTeams,
@@ -106,5 +107,22 @@ describe('useCreateSportsEvent', () => {
   it('isPending starts as false', () => {
     const { result } = renderHook(() => useCreateSportsEvent(), { wrapper });
     expect(result.current.isPending).toBe(false);
+  });
+
+  it('passes (tenant_id, input) so the real event payload is NOT dropped', async () => {
+    const { result } = renderHook(() => useCreateSportsEvent(), { wrapper });
+    const input = {
+      teamId: 'tm1',
+      eventType: 'match',
+      sport: 'football',
+      opponent: 'Rivals FC',
+      venue: 'Main Pitch',
+      date: '2026-07-01',
+    };
+    await result.current.mutateAsync(input);
+    // Regression: the hook MUST pass tenant_id first and the real input second.
+    // Before the fix, createSportsEvent took a single param, so the tenant UUID
+    // bound to `input` and the event payload was silently discarded.
+    expect(sportsApi.createSportsEvent).toHaveBeenCalledWith('ten1', input);
   });
 });

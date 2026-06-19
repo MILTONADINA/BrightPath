@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CloseIcon from "@mui/icons-material/Close";
@@ -14,9 +15,9 @@ import { Box } from "@mui/material";
 const mobileNavItems = [
   { title: "Dashboard", url: "/dashboard", icon: HomeIcon },
   { title: "Students", url: "/students", icon: PeopleIcon },
-  { title: "Attendance", url: "/attendance", icon: CalendarTodayIcon },
-  { title: "Grades", url: "/grades", icon: MenuBookIcon },
-  { title: "Fees", url: "/fees", icon: AttachMoneyIcon },
+  { title: "Attendance", url: "/attendance/tracker", icon: CalendarTodayIcon },
+  { title: "Grades", url: "/grades/manager", icon: MenuBookIcon },
+  { title: "Fees", url: "/finance/dashboard", icon: AttachMoneyIcon },
 ];
 
 export function MobileNav() {
@@ -73,8 +74,7 @@ export function MobileNav() {
                         bgcolor: isActive ? 'primary.main' : undefined,
                         color: isActive ? 'primary.contrastText' : undefined,
                         boxShadow: isActive ? 3 : undefined,
-                      }}
-                    >
+                      }} role="button" tabIndex={0} onKeyDown={onActivate(() => { setOpen(false) })}>
                       <Icon sx={{ height: 20, width: 20 }} />
                       <Box component="span" sx={{ fontWeight: 500 }}>{item.title}</Box>
                     </Box>

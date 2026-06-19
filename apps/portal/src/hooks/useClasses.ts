@@ -35,6 +35,10 @@ export interface Class {
 
 export interface CreateClassInput {
     name: string;
+    // Backend CreateClassDto requires these three UUIDs (@IsNotEmpty @IsUUID):
+    // organization_id, academic_year_id, grade_level_id. organization_id is NOT
+    // in the JWT (a tenant can own several organizations) so it must be supplied.
+    organization_id?: string;
     grade_level_id?: string;
     academic_year_id?: string;
     class_teacher_id?: string;
@@ -51,8 +55,12 @@ export function useClasses() {
     const query = useQuery({
         queryKey: ['classes'],
         queryFn: async () => {
-            const response = await backendApi.get<Class[]>('/classes');
-            return response.data;
+            // GET /classes returns a paginated `{ data, meta }` envelope (after the
+            // backendApi client strips the outer `{ success, data }`), not a plain
+            // array. Unwrap the inner array; mirrors lib/api/student-import.ts.
+            const response = await backendApi.get<Class[] | { data?: Class[] }>('/classes');
+            const body = response.data;
+            return Array.isArray(body) ? body : (body?.data ?? []);
         },
     });
 

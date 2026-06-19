@@ -54,7 +54,8 @@ describe('api/students', () => {
   // ---- Core CRUD ----
 
   it('fetchStudents calls GET /students and returns {students, total}', async () => {
-    mockGet.mockResolvedValue({ data: { data: [{ id: 's1', first_name: 'Alice' }], meta: { total: 1 } } });
+    // F-043: backendApi interceptor unwraps the envelope → bare data array.
+    mockGet.mockResolvedValue({ data: [{ id: 's1', first_name: 'Alice' }] });
     const result = await fetchStudents({ limit: 10, status: 'active' });
     expect(mockGet).toHaveBeenCalledWith('/students', expect.objectContaining({
       params: expect.objectContaining({ limit: 10, status: 'active' }),
@@ -64,7 +65,7 @@ describe('api/students', () => {
   });
 
   it('fetchStudents calculates page from offset and limit', async () => {
-    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 100 } } });
+    mockGet.mockResolvedValue({ data: [] });
     await fetchStudents({ offset: 20, limit: 10 });
     expect(mockGet).toHaveBeenCalledWith('/students', expect.objectContaining({
       params: expect.objectContaining({ page: 3 }),
@@ -138,10 +139,10 @@ describe('api/students', () => {
 
   // ---- Dashboard ----
 
-  it('fetchStudentProfile calls GET /students/profile/:id', async () => {
+  it('fetchStudentProfile calls GET /students/by-profile/:id', async () => {
     mockGet.mockResolvedValue({ data: { id: 's1', admission_number: 'A001' } });
     const result = await fetchStudentProfile('p1');
-    expect(mockGet).toHaveBeenCalledWith('/students/profile/p1');
+    expect(mockGet).toHaveBeenCalledWith('/students/by-profile/p1');
     expect(result?.id).toBe('s1');
   });
 
@@ -152,11 +153,17 @@ describe('api/students', () => {
     expect(result[0].amount).toBe(5000);
   });
 
-  it('fetchStudentPayments calls GET /finance/students/:id/payments', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'pay1', amount: 2000 }] });
+  it('fetchStudentPayments derives from GET /finance/students/:id/summary (no dead /payments route)', async () => {
+    // R63: GET /finance/students/:id/payments does not exist; the list is read
+    // from the student/parent-accessible summary route which returns { payments }.
+    mockGet.mockResolvedValue({
+      data: { payments: [{ id: 'pay1', amount: 2000, payment_reference: 'R1' }] },
+    });
     const result = await fetchStudentPayments('s1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/payments');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/summary');
     expect(result[0].amount).toBe(2000);
+    // payment_reference is coalesced into reference_number at the boundary
+    expect(result[0].reference_number).toBe('R1');
   });
 
   it('fetchStudentAttendance calls GET /attendance/student/:id with date params', async () => {
@@ -175,11 +182,11 @@ describe('api/students', () => {
     expect(result[0].invoice_number).toBe('INV-001');
   });
 
-  it('fetchStudentMessages calls GET /communication/messages/inbox with recipientId', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'msg1', subject: 'Hello', body: 'Test', created_at: '2026-01-01' }] });
+  it('fetchStudentMessages calls GET /communication/messages and partitions client-side', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'msg1', subject: 'Hello', body: 'Test', created_at: '2026-01-01', sender: { id: 'other' } }] });
     const result = await fetchStudentMessages('p1');
-    expect(mockGet).toHaveBeenCalledWith('/communication/messages/inbox', {
-      params: { recipientId: 'p1', limit: 50 },
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+      params: { limit: 50 },
     });
     expect(result[0].subject).toBe('Hello');
   });

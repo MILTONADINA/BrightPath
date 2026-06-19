@@ -68,7 +68,8 @@ export function useLibraryBook(id: string) {
     queryKey: ["library-book", id],
     queryFn: async () => {
       const { data } = await backendApi.get(`/library/books/${id}`);
-      return data.data as LibraryBook;
+      // backendApi already unwraps the {success,data} envelope; tolerate both.
+      return (data?.data ?? data) as LibraryBook;
     },
     enabled: !!id,
   });
@@ -92,11 +93,11 @@ export function useCreateBook() {
         tenantId: profile.tenant_id,
         action: "book.created",
         entityType: "library_book",
-        entityId: data.data?.id,
+        entityId: (data?.data ?? data)?.id,
         details: { title: book.title, author: book.author },
       });
 
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
@@ -130,7 +131,7 @@ export function useUpdateBook() {
         details: { updates: Object.keys(data) },
       });
 
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
@@ -218,11 +219,11 @@ export function useBorrowBook() {
         tenantId: profile.tenant_id,
         action: "book.borrowed",
         entityType: "library_borrowing",
-        entityId: response.data.data?.id,
+        entityId: (response.data?.data ?? response.data)?.id,
         details: { bookId: data.bookId, borrowerId: data.borrowerId },
       });
 
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
@@ -254,18 +255,18 @@ export function useReturnBook() {
         action: "book.returned",
         entityType: "library_borrowing",
         entityId: borrowingId,
-        details: { fineAmount: data.data?.fineAmount },
+        details: { fineAmount: (data?.data ?? data)?.fineAmount },
       });
 
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
-      if (data.fineAmount > 0) {
-        toast({ 
-          title: "Book returned with fine", 
-          description: `Fine amount: ${data.fineAmount}` 
+      if (data?.fineAmount > 0) {
+        toast({
+          title: "Book returned with fine",
+          description: `Fine amount: ${data.fineAmount}`
         });
       } else {
         toast({ title: "Book returned successfully" });

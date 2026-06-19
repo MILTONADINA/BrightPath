@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 @Injectable()
 export class ParentsChildrenService {
@@ -14,7 +15,7 @@ export class ParentsChildrenService {
             profiles: { select: { full_name: true } },
             student_enrollments: {
               where: {
-                status: 'enrolled',
+                status: { in: ENROLLED_STATUSES },
                 tenant_id: tenantId,
                 deleted_at: null,
               },
@@ -68,7 +69,7 @@ export class ParentsChildrenService {
             profiles: { select: { full_name: true } },
             student_enrollments: {
               where: {
-                status: 'enrolled',
+                status: { in: ENROLLED_STATUSES },
                 tenant_id: tenantId,
                 deleted_at: null,
               },

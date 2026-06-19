@@ -12,7 +12,12 @@ import SendIcon from "@mui/icons-material/Send";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import { STATUS_CONFIG, type GradeStatus } from "./GradeWorkflowStatusConfig";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { updateAssessmentWorkflow } from "@/lib/api/grades";
+import {
+  updateAssessmentWorkflow,
+  verifyAssessmentAsHOD,
+  verifyAssessmentAsExamOfficer,
+  releaseGrades,
+} from "@/lib/api/grades";
 import { useRoleHierarchy } from "@/hooks/useRoleHierarchy";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,32 +70,22 @@ export function GradeWorkflowActions({
       newStatus: GradeStatus;
       comments: string;
     }) => {
-      const updateData: {
-        grade_status: GradeStatus;
-        submitted_at?: string;
-        hod_verified_at?: string;
-        hod_comments?: string;
-        exam_verified_at?: string;
-        exam_comments?: string;
-        released_at?: string;
-        release_comments?: string;
-      } = { grade_status: newStatus };
-
-      // Set appropriate timestamp and comment fields
+      // R80: each transition has a dedicated, DTO-correct backend endpoint. The
+      // generic PATCH /status only accepts { status } (@IsIn draft|published|
+      // verified|released); the old payload (grade_status + timestamp/comment
+      // fields) was rejected wholesale by forbidNonWhitelisted (every action 400'd).
       if (newStatus === "submitted") {
-        updateData.submitted_at = new Date().toISOString();
+        await updateAssessmentWorkflow(assessmentId, { status: "published" });
       } else if (newStatus === "hod_verified") {
-        updateData.hod_verified_at = new Date().toISOString();
-        updateData.hod_comments = comments;
+        await verifyAssessmentAsHOD(assessmentId, true, comments);
       } else if (newStatus === "exam_verified") {
-        updateData.exam_verified_at = new Date().toISOString();
-        updateData.exam_comments = comments;
+        await verifyAssessmentAsExamOfficer(assessmentId, true, comments);
       } else if (newStatus === "released") {
-        updateData.released_at = new Date().toISOString();
-        updateData.release_comments = comments;
+        await releaseGrades(assessmentId);
+      } else {
+        // Defensive: 'draft' (reject) normally flows via GradeRejectionDialog.
+        await updateAssessmentWorkflow(assessmentId, { status: "draft" });
       }
-
-      await updateAssessmentWorkflow(assessmentId, updateData);
     },
     onSuccess: () => {
       toast({

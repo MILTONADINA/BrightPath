@@ -24,7 +24,7 @@ export class FinanceStudentsService {
     const t = await this.tenant(userId);
     if (!t) return [];
     const rows = await this.prisma.students.findMany({
-      where: { tenant_id: t },
+      where: { tenant_id: t, deleted_at: null },
       select: {
         id: true,
         admission_number: true,
@@ -49,7 +49,7 @@ export class FinanceStudentsService {
     const t = await this.tenant(userId);
     if (!t) return [];
     const rows = await this.prisma.students.findMany({
-      where: { tenant_id: t },
+      where: { tenant_id: t, deleted_at: null },
       select: {
         id: true,
         admission_number: true,
@@ -79,6 +79,7 @@ export class FinanceStudentsService {
     const rows = await this.prisma.students.findMany({
       where: {
         tenant_id: t,
+        deleted_at: null,
         OR: [{ first_name: ci }, { last_name: ci }, { admission_number: ci }],
       },
       select: {
@@ -145,7 +146,19 @@ export class FinanceStudentsService {
       student_id: studentId,
       deleted_at: null,
     };
-    const [invoices, payments] = await Promise.all([
+    // R9-06: totalPaid MUST count only settled money. The payments table holds
+    // 'pending'/'initiated' rows (every M-Pesa/Stripe/MoMo initiation persists a
+    // pending row before settlement) plus 'failed'/'refunded' rows; summing those
+    // into totalPaid would understate the outstanding balance staff act on. So we
+    // aggregate ONLY status:'completed' (mirroring finance-analytics.service.ts
+    // mrr/paymentAnalytics) across ALL rows — the aggregate is unbounded, so the
+    // 100-row display cap cannot silently truncate the collected total.
+    // R62: totalInvoiced MUST mirror that — derive it from an UNBOUNDED invoices
+    // aggregate (like invoices-query getStats), NOT a reduce over the 100-row
+    // display array. A student with >100 lifetime invoices (fee-types x terms x
+    // years) would otherwise sum only the 100 most-recent while totalPaid stays
+    // full, understating (and possibly negating) totalOutstanding.
+    const [invoices, payments, invoicedAgg, paidAgg] = await Promise.all([
       this.prisma.invoices.findMany({
         where,
         take: 100,
@@ -156,12 +169,17 @@ export class FinanceStudentsService {
         take: 100,
         orderBy: { created_at: 'desc' },
       }),
+      this.prisma.invoices.aggregate({
+        where,
+        _sum: { total_amount: true },
+      }),
+      this.prisma.payments.aggregate({
+        where: { tenant_id: t, student_id: studentId, status: 'completed' },
+        _sum: { amount: true },
+      }),
     ]);
-    const totalInvoiced = invoices.reduce(
-      (s, i) => s + Number(i.total_amount ?? 0),
-      0,
-    );
-    const totalPaid = payments.reduce((s, p) => s + Number(p.amount ?? 0), 0);
+    const totalInvoiced = Number(invoicedAgg._sum.total_amount ?? 0);
+    const totalPaid = Number(paidAgg._sum.amount ?? 0);
     return {
       invoices,
       payments,

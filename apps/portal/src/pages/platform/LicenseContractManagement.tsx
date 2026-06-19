@@ -43,23 +43,6 @@ interface Contract {
   auto_renew: boolean;
 }
 
-const DEFAULT_CONTRACTS: Contract[] = [
-  {
-    id: "contract-1",
-    tenant_id: "tenant-1",
-    tenant_name: "Springfield University",
-    contract_number: "ENT-2026-001",
-    type: "enterprise",
-    start_date: "2025-01-01",
-    end_date: "2026-12-31",
-    value: 2400000,
-    payment_terms: "Annual upfront",
-    sla_level: "enterprise",
-    status: "active",
-    auto_renew: true,
-  },
-];
-
 export default function LicenseContractManagement() {
 
   const { toast, } = useToast();
@@ -70,7 +53,8 @@ export default function LicenseContractManagement() {
   const { data: savedContracts, isLoading, error, } = usePlatformSettingsValue<Contract[]>("contracts");
   const saveMutation = useSavePlatformSettingsValue();
 
-  const contracts = savedContracts || DEFAULT_CONTRACTS;
+  // No fabricated fallback — an empty store renders an honest empty table.
+  const contracts = savedContracts ?? [];
 
   const handleSave = (contract: Contract) => {
     const isNew = !contracts.find(c => c.id === contract.id);
@@ -90,7 +74,7 @@ export default function LicenseContractManagement() {
       id: `contract-${Date.now()}`,
       tenant_id: "",
       tenant_name: "",
-      contract_number: `ENT-2026-${String(Math.floor(Math.random() * 999)).padStart(3, "0")}`,
+      contract_number: `ENT-${format(new Date(), "yyyyMMdd-HHmmss")}`,
       type: "standard",
       start_date: format(new Date(), "yyyy-MM-dd"),
       end_date: format(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
@@ -202,6 +186,13 @@ export default function LicenseContractManagement() {
             <CardTitle>Contracts</CardTitle>
           </CardHeader>
           <CardContent>
+            {contracts.length === 0 ? (
+              <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.3 }} />
+                <Box component="p">No contracts yet</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>Add an enterprise contract to start tracking renewals.</Box>
+              </Box>
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -216,7 +207,7 @@ export default function LicenseContractManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {contracts?.map((contract) => (
+                {contracts.map((contract) => (
                   <TableRow key={contract.id}>
                     <TableCell sx={{ fontFamily: 'monospace' }}>{contract.contract_number}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{contract.tenant_name}</TableCell>
@@ -247,6 +238,7 @@ export default function LicenseContractManagement() {
                 ))}
               </TableBody>
             </Table>
+            )}
           </CardContent>
         </Card>
 

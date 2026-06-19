@@ -77,20 +77,85 @@ describe('api/reports', () => {
     expect(result.collectionRate).toBe(80);
   });
 
-  it('generateStudentReport calls GET /reports/student/:id with optional termId', async () => {
-    const report = { report: { student: { name: 'Alice', class: '3A', admissionNumber: 'A001' }, attendance: { total: 100, present: 95, absent: 5, rate: 95 }, academics: { overallAverage: 88, totalAssessments: 10, subjectPerformance: [] }, generatedAt: '2026-04-01' } };
-    mockGet.mockResolvedValue({ data: report });
+  // There is NO GET /reports/student/:id backend route. The report card is
+  // composed from real, built endpoints (grade card + grade rows + attendance
+  // stats + student identity). These tests lock that the dead route is gone.
+  const mockReportRoutes = () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/grades/student/s1/card') {
+        return Promise.resolve({
+          data: {
+            subjects: [
+              { name: 'Math', score: 90, grade: 'A' },
+              { name: 'English', score: 80, grade: 'B' },
+            ],
+            overallAverage: 85,
+          },
+        });
+      }
+      if (url === '/grades/student/s1') {
+        return Promise.resolve({
+          data: [
+            { subjects: { id: 'm', name: 'Math', code: 'M1' } },
+            { subjects: { id: 'm', name: 'Math', code: 'M1' } },
+            { subjects: { id: 'e', name: 'English', code: 'E1' } },
+          ],
+        });
+      }
+      if (url === '/attendance/stats/student/s1') {
+        return Promise.resolve({
+          data: { present: 95, absent: 5, late: 0, total: 100, attendanceRate: 95 },
+        });
+      }
+      if (url === '/students/s1') {
+        return Promise.resolve({
+          data: { admission_number: 'A001', first_name: 'Alice', last_name: 'M', class_name: '3A' },
+        });
+      }
+      return Promise.resolve({ data: null });
+    });
+  };
+
+  it('generateStudentReport composes the report from real endpoints (no dead /reports/student route)', async () => {
+    mockReportRoutes();
 
     const result = await generateStudentReport('s1', 'term1');
-    expect(mockGet).toHaveBeenCalledWith('/reports/student/s1', { params: { termId: 'term1' } });
-    expect(result).toEqual(report);
+
+    // Must NOT call the unregistered /reports/student/:id route.
+    expect(mockGet).not.toHaveBeenCalledWith(
+      '/reports/student/s1',
+      expect.anything()
+    );
+    // Pulls from the canonical built endpoints.
+    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1/card');
+    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 'term1' } });
+    expect(mockGet).toHaveBeenCalledWith('/attendance/stats/student/s1');
+    expect(mockGet).toHaveBeenCalledWith('/students/s1');
+
+    const report = result!.report;
+    expect(report.student).toEqual({ name: 'Alice M', class: '3A', admissionNumber: 'A001' });
+    expect(report.attendance).toEqual({ total: 100, present: 95, absent: 5, rate: 95 });
+    expect(report.academics.overallAverage).toBe(85);
+    expect(report.academics.totalAssessments).toBe(3);
+    expect(report.academics.subjectPerformance).toEqual([
+      { subject: 'Math', average: 90, total: 2, percentage: 90 },
+      { subject: 'English', average: 80, total: 1, percentage: 80 },
+    ]);
+    expect(typeof report.generatedAt).toBe('string');
   });
 
-  it('generateStudentReport works without termId', async () => {
-    mockGet.mockResolvedValue({ data: null });
+  it('generateStudentReport degrades to an empty-but-valid report when sources fail', async () => {
+    mockGet.mockRejectedValue(new Error('404'));
+
     const result = await generateStudentReport('s1');
-    expect(mockGet).toHaveBeenCalledWith('/reports/student/s1', { params: { termId: undefined } });
-    expect(result).toBeNull();
+
+    expect(result).not.toBeNull();
+    const report = result!.report;
+    expect(report.student.name).toBe('Student');
+    expect(report.attendance).toEqual({ total: 0, present: 0, absent: 0, rate: 0 });
+    expect(report.academics.subjectPerformance).toEqual([]);
+    expect(report.academics.totalAssessments).toBe(0);
+    expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: undefined } });
   });
 
   // ---- Report Templates ----

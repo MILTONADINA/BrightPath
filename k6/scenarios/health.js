@@ -6,7 +6,7 @@
  *
  * Run:
  *   k6 run k6/scenarios/health.js
- *   k6 run -e BASE_URL=https://brightpath-1-8lx7.onrender.com/api/v1 k6/scenarios/health.js
+ *   k6 run -e BASE_URL=https://brightpath-backend-delta.vercel.app/api/v1 k6/scenarios/health.js
  */
 
 import http from 'k6/http';

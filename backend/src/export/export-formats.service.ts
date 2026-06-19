@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import * as ExcelJS from 'exceljs';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
+import { neutralizeSpreadsheetValue } from './spreadsheet-injection.util';
 
 /**
  * ExportFormatsService — raw CSV/Excel/PDF format helpers split from DataExportService.
@@ -27,7 +28,16 @@ export class ExportFormatsService {
     const worksheet = workbook.addWorksheet(sheetName);
 
     worksheet.columns = columns;
-    worksheet.addRows(data);
+    // CWE-1236: neutralize formula-injection payloads in every cell value
+    // BEFORE handing the rows to ExcelJS (which writes them verbatim).
+    const safeData = data.map((row) => {
+      const safeRow: Record<string, unknown> = {};
+      for (const key of Object.keys(row)) {
+        safeRow[key] = neutralizeSpreadsheetValue(row[key]);
+      }
+      return safeRow;
+    });
+    worksheet.addRows(safeData);
 
     worksheet.getRow(1).font = { bold: true };
     worksheet.getRow(1).fill = {
@@ -92,6 +102,10 @@ export class ExportFormatsService {
     } else {
       str = '';
     }
+    // CWE-1236: neutralize spreadsheet formula-injection payloads (=, +, -, @,
+    // leading TAB/CR) BEFORE CSV-quoting so a malicious cell cannot execute as
+    // a formula when the CSV is opened in Excel/LibreOffice/Sheets.
+    str = neutralizeSpreadsheetValue(str);
     if (str.includes(',') || str.includes('"') || str.includes('\n')) {
       return `"${str.replace(/"/g, '""')}"`;
     }

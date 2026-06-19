@@ -8,15 +8,18 @@ import {
   IsDateString,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 
 export class CreatePaymentDto {
   @ApiProperty({
     description: 'Unique receipt number',
     example: 'RCP-2026-001',
+    maxLength: 100,
   })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
   receipt_number!: string;
 
   @ApiProperty({
@@ -42,25 +45,34 @@ export class CreatePaymentDto {
   @Max(10000000, { message: 'Payment amount cannot exceed 10,000,000' })
   amount!: number;
 
-  @ApiProperty({ description: 'Payment method', example: 'mpesa' })
+  @ApiProperty({
+    description: 'Payment method',
+    example: 'mpesa',
+    maxLength: 50,
+  })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(50)
   payment_method!: string;
 
   @ApiPropertyOptional({
     description: 'External payment reference',
     example: 'TXN-123456',
+    maxLength: 255,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   payment_reference?: string;
 
   @ApiPropertyOptional({
     description: 'Phone number for mobile payments',
     example: '+254712345678',
+    maxLength: 20,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   phone_number?: string;
 
   @ApiProperty({
@@ -71,9 +83,14 @@ export class CreatePaymentDto {
   @IsDateString()
   payment_date!: string;
 
-  @ApiPropertyOptional({ description: 'Payment status', example: 'completed' })
+  @ApiPropertyOptional({
+    description: 'Payment status',
+    example: 'completed',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Additional notes' })

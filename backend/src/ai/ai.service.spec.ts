@@ -1,11 +1,28 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { AiService } from './ai.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+// Mock the Anthropic SDK so no real network call is made.
+const mockCreate = jest.fn();
+jest.mock('@anthropic-ai/sdk', () => {
+  return {
+    __esModule: true,
+    default: jest.fn().mockImplementation(() => ({
+      messages: { create: mockCreate },
+    })),
+  };
+});
 
 describe('AiService', () => {
   let service: AiService;
   const tenantId = 'tenant-1';
+  const ORIGINAL_KEY = process.env.ANTHROPIC_API_KEY;
+
+  afterAll(() => {
+    if (ORIGINAL_KEY === undefined) delete process.env.ANTHROPIC_API_KEY;
+    else process.env.ANTHROPIC_API_KEY = ORIGINAL_KEY;
+  });
 
   const mockPrisma = {
     tenant_settings: {
@@ -131,54 +148,185 @@ describe('AiService', () => {
     );
   });
 
-  // suggestMessage
-  it('suggestMessage returns template for known message type', () => {
-    const result = service.suggestMessage(
-      'school event',
-      'parent',
-      'announcement',
-    );
-    expect(result.text).toContain('Parents/Guardians');
-    expect(result.text).toContain('school event');
-    expect(result.confidence).toBe(0.85);
-  });
-
-  it('suggestMessage falls back to notification template for unknown type', () => {
-    const result = service.suggestMessage('test', 'student', 'unknown_type');
-    expect(result.text).toContain('Important Notice');
-  });
-
-  // generateHomework
-  it('generateHomework returns correct number of questions', () => {
-    const result = service.generateHomework({
-      subject: 'Math',
-      topic: 'Algebra',
-      gradeLevel: 'Grade 8',
-      difficulty: 'medium',
-      questionCount: 3,
+  // ── AI invocations: fail-closed when ANTHROPIC_API_KEY is absent ──
+  describe('AI invocations without ANTHROPIC_API_KEY (fail-closed)', () => {
+    beforeEach(() => {
+      delete process.env.ANTHROPIC_API_KEY;
+      mockCreate.mockReset();
     });
-    expect(result.questions).toHaveLength(3);
-    expect(result.totalPoints).toBe(30);
-    expect(result.title).toContain('Math');
-  });
 
-  it('generateHomework defaults to 5 questions', () => {
-    const result = service.generateHomework({
-      subject: 'Science',
-      topic: 'Biology',
-      gradeLevel: 'Grade 7',
-      difficulty: 'easy',
+    it('suggestMessage throws 503 AI_NOT_CONFIGURED (no canned template)', async () => {
+      await expect(
+        service.suggestMessage('school event', 'parent', 'announcement'),
+      ).rejects.toThrow(ServiceUnavailableException);
+      expect(mockCreate).not.toHaveBeenCalled();
     });
-    expect(result.questions).toHaveLength(5);
-    expect(result.totalPoints).toBe(50);
+
+    it('generateHomework throws 503 AI_NOT_CONFIGURED (no fabricated questions)', async () => {
+      await expect(
+        service.generateHomework({
+          subject: 'Math',
+          topic: 'Algebra',
+          gradeLevel: 'Grade 8',
+          difficulty: 'medium',
+        }),
+      ).rejects.toThrow(ServiceUnavailableException);
+    });
+
+    it('translate throws 503 AI_NOT_CONFIGURED (never echoes untranslated text)', async () => {
+      await expect(service.translate('Hello', 'en', 'sw')).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+    });
   });
 
-  // translate
-  it('translate returns translation stub', () => {
-    const result = service.translate('Hello', 'en', 'sw');
-    expect(result.translatedText).toContain('Hello');
-    expect(result.from).toBe('en');
-    expect(result.to).toBe('sw');
+  // ── AI invocations: real Claude calls when configured ──
+  describe('AI invocations with ANTHROPIC_API_KEY', () => {
+    beforeEach(() => {
+      process.env.ANTHROPIC_API_KEY = 'sk-test-key';
+      mockCreate.mockReset();
+    });
+
+    it('suggestMessage returns the model text (no confidence literal)', async () => {
+      mockCreate.mockResolvedValue({
+        content: [{ type: 'text', text: 'Dear Parents, the event is on...' }],
+      });
+      const result = await service.suggestMessage(
+        'school event',
+        'parent',
+        'announcement',
+      );
+      expect(result).toEqual({ text: 'Dear Parents, the event is on...' });
+      expect(result).not.toHaveProperty('confidence');
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ model: 'claude-haiku-4-5' }),
+      );
+    });
+
+    it('generateHomework parses the model JSON', async () => {
+      mockCreate.mockResolvedValue({
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              title: 'Algebra HW',
+              instructions: 'Solve all.',
+              questions: [
+                { question: 'q1', type: 'short_answer', points: 10 },
+                { question: 'q2', type: 'short_answer', points: 10 },
+              ],
+              totalPoints: 20,
+            }),
+          },
+        ],
+      });
+      const result = await service.generateHomework({
+        subject: 'Math',
+        topic: 'Algebra',
+        gradeLevel: 'Grade 8',
+        difficulty: 'medium',
+        questionCount: 2,
+      });
+      expect(result.title).toBe('Algebra HW');
+      expect(result.questions).toHaveLength(2);
+      expect(result.totalPoints).toBe(20);
+    });
+
+    it('generateHomework throws 503 on unparseable model output', async () => {
+      mockCreate.mockResolvedValue({
+        content: [{ type: 'text', text: 'not json at all' }],
+      });
+      await expect(
+        service.generateHomework({
+          subject: 'Math',
+          topic: 'Algebra',
+          gradeLevel: 'Grade 8',
+          difficulty: 'medium',
+        }),
+      ).rejects.toThrow(ServiceUnavailableException);
+    });
+
+    it('translate returns the real translated text (not the input)', async () => {
+      mockCreate.mockResolvedValue({
+        content: [{ type: 'text', text: 'Habari' }],
+      });
+      const result = await service.translate('Hello', 'en', 'sw');
+      expect(result).toEqual({
+        translatedText: 'Habari',
+        from: 'en',
+        to: 'sw',
+      });
+    });
+  });
+
+  // ── invoke() catch arm: provider failure → clean 503 AI_UNAVAILABLE ──
+  describe('AI invocations: provider error mapping (key present)', () => {
+    beforeEach(() => {
+      process.env.ANTHROPIC_API_KEY = 'sk-test-key';
+      mockCreate.mockReset();
+    });
+
+    it('maps a provider rate-limit/network Error to 503 AI_UNAVAILABLE (never a 500)', async () => {
+      mockCreate.mockRejectedValue(new Error('429 rate_limit_error'));
+      await expect(
+        service.suggestMessage('school event', 'parent', 'announcement'),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'AI_UNAVAILABLE' }),
+      });
+    });
+
+    it('maps a non-Error provider rejection to 503 AI_UNAVAILABLE', async () => {
+      mockCreate.mockRejectedValue('socket hang up');
+      await expect(service.translate('Hello', 'en', 'fr')).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+    });
+
+    it('generateHomework maps a provider failure to 503 AI_UNAVAILABLE', async () => {
+      mockCreate.mockRejectedValue(new Error('credit balance too low'));
+      await expect(
+        service.generateHomework({
+          subject: 'Math',
+          topic: 'Algebra',
+          gradeLevel: 'Grade 8',
+          difficulty: 'medium',
+        }),
+      ).rejects.toThrow(ServiceUnavailableException);
+    });
+
+    it('suggestMessage rewrites non-parent recipientType verbatim (audience arm)', async () => {
+      mockCreate.mockResolvedValue({
+        content: [{ type: 'text', text: 'Dear Staff...' }],
+      });
+      await service.suggestMessage('staff meeting', 'staff', 'memo');
+      const sentPrompt = (mockCreate.mock.calls[0][0] as any).messages[0]
+        .content as string;
+      expect(sentPrompt).toContain('addressed to staff');
+    });
+
+    it('generateHomework applies title/instructions/totalPoints fallbacks on a minimal payload', async () => {
+      mockCreate.mockResolvedValue({
+        content: [
+          {
+            type: 'text',
+            // No title/instructions/totalPoints; questions not an array.
+            text: JSON.stringify({ questions: 'not-an-array' }),
+          },
+        ],
+      });
+      const result = await service.generateHomework({
+        subject: 'Science',
+        topic: 'Cells',
+        gradeLevel: 'Grade 7',
+        difficulty: 'easy',
+      });
+      // questions falls back to [] (non-array), totalPoints to length*10 = 0,
+      // title/instructions to the derived defaults.
+      expect(result.questions).toEqual([]);
+      expect(result.totalPoints).toBe(0);
+      expect(result.title).toBe('Science - Cells');
+      expect(result.instructions).toContain('Cells');
+    });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
@@ -186,18 +334,6 @@ describe('AiService', () => {
   it('getSettings — branch edge cases', async () => {
     try {
       await service.getSettings();
-    } catch (_) {}
-  });
-
-  it('suggestMessage — branch edge cases', async () => {
-    try {
-      await service.suggestMessage();
-    } catch (_) {}
-  });
-
-  it('generateHomework — branch edge cases', async () => {
-    try {
-      await service.generateHomework();
     } catch (_) {}
   });
 });

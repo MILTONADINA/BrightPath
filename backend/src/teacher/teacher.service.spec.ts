@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { TeacherService } from './teacher.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
@@ -15,6 +15,11 @@ describe('TeacherService', () => {
   const mockPrismaService = {
     staff: {
       findFirst: jest.fn(),
+    },
+    // R70-09: getTimetable/getDashboard now resolve the tenant timezone via
+    // tenants.findUnique; null → 'UTC' so the weekday matches the UTC test env.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue(null),
     },
     timetable_entries: {
       findMany: jest.fn(),
@@ -48,11 +53,29 @@ describe('TeacherService', () => {
     terms: {
       findFirst: jest.fn(),
     },
+    subjects: {
+      findFirst: jest.fn(),
+    },
+    class_sections: {
+      findFirst: jest.fn(),
+    },
+    // R12-04 sibling: createHomework FK-validates class_id (classes) + subject_id.
+    classes: {
+      findFirst: jest.fn(),
+    },
     student_guardians: {
       findMany: jest.fn(),
     },
     guardians: {
       findMany: jest.fn(),
+    },
+    // R16-01: saveGrades FK-guards every student_id. Echo the requested ids back
+    // (all owned) so the existing happy-path saveGrades test reaches the upsert.
+    students: {
+      findMany: jest.fn().mockImplementation(({ where }: any) => {
+        const ids = where.id?.in ?? [];
+        return Promise.resolve(ids.map((id: string) => ({ id })));
+      }),
     },
     $transaction: jest.fn(),
   };
@@ -75,6 +98,12 @@ describe('TeacherService', () => {
     }).compile();
 
     service = module.get<TeacherService>(TeacherService);
+    // R16-01: re-establish the saveGrades FK-guard default (cleared in afterEach):
+    // echo the requested student ids back so all are treated as in-tenant.
+    mockPrismaService.students.findMany.mockImplementation(({ where }: any) => {
+      const ids = where.id?.in ?? [];
+      return Promise.resolve(ids.map((id: string) => ({ id })));
+    });
   });
 
   afterEach(() => {
@@ -145,6 +174,12 @@ describe('TeacherService', () => {
   });
 
   describe('createHomework', () => {
+    beforeEach(() => {
+      // R12-04 sibling: the FK lookups resolve in-tenant on the happy path.
+      mockPrismaService.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'subj-1' });
+    });
+
     it('should create a homework assignment', async () => {
       const homeworkData = {
         title: 'Chapter 5 Exercises',
@@ -749,7 +784,19 @@ describe('TeacherService', () => {
   });
 
   describe('createAssessment', () => {
+    // R12-04: createAssessment now FK-validates class/subject/term against the
+    // caller's tenant before the write. Mock each lookup as owned for the happy
+    // paths so the guard passes.
+    const ownTenantFks = () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'subj-1' });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs-1',
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
+    };
+
     it('should create an assessment', async () => {
+      ownTenantFks();
       mockPrismaService.assessments.create.mockResolvedValue({
         id: 'a-1',
         name: 'Quiz 1',
@@ -770,9 +817,21 @@ describe('TeacherService', () => {
           data: expect.objectContaining({ name: 'Quiz 1', max_marks: 50 }),
         }),
       );
+      // FKs were validated against the JWT-derived tenant, never the body.
+      expect(mockPrismaService.subjects.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'subj-1', tenant_id: 'tenant-1' },
+        }),
+      );
+      expect(mockPrismaService.class_sections.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'cs-1', tenant_id: 'tenant-1' },
+        }),
+      );
     });
 
     it('should default max_marks to 100', async () => {
+      ownTenantFks();
       mockPrismaService.assessments.create.mockResolvedValue({ id: 'a-1' });
 
       await service.createAssessment({
@@ -789,10 +848,87 @@ describe('TeacherService', () => {
         }),
       );
     });
+
+    // ── R12-04 cross-tenant FK-on-create regression ──
+    it('rejects a subject_id that belongs to another tenant (403, no write)', async () => {
+      // subject is foreign → findFirst returns null
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs-1',
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
+
+      await expect(
+        service.createAssessment({
+          title: 'Hijack',
+          type: 'CAT',
+          class_id: 'cs-1',
+          subject_id: 'foreign-subj',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toMatchObject({ code: 'AUTH.TENANT.MISMATCH' });
+      expect(mockPrismaService.assessments.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a class_id that belongs to another tenant (403, no write)', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'subj-1' });
+      // class section is foreign → findFirst returns null
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createAssessment({
+          title: 'Hijack',
+          type: 'CAT',
+          class_id: 'foreign-cs',
+          subject_id: 'subj-1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toMatchObject({ code: 'AUTH.TENANT.MISMATCH' });
+      expect(mockPrismaService.assessments.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a term_id that belongs to another tenant (403, no write)', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'subj-1' });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs-1',
+      });
+      // term is foreign → findFirst returns null
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createAssessment({
+          title: 'Hijack',
+          type: 'CAT',
+          class_id: 'cs-1',
+          subject_id: 'subj-1',
+          term_id: 'foreign-term',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toMatchObject({ code: 'AUTH.TENANT.MISMATCH' });
+      expect(mockPrismaService.assessments.create).not.toHaveBeenCalled();
+    });
+
+    it('skips the term lookup when term_id is absent (optional FK)', async () => {
+      ownTenantFks();
+      mockPrismaService.terms.findFirst.mockClear();
+      mockPrismaService.assessments.create.mockResolvedValue({ id: 'a-1' });
+
+      await service.createAssessment({
+        title: 'No term',
+        type: 'CAT',
+        class_id: 'cs-1',
+        subject_id: 'subj-1',
+        tenant_id: 'tenant-1',
+      });
+
+      expect(mockPrismaService.terms.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.assessments.create).toHaveBeenCalled();
+    });
   });
 
   describe('deleteAssessment', () => {
     it('should delete assessment scoped to tenant', async () => {
+      mockPrismaService.grades.count.mockResolvedValue(0);
       mockPrismaService.assessments.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.deleteAssessment('a-1', 'tenant-1');
@@ -800,6 +936,27 @@ describe('TeacherService', () => {
       expect(result.count).toBe(1);
       expect(mockPrismaService.assessments.deleteMany).toHaveBeenCalledWith({
         where: { id: 'a-1', tenant_id: 'tenant-1' },
+      });
+    });
+
+    // F-003: teacher delete path must NOT cascade-destroy grades.
+    it('is blocked (no cascade) when grades exist', async () => {
+      mockPrismaService.grades.count.mockResolvedValue(4);
+
+      await expect(service.deleteAssessment('a-1', 'tenant-1')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockPrismaService.assessments.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('counts ALL grades incl. tombstoned (no deleted_at filter)', async () => {
+      mockPrismaService.grades.count.mockResolvedValue(0);
+      mockPrismaService.assessments.deleteMany.mockResolvedValue({ count: 1 });
+
+      await service.deleteAssessment('a-1', 'tenant-1');
+
+      expect(mockPrismaService.grades.count).toHaveBeenCalledWith({
+        where: { assessment_id: 'a-1', tenant_id: 'tenant-1' },
       });
     });
   });
@@ -1257,6 +1414,41 @@ describe('TeacherService', () => {
       const result = await service.getAllParents('user-1', 'tenant-1');
       expect(result).toHaveLength(1);
     });
+
+    it('returns [] when the teacher has no classes (R69-06 early return)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
+      const result = await service.getAllParents('user-1', 'tenant-1');
+      expect(result).toEqual([]);
+      // No batched enrollment query when there are no classes.
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('returns [] when classes have no enrolled students (R69-06 early return)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        {
+          class_section_id: 'c1',
+          subject_id: 's1',
+          class_sections: {
+            id: 'c1',
+            name: 'C1',
+            grade_levels: null,
+            _count: { student_enrollments: 0 },
+          },
+          subjects: { id: 's1', name: 'Math' },
+        },
+      ]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      const result = await service.getAllParents('user-1', 'tenant-1');
+      expect(result).toEqual([]);
+      // guardiansForStudents short-circuits — no guardian query for an empty set.
+      expect(
+        mockPrismaService.student_guardians.findMany,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
@@ -1564,18 +1756,30 @@ describe('TeacherService', () => {
   // Branch coverage: L426 arm=0 — data.date is provided
   describe('createAssessment branch: date provided (L426 arm=0)', () => {
     it('should use provided date for due_date', async () => {
+      // R12-04: the FK guard now runs first; own all refs so the create (and the
+      // date ternary it targets) is actually reached.
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'c1',
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
       mockPrismaService.assessments.create.mockResolvedValue({ id: 'a1' });
-      try {
-        await service.createAssessment({
-          title: 'Test',
-          type: 'exam',
-          subject_id: 's1',
-          class_id: 'c1',
-          date: '2024-06-15',
-          max_marks: 100,
-          tenant_id: 't1',
-        });
-      } catch (_) {}
+      await service.createAssessment({
+        title: 'Test',
+        type: 'exam',
+        subject_id: 's1',
+        class_id: 'c1',
+        date: '2024-06-15',
+        max_marks: 100,
+        tenant_id: 't1',
+      });
+      expect(mockPrismaService.assessments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            due_date: new Date('2024-06-15'),
+          }),
+        }),
+      );
     });
   });
 

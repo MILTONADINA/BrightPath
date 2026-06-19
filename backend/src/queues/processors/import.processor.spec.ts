@@ -1,7 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ImportProcessor } from './import.processor';
 import { PrismaService } from '../../prisma/prisma.service';
-import { InternalServerErrorException } from '@nestjs/common';
+import {
+  InternalServerErrorException,
+  NotImplementedException,
+} from '@nestjs/common';
 import { QueueJob } from './queue-job.interface';
 
 describe('ImportProcessor', () => {
@@ -67,7 +70,9 @@ describe('ImportProcessor', () => {
   });
 
   describe('process-import job', () => {
-    it('should process CSV content passed as raw string', async () => {
+    it('should FAIL the job for the unimplemented students bulk-import path', async () => {
+      // The students branch is a stub: it must throw NotImplementedException so
+      // JobDrain marks the job failed instead of reporting false success.
       const csvContent = 'first_name,last_name\nJohn,Doe\nJane,Smith';
 
       const job = createMockJob('process-import', {
@@ -77,24 +82,17 @@ describe('ImportProcessor', () => {
         userId: 'user-1',
       });
 
-      const result = (await processor.process(job)) as {
-        success: number;
-        failed: number;
-        errors: Array<{ row: number; error: string }>;
-      };
-
-      expect(result.success).toBe(2);
-      expect(result.failed).toBe(0);
-      expect(result.errors).toHaveLength(0);
-      expect(job.updateProgress).toHaveBeenCalled();
+      await expect(processor.process(job)).rejects.toThrow(
+        NotImplementedException,
+      );
     });
 
-    it('should skip empty lines in CSV', async () => {
+    it('should skip empty lines in CSV (non-students entity)', async () => {
       const csvContent = 'first_name,last_name\nJohn,Doe\n\n';
 
       const job = createMockJob('process-import', {
         fileUrl: csvContent,
-        entityType: 'students',
+        entityType: 'staff',
         tenantId: 'tenant-1',
         userId: 'user-1',
       });
@@ -158,8 +156,8 @@ describe('ImportProcessor', () => {
       });
 
       const job = createMockJob('process-import', {
-        fileUrl: 'http://example.com/students.csv',
-        entityType: 'students',
+        fileUrl: 'http://example.com/staff.csv',
+        entityType: 'staff',
         tenantId: 'tenant-1',
         userId: 'user-1',
       });
@@ -170,9 +168,7 @@ describe('ImportProcessor', () => {
         errors: Array<{ row: number; error: string }>;
       };
 
-      expect(global.fetch).toHaveBeenCalledWith(
-        'http://example.com/students.csv',
-      );
+      expect(global.fetch).toHaveBeenCalledWith('http://example.com/staff.csv');
       expect(result.success).toBe(1);
     });
 
@@ -210,7 +206,7 @@ describe('ImportProcessor', () => {
 
       const job = createMockJob('process-import', {
         fileUrl: csvContent,
-        entityType: 'students',
+        entityType: 'staff',
         tenantId: 'tenant-1',
         userId: 'user-1',
       });
@@ -228,21 +224,10 @@ describe('ImportProcessor', () => {
     });
   });
 
-  describe('CSV row error handling (lines 101-103) — actually exercise the catch', () => {
-    it('counts the row as failed and pushes an error when in-loop logger throws', async () => {
-      // Make logger.log throw ONLY when called with the "Would insert student" pattern.
-      const realLog = (processor as any).logger.log.bind(
-        (processor as any).logger,
-      );
-      jest
-        .spyOn((processor as any).logger, 'log')
-        .mockImplementation((msg: string) => {
-          if (typeof msg === 'string' && msg.includes('Would insert student')) {
-            throw new Error('row insert broke');
-          }
-          return realLog(msg);
-        });
-
+  describe('students stub propagation + row error handling', () => {
+    it('throws NotImplementedException out of the row loop (not a soft per-row fail)', async () => {
+      // The students branch must propagate NotImplementedException so the whole
+      // job is marked FAILED — it must NOT be downgraded to {failed:1,success:0}.
       const csvContent = 'first_name,last_name\nAda,Lovelace\n';
       const job = createMockJob('process-import', {
         fileUrl: csvContent,
@@ -250,71 +235,47 @@ describe('ImportProcessor', () => {
         tenantId: 'tenant-1',
         userId: 'user-1',
       });
-      const result = await processor.process(job);
-      expect(result).toEqual(
-        expect.objectContaining({ failed: 1, success: 0 }),
-      );
-      expect((result as any).errors[0]).toEqual(
-        expect.objectContaining({ row: 1, error: 'row insert broke' }),
+      await expect(processor.process(job)).rejects.toThrow(
+        NotImplementedException,
       );
     });
 
-    it('falls back to "Unknown error" message when a non-Error is thrown', async () => {
-      const realLog = (processor as any).logger.log.bind(
-        (processor as any).logger,
-      );
-      jest
-        .spyOn((processor as any).logger, 'log')
-        .mockImplementation((msg: string) => {
-          if (typeof msg === 'string' && msg.includes('Would insert student')) {
-            throw 'string error';
-          }
-          return realLog(msg);
-        });
-      const csvContent = 'first_name,last_name\nAda,Lovelace\n';
+    it('does not call updateProgress once the students stub throws', async () => {
+      const csvContent = 'first_name,last_name\nAda,Lovelace\nBob,Lee';
       const job = createMockJob('process-import', {
         fileUrl: csvContent,
         entityType: 'students',
         tenantId: 'tenant-1',
         userId: 'user-1',
       });
-      const result = await processor.process(job);
-      expect((result as any).errors[0].error).toBe('Unknown error');
+      await expect(processor.process(job)).rejects.toThrow(
+        NotImplementedException,
+      );
+      // Throws on the very first row, before any progress is reported.
+      expect(job.updateProgress).not.toHaveBeenCalled();
     });
 
-    it('should catch row processing errors and continue', async () => {
-      // Lines 100-103: catch(e) { failed++; errorMessage = ...; errors.push(...) }
-      // The try block (lines 93-99) processes each CSV row.
-      // Currently the code only does a log for students, so it's unlikely to throw.
-      // However we can test the error path by providing entityType that isn't 'students'
-      // and forcing a throw in the processing logic.
-      // Actually the try/catch wraps a block that cannot currently throw for valid CSV.
-      // But we can verify the processor processes CSV data correctly and the catch path
-      // is structurally present. Let's also test with an entity type that could throw.
-
+    it('processes a non-students entity to success and returns an empty errors array', async () => {
       // Provide valid CSV content as raw data (not HTTP URL)
       const csvContent = 'first_name,last_name\nJohn,Doe\nJane,Smith';
       const job = createMockJob('process-import', {
         fileUrl: csvContent, // raw CSV string passed as URL (contains comma)
-        entityType: 'students',
+        entityType: 'staff',
         tenantId: 'tenant-1',
         userId: 'user-1',
       });
 
       const result = await processor.process(job);
       expect(result).toBeDefined();
-      expect((result as any).success).toBeGreaterThanOrEqual(0);
+      expect((result as any).success).toBe(2);
+      expect((result as any).errors).toEqual([]);
     });
 
-    it('should handle non-Error thrown in row processing (line 102)', async () => {
-      // Line 102: e instanceof Error ? e.message : 'Unknown error'
-      // To trigger this we'd need the row processing to throw a non-Error
-      // Since the current code path rarely throws, verify the processor
-      // handles edge case CSV gracefully
+    it('handles a minimal CSV row for a non-students entity gracefully', async () => {
       const csvContent = 'first_name\n,'; // minimal CSV with empty values
       const job = createMockJob('process-import', {
         fileUrl: csvContent,
-        entityType: 'students',
+        entityType: 'staff',
         tenantId: 'tenant-1',
         userId: 'user-1',
       });

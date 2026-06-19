@@ -27,7 +27,11 @@ export interface EnrollmentFormData {
 // ============================================
 
 export async function fetchEnrollments(filters?: { classSectionId?: string; academicYearId?: string; status?: Enrollment['status'] }): Promise<Enrollment[]> {
-  const { data } = await backendApi.get<Enrollment[]>('/enrollments', { params: filters }); return data;
+  // GET /enrollments paginates: enrollments-lists.service returns { data, meta }.
+  // The interceptor unwraps only the outer envelope, so unwrap the inner array
+  // here — consumers iterate the result as Enrollment[].
+  const { data } = await backendApi.get('/enrollments', { params: filters });
+  return Array.isArray(data) ? data : ((data as { data?: Enrollment[] })?.data ?? []);
 }
 
 export async function fetchEnrollmentsByStudent(studentId: string): Promise<Enrollment[]> {

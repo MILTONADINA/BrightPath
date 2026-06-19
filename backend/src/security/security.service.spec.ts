@@ -63,6 +63,10 @@ describe('SecurityService', () => {
               update: jest.fn(),
               updateMany: jest.fn(),
             },
+            // F-040: array-form $transaction resolves each PrismaPromise.
+            $transaction: jest.fn((ops: Promise<unknown>[]) =>
+              Promise.all(ops),
+            ),
           },
         },
       ],
@@ -187,19 +191,26 @@ describe('SecurityService', () => {
   });
 
   describe('fetchSecurityEvents', () => {
-    it('should return events ordered by most recent', async () => {
+    it('should return tenant-scoped events ordered by most recent', async () => {
       const mockEvents = [{ id: 'e1', event_type: 'login' }];
       prisma.security_audit_events.findMany.mockResolvedValue(mockEvents);
 
-      const result = await service.fetchSecurityEvents('u1');
+      const result = await service.fetchSecurityEvents('u1', 'tenant-1');
 
       expect(result).toEqual(mockEvents);
       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { user_id: 'u1' },
+          where: { user_id: 'u1', tenant_id: 'tenant-1' },
           orderBy: { created_at: 'desc' },
         }),
       );
+    });
+
+    it('returns [] without querying when the caller has no tenant', async () => {
+      prisma.security_audit_events.findMany.mockClear();
+      const result = await service.fetchSecurityEvents('u1', '');
+      expect(result).toEqual([]);
+      expect(prisma.security_audit_events.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -846,7 +857,7 @@ describe('SecurityService', () => {
 
     it('fetchSecurityEvents defaults limit to 50', async () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);
-      await sessionsSvc.fetchSecurityEvents('u1');
+      await sessionsSvc.fetchSecurityEvents('u1', 'tenant-1');
       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ take: 50 }),
       );

@@ -38,7 +38,7 @@ export function TeamsIntegration() {
         },
     });
 
-    const { data: teams } = useQuery({
+    const { data: teams, refetch: refetchTeams } = useQuery({
         queryKey: ['microsoft-teams'],
         queryFn: async () => {
             if (!integration?.access_token) return [];
@@ -55,6 +55,28 @@ export function TeamsIntegration() {
         },
         enabled: !!integration?.access_token,
     });
+
+    // Wire the previously-dead "Sync" button (R8-25) to a real action: re-pull
+    // the joined-teams list from Microsoft Graph. Shows the spinner while in
+    // flight and reports the outcome instead of being a silent no-op.
+    const syncTeams = async () => {
+        setSyncing(true);
+        try {
+            await refetchTeams();
+            toast({
+                title: 'Teams synced',
+                description: 'Your Microsoft Teams list is up to date.',
+            });
+        } catch {
+            toast({
+                title: 'Sync failed',
+                description: 'Could not sync Microsoft Teams. Please try again.',
+                variant: 'destructive',
+            });
+        } finally {
+            setSyncing(false);
+        }
+    };
 
     const connectTeams = () => {
         const clientId = import.meta.env.VITE_MICROSOFT_CLIENT_ID;
@@ -155,7 +177,7 @@ export function TeamsIntegration() {
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                         <Button
                             variant="outline"
-                            onClick={() => { }} // Placeholder for full sync
+                            onClick={syncTeams}
                             sx={{ gap: 1 }}
                             disabled={syncing}
                         >

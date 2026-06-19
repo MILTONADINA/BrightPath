@@ -44,8 +44,10 @@ export class TransportDriversController {
     return this.transportService.createDriver({ ...data, tenant_id: tenantId });
   }
 
+  // national_id is PII (VarChar 100) selected by the service; restrict driver
+  // reads to ADMIN/PRINCIPAL, mirroring the write-path gating (no TEACHER).
   @Get('drivers')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all drivers' })
   @ApiResponse({ status: 200, description: 'List of drivers' })
   findAllDrivers(
@@ -58,7 +60,7 @@ export class TransportDriversController {
   }
 
   @Get('drivers/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get driver by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Driver details' })

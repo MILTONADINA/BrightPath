@@ -1,8 +1,23 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Stable hoisted refs so assertions can inspect the real calls.
+const h = vi.hoisted(() => ({
+  post: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+}));
+
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: { post: h.post },
+}));
+
+vi.mock('sonner', () => ({
+  toast: { success: h.toastSuccess, error: h.toastError },
+}));
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
@@ -35,18 +50,26 @@ vi.mock('@/components/ui/select', () => ({
 
 import { SubjectCombinationDialog } from '@/pages/secondary/SubjectCombinationDialog';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrap = (ui: React.ReactElement, qc = makeQc()) => ({
+  qc,
+  ...render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>),
+});
 
 const streamTypes = [
   { value: 'all', label: 'All Streams' },
-  { value: 'sciences', label: 'Sciences', color: 'bg-blue-600' },
+  { value: 'science', label: 'Sciences', color: 'bg-blue-600' },
   { value: 'arts', label: 'Arts', color: 'bg-purple-600' },
 ];
 
 describe('SubjectCombinationDialog', () => {
+  beforeEach(() => {
+    h.post.mockReset();
+    h.toastSuccess.mockReset();
+    h.toastError.mockReset();
+    h.post.mockResolvedValue({ data: { id: 'sc-1' } });
+  });
+
   it('renders without crashing when closed', () => {
     const { container } = wrap(
       <SubjectCombinationDialog open={false} onOpenChange={vi.fn()} streamTypes={streamTypes} />
@@ -56,16 +79,68 @@ describe('SubjectCombinationDialog', () => {
 
   it('renders with empty streamTypes', () => {
     const { container } = wrap(
-      <SubjectCombinationDialog open={false} onOpenChange={vi.fn()} streamTypes={[]} />
+      <SubjectCombinationDialog open onOpenChange={vi.fn()} streamTypes={[]} />
     );
     expect(container).toBeTruthy();
   });
 
-  it('filters out "all" from stream select items', () => {
-    const { container } = wrap(
-      <SubjectCombinationDialog open={false} onOpenChange={vi.fn()} streamTypes={streamTypes} />
+  it('inputs are controlled — typing updates the field value', () => {
+    const { getByPlaceholderText } = wrap(
+      <SubjectCombinationDialog open onOpenChange={vi.fn()} streamTypes={streamTypes} />
     );
-    // Dialog is closed but renders structure
-    expect(container).toBeTruthy();
+    const nameInput = getByPlaceholderText('e.g., Pure Sciences') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'Pure Sciences' } });
+    expect(nameInput.value).toBe('Pure Sciences');
+  });
+
+  it('blocks submit and warns when required fields are empty (no API call)', () => {
+    const { getByText } = wrap(
+      <SubjectCombinationDialog open onOpenChange={vi.fn()} streamTypes={streamTypes} />
+    );
+    fireEvent.click(getByText('Create Combination'));
+    expect(h.post).not.toHaveBeenCalled();
+    expect(h.toastError).toHaveBeenCalled();
+  });
+
+  it('submits the real create mutation, splits electives, closes + invalidates on success', async () => {
+    const onOpenChange = vi.fn();
+    const qc = makeQc();
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+    const { getByText, getByPlaceholderText } = wrap(
+      <SubjectCombinationDialog open onOpenChange={onOpenChange} streamTypes={streamTypes} />,
+      qc,
+    );
+
+    fireEvent.change(getByPlaceholderText('e.g., Pure Sciences'), { target: { value: 'Pure Sciences' } });
+    fireEvent.change(getByPlaceholderText('e.g., SCI-1'), { target: { value: 'SCI-1' } });
+    fireEvent.change(getByPlaceholderText('Physics, Chemistry, Biology'), {
+      target: { value: 'Physics, Chemistry , Biology' },
+    });
+
+    fireEvent.click(getByText('Create Combination'));
+
+    await waitFor(() => expect(h.post).toHaveBeenCalledTimes(1));
+    expect(h.post).toHaveBeenCalledWith(
+      '/institution/secondary/subject-combinations',
+      expect.objectContaining({
+        combination_name: 'Pure Sciences',
+        combination_code: 'SCI-1',
+        subjects: ['Physics', 'Chemistry', 'Biology'],
+      }),
+    );
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['subject-combinations'] });
+    expect(h.toastSuccess).toHaveBeenCalled();
+  });
+
+  it('surfaces an error toast when the create fails', async () => {
+    h.post.mockRejectedValueOnce(new Error('boom'));
+    const { getByText, getByPlaceholderText } = wrap(
+      <SubjectCombinationDialog open onOpenChange={vi.fn()} streamTypes={streamTypes} />
+    );
+    fireEvent.change(getByPlaceholderText('e.g., Pure Sciences'), { target: { value: 'X' } });
+    fireEvent.change(getByPlaceholderText('e.g., SCI-1'), { target: { value: 'X1' } });
+    fireEvent.click(getByText('Create Combination'));
+    await waitFor(() => expect(h.toastError).toHaveBeenCalled());
   });
 });

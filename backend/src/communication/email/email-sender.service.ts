@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Resend } from 'resend';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailOptions, EmailResult } from './email.service';
+import { runEmailSendWithRetry } from './email-retry.util';
 
 @Injectable()
 export class EmailSenderService {
@@ -30,48 +31,27 @@ export class EmailSenderService {
   }
 
   async sendEmail(options: EmailOptions): Promise<EmailResult> {
-    const { to, subject, html, text, from, replyTo, attachments } = options;
+    const { to } = options;
     const recipients = Array.isArray(to) ? to : [to];
-    const fromAddress = from || this.defaultFrom;
 
     try {
       if (this.resend) {
-        const { data, error } = await this.resend.emails.send({
-          from: fromAddress,
-          to: recipients,
-          subject,
-          html: html || undefined,
-          text: text || this.stripHtml(html || ''),
-          replyTo: replyTo || undefined,
-          attachments: attachments?.map((a) => ({
-            filename: a.filename,
-            content: a.content
-              ? Buffer.isBuffer(a.content)
-                ? a.content
-                : Buffer.from(a.content)
-              : undefined,
-            path: a.path,
-            contentType: a.contentType,
-          })),
-        });
-
-        if (error) {
-          this.logger.error(`Resend error: ${error.message}`);
-          // envelope: intentional 200 — EmailResult is a per-message provider
-          // outcome consumed programmatically (bulk loops, notification
-          // dispatch); a failed delivery is data, not an HTTP error.
-          return { success: false, error: error.message };
-        }
-
-        const messageId = data?.id || 'unknown';
-        this.logger.log(`Email sent successfully: ${messageId}`);
-        return { success: true, messageId };
-      } else {
+        return await this.sendViaResendWithRetry(options, recipients);
+      } else if (process.env.NODE_ENV !== 'production') {
+        // Dev-only simulation, explicitly gated behind NODE_ENV !== production.
         const mockId = `mock-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
         this.logger.log(
-          `[SIMULATED] Email to ${recipients.join(', ')}: ${subject}`,
+          `[SIMULATED] (dev) Email to ${recipients.join(', ')}: ${options.subject}`,
         );
         return { success: true, messageId: mockId };
+      } else {
+        // FAIL-CLOSED: a missing RESEND_API_KEY in production means nothing was
+        // sent. Report non-delivery so callers (OTP, invitations, broadcast
+        // counters) never record a fabricated delivery.
+        this.logger.error(
+          'RESEND_API_KEY not configured — refusing to simulate email delivery in production',
+        );
+        return { success: false, error: 'EMAIL_NOT_CONFIGURED' };
       }
     } catch (error) {
       const errorMessage =
@@ -80,6 +60,50 @@ export class EmailSenderService {
       // envelope: intentional 200 — see note above (per-message outcome).
       return { success: false, error: errorMessage };
     }
+  }
+
+  /**
+   * Resend send wrapped in a bounded retry (up to 3 attempts) for TRANSIENT
+   * failures only (timeouts, 429, 5xx). Permanent failures (invalid recipient,
+   * validation) return on the first attempt without burning retries.
+   *
+   * envelope: a failed EmailResult is intentional per-message provider data
+   * (consumed by bulk loops / notification dispatch), not an HTTP error.
+   */
+  private sendViaResendWithRetry(
+    options: EmailOptions,
+    recipients: string[],
+  ): Promise<EmailResult> {
+    const payload = this.buildResendPayload(options, recipients);
+    return runEmailSendWithRetry(
+      () => this.resend!.emails.send(payload),
+      this.logger,
+    );
+  }
+
+  private buildResendPayload(options: EmailOptions, recipients: string[]) {
+    const { subject, html, text, from, replyTo, cc, bcc, attachments } =
+      options;
+    return {
+      from: from || this.defaultFrom,
+      to: recipients,
+      subject,
+      html: html || undefined,
+      text: text || this.stripHtml(html || ''),
+      replyTo: replyTo || undefined,
+      cc: cc ? (Array.isArray(cc) ? cc : [cc]) : undefined,
+      bcc: bcc ? (Array.isArray(bcc) ? bcc : [bcc]) : undefined,
+      attachments: attachments?.map((a) => ({
+        filename: a.filename,
+        content: a.content
+          ? Buffer.isBuffer(a.content)
+            ? a.content
+            : Buffer.from(a.content)
+          : undefined,
+        path: a.path,
+        contentType: a.contentType,
+      })),
+    };
   }
 
   async sendBulkEmail(

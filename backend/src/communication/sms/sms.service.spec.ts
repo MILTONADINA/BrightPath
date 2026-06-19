@@ -49,7 +49,8 @@ describe('SmsService', () => {
       expect(results).toHaveLength(1);
       expect(results[0].success).toBe(true);
       expect(results[0].messageId).toMatch(/^mock-/);
-      expect(results[0].cost).toBe('0.50 KES');
+      // Dev-simulation no longer fabricates a fake KES cost.
+      expect(results[0].cost).toBeUndefined();
     });
 
     it('should handle multiple recipients in simulation mode', async () => {
@@ -137,9 +138,19 @@ describe('SmsService', () => {
       atService = module.get<SmsService>(SmsService);
     });
 
-    it('should return success when AT API sends successfully', async () => {
+    it('should return success with the provider per-recipient cost', async () => {
       const mockSmsSend = jest.fn().mockResolvedValue({
-        SMSMessageData: { Message: 'Sent to 1/1' },
+        SMSMessageData: {
+          Message: 'Sent to 1/1',
+          Recipients: [
+            {
+              number: '+254712345678',
+              status: 'Success',
+              messageId: 'AT-msg-1',
+              cost: 'KES 0.8000',
+            },
+          ],
+        },
       });
       (atService as any).africastalking = { SMS: { send: mockSmsSend } };
 
@@ -150,8 +161,28 @@ describe('SmsService', () => {
 
       expect(results).toHaveLength(1);
       expect(results[0].success).toBe(true);
-      expect(results[0].messageId).toBe('Sent to 1/1');
-      expect(results[0].cost).toBe('Real Cost');
+      // Real provider messageId + real per-recipient cost (no 'Real Cost' literal).
+      expect(results[0].messageId).toBe('AT-msg-1');
+      expect(results[0].cost).toBe('KES 0.8000');
+    });
+
+    it('marks delivery failed when the provider reports a non-Success status', async () => {
+      const mockSmsSend = jest.fn().mockResolvedValue({
+        SMSMessageData: {
+          Message: 'Failed',
+          Recipients: [
+            { number: '+254712345678', status: 'InvalidPhoneNumber' },
+          ],
+        },
+      });
+      (atService as any).africastalking = { SMS: { send: mockSmsSend } };
+
+      const results = await atService.sendSms(
+        [{ phone: '+254712345678', name: 'Test' }],
+        'Hello from AT',
+      );
+
+      expect(results[0].success).toBe(false);
     });
 
     it('should return failure when AT API throws', async () => {
@@ -698,6 +729,93 @@ describe('SmsService', () => {
       } catch (_) {
         /* guard */
       }
+    });
+  });
+
+  // ====================================================================
+  // BRANCH COVERAGE: SmsSenderService real arms (sms-sender.service.ts)
+  // ====================================================================
+  describe('SmsSenderService fail-closed + provider arms', () => {
+    const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
+
+    afterEach(() => {
+      process.env.NODE_ENV = ORIGINAL_NODE_ENV;
+    });
+
+    it('fails closed (SMS_NOT_CONFIGURED) in production when no provider, no log without tenant', async () => {
+      // No AT client + NODE_ENV=production → !devSimAllowed branch (L105/108).
+      process.env.NODE_ENV = 'production';
+      const results = await service.sendSms(
+        [{ phone: '+254700000000', name: 'Prod' }],
+        'Should not be simulated',
+      );
+      expect(results).toHaveLength(1);
+      expect(results[0].success).toBe(false);
+      expect(results[0].error).toBe('SMS_NOT_CONFIGURED');
+      expect(mockPrismaService.broadcast_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('fails closed in production AND logs a failed broadcast row when tenantId present', async () => {
+      process.env.NODE_ENV = 'production';
+      mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+      const results = await service.sendSms(
+        [{ phone: '+254700000000' }],
+        'Prod no provider',
+        undefined,
+        'tenant-9',
+      );
+      expect(results[0].error).toBe('SMS_NOT_CONFIGURED');
+      expect(mockPrismaService.broadcast_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-9',
+            sent_count: 0,
+          }),
+        }),
+      );
+    });
+
+    it('logs a sent broadcast row after a successful AT send with tenantId (L94 arm)', async () => {
+      const mockSmsSend = jest.fn().mockResolvedValue({
+        SMSMessageData: {
+          Message: 'Sent to 1/1',
+          Recipients: [
+            { number: '+254712345678', status: 'Success', messageId: 'AT-1' },
+          ],
+        },
+      });
+      // The facade setter proxies through to the underlying SmsSenderService.
+      service.africastalking = { SMS: { send: mockSmsSend } };
+      mockPrismaService.broadcast_logs.create.mockResolvedValue({});
+
+      await service.sendSms(
+        [{ phone: '+254712345678', name: 'OK' }],
+        'Delivered',
+        undefined,
+        'tenant-3',
+      );
+      expect(mockPrismaService.broadcast_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-3',
+            sent_count: 1,
+          }),
+        }),
+      );
+    });
+
+    it('treats a missing per-recipient provider entry as delivered (no Recipients array)', async () => {
+      const mockSmsSend = jest.fn().mockResolvedValue({
+        SMSMessageData: { Message: 'OK' },
+      });
+      service.africastalking = { SMS: { send: mockSmsSend } };
+      const results = await service.sendSms(
+        [{ phone: '+254712345678' }],
+        'No recipients array',
+      );
+      expect(results[0].success).toBe(true);
+      // messageId falls back to SMSMessageData.Message when no per-recipient id.
+      expect(results[0].messageId).toBe('OK');
     });
   });
 });

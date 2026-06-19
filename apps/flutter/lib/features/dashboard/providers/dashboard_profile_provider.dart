@@ -38,7 +38,11 @@ final dashboardProfileProvider =
   try {
     final api = ref.read(apiClientProvider);
     final response = await api.get<dynamic>('/users/me/profile');
-    final data = response.data;
+    // Unwrap the backend {success,data,meta} envelope; without this the
+    // greeting read name/email off the wrapper and silently fell back to the
+    // Supabase session metadata.
+    final body = response.data;
+    final data = (body is Map && body['data'] is Map) ? body['data'] : body;
     if (data is Map) {
       return DashboardProfile(
         fullName: (data['full_name'] as String?)?.trim().isNotEmpty == true

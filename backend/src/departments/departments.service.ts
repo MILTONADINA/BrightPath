@@ -3,12 +3,21 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
+import { BulkDepartmentItemDto } from './dto/bulk-create-departments.dto';
+import { assertNoDepartmentDependents } from './department-delete-guard';
+import { assertDepartmentFksInTenant } from './department-fk-guard';
 
 @Injectable()
 export class DepartmentsService {
   constructor(private prisma: PrismaService) {}
 
   async create(data: CreateDepartmentDto, tenantId: string) {
+    // R15-02: reject a cross-tenant head_of_department_id / school_id before write.
+    await assertDepartmentFksInTenant(this.prisma, tenantId, {
+      head_of_department_id: data.head_of_department_id,
+      school_id: data.school_id,
+    });
+
     return this.prisma.departments.create({
       data: {
         tenant_id: tenantId,
@@ -25,6 +34,40 @@ export class DepartmentsService {
         is_active: data.is_active ?? true,
       },
     });
+  }
+
+  /**
+   * Bulk-create departments for a tenant (used by the presets wizard).
+   * tenant_id is forced from the caller; body-supplied tenant_id is ignored.
+   * Returns the count of created rows.
+   */
+  async createBulk(items: BulkDepartmentItemDto[], tenantId: string) {
+    // R15-02: whole-batch reject if ANY item carries a cross-tenant FK.
+    for (const d of items) {
+      await assertDepartmentFksInTenant(this.prisma, tenantId, {
+        head_of_department_id: d.head_of_department_id,
+        school_id: d.school_id,
+      });
+    }
+
+    const data = items.map((d) => ({
+      tenant_id: tenantId,
+      name: d.name,
+      code: d.code,
+      description: d.description,
+      head_of_department_id: d.head_of_department_id,
+      // Dual-write school_id ↔ organization_id during the Q-3 transition.
+      school_id: d.school_id,
+      organization_id: d.school_id,
+      budget_allocated: d.budget_allocated,
+      is_active: d.is_active ?? true,
+    }));
+
+    const result = await this.prisma.departments.createMany({
+      data,
+      skipDuplicates: true,
+    });
+    return { success: true, created: result.count };
   }
 
   async findAll(tenantId: string, schoolId?: string) {
@@ -62,6 +105,12 @@ export class DepartmentsService {
   async update(id: string, data: UpdateDepartmentDto, tenantId: string) {
     await this.findOne(id, tenantId); // Verify existence + tenant scope
 
+    // R15-02: validate any newly-supplied FK belongs to this tenant before write.
+    await assertDepartmentFksInTenant(this.prisma, tenantId, {
+      head_of_department_id: data.head_of_department_id,
+      school_id: data.school_id,
+    });
+
     return this.prisma.departments.update({
       where: { id },
       data: {
@@ -90,6 +139,9 @@ export class DepartmentsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId); // Verify existence + tenant scope
+    // Block the hard delete when it would cascade-wipe org-structure state:
+    // active staff memberships, HOD assignments or delegations.
+    await assertNoDepartmentDependents(this.prisma, id, tenantId);
 
     return this.prisma.departments.deleteMany({
       where: { id, tenant_id: tenantId },
@@ -108,7 +160,11 @@ export class DepartmentsService {
 
     // Also check staff.department legacy field
     const legacyStaffCount = await this.prisma.staff.count({
-      where: { department: departmentId, tenant_id: tenantId },
+      where: {
+        department: departmentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
     });
 
     // HOD assignments count

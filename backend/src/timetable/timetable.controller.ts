@@ -19,7 +19,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { TimetableService } from './timetable.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -45,10 +44,7 @@ export class TimetableController {
   @ApiResponse({ status: 201, description: 'Timetable created' })
   create(@Body() dto: CreateTimetableDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.create(
-      dto as unknown as Prisma.timetablesUncheckedCreateInput,
-      tenantId,
-    );
+    return this.timetableService.create(dto, tenantId);
   }
 
   @Get()

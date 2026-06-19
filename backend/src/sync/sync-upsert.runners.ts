@@ -150,9 +150,17 @@ export async function upsertGrade(
   // the caller's tenant — blocks cross-tenant FK injection from an offline client.
   await assertGradeRefsOwned(prisma, dto, tenantId);
   return prisma.$transaction(async (tx) => {
+    // BDB-3/BDB-5: the dedup lookups MUST see soft-deleted rows (no
+    // `deleted_at: null` filter). The grades unique index
+    // (student_id, subject_id, assessment_id, term_id) is NOT partial, so a
+    // soft-deleted tombstone still occupies the slot. Filtering tombstones out
+    // would make both lookups miss them and fall through to `create`, hitting
+    // P2002 (→ 500 → the offline op self-evicts and the mark is lost). Finding
+    // the tombstone and updating it (the `data` below never clears deleted_at,
+    // so the soft-delete still wins) mirrors the clinic/grades-upsert hardening.
     const existing =
       (await tx.grades.findFirst({
-        where: { id: dto.id, tenant_id: tenantId, deleted_at: null },
+        where: { id: dto.id, tenant_id: tenantId },
       })) ??
       (await tx.grades.findFirst({
         where: {
@@ -161,7 +169,6 @@ export async function upsertGrade(
           subject_id: dto.subject_id,
           assessment_id: dto.assessment_id,
           term_id: dto.term_id,
-          deleted_at: null,
         },
       }));
     const data = {

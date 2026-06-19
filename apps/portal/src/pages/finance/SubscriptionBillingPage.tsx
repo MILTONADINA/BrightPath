@@ -3,18 +3,21 @@
  * View and manage subscription invoices and payments
  */
 
-import CardMembershipIcon from "@mui/icons-material/CardMembership";
-import { ErrorState } from "@/components/shared/ErrorState";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import PaymentIcon from "@mui/icons-material/Payment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UpgradeRequestDialog } from "@/components/settings/UpgradeRequestDialog";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -23,25 +26,28 @@ interface SubscriptionInvoice { id: string; amount: number; status: string; bill
 interface Payment { id: string; amount: number; status: string; payment_method?: string; created_at: string; }
 
 export default function SubscriptionBillingPage() {
-  const { subscription, invoices, payments, isLoadingSubscription, isLoadingInvoices, isLoadingPayments, error } = useSubscriptionBilling();
+  const { invoices, payments, isLoading } = useSubscriptionBilling();
 
-  const isLoading = isLoadingSubscription || isLoadingInvoices || isLoadingPayments;
+  // R6-29: the quota-block "Upgrade Plan" CTA deep-links here as
+  // /finance/subscription-billing?upgrade=true (forwarded through the
+  // /settings/billing alias). Honour that param by auto-surfacing the upgrade
+  // flow on mount, then strip it so a refresh/back doesn't re-open the dialog.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get("upgrade") === "true") {
+      setUpgradeOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete("upgrade");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
-    );
-  }
   const typedInvoices = (invoices || []) as SubscriptionInvoice[];
   const typedPayments = (payments || []) as Payment[];
   const paid = typedInvoices.filter(i => i.status === "paid");
@@ -52,16 +58,24 @@ export default function SubscriptionBillingPage() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Subscription Billing" description="View invoices and payment history" />
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+        <PageHeader title="Subscription Billing" description="View invoices and payment history" />
+        <Button
+          onClick={() => setUpgradeOpen(true)}
+          sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}
+        >
+          <TrendingUpIcon sx={{ height: 16, width: 16 }} />
+          Upgrade Plan
+        </Button>
+      </Box>
 
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Subscription</CardTitle>
-            <CardMembershipIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{subscription?.status || "No Plan"}</Box></CardContent>
-        </Card>
+      <UpgradeRequestDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        currentPlan={null}
+      />
+
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Invoices</CardTitle>

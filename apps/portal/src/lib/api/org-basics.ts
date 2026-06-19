@@ -120,7 +120,10 @@ export async function getCountryPresetWithCurrency(
 export async function getUserProfileForOrg(
   _userId: string
 ): Promise<UserProfile | null> {
-  const { data } = await backendApi.get<UserProfile | null>('/users/profile');
+  // Real route: UsersController @Get('me/profile') → GET /users/me/profile.
+  // It returns the authenticated caller's profile (tenant derived from JWT);
+  // there is no /users/profile route, and onboarding always runs as the caller.
+  const { data } = await backendApi.get<UserProfile | null>('/users/me/profile');
   return data;
 }
 

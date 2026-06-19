@@ -1,6 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
 import { FeeStructuresService } from './fee-structures.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+const TENANT_A = '11111111-1111-4111-8111-111111111111';
+const ACADEMIC_YEAR_ID = '22222222-2222-4222-8222-222222222222';
+const GRADE_LEVEL_ID = '33333333-3333-4333-8333-333333333333';
+const FOREIGN_ID = '44444444-4444-4444-8444-444444444444';
 
 describe('FeeStructuresService', () => {
   let service: FeeStructuresService;
@@ -17,6 +23,12 @@ describe('FeeStructuresService', () => {
     fee_items: {
       findMany: jest.fn(),
       create: jest.fn(),
+    },
+    academic_years: {
+      findFirst: jest.fn(),
+    },
+    grade_levels: {
+      findFirst: jest.fn(),
     },
   };
 
@@ -69,6 +81,77 @@ describe('FeeStructuresService', () => {
 
       await expect(service.create('user-1', {} as any)).rejects.toThrow(
         'User does not have a tenant assigned',
+      );
+    });
+
+    it('should reject a foreign-tenant academic_year_id before writing (R41-03)', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      // FK lookup scoped to the caller tenant finds nothing -> 404.
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create('user-1', { academic_year_id: FOREIGN_ID } as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: FOREIGN_ID, tenant_id: TENANT_A },
+        select: { id: true },
+      });
+      expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject a foreign-tenant grade_level_id before writing (R41-03)', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: ACADEMIC_YEAR_ID,
+      });
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create('user-1', {
+          academic_year_id: ACADEMIC_YEAR_ID,
+          grade_level_id: FOREIGN_ID,
+        } as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      expect(mockPrismaService.grade_levels.findFirst).toHaveBeenCalledWith({
+        where: { id: FOREIGN_ID, tenant_id: TENANT_A },
+        select: { id: true },
+      });
+      expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
+    });
+
+    it('should create when both FKs are in-tenant (R41-03)', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: ACADEMIC_YEAR_ID,
+      });
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
+        id: GRADE_LEVEL_ID,
+      });
+      mockPrismaService.fee_structures.create.mockResolvedValue({ id: 'fs-1' });
+
+      const result = await service.create('user-1', {
+        name: 'Term 1',
+        billing_frequency: 'termly',
+        academic_year_id: ACADEMIC_YEAR_ID,
+        grade_level_id: GRADE_LEVEL_ID,
+      } as any);
+
+      expect(result.id).toBe('fs-1');
+      expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: TENANT_A,
+            billing_frequency: 'termly',
+          }),
+        }),
       );
     });
   });
@@ -180,6 +263,36 @@ describe('FeeStructuresService', () => {
       await expect(service.update('user-1', 'fs-1', {} as any)).rejects.toThrow(
         'User does not have a tenant assigned',
       );
+    });
+
+    it('should reject a foreign-tenant academic_year_id on update before writing (R41-03)', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update('user-1', 'fs-1', {
+          academic_year_id: FOREIGN_ID,
+        } as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      expect(mockPrismaService.fee_structures.update).not.toHaveBeenCalled();
+    });
+
+    it('should reject a foreign-tenant grade_level_id on update before writing (R41-03)', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update('user-1', 'fs-1', {
+          grade_level_id: FOREIGN_ID,
+        } as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      expect(mockPrismaService.fee_structures.update).not.toHaveBeenCalled();
     });
   });
 

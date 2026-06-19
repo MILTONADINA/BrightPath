@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, matchQuery } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/documents', () => ({
   uploadFileToStorage: vi.fn().mockResolvedValue({}),
@@ -135,6 +135,24 @@ describe('useDocumentsAlumni hooks', () => {
   it('useRecordAlumniDonation returns mutation', () => {
     const { result } = renderHook(() => useRecordAlumniDonation(), { wrapper });
     expect(result.current).toBeDefined();
+  });
+  it('useRecordAlumniDonation invalidates donation-stats for a concrete year (R75 stale-card fix)', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+    const yearWrapper = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(QueryClientProvider, { client: qc }, children);
+    const { result } = renderHook(() => useRecordAlumniDonation(), { wrapper: yearWrapper });
+    result.current.mutate({ alumni_id: 'a1', amount: 100 } as never);
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    // The invalidated prefix must match the live AlumniDashboard key ['alumni','donation-stats', <year>]
+    const liveStatsKey = ['alumni', 'donation-stats', new Date().getFullYear()];
+    const matched = invalidateSpy.mock.calls.some(([filters]) =>
+      filters?.queryKey
+        ? matchQuery({ queryKey: filters.queryKey }, { queryKey: liveStatsKey } as never)
+        : false,
+    );
+    expect(matched).toBe(true);
+    invalidateSpy.mockRestore();
   });
   it('useCreateAlumniEvent returns mutation', () => {
     const { result } = renderHook(() => useCreateAlumniEvent(), { wrapper });

@@ -3,12 +3,16 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { OnboardingService } from '../onboarding/onboarding.service';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class OwnerSchoolsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly onboarding: OnboardingService,
+  ) {}
 
   async findOrganization(organizationId: string, tenantId: string) {
     // Tenant scope is mandatory: the service-role/BYPASSRLS Prisma path has no
@@ -68,6 +72,10 @@ export class OwnerSchoolsService {
       type?: string;
     },
   ) {
+    // organization_id comes from a path param; verify it belongs to the caller's
+    // tenant before the BYPASSRLS write so a tenant-A owner cannot anchor a school
+    // under a tenant-B organization. No-op when null/undefined.
+    await assertOrganizationInTenant(this.prisma, tenantId, organizationId);
     return this.prisma.schools.create({
       data: {
         name: data.name,
@@ -143,7 +151,7 @@ export class OwnerSchoolsService {
   async invitePrincipal(
     schoolId: string,
     email: string,
-    _name: string,
+    name: string,
     userId: string,
     tenantId: string,
   ) {
@@ -154,20 +162,25 @@ export class OwnerSchoolsService {
       select: { id: true },
     });
     if (!school) throw new NotFoundException('School not found');
-    // Persist a real pending principal invitation (token + 7-day expiry) instead
-    // of the former no-op stub. Email dispatch is handled by the invitations
-    // worker when SMTP is configured.
-    const invitation = await this.prisma.user_invitations.create({
-      data: {
-        tenant_id: tenantId,
-        email,
-        role: 'principal',
-        invited_by: userId || null,
-        token: randomUUID(),
-        status: 'pending',
-        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      },
+
+    // Delegate to the canonical invite path: writes to user_invitations_v2
+    // (the table the /accept-invitation flow consumes) AND actually sends the
+    // invitation email via the (fail-closed) EmailService. The former write to
+    // the orphaned user_invitations table was never emailed or acceptable.
+    const result = await this.onboarding.createInvitation(tenantId, userId, {
+      email,
+      role: 'principal',
+      display_name: name || undefined,
+      channel: 'email',
     });
-    return { success: true, invited: email, invitationId: invitation.id };
+
+    return {
+      success: true,
+      invited: email,
+      invitationId: result.invitation_id,
+      invitationUrl: result.invitation_url,
+      notificationSent: result.notification_sent,
+      notificationError: result.notification_error,
+    };
   }
 }

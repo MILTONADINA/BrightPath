@@ -120,14 +120,22 @@ describe('PaymentCleanupService', () => {
         },
       );
 
-      // Mock the transaction
+      // Mock the transaction. The completed-payment write routes the invoice
+      // credit through creditInvoice(), which does an atomic {increment} via
+      // updateMany then re-reads the POST-increment total (tenant-scoped
+      // findFirst) to derive the status (R10-09 sibling: a status computed from
+      // the pre-increment read could leave a fully-paid invoice 'partial').
       const mockTx = {
         payments: {
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           update: jest.fn().mockResolvedValue({}),
         },
         invoices: {
-          update: jest.fn().mockResolvedValue({}),
+          // re-read returns the POST-increment total: 0 + 500 = 500 of 500.
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ amount_paid: 500, total_amount: 500 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockTx));
@@ -144,12 +152,22 @@ describe('PaymentCleanupService', () => {
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
-      expect(mockTx.invoices.update).toHaveBeenCalledWith(
+      // The invoice is re-read tenant-scoped AFTER the atomic increment.
+      expect(mockTx.invoices.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'inv-1' },
-          data: expect.objectContaining({ amount_paid: { increment: 500 } }),
+          where: { id: 'inv-1', tenant_id: 't1' },
         }),
       );
+      // Atomic increment, then status from the post-increment re-read.
+      // 0 + 500 === total 500 → 'paid'.
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 500 } },
+      });
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
     });
 
     it('should handle failed provider status', async () => {
@@ -339,7 +357,7 @@ describe('PaymentCleanupService', () => {
           updateMany: jest.fn().mockResolvedValue({ count: 0 }), // Already processed
           update: jest.fn().mockResolvedValue({}),
         },
-        invoices: { update: jest.fn() },
+        invoices: { updateMany: jest.fn(), findFirst: jest.fn() },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb) => cb(mockTx));
       (mockPrismaService as any).payment_history = {
@@ -348,8 +366,8 @@ describe('PaymentCleanupService', () => {
 
       await service.handleStalePendingPayments();
 
-      // Invoice should NOT be updated since count was 0
-      expect(mockTx.invoices.update).not.toHaveBeenCalled();
+      // Invoice should NOT be credited since the claim matched 0 rows.
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
     });
   });
 

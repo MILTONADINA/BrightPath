@@ -12,7 +12,7 @@ export default function AnalyticsStats() {
     queryKey: ["analytics-stats"],
     queryFn: async () => {
       // Use backend API for analytics stats
-      const response = await backendApi.get("/analytics/dashboard-stats");
+      const response = await backendApi.get("/analytics/dashboard/stats");
       return response.data || {
         totalStudents: 0,
         passRate: "0.0",

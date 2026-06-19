@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 import { fetchSubjectCombinations } from '@/lib/api/institution';
 import { SubjectCombinationDialog } from './SubjectCombinationDialog';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
@@ -30,7 +31,7 @@ const SubjectCombinations: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Fetch combinations
-  const { data: combinations, isLoading } = useQuery({
+  const { data: combinations, isLoading, error: combinationsError, refetch: refetchCombinations } = useQuery({
     queryKey: ['subject-combinations', tenantId, selectedStream],
     queryFn: () => fetchSubjectCombinations(tenantId!, selectedStream === 'all' ? undefined : selectedStream as "science" | "arts" | "commerce" | "technical"),
     enabled: !!tenantId
@@ -45,57 +46,6 @@ const SubjectCombinations: React.FC = () => {
     { value: 'technical', label: 'Technical', color: 'bg-orange-500' }
   ];
 
-  // Sample combinations
-  const _sampleCombinations = [
-    { 
-      name: 'Pure Sciences', 
-      code: 'SCI-1', 
-      stream: 'science',
-      compulsory: ['Mathematics', 'English', 'Kiswahili'],
-      electives: ['Physics', 'Chemistry', 'Biology'],
-      students: 45
-    },
-    { 
-      name: 'Biological Sciences', 
-      code: 'SCI-2', 
-      stream: 'science',
-      compulsory: ['Mathematics', 'English', 'Kiswahili'],
-      electives: ['Biology', 'Chemistry', 'Agriculture'],
-      students: 38
-    },
-    { 
-      name: 'Humanities', 
-      code: 'ART-1', 
-      stream: 'arts',
-      compulsory: ['Mathematics', 'English', 'Kiswahili'],
-      electives: ['History', 'Geography', 'CRE/IRE'],
-      students: 52
-    },
-    { 
-      name: 'Languages', 
-      code: 'ART-2', 
-      stream: 'arts',
-      compulsory: ['Mathematics', 'English', 'Kiswahili'],
-      electives: ['Literature', 'French', 'German'],
-      students: 28
-    },
-    { 
-      name: 'Business Studies', 
-      code: 'COM-1', 
-      stream: 'commerce',
-      compulsory: ['Mathematics', 'English', 'Kiswahili'],
-      electives: ['Business Studies', 'Economics', 'Accounting'],
-      students: 42
-    },
-    { 
-      name: 'Technical Drawing', 
-      code: 'TEC-1', 
-      stream: 'technical',
-      compulsory: ['Mathematics', 'English', 'Kiswahili'],
-      electives: ['Physics', 'Computer Studies', 'Drawing & Design'],
-      students: 22
-    }
-  ];
 
   // Filter combinations - use API data, fallback to empty array
   const filteredCombinations = (combinations || []).filter(combo => 
@@ -225,6 +175,8 @@ const SubjectCombinations: React.FC = () => {
             <Box component="p" sx={{ color: 'text.secondary' }}>Loading combinations...</Box>
           </Box>
         </Box>
+      ) : combinationsError ? (
+        <ErrorState error={combinationsError} retry={() => refetchCombinations()} />
       ) : filteredCombinations.length === 0 ? (
         <Card sx={{ gridColumn: '1 / -1' }}>
           <CardContent sx={{ py: 6, textAlign: 'center' }}>
@@ -275,7 +227,7 @@ const SubjectCombinations: React.FC = () => {
                       <PeopleIcon sx={{ height: 16, width: 16 }} />
                       {combo.student_count || 0} students
                     </Box>
-                    <Button variant="ghost" size="sm">View Students</Button>
+                    <Button variant="ghost" size="sm" disabled title="Student roster view coming soon" aria-label="View Students (coming soon)">View Students</Button>
                   </Box>
                 </Box>
               </CardContent>

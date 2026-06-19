@@ -360,10 +360,15 @@ describe('Platform API', () => {
   });
 
   describe('saveChangelogEntries', () => {
-    it('should save changelog', async () => {
-      mockPut.mockResolvedValue({ data: undefined });
+    it('should be a no-op (no backend changelog write route exists)', async () => {
+      // The backend has no changelog table and no write endpoint; GET
+      // /platform/changelog intentionally returns []. saveChangelogEntries is a
+      // documented no-op until a changelog write route exists, so it must NOT
+      // issue any HTTP call.
       await saveChangelogEntries([]);
-      expect(mockPut).toHaveBeenCalledWith('/platform/changelog', { entries: [] });
+      expect(mockPut).not.toHaveBeenCalled();
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(mockPatch).not.toHaveBeenCalled();
     });
   });
 
@@ -607,10 +612,12 @@ describe('Platform API', () => {
   });
 
   describe('deleteCustomReport', () => {
-    it('should delete report', async () => {
-      mockDelete.mockResolvedValue({ data: undefined });
+    it('should be a no-op (no custom_reports table / DELETE route exists)', async () => {
+      // GET /platform/custom-reports intentionally returns []; there is no
+      // custom_reports table or DELETE endpoint, so deleteCustomReport is a
+      // documented no-op that must NOT issue any HTTP call.
       await deleteCustomReport('r1');
-      expect(mockDelete).toHaveBeenCalledWith('/platform/custom-reports/r1');
+      expect(mockDelete).not.toHaveBeenCalled();
     });
   });
 
@@ -727,18 +734,20 @@ describe('Platform API', () => {
   });
 
   describe('platformSuspendTenant', () => {
-    it('should suspend tenant (void)', async () => {
-      mockPost.mockResolvedValue({ data: undefined });
+    it('should suspend tenant via PATCH /platform/tenants/:id', async () => {
+      // Realigned to the canonical PATCH /platform/tenants/:id (UpdateTenantDto
+      // accepts status: 'suspended'); there is no dedicated /suspend sub-route.
+      mockPatch.mockResolvedValue({ data: undefined });
       await platformSuspendTenant('t1');
-      expect(mockPost).toHaveBeenCalledWith('/platform/tenants/t1/suspend');
+      expect(mockPatch).toHaveBeenCalledWith('/platform/tenants/t1', { status: 'suspended' });
     });
   });
 
   describe('platformActivateTenant', () => {
-    it('should activate tenant (void)', async () => {
-      mockPost.mockResolvedValue({ data: undefined });
+    it('should activate tenant via PATCH /platform/tenants/:id', async () => {
+      mockPatch.mockResolvedValue({ data: undefined });
       await platformActivateTenant('t1');
-      expect(mockPost).toHaveBeenCalledWith('/platform/tenants/t1/activate');
+      expect(mockPatch).toHaveBeenCalledWith('/platform/tenants/t1', { status: 'active' });
     });
   });
 
@@ -876,20 +885,23 @@ describe('Platform API', () => {
   // NETWORKS
   // ============================================================================
 
+  // R8-05: there is no `/platform/networks` backend route. The previous
+  // implementation called it and 404'd (error card on the list page, a create
+  // wizard that always failed with a raw 404). The API now degrades gracefully:
+  // reads return an empty set and creates throw an explicit "not available" error
+  // — never touching the network so no misleading 404 reaches the user.
   describe('createNetwork', () => {
-    it('should create network', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'n1', name: 'Network 1' } });
-      const res = await createNetwork({ name: 'Network 1' });
-      expect(mockPost).toHaveBeenCalledWith('/platform/networks', { name: 'Network 1' });
-      expect(res.name).toBe('Network 1');
+    it('throws a clear "not available" error and does NOT hit the backend', async () => {
+      await expect(createNetwork({ name: 'Network 1' })).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('fetchNetworks', () => {
-    it('should get networks', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchNetworks();
-      expect(mockGet).toHaveBeenCalledWith('/platform/networks');
+    it('returns an empty list without calling the (non-existent) backend route', async () => {
+      const res = await fetchNetworks();
+      expect(res).toEqual([]);
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 
@@ -901,7 +913,8 @@ describe('Platform API', () => {
     it('should get maintenance mode', async () => {
       mockGet.mockResolvedValue({ data: { enabled: false, message: '' } });
       const res = await fetchPlatformMaintenanceMode();
-      expect(mockGet).toHaveBeenCalledWith('/platform/maintenance-mode');
+      // Canonical route is /platform/maintenance (not /maintenance-mode).
+      expect(mockGet).toHaveBeenCalledWith('/platform/maintenance');
       expect(res.enabled).toBe(false);
     });
   });
@@ -910,7 +923,7 @@ describe('Platform API', () => {
     it('should update maintenance mode', async () => {
       mockPut.mockResolvedValue({ data: undefined });
       await updatePlatformMaintenanceMode({ enabled: true });
-      expect(mockPut).toHaveBeenCalledWith('/platform/maintenance-mode', { enabled: true });
+      expect(mockPut).toHaveBeenCalledWith('/platform/maintenance', { enabled: true });
     });
   });
 

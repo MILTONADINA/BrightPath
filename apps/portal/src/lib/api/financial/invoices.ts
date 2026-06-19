@@ -4,7 +4,7 @@
 
 import { backendApi } from '../backend-api-client';
 import type {
-  Invoice, InvoiceItem, CreateInvoiceInput, FeeStructure,
+  Invoice, InvoiceItem, CreateInvoiceInput, InvoiceCreatePayload, FeeStructure,
   CreateFeeStructureInput, FeeStats, AcademicYear, BulkInvoiceInput,
   StudentFeeSearchResult, StudentBasicInfo, FinancialReportByTerm,
   FinanceSummaryStats,
@@ -157,11 +157,11 @@ export async function updateInvoice(
 }
 
 export async function createInvoiceFromHook(
-  input: CreateInvoiceInput,
+  input: InvoiceCreatePayload,
   // The hook passes the caller userId; the backend derives the actor from the
   // JWT, so it's accepted but unused here (kept for the hook's call signature).
   _userId?: string,
-) {
+): Promise<{ id?: string } & Record<string, unknown>> {
   const { data } = await backendApi.post('/finance/invoices', input);
   return data;
 }

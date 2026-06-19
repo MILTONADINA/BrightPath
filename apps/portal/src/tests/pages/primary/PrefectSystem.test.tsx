@@ -33,6 +33,17 @@ vi.mock('@/hooks/primary/usePrefects', () => ({
 
 vi.mock('date-fns', () => ({ format: vi.fn(() => '2024-01-01') }));
 
+// The appoint form lives in an extracted dialog (PrefectAppointDialog); the page
+// test only needs to confirm the page renders it with the right props. The
+// dialog itself is covered by PrefectAppointDialog.test.tsx.
+vi.mock('@/pages/primary/PrefectAppointDialog', () => ({
+  PrefectAppointDialog: ({ open, positions, academicYearId }: any) => (
+    <div data-testid="appoint-dialog" data-open={String(open)} data-year={academicYearId ?? ''}>
+      {(positions ?? []).map((p: any) => <span key={p.title}>{p.title}</span>)}
+    </div>
+  ),
+}));
+
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
@@ -125,5 +136,20 @@ describe('PrefectSystem', () => {
   it('renders search input', () => {
     const { getByTestId } = wrap(<PrefectSystem />);
     expect(getByTestId('input')).toBeTruthy();
+  });
+
+  it('renders the extracted appoint dialog wired with the current academic year', () => {
+    const { getByTestId } = wrap(<PrefectSystem />);
+    const dialog = getByTestId('appoint-dialog');
+    expect(dialog).toBeTruthy();
+    // academicYearId is forwarded from the current academic year (ay1)
+    expect(dialog.getAttribute('data-year')).toBe('ay1');
+  });
+
+  it('no longer hardcodes the mock student names in the page body', () => {
+    const { queryByText } = wrap(<PrefectSystem />);
+    // "John Kamau" still appears once (from the mocked usePrefects roster row),
+    // but "Jane Wanjiku" was ONLY ever a hardcoded mock dropdown item — it must be gone.
+    expect(queryByText('Jane Wanjiku')).toBeNull();
   });
 });

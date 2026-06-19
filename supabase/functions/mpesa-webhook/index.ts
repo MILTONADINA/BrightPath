@@ -57,6 +57,108 @@ interface MpesaCallback {
 }
 
 // ---------------------------------------------------------------------------
+// Testable settlement seam (R8-14)
+// ---------------------------------------------------------------------------
+// The student-fee settlement must credit the invoice EXACTLY ONCE per real
+// payment even when Safaricom retries / concurrently delivers the same STK
+// result callback. The credit is gated behind an atomic compare-and-set claim
+// (UPDATE ... WHERE id=? AND status='pending' RETURNING id): only the single
+// invocation that flips the still-pending row may credit; a replay that finds
+// the row already transitioned gets zero rows back and MUST NOT credit again.
+// This mirrors mtn/airtel/stripe and is extracted so it can be unit-tested with
+// a fake client (see settle-fee-payment_test.ts).
+
+/** Minimal pending-payment shape needed to claim + credit. */
+export type PendingFeePayment = {
+    id: string
+    status: string
+    tenant_id: string | null
+    invoice_id: string | null
+    amount: number | string | null
+}
+
+/** Narrow client surface the settlement helper depends on (real or fake). */
+export interface FeeSettlementClient {
+    from(table: string): {
+        update(values: Record<string, unknown>): {
+            eq(column: string, value: unknown): {
+                eq(column: string, value: unknown): {
+                    select(columns: string): {
+                        maybeSingle(): Promise<{
+                            data: { id: string } | null
+                            error: unknown
+                        }>
+                    }
+                }
+            }
+        }
+    }
+    rpc(
+        fn: string,
+        args: { p_invoice_id: string; p_tenant_id: string; p_amount: number },
+    ): Promise<unknown>
+}
+
+/** Outcome of a settlement attempt — drives logging + the caller's no-op path. */
+export type SettlementResult = 'claimed-and-credited' | 'claimed' | 'already-processed'
+
+/**
+ * Atomically claim a still-pending fee payment and credit its invoice exactly
+ * once. Returns:
+ *  - 'already-processed' when the compare-and-set claim transitioned no row
+ *    (a concurrent/replayed callback won) — NO credit is issued;
+ *  - 'claimed' when this invocation won the claim but the payment is not a
+ *    creditable completion (non-completed status / no invoice / no metadata);
+ *  - 'claimed-and-credited' when this invocation won the claim AND issued the
+ *    single credit RPC for the validated stored amount.
+ */
+export async function settleFeePayment(
+    client: FeeSettlementClient,
+    pendingPayment: PendingFeePayment,
+    status: string,
+    receiptNumber: string | undefined,
+    isCreditableCompletion: boolean,
+): Promise<SettlementResult> {
+    const { data: claimedPayment, error: claimError } = await client
+        .from('payments')
+        .update({
+            status,
+            ...(receiptNumber ? { receipt_number: receiptNumber } : {}),
+            updated_at: new Date().toISOString(),
+        })
+        .eq('id', pendingPayment.id)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle()
+
+    // No row transitioned -> a concurrent/replayed callback already settled
+    // this payment. Crediting here would double-count the invoice.
+    if (!claimedPayment || claimError) {
+        return 'already-processed'
+    }
+
+    if (
+        status === 'completed' &&
+        isCreditableCompletion &&
+        pendingPayment.invoice_id &&
+        pendingPayment.tenant_id
+    ) {
+        // Credit the VALIDATED STORED amount, never the callback-reported amount
+        // (the caller's mismatch guard has already proven they agree). Tenant
+        // scoping is enforced inside the RPC. Reached only by the claim winner,
+        // so the increment runs exactly once per real payment.
+        await client.rpc('credit_invoice_amount_paid', {
+            p_invoice_id: pendingPayment.invoice_id,
+            p_tenant_id: pendingPayment.tenant_id,
+            p_amount: Number(pendingPayment.amount ?? 0),
+        })
+        return 'claimed-and-credited'
+    }
+
+    return 'claimed'
+}
+
+// ---------------------------------------------------------------------------
 // Payload structural validation
 // ---------------------------------------------------------------------------
 
@@ -83,13 +185,50 @@ function isValidMpesaCallback(value: unknown): value is MpesaCallback {
 // ---------------------------------------------------------------------------
 
 serve(async (req) => {
+    // --- Defense-in-depth layer 1: out-of-band shared secret ----------------
+    // Daraja does not cryptographically sign its callbacks, so the IP allowlist
+    // below is not sufficient on its own (x-forwarded-for can be spoofed when
+    // the upstream proxy does not normalise it). We additionally require a
+    // shared secret that only Safaricom config knows, embedded in the callback
+    // URL path/query (e.g. .../mpesa-webhook?s=<random-32B>, or as the trailing
+    // path segment). The secret is read from MPESA_WEBHOOK_SECRET. If the env
+    // var is unset we fail closed — never accept an unverified callback.
+    //
+    // LAUNCH GATE: the Supabase project network IP allowlist (dashboard ->
+    // Edge Functions network restrictions) MUST ALSO be enabled for this
+    // function so x-forwarded-for is set by the trusted platform proxy only.
+    const webhookSecret = Deno.env.get('MPESA_WEBHOOK_SECRET')
+    if (!webhookSecret) {
+        console.error('[M-Pesa Webhook] MPESA_WEBHOOK_SECRET not configured — rejecting all requests')
+        return new Response(
+            JSON.stringify({ error: 'Webhook secret not configured' }),
+            { status: 503, headers: JSON_HEADERS }
+        )
+    }
+    const url = new URL(req.url)
+    // Accept the secret either as a query param (?s= / ?secret=) or as the last
+    // path segment, so Safaricom can be configured with whichever URL shape.
+    const pathSegments = url.pathname.split('/').filter(Boolean)
+    const presentedSecret =
+        url.searchParams.get('s') ??
+        url.searchParams.get('secret') ??
+        (pathSegments.length > 1 ? pathSegments[pathSegments.length - 1] : '')
+    if (presentedSecret !== webhookSecret) {
+        console.warn('[M-Pesa Webhook] REJECTED — missing/invalid webhook path secret')
+        return new Response(
+            JSON.stringify({ error: 'Forbidden' }),
+            { status: 403, headers: JSON_HEADERS }
+        )
+    }
+
+    // --- Defense-in-depth layer 2: source-IP allowlist ----------------------
     // Resolve the caller's IP from the first entry in x-forwarded-for, falling
     // back to x-real-ip.  Both headers can be spoofed in isolation, but
     // Supabase Edge Functions run behind their own proxy which prepends the
     // real origin IP — so the first token is the most reliable value available
-    // at this layer.  Full mitigation requires network-level controls (e.g.
-    // Supabase project IP allowlist) which must be configured in the Supabase
-    // dashboard in addition to this code-level check.
+    // at this layer.  This MUST be paired with the Supabase project network IP
+    // allowlist (see launch gate above) so the platform proxy is the only
+    // writer of x-forwarded-for.
     const rawForwardedFor = req.headers.get('x-forwarded-for')
     const clientIP = rawForwardedFor
         ? rawForwardedFor.split(',')[0].trim()
@@ -120,11 +259,22 @@ serve(async (req) => {
         )
     }
 
+    // Hoisted above the try so the top-level catch can still persist a durable
+    // webhook_logs record even when processing fails mid-way.
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, supabaseKey)
+
+    // Capture the raw body up-front so it is available for error logging even
+    // if a later step throws.
+    let rawForErrorLog: unknown = null
+
     try {
         // --- Parse and structurally validate the payload --------------------
         let rawBody: unknown
         try {
             rawBody = await req.json()
+            rawForErrorLog = rawBody
         } catch {
             console.warn(`[M-Pesa Webhook] Invalid JSON body from IP: ${clientIP}`)
             return new Response(
@@ -154,16 +304,13 @@ serve(async (req) => {
             sourceIP: clientIP,
         })
 
-        // --- Initialise Supabase client -------------------------------------
-        const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-        const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-        const supabase = createClient(supabaseUrl, supabaseKey)
-
         // --- Idempotency check ----------------------------------------------
         // If a payment for this CheckoutRequestID already exists in a
         // non-pending state it has already been processed (possibly on a
         // previous retry from Safaricom).  Acknowledge the callback without
-        // re-processing to avoid double-crediting.
+        // re-processing to avoid double-crediting. Checks BOTH the student-fee
+        // `payments` table and the owner-subscription `subscription_payments`
+        // table, since this endpoint reconciles both flows.
         const { data: existingPayment } = await supabase
             .from('payments')
             .select('id, status')
@@ -171,10 +318,22 @@ serve(async (req) => {
             .neq('status', 'pending')
             .maybeSingle()
 
-        if (existingPayment) {
+        const { data: existingSub } = existingPayment
+            ? { data: null }
+            : await supabase
+                .from('subscription_payments')
+                .select('id, status')
+                .eq('payment_reference', CheckoutRequestID)
+                .neq('status', 'pending')
+                .maybeSingle()
+
+        if (existingPayment || existingSub) {
             console.log(
                 `[M-Pesa Webhook] Idempotent duplicate — CheckoutRequestID already processed:`,
-                { checkoutRequestId: CheckoutRequestID, existingStatus: existingPayment.status }
+                {
+                    checkoutRequestId: CheckoutRequestID,
+                    existingStatus: (existingPayment ?? existingSub)?.status,
+                }
             )
             return new Response(
                 JSON.stringify({ ResultCode: 0, ResultDesc: 'Already processed' }),
@@ -192,9 +351,17 @@ serve(async (req) => {
     } catch (error) {
         console.error('[M-Pesa Webhook] Unhandled error:', error)
 
+        // Safaricom STOPS retrying once we return ResultCode 0, so a callback
+        // that fails here would otherwise be lost forever (money received, the
+        // invoice never credited, unrecoverable). Persist the raw callback to
+        // webhook_logs with status 'error' BEFORE returning so it is always
+        // recoverable for manual reconciliation — matching the MTN/Airtel
+        // webhooks' durable-record guarantee.
+        await logError(supabase, rawForErrorLog, clientIP, error)
+
         // Return success to M-Pesa so it does not schedule further retries for
-        // errors that are on our side (e.g. DB temporarily unavailable).
-        // The callback is logged for manual reconciliation.
+        // errors that are on our side (e.g. DB temporarily unavailable). The
+        // durable webhook_logs row above is the recovery path, not a retry.
         return new Response(
             JSON.stringify({ ResultCode: 0, ResultDesc: 'Accepted' }),
             { status: 200, headers: JSON_HEADERS }
@@ -208,40 +375,123 @@ serve(async (req) => {
 
 async function processCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {
     const { stkCallback } = callback.Body
-    const { MerchantRequestID, CheckoutRequestID, ResultCode, ResultDesc } = stkCallback
+    const { CheckoutRequestID, ResultCode } = stkCallback
 
     const status = parsePaymentStatus(ResultCode)
     const details = ResultCode === 0 ? extractMetadata(callback) : null
 
-    // Find the pending payment record created when the STK push was initiated.
+    // This callback may settle EITHER a student-fee payment (`payments`,
+    // created by the backend /finance gateway path) OR an owner-subscription
+    // payment (`subscription_payments`, created by initiate-mpesa-payment).
+    // The CheckoutRequestID is globally unique, so reconcile the student-fee
+    // row first and fall back to the subscription row only if none exists.
     const { data: pendingPayment } = await supabase
         .from('payments')
         .select('*')
         .eq('payment_reference', CheckoutRequestID)
         .eq('status', 'pending')
-        .single()
+        .maybeSingle()
 
-    if (!pendingPayment) {
-        console.warn('[M-Pesa Webhook] No pending payment found for CheckoutRequestID:', CheckoutRequestID)
+    if (pendingPayment) {
+        // --- Student-fee flow -------------------------------------------------
+        // --- Amount validation (defence-in-depth) ----------------------------
+        // The callback reports its own amount; never trust it to credit the
+        // invoice. Verify it matches the stored pending amount (within 0.01
+        // tolerance) exactly like the MTN/Airtel webhooks. On mismatch, mark
+        // the payment 'failed' and do NOT credit anything.
+        if (
+            status === 'completed' &&
+            details &&
+            details.amount !== undefined && details.amount !== null &&
+            Math.abs(Number(details.amount) - Number(pendingPayment.amount)) > 0.01
+        ) {
+            console.error(
+                '[M-Pesa Webhook] Amount mismatch! Expected:',
+                pendingPayment.amount,
+                'Received:',
+                details.amount,
+                'CheckoutRequestID:',
+                CheckoutRequestID,
+            )
+            await supabase
+                .from('payments')
+                .update({ status: 'failed', updated_at: new Date().toISOString() })
+                .eq('id', pendingPayment.id)
+                .eq('status', 'pending')
+
+            await logCallback(supabase, callback, sourceIP)
+            return
+        }
+
+        // payment_reference stays the CheckoutRequestID for the row's lifetime:
+        // it is the key the backend status endpoints poll
+        // (/finance/mpesa/status/:id) and the key this webhook's own duplicate
+        // guard looks up. The M-Pesa receipt goes to receipt_number instead
+        // (PR #161 review P2 — the old reference rewrite made completed
+        // payments unfindable by their checkout id).
+        //
+        // R8-14: settle with a compare-and-set claim (optimistic lock) so the
+        // invoice is credited EXACTLY ONCE even when Safaricom retries / delivers
+        // the same STK result callback concurrently. Two invocations for the
+        // same CheckoutRequestID can both clear the non-atomic top-level
+        // idempotency check while the row is pending and both read it above;
+        // without the claim both would run the unconditional `amount_paid +=`
+        // credit RPC and DOUBLE-CREDIT the invoice for a single real payment.
+        // settleFeePayment makes the UPDATE the atomic claim — exactly one
+        // invocation flips the still-pending row and credits; the loser gets
+        // zero rows back and skips the credit. Mirrors MTN/Airtel/Stripe.
+        const settlement = await settleFeePayment(
+            supabase,
+            pendingPayment as PendingFeePayment,
+            status,
+            details?.mpesaReceiptNumber,
+            details !== null,
+        )
+
+        if (settlement === 'already-processed') {
+            console.info(
+                '[M-Pesa Webhook] Concurrent processing detected — payment already claimed:',
+                CheckoutRequestID,
+            )
+        }
+
         await logCallback(supabase, callback, sourceIP)
         return
     }
 
-    // Update the payment record.
-    await supabase
-        .from('payments')
-        .update({
-            status,
-            payment_reference: details?.mpesaReceiptNumber || CheckoutRequestID,
-            updated_at: new Date().toISOString(),
-        })
-        .eq('id', pendingPayment.id)
+    // --- Owner-subscription flow ---------------------------------------------
+    const { data: pendingSub } = await supabase
+        .from('subscription_payments')
+        .select('id, invoice_id, status')
+        .eq('payment_reference', CheckoutRequestID)
+        .eq('status', 'pending')
+        .maybeSingle()
 
-    // Update the linked invoice if the payment completed successfully.
-    if (status === 'completed' && pendingPayment.invoice_id && details) {
-        await updateInvoice(supabase, pendingPayment.invoice_id, details.amount)
+    if (pendingSub) {
+        // Only real subscription_payments columns are written (no metadata col).
+        await supabase
+            .from('subscription_payments')
+            .update({
+                status,
+                processed_at: new Date().toISOString(),
+            })
+            .eq('id', pendingSub.id)
+            .eq('status', 'pending')
+
+        // subscription_invoices is a full-payment model (no incremental
+        // amount_paid column): mark the linked invoice paid on success.
+        if (status === 'completed' && pendingSub.invoice_id) {
+            await supabase
+                .from('subscription_invoices')
+                .update({ status: 'paid', paid_at: new Date().toISOString() })
+                .eq('id', pendingSub.invoice_id)
+        }
+
+        await logCallback(supabase, callback, sourceIP)
+        return
     }
 
+    console.warn('[M-Pesa Webhook] No pending payment found for CheckoutRequestID:', CheckoutRequestID)
     await logCallback(supabase, callback, sourceIP)
 }
 
@@ -281,43 +531,29 @@ function extractMetadata(callback: MpesaCallback) {
     }
 }
 
-async function updateInvoice(supabase: any, invoiceId: string, paymentAmount: number) {
-    const { data: invoice } = await supabase
-        .from('invoices')
-        .select('total_amount, amount_paid')
-        .eq('id', invoiceId)
-        .single()
-
-    if (!invoice) return
-
-    const newAmountPaid = (invoice.amount_paid || 0) + paymentAmount
-    const newBalance = invoice.total_amount - newAmountPaid
-    const newStatus = newBalance <= 0 ? 'paid' : newAmountPaid > 0 ? 'partially_paid' : 'issued'
-
-    await supabase
-        .from('invoices')
-        .update({
-            amount_paid: newAmountPaid,
-            balance: newBalance,
-            status: newStatus,
-            updated_at: new Date().toISOString(),
-        })
-        .eq('id', invoiceId)
-}
-
 async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {
     // Resolve the tenant from the pending payment's tenant_id rather than
     // doing a blind first-row query.  Fall back to the first tenant only as a
     // last resort so the log row is never silently dropped.
     const checkoutRequestId = callback.Body.stkCallback.CheckoutRequestID
 
+    // Resolve tenant from the student-fee payment first, then the
+    // owner-subscription payment, since this endpoint reconciles both flows.
     const { data: payment } = await supabase
         .from('payments')
         .select('tenant_id')
         .eq('payment_reference', checkoutRequestId)
         .maybeSingle()
 
-    const tenantId = payment?.tenant_id ?? null
+    let tenantId = payment?.tenant_id ?? null
+    if (!tenantId) {
+        const { data: subPayment } = await supabase
+            .from('subscription_payments')
+            .select('tenant_id')
+            .eq('payment_reference', checkoutRequestId)
+            .maybeSingle()
+        tenantId = subPayment?.tenant_id ?? null
+    }
 
     if (!tenantId) {
         // No tenant found — log a warning and skip the DB insert rather than
@@ -339,4 +575,64 @@ async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: str
         status: 'received',
         processed_at: new Date().toISOString(),
     })
+}
+
+// Durable error record. Called from the top-level catch to guarantee a
+// recoverable webhook_logs row on EVERY failure path — without this the
+// callback is silently dropped (money received, invoice never credited) once
+// we return ResultCode 0 and Safaricom stops retrying.
+//
+// event_id is left null here to avoid colliding with the unique
+// (provider, event_id) index when a success-path row may already exist; the
+// CheckoutRequestID is still preserved in error_message and payload._meta so
+// the row remains findable for reconciliation. Wrapped in its own try/catch so
+// a logging failure can never escape the caller's catch.
+async function logError(
+    supabase: any,
+    rawBody: unknown,
+    sourceIP: string,
+    error: unknown,
+): Promise<void> {
+    try {
+        let checkoutRequestId: string | null = null
+        if (isValidMpesaCallback(rawBody)) {
+            checkoutRequestId = rawBody.Body.stkCallback.CheckoutRequestID
+        }
+
+        // Best-effort tenant resolution; tenant_id is nullable on webhook_logs
+        // so an unresolved tenant must NOT block the durable record.
+        let tenantId: string | null = null
+        if (checkoutRequestId) {
+            const { data: payment } = await supabase
+                .from('payments')
+                .select('tenant_id')
+                .eq('payment_reference', checkoutRequestId)
+                .maybeSingle()
+            tenantId = payment?.tenant_id ?? null
+            if (!tenantId) {
+                const { data: subPayment } = await supabase
+                    .from('subscription_payments')
+                    .select('tenant_id')
+                    .eq('payment_reference', checkoutRequestId)
+                    .maybeSingle()
+                tenantId = subPayment?.tenant_id ?? null
+            }
+        }
+
+        const errorMessage = error instanceof Error ? error.message : String(error)
+
+        await supabase.from('webhook_logs').insert({
+            tenant_id: tenantId,
+            provider: 'mpesa',
+            event_type: 'stk_callback',
+            event_id: null,
+            payload: { raw: rawBody ?? null, _meta: { sourceIP, checkoutRequestId } },
+            status: 'error',
+            error_message: errorMessage,
+            processed_at: new Date().toISOString(),
+        })
+    } catch (logErr) {
+        // Last-resort: never let logging failure mask the original error.
+        console.error('[M-Pesa Webhook] FAILED to persist error webhook_log:', logErr)
+    }
 }

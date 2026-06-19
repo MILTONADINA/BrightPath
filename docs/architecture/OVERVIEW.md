@@ -27,7 +27,7 @@ BrightPath delivers through four coordinated surfaces, all backed by one NestJS 
                                         │
                              ┌──────────▼──────────┐
                              │   NestJS Backend     │
-                             │   brightpath-1-8lx7.onrender.com
+                             │   brightpath-backend-delta.vercel.app
                              │                      │
                              │   56 modules          │
                              │   72 controllers      │

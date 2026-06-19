@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { jsPDF } from 'jspdf';
 
@@ -85,6 +86,26 @@ describe('DataExportService', () => {
 
       expect(csv).toContain('"line1\nline2"');
     });
+
+    // CWE-1236: formula-injection neutralization.
+    it('neutralizes a leading formula char in a CSV cell', () => {
+      const data = [{ remarks: '=HYPERLINK("http://evil","x")' }];
+      const csv = service.exportToCSV(data, ['remarks']);
+      const dataLine = csv.split('\n')[1];
+
+      // Must NOT begin with a bare '=' (else Excel evaluates it as a formula).
+      expect(dataLine.startsWith('=')).toBe(false);
+      // The single-quote-prefixed literal is preserved.
+      expect(dataLine).toContain("'=HYPERLINK");
+    });
+
+    it('neutralizes +, -, @ leading chars in CSV cells', () => {
+      const data = [{ a: '+1', b: '-2', c: '@cmd' }];
+      const csv = service.exportToCSV(data, ['a', 'b', 'c']);
+      const dataLine = csv.split('\n')[1];
+
+      expect(dataLine).toBe("'+1,'-2,'@cmd");
+    });
   });
 
   // =========================================================================
@@ -126,6 +147,27 @@ describe('DataExportService', () => {
 
       expect(buffer).toBeInstanceOf(Buffer);
       expect(buffer.length).toBeGreaterThan(0);
+    });
+
+    // CWE-1236: formula-injection neutralization in the XLSX path.
+    it('neutralizes a leading formula char in an Excel cell', async () => {
+      const ExcelJS = await import('exceljs');
+      const data = [{ name: '=1+1', score: 95 }];
+      const columns = [
+        { header: 'Name', key: 'name', width: 20 },
+        { header: 'Score', key: 'score', width: 10 },
+      ];
+
+      const buffer = await service.exportToExcel(data, columns, 'Sheet1');
+
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(buffer);
+      const cell = wb.getWorksheet('Sheet1')!.getCell('A2');
+
+      // ExcelJS round-trips the prefixed literal, not a formula object.
+      expect(cell.value).toBe("'=1+1");
+      // The numeric column is untouched (numbers cannot carry a payload).
+      expect(wb.getWorksheet('Sheet1')!.getCell('B2').value).toBe(95);
     });
   });
 
@@ -220,6 +262,12 @@ describe('DataExportService', () => {
       expect(result.extension).toBe('pdf');
       expect(result.data).toBeInstanceOf(Buffer);
     });
+
+    it('rejects an unsupported format with a 400 instead of returning undefined (R26-01)', async () => {
+      await expect(
+        service.exportStudents(students, 'bogus' as unknown as 'csv'),
+      ).rejects.toThrow(BadRequestException);
+    });
   });
 
   // =========================================================================
@@ -276,6 +324,12 @@ describe('DataExportService', () => {
       expect(result.mimeType).toBe('text/csv');
       // Should still have headers
       expect(result.data as string).toContain('subject_name');
+    });
+
+    it('rejects an unsupported format with a 400 instead of returning undefined (R26-01)', async () => {
+      await expect(
+        service.exportGrades(grades, 'bogus' as unknown as 'csv'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 

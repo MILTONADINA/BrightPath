@@ -1,14 +1,23 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  BadRequestException,
+  ParseArrayPipe,
+  type ArgumentMetadata,
+} from '@nestjs/common';
+import {
   IsString,
   IsUUID,
   IsOptional,
   IsBoolean,
   IsEnum,
   IsNotEmpty,
+  IsInt,
+  IsDateString,
+  Min,
   MaxLength,
   Matches,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 // ============ TIMETABLE CRUD ============
 
@@ -22,15 +31,52 @@ export class CreateTimetableDto {
   @MaxLength(200)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Academic year ID', format: 'uuid' })
+  // timetables.organization_id is a NOT-NULL FK but is NOT trusted from the
+  // client — the service stamps it from the caller's tenant (mirrors the
+  // activities/course-materials org-resolution pattern). Accepted-but-ignored
+  // here only so the portal's existing payload (which sends organization_id)
+  // passes the global whitelist instead of 400-ing.
+  @ApiPropertyOptional({
+    description: 'Organization ID (ignored; resolved from tenant server-side)',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
-  academic_year_id?: string;
+  organization_id?: string;
+
+  // timetables.academic_year_id is a NOT-NULL FK with no default.
+  @ApiProperty({ description: 'Academic year ID', format: 'uuid' })
+  @IsUUID()
+  academic_year_id!: string;
 
   @ApiPropertyOptional({ description: 'Term ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
   term_id?: string;
+
+  // timetables.type is a NOT-NULL VarChar(50) with no default.
+  @ApiProperty({
+    description: 'Timetable type',
+    example: 'class',
+    maxLength: 50,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  type!: string;
+
+  // timetables.effective_from is a NOT-NULL Date with no default.
+  @ApiProperty({ description: 'Effective from (date)', example: '2026-01-06' })
+  @IsDateString()
+  effective_from!: string;
+
+  @ApiPropertyOptional({
+    description: 'Effective to (date)',
+    example: '2026-04-10',
+  })
+  @IsOptional()
+  @IsDateString()
+  effective_to?: string;
 
   @ApiPropertyOptional({
     description: 'Whether this timetable is active',
@@ -39,11 +85,6 @@ export class CreateTimetableDto {
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
-
-  @ApiPropertyOptional({ description: 'Description' })
-  @IsOptional()
-  @IsString()
-  description?: string;
 }
 
 export class UpdateTimetableDto {
@@ -63,15 +104,26 @@ export class UpdateTimetableDto {
   @IsUUID()
   term_id?: string;
 
+  @ApiPropertyOptional({ description: 'Timetable type', maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  type?: string;
+
+  @ApiPropertyOptional({ description: 'Effective from (date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_from?: string;
+
+  @ApiPropertyOptional({ description: 'Effective to (date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_to?: string;
+
   @ApiPropertyOptional({ description: 'Active status' })
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
-
-  @ApiPropertyOptional({ description: 'Description' })
-  @IsOptional()
-  @IsString()
-  description?: string;
 }
 
 export class TimetableQueryDto {
@@ -104,10 +156,13 @@ export class CreateTimetableEntryDto {
   @IsUUID()
   timetable_id!: string;
 
-  @ApiPropertyOptional({ description: 'Class section ID', format: 'uuid' })
-  @IsOptional()
+  // REQUIRED: timetable_entries.class_section_id is a NOT-NULL @db.Uuid column
+  // with no default. Marking it optional let the create/bulk paths POST a body
+  // the DB then rejected with a PrismaClientValidationError 500 instead of a
+  // clean 400. (R39-04)
+  @ApiProperty({ description: 'Class section ID', format: 'uuid' })
   @IsUUID()
-  class_section_id?: string;
+  class_section_id!: string;
 
   @ApiPropertyOptional({ description: 'Subject ID', format: 'uuid' })
   @IsOptional()
@@ -118,6 +173,17 @@ export class CreateTimetableEntryDto {
   @IsOptional()
   @IsUUID()
   teacher_id?: string;
+
+  // REQUIRED: timetable_entries.period_number is a NOT-NULL Int column with no
+  // default. The DTO previously omitted it entirely, so under the global
+  // whitelist+forbidNonWhitelisted ValidationPipe a portal POST carrying
+  // period_number 400'd, and even a stripped body could not satisfy the
+  // NOT-NULL column. (R39-04)
+  @ApiProperty({ description: 'Period number (1-based)', example: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  period_number!: number;
 
   @ApiProperty({
     description: 'Day of week',
@@ -156,6 +222,56 @@ export class CreateTimetableEntryDto {
   @IsOptional()
   @IsString()
   room?: string;
+}
+
+/**
+ * Hard cap on the number of timetable entries accepted by the bulk create
+ * endpoint. A full multi-class weekly grid is the largest legitimate batch;
+ * bounding the array bounds the single `createMany` fan-out (write-amplification
+ * DoS up to the 10 MB body limit).
+ */
+export const MAX_BULK_TIMETABLE_ENTRIES = 1000;
+
+/**
+ * Validation pipe for POST /timetables/entries/bulk.
+ *
+ * The body is a top-level array (`@Body() dtos: CreateTimetableEntryDto[]`),
+ * which the global ValidationPipe SKIPS — NestJS treats the `Array` metatype as
+ * a built-in and never runs class-validator on the elements. Without this pipe
+ * the `day_of_week` enum + HH:MM time formats are unenforced, extra columns
+ * (`id`, `created_at`, …) ride through the service's `{ ...e }` spread into
+ * `createMany` (mass-assignment), and the array is uncapped (DoS). This pipe
+ * restores the per-element contract the single-entry sibling already gets:
+ *  - validates every element against {@link CreateTimetableEntryDto}
+ *  - strips/rejects unknown fields (whitelist + forbidNonWhitelisted)
+ *  - bounds the array to {@link MAX_BULK_TIMETABLE_ENTRIES}
+ *
+ * Kept as a top-level array (not wrapped in `{ items: [] }`) so existing portal
+ * callers that POST a raw array stay compatible.
+ */
+export class BulkTimetableEntriesArrayPipe extends ParseArrayPipe {
+  constructor() {
+    super({
+      items: CreateTimetableEntryDto,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+  }
+
+  async transform(
+    value: unknown,
+    metadata: ArgumentMetadata,
+  ): Promise<CreateTimetableEntryDto[]> {
+    if (Array.isArray(value) && value.length > MAX_BULK_TIMETABLE_ENTRIES) {
+      throw new BadRequestException(
+        `Bulk timetable payload exceeds the ${MAX_BULK_TIMETABLE_ENTRIES}-row limit (received ${value.length})`,
+      );
+    }
+    return (await super.transform(
+      value,
+      metadata,
+    )) as CreateTimetableEntryDto[];
+  }
 }
 
 export class UpdateTimetableEntryDto {

@@ -55,7 +55,20 @@ vi.mock('@/lib/api/platform', () => ({
   deletePlatformSettingsArrayItem: vi.fn().mockResolvedValue(undefined),
   savePlatformSettingsValue: vi.fn().mockResolvedValue(undefined),
   fetchTenantCountsByLevel: vi.fn().mockResolvedValue({ primary: 5, secondary: 3 }),
-  fetchUsageQuotasData: vi.fn().mockResolvedValue({ sms: { used: 10, limit: 100 } }),
+  fetchUsageQuotasData: vi.fn().mockResolvedValue({
+    quotas: [
+      { plan_tier: 'starter', max_students: 100, max_staff: 10, max_storage_gb: 5, max_sms_monthly: 500, max_api_calls_daily: 1000 },
+    ],
+    usage: [
+      {
+        tenant_id: 't1', tenant_name: 'School A', plan_tier: 'starter',
+        students_used: 120, students_limit: 100,
+        staff_used: 0, staff_limit: 0,
+        storage_used_gb: 0, storage_limit_gb: 0,
+        sms_used: 0, sms_limit: 0,
+      },
+    ],
+  }),
 }));
 
 vi.mock('sonner', () => ({
@@ -191,10 +204,23 @@ describe('usePlatformSettings hooks', () => {
     expect(result.current.data).toEqual({ primary: 5, secondary: 3 });
   });
 
-  it('useUsageQuotasData fetches quotas', async () => {
+  it('useUsageQuotasData fetches quotas and tenant usage', async () => {
     const { result } = renderHook(() => useUsageQuotasData(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data!.sms.used).toBe(10);
+    expect(platformApi.fetchUsageQuotasData).toHaveBeenCalled();
+    expect(result.current.data!.quotas[0].plan_tier).toBe('starter');
+    expect(result.current.data!.usage[0].students_used).toBe(120);
+    expect(result.current.data!.usage[0].students_limit).toBe(100);
+  });
+
+  // Guard: the hook dynamically imports `fetchUsageQuotasData` from the real
+  // barrel. If that export is removed/renamed (the original defect), the mock
+  // above would mask it — so assert the real module genuinely exports it.
+  it('@/lib/api/platform really exports fetchUsageQuotasData', async () => {
+    const actual = await vi.importActual<typeof import('@/lib/api/platform')>(
+      '@/lib/api/platform',
+    );
+    expect(typeof actual.fetchUsageQuotasData).toBe('function');
   });
 
   // Mutations

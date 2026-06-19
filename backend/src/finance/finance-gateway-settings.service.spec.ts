@@ -104,6 +104,74 @@ describe('FinanceGatewaySettingsService', () => {
     expect(await service.get(U, 'stripe')).toBeNull();
   });
 
+  // R7-02: the redacted get() strips secrets, but the charge initiators MUST be
+  // able to read them — getForCharge() is the server-only decrypted accessor.
+  it('getForCharge returns the FULL decrypted secrets that get() strips (mpesa)', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValue({
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          consumer_key: 'ck',
+          consumer_secret: 'cs',
+          passkey: 'pk',
+          business_shortcode: '174379',
+        })}]`,
+      },
+      is_active: true,
+      test_mode: true,
+    });
+    const safe = await service.get(U, 'mpesa');
+    expect(safe).not.toHaveProperty('consumer_secret');
+    expect(safe).not.toHaveProperty('passkey');
+
+    const charge = await service.getForCharge(U, 'mpesa');
+    // Real secrets the OAuth/STK-push call needs — absent from the safe view.
+    expect(charge).toMatchObject({
+      consumer_key: 'ck',
+      consumer_secret: 'cs',
+      passkey: 'pk',
+      business_shortcode: '174379',
+      is_enabled: true,
+      is_sandbox: true,
+    });
+  });
+
+  it('getForCharge returns the stripe secret_key (not just the publishable key)', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          publishable_key: 'pubk',
+          secret_key: 'sk',
+        })}]`,
+      },
+      is_active: true,
+    });
+    const charge = await service.getForCharge(U, 'stripe');
+    expect(charge).toMatchObject({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    // mpesa-only flag must NOT be added for stripe.
+    expect(charge).not.toHaveProperty('is_sandbox');
+  });
+
+  it('getForCharge is tenant-scoped and returns null without a tenant', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      settings: { _enc: `ENC[${JSON.stringify({ secret_key: 'sk' })}]` },
+      is_active: true,
+    });
+    await service.getForCharge(U, 'stripe');
+    // The query is scoped to the caller's derived tenant, never a client-supplied one.
+    expect(prisma.payment_gateway_settings.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenant_id: T, gateway: 'stripe' } }),
+    );
+    prisma.profiles.findUnique.mockResolvedValueOnce(null);
+    expect(await service.getForCharge(U, 'stripe')).toBeNull();
+  });
+
+  it('getForCharge returns null when the gateway row is unset', async () => {
+    expect(await service.getForCharge(U, 'mpesa')).toBeNull();
+  });
+
   it('upsert encrypts secrets (excluding flags) + creates a new row', async () => {
     await service.upsert(U, 'mpesa', {
       consumer_key: 'ck',

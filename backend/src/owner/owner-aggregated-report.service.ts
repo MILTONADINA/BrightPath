@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+interface MonthBucketRow {
+  month: string;
+  value: number | bigint | Prisma.Decimal | null;
+}
 
 // Cross-school aggregated report extracted from OwnerDashboardService
 // for Q-10. Self-contained: pulls totals + trailing-6-month enrollment
@@ -22,7 +28,11 @@ export class OwnerAggregatedReportService {
 
     const [totalStudents, totalStaff, totalSchools] = await Promise.all([
       this.prisma.students.count({
-        where: { tenant_id: tenantId, current_status: 'active' },
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
       }),
       this.prisma.staff.count({
         where: { tenant_id: tenantId, deleted_at: null },
@@ -30,56 +40,61 @@ export class OwnerAggregatedReportService {
       this.prisma.schools.count({ where: { tenant_id: tenantId } }),
     ]);
 
-    const invoices = await this.prisma.invoices.findMany({
+    // R9-12-sib: the prior code summed invoices.findMany({take:500}) in JS, which
+    // SILENTLY TRUNCATED revenue/invoiced totals past the 500th invoice (a
+    // mid-size tenant easily exceeds that over a 180-day window) and counted
+    // soft-deleted invoices. Replace with an unbounded, tenant+date-scoped
+    // aggregate that excludes soft-deleted rows. amount_paid/total_amount are
+    // invoice-level settled fields (balance is generated as total - paid), so no
+    // payment-status filter is needed here.
+    const totalsAgg = await this.prisma.invoices.aggregate({
       where: {
         tenant_id: tenantId,
+        deleted_at: null,
         created_at: { gte: startDate, lte: endDate },
       },
-      select: { total_amount: true, amount_paid: true },
-      take: 500,
+      _sum: { amount_paid: true, total_amount: true },
     });
-    const totalRevenue = invoices.reduce(
-      (sum, inv) => sum + Number(inv.amount_paid || 0),
-      0,
-    );
-    const totalInvoiced = invoices.reduce(
-      (sum, inv) => sum + Number(inv.total_amount || 0),
-      0,
-    );
+    const totalRevenue = Number(totalsAgg._sum.amount_paid ?? 0);
+    const totalInvoiced = Number(totalsAgg._sum.total_amount ?? 0);
 
     const sixMonthsAgo = new Date();
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5, 1);
     sixMonthsAgo.setHours(0, 0, 0, 0);
 
-    const [recentStudents, recentInvoices] = await Promise.all([
-      this.prisma.students.findMany({
-        where: { tenant_id: tenantId, enrollment_date: { gte: sixMonthsAgo } },
-        select: { enrollment_date: true },
-        take: 500,
-      }),
-      this.prisma.invoices.findMany({
-        where: { tenant_id: tenantId, created_at: { gte: sixMonthsAgo } },
-        select: { amount_paid: true, created_at: true },
-        take: 500,
-      }),
+    // R9-12-sib: the trailing-6-month enrollment/revenue trends were also
+    // findMany({take:500}) + JS bucketing — the take:500 dropped activity beyond
+    // the 500th row, skewing the trend. Bucket server-side with date_trunc
+    // (unbounded, tenant-scoped, soft-deletes excluded) mirroring
+    // finance-analytics.service monthlyRevenue.
+    const [enrollmentRows, revenueRows] = await Promise.all([
+      this.prisma.$queryRaw<MonthBucketRow[]>(Prisma.sql`
+        SELECT to_char(date_trunc('month', enrollment_date), 'YYYY-MM') AS month,
+               COUNT(*)::int AS value
+        FROM students
+        WHERE tenant_id = ${tenantId}::uuid
+          AND deleted_at IS NULL
+          AND enrollment_date >= ${sixMonthsAgo}
+        GROUP BY 1
+      `),
+      this.prisma.$queryRaw<MonthBucketRow[]>(Prisma.sql`
+        SELECT to_char(date_trunc('month', created_at), 'YYYY-MM') AS month,
+               COALESCE(SUM(amount_paid), 0) AS value
+        FROM invoices
+        WHERE tenant_id = ${tenantId}::uuid
+          AND deleted_at IS NULL
+          AND created_at >= ${sixMonthsAgo}
+        GROUP BY 1
+      `),
     ]);
 
     const enrollmentsByMonth = new Map<string, number>();
-    for (const s of recentStudents) {
-      if (s.enrollment_date) {
-        const month = new Date(s.enrollment_date).toISOString().slice(0, 7);
-        enrollmentsByMonth.set(month, (enrollmentsByMonth.get(month) ?? 0) + 1);
-      }
+    for (const r of enrollmentRows) {
+      if (r.month) enrollmentsByMonth.set(r.month, Number(r.value ?? 0));
     }
     const revenueByMonth = new Map<string, number>();
-    for (const inv of recentInvoices) {
-      if (inv.created_at) {
-        const month = new Date(inv.created_at).toISOString().slice(0, 7);
-        revenueByMonth.set(
-          month,
-          (revenueByMonth.get(month) ?? 0) + Number(inv.amount_paid || 0),
-        );
-      }
+    for (const r of revenueRows) {
+      if (r.month) revenueByMonth.set(r.month, Number(r.value ?? 0));
     }
 
     const enrollmentTrend: { month: string; count: number }[] = [];

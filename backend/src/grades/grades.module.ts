@@ -22,12 +22,18 @@ import { GradesStudentReportController } from './grades-student-report.controlle
 import { GradesWorkflowController } from './grades-workflow.controller';
 import { GradesReportsController } from './grades-reports.controller';
 import { GradesVerificationController } from './grades-verification.controller';
+import { GradesScaleController } from './grades-scale.controller';
+import { GradesGradingScaleController } from './grades-grading-scale.controller';
+import { GradesGradingScaleService } from './grades-grading-scale.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AssessmentsController } from './assessments/assessments.controller';
 import { AssessmentsListController } from './assessments/assessments-list.controller';
 import { GradesStatsController } from './grades-stats.controller';
 import { RubricsController } from './rubrics.controller';
+import { RubricsScoringController } from './rubrics-scoring.controller';
 import { RubricsService } from './rubrics.service';
+import { RubricsWriteService } from './rubrics-write.service';
+import { RubricsScoringService } from './rubrics-scoring.service';
 
 @Module({
   imports: [PrismaModule],
@@ -42,7 +48,10 @@ import { RubricsService } from './rubrics.service';
     AssessmentsListController,
     AssessmentsController,
     RubricsController,
+    RubricsScoringController,
     GradesTeacherStatsController,
+    GradesScaleController,
+    GradesGradingScaleController,
   ],
   providers: [
     GradesService,
@@ -61,7 +70,10 @@ import { RubricsService } from './rubrics.service';
     GradesAssessmentsWorkflowService,
     GradesReportsService,
     GradesGradingService,
+    GradesGradingScaleService,
     RubricsService,
+    RubricsWriteService,
+    RubricsScoringService,
   ],
   exports: [GradesService],
 })

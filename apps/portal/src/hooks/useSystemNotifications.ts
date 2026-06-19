@@ -12,7 +12,7 @@ export const useSystemNotifications = (tenantId?: string) => {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: notifications, isLoading } = useQuery({
+  const { data: notifications, isLoading, error } = useQuery({
     queryKey: ["system-notifications", tenantId],
     queryFn: async () => {
       return notificationsApi.fetchSystemNotifications(tenantId);
@@ -37,5 +37,5 @@ export const useSystemNotifications = (tenantId?: string) => {
 
   const unreadCount = notifications?.filter((n) => !n.is_read).length || 0;
 
-  return { notifications, isLoading, markAsRead: markAsRead.mutate, unreadCount };
+  return { notifications, isLoading, error, markAsRead: markAsRead.mutate, unreadCount };
 };

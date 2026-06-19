@@ -72,11 +72,18 @@ describe('ResponseInterceptor', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('map — branch edge cases', async () => {
-    try {
-      await service.map();
-    } catch (_) {}
+  it('adds total to meta for array (list) responses', (done) => {
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({ method: 'GET' }),
+        getResponse: () => ({ statusCode: 200 }),
+      }),
+    };
+    const handler = { handle: () => of([{ id: 1 }, { id: 2 }, { id: 3 }]) };
+    interceptor.intercept(context, handler).subscribe((result) => {
+      expect(result.data).toHaveLength(3);
+      expect(result.meta.total).toBe(3);
+      done();
+    });
   });
 });

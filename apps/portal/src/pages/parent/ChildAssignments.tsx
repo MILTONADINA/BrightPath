@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useParentChildAssignments } from "@/hooks/useAssignments";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
@@ -42,7 +43,12 @@ export default function ChildAssignments() {
   >("all");
 
   // Get parent's linked children
-  const { data: children, isLoading: loadingChildren } = useQuery({
+  const {
+    data: children,
+    isLoading: loadingChildren,
+    error: childrenError,
+    refetch: refetchChildren,
+  } = useQuery({
     queryKey: ["parent-children", user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
@@ -59,8 +65,12 @@ export default function ChildAssignments() {
   }, [children, selectedChildId]);
 
   // Get assignments for selected child
-  const { data: assignments, isLoading: loadingAssignments } =
-    useParentChildAssignments(selectedChildId);
+  const {
+    data: assignments,
+    isLoading: loadingAssignments,
+    error: assignmentsError,
+    refetch: refetchAssignments,
+  } = useParentChildAssignments(selectedChildId);
 
   const isLoading = loadingChildren || loadingAssignments;
 
@@ -112,6 +122,15 @@ export default function ChildAssignments() {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
+      </Box>
+    );
+  }
+
+  if (childrenError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Child's Assignments" description="View your child's assignments and submission status" />
+        <ErrorState error={childrenError} retry={() => refetchChildren()} />
       </Box>
     );
   }
@@ -174,7 +193,9 @@ export default function ChildAssignments() {
       </Tabs>
 
       {/* Assignments List */}
-      {filteredAssignments && filteredAssignments.length > 0 ? (
+      {assignmentsError ? (
+        <ErrorState error={assignmentsError} retry={() => refetchAssignments()} />
+      ) : filteredAssignments && filteredAssignments.length > 0 ? (
         <Box sx={{ display: 'grid', gap: 2 }}>
           {filteredAssignments.map((assignment) => (
             <ChildAssignmentCard key={assignment.id} assignment={assignment} />

@@ -184,8 +184,19 @@ export function useAttachmentStats(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['tvet-attachment-stats', tenantId],
     queryFn: async () => {
-      const { data } = await backendApi.get(`/tvet/attachments/stats?tenantId=${tenantId}`);
-      return data.data as { pending: number; active: number; completed: number };
+      // The dedicated /tvet/attachments/stats route does not exist — 'stats'
+      // collides with @Get('attachments/:id') (ParseUUIDPipe) → 400. Use the
+      // real /tvet/stats overview and project the fields the card consumes.
+      const { data } = await backendApi.get('/tvet/stats');
+      const stats = (data?.data ?? data ?? {}) as {
+        activeAttachments?: number;
+        pendingAttachmentApprovals?: number;
+      };
+      return {
+        pending: stats.pendingAttachmentApprovals ?? 0,
+        active: stats.activeAttachments ?? 0,
+        completed: 0,
+      } as { pending: number; active: number; completed: number };
     },
     enabled: !!tenantId,
   });

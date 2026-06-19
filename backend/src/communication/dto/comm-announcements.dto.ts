@@ -22,10 +22,10 @@ export class CommAnnouncementsQueryDto {
 
   @ApiPropertyOptional({
     description: 'Filter by target audience',
-    enum: ['all', 'students', 'parents', 'teachers'],
+    enum: ['all', 'students', 'parents', 'teachers', 'staff', 'class'],
   })
   @IsOptional()
-  @IsEnum(['all', 'students', 'parents', 'teachers'])
+  @IsEnum(['all', 'students', 'parents', 'teachers', 'staff', 'class'])
   target_audience?: string;
 
   @ApiPropertyOptional({ description: 'Filter by class ID', format: 'uuid' })
@@ -63,12 +63,18 @@ export class CommCreateAnnouncementDto {
 
   @ApiPropertyOptional({
     description: 'Target audience',
-    enum: ['all', 'students', 'parents', 'teachers'],
+    enum: ['all', 'students', 'parents', 'teachers', 'staff', 'class'],
     default: 'all',
   })
   @IsOptional()
-  @IsEnum(['all', 'students', 'parents', 'teachers'])
-  target_audience?: 'all' | 'students' | 'parents' | 'teachers';
+  @IsEnum(['all', 'students', 'parents', 'teachers', 'staff', 'class'])
+  target_audience?:
+    | 'all'
+    | 'students'
+    | 'parents'
+    | 'teachers'
+    | 'staff'
+    | 'class';
 
   @ApiPropertyOptional({
     description: 'Target class ID (if class-specific)',
@@ -110,8 +116,10 @@ export class CommUpdateAnnouncementDto {
   @MaxLength(10000)
   content?: string;
 
-  @ApiPropertyOptional({ description: 'Whether the announcement is active' })
+  @ApiPropertyOptional({
+    description: 'Whether the announcement is published (publish/unpublish)',
+  })
   @IsOptional()
   @IsBoolean()
-  is_active?: boolean;
+  is_published?: boolean;
 }

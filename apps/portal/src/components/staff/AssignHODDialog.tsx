@@ -114,7 +114,7 @@ export function AssignHODDialog({
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             {currentHOD && (
-              <Box sx={{ bgcolor: 'grey.100' }} sx={{ borderRadius: 2, p: 1.5 }}>
+              <Box sx={{ bgcolor: 'grey.100', borderRadius: 2, p: 1.5 }}>
                 <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Current HOD</Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {currentHOD.full_name}

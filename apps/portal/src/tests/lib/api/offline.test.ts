@@ -109,19 +109,35 @@ describe('api/offline', () => {
     });
   });
 
-  // ---- fetchRecordById ----
+  // ---- fetchRecordById (R4-13) ----
+  // The backend sync module exposes NO GET /sync/record/:table/:id route, so
+  // conflict detection must read the real POST /sync/offline-pack endpoint and
+  // resolve the record client-side.
 
-  it('fetchRecordById calls GET /sync/record/:table/:id', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'rec1', name: 'Record 1' } });
+  it('fetchRecordById reads POST /sync/offline-pack and resolves the record by id', async () => {
+    mockPost.mockResolvedValue({
+      data: { data: { students: [{ id: 'rec1', name: 'Record 1' }, { id: 'rec2' }] } },
+    });
     const result = await fetchRecordById('students', 'rec1');
-    expect(mockGet).toHaveBeenCalledWith('/sync/record/students/rec1');
+    expect(mockPost).toHaveBeenCalledWith('/sync/offline-pack', { tables: ['students'] });
+    // It must NOT hit the non-existent GET sync record route.
+    expect(mockGet).not.toHaveBeenCalledWith('/sync/record/students/rec1');
     expect(result).toEqual({ id: 'rec1', name: 'Record 1' });
   });
 
-  it('fetchRecordById returns null when record not found', async () => {
-    mockGet.mockResolvedValue({ data: null });
+  it('fetchRecordById returns null when the record is not in the pack', async () => {
+    mockPost.mockResolvedValue({ data: { data: { students: [{ id: 'other' }] } } });
     const result = await fetchRecordById('students', 'nonexistent');
     expect(result).toBeNull();
+  });
+
+  it('fetchRecordById returns null without any request for tables the pack route cannot serve', async () => {
+    // grades / attendance_records are not in ALLOWED_READ_TABLES — firing a
+    // request there would 404 on every queued op (the original R4-13 bug).
+    const result = await fetchRecordById('grades', 'g1');
+    expect(result).toBeNull();
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(mockGet).not.toHaveBeenCalled();
   });
 
   // ---- insertRecord ----

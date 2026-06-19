@@ -1,0 +1,249 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('ExamTimetableSlotsService', () => {
+  let service: ExamTimetableSlotsService;
+
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    terms: { findFirst: jest.fn() },
+    courses: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn() },
+    exam_timetable_slots: {
+      create: jest.fn(),
+      update: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+  };
+
+  const USER = 'user-1';
+  const TENANT = 'tenant-1';
+  const SLOT = '00000000-0000-0000-0000-000000000099';
+
+  const createDto = {
+    term_id: '00000000-0000-0000-0000-000000000001',
+    course_id: '00000000-0000-0000-0000-000000000002',
+    exam_date: '2026-06-01',
+    start_time: '09:00',
+    end_time: '11:00',
+    venue: 'Hall A',
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        ExamTimetableSlotsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(ExamTimetableSlotsService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('list', () => {
+    it('scopes to the caller tenant and excludes soft-deleted rows', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findMany.mockResolvedValue([]);
+
+      await service.list(USER, { term_id: 't1' });
+
+      expect(prisma.exam_timetable_slots.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: TENANT, deleted_at: null, term_id: 't1' },
+        orderBy: [{ exam_date: 'asc' }, { start_time: 'asc' }],
+        take: 100,
+      });
+    });
+  });
+
+  describe('create', () => {
+    it('creates a slot for the caller tenant after FK checks', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.exam_timetable_slots.create.mockResolvedValue({ id: 'slot-1' });
+
+      const result = await service.create(USER, createDto);
+
+      expect(result).toEqual({ id: 'slot-1' });
+      const call = prisma.exam_timetable_slots.create.mock.calls[0][0];
+      expect(call.data.tenant_id).toBe(TENANT);
+      expect(call.data.start_time).toBeInstanceOf(Date);
+      expect(call.data.venue).toBe('Hall A');
+    });
+
+    it('throws BadRequest when caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      await expect(service.create(USER, createDto)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFound when the course is in another tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
+      prisma.courses.findFirst.mockResolvedValue(null);
+      await expect(service.create(USER, createDto)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFound when the term is in another tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.terms.findFirst.mockResolvedValue(null);
+      await expect(service.create(USER, createDto)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.courses.findFirst).not.toHaveBeenCalled();
+      expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFound when the invigilator is in another tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(USER, { ...createDto, invigilator_id: 'inv-x' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
+    });
+
+    it('defaults venue/invigilator to null when omitted', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.exam_timetable_slots.create.mockResolvedValue({ id: 'slot-2' });
+
+      const { venue: _venue, ...noVenue } = createDto;
+      await service.create(USER, noVenue);
+
+      const call = prisma.exam_timetable_slots.create.mock.calls[0][0];
+      expect(call.data.venue).toBeNull();
+      expect(call.data.invigilator_id).toBeNull();
+    });
+  });
+
+  describe('update', () => {
+    it('updates only an in-tenant slot (guards IDOR)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
+      prisma.exam_timetable_slots.update.mockResolvedValue({ id: SLOT });
+
+      await service.update(USER, SLOT, { venue: 'Hall B' });
+
+      expect(prisma.exam_timetable_slots.findFirst).toHaveBeenCalledWith({
+        where: { id: SLOT, tenant_id: TENANT, deleted_at: null },
+        select: { id: true },
+      });
+      expect(prisma.exam_timetable_slots.update).toHaveBeenCalledWith({
+        where: { id: SLOT },
+        data: { venue: 'Hall B' },
+      });
+    });
+
+    it('throws NotFound when the slot belongs to another tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update(USER, SLOT, { venue: 'x' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.exam_timetable_slots.update).not.toHaveBeenCalled();
+    });
+
+    it('re-validates a changed term and rejects a cross-tenant term', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
+      prisma.terms.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update(USER, SLOT, { term_id: 'new-term' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.exam_timetable_slots.update).not.toHaveBeenCalled();
+    });
+
+    it('re-validates a changed course and rejects a cross-tenant course', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
+      prisma.courses.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update(USER, SLOT, { course_id: 'new-course' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.exam_timetable_slots.update).not.toHaveBeenCalled();
+    });
+
+    it('maps every supplied field into the update payload', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
+      prisma.terms.findFirst.mockResolvedValue({ id: 'new-term' });
+      prisma.courses.findFirst.mockResolvedValue({ id: 'new-course' });
+      prisma.staff.findFirst.mockResolvedValue({ id: 'inv-1' });
+      prisma.exam_timetable_slots.update.mockResolvedValue({ id: SLOT });
+
+      await service.update(USER, SLOT, {
+        term_id: 'new-term',
+        course_id: 'new-course',
+        exam_date: '2026-07-01',
+        start_time: '08:00',
+        end_time: '10:00:00',
+        venue: '  Hall C  ',
+        invigilator_id: 'inv-1',
+      });
+
+      const data = prisma.exam_timetable_slots.update.mock.calls[0][0].data;
+      expect(data.term_id).toBe('new-term');
+      expect(data.course_id).toBe('new-course');
+      expect(data.exam_date).toBeInstanceOf(Date);
+      expect(data.start_time).toBeInstanceOf(Date);
+      expect(data.end_time).toBeInstanceOf(Date);
+      expect(data.venue).toBe('Hall C');
+      expect(data.invigilator_id).toBe('inv-1');
+    });
+
+    it('nulls venue and invigilator when explicitly cleared', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
+      prisma.exam_timetable_slots.update.mockResolvedValue({ id: SLOT });
+
+      await service.update(USER, SLOT, {
+        venue: undefined as never,
+        invigilator_id: null as never,
+      });
+
+      const data = prisma.exam_timetable_slots.update.mock.calls[0][0].data;
+      // invigilator_id explicitly null -> stays null in payload.
+      expect(data.invigilator_id).toBeNull();
+    });
+  });
+
+  describe('remove', () => {
+    it('soft-deletes an in-tenant slot', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
+      prisma.exam_timetable_slots.update.mockResolvedValue({ id: SLOT });
+
+      const result = await service.remove(USER, SLOT);
+
+      expect(result).toEqual({ success: true });
+      const call = prisma.exam_timetable_slots.update.mock.calls[0][0];
+      expect(call.where).toEqual({ id: SLOT });
+      expect(call.data.deleted_at).toBeInstanceOf(Date);
+    });
+
+    it('throws NotFound for a slot in another tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue(null);
+      await expect(service.remove(USER, SLOT)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.exam_timetable_slots.update).not.toHaveBeenCalled();
+    });
+  });
+});

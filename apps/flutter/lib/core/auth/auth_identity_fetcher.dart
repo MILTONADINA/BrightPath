@@ -22,21 +22,31 @@ class AuthIdentity {
   static const empty = AuthIdentity(roles: <String>[]);
 }
 
+/// Unwrap the backend's standard response envelope `{success, data, meta}`.
+/// The global ResponseInterceptor wraps every payload that lacks a `success`
+/// key, so `/auth/roles` and `/users/me/profile` arrive enveloped. Tolerates a
+/// bare (un-enveloped) object for back-compat. Mirrors update_checker.dart.
+Map<String, dynamic> _unwrap(dynamic data) {
+  if (data is Map && data['data'] is Map) {
+    return Map<String, dynamic>.from(data['data'] as Map);
+  }
+  if (data is Map) return Map<String, dynamic>.from(data);
+  return const <String, dynamic>{};
+}
+
 /// Pure: extract the roles list from the `/auth/roles` response shape.
 List<String> parseRoles(dynamic data) {
-  if (data is Map && data['roles'] is List) {
-    return (data['roles'] as List).map((r) => r.toString()).toList();
+  final inner = _unwrap(data);
+  if (inner['roles'] is List) {
+    return (inner['roles'] as List).map((r) => r.toString()).toList();
   }
   return const <String>[];
 }
 
 /// Pure: extract the tenant id from the `/users/me/profile` response.
 String? parseTenantId(dynamic data) {
-  if (data is Map) {
-    final raw = data['tenant_id'];
-    return raw?.toString();
-  }
-  return null;
+  final raw = _unwrap(data)['tenant_id'];
+  return raw?.toString();
 }
 
 class AuthIdentityFetcher {

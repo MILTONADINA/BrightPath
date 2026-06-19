@@ -21,15 +21,17 @@ export class StudentsByProfileController {
   constructor(private readonly studentsService: StudentsService) {}
 
   @Get('by-profile/:profileId')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get student record by user profile ID' })
   getByProfile(
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    // PARENT callers must be linked to the resolved student. The route param is
-    // profileId (not studentId) so ParentChildGuard can't run — the service
-    // validates linkage post-fetch using the caller's userId + roles.
+    // PARENT/STUDENT callers must be linked to (or be) the resolved student.
+    // The route param is profileId (not studentId) so ParentChildGuard can't
+    // run — the service validates linkage post-fetch via the caller's
+    // userId + roles (validateParentChildAccess: STUDENT self-read, PARENT
+    // guardian link, staff short-circuit).
     return this.studentsService.getByProfile(
       profileId,
       req.user?.tenant_id ?? '',
@@ -38,7 +40,7 @@ export class StudentsByProfileController {
   }
 
   @Get('by-profile/:profileId/with-enrollments')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   @ApiOperation({
     summary: 'Get student record with enrollments by profile ID',
   })
@@ -60,9 +62,14 @@ export class StudentsByProfileController {
     @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: AuthenticatedRequest,
   ) {
+    // Forward the caller context so the service's parent-child linkage check
+    // runs (matching the two sibling handlers above). Without it,
+    // enforceParentChildAccess is a no-op (caller undefined) and a PARENT/
+    // STUDENT could resolve any in-tenant student's record id by profileId.
     return this.studentsService.getStudentIdByProfile(
       profileId,
       req.user?.tenant_id ?? '',
+      { userId: req.user?.sub ?? '', roles: req.userRoles ?? [] },
     );
   }
 }

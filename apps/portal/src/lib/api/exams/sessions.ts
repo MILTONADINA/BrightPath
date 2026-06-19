@@ -66,17 +66,32 @@ export interface InvigilatorAssignment {
 // ============= EXAM SESSIONS =============
 
 export async function createExamSession(input: {
-    organization_id: string;
-    academic_year_id: string;
+    organization_id?: string;
+    academic_year_id?: string;
     term_id?: string;
     name: string;
-    exam_type: ExamSession['exam_type'];
-    start_date: string;
-    end_date: string;
+    exam_type?: ExamSession['exam_type'];
+    start_date?: string;
+    end_date?: string;
+    status?: ExamSession['status'];
     instructions?: string;
-    created_by: string;
+    created_by?: string;
 }) {
-    const response = await backendApi.post('/exams/sessions', input);
+    // CreateExamSessionDto only whitelists name/academic_year_id/term_id/
+    // start_date/end_date/status. organization_id, exam_type, instructions and
+    // created_by are NOT on the DTO; under the backend's global
+    // forbidNonWhitelisted ValidationPipe they would 400 the whole request
+    // (tenant_id and created_by are derived from the JWT server-side anyway).
+    // Send only the whitelisted subset so the create actually persists.
+    const payload = {
+        name: input.name,
+        academic_year_id: input.academic_year_id,
+        term_id: input.term_id,
+        start_date: input.start_date,
+        end_date: input.end_date,
+        status: input.status,
+    };
+    const response = await backendApi.post('/exams/sessions', payload);
     return response.data as ExamSession;
 }
 
@@ -109,7 +124,21 @@ export async function createExamTimetableEntry(input: {
     venue?: string;
     max_candidates?: number;
 }) {
-    const response = await backendApi.post('/exams/timetable', input);
+    // CreateExamTimetableEntryDto whitelists exam_session_id/subject_id/
+    // exam_date/start_time/end_time/duration_minutes/venue only. grade_level_id
+    // and max_candidates are NOT on the DTO; under forbidNonWhitelisted they
+    // would 400 the whole request whenever present. Send only the supported
+    // subset so the entry persists (the two extra fields are not stored).
+    const payload = {
+        exam_session_id: input.exam_session_id,
+        subject_id: input.subject_id,
+        exam_date: input.exam_date,
+        start_time: input.start_time,
+        end_time: input.end_time,
+        duration_minutes: input.duration_minutes,
+        venue: input.venue,
+    };
+    const response = await backendApi.post('/exams/timetable', payload);
     return response.data as ExamTimetableEntry;
 }
 

@@ -42,6 +42,7 @@ export interface Program {
   name: string;
   code: string | null;
   level: string;
+  duration_years: number;
   description: string | null;
   created_at: string;
   updated_at: string;

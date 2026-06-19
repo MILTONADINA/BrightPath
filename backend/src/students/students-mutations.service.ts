@@ -113,17 +113,25 @@ export class StudentsMutationsService {
   async bulkImport(students: unknown[], tenantId: string, userId: string) {
     let successful = 0;
     let failed = 0;
-    for (const s of students as Record<string, unknown>[]) {
+    // Collect a diagnostic per failed row instead of discarding the error —
+    // the caller (and the importing user) needs to know WHICH rows broke and why.
+    const errors: { row: number; message: string }[] = [];
+    const rows = students as Record<string, unknown>[];
+    for (let i = 0; i < rows.length; i++) {
       try {
         await this.create(
-          { ...s, tenant_id: tenantId } as unknown as CreateStudentDto,
+          { ...rows[i], tenant_id: tenantId } as unknown as CreateStudentDto,
           userId,
         );
         successful++;
-      } catch {
+      } catch (e) {
         failed++;
+        errors.push({
+          row: i,
+          message: e instanceof Error ? e.message : 'Unknown error',
+        });
       }
     }
-    return { successful, failed, context: { tenantId, userId } };
+    return { successful, failed, errors, context: { tenantId, userId } };
   }
 }

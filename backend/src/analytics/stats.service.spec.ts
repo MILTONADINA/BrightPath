@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StatsService } from './stats.service';
 import { StatsDashboardService } from './stats-dashboard.service';
+import { UsageMetricsService } from './usage-metrics.service';
 import { StatsMetricsService } from './stats-metrics.service';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
 import { StatsTrendsService } from './stats-trends.service';
@@ -65,12 +66,19 @@ describe('StatsService', () => {
     },
     tenants: {
       count: jest.fn(),
+      findUnique: jest.fn(),
     },
     schools: {
       count: jest.fn(),
     },
     audit_logs: {
       count: jest.fn(),
+    },
+    broadcast_logs: {
+      aggregate: jest.fn(),
+    },
+    file_records: {
+      aggregate: jest.fn(),
     },
     assignment_submissions: {
       count: jest.fn(),
@@ -86,6 +94,7 @@ describe('StatsService', () => {
       providers: [
         StatsService,
         StatsDashboardService,
+        UsageMetricsService,
         StatsMetricsService,
         StatsTenantAnalyticsService,
         StatsTrendsService,
@@ -287,6 +296,24 @@ describe('StatsService', () => {
       expect(result[0].present).toBe(0);
       expect(result[0].rate).toBe(0);
     });
+
+    it('anchors the @db.Date window start at UTC midnight', async () => {
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+
+      await service.getAttendanceTrends('user-1', 30);
+
+      const gte = (
+        mockPrismaService.attendance_records.findMany.mock.calls[0][0] as any
+      ).where.date.gte as Date;
+      expect(gte.getUTCHours()).toBe(0);
+      expect(gte.getUTCMinutes()).toBe(0);
+      expect(gte.getUTCSeconds()).toBe(0);
+      expect(gte.getUTCMilliseconds()).toBe(0);
+      const expected = new Date();
+      expected.setUTCHours(0, 0, 0, 0);
+      expected.setUTCDate(expected.getUTCDate() - 30);
+      expect(gte.getTime()).toBe(expected.getTime());
+    });
   });
 
   describe('getFinancialTrends', () => {
@@ -358,6 +385,25 @@ describe('StatsService', () => {
 
       expect(result[0].month).toBe('2026-01');
       expect(result[1].month).toBe('2026-03');
+    });
+
+    it('buckets invoices.created_at (@db.Timestamptz) by tenant-local month', async () => {
+      // UTC-10 tenant: 2026-02-01T00:30:00Z is 2026-01-31 14:30 local → Jan.
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Pacific/Honolulu',
+      });
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        {
+          created_at: new Date('2026-02-01T00:30:00Z'),
+          total_amount: 300,
+          amount_paid: 100,
+        },
+      ]);
+
+      const result = await service.getFinancialTrends('user-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].month).toBe('2026-01');
     });
   });
 
@@ -533,20 +579,79 @@ describe('StatsService', () => {
       });
     });
 
-    it('should return usage data', async () => {
+    it('returns REAL tenant-scoped aggregates, not fabricated zeros', async () => {
       mockPrismaService.students.count.mockResolvedValue(50);
-      mockPrismaService.user_roles.count.mockResolvedValue(10);
       mockPrismaService.profiles.count.mockResolvedValue(15);
+      // sms (first aggregate call) then whatsapp (second) from broadcast_logs
+      mockPrismaService.broadcast_logs.aggregate
+        .mockResolvedValueOnce({ _sum: { sent_count: 1234 } })
+        .mockResolvedValueOnce({ _sum: { sent_count: 567 } });
+      // 256 MiB of stored files
+      mockPrismaService.file_records.aggregate.mockResolvedValue({
+        _sum: { size_bytes: BigInt(256 * 1024 * 1024) },
+      });
 
       const result = await service.calculateRealTimeUsage('user-1');
 
       expect(result).toEqual({
         seats_used: 50,
         staff_count: 15,
+        sms_sent: 1234,
+        whatsapp_sent: 567,
+        storage_used_mb: 256,
+        // no faithful source — honestly null, never a fake 0
+        api_calls: null,
+      });
+
+      // sms_sent / whatsapp_sent come from broadcast_logs.sent_count, scoped to
+      // the tenant and the current billing period, split by channel.
+      expect(mockPrismaService.broadcast_logs.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            broadcast_type: 'sms',
+            sent_at: { gte: expect.any(Date) },
+          }),
+          _sum: { sent_count: true },
+        }),
+      );
+      expect(mockPrismaService.broadcast_logs.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            broadcast_type: 'whatsapp',
+          }),
+          _sum: { sent_count: true },
+        }),
+      );
+      // storage from a SUM of non-deleted file_records.size_bytes.
+      expect(mockPrismaService.file_records.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', deleted_at: null },
+          _sum: { size_bytes: true },
+        }),
+      );
+    });
+
+    it('treats missing aggregate sums as zero (no rows yet)', async () => {
+      mockPrismaService.students.count.mockResolvedValue(0);
+      mockPrismaService.profiles.count.mockResolvedValue(0);
+      mockPrismaService.broadcast_logs.aggregate.mockResolvedValue({
+        _sum: { sent_count: null },
+      });
+      mockPrismaService.file_records.aggregate.mockResolvedValue({
+        _sum: { size_bytes: null },
+      });
+
+      const result = await service.calculateRealTimeUsage('user-1');
+
+      expect(result).toEqual({
+        seats_used: 0,
+        staff_count: 0,
         sms_sent: 0,
         whatsapp_sent: 0,
         storage_used_mb: 0,
-        api_calls: 0,
+        api_calls: null,
       });
     });
   });
@@ -641,6 +746,18 @@ describe('StatsService', () => {
       expect(result!.timestamp).toBeDefined();
     });
 
+    it('excludes soft-deleted students from the count', async () => {
+      mockPrismaService.students.count.mockResolvedValue(100);
+      mockPrismaService.staff.count.mockResolvedValue(20);
+      mockPrismaService.invoices.count.mockResolvedValue(50);
+
+      await service.fetchLatestUsageSnapshot();
+
+      expect(mockPrismaService.students.count).toHaveBeenCalledWith({
+        where: { current_status: 'active', deleted_at: null },
+      });
+    });
+
     it('should return null on error', async () => {
       mockPrismaService.students.count.mockRejectedValue(new Error('fail'));
 
@@ -659,6 +776,18 @@ describe('StatsService', () => {
       const result = await service.getNetworkAnalytics();
 
       expect(result).toEqual({ tenants: 5, schools: 15, totalStudents: 500 });
+    });
+
+    it('excludes soft-deleted students from the total', async () => {
+      mockPrismaService.tenants.count.mockResolvedValue(5);
+      mockPrismaService.schools.count.mockResolvedValue(15);
+      mockPrismaService.students.count.mockResolvedValue(500);
+
+      await service.getNetworkAnalytics();
+
+      expect(mockPrismaService.students.count).toHaveBeenCalledWith({
+        where: { current_status: 'active', deleted_at: null },
+      });
     });
 
     it('should return null on error', async () => {
@@ -807,6 +936,23 @@ describe('StatsService', () => {
         graduated: 0,
         withdrawn: 0,
         transferred: 0,
+      });
+    });
+
+    it('excludes soft-deleted students from every status count', async () => {
+      mockPrismaService.students.count
+        .mockResolvedValueOnce(200)
+        .mockResolvedValueOnce(50)
+        .mockResolvedValueOnce(10)
+        .mockResolvedValueOnce(5);
+
+      await service.getStudentEnrollmentStats('tenant-1');
+
+      const statuses = ['active', 'graduated', 'withdrawn', 'transferred'];
+      statuses.forEach((current_status) => {
+        expect(mockPrismaService.students.count).toHaveBeenCalledWith({
+          where: { tenant_id: 'tenant-1', current_status, deleted_at: null },
+        });
       });
     });
   });

@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
 import { OrganizationConfigController } from './organization-config.controller';
 import { OrganizationConfigService } from './organization-config.service';
+import { OrganizationConfigWriteService } from './organization-config-write.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthUser } from '../auth/authenticated-request.interface';
@@ -14,6 +16,11 @@ describe('OrganizationConfigController', () => {
     getTenantConfig: jest.fn(),
   };
 
+  const mockWriteService = {
+    saveTenantConfig: jest.fn(),
+    getTierDetails: jest.fn(),
+  };
+
   const user: AuthUser = { sub: 'user-1', tenant_id: 'tenant-1' };
 
   beforeEach(async () => {
@@ -21,6 +28,10 @@ describe('OrganizationConfigController', () => {
       controllers: [OrganizationConfigController],
       providers: [
         { provide: OrganizationConfigService, useValue: mockService },
+        {
+          provide: OrganizationConfigWriteService,
+          useValue: mockWriteService,
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -91,6 +102,48 @@ describe('OrganizationConfigController', () => {
         'tenant-1',
       );
       expect(result).toBe(env);
+    });
+  });
+
+  describe('getTierDetails', () => {
+    it('delegates to the write service with sub and jwt tenant', () => {
+      const details = { tier: 'premium', limits: {}, features: {} };
+      mockWriteService.getTierDetails.mockReturnValue(details);
+
+      const result = controller.getTierDetails(user);
+
+      expect(mockWriteService.getTierDetails).toHaveBeenCalledWith(
+        'user-1',
+        'tenant-1',
+      );
+      expect(result).toBe(details);
+    });
+  });
+
+  describe('saveTenantConfig', () => {
+    it('persists the config envelope scoped to the caller tenant', async () => {
+      const env = { config: { privacy: true } };
+      mockWriteService.saveTenantConfig.mockResolvedValue(env);
+
+      const result = await controller.saveTenantConfig(user, 'tenant-1', {
+        config: { privacy: true },
+      });
+
+      expect(mockWriteService.saveTenantConfig).toHaveBeenCalledWith(
+        'user-1',
+        'tenant-1',
+        { privacy: true },
+        'tenant-1',
+      );
+      expect(result).toBe(env);
+    });
+
+    it('404s when the tenant is not the caller tenant', async () => {
+      mockWriteService.saveTenantConfig.mockResolvedValue(null);
+
+      await expect(
+        controller.saveTenantConfig(user, 'other-tenant', { config: {} }),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 });

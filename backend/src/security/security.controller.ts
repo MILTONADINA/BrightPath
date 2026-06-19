@@ -5,7 +5,6 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -20,21 +19,18 @@ import {
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import {
-  TerminateOtherSessionsDto,
-  LogSecurityEventDto,
-} from './dto/security.dto';
-
-// Clamp a client limit to [1, 100] (default d) to bound the Prisma `take`.
-const clamp = (limit: number | undefined, d: number) =>
-  Math.min(Math.max(1, Number(limit) || d), 100);
+import { TerminateOtherSessionsDto } from './dto/security.dto';
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
-@UseGuards(SupabaseGuard, RolesGuard)
+// SameTenantUserGuard: the :userId session routes (e.g. terminate-others) act
+// on the target user; user_sessions has no tenant_id, so the guard verifies the
+// target is in the caller's tenant (blocks cross-tenant forced-logout).
+@UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
 export class SecurityController {
   constructor(private readonly securityService: SecurityService) {}
 
@@ -61,18 +57,14 @@ export class SecurityController {
     const userId = (req.user as { sub?: string })?.sub ?? '';
     return this.securityService.executeTerminateSession(sessionId, userId);
   }
-  @Post('sessions/:userId/terminate-others')
-  @ApiOperation({ summary: 'Terminate all other sessions for a user' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async terminateOthers(
-    @Param('userId', ParseUUIDPipe) userId: string,
-    @Body() dto: TerminateOtherSessionsDto,
-  ) {
-    return this.securityService.executeTerminateAllOtherSessions(
-      userId,
-      dto.currentSessionId,
-    );
-  }
+
+  // ROUTE ORDER MATTERS: the literal `sessions/me/*` self-service routes MUST be
+  // declared BEFORE the parameterized `sessions/:userId/*` admin routes. Express
+  // matches in declaration order, so if `:userId` came first, POST
+  // `sessions/me/terminate-others` would resolve to the admin handler with
+  // userId='me' (403 for non-admins / 404 from SameTenantUserGuard) and the
+  // @SkipRoles self-service handlers below would be dead. Any NEW `:userId`
+  // route must always be added AFTER these literal `me/*` routes.
 
   /**
    * Self-service: terminate all OTHER sessions for the current user.
@@ -112,39 +104,16 @@ export class SecurityController {
     return this.securityService.terminateAllSessions(userId);
   }
 
-  @Get('events/:userId')
-  @ApiOperation({ summary: 'Get security events for a user' })
+  @Post('sessions/:userId/terminate-others')
+  @ApiOperation({ summary: 'Terminate all other sessions for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getSecurityEvents(
+  async terminateOthers(
     @Param('userId', ParseUUIDPipe) userId: string,
-    @Query('limit') limit?: number,
+    @Body() dto: TerminateOtherSessionsDto,
   ) {
-    return this.securityService.fetchSecurityEvents(userId, clamp(limit, 50));
-  }
-
-  @Post('events')
-  @ApiOperation({ summary: 'Log a security event' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async logEvent(@Body() dto: LogSecurityEventDto, @Req() req: Request) {
-    // tenant_id/user_id come from the authenticated caller, never the body.
-    const caller = req.user as { sub?: string; tenant_id?: string };
-    return this.securityService.logSecurityEvent({
-      tenant_id: caller?.tenant_id ?? '',
-      user_id: dto.user_id ?? caller?.sub,
-      event_type: dto.event_type,
-      severity: dto.severity ?? 'medium',
-      description: dto.description,
-      ip_address: dto.ip_address,
-    });
-  }
-
-  @Get('audit-logs')
-  @ApiOperation({ summary: 'Get recent audit logs' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getAuditLogs(@Req() req: Request, @Query('limit') limit?: number) {
-    return this.securityService.fetchAuditLogs(
-      req.user?.tenant_id ?? '',
-      clamp(limit, 5),
+    return this.securityService.executeTerminateAllOtherSessions(
+      userId,
+      dto.currentSessionId,
     );
   }
 }

@@ -48,6 +48,12 @@ jobs:
       - name: Typecheck
         run: pnpm --filter marketing typecheck
 
+      - name: Lint (zero warnings)
+        # Audit finding F-071: marketing previously had no lint gate, so the
+        # platform-wide "zero-warning lint on all surfaces" rule was
+        # unenforceable here. eslint flat config lives in apps/marketing.
+        run: pnpm --filter marketing lint:ci
+
       - name: Build
         # `next build` runs tsc-level checks again, but typecheck above gives a
         # faster, isolated failure signal before the full production build.

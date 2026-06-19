@@ -161,7 +161,7 @@ Widget _buildScreen(
 void main() {
   // The grade list is wide; give the harness a roomy surface so the row's
   // Row(name | marks | chip | icon) never RenderFlex-overflows.
-  Future<void> _bigSurface(WidgetTester tester) async {
+  Future<void> bigSurface(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 2000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
   }
@@ -169,7 +169,7 @@ void main() {
   group('GradeEntryScreen._onMarksChanged', () {
     testWidgets('debounced normal value calls updateMarks with parsed marks',
         (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       final notifier = _RecordingNotifier(
         GradeEntryState(
@@ -193,7 +193,7 @@ void main() {
     });
 
     testWidgets('value above maxMarks is clamped to maxMarks', (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       final notifier = _RecordingNotifier(
         GradeEntryState(
@@ -228,7 +228,7 @@ void main() {
 
     testWidgets('unparseable input results in updateMarks(null)',
         (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       final notifier = _RecordingNotifier(
         GradeEntryState(
@@ -252,7 +252,7 @@ void main() {
 
     testWidgets('rapid successive edits cancel the prior debounce timer',
         (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       final notifier = _RecordingNotifier(
         GradeEntryState(
@@ -280,7 +280,7 @@ void main() {
 
   group('GradeEntryScreen._onRemarksChanged', () {
     testWidgets('non-empty remarks forwards the value', (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       // Seed remarks so the row opens its remarks field on init.
       final notifier = _RecordingNotifier(
@@ -304,7 +304,7 @@ void main() {
     });
 
     testWidgets('clearing remarks forwards null', (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       final notifier = _RecordingNotifier(
         GradeEntryState(
@@ -328,7 +328,7 @@ void main() {
   group('GradeEntryScreen controller pre-fill', () {
     testWidgets('marks controller is pre-filled from marksObtained',
         (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       final notifier = _RecordingNotifier(
         GradeEntryState(
@@ -353,7 +353,7 @@ void main() {
 
     testWidgets('marks controller is empty when marksObtained is null',
         (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       final notifier = _RecordingNotifier(
         GradeEntryState(
@@ -378,7 +378,7 @@ void main() {
 
     testWidgets('remarks controller is pre-filled from entry.remarks',
         (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       final notifier = _RecordingNotifier(
         GradeEntryState(
@@ -399,7 +399,7 @@ void main() {
   group('GradeEntryScreen._saveGrades fallback copy', () {
     testWidgets('failure with null error shows the generic fallback message',
         (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       final notifier = _NullErrorFailureNotifier(
         GradeEntryState(
@@ -423,7 +423,7 @@ void main() {
   group('GradeEntryScreen._disposeControllers on class re-selection', () {
     testWidgets('re-selecting a class tears controllers down without throwing',
         (tester) async {
-      await _bigSurface(tester);
+      await bigSurface(tester);
 
       // Start with entries so controllers are created on first build.
       final notifier = _RecordingNotifier(

@@ -25,6 +25,7 @@ import {
   createRouteStop,
   fetchRouteStudents,
   fetchStudentTransport,
+  fetchRouteAssignments,
   assignStudentToRoute,
   removeStudentFromRoute,
   fetchTransportStats,
@@ -40,6 +41,8 @@ import {
   fetchFuelLogs,
   createFuelLog,
   fetchTransportOfficerStats,
+  TRANSPORT_TRIPS_AVAILABLE,
+  TRANSPORT_FUEL_AVAILABLE,
 } from '@/lib/api/transport';
 
 const mockGet = vi.mocked(backendApi.get);
@@ -119,13 +122,45 @@ describe('Transport API', () => {
   // ============================================================================
 
   describe('createRouteStop', () => {
-    it('creates a new stop for a route', async () => {
+    // R20-04: the backend exposes ONLY the nested route POST /transport/routes/:routeId/stops
+    // (transport-route-stops.controller.ts:38, body = CreateRouteStopDto). There is NO bare
+    // POST /transport/stops. routeId is a PATH param; route_id must NOT be sent in the body.
+    it('posts to the nested route endpoint with route_id stripped from the body', async () => {
       const input = { route_id: 'r1', stop_name: 'Westlands Bus Stop', stop_order: 1 };
       const created = { id: 's1', created_at: '', ...input };
       mockPost.mockResolvedValue({ data: created });
       const result = await createRouteStop(input);
-      expect(mockPost).toHaveBeenCalledWith('/transport/stops', input);
+      // URL carries routeId as a path segment, NOT the dead bare /transport/stops path.
+      expect(mockPost).toHaveBeenCalledWith('/transport/routes/r1/stops', {
+        stop_name: 'Westlands Bus Stop',
+        stop_order: 1,
+      });
+      // Guard against regressing to the 404-ing bare path.
+      expect(mockPost).not.toHaveBeenCalledWith('/transport/stops', expect.anything());
+      // Body must match CreateRouteStopDto field names (stop_name, NOT name) and must not leak route_id.
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(body).not.toHaveProperty('route_id');
+      expect(body).not.toHaveProperty('name');
+      expect(body).toHaveProperty('stop_name', 'Westlands Bus Stop');
       expect(result.stop_name).toBe('Westlands Bus Stop');
+    });
+
+    it('forwards the optional CreateRouteStopDto fields in the body', async () => {
+      const input = {
+        route_id: 'route-abc',
+        stop_name: 'Eastlands Gate',
+        stop_order: 3,
+        pickup_time: '07:15',
+        dropoff_time: '16:45',
+      };
+      mockPost.mockResolvedValue({ data: { id: 's2', created_at: '', ...input } });
+      await createRouteStop(input);
+      expect(mockPost).toHaveBeenCalledWith('/transport/routes/route-abc/stops', {
+        stop_name: 'Eastlands Gate',
+        stop_order: 3,
+        pickup_time: '07:15',
+        dropoff_time: '16:45',
+      });
     });
   });
 
@@ -134,28 +169,50 @@ describe('Transport API', () => {
   // ============================================================================
 
   describe('fetchRouteStudents', () => {
-    it('fetches students assigned to a route', async () => {
+    it('fetches students assigned to a route via the real flat assignments route', async () => {
       const students = [{ id: 'st1', student_id: 'stu-1', route_id: 'r1' }];
       mockGet.mockResolvedValue({ data: students });
       const result = await fetchRouteStudents('r1');
-      expect(mockGet).toHaveBeenCalledWith('/transport/routes/r1/students');
+      // R23-01: the nested /transport/routes/:id/students path does not exist.
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { routeId: 'r1' } });
       expect(result).toHaveLength(1);
     });
   });
 
   describe('fetchStudentTransport', () => {
-    it('fetches transport assignment for a student', async () => {
-      const assignment = { id: 'st1', student_id: 'stu-1', route_id: 'r1', route: { route_name: 'Route A' } };
-      mockGet.mockResolvedValue({ data: assignment });
+    it('fetches a student assignment via the real route and maps transport_routes -> route', async () => {
+      const rows = [{ id: 'st1', student_id: 'stu-1', route_id: 'r1', transport_routes: { route_name: 'Route A' } }];
+      mockGet.mockResolvedValue({ data: rows });
       const result = await fetchStudentTransport('stu-1');
-      expect(mockGet).toHaveBeenCalledWith('/transport/students/stu-1/assignment');
+      // R23-01: /transport/students/:id/assignment does not exist.
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { studentId: 'stu-1' } });
       expect(result?.route?.route_name).toBe('Route A');
     });
 
     it('returns null when no assignment found', async () => {
-      mockGet.mockResolvedValue({ data: null });
+      mockGet.mockResolvedValue({ data: [] });
       const result = await fetchStudentTransport('stu-unknown');
       expect(result).toBeNull();
+    });
+  });
+
+  describe('fetchRouteAssignments (R23-01)', () => {
+    it('uses the real GET /transport/assignments?routeId= route and maps students -> student', async () => {
+      const rows = [{ id: 'a1', student_id: 'stu-1', route_id: 'r1', students: { first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM-1' } }];
+      mockGet.mockResolvedValue({ data: rows });
+      const result = await fetchRouteAssignments('r1');
+      // The dialog reads assignment.student?.first_name and assignment.student_id;
+      // the backend returns the join under `students`. The old nested
+      // /transport/routes/:routeId/assignments path 404'd (always empty -> 0 count).
+      expect(mockGet).toHaveBeenCalledWith('/transport/assignments', { params: { routeId: 'r1' } });
+      expect(result[0].student_id).toBe('stu-1');
+      expect(result[0].student?.first_name).toBe('Ada');
+    });
+
+    it('returns an empty array (not a throw) when there are no assignments', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const result = await fetchRouteAssignments('r1');
+      expect(result).toEqual([]);
     });
   });
 
@@ -358,6 +415,42 @@ describe('Transport API', () => {
       const result = await fetchTransportOfficerStats();
       expect(mockGet).toHaveBeenCalledWith('/transport/officer-stats');
       expect(result.needsService).toBe(2);
+    });
+  });
+
+  // ============================================================================
+  // R19-08: honest degradation for unbuilt trips/fuel/officer-stats backend
+  // ============================================================================
+
+  describe('unbuilt-backend graceful degradation (R19-08)', () => {
+    it('exposes write-availability flags as false until the backend ships', () => {
+      expect(TRANSPORT_TRIPS_AVAILABLE).toBe(false);
+      expect(TRANSPORT_FUEL_AVAILABLE).toBe(false);
+    });
+
+    it('fetchTransportTrips returns [] (does not throw) when the route 404s', async () => {
+      mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
+      await expect(fetchTransportTrips()).resolves.toEqual([]);
+    });
+
+    it('fetchTodayTrips returns [] (does not throw) when the route 404s', async () => {
+      mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
+      await expect(fetchTodayTrips()).resolves.toEqual([]);
+    });
+
+    it('fetchFuelLogs returns [] (does not throw) when the route 404s', async () => {
+      mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
+      await expect(fetchFuelLogs()).resolves.toEqual([]);
+    });
+
+    it('fetchTransportOfficerStats returns zeroed stats (does not throw) when the route 404s', async () => {
+      mockGet.mockRejectedValue(new Error('Request failed with status code 404'));
+      await expect(fetchTransportOfficerStats()).resolves.toEqual({
+        totalVehicles: 0,
+        activeRoutes: 0,
+        todayTrips: 0,
+        needsService: 0,
+      });
     });
   });
 

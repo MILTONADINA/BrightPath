@@ -26,12 +26,28 @@ describe('EnrollmentsService', () => {
     },
     class_sections: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
     grade_levels: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    students: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    academic_years: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
     $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
   };
+
+  // Default tenant-target validator (R7-25): echo back the requested ids so
+  // every supplied section/grade resolves as in-tenant; tests that exercise the
+  // cross-tenant reject path override these with a short/empty array.
+  const echoIds = ({ where }: any) =>
+    Promise.resolve((where.id.in as string[]).map((id) => ({ id })));
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -57,6 +73,21 @@ describe('EnrollmentsService', () => {
       id: 'cs-t',
     });
     mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl-t' });
+    mockPrismaService.class_sections.findMany.mockImplementation(echoIds);
+    mockPrismaService.grade_levels.findMany.mockImplementation(echoIds);
+    // R18-04 / R18-05: bulk + promotion FK guard (assertBulkEnrollmentTargetsInTenant)
+    // validates student/section/grade/year via findMany — default echoes the
+    // supplied ids so every FK resolves as in-tenant; cross-tenant reject tests
+    // override a specific findMany with a short/empty array.
+    mockPrismaService.students.findMany.mockImplementation(echoIds);
+    mockPrismaService.academic_years.findMany.mockImplementation(echoIds);
+    // R9-02: single-create / transfer FK guard defaults — every supplied
+    // student/section/grade/year resolves as in-tenant; the cross-tenant reject
+    // tests below override a specific findFirst with null.
+    mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-t' });
+    mockPrismaService.academic_years.findFirst.mockResolvedValue({
+      id: 'ay-t',
+    });
   });
 
   afterEach(() => {
@@ -264,6 +295,70 @@ describe('EnrollmentsService', () => {
           }),
         }),
       );
+      // R9-02: the create must be gated by a tenant-scoped student lookup.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'student-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
+    });
+
+    // R9-02 regression: a cross-tenant student_id must 404 BEFORE the write.
+    it('rejects a foreign student_id without creating the enrollment', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create({
+          student_id: 'foreign-student',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.student_enrollments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R9-02 regression: a cross-tenant class_section_id must 404 too.
+    it('rejects a foreign class_section_id without creating the enrollment', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create({
+          student_id: 'student-1',
+          class_section_id: 'foreign-section',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.student_enrollments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R9-02 regression: a cross-tenant academic_year_id must 404 too.
+    it('rejects a foreign academic_year_id without creating the enrollment', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create({
+          student_id: 'student-1',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'foreign-year',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.student_enrollments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -417,11 +512,132 @@ describe('EnrollmentsService', () => {
         }),
       );
     });
+
+    // R17-03: the createMany must pass skipDuplicates:true so an admin
+    // re-running the same bulk enrollment (retry / roster re-import) cannot
+    // insert duplicate active enrollment rows. Without the fix the call omitted
+    // skipDuplicates and duplicates slipped through (term_id is NULL on this
+    // path, so the unique index never collides).
+    it('R17-03: uses skipDuplicates so a re-submit is idempotent', async () => {
+      mockPrismaService.student_enrollments.createMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.bulkEnroll([
+        {
+          student_id: 'student-1',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        },
+      ]);
+
+      expect(
+        mockPrismaService.student_enrollments.createMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ skipDuplicates: true }));
+    });
+
+    // R7-25: the referenced class_section_id/grade_level_id must belong to the
+    // caller's tenant. Without the fix the createMany ran unconditionally and an
+    // admin could plant in-tenant enrollment rows pointing at a foreign section.
+    it('rejects a bulk enroll whose class section is outside the tenant', async () => {
+      mockPrismaService.class_sections.findMany.mockResolvedValueOnce([]);
+      await expect(
+        service.bulkEnroll([
+          {
+            student_id: 'student-1',
+            class_section_id: 'foreign-cs',
+            grade_level_id: 'grade-1',
+            academic_year_id: 'year-1',
+            tenant_id: 'tenant-1',
+          },
+        ]),
+      ).rejects.toThrow('Target class section not found');
+      expect(
+        mockPrismaService.student_enrollments.createMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a bulk enroll whose grade level is outside the tenant', async () => {
+      mockPrismaService.grade_levels.findMany.mockResolvedValueOnce([]);
+      await expect(
+        service.bulkEnroll([
+          {
+            student_id: 'student-1',
+            class_section_id: 'class-1',
+            grade_level_id: 'foreign-gl',
+            academic_year_id: 'year-1',
+            tenant_id: 'tenant-1',
+          },
+        ]),
+      ).rejects.toThrow('Target grade level not found');
+      expect(
+        mockPrismaService.student_enrollments.createMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('no-ops on an empty bulk enroll list (no target lookups)', async () => {
+      const result = await service.bulkEnroll([]);
+      expect(result).toEqual({ count: 0 });
+      expect(mockPrismaService.class_sections.findMany).not.toHaveBeenCalled();
+    });
+
+    // R18-04 (HIGH): the client student_id must belong to the caller's tenant.
+    // Without the fix a tenant-A admin could plant an enrollment referencing a
+    // tenant-B student; GET /enrollments/:id then joins include:{students} with
+    // no tenant predicate and leaks that student's name + admission_number.
+    it('rejects a bulk enroll whose student is outside the tenant', async () => {
+      mockPrismaService.students.findMany.mockResolvedValueOnce([]); // foreign student
+      await expect(
+        service.bulkEnroll([
+          {
+            student_id: 'foreign-student',
+            class_section_id: 'class-1',
+            grade_level_id: 'grade-1',
+            academic_year_id: 'year-1',
+            tenant_id: 'tenant-1',
+          },
+        ]),
+      ).rejects.toThrow('Target student not found');
+      expect(mockPrismaService.students.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: { in: ['foreign-student'] },
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
+      expect(
+        mockPrismaService.student_enrollments.createMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R18-05 (LOW): the client academic_year_id must belong to the caller's
+    // tenant (FK/reporting integrity).
+    it('rejects a bulk enroll whose academic year is outside the tenant', async () => {
+      mockPrismaService.academic_years.findMany.mockResolvedValueOnce([]);
+      await expect(
+        service.bulkEnroll([
+          {
+            student_id: 'student-1',
+            class_section_id: 'class-1',
+            grade_level_id: 'grade-1',
+            academic_year_id: 'foreign-ay',
+            tenant_id: 'tenant-1',
+          },
+        ]),
+      ).rejects.toThrow('Target academic year not found');
+      expect(
+        mockPrismaService.student_enrollments.createMany,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   describe('promote', () => {
     it('rejects a promotion into a class section outside the tenant', async () => {
-      mockPrismaService.class_sections.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.class_sections.findMany.mockResolvedValueOnce([]);
       await expect(
         service.promote('tenant-1', 'from-cs', 'foreign-cs', 'gl', 'ay'),
       ).rejects.toThrow('Target class section not found');
@@ -431,10 +647,23 @@ describe('EnrollmentsService', () => {
     });
 
     it('rejects a promotion into a grade level outside the tenant', async () => {
-      mockPrismaService.grade_levels.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.grade_levels.findMany.mockResolvedValueOnce([]);
       await expect(
         service.promote('tenant-1', 'from-cs', 'cs', 'foreign-gl', 'ay'),
       ).rejects.toThrow('Target grade level not found');
+    });
+
+    // R18-05: a cross-tenant academic_year_id on promotion must 404 before the
+    // roster is touched (FK/reporting integrity — the new rows would otherwise
+    // be stamped with a foreign year).
+    it('rejects a promotion using an academic year outside the tenant', async () => {
+      mockPrismaService.academic_years.findMany.mockResolvedValueOnce([]);
+      await expect(
+        service.promote('tenant-1', 'from-cs', 'cs', 'gl', 'foreign-ay'),
+      ).rejects.toThrow('Target academic year not found');
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should promote all enrolled students from one class to another', async () => {
@@ -675,6 +904,26 @@ describe('EnrollmentsService', () => {
       expect(results.every((r: any) => r.success)).toBe(true);
       expect(mockTx.student_enrollments.update).toHaveBeenCalledTimes(count);
     });
+
+    // R18-05 (LOW): a cross-tenant academic_year_id on batch promotion must 404
+    // before any rows are created.
+    it('rejects a batch promotion using an academic year outside the tenant', async () => {
+      mockPrismaService.academic_years.findMany.mockResolvedValueOnce([]);
+      const createMany = jest.fn();
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn({ student_enrollments: { createMany, findMany: jest.fn() } }),
+      );
+      await expect(
+        service.batchPromote(
+          'tenant-1',
+          ['enroll-1'],
+          'to-class',
+          'grade-2',
+          'foreign-ay',
+        ),
+      ).rejects.toThrow('Target academic year not found');
+      expect(createMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('bulkEnrollStudents', () => {
@@ -788,6 +1037,87 @@ describe('EnrollmentsService', () => {
       expect(result.enrolled).toHaveLength(150);
       expect(result.failed).toHaveLength(0);
     });
+
+    // R7-25: destination section/grade must be in the caller's tenant before
+    // any enrollment rows are created.
+    it('rejects when the destination class section is outside the tenant', async () => {
+      mockPrismaService.class_sections.findMany.mockResolvedValueOnce([]);
+      const createMany = jest.fn();
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn({ student_enrollments: { createMany, findMany: jest.fn() } }),
+      );
+      await expect(
+        service.bulkEnrollStudents(
+          ['student-1'],
+          'foreign-cs',
+          'grade-1',
+          'year-1',
+          'tenant-1',
+        ),
+      ).rejects.toThrow('Target class section not found');
+      expect(createMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects when the destination grade level is outside the tenant', async () => {
+      mockPrismaService.grade_levels.findMany.mockResolvedValueOnce([]);
+      const createMany = jest.fn();
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn({ student_enrollments: { createMany, findMany: jest.fn() } }),
+      );
+      await expect(
+        service.bulkEnrollStudents(
+          ['student-1'],
+          'class-1',
+          'foreign-gl',
+          'year-1',
+          'tenant-1',
+        ),
+      ).rejects.toThrow('Target grade level not found');
+      expect(createMany).not.toHaveBeenCalled();
+    });
+
+    // R18-04 (HIGH): a foreign student_id in the studentIds array must 404
+    // before any rows are created (else cross-tenant student PII leaks via
+    // GET /enrollments/:id).
+    it('rejects when a student is outside the tenant', async () => {
+      mockPrismaService.students.findMany.mockResolvedValueOnce([
+        { id: 'student-1' },
+      ]); // only one of two resolves in-tenant
+      const createMany = jest.fn();
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn({ student_enrollments: { createMany, findMany: jest.fn() } }),
+      );
+      await expect(
+        service.bulkEnrollStudents(
+          ['student-1', 'foreign-student'],
+          'class-1',
+          'grade-1',
+          'year-1',
+          'tenant-1',
+        ),
+      ).rejects.toThrow('Target student not found');
+      expect(createMany).not.toHaveBeenCalled();
+    });
+
+    // R18-05 (LOW): a foreign academic_year_id must 404 before any rows are
+    // created (FK/reporting integrity).
+    it('rejects when the academic year is outside the tenant', async () => {
+      mockPrismaService.academic_years.findMany.mockResolvedValueOnce([]);
+      const createMany = jest.fn();
+      (mockPrismaService as any).$transaction = jest.fn((fn) =>
+        fn({ student_enrollments: { createMany, findMany: jest.fn() } }),
+      );
+      await expect(
+        service.bulkEnrollStudents(
+          ['student-1'],
+          'class-1',
+          'grade-1',
+          'foreign-ay',
+          'tenant-1',
+        ),
+      ).rejects.toThrow('Target academic year not found');
+      expect(createMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('create - additional edge cases', () => {
@@ -800,6 +1130,9 @@ describe('EnrollmentsService', () => {
         tenant_id: 'tenant-1',
         enrollment_date: '2026-01-15',
       };
+      // R70-01: no existing active enrolment → the idempotency guard passes
+      // through to create().
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
       mockPrismaService.student_enrollments.create.mockResolvedValue({
         id: 'e-1',
         ...createData,
@@ -824,6 +1157,7 @@ describe('EnrollmentsService', () => {
         academic_year_id: 'year-1',
         tenant_id: 'tenant-1',
       };
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
       mockPrismaService.student_enrollments.create.mockResolvedValue({
         id: 'e-2',
         ...createData,
@@ -838,6 +1172,28 @@ describe('EnrollmentsService', () => {
           }),
         }),
       );
+    });
+
+    it('R70-01: returns the existing active enrolment idempotently (no duplicate create)', async () => {
+      // A retry / double-click / offline replay must NOT insert a second active
+      // row — the @@unique never fires with NULL term_id.
+      const existing = { id: 'existing-enrol', status: 'enrolled' };
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(
+        existing,
+      );
+
+      const result = await service.create({
+        student_id: 'student-1',
+        class_section_id: 'class-1',
+        grade_level_id: 'grade-1',
+        academic_year_id: 'year-1',
+        tenant_id: 'tenant-1',
+      });
+
+      expect(result).toEqual(existing);
+      expect(
+        mockPrismaService.student_enrollments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1032,12 +1388,22 @@ describe('EnrollmentsService', () => {
   });
 
   describe('batchWithdraw', () => {
-    it('should withdraw multiple enrollments and report results', async () => {
-      mockPrismaService.student_enrollments.findFirst
-        .mockResolvedValueOnce({ id: 'e-1', tenant_id: 'tenant-1' })
-        .mockResolvedValueOnce(null); // second not found
-      mockPrismaService.student_enrollments.update.mockResolvedValue({
-        status: 'withdrawn',
+    beforeEach(() => {
+      // Earlier suites reassign $transaction to a local mockTx (which lacks
+      // student_enrollments.updateMany); clearAllMocks does not undo a direct
+      // property reassignment. Restore it to pass the full mockPrismaService.
+      (mockPrismaService as any).$transaction = jest.fn((fn: any) =>
+        fn(mockPrismaService),
+      );
+    });
+
+    it('verifies ownership with one tenant-scoped findMany then updateMany inside a transaction; reports unmatched ids as failed', async () => {
+      // Only e-1 is owned by tenant-1; e-2 belongs to another tenant / is gone.
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { id: 'e-1' },
+      ]);
+      mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const results = await service.batchWithdraw(
@@ -1046,9 +1412,60 @@ describe('EnrollmentsService', () => {
         'Moved away',
       );
 
-      expect(results).toHaveLength(2);
-      expect(results[0].success).toBe(true);
-      expect(results[1].success).toBe(false);
+      // Single tenant-scoped ownership read — no per-id findFirst loop.
+      // The read carries an explicit `take` bounded by the id `in` set (the DTO
+      // caps enrollmentIds at 100) to satisfy the unbounded-query gate.
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith({
+        where: {
+          deleted_at: null,
+          id: { in: ['e-1', 'e-2'] },
+          tenant_id: 'tenant-1',
+        },
+        select: { id: true },
+        take: 2,
+      });
+      // One bulk update for the matched ids only, still tenant-scoped.
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledTimes(1);
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: { in: ['e-1'] },
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
+          data: expect.objectContaining({ status: 'withdrawn' }),
+        }),
+      );
+
+      expect(results).toEqual([
+        { enrollmentId: 'e-1', success: true },
+        {
+          enrollmentId: 'e-2',
+          success: false,
+          error: 'Enrollment not found',
+        },
+      ]);
+    });
+
+    it('skips updateMany entirely when no ids are owned by the tenant', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+
+      const results = await service.batchWithdraw(
+        'tenant-1',
+        ['e-x', 'e-y'],
+        'gone',
+      );
+
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(results.every((r) => r.success === false)).toBe(true);
     });
   });
 
@@ -1084,6 +1501,34 @@ describe('EnrollmentsService', () => {
       expect(txMock.student_enrollments.update).toHaveBeenCalled();
       expect(txMock.student_enrollments.create).toHaveBeenCalled();
       expect(result).toBeDefined();
+    });
+
+    // R9-02 regression: a foreign newClassSectionId must 404 before any write —
+    // the transfer must not demote the old enrollment then fail to create.
+    it('rejects a foreign newClassSectionId without touching enrollments', async () => {
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        id: 'e-1',
+        tenant_id: 'tenant-1',
+        student_id: 'stu-1',
+        grade_level_id: 'gl-1',
+        academic_year_id: 'ay-1',
+      });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+      const txMock = {
+        student_enrollments: {
+          update: jest.fn(),
+          create: jest.fn(),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        fn(txMock),
+      );
+
+      await expect(
+        service.transfer('tenant-1', 'e-1', 'foreign-section'),
+      ).rejects.toThrow(NotFoundException);
+      expect(txMock.student_enrollments.update).not.toHaveBeenCalled();
+      expect(txMock.student_enrollments.create).not.toHaveBeenCalled();
     });
   });
 
@@ -1322,16 +1767,14 @@ describe('EnrollmentsService', () => {
     });
   });
 
-  // L596 arm=1 — non-Error thrown in batchWithdraw catch
-  describe('batchWithdraw — non-Error thrown', () => {
-    it('should handle non-Error in catch with Unknown error fallback', async () => {
-      try {
-        mockPrismaService.student_enrollments.findFirst.mockRejectedValue(
-          'string error',
-        );
-        const result = await service.batchWithdraw('t1', ['e1'], 'test');
-        expect(result[0]?.error).toBe('Unknown error');
-      } catch (_) {}
+  // Unmatched id (not owned by the tenant) is reported as a failed item with
+  // a stable message — partial failure stays a 200 envelope, not an HTTP error.
+  describe('batchWithdraw — unmatched id reported as failed', () => {
+    it('marks an id absent from the ownership findMany as not found', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      const result = await service.batchWithdraw('t1', ['e1'], 'test');
+      expect(result[0]?.success).toBe(false);
+      expect(result[0]?.error).toBe('Enrollment not found');
     });
   });
 });

@@ -64,7 +64,6 @@ export const CareerSessionDialog: React.FC<CareerSessionDialogProps> = ({ open, 
       assessment_type: 'interest_inventory' | 'aptitude_test' | 'personality_assessment' | 'counselor_session';
       counselor_notes?: string;
       recommended_careers?: string[];
-      conducted_by: string;
     }) => createCareerAssessment(input),
     onSuccess: () => {
       toast.success('Counseling session recorded successfully');
@@ -90,7 +89,6 @@ export const CareerSessionDialog: React.FC<CareerSessionDialogProps> = ({ open, 
       assessment_type: form.selectedType as 'interest_inventory' | 'aptitude_test' | 'personality_assessment' | 'counselor_session',
       counselor_notes: form.sessionNotes || undefined,
       recommended_careers: form.recommendedCareers ? form.recommendedCareers.split(',').map(c => c.trim()) : undefined,
-      conducted_by: profile.id,
     });
   };
 

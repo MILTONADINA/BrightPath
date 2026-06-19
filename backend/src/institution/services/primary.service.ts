@@ -1,5 +1,11 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertStudentInTenant } from '../../counseling/counseling.helpers';
+import { computeSubjectExtremes } from './kcpe-stats.util';
+import {
+  assertModuleInTenant,
+  assertOwnStudentScopeResolving,
+} from './secondary-university-idor-guard';
 
 @Injectable()
 export class PrimaryService {
@@ -19,12 +25,8 @@ export class PrimaryService {
     return this.prisma.kcpe_prep_modules.findMany({
       where,
       include: {
-        kcpe_student_progress: {
-          where: { student_id: userId }, // If student, show ONLY their progress? Or show avg?
-          // For now, let's just return modules.
-          // The frontend calls fetchKCPEPrepModules and might expect progress embedded?
-          // Looking at frontend: it merges `progress` separately or embedded.
-        },
+        // Embed the caller's own progress alongside each module.
+        kcpe_student_progress: { where: { student_id: userId } },
       },
       take: 100,
     });
@@ -53,17 +55,40 @@ export class PrimaryService {
     });
   }
 
-  async updateProgress(userId: string, data: Record<string, unknown>) {
+  async updateProgress(
+    userId: string,
+    data: Record<string, unknown>,
+    roles?: string[],
+  ) {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // Upsert progress
-    const studentId = (data.studentId as string) || userId;
-    const moduleId = data.moduleId as string;
+    // Upsert progress. Accept both the DTO field (student_id/module_id) and the
+    // legacy camelCase keys.
+    const suppliedStudentId = (data.student_id ?? data.studentId) as
+      | string
+      | undefined;
+    const studentId = suppliedStudentId || userId;
+    const moduleId = (data.module_id ?? data.moduleId) as string;
     const score = data.score as number;
 
+    // Supplied student_id: (1) cross-tenant FK guard (global unique key + Prisma
+    // bypasses RLS); (2) horizontal-IDOR — a STUDENT may upsert ONLY their own
+    // record, not a classmate's (staff short-circuit). See kcpe-progress GET.
+    if (suppliedStudentId) {
+      await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
+      await assertOwnStudentScopeResolving(
+        this.prisma,
+        userId,
+        suppliedStudentId,
+        profile.tenant_id,
+        roles,
+      );
+    }
+    // Cross-tenant FK guard — runs even when a STUDENT omits student_id.
+    await assertModuleInTenant(this.prisma, profile.tenant_id, moduleId);
     return this.prisma.kcpe_student_progress.upsert({
       where: {
         student_id_module_id: {
@@ -106,12 +131,21 @@ export class PrimaryService {
       _count: true,
     });
 
+    // Derive top/weakest subject from real per-subject average scores, by
+    // joining progress rows to their module's subject. No backing data → null.
+    const subjectRows = await this.prisma.kcpe_student_progress.findMany({
+      where: { tenant_id: profile.tenant_id, score: { not: null } },
+      select: { score: true, kcpe_prep_modules: { select: { subject: true } } },
+      take: 1000,
+    });
+    const { topSubject, weakestSubject } = computeSubjectExtremes(subjectRows);
+
     return {
       averageScore: Number(progress._avg.score || 0),
       modulesCompleted: progress._count,
       totalModules,
-      topSubject: 'Maths', // Calculation is heavy, placeholder
-      weakestSubject: 'Science', // Placeholder
+      topSubject,
+      weakestSubject,
     };
   }
 
@@ -138,6 +172,13 @@ export class PrimaryService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // Accept both the DTO field (student_id) and the legacy camelCase key.
+    const studentId = (data.student_id ?? data.studentId) as string;
+    // Cross-tenant FK guard: the body student_id is client-supplied and Prisma
+    // bypasses RLS, so confirm it is the caller's before the write — otherwise
+    // getReadingLevels's include:{students:{profiles}} leaks that tenant's PII.
+    await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
+
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
     });
@@ -146,7 +187,7 @@ export class PrimaryService {
     return this.prisma.reading_levels.create({
       data: {
         tenant_id: profile.tenant_id,
-        student_id: data.studentId as string,
+        student_id: studentId,
         assessment_date: new Date(data.date as string),
         reading_level: data.level as string,
         fluency_wpm: data.fluency ? Number(data.fluency) : null,

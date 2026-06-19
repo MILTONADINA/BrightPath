@@ -62,7 +62,9 @@ export class StatsMetricsService {
   async fetchLatestUsageSnapshot() {
     try {
       const [students, staff, invoices] = await Promise.all([
-        this.prisma.students.count({ where: { current_status: 'active' } }),
+        this.prisma.students.count({
+          where: { current_status: 'active', deleted_at: null },
+        }),
         this.prisma.staff.count({ where: { deleted_at: null } }),
         this.prisma.invoices.count(),
       ]);
@@ -81,7 +83,9 @@ export class StatsMetricsService {
       const [tenants, schools, totalStudents] = await Promise.all([
         this.prisma.tenants.count(),
         this.prisma.schools.count(),
-        this.prisma.students.count({ where: { current_status: 'active' } }),
+        this.prisma.students.count({
+          where: { current_status: 'active', deleted_at: null },
+        }),
       ]);
       return { tenants, schools, totalStudents };
     } catch (error) {
@@ -93,19 +97,20 @@ export class StatsMetricsService {
     }
   }
 
-  async fetchEngagementMetrics() {
+  async fetchEngagementMetrics(tenantId: string) {
     try {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
       const [logins, assignments] = await Promise.all([
         this.prisma.audit_logs.count({
           where: {
+            tenant_id: tenantId,
             action: { contains: 'login' },
             created_at: { gte: thirtyDaysAgo },
           },
         }),
         this.prisma.assignment_submissions.count({
-          where: { submitted_at: { gte: thirtyDaysAgo } },
+          where: { tenant_id: tenantId, submitted_at: { gte: thirtyDaysAgo } },
         }),
       ]);
       return { logins, assignmentSubmissions: assignments, period: '30d' };
@@ -118,15 +123,23 @@ export class StatsMetricsService {
     }
   }
 
-  async getStudentEnrollmentStats() {
+  async getStudentEnrollmentStats(tenantId: string) {
     try {
-      const [active, graduated, withdrawn, transferred] = await Promise.all([
-        this.prisma.students.count({ where: { current_status: 'active' } }),
-        this.prisma.students.count({ where: { current_status: 'graduated' } }),
-        this.prisma.students.count({ where: { current_status: 'withdrawn' } }),
+      // deleted_at: null excludes soft-deleted students (mirrors
+      // organization-metrics.service.ts).
+      const countByStatus = (status: string) =>
         this.prisma.students.count({
-          where: { current_status: 'transferred' },
-        }),
+          where: {
+            tenant_id: tenantId,
+            current_status: status,
+            deleted_at: null,
+          },
+        });
+      const [active, graduated, withdrawn, transferred] = await Promise.all([
+        countByStatus('active'),
+        countByStatus('graduated'),
+        countByStatus('withdrawn'),
+        countByStatus('transferred'),
       ]);
       return { active, graduated, withdrawn, transferred };
     } catch (error) {
@@ -138,9 +151,10 @@ export class StatsMetricsService {
     }
   }
 
-  async getOnboardingFunnelData() {
+  async getOnboardingFunnelData(tenantId: string) {
     try {
       const states = await this.prisma.onboarding_state.findMany({
+        where: { tenant_id: tenantId },
         select: { current_step: true, total_steps: true, completed_at: true },
         take: 100,
       });

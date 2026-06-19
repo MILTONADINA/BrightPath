@@ -49,10 +49,14 @@ export class OrganizationMetricsService {
 
     const [studentCount, staffCount] = await Promise.all([
       this.prisma.students.count({
-        where: { tenant_id: tenantId, current_status: 'active' },
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
       }),
       this.prisma.staff.count({
-        where: { tenant_id: tenantId },
+        where: { tenant_id: tenantId, deleted_at: null },
       }),
     ]);
 

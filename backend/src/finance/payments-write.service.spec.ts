@@ -16,14 +16,22 @@ describe('PaymentsWriteService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    // R17-01: create() asserts the client-supplied student_id belongs to the
+    // caller's tenant before the write (assertStudentInTenant). Default to
+    // "found"; individual tests return null to exercise the cross-tenant reject.
+    students: { findFirst: jest.fn() },
     payments: {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     invoices: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      // creditInvoice now does an atomic {increment} via updateMany then a
+      // status updateMany from the post-increment re-read (R10-09 sibling).
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
   };
@@ -39,6 +47,14 @@ describe('PaymentsWriteService', () => {
     service = module.get<PaymentsWriteService>(PaymentsWriteService);
     jest.clearAllMocks();
     mockPrisma.$transaction.mockImplementation((cb: any) => cb(mockPrisma));
+    // R17-01: the student-tenant membership check passes by default; the
+    // cross-tenant-reject test overrides this to null.
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+    // R9-08: reconcile claims the pending→completed transition with a
+    // status-guarded updateMany; default to a winning claim (count: 1).
+    mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
+    // creditInvoice's atomic {increment} updateMany — default to a claimed row.
+    mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
   });
 
   it('should be defined', () => {
@@ -82,6 +98,76 @@ describe('PaymentsWriteService', () => {
       expect(auditLog).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'CREATE', resourceType: 'Payment' }),
       );
+      // No invoice_id ⇒ no invoice credit.
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('credits the invoice when a completed payment targets an invoice_id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      // Outstanding-balance precheck (deleted_at: null filter).
+      mockPrisma.invoices.findFirst.mockResolvedValueOnce({
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 10000,
+        deleted_at: null,
+      });
+      mockPrisma.payments.findFirst.mockResolvedValue(null);
+      mockPrisma.payments.create.mockResolvedValue({
+        id: 'p1',
+        tenant_id: tenantId,
+        amount: 4000,
+        status: 'completed',
+      });
+      // creditInvoice's POST-increment re-read (0 + 4000 = 4000 of 10000 → partial).
+      mockPrisma.invoices.findFirst.mockResolvedValueOnce({
+        amount_paid: 4000,
+        total_amount: 10000,
+      });
+      mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.create(userId, {
+        invoice_id: 'inv-1',
+        amount: 4000,
+        payment_method: 'cash',
+        status: 'completed',
+      } as any);
+
+      // Atomic increment without a status...
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { amount_paid: { increment: 4000 } },
+      });
+      // ...then status from the post-increment re-read (partial).
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { status: 'partial' },
+      });
+    });
+
+    it('does NOT credit the invoice for a non-completed payment', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.invoices.findFirst.mockResolvedValueOnce({
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 10000,
+        deleted_at: null,
+      });
+      mockPrisma.payments.findFirst.mockResolvedValue(null);
+      mockPrisma.payments.create.mockResolvedValue({
+        id: 'p1',
+        tenant_id: tenantId,
+        amount: 4000,
+        status: 'pending',
+      });
+
+      await service.create(userId, {
+        invoice_id: 'inv-1',
+        amount: 4000,
+        payment_method: 'cash',
+        status: 'pending',
+      } as any);
+
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects overpayment when amount exceeds outstanding balance', async () => {
@@ -151,6 +237,50 @@ describe('PaymentsWriteService', () => {
         } as any),
       ).rejects.toThrow(BadRequestException);
     });
+
+    // R17-01: the client-supplied student_id must be validated as belonging to
+    // the caller's tenant BEFORE the write. A FINANCE/ADMIN in tenant A posting
+    // tenant B's student_id (the Prisma DB role bypasses RLS) must 404, not
+    // persist a row that later leaks B's PII through the payments→students join.
+    it('rejects a cross-tenant student_id with NotFoundException (no write)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(userId, {
+          student_id: 'foreign-student',
+          amount: 1000,
+          payment_method: 'cash',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-student', tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
+      expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+    });
+
+    // R17-01: when an invoice is linked, the payment's student_id must match the
+    // invoice's student_id, or a mismatched pair pollutes the ledger.
+    it('rejects when student_id does not match the linked invoice student', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'student-A' });
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        student_id: 'student-B',
+        amount_paid: 0,
+        total_amount: 10000,
+        deleted_at: null,
+      });
+      await expect(
+        service.create(userId, {
+          student_id: 'student-A',
+          invoice_id: 'inv-1',
+          amount: 1000,
+          payment_method: 'cash',
+        } as any),
+      ).rejects.toThrow('does not match the invoice student');
+      expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+    });
   });
 
   // ===== reconcile =====
@@ -205,23 +335,31 @@ describe('PaymentsWriteService', () => {
         amount: 5000,
         invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
       });
+      // creditInvoice re-reads the POST-increment total: 0 + 5000 = 5000/10000.
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 5000,
+        total_amount: 10000,
+      });
       mockPrisma.payments.update.mockResolvedValue({});
-      mockPrisma.invoices.update.mockResolvedValue({});
       const result = await service.reconcile(userId, 'p1', 'REC-001');
       expect(result).toEqual({ success: true });
-      expect(mockPrisma.payments.update).toHaveBeenCalledWith(
+      // R9-08: the pending→completed transition is claimed via a status-guarded
+      // updateMany compare-and-set, not a plain update.
+      expect(mockPrisma.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: expect.objectContaining({ status: { not: 'completed' } }),
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
-      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            amount_paid: { increment: 5000 },
-            status: 'partial',
-          }),
-        }),
-      );
+      // Atomic increment, then status from the post-increment re-read (partial).
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { amount_paid: { increment: 5000 } },
+      });
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { status: 'partial' },
+      });
     });
 
     it('sets invoice to paid when fully paid and logs audit', async () => {
@@ -232,21 +370,46 @@ describe('PaymentsWriteService', () => {
         amount: 10000,
         invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
       });
+      // creditInvoice re-reads the POST-increment total: 0 + 10000 = 10000/10000.
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 10000,
+        total_amount: 10000,
+      });
       mockPrisma.payments.update.mockResolvedValue({});
-      mockPrisma.invoices.update.mockResolvedValue({});
       const result = await service.reconcile(userId, 'p1', 'REC-001');
       expect(result).toEqual({ success: true });
-      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            amount_paid: { increment: 10000 },
-            status: 'paid',
-          }),
-        }),
-      );
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { amount_paid: { increment: 10000 } },
+      });
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { status: 'paid' },
+      });
       expect(auditLog).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'UPDATE', resourceType: 'Payment' }),
       );
+    });
+
+    it('does NOT double-credit when the compare-and-set claim is lost (R9-08)', async () => {
+      // A concurrent reconcile already flipped the payment to completed, so the
+      // status-guarded updateMany matches 0 rows. The credit MUST be skipped.
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'pending',
+        amount: 5000,
+        invoices: { id: 'inv-1', amount_paid: 0, total_amount: 10000 },
+      });
+      mockPrisma.payments.updateMany.mockResolvedValue({ count: 0 });
+      const result = await service.reconcile(userId, 'p1', 'REC-001');
+      expect(result).toEqual({
+        success: true,
+        message: 'Payment already reconciled',
+      });
+      // No winning claim ⇒ invoice is never credited and no audit row is written.
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
+      expect(auditLog).not.toHaveBeenCalled();
     });
 
     it('handles null invoice amount fallbacks (|| 0 arms)', async () => {
@@ -257,18 +420,23 @@ describe('PaymentsWriteService', () => {
         amount: null,
         invoices: { id: 'inv1', amount_paid: null, total_amount: null },
       });
+      // creditInvoice re-reads the post-increment invoice; null amounts → 0,0 →
+      // 'paid' (a $0-balance invoice settles as paid per invoiceStatusForPaid).
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: null,
+        total_amount: null,
+      });
       mockPrisma.payments.update.mockResolvedValue({});
-      mockPrisma.invoices.update.mockResolvedValue({});
       const result = await service.reconcile(userId, 'p1', 'REC-001');
       expect(result).toEqual({ success: true });
-      expect(mockPrisma.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            amount_paid: { increment: 0 },
-            status: 'paid',
-          }),
-        }),
-      );
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv1', tenant_id: tenantId },
+        data: { amount_paid: { increment: 0 } },
+      });
+      expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv1', tenant_id: tenantId },
+        data: { status: 'paid' },
+      });
     });
   });
 });

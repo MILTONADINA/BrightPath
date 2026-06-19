@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { assertEnrollmentTargetsInTenant } from '../enrollments/enrollment-tenant-guard';
+import { ENROLLMENT_STATUS_ENROLLED } from './enrollment-status';
 
 // Sub-service holding the three optional side-effect blocks of student
 // creation that operate inside a Prisma transaction (guardian linking,
@@ -16,6 +19,7 @@ type Tx = Prisma.TransactionClient;
 export class StudentsCreateHelpersService {
   constructor(
     private readonly medicalEncryption: MedicalRecordsEncryptionService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async attachGuardian(
@@ -138,20 +142,33 @@ export class StudentsCreateHelpersService {
     const { class_section_id, academic_year_id } = data;
     if (!class_section_id || !academic_year_id) return;
 
-    // Tenant-scope the class lookup: a creator must not be able to read
-    // another tenant's grade_level_id by passing a foreign class_section_id.
-    const classSection = await tx.classes.findFirst({
+    // Validate both client-supplied FKs against the caller's tenant BEFORE the
+    // write (mirrors EnrollmentsMutationsService — R9-02). class_section_id FKs
+    // class_sections and academic_year_id is a NOT-NULL FK; a foreign or invalid
+    // id 404s the whole enrollment so a tenant-A creator can never plant a
+    // tenant-B FK that later leaks that tenant's section/grade/year via the
+    // enrollment-read includes.
+    await assertEnrollmentTargetsInTenant(this.prisma, tenant_id, {
+      classSectionId: class_section_id,
+      academicYearId: academic_year_id,
+    });
+
+    // Derive grade_level_id from the VALIDATED class_sections row (NOT the
+    // unrelated `classes` table — querying that always returned null for a real
+    // section id and silently stamped the nil sentinel).
+    const section = await tx.class_sections.findFirst({
       where: { id: class_section_id, tenant_id },
+      select: { grade_level_id: true },
     });
     const gradeLevelId =
-      classSection?.grade_level_id || '00000000-0000-0000-0000-000000000000';
+      section?.grade_level_id || '00000000-0000-0000-0000-000000000000';
     await tx.student_enrollments.create({
       data: {
         student_id: studentId,
         class_section_id,
         academic_year_id,
         grade_level_id: gradeLevelId,
-        status: 'active',
+        status: ENROLLMENT_STATUS_ENROLLED,
         enrollment_date: new Date(),
         tenant_id,
       },

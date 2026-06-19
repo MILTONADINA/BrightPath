@@ -141,20 +141,31 @@ export async function signInUser(
   });
 
   if (!error) {
-    // Update last reauth timestamp via backend
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
       if (user) {
-        await backendApi.post("/auth/update-reauth-timestamp", {
-          userId: user.id,
-        }).catch(() => {
-          prodConsole.debug("Reauth timestamp update skipped");
-        });
+        // Removed: POST /auth/update-reauth-timestamp had no backend route and
+        // no profiles column to persist a re-auth timestamp (it 404'd into a
+        // swallowed catch on every login). Supabase already tracks last_sign_in
+        // on the auth user; reintroduce only if a profiles.last_reauth column is
+        // added via migration and a consumer needs it.
 
-        // Log successful login
-        await logLoginSuccess(user.id);
+        // Record the login server-side: POST /auth/session/login writes the
+        // login_attempts row (anchors the failed-login lockout window) AND the
+        // SG-2 'auth' security_audit_events row, derived from the JWT. This
+        // self-service route is open to every role, unlike logLoginSuccess()
+        // which posts to the admin-gated /security/events and 403'd for
+        // non-admins (so the audit was dead for most users).
+        try {
+          await backendApi.post("/auth/session/login");
+        } catch (recordErr) {
+          // Best-effort: a logging failure must never block sign-in. Fall back
+          // to the legacy audit logger so admins still get an event row.
+          prodConsole.debug("Login audit record skipped", recordErr);
+          await logLoginSuccess(user.id);
+        }
       }
     } catch {
       prodConsole.debug("Post-login update skipped");
@@ -190,27 +201,76 @@ function clearSessionStorageCaches(): void {
   }
 }
 
-export async function signOutUser(userId: string | null | undefined): Promise<void> {
-  // Log logout before signing out
-  if (userId) {
-    await logLogout(userId, "User initiated logout");
+/**
+ * Flush ALL client-side session data that must not survive a sign-out, via
+ * EVERY sign-out vector (UI logout, forced suspended/archived, server token
+ * revocation, cross-tab). Exported + invoked from the SIGNED_OUT auth event so
+ * it runs even when signOutUser() is bypassed (audit F-026). Clears:
+ *  - the React Query in-memory cache (any tenant data fetched this session)
+ *  - impersonation_* sessionStorage (so a stale impersonation can't leak into
+ *    the next user in the same tab)
+ *  - authContext_roles_* + analytics session id (sessionStorage)
+ *  - session_* secureStorage (8h-TTL per-tab state) and plaintext
+ *    onboarding_draft_<user>_<persona> localStorage drafts (audit F-074)
+ *  - the offline mutation queue (queued tenant payloads) + CSRF token
+ */
+export async function flushClientSessionData(): Promise<void> {
+  clearSessionStorageCaches();
+  // React Query in-memory cache — previously purged only on the UI logout
+  // button (AuthContext.signOut), so forced/cross-tab/server sign-outs left a
+  // prior user's tenant data in the cache on a shared device.
+  try {
+    const { queryClient } = await import("@/lib/queryClient");
+    queryClient.clear();
+  } catch (error) {
+    prodConsole.error("Error clearing query cache:", error);
   }
-
-  // Clear CSRF token
-  const { clearCSRFToken } = await import("@/lib/csrf");
-  await clearCSRFToken();
-
-  // Flush the offline mutation queue (IndexedDB) so queued tenant payloads
-  // are not readable — or replayed — after this account signs out.
+  // Impersonation session state (sessionStorage) — must not survive sign-out.
+  try {
+    sessionStorage.removeItem("impersonation_token");
+    sessionStorage.removeItem("impersonation_session_id");
+    sessionStorage.removeItem("original_user_id");
+  } catch (error) {
+    prodConsole.error("Error clearing impersonation state:", error);
+  }
+  // session_* (secureStorage) + onboarding_draft_* (plaintext localStorage)
+  try {
+    const { secureStorage } = await import("@/lib/secure-storage");
+    await secureStorage.clear("session_");
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key?.startsWith("onboarding_draft_")) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch (error) {
+    prodConsole.error("Error clearing per-session storage:", error);
+  }
+  // Offline mutation queue (IndexedDB) — queued tenant payloads must not persist
   try {
     const { offlineQueue } = await import("@/lib/offline/offlineQueue");
     await offlineQueue.clearAll();
   } catch (error) {
     prodConsole.error("Error clearing offline queue:", error);
   }
+  // CSRF token
+  try {
+    const { clearCSRFToken } = await import("@/lib/csrf");
+    await clearCSRFToken();
+  } catch (error) {
+    prodConsole.error("Error clearing CSRF token:", error);
+  }
+}
 
-  // Clear per-user sessionStorage caches (roles cache + analytics session id)
-  clearSessionStorageCaches();
+export async function signOutUser(userId: string | null | undefined): Promise<void> {
+  // Log logout before signing out
+  if (userId) {
+    await logLogout(userId, "User initiated logout");
+  }
+
+  // Flush every category of client-side session data (the SIGNED_OUT event
+  // also runs this, so forced/cross-tab/server sign-outs are covered too).
+  await flushClientSessionData();
 
   // Sign out from Supabase
   try {

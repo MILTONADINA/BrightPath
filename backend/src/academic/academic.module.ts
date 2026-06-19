@@ -12,6 +12,14 @@ import { AcademicCoursesController } from '../academic-courses.controller';
 import { SubjectsController } from './subjects.controller';
 import { SubjectsAdminController } from './subjects-admin.controller';
 import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
+import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
+import { SubjectsWithdrawController } from './subjects-withdraw.controller';
+import { ResearchProjectsController } from './research-projects.controller';
+import { ResearchProjectsService } from './research-projects.service';
+import { CourseMaterialsController } from './course-materials.controller';
+import { CourseMaterialsWriteController } from './course-materials-write.controller';
+import { CourseMaterialsService } from './course-materials.service';
+import { AcademicYearsCompatController } from './academic-years-compat.controller';
 
 @Module({
   controllers: [
@@ -23,6 +31,11 @@ import { SubjectsEnrollmentsController } from './subjects-enrollments.controller
     SubjectsController,
     SubjectsAdminController,
     SubjectsEnrollmentsController,
+    SubjectsWithdrawController,
+    ResearchProjectsController,
+    CourseMaterialsController,
+    CourseMaterialsWriteController,
+    AcademicYearsCompatController,
   ],
   providers: [
     AcademicYearsService,
@@ -30,6 +43,9 @@ import { SubjectsEnrollmentsController } from './subjects-enrollments.controller
     GradeLevelsService,
     CoursesService,
     ProgramsService,
+    ResearchProjectsService,
+    CourseMaterialsService,
+    SubjectsEnrollmentsService,
   ],
   exports: [
     AcademicYearsService,

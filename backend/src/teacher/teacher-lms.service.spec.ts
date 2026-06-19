@@ -15,6 +15,13 @@ describe('TeacherLmsService', () => {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    // R12-04 sibling: createHomework now FK-validates class_id + subject_id.
+    classes: {
+      findFirst: jest.fn(),
+    },
+    subjects: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -29,6 +36,9 @@ describe('TeacherLmsService', () => {
     }).compile();
 
     service = module.get<TeacherLmsService>(TeacherLmsService);
+    // Default: the createHomework FK lookups resolve in-tenant (happy path).
+    mockPrismaService.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+    mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'subj-1' });
   });
 
   afterEach(() => {
@@ -106,6 +116,17 @@ describe('TeacherLmsService', () => {
         expect.objectContaining({ take: 10 }),
       );
     });
+
+    // R9-19: clamp an oversized caller limit to 100.
+    it('should clamp an oversized assignment limit down to 100', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
+
+      await service.getRecentAssignments('user-1', 'tenant-1', 99999999);
+
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
   });
 
   describe('getRecentSubmissions', () => {
@@ -121,6 +142,27 @@ describe('TeacherLmsService', () => {
       const result = await service.getRecentSubmissions('user-1', 'tenant-1');
 
       expect(result).toHaveLength(1);
+    });
+
+    // R9-19: clamp an oversized caller limit to 100.
+    it('should clamp an oversized submission limit down to 100', async () => {
+      mockPrismaService.assignment_submissions.findMany.mockResolvedValue([]);
+
+      await service.getRecentSubmissions('user-1', 'tenant-1', 99999999);
+
+      expect(
+        mockPrismaService.assignment_submissions.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 100 }));
+    });
+
+    it('should fall back to the default for a non-positive submission limit', async () => {
+      mockPrismaService.assignment_submissions.findMany.mockResolvedValue([]);
+
+      await service.getRecentSubmissions('user-1', 'tenant-1', 0);
+
+      expect(
+        mockPrismaService.assignment_submissions.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ take: 10 }));
     });
   });
 
@@ -193,6 +235,36 @@ describe('TeacherLmsService', () => {
           due_date: expect.any(Date),
         }),
       });
+    });
+
+    it('404s on a foreign-tenant class_id and never creates (R12-04 sibling)', async () => {
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createHomework({
+          title: 'HW',
+          class_id: 'foreign-class',
+          subject_id: 'subj-1',
+          created_by: 'u1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow('Class not found');
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
+    });
+
+    it('404s on a foreign-tenant subject_id and never creates (R12-04 sibling)', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createHomework({
+          title: 'HW',
+          class_id: 'class-1',
+          subject_id: 'foreign-subj',
+          created_by: 'u1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow('Subject not found');
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
     });
   });
 });

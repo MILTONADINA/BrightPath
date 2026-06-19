@@ -1,5 +1,9 @@
 export { CreateAttendanceRecordDto } from './create-attendance-record.dto';
-export { UpsertAttendanceEntryDto } from './upsert-attendance-entry.dto';
+export {
+  UpsertAttendanceEntryDto,
+  BulkAttendanceEntriesArrayPipe,
+  MAX_BULK_ATTENDANCE_ENTRIES,
+} from './upsert-attendance-entry.dto';
 export { BulkMarkAttendanceDto } from './bulk-mark-attendance.dto';
 export { UpdateAttendanceRecordDto } from './update-attendance-record.dto';
 export {

@@ -1,0 +1,119 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
+import { AuthSessionController } from './auth-session.controller';
+import { PrismaService } from '../prisma/prisma.service';
+import { SecurityService } from '../security/security.service';
+import { SupabaseGuard } from './supabase.guard';
+
+describe('AuthSessionController', () => {
+  let controller: AuthSessionController;
+
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    $executeRaw: jest.fn(),
+  };
+  const security = {
+    recordLoginAttempt: jest.fn(),
+    logSecurityEvent: jest.fn(),
+  };
+
+  // user_id/tenant_id come from the JWT; ip from forwarded headers / socket.
+  const req = {
+    user: { sub: 'u-1', tenant_id: 't-1' },
+    headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' },
+    socket: { remoteAddress: '10.0.0.9' },
+  } as never;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AuthSessionController],
+      providers: [
+        { provide: PrismaService, useValue: prisma },
+        { provide: SecurityService, useValue: security },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get(AuthSessionController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('recordLogin', () => {
+    it('records a successful login_attempts row + a login_success audit event from the JWT', async () => {
+      security.recordLoginAttempt.mockResolvedValue(undefined);
+      security.logSecurityEvent.mockResolvedValue({ id: 'e-1' });
+
+      await controller.recordLogin(req);
+
+      // login_attempts row (anchors the lockout window) — success=true, ip from
+      // the first x-forwarded-for hop, user from the JWT sub (never the body).
+      expect(security.recordLoginAttempt).toHaveBeenCalledWith(
+        'u-1',
+        '203.0.113.7',
+        true,
+      );
+      // SG-2 'auth' critical-action audit row, tenant/user from the JWT.
+      expect(security.logSecurityEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenant_id: 't-1',
+          user_id: 'u-1',
+          event_type: 'login_success',
+          ip_address: '203.0.113.7',
+        }),
+      );
+    });
+
+    it('swallows an audit-event failure so logging never blocks the login', async () => {
+      security.recordLoginAttempt.mockResolvedValue(undefined);
+      security.logSecurityEvent.mockRejectedValue(new Error('db down'));
+
+      await expect(controller.recordLogin(req)).resolves.toBeUndefined();
+      expect(security.recordLoginAttempt).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back to the socket address when no forwarded header is present', async () => {
+      security.recordLoginAttempt.mockResolvedValue(undefined);
+      security.logSecurityEvent.mockResolvedValue({ id: 'e-2' });
+
+      const noHeaderReq = {
+        user: { sub: 'u-2', tenant_id: 't-2' },
+        headers: {},
+        socket: { remoteAddress: '10.0.0.9' },
+      } as never;
+      await controller.recordLogin(noHeaderReq);
+
+      expect(security.recordLoginAttempt).toHaveBeenCalledWith(
+        'u-2',
+        '10.0.0.9',
+        true,
+      );
+    });
+  });
+
+  describe('updateSessionSettings', () => {
+    it('upserts settings after confirming the caller owns the tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      prisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.updateSessionSettings(req, {
+        sessionTimeoutMinutes: 30,
+      } as never);
+
+      expect(result).toEqual({
+        success: true,
+        settings: { sessionTimeoutMinutes: 30 },
+      });
+    });
+
+    it('rejects a tenant mismatch', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'other' });
+
+      await expect(
+        controller.updateSessionSettings(req, {} as never),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+});

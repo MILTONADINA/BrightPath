@@ -9,6 +9,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import { useNavigate } from "react-router-dom";
+import { onActivate } from "@/lib/a11y/activate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Box from "@mui/material/Box";
@@ -85,7 +86,7 @@ export function QuickActionsAndStats({
           </CardContent>
         </Card>
 
-        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/teacher/attendance")}>
+        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/teacher/attendance")} onKeyDown={onActivate(() => navigate("/teacher/attendance"))}>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Attendance to Mark</CardTitle>
             <AssignmentTurnedInIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
@@ -96,7 +97,7 @@ export function QuickActionsAndStats({
           </CardContent>
         </Card>
 
-        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/teacher/grade-entry")}>
+        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/teacher/grade-entry")} onKeyDown={onActivate(() => navigate("/teacher/grade-entry"))}>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Ungraded Assessments</CardTitle>
             <DescriptionIcon sx={{ height: 20, width: 20, color: 'error.main' }} />

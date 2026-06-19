@@ -1,6 +1,14 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateAssetDto, CreateAssetCategoryDto } from './assets.dto';
+import {
+  CreateAssetDto,
+  CreateAssetCategoryDto,
+  CreateInventoryItemDto,
+  TransferAssetsDto,
+  UpdateInventoryItemDto,
+} from './assets.dto';
+
+const UUID = '11111111-2222-4333-8444-555555555555';
 
 describe('CreateAssetDto', () => {
   it('should pass with valid data', async () => {
@@ -24,13 +32,131 @@ describe('CreateAssetCategoryDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+});
 
-  it('should validate TransferAssetsDto', async () => {
-    const { plainToInstance } = require('class-transformer');
-    const { validate } = require('class-validator');
-    const { TransferAssetsDto } = require('./assets.dto');
+// F-020: TransferAssetsDto.transfers is now bounded 1..100. An empty array is
+// rejected (@ArrayMinSize) and an array above 100 is rejected (@ArrayMaxSize),
+// so one request cannot run thousands of per-row queries.
+describe('TransferAssetsDto array caps (F-020)', () => {
+  function makeTransfers(n: number) {
+    return Array.from({ length: n }, () => ({
+      asset_id: UUID,
+      to_user: 'user-1',
+    }));
+  }
+
+  it('rejects an empty transfers array (ArrayMinSize)', async () => {
     const dto = plainToInstance(TransferAssetsDto, { transfers: [] });
     const errors = await validate(dto);
-    expect(errors).toHaveLength(0);
+    expect(errors.some((e) => e.property === 'transfers')).toBe(true);
+  });
+
+  it('rejects a transfers array above the 100 cap (ArrayMaxSize)', async () => {
+    const dto = plainToInstance(TransferAssetsDto, {
+      transfers: makeTransfers(101),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'transfers')).toBe(true);
+  });
+
+  it('accepts a transfers array at the boundary (100)', async () => {
+    const dto = plainToInstance(TransferAssetsDto, {
+      transfers: makeTransfers(100),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'transfers')).toBe(false);
+  });
+
+  it('accepts a single valid transfer', async () => {
+    const dto = plainToInstance(TransferAssetsDto, {
+      transfers: makeTransfers(1),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'transfers')).toBe(false);
+  });
+});
+
+// R14-07: inventory quantity/unit_price/reorder_level (and asset purchase_price/
+// current_value) must reject negatives so stock-level and value rollups cannot be
+// corrupted. quantity/reorder_level are whole counts (@IsInt); unit_price is money.
+describe('CreateInventoryItemDto numeric bounds (R14-07)', () => {
+  const base = { item_name: 'Reams' };
+
+  it('passes with valid non-negative values', async () => {
+    const dto = plainToInstance(CreateInventoryItemDto, {
+      ...base,
+      quantity: 50,
+      unit_price: 450,
+      reorder_level: 10,
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects a negative quantity', async () => {
+    const dto = plainToInstance(CreateInventoryItemDto, {
+      ...base,
+      quantity: -1,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'quantity')).toBe(true);
+  });
+
+  it('rejects a fractional quantity (count must be an integer)', async () => {
+    const dto = plainToInstance(CreateInventoryItemDto, {
+      ...base,
+      quantity: 2.5,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'quantity')).toBe(true);
+  });
+
+  it('rejects a negative unit_price', async () => {
+    const dto = plainToInstance(CreateInventoryItemDto, {
+      ...base,
+      unit_price: -0.01,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'unit_price')).toBe(true);
+  });
+
+  it('rejects a negative reorder_level', async () => {
+    const dto = plainToInstance(CreateInventoryItemDto, {
+      ...base,
+      reorder_level: -5,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'reorder_level')).toBe(true);
+  });
+});
+
+describe('UpdateInventoryItemDto numeric bounds (R14-07)', () => {
+  it('rejects negative quantity / unit_price / reorder_level', async () => {
+    const dto = plainToInstance(UpdateInventoryItemDto, {
+      quantity: -1,
+      unit_price: -1,
+      reorder_level: -1,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'quantity')).toBe(true);
+    expect(errors.some((e) => e.property === 'unit_price')).toBe(true);
+    expect(errors.some((e) => e.property === 'reorder_level')).toBe(true);
+  });
+
+  it('accepts an empty (no-op) update', async () => {
+    const dto = plainToInstance(UpdateInventoryItemDto, {});
+    expect(await validate(dto)).toHaveLength(0);
+  });
+});
+
+describe('CreateAssetDto money bounds (R14-07 sweep)', () => {
+  it('rejects negative purchase_price and current_value', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      purchase_price: -100,
+      current_value: -1,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
+    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
   });
 });

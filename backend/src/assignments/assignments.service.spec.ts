@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -23,6 +27,28 @@ describe('AssignmentsService', () => {
       update: jest.fn(),
       count: jest.fn(),
     },
+    // R20-02: remove() guards against cascade-wiping submitted/graded work.
+    assignment_submissions: {
+      count: jest.fn(),
+    },
+    // R10-06: create/update FK-validate course/class/subject against the
+    // caller tenant via assertAssignmentRefsInTenant.
+    courses: { findFirst: jest.fn() },
+    classes: { findFirst: jest.fn() },
+    subjects: { findFirst: jest.fn() },
+  };
+
+  // Re-arm the FK-tenant guard happy path: every referenced FK is owned by the
+  // caller's tenant by default (echo the queried id).
+  const armRefGuard = () => {
+    const ownEcho = (args: any) =>
+      Promise.resolve(args?.where?.id ? { id: args.where.id } : null);
+    mockPrismaService.courses.findFirst.mockImplementation(ownEcho);
+    mockPrismaService.classes.findFirst.mockImplementation(ownEcho);
+    mockPrismaService.subjects.findFirst.mockImplementation(ownEcho);
+    // R20-02: default to no submitted/graded dependents so the delete
+    // happy-path proceeds; the guard test overrides this to a positive count.
+    mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
   };
 
   beforeEach(async () => {
@@ -34,6 +60,7 @@ describe('AssignmentsService', () => {
     }).compile();
 
     service = module.get<AssignmentsService>(AssignmentsService);
+    armRefGuard();
   });
 
   afterEach(() => {
@@ -139,6 +166,61 @@ describe('AssignmentsService', () => {
           }),
         }),
       );
+    });
+
+    // R10-06: a tenant-A caller referencing a tenant-B class must be rejected
+    // BEFORE the write — the later include join would otherwise leak it.
+    it('rejects a cross-tenant class_section_id and never creates', async () => {
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(
+          {
+            course_id: 'course-1',
+            class_section_id: 'foreign-class',
+            subject_id: 'subject-1',
+            title: 'X',
+            due_date: '2025-06-01',
+          } as any,
+          'tenant-1',
+          'user-1',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant subject_id and never creates', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(
+          {
+            course_id: 'course-1',
+            class_section_id: 'class-1',
+            subject_id: 'foreign-subject',
+            title: 'X',
+            due_date: '2025-06-01',
+          } as any,
+          'tenant-1',
+          'user-1',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant course_id and never creates', async () => {
+      mockPrismaService.courses.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(
+          {
+            course_id: 'foreign-course',
+            class_section_id: 'class-1',
+            title: 'X',
+            due_date: '2025-06-01',
+          } as any,
+          'tenant-1',
+          'user-1',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
     });
   });
 
@@ -409,6 +491,22 @@ describe('AssignmentsService', () => {
         }),
       );
     });
+
+    // R10-06: re-pointing an owned assignment at a foreign tenant's class is the
+    // same FK hole — reject after ownership check, before the write.
+    it('rejects re-pointing class_section_id at a cross-tenant class', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update('a-1', 'tenant-1', {
+          class_section_id: 'foreign-class',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('publish', () => {
@@ -508,6 +606,67 @@ describe('AssignmentsService', () => {
       ).toHaveBeenCalledWith({
         where: { id: 'a-1', tenant_id: 'tenant-1' },
       });
+    });
+
+    // R20-02: deleting an assignment with submitted/graded student work would
+    // cascade-wipe that work (onDelete: Cascade, no deleted_at). Block it.
+    it('blocks the hard-delete when submitted/graded submissions exist and never deletes', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(3);
+      (mockPrismaService.lms_assignments as any).deleteMany = jest.fn();
+
+      await expect(service.remove('a-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(
+        (mockPrismaService.lms_assignments as any).deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('counts only tenant-scoped submitted/graded submissions for the guard', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+      (mockPrismaService.lms_assignments as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.remove('a-1', 'tenant-1');
+
+      expect(
+        mockPrismaService.assignment_submissions.count,
+      ).toHaveBeenCalledWith({
+        where: {
+          assignment_id: 'a-1',
+          tenant_id: 'tenant-1',
+          status: { in: ['submitted', 'graded'] },
+        },
+      });
+    });
+
+    it('allows the delete when only empty/draft submissions exist (count 0)', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      // Drafts are not counted by the guard, so count resolves 0 and the
+      // delete proceeds.
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+      (mockPrismaService.lms_assignments as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      const result = await service.remove('a-1', 'tenant-1');
+
+      expect(result.count).toBe(1);
+      expect(
+        (mockPrismaService.lms_assignments as any).deleteMany,
+      ).toHaveBeenCalled();
     });
   });
 

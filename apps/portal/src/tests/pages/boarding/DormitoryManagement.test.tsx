@@ -13,9 +13,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockDorms = vi.fn(() => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }));
+const mockRooms = vi.fn(() => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }));
+
 vi.mock('@/hooks/useBoarding', () => ({
-  useDormitories: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDormitoryRooms: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useDormitories: () => mockDorms(),
+  useDormitoryRooms: () => mockRooms(),
   useBoardingStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -70,5 +73,33 @@ describe('DormitoryManagement', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<DormitoryManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders dormitory Type/Location/Status from the mapped hook shape', () => {
+    // useDormitories maps backend is_active/gender_restriction/building_number
+    // → status/dormitory_type/location; the page receives this mapped shape.
+    mockDorms.mockReturnValueOnce({
+      data: [
+        { id: 'd1', name: 'Blue House', dormitory_type: 'male', capacity: 50, status: 'active', location: 'Block A', gender_restriction: 'male', building_number: 'Block A', is_active: true },
+      ],
+      isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(),
+    } as any);
+    const { getByText } = wrap(<DormitoryManagement />);
+    expect(getByText('Blue House')).toBeTruthy();
+    expect(getByText('male')).toBeTruthy();     // Type column (dormitory_type)
+    expect(getByText('Block A')).toBeTruthy();   // Location column (building_number)
+    expect(getByText('active')).toBeTruthy();    // Status column (is_active)
+  });
+
+  it('renders the room Floor from the mapped floor_number column', () => {
+    mockRooms.mockReturnValueOnce({
+      data: [
+        { id: 'r1', dormitory_id: 'd1', room_number: '101', floor: 2, floor_number: 2, capacity: 4, room_type: 'standard', dormitories: { name: 'Blue House' } },
+      ],
+      isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(),
+    } as any);
+    const { getByText } = wrap(<DormitoryManagement />);
+    expect(getByText('101')).toBeTruthy();
+    expect(getByText('2')).toBeTruthy();         // Floor column (floor ← floor_number)
   });
 });

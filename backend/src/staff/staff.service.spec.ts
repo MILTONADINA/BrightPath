@@ -28,8 +28,17 @@ describe('StaffService', () => {
       create: jest.fn(),
       delete: jest.fn(),
     },
+    // R10-07: assignSubject FK-validates subject/class/academic_year against
+    // the caller's tenant before the write.
     classes: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
+    },
+    subjects: {
+      findFirst: jest.fn(),
+    },
+    academic_years: {
+      findFirst: jest.fn(),
     },
   };
 
@@ -64,6 +73,15 @@ describe('StaffService', () => {
     }).compile();
 
     service = module.get<StaffService>(StaffService);
+
+    // R10-07: arm the assignSubject FK-tenant guard happy path — every
+    // referenced subject/class/academic-year is owned by the caller's tenant
+    // by default (echo the queried id).
+    const ownEcho = (args: any) =>
+      Promise.resolve(args?.where?.id ? { id: args.where.id } : null);
+    mockPrismaService.subjects.findFirst.mockImplementation(ownEcho);
+    mockPrismaService.classes.findFirst.mockImplementation(ownEcho);
+    mockPrismaService.academic_years.findFirst.mockImplementation(ownEcho);
   });
 
   afterEach(() => {
@@ -99,12 +117,13 @@ describe('StaffService', () => {
         user_id: 'auth-user-1',
         staff_number: 'STAFF-001',
       };
+      const staffCreateMock = jest.fn().mockResolvedValue(mockStaff);
       (mockPrismaService as any).$transaction = jest
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
-            staff: { create: jest.fn().mockResolvedValue(mockStaff) },
+            staff: { create: staffCreateMock },
             organizations: {
               findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
             },
@@ -123,6 +142,17 @@ describe('StaffService', () => {
       const result = await service.create(dto, 'creator-1', 'tenant-1');
 
       expect(result).toEqual(mockStaff);
+      // Lock the round-62 fix: the staff row MUST stamp profile_id with the
+      // auth user id so the profile_id-joined `profiles` relation (the only
+      // name/email/phone source the HR directory renders + searches) resolves.
+      expect(staffCreateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            user_id: 'auth-user-1',
+            profile_id: 'auth-user-1',
+          }),
+        }),
+      );
     });
 
     it('should throw BadRequestException when auth user creation fails', async () => {
@@ -376,10 +406,16 @@ describe('StaffService', () => {
       const result = await service.findOne('staff-1', 'tenant-1');
 
       expect(result).toEqual(mockStaff);
-      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 'tenant-1' },
-        include: { users: true, profiles: true },
+      const arg = mockPrismaService.staff.findFirst.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        id: 'staff-1',
+        tenant_id: 'tenant-1',
+        deleted_at: null,
       });
+      // users is a secret-stripped SELECT (no password_hash/two_factor_secret).
+      expect(arg.include.users.select.password_hash).toBeUndefined();
+      expect(arg.include.users.select.two_factor_secret).toBeUndefined();
+      expect(arg.include.profiles).toBe(true);
     });
 
     it('should return null when staff not found', async () => {
@@ -417,16 +453,28 @@ describe('StaffService', () => {
   });
 
   describe('remove', () => {
-    it('should delete staff scoped to tenant', async () => {
+    it('should soft-delete staff scoped to tenant (R5-12)', async () => {
       const existing = { id: 'staff-1', tenant_id: 'tenant-1' };
       mockPrismaService.staff.findFirst.mockResolvedValue(existing);
-      (mockPrismaService.staff as any).deleteMany = jest
+      (mockPrismaService.staff as any).updateMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
 
       const result = await service.remove('staff-1', 'tenant-1');
 
       expect(result.count).toBe(1);
+
+      // Existence check is tenant-scoped AND filters out already-tombstoned rows.
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+      });
+
+      // Soft delete: set deleted_at via tenant-scoped updateMany, never a hard delete.
+      expect((mockPrismaService.staff as any).updateMany).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+        data: { deleted_at: expect.any(Date) },
+      });
+      expect(mockPrismaService.staff.delete).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when staff not found for deletion', async () => {
@@ -464,7 +512,7 @@ describe('StaffService', () => {
 
   describe('assignSubject', () => {
     it('should create subject assignment using staff user_id', async () => {
-      mockPrismaService.staff.findUnique.mockResolvedValue({
+      mockPrismaService.staff.findFirst.mockResolvedValue({
         user_id: 'user-123',
       });
       mockPrismaService.subject_assignments.create.mockResolvedValue({
@@ -493,8 +541,50 @@ describe('StaffService', () => {
       );
     });
 
+    it('scopes the staff lookup by tenant_id (R4-11 cross-tenant guard)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.subject_assignments.create.mockResolvedValue({
+        id: 'assign-1',
+      });
+
+      await service.assignSubject({
+        staffId: 'staff-1',
+        subjectId: 'sub-1',
+        classId: 'class-1',
+        academicYearId: 'ay-1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { user_id: true },
+      });
+    });
+
+    it('throws NotFoundException for a foreign-tenant staffId without binding it (R4-11)', async () => {
+      // staff exists in tenant B, but the caller is tenant-1: the
+      // tenant-scoped findFirst returns null, so no assignment is created.
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignSubject({
+          staffId: 'tenant-b-staff',
+          subjectId: 'sub-1',
+          classId: 'class-1',
+          academicYearId: 'ay-1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Staff not found');
+
+      expect(
+        mockPrismaService.subject_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+
     it('should throw NotFoundException when staff not found', async () => {
-      mockPrismaService.staff.findUnique.mockResolvedValue(null);
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
         service.assignSubject({
@@ -505,6 +595,69 @@ describe('StaffService', () => {
           tenantId: 'tenant-1',
         }),
       ).rejects.toThrow('Staff not found');
+    });
+
+    // R10-07: an in-tenant staff but a foreign subjectId/classId/academicYearId
+    // must be rejected before the write (the later getAssignments include join
+    // would otherwise leak the foreign tenant's subject/class records).
+    it('rejects a cross-tenant subjectId and never creates', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignSubject({
+          staffId: 'staff-1',
+          subjectId: 'foreign-sub',
+          classId: 'class-1',
+          academicYearId: 'ay-1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Subject not found');
+      expect(
+        mockPrismaService.subject_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant classId and never creates', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignSubject({
+          staffId: 'staff-1',
+          subjectId: 'sub-1',
+          classId: 'foreign-class',
+          academicYearId: 'ay-1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Class not found');
+      expect(
+        mockPrismaService.subject_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant academicYearId and never creates', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignSubject({
+          staffId: 'staff-1',
+          subjectId: 'sub-1',
+          classId: 'class-1',
+          academicYearId: 'foreign-ay',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Academic year not found');
+      expect(
+        mockPrismaService.subject_assignments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -552,6 +705,11 @@ describe('StaffService', () => {
       const result = await service.getAssignments('staff-1', 'tenant-1');
 
       expect(result).toHaveLength(1);
+      // R76: a soft-deleted teacher must be excluded from the lookup.
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { user_id: true },
+      });
     });
 
     it('should return empty array when staff not found', async () => {

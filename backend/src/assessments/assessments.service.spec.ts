@@ -3,6 +3,7 @@ import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AssessmentsService } from './assessments.service';
 import { AssessmentsGradesService } from './assessments-grades.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
 
 describe('AssessmentsService', () => {
   let service: AssessmentsService;
@@ -21,6 +22,33 @@ describe('AssessmentsService', () => {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    // R8-03 scopeAssessmentToCaller deps: profile resolves the caller tenant,
+    // and each referenced FK is owned by that tenant by default (echo the id).
+    profiles: {
+      findUnique: jest.fn(),
+    },
+    subjects: {
+      findFirst: jest.fn(),
+    },
+    class_sections: {
+      findFirst: jest.fn(),
+    },
+    terms: {
+      findFirst: jest.fn(),
+    },
+  };
+
+  // Re-arm the tenant-guard happy path before each test: caller resolves to
+  // tenant-1 and every referenced subject/class section/term is owned by it.
+  const armTenantGuard = () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+    const ownEcho = (args: any) =>
+      Promise.resolve(args?.where?.id ? { id: args.where.id } : null);
+    mockPrisma.subjects.findFirst.mockImplementation(ownEcho);
+    mockPrisma.class_sections.findFirst.mockImplementation(ownEcho);
+    mockPrisma.terms.findFirst.mockImplementation(ownEcho);
+    // Idempotency dedup: no duplicate assessment in the happy path → create.
+    mockPrisma.assessments.findFirst.mockResolvedValue(null);
   };
 
   beforeEach(async () => {
@@ -33,6 +61,7 @@ describe('AssessmentsService', () => {
     }).compile();
     service = module.get<AssessmentsService>(AssessmentsService);
     jest.clearAllMocks();
+    armTenantGuard();
   });
 
   it('should be defined', () => {
@@ -163,6 +192,55 @@ describe('AssessmentsService', () => {
     expect(result.name).toBe('Updated');
   });
 
+  it('update validates re-pointed subject/class FKs against the caller tenant', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+    await service.update('a1', tenantId, {
+      subject_id: 'subj-own',
+      class_section_id: 'cls-own',
+    } as any);
+    expect(mockPrisma.subjects.findFirst).toHaveBeenCalledWith({
+      where: { id: 'subj-own', tenant_id: tenantId },
+      select: { id: true },
+    });
+    expect(mockPrisma.class_sections.findFirst).toHaveBeenCalledWith({
+      where: { id: 'cls-own', tenant_id: tenantId },
+      select: { id: true },
+    });
+  });
+
+  // R10-05: re-pointing an owned assessment at a foreign tenant's subject_id
+  // must be rejected BEFORE the write (the later include join would leak it).
+  it('update rejects a cross-tenant subject_id and never writes', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    // The foreign subject is not owned by the caller's tenant → guard rejects.
+    mockPrisma.subjects.findFirst.mockResolvedValue(null);
+    await expect(
+      service.update('a1', tenantId, { subject_id: 'foreign-subj' } as any),
+    ).rejects.toThrow(DomainException);
+    expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
+  });
+
+  it('update rejects a cross-tenant class_section_id and never writes', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    mockPrisma.class_sections.findFirst.mockResolvedValue(null);
+    await expect(
+      service.update('a1', tenantId, {
+        class_section_id: 'foreign-cls',
+      } as any),
+    ).rejects.toThrow(DomainException);
+    expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
+  });
+
   // delete
   it('delete throws NotFoundException for missing assessment', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue(null);
@@ -189,9 +267,64 @@ describe('AssessmentsService', () => {
     });
   });
 
+  // F-003: the delete guard must count ALL grades (no deleted_at filter) so a
+  // hard delete cannot cascade-erase tombstoned grade history.
+  it('delete counts grades INCLUDING tombstoned (no deleted_at filter)', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+    mockPrisma.grades.count.mockResolvedValue(0);
+    mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
+    await service.delete('a1', tenantId);
+    expect(mockPrisma.grades.count).toHaveBeenCalledWith({
+      where: { assessment_id: 'a1', tenant_id: tenantId },
+    });
+    const countArg = mockPrisma.grades.count.mock.calls[0][0];
+    expect(countArg.where).not.toHaveProperty('deleted_at');
+  });
+
+  it('delete is blocked when ONLY tombstoned grades remain', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+    // count() returns >0 because it now includes soft-deleted rows
+    mockPrisma.grades.count.mockResolvedValue(3);
+    await expect(service.delete('a1', tenantId)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(mockPrisma.assessments.deleteMany).not.toHaveBeenCalled();
+  });
+
   // =========================================================================
   // Additional coverage: create, findGrades, updateStatus, update verified
   // =========================================================================
+
+  it('create is idempotent: returns the prior row on a duplicate natural key', async () => {
+    // A double-submit must not create a second assessment. A row matching the
+    // natural key short-circuits the create; the prior row is re-fetched (with
+    // the list include) and returned.
+    mockPrisma.assessments.findFirst
+      .mockResolvedValueOnce({ id: 'existing-a' }) // dedup hit (select id)
+      .mockResolvedValueOnce({ id: 'existing-a', name: 'Test' }); // re-fetch
+    await service.create(
+      {
+        tenant_id: tenantId,
+        name: 'Test',
+        subject_id: 's1',
+        class_section_id: 'c1',
+        term_id: 't1',
+      } as any,
+      'u1',
+    );
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+    expect(mockPrisma.assessments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          name: 'Test',
+          subject_id: 's1',
+          class_section_id: 'c1',
+          term_id: 't1',
+        }),
+      }),
+    );
+  });
 
   it('create should use default max_marks and status when not provided', async () => {
     mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });
@@ -201,6 +334,62 @@ describe('AssessmentsService', () => {
         data: expect.objectContaining({ max_marks: 100, status: 'draft' }),
       }),
     );
+  });
+
+  // R8-03: cross-tenant write hardening — the body tenant_id must be IGNORED
+  // and the row stamped with the caller's resolved tenant instead.
+  it('create stamps the caller tenant, never the body tenant_id', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });
+    await service.create(
+      { tenant_id: 'tenant-EVIL', name: 'Forged' } as any,
+      'u1',
+    );
+    expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'u1' } }),
+    );
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ tenant_id: tenantId }),
+      }),
+    );
+  });
+
+  it('create throws when the caller has no tenant context', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(null);
+    await expect(
+      service.create({ tenant_id: 'tenant-EVIL', name: 'X' } as any, 'u1'),
+    ).rejects.toThrow();
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+  });
+
+  it('create rejects a subject_id outside the caller tenant', async () => {
+    mockPrisma.subjects.findFirst.mockResolvedValue(null); // foreign subject
+    await expect(
+      service.create(
+        { name: 'X', subject_id: 'subj-from-tenant-B' } as any,
+        'u1',
+      ),
+    ).rejects.toThrow();
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+  });
+
+  it('create rejects a class_section_id outside the caller tenant', async () => {
+    mockPrisma.class_sections.findFirst.mockResolvedValue(null);
+    await expect(
+      service.create(
+        { name: 'X', class_section_id: 'cs-from-tenant-B' } as any,
+        'u1',
+      ),
+    ).rejects.toThrow();
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+  });
+
+  it('create rejects a term_id outside the caller tenant', async () => {
+    mockPrisma.terms.findFirst.mockResolvedValue(null);
+    await expect(
+      service.create({ name: 'X', term_id: 'term-from-tenant-B' } as any, 'u1'),
+    ).rejects.toThrow();
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
   });
 
   it('findGrades should query grades by assessment and tenant', async () => {

@@ -4,6 +4,16 @@ import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { AssessmentsGradesService } from './assessments-grades.service';
+import {
+  scopeAssessmentToCaller,
+  findDuplicateAssessment,
+} from './assessment-tenant-guard';
+
+const ASSESSMENT_INCLUDE = {
+  classes: { select: { name: true } },
+  subjects: { select: { name: true, code: true } },
+  terms: { select: { name: true, is_current: true } },
+} as const;
 
 @Injectable()
 export class AssessmentsService {
@@ -12,10 +22,36 @@ export class AssessmentsService {
     private gradesService: AssessmentsGradesService,
   ) {}
 
-  async create(createDto: CreateAssessmentDto, _userId: string) {
+  async create(createDto: CreateAssessmentDto, userId: string) {
+    // R8-03: never trust body tenant_id (mass-assignment). Resolve the caller's
+    // tenant server-side and confirm every referenced FK is theirs before the
+    // create — the DB role bypasses RLS so isolation is code-enforced here.
+    const { tenantId } = await scopeAssessmentToCaller(this.prisma, userId, {
+      subject_id: createDto.subject_id,
+      class_section_id: createDto.class_section_id,
+      term_id: createDto.term_id,
+    });
+    // Idempotency: a double-submit must not create a duplicate. Dedup on the
+    // natural key (tenant_id, name, subject_id, class_section_id, term_id) and
+    // return the prior row (re-queried with the list include) on a hit. Clients
+    // send no X-Idempotency-Key so the inert global interceptor cannot cover this.
+    // FOLLOWUP(owner migration): a partial unique index makes this atomic.
+    const dup = await findDuplicateAssessment(this.prisma, {
+      tenantId,
+      name: createDto.name,
+      subject_id: createDto.subject_id,
+      class_section_id: createDto.class_section_id,
+      term_id: createDto.term_id,
+    });
+    if (dup) {
+      return this.prisma.assessments.findFirst({
+        where: { id: dup.id, tenant_id: tenantId },
+        include: ASSESSMENT_INCLUDE,
+      });
+    }
     return this.prisma.assessments.create({
       data: {
-        tenant_id: createDto.tenant_id,
+        tenant_id: tenantId,
         name: createDto.name,
         description: createDto.description,
         type: createDto.type,
@@ -27,11 +63,7 @@ export class AssessmentsService {
         due_date: createDto.due_date ? new Date(createDto.due_date) : null,
         status: createDto.status || 'draft',
       },
-      include: {
-        classes: { select: { name: true } },
-        subjects: { select: { name: true, code: true } },
-        terms: { select: { name: true, is_current: true } },
-      },
+      include: ASSESSMENT_INCLUDE,
     });
   }
 

@@ -15,8 +15,13 @@ describe('AssetsService', () => {
 
   const mockTx = {
     assets: {
-      findFirst: jest.fn(),
+      // R73-17: transferAssets now batches validation with one findMany per
+      // table (asset + recipient staff) instead of a findFirst pair per row.
+      findMany: jest.fn(),
       update: jest.fn(),
+    },
+    staff: {
+      findMany: jest.fn(),
     },
   };
 
@@ -39,6 +44,12 @@ describe('AssetsService', () => {
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
+    },
+    organizations: {
+      findFirst: jest.fn(),
+    },
+    staff: {
+      findFirst: jest.fn(),
     },
     $transaction: jest.fn((cb: (tx: typeof mockTx) => Promise<unknown>) =>
       cb(mockTx),
@@ -393,6 +404,78 @@ describe('AssetsService', () => {
       expect(callData.status).toBe('available');
       expect(callData.condition).toBe('good');
     });
+
+    // R21-01: client-supplied FKs must be validated in-tenant before the
+    // asset references them.
+    it('should validate asset_category_id and organization_id in-tenant before create', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.assets.create.mockResolvedValue({ id: 'asset-new' });
+
+      await service.create(
+        {
+          asset_name: 'Projector',
+          asset_category_id: 'cat-1',
+          organization_id: 'org-1',
+        } as any,
+        userId,
+      );
+
+      expect(mockPrismaService.asset_categories.findFirst).toHaveBeenCalledWith(
+        {
+          where: { id: 'cat-1', tenant_id: tenantId },
+          select: { id: true },
+        },
+      );
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'org-1', tenant_id: tenantId },
+        select: { id: true },
+      });
+    });
+
+    it('should throw NotFoundException when asset_category_id belongs to another tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      // Foreign-tenant category: the tenant-scoped findFirst returns null.
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(
+          {
+            asset_name: 'Stolen Category Asset',
+            asset_category_id: 'foreign-cat',
+          } as any,
+          userId,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException when organization_id belongs to another tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(
+          {
+            asset_name: 'Stolen Org Asset',
+            organization_id: 'foreign-org',
+          } as any,
+          userId,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('update', () => {
@@ -478,6 +561,7 @@ describe('AssetsService', () => {
         id: 'asset-1',
         tenant_id: tenantId,
       });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'user-2' });
       mockPrismaService.assets.update.mockResolvedValue({
         id: 'asset-1',
         status: 'assigned',
@@ -491,6 +575,10 @@ describe('AssetsService', () => {
       );
 
       expect(result.status).toBe('assigned');
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'user-2', tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
       expect(mockPrismaService.assets.update).toHaveBeenCalledWith({
         where: { id: 'asset-1' },
         data: expect.objectContaining({
@@ -498,6 +586,28 @@ describe('AssetsService', () => {
           status: 'assigned',
         }),
       });
+    });
+
+    // R21-01: assigning to a staff member from another tenant must 404,
+    // never stamp the asset's assigned_to FK with a foreign staff id.
+    it('should throw NotFoundException when assigned_to staff belongs to another tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignAsset(
+          'asset-1',
+          { assigned_to: 'foreign-staff' },
+          userId,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.assets.update).not.toHaveBeenCalled();
     });
   });
 
@@ -539,17 +649,15 @@ describe('AssetsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockTx.assets.findFirst
-        .mockResolvedValueOnce({
-          id: 'asset-1',
-          tenant_id: tenantId,
-          location: 'Lab A',
-        })
-        .mockResolvedValueOnce({
-          id: 'asset-2',
-          tenant_id: tenantId,
-          location: 'Lab B',
-        });
+      // R73-17: one batched findMany per table replaces the per-row findFirst.
+      mockTx.assets.findMany.mockResolvedValue([
+        { id: 'asset-1', tenant_id: tenantId, location: 'Lab A' },
+        { id: 'asset-2', tenant_id: tenantId, location: 'Lab B' },
+      ]);
+      mockTx.staff.findMany.mockResolvedValue([
+        { id: 'user-2' },
+        { id: 'user-3' },
+      ]);
       mockTx.assets.update
         .mockResolvedValueOnce({
           id: 'asset-1',
@@ -571,6 +679,24 @@ describe('AssetsService', () => {
       );
 
       expect(result).toHaveLength(2);
+      // R73-17: assets + staff each resolved in exactly ONE batched findMany,
+      // tenant-scoped, with `id: { in: [...] }` — no per-row findFirst.
+      expect(mockTx.assets.findMany).toHaveBeenCalledTimes(1);
+      expect(mockTx.assets.findMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['asset-1', 'asset-2'] },
+          tenant_id: tenantId,
+        },
+      });
+      expect(mockTx.staff.findMany).toHaveBeenCalledTimes(1);
+      expect(mockTx.staff.findMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['user-2', 'user-3'] },
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
       expect(mockTx.assets.update).toHaveBeenCalledTimes(2);
       // First transfer: uses provided to_location
       expect(mockTx.assets.update).toHaveBeenCalledWith({
@@ -594,7 +720,9 @@ describe('AssetsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockTx.assets.findFirst.mockResolvedValue(null);
+      // R73-17: the batched asset findMany returns no row for the missing id.
+      mockTx.assets.findMany.mockResolvedValue([]);
+      mockTx.staff.findMany.mockResolvedValue([]);
 
       await expect(
         service.transferAssets(
@@ -602,6 +730,29 @@ describe('AssetsService', () => {
           userId,
         ),
       ).rejects.toThrow(NotFoundException);
+      expect(mockTx.assets.update).not.toHaveBeenCalled();
+    });
+
+    // R21-01: the recipient (to_user) staff id was previously written
+    // unvalidated; a foreign-tenant staff id must now 404.
+    it('should throw NotFoundException when the recipient staff belongs to another tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      // R73-17: asset resolves, but the batched staff findMany returns no row
+      // for the foreign-tenant recipient — still 404 before any write.
+      mockTx.assets.findMany.mockResolvedValue([
+        { id: 'asset-1', tenant_id: tenantId, location: 'Lab A' },
+      ]);
+      mockTx.staff.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.transferAssets(
+          [{ asset_id: 'asset-1', to_user: 'foreign-staff' }],
+          userId,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockTx.assets.update).not.toHaveBeenCalled();
     });
   });
 

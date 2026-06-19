@@ -18,6 +18,7 @@ import {
 import { Request } from 'express';
 import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
 import { BillingContactDto } from './dto/billing-contact.dto';
+import { AssignInstitutionDto } from './dto/assign-institution.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -62,6 +63,17 @@ export class FinanceOrgMgmtController {
   @ApiParam({ name: 'orgId', format: 'uuid' })
   availableTenants(@Param('orgId', ParseUUIDPipe) orgId: string) {
     return this.orgs.availableTenants(orgId);
+  }
+
+  @Post(':orgId/institutions')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Add a tenant (institution) to an organization' })
+  @ApiParam({ name: 'orgId', format: 'uuid' })
+  addInstitution(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Body() dto: AssignInstitutionDto,
+  ) {
+    return this.orgs.addInstitution(orgId, dto);
   }
 
   @Delete(':orgId/institutions/:tenantId')

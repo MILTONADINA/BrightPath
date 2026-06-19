@@ -33,16 +33,16 @@ describe('api/leave', () => {
   });
 
   describe('fetchLeaveRequests', () => {
-    it('calls GET /university/leave-requests without status', async () => {
+    it('calls GET /staff/leave/requests without status', async () => {
       await fetchLeaveRequests();
-      expect(mockGet).toHaveBeenCalledWith('/university/leave-requests', {
+      expect(mockGet).toHaveBeenCalledWith('/staff/leave/requests', {
         params: undefined,
       });
     });
 
-    it('calls GET /university/leave-requests with status filter', async () => {
+    it('calls GET /staff/leave/requests with status filter', async () => {
       await fetchLeaveRequests('pending');
-      expect(mockGet).toHaveBeenCalledWith('/university/leave-requests', {
+      expect(mockGet).toHaveBeenCalledWith('/staff/leave/requests', {
         params: { status: 'pending' },
       });
     });
@@ -55,24 +55,22 @@ describe('api/leave', () => {
   });
 
   describe('fetchLeaveRequestsByStaff', () => {
-    it('calls GET /university/leave-requests with staffId', async () => {
+    it('calls GET /staff/leave/requests/staff/:staffId', async () => {
       await fetchLeaveRequestsByStaff('staff1');
-      expect(mockGet).toHaveBeenCalledWith('/university/leave-requests', {
-        params: { staffId: 'staff1' },
-      });
+      expect(mockGet).toHaveBeenCalledWith('/staff/leave/requests/staff/staff1');
     });
   });
 
   describe('fetchLeaveBalance', () => {
-    it('calls GET /university/leave-balances/:staffId', async () => {
+    it('calls GET /staff/leave/balance/:staffId', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchLeaveBalance('staff1');
-      expect(mockGet).toHaveBeenCalledWith('/university/leave-balances/staff1');
+      expect(mockGet).toHaveBeenCalledWith('/staff/leave/balance/staff1');
     });
   });
 
   describe('createLeaveRequest', () => {
-    it('calls POST /university/leave-requests', async () => {
+    it('calls POST /staff/leave/requests', async () => {
       const input = {
         staff_id: 'staff1',
         leave_type: 'annual' as const,
@@ -82,7 +80,7 @@ describe('api/leave', () => {
         reason: 'Vacation',
       };
       await createLeaveRequest(input);
-      expect(mockPost).toHaveBeenCalledWith('/university/leave-requests', input);
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests', input);
     });
 
     it('returns created leave request', async () => {
@@ -100,30 +98,29 @@ describe('api/leave', () => {
   });
 
   describe('approveLeaveRequest', () => {
-    it('calls PATCH /university/leave-requests/:id/approve', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'lr1', status: 'approved' } });
+    it('calls POST /staff/leave/requests/:id/approve with no body', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'lr1', status: 'approved' } });
       await approveLeaveRequest('lr1', 'manager1');
-      expect(mockPatch).toHaveBeenCalledWith('/university/leave-requests/lr1/approve', {
-        approvedBy: 'manager1',
-      });
+      // Approver is derived from the JWT server-side; the client sends no body.
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve', {});
     });
   });
 
   describe('rejectLeaveRequest', () => {
-    it('calls PATCH /university/leave-requests/:id/reject', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'lr1', status: 'rejected' } });
+    it('calls POST /staff/leave/requests/:id/reject', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'lr1', status: 'rejected' } });
       await rejectLeaveRequest('lr1', 'Insufficient notice');
-      expect(mockPatch).toHaveBeenCalledWith('/university/leave-requests/lr1/reject', {
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/reject', {
         reason: 'Insufficient notice',
       });
     });
   });
 
   describe('cancelLeaveRequest', () => {
-    it('calls PATCH /university/leave-requests/:id/cancel', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'lr1', status: 'cancelled' } });
+    it('calls POST /staff/leave/requests/:id/cancel', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'lr1', status: 'cancelled' } });
       await cancelLeaveRequest('lr1');
-      expect(mockPatch).toHaveBeenCalledWith('/university/leave-requests/lr1/cancel', {});
+      expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/cancel', {});
     });
   });
 });

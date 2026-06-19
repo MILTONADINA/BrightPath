@@ -29,35 +29,36 @@ describe('api/plans', () => {
   });
 
   // ---- fetchPlatformPlans ----
+  // R11-12: previously hit non-existent /billing/plans/catalog (404), leaving
+  // the platform plan list empty. Must use the real GET /entitlements/plans.
 
-  it('fetchPlatformPlans calls GET /billing/plans/catalog', async () => {
+  it('fetchPlatformPlans calls GET /entitlements/plans and maps plan_catalog rows', async () => {
     mockGet.mockResolvedValue({
       data: [
         {
           id: 'plan1',
-          tier_name: 'starter',
+          name: 'starter',
           display_name: 'Starter',
-          monthly_price: 29,
-          annual_price: 290,
+          monthly_price_cents: 2900,
           is_active: true,
-          sort_order: 1,
         },
         {
           id: 'plan2',
-          tier_name: 'professional',
+          name: 'professional',
           display_name: 'Professional',
-          monthly_price: 79,
-          annual_price: 790,
+          monthly_price_cents: 7900,
           is_active: true,
-          sort_order: 2,
         },
       ],
     });
     const result = await fetchPlatformPlans();
-    expect(mockGet).toHaveBeenCalledWith('/billing/plans/catalog');
+    expect(mockGet).toHaveBeenCalledWith('/entitlements/plans');
     expect(result).toHaveLength(2);
     expect(result[0].tier_name).toBe('starter');
+    // cents -> currency units; annual derived from monthly * 12
     expect(result[1].monthly_price).toBe(79);
+    expect(result[1].annual_price).toBe(948);
+    expect(result[0].sort_order).toBe(0);
   });
 
   it('fetchPlatformPlans returns empty array when no plans', async () => {
@@ -67,26 +68,65 @@ describe('api/plans', () => {
   });
 
   // ---- fetchPlanDefinitions ----
+  // R11-12: previously hit non-existent /billing/plans/definitions (404), so
+  // PlanSelection rendered no plan cards. Must use GET /entitlements/plans plus
+  // GET /entitlements/plans/:id/features.
 
-  it('fetchPlanDefinitions calls GET /billing/plans/definitions', async () => {
-    mockGet.mockResolvedValue({
-      data: [
-        {
-          id: 'def1',
-          tier: 'starter',
-          name: 'Starter Plan',
-          monthly_price: 29,
-          yearly_price: 290,
-          status: 'active',
-          plan_entitlements: [{ id: 'e1', feature_key: 'students', limit_value: 200, is_enabled: true }],
-        },
-      ],
+  it('fetchPlanDefinitions calls GET /entitlements/plans and fetches per-plan features', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/entitlements/plans') {
+        return Promise.resolve({
+          data: [
+            {
+              id: 'def1',
+              name: 'starter',
+              display_name: 'Starter Plan',
+              monthly_price_cents: 2900,
+              is_active: true,
+            },
+          ],
+        });
+      }
+      if (url === '/entitlements/plans/def1/features') {
+        return Promise.resolve({
+          data: [
+            {
+              id: 'e1',
+              plan_id: 'def1',
+              feature_key: 'students',
+              feature_name: 'Students',
+              limit_value: 200,
+              is_enabled: true,
+            },
+          ],
+        });
+      }
+      return Promise.resolve({ data: [] });
     });
     const result = await fetchPlanDefinitions();
-    expect(mockGet).toHaveBeenCalledWith('/billing/plans/definitions');
+    expect(mockGet).toHaveBeenCalledWith('/entitlements/plans');
+    expect(mockGet).toHaveBeenCalledWith('/entitlements/plans/def1/features');
     expect(result).toHaveLength(1);
     expect(result[0].tier).toBe('starter');
+    expect(result[0].name).toBe('Starter Plan');
+    expect(result[0].status).toBe('active');
     expect(result[0].plan_entitlements).toHaveLength(1);
+    expect(result[0].plan_entitlements[0].feature_key).toBe('students');
+    expect(result[0].plan_entitlements[0].limit_value).toBe(200);
+  });
+
+  it('fetchPlanDefinitions degrades to no entitlements when the features call fails', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/entitlements/plans') {
+        return Promise.resolve({
+          data: [{ id: 'def1', name: 'starter', monthly_price_cents: 0, is_active: true }],
+        });
+      }
+      return Promise.reject(new Error('404'));
+    });
+    const result = await fetchPlanDefinitions();
+    expect(result).toHaveLength(1);
+    expect(result[0].plan_entitlements).toEqual([]);
   });
 
   // ---- fetchPlanTier ----
@@ -105,37 +145,35 @@ describe('api/plans', () => {
   });
 
   // ---- upgradeTenantPlan ----
+  // R11-12: previously POSTed to non-existent /billing/tenant-plans/upgrade
+  // (404), making the upgrade button a dead-end. Must POST the plan_catalog
+  // UUID to the real /organization/plan/upgrade route.
 
-  it('upgradeTenantPlan posts to /billing/tenant-plans/upgrade with all fields', async () => {
+  it('upgradeTenantPlan posts the planId + billingCycle to /organization/plan/upgrade', async () => {
     mockPost.mockResolvedValue({
       data: {
-        id: 'tp1',
+        id: 'sub1',
         tenant_id: 't1',
         plan_tier: 'professional',
         status: 'active',
         billing_cycle: 'monthly',
       },
     });
-    const result = await upgradeTenantPlan('t1', 'old-plan-id', 'professional', 'monthly');
-    expect(mockPost).toHaveBeenCalledWith('/billing/tenant-plans/upgrade', {
-      tenantId: 't1',
-      currentPlanId: 'old-plan-id',
-      planTier: 'professional',
+    const result = await upgradeTenantPlan('plan-prof-uuid', 'monthly');
+    expect(mockPost).toHaveBeenCalledWith('/organization/plan/upgrade', {
+      planId: 'plan-prof-uuid',
       billingCycle: 'monthly',
     });
     expect(result.plan_tier).toBe('professional');
-    expect(result.billing_cycle).toBe('monthly');
   });
 
   it('upgradeTenantPlan supports yearly billing cycle', async () => {
     mockPost.mockResolvedValue({
-      data: { id: 'tp2', tenant_id: 't2', plan_tier: 'enterprise', status: 'active', billing_cycle: 'yearly' },
+      data: { id: 'sub2', tenant_id: 't2', plan_tier: 'enterprise', status: 'active', billing_cycle: 'yearly' },
     });
-    const result = await upgradeTenantPlan('t2', undefined, 'enterprise', 'yearly');
-    expect(mockPost).toHaveBeenCalledWith('/billing/tenant-plans/upgrade', {
-      tenantId: 't2',
-      currentPlanId: undefined,
-      planTier: 'enterprise',
+    const result = await upgradeTenantPlan('plan-ent-uuid', 'yearly');
+    expect(mockPost).toHaveBeenCalledWith('/organization/plan/upgrade', {
+      planId: 'plan-ent-uuid',
       billingCycle: 'yearly',
     });
     expect(result.billing_cycle).toBe('yearly');

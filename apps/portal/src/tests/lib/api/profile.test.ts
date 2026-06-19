@@ -24,7 +24,6 @@ import {
   updateMyConsents,
   markOnboardingComplete,
   fetchPasswordChangeStatus,
-  fetchProfilesByIds,
   fetchProfileById,
   fetchMyOrganizationId,
   markPasswordChanged,
@@ -90,28 +89,14 @@ describe('Profile API Service', () => {
     });
   });
 
-  describe('fetchProfilesByIds', () => {
-    it('returns empty array for empty ids', async () => {
-      const result = await fetchProfilesByIds([]);
-      expect(result).toEqual([]);
-      expect(mockPost).not.toHaveBeenCalled();
-    });
-
-    it('calls POST /users/profiles/by-ids', async () => {
-      const profiles = [{ id: 'p1', full_name: 'User 1' }];
-      mockPost.mockResolvedValueOnce({ data: profiles });
-      const result = await fetchProfilesByIds(['p1']);
-      expect(mockPost).toHaveBeenCalledWith('/users/profiles/by-ids', { ids: ['p1'] });
-      expect(result).toEqual(profiles);
-    });
-  });
-
   describe('fetchProfileById', () => {
     it('returns profile', async () => {
       const profile = { id: 'p1', full_name: 'Test' };
       mockGet.mockResolvedValueOnce({ data: profile });
       const result = await fetchProfileById('p1');
-      expect(mockGet).toHaveBeenCalledWith('/users/profiles/p1');
+      // Routed to the tenant-scoped GET /users/:id (UsersAdminController.findOne),
+      // NOT the legacy /users/profiles/:id which was never routed and always 404'd.
+      expect(mockGet).toHaveBeenCalledWith('/users/p1');
       expect(result).toEqual(profile);
     });
 
@@ -146,12 +131,13 @@ describe('Profile API Service', () => {
   });
 
   describe('logFrontendError', () => {
-    it('calls POST /errors/frontend', async () => {
+    it('calls POST /logs/errors', async () => {
       mockPost.mockResolvedValueOnce({});
       await logFrontendError({ message: 'Test error', stack: 'at test.ts:1' });
-      expect(mockPost).toHaveBeenCalledWith('/errors/frontend', {
+      expect(mockPost).toHaveBeenCalledWith('/logs/errors', {
         message: 'Test error',
         stack: 'at test.ts:1',
+        context: undefined,
       });
     });
 

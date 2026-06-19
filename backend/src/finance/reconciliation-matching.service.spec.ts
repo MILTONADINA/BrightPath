@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -98,67 +102,318 @@ describe('ReconciliationMatchingService', () => {
   describe('tryMultipleInvoiceMatch', () => {
     const dec = (n: number) => new Prisma.Decimal(n);
 
-    it('returns matched result when payment exactly covers multiple invoices', async () => {
+    // A tx mock for the post-increment status flow (R10-09 sibling): creditInvoice
+    // first does an atomic `invoices.updateMany {increment}` (claimed → count 1),
+    // then setInvoiceStatusFromCurrentPaid re-reads via `invoices.findFirst` and
+    // derives the status from the POST-increment amount_paid. We track each
+    // invoice's running paid total per id so the re-read reflects the increment,
+    // exactly as a real row would — proving the status is never taken from the
+    // stale pre-increment read.
+    const makeTx = (
+      totals: Record<string, number>,
+      claimCount = 1,
+      startPaid: Record<string, number> = {},
+    ) => {
+      const paid: Record<string, number> = { ...startPaid };
+      return {
+        payments: {
+          updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
+        },
+        invoices: {
+          updateMany: jest.fn(
+            ({
+              where,
+              data,
+            }: {
+              where: { id: string };
+              data: { amount_paid?: { increment: number } };
+            }) => {
+              if (data.amount_paid?.increment !== undefined) {
+                paid[where.id] =
+                  (paid[where.id] ?? 0) + data.amount_paid.increment;
+              }
+              return Promise.resolve({ count: 1 });
+            },
+          ),
+          findFirst: jest.fn(({ where }: { where: { id: string } }) =>
+            Promise.resolve({
+              amount_paid: paid[where.id] ?? 0,
+              total_amount: totals[where.id],
+            }),
+          ),
+        },
+      };
+    };
+
+    it('R4-09: credits EVERY invoice (not just the first) when a payment covers multiple', async () => {
       const payment = { id: 'p1', amount: dec(150), currency: 'KES' };
       const candidates = [
-        { id: 'i1', total_amount: dec(100), currency: 'KES' },
-        { id: 'i2', total_amount: dec(50), currency: 'KES' },
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+        {
+          id: 'i2',
+          total_amount: dec(50),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
       ];
-      const apply = jest.fn().mockResolvedValue(undefined);
+      const tx = makeTx({ i1: 100, i2: 50 });
       const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
         payment,
         candidates,
         't1',
-        apply,
       );
       expect(result?.status).toBe('matched');
       expect(result?.matched_invoices).toEqual(['i1', 'i2']);
-      expect(apply).toHaveBeenCalledTimes(2);
-      expect(apply).toHaveBeenCalledWith('p1', 'i1', 100, 't1');
-      expect(apply).toHaveBeenCalledWith('p1', 'i2', 50, 't1');
+      // The payment is claimed ONCE for the whole batch...
+      expect(tx.payments.updateMany).toHaveBeenCalledTimes(1);
+      expect(tx.payments.updateMany).toHaveBeenCalledWith({
+        where: { id: 'p1', tenant_id: 't1', invoice_id: null },
+        data: { invoice_id: 'i1' },
+      });
+      // ...but BOTH invoices are credited (the bug only credited i1). Each credit
+      // is an atomic increment followed by a status derived from the post-increment
+      // total (i1: 0+100=100/100 → paid; i2: 0+50=50/50 → paid).
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 100 } },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i2', tenant_id: 't1' },
+        data: { amount_paid: { increment: 50 } },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i2', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
+      // 2 invoices × (increment + status) = 4 invoice writes.
+      expect(tx.invoices.updateMany).toHaveBeenCalledTimes(4);
     });
 
-    it('returns null when remaining is non-zero (no clean match)', async () => {
-      const payment = { id: 'p1', amount: dec(75), currency: 'KES' };
+    it('returns null (no over-report) when the batch claim is lost to a concurrent reconcile', async () => {
+      const payment = { id: 'p1', amount: dec(150), currency: 'KES' };
       const candidates = [
-        { id: 'i1', total_amount: dec(100), currency: 'KES' },
-        { id: 'i2', total_amount: dec(50), currency: 'KES' },
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+        {
+          id: 'i2',
+          total_amount: dec(50),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
       ];
-      const apply = jest.fn();
+      // claimCount 0 → payment already reconciled → credit nothing, report nothing.
+      const tx = makeTx({ i1: 100, i2: 50 }, 0);
       const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
         payment,
         candidates,
         't1',
-        apply,
       );
-      // 75 covers i1 partially → tempRemaining=0 → matches at 75 != 100 → no
-      // Actually min(75,100)=75 → tempRemaining=0 → exits → matched
+      expect(result).toBeNull();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('matches when payment fully consumes the first invoice', async () => {
+      const payment = { id: 'p1', amount: dec(75), currency: 'KES' };
+      const candidates = [
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+        {
+          id: 'i2',
+          total_amount: dec(50),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+      ];
+      const tx = makeTx({ i1: 100, i2: 50 });
+      const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
+        payment,
+        candidates,
+        't1',
+      );
+      // min(75,100)=75 → tempRemaining=0 → exits → matched on i1 (partial credit)
       expect(result?.status).toBe('matched');
+      expect(result?.matched_invoices).toEqual(['i1']);
+      // 0+75=75 of 100 → partial, derived from the post-increment re-read.
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 75 } },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { status: 'partial' },
+      });
+    });
+
+    it('R13-02: allocates against the REMAINING balance of partial invoices, never their full total', async () => {
+      // Invoice A: total 1000, already paid 800 → balance 200 (status 'partial').
+      // Invoice B: total 300, paid 0 → balance 300.  Summed balance = 500.
+      // The OLD code allocated min(1300,1000)=1000 to A (over-crediting it by
+      // 800 to amount_paid 1800 on a 1000 invoice) and min(300,300)=300 to B.
+      // The fix allocates the balance: 200 to A, 300 to B → 500 applied, 800
+      // unmatched → the combo cannot fully consume the 1300 payment → null.
+      const payment = { id: 'p1', amount: dec(1300), currency: 'KES' };
+      const candidates = [
+        {
+          id: 'A',
+          total_amount: dec(1000),
+          amount_paid: dec(800),
+          currency: 'KES',
+        },
+        {
+          id: 'B',
+          total_amount: dec(300),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+      ];
+      const tx = makeTx({ A: 1000, B: 300 }, 1, { A: 800 });
+      const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
+        payment,
+        candidates,
+        't1',
+      );
+      // 1300 - (200 + 300) = 800 still unallocated → not within 0.01 → null.
+      expect(result).toBeNull();
+      // Nothing is credited, and crucially A is NEVER incremented by 1000.
+      expect(tx.payments.updateMany).not.toHaveBeenCalled();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'A', tenant_id: 't1' },
+          data: { amount_paid: { increment: 1000 } },
+        }),
+      );
+    });
+
+    it('R13-02: a payment that exactly covers both partial balances credits each its balance (no over-credit)', async () => {
+      // A balance 200, B balance 300; a 500 payment exactly clears both balances.
+      const payment = { id: 'p1', amount: dec(500), currency: 'KES' };
+      const candidates = [
+        {
+          id: 'A',
+          total_amount: dec(1000),
+          amount_paid: dec(800),
+          currency: 'KES',
+        },
+        {
+          id: 'B',
+          total_amount: dec(300),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+      ];
+      const tx = makeTx({ A: 1000, B: 300 }, 1, { A: 800 });
+      const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
+        payment,
+        candidates,
+        't1',
+      );
+      expect(result?.status).toBe('matched');
+      expect(result?.matched_invoices).toEqual(['A', 'B']);
+      // A is credited its REMAINING balance (200), driving paid 800→1000 = paid;
+      // never the full 1000 total. B is credited its full 300.
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'A', tenant_id: 't1' },
+        data: { amount_paid: { increment: 200 } },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'A', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'B', tenant_id: 't1' },
+        data: { amount_paid: { increment: 300 } },
+      });
+    });
+
+    it('R13-02: skips a fully-paid (zero-balance) candidate entirely', async () => {
+      // A is already fully paid (balance 0) — it must contribute nothing and be
+      // skipped; only B (balance 100) is allocated.
+      const payment = { id: 'p1', amount: dec(100), currency: 'KES' };
+      const candidates = [
+        {
+          id: 'A',
+          total_amount: dec(500),
+          amount_paid: dec(500),
+          currency: 'KES',
+        },
+        {
+          id: 'B',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+      ];
+      const tx = makeTx({ A: 500, B: 100 }, 1, { A: 500 });
+      const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
+        payment,
+        candidates,
+        't1',
+      );
+      expect(result?.status).toBe('matched');
+      expect(result?.matched_invoices).toEqual(['B']);
+      // A (zero balance) is never credited.
+      expect(tx.invoices.updateMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'A', tenant_id: 't1' } }),
+      );
+      expect(tx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'B', tenant_id: 't1' },
+        data: { amount_paid: { increment: 100 } },
+      });
     });
 
     it('returns null when payment cannot fully consume any invoice combo', async () => {
       const payment = { id: 'p1', amount: dec(200), currency: 'KES' };
-      const candidates = [{ id: 'i1', total_amount: dec(50), currency: 'KES' }];
-      const apply = jest.fn();
+      const candidates = [
+        {
+          id: 'i1',
+          total_amount: dec(50),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
+      ];
+      const tx = makeTx({ i1: 50 });
       const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
         payment,
         candidates,
         't1',
-        apply,
       );
       // 200 - 50 = 150 left → not within 0.01 → null
       expect(result).toBeNull();
-      expect(apply).not.toHaveBeenCalled();
+      expect(tx.payments.updateMany).not.toHaveBeenCalled();
     });
 
     it('handles empty candidates', async () => {
       const payment = { id: 'p1', amount: dec(100), currency: 'KES' };
-      const apply = jest.fn();
+      const tx = makeTx({});
       const result = await service.tryMultipleInvoiceMatch(
+        tx as any,
         payment,
         [],
         't1',
-        apply,
       );
       expect(result).toBeNull();
     });
@@ -170,7 +425,12 @@ describe('ReconciliationMatchingService', () => {
     it('matches when an invoice is larger than the payment', async () => {
       const payment = { id: 'p1', amount: dec(50), currency: 'KES' };
       const candidates = [
-        { id: 'i1', total_amount: dec(100), currency: 'KES' },
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
       ];
       const apply = jest.fn().mockResolvedValue(undefined);
       const result = await service.tryPartialMatch(
@@ -187,7 +447,14 @@ describe('ReconciliationMatchingService', () => {
 
     it('uses USD as fallback currency in notes', async () => {
       const payment = { id: 'p1', amount: dec(50), currency: null };
-      const candidates = [{ id: 'i1', total_amount: dec(100), currency: null }];
+      const candidates = [
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: null,
+        },
+      ];
       const apply = jest.fn().mockResolvedValue(undefined);
       const result = await service.tryPartialMatch(
         payment,
@@ -201,7 +468,12 @@ describe('ReconciliationMatchingService', () => {
     it('returns null when no invoice is larger than the payment', async () => {
       const payment = { id: 'p1', amount: dec(200), currency: 'KES' };
       const candidates = [
-        { id: 'i1', total_amount: dec(100), currency: 'KES' },
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'KES',
+        },
       ];
       const apply = jest.fn();
       const result = await service.tryPartialMatch(
@@ -237,26 +509,54 @@ describe('ReconciliationMatchingService', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
-    it('marks invoice as paid when totals match within tolerance', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
-      prisma.invoices.findFirst.mockResolvedValue({
-        id: 'i1',
-        amount_paid: 0,
-        total_amount: 100,
-      });
+    it('marks invoice as paid when totals match within tolerance (status from post-increment re-read)', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.invoices.findFirst
+        // initial lookup (pre-increment)
+        .mockResolvedValueOnce({ id: 'i1', amount_paid: 0, total_amount: 100 })
+        // setInvoiceStatusFromCurrentPaid re-read (POST-increment: 0+100=100)
+        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
       expect(prisma.payments.updateMany).toHaveBeenCalledWith({
         where: { id: 'p1', tenant_id: 't1', invoice_id: null },
         data: { invoice_id: 'i1' },
       });
+      // The increment is written WITHOUT a status...
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 100 }, status: 'paid' },
+        data: { amount_paid: { increment: 100 } },
+      });
+      // ...then the status is derived from the re-read post-increment total.
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { status: 'paid' },
       });
     });
 
+    it('R10-09: a concurrent credit that fully pays the invoice ends as paid, not a stale partial', async () => {
+      // Two credits race: this one credits 40 of a 100 invoice that ALREADY had
+      // 60 applied by a concurrent payment between our initial read and our
+      // increment. The OLD code derived status from the stale read (40 of 100 →
+      // partial). The fix re-reads after the atomic increment (60+40=100 → paid).
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p2', amount: 40 });
+      prisma.invoices.findFirst
+        // initial lookup still shows the pre-race balance (40 of 100 open: 60 paid)
+        .mockResolvedValueOnce({ id: 'i2', amount_paid: 60, total_amount: 100 })
+        // post-increment re-read sees the TRUE serialized total: 60+40=100
+        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
+      await service.applyPaymentToInvoice('p2', 'i2', 40, 't1');
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i2', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
+      // Never a stale 'partial'.
+      expect(prisma.invoices.updateMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'partial' } }),
+      );
+    });
+
     it('is idempotent: skips the invoice credit when the payment was already applied', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
         amount_paid: 0,
@@ -269,31 +569,80 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('marks invoice as partial when totals do not match', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
-      prisma.invoices.findFirst.mockResolvedValue({
-        id: 'i1',
-        amount_paid: 0,
-        total_amount: 200,
-      });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 50 });
+      prisma.invoices.findFirst
+        .mockResolvedValueOnce({ id: 'i1', amount_paid: 0, total_amount: 200 })
+        .mockResolvedValueOnce({ amount_paid: 50, total_amount: 200 });
       await service.applyPaymentToInvoice('p1', 'i1', 50, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 50 }, status: 'partial' },
+        data: { amount_paid: { increment: 50 } },
+      });
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { status: 'partial' },
       });
     });
 
     it('treats null amount_paid as 0', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
-      prisma.invoices.findFirst.mockResolvedValue({
-        id: 'i1',
-        amount_paid: null,
-        total_amount: 100,
-      });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.invoices.findFirst
+        .mockResolvedValueOnce({
+          id: 'i1',
+          amount_paid: null,
+          total_amount: 100,
+        })
+        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { amount_paid: { increment: 100 }, status: 'paid' },
+        data: { amount_paid: { increment: 100 } },
       });
+      expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'i1', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
+    });
+
+    it('rejects a client amount larger than the payment (no over-credit)', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: 0,
+        total_amount: 5000,
+      });
+      await expect(
+        service.applyPaymentToInvoice('p1', 'i1', 5000, 't1'),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.payments.updateMany).not.toHaveBeenCalled();
+      expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects an amount larger than the invoice open balance', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: 80,
+        total_amount: 100,
+      });
+      // balance is 20; a 100 payment may not over-credit a near-settled invoice.
+      await expect(
+        service.applyPaymentToInvoice('p1', 'i1', 100, 't1'),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a non-positive amount', async () => {
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: 0,
+        total_amount: 100,
+      });
+      await expect(
+        service.applyPaymentToInvoice('p1', 'i1', 0, 't1'),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
     });
   });
 

@@ -1,0 +1,180 @@
+// Regression test for SG-25: process-fee-reminders DISPATCH read columns that
+// do NOT exist on the real schema, so the cron silently sent nothing.
+//
+// The pre-fix source (verified against backend/prisma/schema.prisma):
+//   - queried invoices `.eq("status", "unpaid")`  — there is NO 'unpaid'
+//     status (canonical: draft/sent/paid/partial); the unpaid set is
+//     status IN ('sent','partial') AND balance > 0.
+//   - filtered `.gte("balance_due", ...)`         — the column is `balance`,
+//     there is NO `balance_due`.
+//   - branched on `rule.trigger_type` / `rule.trigger_days` — the rule has
+//     days_before_due / days_after_due, NO trigger_type/trigger_days.
+//   - read `rule.channel` (array) / `rule.min_amount_due` — neither column
+//     exists; the channel is `reminder_type` (a single string).
+//   - wrote `last_run_at` back onto fee_reminder_rules — NO such column.
+//
+// Because every read hit a missing column, the rule loop matched 0 invoices
+// (or errored) and the function reported success while delivering nothing.
+//
+// These static assertions feed the REAL backend column names and lock in that
+// the dispatch now uses them — they fail against the pre-fix source. The
+// behavioral coverage of the delivery-outcome accounting (R5-21) lives in
+// ./delivery-result_test.ts.
+//
+// Run: deno test --allow-read supabase/functions/process-fee-reminders/index_test.ts
+import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
+
+const SRC_URL = new URL("./index.ts", import.meta.url);
+const src = await Deno.readTextFile(SRC_URL);
+
+// --- The real "unpaid" predicate uses the real columns ---
+
+Deno.test("SG-25: invoices are filtered by the REAL unpaid status set, not 'unpaid'", () => {
+  assert(
+    src.includes('.in("status", ["sent", "partial"])'),
+    "must select status IN ('sent','partial') — the canonical unpaid set",
+  );
+  assert(
+    !src.includes('.eq("status", "unpaid")'),
+    "the phantom 'unpaid' status filter must be gone",
+  );
+});
+
+Deno.test("SG-25: remaining-amount filter uses the real `balance` column", () => {
+  assert(
+    src.includes('.gt("balance", 0)'),
+    "must filter on a positive `balance` (the real Decimal column)",
+  );
+  assert(
+    !src.includes("balance_due"),
+    "the phantom `balance_due` column must be gone everywhere",
+  );
+});
+
+// --- The window comes from days_before_due / days_after_due ---
+
+Deno.test("SG-25: due-date window derives from days_before_due / days_after_due", () => {
+  assert(
+    src.includes("days_before_due") && src.includes("days_after_due"),
+    "must branch on the real interval columns",
+  );
+  assert(
+    !src.includes("trigger_type") && !src.includes("trigger_days"),
+    "the phantom trigger_type / trigger_days columns must be gone",
+  );
+});
+
+Deno.test("SG-25: days_before_due means due_date == today + N (reminder ahead)", () => {
+  // Locks the arithmetic direction: a before-due rule looks at FUTURE due dates.
+  assert(
+    src.includes("getDate() + rule.days_before_due"),
+    "days_before_due must add to today's date",
+  );
+});
+
+Deno.test("SG-25: days_after_due means due_date == today - N (overdue lookback)", () => {
+  assert(
+    src.includes("getDate() - rule.days_after_due"),
+    "days_after_due must subtract from today's date",
+  );
+});
+
+// --- The channel is reminder_type (single string), not a channel[] array ---
+
+Deno.test("SG-25: channel comes from reminder_type, not a phantom channel array", () => {
+  assert(
+    src.includes("rule.reminder_type"),
+    "must read the real single-string reminder_type column",
+  );
+  assert(
+    !src.includes("rule.channel") && !src.includes("min_amount_due"),
+    "the phantom rule.channel / min_amount_due columns must be gone",
+  );
+});
+
+// --- No phantom last_run_at write-back ---
+
+Deno.test("SG-25: no write to a phantom last_run_at column", () => {
+  assert(
+    !src.includes("last_run_at"),
+    "fee_reminder_rules has no last_run_at — the dead write must be removed",
+  );
+});
+
+// --- Auth / CORS / rate-limit surface must be preserved ---
+
+Deno.test("SG-25: the cron-secret gate and CORS are still wired", () => {
+  assert(
+    src.includes("X-Cron-Secret") && src.includes("CRON_SECRET"),
+    "the cron-secret check must remain intact",
+  );
+  assert(
+    src.includes("corsHeaders"),
+    "CORS handling must remain intact",
+  );
+});
+
+// --- Behavioral guard: the real backend rule shape resolves a real window ---
+//
+// Mirrors resolveRuleDueDate (which lives inside index.ts and is not exported
+// because the module calls serve() at load). Feeding the REAL fee_reminder_rules
+// shape proves the contract: a before-due rule targets a future due_date, an
+// after-due rule targets a past due_date, and a rule with neither yields no
+// window (so nothing is queried/sent) — no crash on the real shape.
+function resolveRuleDueDate(
+  rule: { days_before_due?: number | null; days_after_due?: number | null },
+  today: Date,
+): string | null {
+  const target = new Date(today);
+  if (rule.days_before_due != null) {
+    target.setDate(target.getDate() + rule.days_before_due);
+  } else if (rule.days_after_due != null) {
+    target.setDate(target.getDate() - rule.days_after_due);
+  } else {
+    return null;
+  }
+  return target.toISOString().split("T")[0];
+}
+
+Deno.test("SG-25: real before-due rule shape -> future due_date, no crash", () => {
+  const today = new Date("2026-06-15T08:00:00Z");
+  // REAL fee_reminder_rules row shape (no trigger_type/channel/min_amount_due).
+  const rule = {
+    id: "r1",
+    tenant_id: "t1",
+    name: "3 days before",
+    days_before_due: 3,
+    days_after_due: null,
+    reminder_type: "email",
+    is_active: true,
+  };
+  assert(resolveRuleDueDate(rule, today) === "2026-06-18");
+});
+
+Deno.test("SG-25: real after-due rule shape -> past due_date, no crash", () => {
+  const today = new Date("2026-06-15T08:00:00Z");
+  const rule = {
+    id: "r2",
+    tenant_id: "t1",
+    name: "7 days overdue",
+    days_before_due: null,
+    days_after_due: 7,
+    reminder_type: "sms",
+    is_active: true,
+  };
+  assert(resolveRuleDueDate(rule, today) === "2026-06-08");
+});
+
+Deno.test("SG-25: rule with neither interval -> null window (nothing sent)", () => {
+  const today = new Date("2026-06-15T08:00:00Z");
+  const rule = {
+    id: "r3",
+    tenant_id: "t1",
+    name: "misconfigured",
+    days_before_due: null,
+    days_after_due: null,
+    reminder_type: "email",
+    is_active: true,
+  };
+  assert(resolveRuleDueDate(rule, today) === null);
+});

@@ -13,6 +13,8 @@ export const MessageDetailPage = lazyWithRetry(() => import("@/components/commun
 // Shared pages
 export const Students = lazyWithRetry(() => import("@/pages/Students"), "Students");
 export const Staff = lazyWithRetry(() => import("@/pages/Staff"), "Staff");
+export const StaffDetails = lazyWithRetry(() => import("@/pages/staff/StaffDetails"), "StaffDetails");
+export const StaffDetailsEdit = lazyWithRetry(() => import("@/pages/staff/StaffDetailsEdit"), "StaffDetailsEdit");
 export const Departments = lazyWithRetry(() => import("@/pages/Departments"), "Departments");
 export const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
 export const Reports = lazyWithRetry(() => import("@/pages/Reports"), "Reports");
@@ -69,6 +71,7 @@ export const GradeScaleSnapshotPage = lazyWithRetry(() => import("@/pages/gradin
 // Attendance
 export const AttendanceTracker = lazyWithRetry(() => import("@/pages/attendance/AttendanceTracker"), "AttendanceTracker");
 export const AttendanceStatsDashboard = lazyWithRetry(() => import("@/pages/attendance/AttendanceStatsDashboard"), "AttendanceStatsDashboard");
+export const AttendanceSessionDetail = lazyWithRetry(() => import("@/pages/attendance/AttendanceSessionDetail"), "AttendanceSessionDetail");
 export const MarkAttendance = lazyWithRetry(() => import("@/pages/MarkAttendance"), "MarkAttendance");
 
 // Academic
@@ -123,6 +126,7 @@ export const AlumniManager = lazyWithRetry(() => import("@/pages/alumni/AlumniMa
 export const AssignmentSubmissions = lazyWithRetry(() => import("@/pages/lms/AssignmentSubmissions"), "AssignmentSubmissions");
 export const AssignmentsDashboard = lazyWithRetry(() => import("@/pages/lms/AssignmentsDashboard"), "AssignmentsDashboard");
 export const DiscussionForums = lazyWithRetry(() => import("@/pages/lms/DiscussionForums"), "DiscussionForums");
+export const ForumDetail = lazyWithRetry(() => import("@/pages/lms/ForumDetail"), "ForumDetail");
 
 // Events
 export const EventAttendeesPage = lazyWithRetry(() => import("@/pages/events/EventAttendeesPage"), "EventAttendeesPage");

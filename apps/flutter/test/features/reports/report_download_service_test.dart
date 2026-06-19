@@ -62,9 +62,11 @@ void main() {
           .replaceAll(' ', '_');
     }
 
-    String buildFileName(String studentName, int term, int year) {
+    // Filename now encodes only the sanitised student name + academic year;
+    // the term is identified server-side by termId (a UUID), not in the name.
+    String buildFileName(String studentName, int year) {
       final safe = safeName(studentName);
-      return 'report-$safe-term$term-$year.pdf';
+      return 'report-$safe-$year.pdf';
     }
 
     test('spaces replaced with underscores in filename', () {
@@ -75,29 +77,25 @@ void main() {
       expect(safeName('Alice (Mwangi)'), 'Alice Mwangi'.replaceAll(' ', '_'));
     });
 
-    test('filename includes term and year', () {
-      final name = buildFileName('Alice Mwangi', 2, 2026);
-      expect(name, contains('term2'));
+    test('filename includes the academic year', () {
+      final name = buildFileName('Alice Mwangi', 2026);
       expect(name, contains('2026'));
     });
 
     test('filename has .pdf extension', () {
-      final name = buildFileName('Bob Odhiambo', 1, 2025);
+      final name = buildFileName('Bob Odhiambo', 2025);
       expect(name, endsWith('.pdf'));
     });
 
     test('filename starts with report-', () {
-      final name = buildFileName('Carol Njeri', 3, 2026);
+      final name = buildFileName('Carol Njeri', 2026);
       expect(name, startsWith('report-'));
     });
 
-    test('all three terms generate distinct filenames', () {
-      final t1 = buildFileName('Test Student', 1, 2026);
-      final t2 = buildFileName('Test Student', 2, 2026);
-      final t3 = buildFileName('Test Student', 3, 2026);
-      expect(t1, isNot(equals(t2)));
-      expect(t2, isNot(equals(t3)));
-      expect(t1, isNot(equals(t3)));
+    test('different years generate distinct filenames', () {
+      final y1 = buildFileName('Test Student', 2025);
+      final y2 = buildFileName('Test Student', 2026);
+      expect(y1, isNot(equals(y2)));
     });
 
     test('single name without spaces has no underscores', () {
@@ -106,23 +104,17 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // Date string used in API query params
+  // API parameter values
   // ---------------------------------------------------------------------------
   group('API parameter values', () {
-    test('term 1 is int 1', () {
-      const int term = 1;
-      expect(term, 1);
+    test('termId is passed as a string', () {
+      const String termId = 'term-uuid-1';
+      expect(termId, isA<String>());
     });
 
     test('academicYear is passed as int', () {
       const int year = 2026;
       expect(year, isA<int>());
-    });
-
-    test('term values are in range 1-3', () {
-      for (final t in [1, 2, 3]) {
-        expect(t >= 1 && t <= 3, isTrue);
-      }
     });
   });
 }

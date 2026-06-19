@@ -8,6 +8,7 @@ import {
   toWelfareResponse,
   assertSessionExists,
   assertStudentInTenant,
+  assertStaffInTenant,
   composeSession,
   SessionRow,
   WelfareRow,
@@ -187,6 +188,7 @@ describe('counseling.helpers', () => {
       expect(findFirst.mock.calls[0][0].where).toEqual({
         id: 'stu-1',
         tenant_id: 't-1',
+        deleted_at: null,
       });
     });
 
@@ -196,6 +198,42 @@ describe('counseling.helpers', () => {
       } as unknown as PrismaService;
       await expect(
         assertStudentInTenant(prisma, 't-1', 'foreign'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('assertStaffInTenant', () => {
+    it('returns early without a query for a falsy id', async () => {
+      const findFirst = jest.fn();
+      const prisma = { staff: { findFirst } } as unknown as PrismaService;
+      await expect(
+        assertStaffInTenant(prisma, 't-1', null),
+      ).resolves.toBeUndefined();
+      await expect(
+        assertStaffInTenant(prisma, 't-1', undefined),
+      ).resolves.toBeUndefined();
+      expect(findFirst).not.toHaveBeenCalled();
+    });
+
+    it('passes when the staff member belongs to the tenant', async () => {
+      const findFirst = jest.fn().mockResolvedValue({ id: 'c-1' });
+      const prisma = { staff: { findFirst } } as unknown as PrismaService;
+      await expect(
+        assertStaffInTenant(prisma, 't-1', 'c-1'),
+      ).resolves.toBeUndefined();
+      expect(findFirst.mock.calls[0][0].where).toEqual({
+        id: 'c-1',
+        tenant_id: 't-1',
+        deleted_at: null,
+      });
+    });
+
+    it('throws NotFound for a missing or cross-tenant staff id', async () => {
+      const prisma = {
+        staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      } as unknown as PrismaService;
+      await expect(
+        assertStaffInTenant(prisma, 't-1', 'foreign'),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
   });

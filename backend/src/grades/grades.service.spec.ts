@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { GradesService } from './grades.service';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesReadsService } from './grades-reads.service';
@@ -44,6 +45,7 @@ describe('GradesService', () => {
     },
     subjects: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     assessments: {
       findFirst: jest.fn(),
@@ -55,6 +57,10 @@ describe('GradesService', () => {
     class_subjects: {
       // default: the importing teacher IS assigned to the class+subject
       findFirst: jest.fn().mockResolvedValue({ id: 'cs-assigned' }),
+    },
+    class_sections: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     grading_systems: {
       findFirst: jest.fn(),
@@ -105,6 +111,41 @@ describe('GradesService', () => {
       .fn()
       .mockImplementation((args: any) => {
         if (args?.select?.id === true && args?.where?.deleted_at === null) {
+          const ids: string[] = args?.where?.id?.in ?? [];
+          return Promise.resolve(ids.map((id) => ({ id })));
+        }
+        return undefined;
+      });
+    // FK-ownership guard (assertGradeRefsToCaller): every referenced
+    // subject/assessment/class_section/term is owned by the caller tenant by
+    // default, so the ref check passes. Its query shape is a tenant-scoped
+    // `select: { id: true }` echo; individual tests override these to exercise
+    // the cross-tenant rejections.
+    const ownEcho = (args: any) => {
+      if (args?.select?.id === true && args?.where?.tenant_id != null) {
+        const ids: string[] = args?.where?.id?.in ?? [];
+        return Promise.resolve(ids.map((id) => ({ id })));
+      }
+      return undefined;
+    };
+    mockPrismaService.subjects.findMany = jest.fn().mockImplementation(ownEcho);
+    mockPrismaService.class_sections.findMany = jest
+      .fn()
+      .mockImplementation(ownEcho);
+    mockPrismaService.terms.findMany = jest.fn().mockImplementation(ownEcho);
+    // assessments.findMany is queried with two shapes: the FK-ownership echo
+    // (`select: { id: true }` only) and the max_marks/weight lookups. Only echo
+    // ownership for the id-only shape; other shapes fall through so per-test
+    // `mockResolvedValue([{ id, max_marks }])` setups still drive those paths.
+    mockPrismaService.assessments.findMany = jest
+      .fn()
+      .mockImplementation((args: any) => {
+        if (
+          args?.select?.id === true &&
+          args?.select?.max_marks === undefined &&
+          args?.select?.weight === undefined &&
+          args?.where?.tenant_id != null
+        ) {
           const ids: string[] = args?.where?.id?.in ?? [];
           return Promise.resolve(ids.map((id) => ({ id })));
         }
@@ -260,13 +301,60 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a1', max_marks: 100 },
       ]);
-      (mockPrismaService as any).grades.createMany = jest
+      mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
+      (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockResolvedValue({ count: 2 });
+        .mockResolvedValue([{ id: 'g1' }, { id: 'g2' }]);
 
       const result = await service.createBulk(grades as any, 'user-1');
 
-      expect(result).toEqual({ count: 2 });
+      expect(result).toEqual([{ id: 'g1' }, { id: 'g2' }]);
+    });
+
+    // R17-02: createBulk must route through the idempotent bulkUpsert
+    // (grades.upsert on the composite unique key) — NOT a naive createMany that
+    // 500s the whole batch on re-save (P2002) and collides with soft-delete
+    // tombstones. A re-save of the same (student, subject, assessment, term)
+    // must succeed via upsert, and the upsert update must revive a tombstone.
+    it('uses an idempotent per-row upsert that revives tombstones (no createMany)', async () => {
+      const grades = [
+        {
+          tenant_id: 't1',
+          student_id: 's1',
+          subject_id: 'sub1',
+          assessment_id: 'a1',
+          class_id: 'c1',
+          term_id: 'term1',
+          marks_obtained: 80,
+          max_marks: 100,
+        },
+      ];
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a1', max_marks: 100 },
+      ]);
+      const createManySpy = jest.fn();
+      (mockPrismaService as any).grades.createMany = createManySpy;
+      mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockResolvedValue([{ id: 'g1' }]);
+
+      await service.createBulk(grades as any, 'user-1');
+
+      // The naive batch insert must NOT be used.
+      expect(createManySpy).not.toHaveBeenCalled();
+      // The idempotent upsert keys on the composite unique key and revives the
+      // soft-deleted tombstone (deleted_at: null) on the update branch.
+      const upsertArg = mockPrismaService.grades.upsert.mock.calls[0][0];
+      expect(
+        upsertArg.where.student_id_subject_id_assessment_id_term_id,
+      ).toEqual({
+        student_id: 's1',
+        subject_id: 'sub1',
+        assessment_id: 'a1',
+        term_id: 'term1',
+      });
+      expect(upsertArg.update.deleted_at).toBeNull();
     });
 
     it('should throw when any grade exceeds assessment max', async () => {
@@ -292,6 +380,81 @@ describe('GradesService', () => {
     });
   });
 
+  // R7-07 sibling: scopeGradesToCaller only proves the student is the caller's;
+  // the subject/assessment/class/term FKs are equally client-supplied, so
+  // createBulk must reject a grade that references another tenant's row.
+  describe('createBulk FK tenant guard (assertGradeRefsToCaller)', () => {
+    const bulkDto = {
+      tenant_id: 'tenant-1',
+      student_id: 's1',
+      subject_id: 'sub1',
+      assessment_id: 'a1',
+      class_id: 'c1',
+      term_id: 'term1',
+      marks_obtained: 70,
+      max_marks: 100,
+    };
+
+    beforeEach(() => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a1', max_marks: 100 },
+      ]);
+      mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockResolvedValue([{ id: 'g1' }]);
+    });
+
+    it('persists when every referenced FK is in the caller tenant', async () => {
+      const result = await service.createBulk(
+        [{ ...bulkDto }] as any,
+        'user-1',
+      );
+      expect(result).toEqual([{ id: 'g1' }]);
+      expect(mockPrismaService.grades.upsert).toHaveBeenCalled();
+    });
+
+    it('rejects a foreign-tenant subject_id (403)', async () => {
+      mockPrismaService.subjects.findMany = jest.fn().mockResolvedValue([]);
+      await expect(
+        service.createBulk([{ ...bulkDto }] as any, 'user-1'),
+      ).rejects.toMatchObject({ code: ErrorCode.AUTH_TENANT_MISMATCH });
+      expect(mockPrismaService.grades.upsert).not.toHaveBeenCalled();
+    });
+
+    it('rejects a foreign-tenant assessment_id (403)', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([]);
+      await expect(
+        service.createBulk([{ ...bulkDto }] as any, 'user-1'),
+      ).rejects.toMatchObject({ code: ErrorCode.AUTH_TENANT_MISMATCH });
+    });
+
+    it('rejects a foreign-tenant class_id (403)', async () => {
+      mockPrismaService.class_sections.findMany = jest
+        .fn()
+        .mockResolvedValue([]);
+      await expect(
+        service.createBulk([{ ...bulkDto }] as any, 'user-1'),
+      ).rejects.toMatchObject({ code: ErrorCode.AUTH_TENANT_MISMATCH });
+    });
+
+    it('rejects a foreign-tenant term_id (403)', async () => {
+      mockPrismaService.terms.findMany = jest.fn().mockResolvedValue([]);
+      await expect(
+        service.createBulk([{ ...bulkDto }] as any, 'user-1'),
+      ).rejects.toMatchObject({ code: ErrorCode.AUTH_TENANT_MISMATCH });
+    });
+
+    it('scopes each FK lookup to the resolved caller tenant, not the body', async () => {
+      await service.createBulk(
+        [{ ...bulkDto, tenant_id: 'victim-tenant' }] as any,
+        'user-1',
+      );
+      const subjectCall = mockPrismaService.subjects.findMany.mock.calls[0][0];
+      expect(subjectCall.where.tenant_id).toBe('tenant-1');
+    });
+  });
+
   describe('grade-write tenant guard (anti cross-tenant)', () => {
     const foreignDto = {
       tenant_id: 'victim-tenant',
@@ -308,16 +471,16 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a1', max_marks: 100 },
       ]);
-      (mockPrismaService as any).grades.createMany = jest
+      mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
+      (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockResolvedValue({ count: 1 });
+        .mockResolvedValue([{ id: 'g1' }]);
 
       await service.createBulk([{ ...foreignDto }] as any, 'user-1');
 
-      const data = (mockPrismaService as any).grades.createMany.mock.calls[0][0]
-        .data;
+      const upsertArg = mockPrismaService.grades.upsert.mock.calls[0][0];
       // Resolved caller tenant ('tenant-1'), NOT the body's 'victim-tenant'.
-      expect(data[0].tenant_id).toBe('tenant-1');
+      expect(upsertArg.create.tenant_id).toBe('tenant-1');
     });
 
     it('rejects a write whose student is outside the caller tenant (403)', async () => {
@@ -844,6 +1007,58 @@ describe('GradesService', () => {
   // ===== ASSESSMENTS =====
 
   describe('createAssessment', () => {
+    // R8-12 guard (scopeAssessmentToCaller): caller resolves to tenant-1 (set in
+    // the outer beforeEach) and each referenced FK is owned by it via
+    // findFirst({id, tenant_id}). Echo ownership for that tenant-scoped shape;
+    // individual tests override a single table to null to exercise rejections.
+    beforeEach(() => {
+      const ownFirst = (args: any) =>
+        Promise.resolve(
+          args?.where?.id && args?.where?.tenant_id != null
+            ? { id: args.where.id }
+            : null,
+        );
+      mockPrismaService.subjects.findFirst.mockImplementation(ownFirst);
+      mockPrismaService.class_sections.findFirst.mockImplementation(ownFirst);
+      mockPrismaService.terms.findFirst.mockImplementation(ownFirst);
+      // Idempotency dedup: no duplicate assessment in the happy path → create.
+      mockPrismaService.assessments.findFirst.mockResolvedValue(null);
+    });
+
+    it('is idempotent: returns the existing row on a duplicate natural key', async () => {
+      // A double-submit must not create a second assessment. A row matching
+      // (tenant_id, name, subject_id, class_section_id, term_id) short-circuits
+      // the create; the existing row is re-fetched and returned.
+      const dto = {
+        name: 'Midterm Exam',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+      };
+      mockPrismaService.assessments.findFirst
+        .mockResolvedValueOnce({ id: 'existing-a' }) // dedup hit (select id)
+        .mockResolvedValueOnce({ id: 'existing-a', name: 'Midterm Exam' }); // re-fetch
+      (mockPrismaService.assessments as any).create = jest.fn();
+
+      const result = await service.createAssessment(dto as any, 'user-1');
+
+      expect(result.id).toBe('existing-a');
+      expect(
+        (mockPrismaService.assessments as any).create,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.assessments.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            name: 'Midterm Exam',
+            subject_id: 'sub1',
+            class_section_id: 'cs1',
+            term_id: 'term1',
+          }),
+        }),
+      );
+    });
+
     it('should create an assessment', async () => {
       const dto = {
         tenant_id: 'tenant-1',
@@ -883,6 +1098,97 @@ describe('GradesService', () => {
       const createCall = (mockPrismaService.assessments as any).create.mock
         .calls[0][0];
       expect(createCall.data.type).toBe('exam');
+    });
+
+    // R8-12: cross-tenant write hardening.
+    it('stamps the caller tenant, never the body tenant_id', async () => {
+      (mockPrismaService.assessments as any).create = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1' });
+
+      await service.createAssessment(
+        { tenant_id: 'tenant-EVIL', name: 'Forged' } as any,
+        'user-1',
+      );
+
+      const createCall = (mockPrismaService.assessments as any).create.mock
+        .calls[0][0];
+      expect(createCall.data.tenant_id).toBe('tenant-1');
+    });
+
+    it('resolves class_section_id from the class_id alias', async () => {
+      (mockPrismaService.assessments as any).create = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1' });
+
+      await service.createAssessment(
+        { name: 'X', class_id: 'legacy-cs' } as any,
+        'user-1',
+      );
+
+      const createCall = (mockPrismaService.assessments as any).create.mock
+        .calls[0][0];
+      expect(createCall.data.class_section_id).toBe('legacy-cs');
+    });
+
+    it('throws when the caller has no tenant context', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
+      (mockPrismaService.assessments as any).create = jest.fn();
+
+      await expect(
+        service.createAssessment(
+          { tenant_id: 'tenant-EVIL', name: 'X' } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow();
+      expect(
+        (mockPrismaService.assessments as any).create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a subject_id outside the caller tenant', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+      (mockPrismaService.assessments as any).create = jest.fn();
+
+      await expect(
+        service.createAssessment(
+          { name: 'X', subject_id: 'subj-tenant-B' } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow();
+      expect(
+        (mockPrismaService.assessments as any).create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a class_section (via class_id) outside the caller tenant', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+      (mockPrismaService.assessments as any).create = jest.fn();
+
+      await expect(
+        service.createAssessment(
+          { name: 'X', class_id: 'cs-tenant-B' } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow();
+      expect(
+        (mockPrismaService.assessments as any).create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a term_id outside the caller tenant', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+      (mockPrismaService.assessments as any).create = jest.fn();
+
+      await expect(
+        service.createAssessment(
+          { name: 'X', term_id: 'term-tenant-B' } as any,
+          'user-1',
+        ),
+      ).rejects.toThrow();
+      expect(
+        (mockPrismaService.assessments as any).create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -957,11 +1263,80 @@ describe('GradesService', () => {
         service.updateAssessment('nonexistent', 'tenant-1', {} as any),
       ).rejects.toThrow('Assessment nonexistent not found');
     });
+
+    // R16-03: re-pointing a tenant-A assessment's subject_id at a tenant-B
+    // subject must be rejected (the list join would otherwise leak tenant-B's
+    // subject name). The assessment ROW is the caller's, but the new FK is not.
+    it('R16-03: rejects re-pointing subject_id to a foreign tenant and never updates', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn();
+      // Foreign subject -> tenant-scoped findFirst returns null.
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateAssessment('a1', 'tenant-1', {
+          subject_id: 'foreign-subject',
+        } as any),
+      ).rejects.toThrow('not in your tenant');
+
+      expect(mockPrismaService.subjects.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-subject', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        (mockPrismaService.assessments as any).update,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R16-03: term_id is re-pointed on this path (unlike the assessments/ path),
+    // so a foreign term must be rejected too.
+    it('R16-03: rejects re-pointing term_id to a foreign tenant and never updates', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      (mockPrismaService.assessments as any).update = jest.fn();
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateAssessment('a1', 'tenant-1', {
+          term_id: 'foreign-term',
+        } as any),
+      ).rejects.toThrow('not in your tenant');
+
+      expect(mockPrismaService.terms.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-term', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        (mockPrismaService.assessments as any).update,
+      ).not.toHaveBeenCalled();
+    });
+
+    // R16-03: an in-tenant subject/class/term re-point still succeeds.
+    it('R16-03: updates when re-pointed FKs are all in the caller tenant', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'sub1' });
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs1',
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't1' });
+      (mockPrismaService.assessments as any).update = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1', subject_id: 'sub1' });
+
+      const result = await service.updateAssessment('a1', 'tenant-1', {
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 't1',
+      } as any);
+
+      expect(result.id).toBe('a1');
+      expect((mockPrismaService.assessments as any).update).toHaveBeenCalled();
+    });
   });
 
   describe('deleteAssessment', () => {
     it('should delete an assessment', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      mockPrismaService.grades.count.mockResolvedValue(0);
       (mockPrismaService.assessments as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
@@ -977,6 +1352,34 @@ describe('GradesService', () => {
       await expect(
         service.deleteAssessment('nonexistent', 'tenant-1'),
       ).rejects.toThrow('Assessment nonexistent not found');
+    });
+
+    // F-003: grades module delete path must NOT cascade-destroy grades.
+    it('is blocked (no cascade) when grades exist', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      mockPrismaService.grades.count.mockResolvedValue(7);
+      (mockPrismaService.assessments as any).deleteMany = jest.fn();
+
+      await expect(service.deleteAssessment('a1', 'tenant-1')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(
+        (mockPrismaService.assessments as any).deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('counts ALL grades incl. tombstoned (no deleted_at filter)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+      mockPrismaService.grades.count.mockResolvedValue(0);
+      (mockPrismaService.assessments as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.deleteAssessment('a1', 'tenant-1');
+
+      expect(mockPrismaService.grades.count).toHaveBeenCalledWith({
+        where: { assessment_id: 'a1', tenant_id: 'tenant-1' },
+      });
     });
   });
 
@@ -1300,6 +1703,48 @@ describe('GradesService', () => {
       expect(result.error_count).toBe(1);
       expect(result.imported_count).toBe(1);
       expect(result.errors).toHaveLength(1);
+    });
+
+    it('R11-08: rejects out-of-range scores (negative and > max_marks) without upserting', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      const upsertCreate = jest.fn().mockResolvedValue({ id: 'g1' });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) =>
+          fn({
+            grades: {
+              findFirst: jest.fn().mockResolvedValue(null),
+              create: upsertCreate,
+            },
+          }),
+        );
+
+      const result = await service.importGrades(
+        'a1',
+        [
+          { student_id: 's1', score: -50 }, // below 0
+          { student_id: 's2', score: 150 }, // above max_marks (100)
+          { student_id: 's3', score: 90 }, // valid
+        ],
+        'tenant-1',
+        'user-1',
+      );
+
+      // only the in-range row is persisted; the two bad rows never reach upsert
+      expect(result.imported_count).toBe(1);
+      expect(result.error_count).toBe(2);
+      expect(result.errors).toHaveLength(2);
+      expect(result.errors[0].message).toContain('must be between 0 and 100');
+      expect(upsertCreate).toHaveBeenCalledTimes(1);
     });
   });
 

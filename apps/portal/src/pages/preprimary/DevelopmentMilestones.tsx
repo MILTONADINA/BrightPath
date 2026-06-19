@@ -1,5 +1,6 @@
 ﻿import React from 'react';
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import { onActivate } from "@/lib/a11y/activate";
 import ChildCareIcon from "@mui/icons-material/ChildCare";
 import CircleIcon from "@mui/icons-material/Circle";
 import FilterListIcon from "@mui/icons-material/FilterList";
@@ -214,8 +215,7 @@ const DevelopmentMilestones: React.FC = () => {
                         return (
                           <Box
                             key={milestone.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}
-                            onClick={() => handleRecordProgress(milestone)}
-                          >
+                            onClick={() => handleRecordProgress(milestone)} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleRecordProgress(milestone) })}>
                             <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                               <Box sx={{ flex: 1 }}>
                                 <Box component="h4" sx={{ fontWeight: 500 }}>{milestone.milestone_name}</Box>

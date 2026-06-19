@@ -88,6 +88,59 @@ class MessagesRepository {
         .toList();
   }
 
+  /// Create a new direct or group conversation.
+  ///
+  /// Backend: POST /conversations (ConversationsCrudController) with
+  /// CreateConversationDto { type, name?, participant_ids }. The creator is
+  /// added as a participant automatically. Returns the new conversation id.
+  Future<String> createConversation({
+    required List<String> participantIds,
+    String type = 'direct',
+    String? name,
+  }) async {
+    final response = await _apiClient.post<Map<String, dynamic>>(
+      '/conversations',
+      data: {
+        'type': type,
+        if (name != null && name.isNotEmpty) 'name': name,
+        'participant_ids': participantIds,
+      },
+    );
+
+    final body = response.data;
+    if (body == null) throw Exception('Empty response from create conversation');
+
+    // Handle wrapped response { data: { id, ... } } or a bare object.
+    final created = body['data'] is Map<String, dynamic>
+        ? body['data'] as Map<String, dynamic>
+        : body;
+    final id = created['id'];
+    if (id is! String || id.isEmpty) {
+      throw Exception('Create conversation returned no id');
+    }
+    return id;
+  }
+
+  /// Teachers the caller may start a conversation with (tenant-scoped).
+  /// Backend: GET /conversations/available-teachers.
+  Future<List<MessageRecipient>> availableRecipients() async {
+    final response = await _apiClient.get<dynamic>(
+      '/conversations/available-teachers',
+    );
+    final body = response.data;
+    final List<dynamic> list;
+    if (body is List) {
+      list = body;
+    } else if (body is Map && body['data'] is List) {
+      list = body['data'] as List<dynamic>;
+    } else {
+      list = const [];
+    }
+    return list
+        .map((e) => MessageRecipient.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
   /// Get conversation details.
   Future<Conversation> getConversation(String conversationId) async {
     final response = await _apiClient.get<Map<String, dynamic>>(

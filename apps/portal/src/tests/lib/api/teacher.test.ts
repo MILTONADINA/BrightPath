@@ -371,7 +371,8 @@ describe('Teacher API', () => {
     it('should delete material', async () => {
       mockDelete.mockResolvedValue({ data: undefined });
       await deleteCourseMaterial({ materialId: 'm1' });
-      expect(mockDelete).toHaveBeenCalledWith('/teacher/materials/m1');
+      // Real route: @Controller('course-materials') + @Delete(':id').
+      expect(mockDelete).toHaveBeenCalledWith('/course-materials/m1');
     });
   });
 

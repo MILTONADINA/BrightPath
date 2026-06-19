@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import { ErrorState } from "@/components/shared/ErrorState";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
@@ -166,8 +167,7 @@ export default function DiscussionForums() {
             <Card
               key={forum.id}
               sx={{ cursor: 'pointer', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}
-              onClick={() => navigate(`/lms/forums/${forum.id}`)}
-            >
+              onClick={() => navigate(`/lms/forums/${forum.id}`)} role="button" tabIndex={0} onKeyDown={onActivate(() => { navigate(`/lms/forums/${forum.id}`) })}>
               <CardHeader sx={{ pb: 1 }}>
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

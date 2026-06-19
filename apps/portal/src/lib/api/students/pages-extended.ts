@@ -24,7 +24,11 @@ export async function fetchStudentIdByUserIdForLibrary(
  * Fetch borrowed books with details
  */
 export async function fetchBorrowedBooksWithDetails(studentId: string, _tenantId?: string) {
-  const { data } = await backendApi.get(`/library/borrowings/student/${studentId}/detailed`);
+  // Realigned to the canonical borrowings list endpoint (GET /library/borrowings)
+  // filtered by borrowerId; response already joins library_books for detail.
+  const { data } = await backendApi.get('/library/borrowings', {
+    params: { borrowerId: studentId },
+  });
   return data;
 }
 
@@ -36,7 +40,7 @@ export async function fetchBorrowedBooksWithDetails(studentId: string, _tenantId
  * Fetch student with enrollments for materials page
  */
 export async function fetchStudentWithEnrollmentsForMaterials(profileId: string) {
-  const { data } = await backendApi.get(`/students/profile/${profileId}/enrollments`);
+  const { data } = await backendApi.get(`/students/by-profile/${profileId}/with-enrollments`);
   return data;
 }
 

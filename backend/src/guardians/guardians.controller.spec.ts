@@ -5,6 +5,7 @@ import { GuardiansLinksController } from './guardians-links.controller';
 import { GuardiansService } from './guardians.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('GuardiansController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -21,6 +22,8 @@ describe('GuardiansController', () => {
     linkToStudent: jest.fn(),
     unlinkFromStudent: jest.fn(),
     updateStudentGuardianLink: jest.fn(),
+    findStudentsByGuardian: jest.fn(),
+    deleteLinkById: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -33,6 +36,8 @@ describe('GuardiansController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -206,6 +211,43 @@ describe('GuardiansController', () => {
         mockGuardiansService.updateStudentGuardianLink,
       ).toHaveBeenCalledWith('link-1', 'tenant-1', expect.any(Object));
       return expect(result).resolves.toEqual({ id: 'link-1' });
+    });
+  });
+
+  describe('findStudentsByGuardian', () => {
+    it('lists students for a guardian scoped to the JWT tenant', () => {
+      mockGuardiansService.findStudentsByGuardian.mockResolvedValue([
+        { id: 'sg-1' },
+      ]);
+      const result = controller.findStudentsByGuardian('guardian-1', mockReq);
+      expect(mockGuardiansService.findStudentsByGuardian).toHaveBeenCalledWith(
+        'guardian-1',
+        'tenant-1',
+      );
+      return expect(result).resolves.toEqual([{ id: 'sg-1' }]);
+    });
+
+    it('falls back to empty tenant when JWT carries none', () => {
+      mockGuardiansService.findStudentsByGuardian.mockResolvedValue([]);
+      controller.findStudentsByGuardian('guardian-1', {
+        user: { sub: 'u1' },
+      } as any);
+      expect(mockGuardiansService.findStudentsByGuardian).toHaveBeenCalledWith(
+        'guardian-1',
+        '',
+      );
+    });
+  });
+
+  describe('deleteLinkById', () => {
+    it('deletes a link by id scoped to the JWT tenant', () => {
+      mockGuardiansService.deleteLinkById.mockResolvedValue({ count: 1 });
+      const result = controller.deleteLinkById('link-1', mockReq);
+      expect(mockGuardiansService.deleteLinkById).toHaveBeenCalledWith(
+        'link-1',
+        'tenant-1',
+      );
+      return expect(result).resolves.toEqual({ count: 1 });
     });
   });
 

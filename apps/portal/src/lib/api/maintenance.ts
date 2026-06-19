@@ -7,6 +7,29 @@
 
 import { backendApi } from './backendApi';
 
+/**
+ * The maintenance/facilities backend (controller, service, tables) is not yet
+ * implemented — there is no @Controller('maintenance') anywhere in backend/src.
+ * Read-only GETs therefore degrade gracefully: a 404/unreachable endpoint returns
+ * an empty result instead of letting the query throw, so the dashboard renders
+ * its empty states (mirroring the sibling catering/stores/warden dashboards).
+ * Writes are gated behind MAINTENANCE_WRITE_AVAILABLE so the UI can disable the
+ * "Create Work Order"/facility controls honestly until the backend lands, rather
+ * than presenting an action that always fails. Flip the flag once the routes ship.
+ */
+async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T> {
+  try {
+    const { data } = config
+      ? await backendApi.get<T>(url, config)
+      : await backendApi.get<T>(url);
+    return data ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export const MAINTENANCE_WRITE_AVAILABLE = false;
+
 // ============================================
 // Types
 // ============================================
@@ -54,21 +77,26 @@ export interface MaintenanceStats {
 // Maintenance Request Functions
 // ============================================
 
+const EMPTY_STATS: MaintenanceStats = {
+  pending: 0,
+  inProgress: 0,
+  completedThisMonth: 0,
+  urgent: 0,
+};
+
 export async function fetchMaintenanceStats(
   _tenantId?: string
 ): Promise<MaintenanceStats> {
-  const { data } = await backendApi.get<MaintenanceStats>('/maintenance/stats');
-  return data;
+  return safeGet<MaintenanceStats>('/maintenance/stats', EMPTY_STATS);
 }
 
 export async function fetchMaintenanceRequests(
   _tenantId?: string,
   limit = 30
 ): Promise<MaintenanceRequest[]> {
-  const { data } = await backendApi.get<MaintenanceRequest[]>('/maintenance/requests', {
+  return safeGet<MaintenanceRequest[]>('/maintenance/requests', [], {
     params: { limit },
   });
-  return data;
 }
 
 export async function fetchMaintenanceRequest(
@@ -126,8 +154,7 @@ export async function updateMaintenanceRequest(
 // ============================================
 
 export async function fetchFacilities(_tenantId?: string): Promise<Facility[]> {
-  const { data } = await backendApi.get<Facility[]>('/maintenance/facilities');
-  return data;
+  return safeGet<Facility[]>('/maintenance/facilities', []);
 }
 
 export async function fetchFacility(facilityId: string): Promise<Facility> {

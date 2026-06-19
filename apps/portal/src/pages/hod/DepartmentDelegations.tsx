@@ -21,8 +21,11 @@ type _Delegation = {
   id: string;
   delegate_id: string;
   permission: string;
-  granted_at: string;
-  expires_at: string | null;
+  // R57: department_delegations columns are start_date / end_date (the backend
+  // returns them raw) — the prior granted_at/expires_at were undefined, and
+  // format(new Date(undefined)) on "Granted" crashed every delegation row.
+  start_date: string | null;
+  end_date: string | null;
   notes: string | null;
   profiles: {
     full_name: string;
@@ -136,11 +139,11 @@ const DepartmentDelegations = () => {
                       <Badge variant="secondary">
                         {getPermissionLabel(delegation.permission)}
                       </Badge>
-                      {delegation.expires_at && (
-                        <Badge variant={isExpired(delegation.expires_at) ? "destructive" : "outline"}>
-                          {isExpired(delegation.expires_at)
+                      {delegation.end_date && (
+                        <Badge variant={isExpired(delegation.end_date) ? "destructive" : "outline"}>
+                          {isExpired(delegation.end_date)
                             ? "Expired"
-                            : `Expires ${format(new Date(delegation.expires_at), "MMM d, yyyy")}`}
+                            : `Expires ${format(new Date(delegation.end_date), "MMM d, yyyy")}`}
                         </Badge>
                       )}
                     </Box>
@@ -150,7 +153,7 @@ const DepartmentDelegations = () => {
                       </Box>
                     )}
                     <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-                      Granted {format(new Date(delegation.granted_at), "MMM d, yyyy")}
+                      {delegation.start_date ? `Granted ${format(new Date(delegation.start_date), "MMM d, yyyy")}` : "Granted —"}
                     </Box>
                   </Box>
                   <Button

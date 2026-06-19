@@ -139,7 +139,7 @@ export default function ExamDashboard() {
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <CardTitle>Recent Assessments</CardTitle>
           <Button asChild variant="outline" size="sm">
-            <Link to="/exam/assessments">View All</Link>
+            <Link to="/exam/assessments-manager">View All</Link>
           </Button>
         </CardHeader>
         <CardContent>

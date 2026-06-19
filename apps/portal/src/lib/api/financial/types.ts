@@ -91,6 +91,25 @@ export interface CreateInvoiceInput {
     notes?: string;
 }
 
+// A single invoice line item, matching the backend InvoiceItemDto.
+export interface InvoiceLineItemInput {
+    description: string; amount: number; quantity?: number; unit_price?: number; fee_profile_id?: string;
+}
+
+// Flat invoice-create payload posted verbatim to POST /finance/invoices,
+// mirroring the backend CreateInvoiceWithItemsDto wire contract
+// (backend/src/finance/dto/create-invoice.dto.ts) — the real contract the
+// create-invoice dialogs build, distinct from the nested CreateInvoiceInput.
+// client_request_id (R72-13) is a client-minted idempotency key so a
+// double-click / offline replay returns the existing invoice (no double-bill).
+export interface InvoiceCreatePayload {
+    student_id: string; invoice_number?: string; academic_year_id?: string;
+    term_id?: string; issue_date?: string; due_date?: string;
+    description?: string; notes?: string; status?: string; school_id?: string;
+    subtotal?: number; discount_amount?: number; total_amount?: number;
+    client_request_id?: string; items?: InvoiceLineItemInput[];
+}
+
 export interface RecordPaymentInput {
     student_id: string;
     invoice_id?: string;
@@ -272,10 +291,9 @@ export interface PaymentPlan {
 }
 
 export interface CreateBankAccountInput {
-  name: string;
+  account_name: string;
   bank_name: string;
   account_number: string;
-  account_type: string;
   currency: string;
-  balance: number;
+  is_primary?: boolean;
 }

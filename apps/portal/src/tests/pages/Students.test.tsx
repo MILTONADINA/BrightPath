@@ -129,6 +129,28 @@ describe('Students page', () => {
     expect(screen.queryByText('No students found.')).not.toBeInTheDocument();
   });
 
+  it('Filters button opens a status menu and narrows the list (R9-31)', () => {
+    mockUseStudents.mockReturnValue({
+      data: [
+        makeStudent({ id: 's1', first_name: 'Amani', last_name: 'Okoth', current_status: 'active' }),
+        makeStudent({ id: 's2', admission_number: 'ADM-002', first_name: 'Brian', last_name: 'Mwangi', current_status: 'suspended', student_guardians: [], student_enrollments: [] }),
+      ],
+      isLoading: false,
+      error: null,
+    });
+    render(<Students />);
+    // Both visible before filtering — proves the control is not just decorative.
+    expect(screen.getByText('Amani Okoth')).toBeInTheDocument();
+    expect(screen.getByText('Brian Mwangi')).toBeInTheDocument();
+
+    // Open the (previously dead) Filters control and pick "Suspended".
+    fireEvent.click(screen.getByText('Filters'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Suspended' }));
+
+    expect(screen.queryByText('Amani Okoth')).not.toBeInTheDocument();
+    expect(screen.getByText('Brian Mwangi')).toBeInTheDocument();
+  });
+
   it('filters the list client-side as the user types (FE-1 regression)', () => {
     mockUseStudents.mockReturnValue({
       data: [

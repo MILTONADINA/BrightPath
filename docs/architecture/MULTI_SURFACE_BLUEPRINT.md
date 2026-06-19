@@ -154,7 +154,7 @@ BrightPath is a **multi-surface SaaS platform** for African education management
          └────────────┬───────────┴─────────────────────────┘
                       │ all surfaces hit same API
            ┌──────────┴──────────┐
-           │ brightpath-1-8lx7.onrender.com│
+           │ brightpath-backend-delta.vercel.app│
            │ NestJS Backend      │
            │ Docker / Cloud Run  │
            │ OpenAPI Spec        │

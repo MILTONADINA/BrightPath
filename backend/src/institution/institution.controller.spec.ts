@@ -17,6 +17,7 @@ import { JssService } from './services/jss.service';
 import { SecondaryService } from './services/secondary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 describe('InstitutionController', () => {
@@ -121,6 +122,8 @@ describe('InstitutionController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -2376,6 +2379,311 @@ describe('InstitutionController', () => {
           {} as any,
         );
       } catch {}
+    });
+  });
+
+  // ========== R30-02: cross-family IDOR guard on per-student reads ==========
+  // These reads are role-gated to PARENT and return a single child's
+  // early-childhood / academic PII. Without ParentChildGuard a parent could
+  // pass any same-tenant student's UUID and read another family's records.
+  // Assert the guard is wired at the handler level on each per-student read.
+  describe('ParentChildGuard wired on per-student parent reads (R30-02)', () => {
+    const guardsForMethod = (
+      ctor: { prototype: Record<string, unknown> },
+      method: string,
+    ): unknown[] =>
+      (Reflect.getMetadata('__guards__', ctor.prototype[method]) as
+        | unknown[]
+        | undefined) ?? [];
+
+    it('guards GET pre-primary/activity-reports', () => {
+      expect(
+        guardsForMethod(
+          InstitutionPrePrimaryLogsController,
+          'getDailyActivityReports',
+        ),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards GET pre-primary/students/:studentId/feeding-logs', () => {
+      expect(
+        guardsForMethod(InstitutionPrePrimaryLogsController, 'getFeedingLogs'),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards GET pre-primary/students/:studentId/milestones', () => {
+      expect(
+        guardsForMethod(
+          InstitutionPrePrimaryController,
+          'getChildMilestoneProgress',
+        ),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards GET pre-primary/students/:studentId/toilet-logs', () => {
+      expect(
+        guardsForMethod(
+          InstitutionPrePrimaryToiletLogsController,
+          'getToiletTrainingLogs',
+        ),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards GET secondary/course-registrations', () => {
+      expect(
+        guardsForMethod(
+          InstitutionSecondaryCourseRegController,
+          'getStudentSubjectRegistrations',
+        ),
+      ).toContain(ParentChildGuard);
+    });
+
+    // R-IDOR: snake_case ?student_id per-student parent reads reachable after
+    // the ParentChildGuard extractor learned to read req.query.student_id.
+    it('guards GET jss/practical-scores', () => {
+      expect(
+        guardsForMethod(InstitutionJssController, 'getJSSScores'),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards GET jss/career-interests', () => {
+      expect(
+        guardsForMethod(InstitutionJssCareerController, 'getCareerInterests'),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards GET primary/kcpe-progress', () => {
+      expect(
+        guardsForMethod(InstitutionPrimaryController, 'getKCPEProgress'),
+      ).toContain(ParentChildGuard);
+    });
+
+    // R-IDOR: junior-secondary/club-memberships eager-joins students→profiles
+    // (classmate PII). A STUDENT/PARENT caller passing any same-tenant studentId
+    // could otherwise read another family's memberships, and omitting studentId
+    // leaked the whole tenant. ParentChildGuard + requireStudentIdForNonStaff
+    // close both, mirroring the career-interests sibling.
+    it('guards GET junior-secondary/club-memberships', () => {
+      expect(
+        guardsForMethod(InstitutionJssClubsController, 'getClubMemberships'),
+      ).toContain(ParentChildGuard);
+    });
+  });
+
+  // ===== Horizontal write IDOR: STUDENT-writable routes that key on a body
+  // student_id and only tenant-check it (never ownership) must carry
+  // ParentChildGuard, exactly like their sibling reads. Without it a STUDENT
+  // JWT could PATCH/POST a same-tenant peer's UUID and clobber that peer's row
+  // (kcpe progress, career interest, club membership). RolesGuard alone admits
+  // any STUDENT; assertStudentInTenant is tenant-membership only. =====
+  describe('ParentChildGuard wired on per-student STUDENT writes (write-IDOR)', () => {
+    const guardsForMethod = (
+      ctor: { prototype: Record<string, unknown> },
+      method: string,
+    ): unknown[] =>
+      (Reflect.getMetadata('__guards__', ctor.prototype[method]) as
+        | unknown[]
+        | undefined) ?? [];
+
+    it('guards PATCH primary/kcpe-progress', () => {
+      expect(
+        guardsForMethod(InstitutionPrimaryController, 'updateKCPEProgress'),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards POST jss/career-interests', () => {
+      expect(
+        guardsForMethod(InstitutionJssCareerController, 'recordCareerInterest'),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards POST junior-secondary/clubs/join', () => {
+      expect(
+        guardsForMethod(InstitutionJssClubsController, 'joinClub'),
+      ).toContain(ParentChildGuard);
+    });
+
+    it('guards POST junior-secondary/clubs/leave', () => {
+      expect(
+        guardsForMethod(InstitutionJssClubsController, 'leaveClub'),
+      ).toContain(ParentChildGuard);
+    });
+  });
+
+  // The guard only constrains a student_id that is supplied; a parent omitting
+  // student_id would otherwise leak EVERY child's rows tenant-wide (the service
+  // drops the student filter), so the handler must reject a missing student_id
+  // for parent/student-only callers while staff still get the tenant list.
+  describe('snake_case ?student_id reads require student_id for non-staff (R-IDOR)', () => {
+    const jssController = () =>
+      controller as unknown as InstitutionJssController;
+    const careerController = () =>
+      controller as unknown as InstitutionJssCareerController;
+    const primaryController = () =>
+      controller as unknown as InstitutionPrimaryController;
+
+    const parentReq = {
+      user: { sub: 'parent-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent'],
+    } as unknown as AuthenticatedRequest;
+    const staffReq = {
+      user: { sub: 'teacher-1', tenant_id: 'tenant-1' },
+      userRoles: ['teacher'],
+    } as unknown as AuthenticatedRequest;
+
+    it('rejects a PARENT getKCPEProgress with no student_id', () => {
+      expect(() => primaryController().getKCPEProgress(parentReq)).toThrow(
+        'student_id is required',
+      );
+      expect(mockPrimaryService.getProgress).not.toHaveBeenCalled();
+    });
+
+    it('allows a PARENT getKCPEProgress that supplies a student_id', () => {
+      primaryController().getKCPEProgress(parentReq, 'child-1');
+      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
+        'parent-1',
+        'child-1',
+      );
+    });
+
+    it('allows a staff getKCPEProgress with no student_id (tenant-wide)', () => {
+      primaryController().getKCPEProgress(staffReq);
+      expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
+        'teacher-1',
+        undefined,
+      );
+    });
+
+    it('rejects a PARENT getJSSScores with no student_id', () => {
+      expect(() => jssController().getJSSScores(parentReq)).toThrow(
+        'student_id is required',
+      );
+      expect(mockJssService.getScores).not.toHaveBeenCalled();
+    });
+
+    it('allows a PARENT getJSSScores that supplies a student_id', () => {
+      jssController().getJSSScores(parentReq, undefined, 'child-1');
+      expect(mockJssService.getScores).toHaveBeenCalledWith(
+        'parent-1',
+        undefined,
+        'child-1',
+      );
+    });
+
+    it('rejects a PARENT getCareerInterests with no student_id', () => {
+      expect(() => careerController().getCareerInterests(parentReq)).toThrow(
+        'student_id is required',
+      );
+      expect(mockJssService.getCareerInterests).not.toHaveBeenCalled();
+    });
+
+    it('allows a PARENT getCareerInterests that supplies a student_id', () => {
+      careerController().getCareerInterests(parentReq, 'child-1');
+      expect(mockJssService.getCareerInterests).toHaveBeenCalledWith(
+        'parent-1',
+        'child-1',
+      );
+    });
+  });
+
+  // junior-secondary/club-memberships eager-joins students→profiles (classmate
+  // PII). The guard only constrains a studentId that IS supplied; a STUDENT/
+  // PARENT omitting studentId would otherwise leak EVERY classmate's memberships
+  // tenant-wide (the service drops the student filter), so the handler must
+  // reject a missing studentId for parent/student-only callers while staff
+  // still get the tenant-wide list.
+  describe('getClubMemberships requires studentId for non-staff (R-IDOR)', () => {
+    const clubsController = () =>
+      controller as unknown as InstitutionJssClubsController;
+
+    const studentReq = {
+      user: { sub: 'student-1', tenant_id: 'tenant-1' },
+      userRoles: ['student'],
+    } as unknown as AuthenticatedRequest;
+    const parentReq = {
+      user: { sub: 'parent-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent'],
+    } as unknown as AuthenticatedRequest;
+    const staffReq = {
+      user: { sub: 'teacher-1', tenant_id: 'tenant-1' },
+      userRoles: ['teacher'],
+    } as unknown as AuthenticatedRequest;
+
+    it('rejects a STUDENT caller with no studentId', () => {
+      expect(() => clubsController().getClubMemberships(studentReq)).toThrow(
+        'student_id is required',
+      );
+      expect(mockJssService.getClubMemberships).not.toHaveBeenCalled();
+    });
+
+    it('rejects a PARENT caller with no studentId', () => {
+      expect(() => clubsController().getClubMemberships(parentReq)).toThrow(
+        'student_id is required',
+      );
+      expect(mockJssService.getClubMemberships).not.toHaveBeenCalled();
+    });
+
+    it('allows a PARENT caller that supplies a studentId', () => {
+      clubsController().getClubMemberships(parentReq, undefined, 'child-1');
+      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith(
+        'parent-1',
+        undefined,
+        'child-1',
+      );
+    });
+
+    it('allows a staff caller with no studentId (tenant-wide list)', () => {
+      clubsController().getClubMemberships(staffReq);
+      expect(mockJssService.getClubMemberships).toHaveBeenCalledWith(
+        'teacher-1',
+        undefined,
+        undefined,
+      );
+    });
+  });
+
+  // The guard only constrains a studentId that is supplied; a parent omitting
+  // studentId would otherwise leak EVERY child's reports tenant-wide, so the
+  // handler must reject a missing studentId for parent/student-only callers.
+  describe('getDailyActivityReports requires studentId for non-staff (R30-02)', () => {
+    const logsController = () =>
+      controller as unknown as InstitutionPrePrimaryLogsController;
+
+    it('rejects a PARENT caller with no studentId', () => {
+      const req = {
+        user: { sub: 'parent-1', tenant_id: 'tenant-1' },
+        userRoles: ['parent'],
+      } as unknown as AuthenticatedRequest;
+      expect(() => logsController().getDailyActivityReports(req)).toThrow(
+        'studentId is required',
+      );
+      expect(mockPrePrimaryService.getDailyReports).not.toHaveBeenCalled();
+    });
+
+    it('allows a PARENT caller that supplies a studentId', () => {
+      const req = {
+        user: { sub: 'parent-1', tenant_id: 'tenant-1' },
+        userRoles: ['parent'],
+      } as unknown as AuthenticatedRequest;
+      logsController().getDailyActivityReports(req, 'child-1', '2026-01-15');
+      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith(
+        'parent-1',
+        'child-1',
+        '2026-01-15',
+      );
+    });
+
+    it('allows a staff caller with no studentId (tenant-wide list)', () => {
+      const req = {
+        user: { sub: 'teacher-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
+      } as unknown as AuthenticatedRequest;
+      logsController().getDailyActivityReports(req);
+      expect(mockPrePrimaryService.getDailyReports).toHaveBeenCalledWith(
+        'teacher-1',
+        undefined,
+        undefined,
+      );
     });
   });
 });

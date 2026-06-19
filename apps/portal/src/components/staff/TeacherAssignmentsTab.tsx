@@ -40,6 +40,19 @@ export function TeacherAssignmentsTab() {
   const { data: teachers } = useStaff();
   const deleteMutation = useRemoveSubjectAssignment();
 
+  // The /staff/:id/assignments backend route returns subject_assignments with
+  // include:{subjects,classes} ONLY — there is NO `staff` relation on the row,
+  // so the old `assignment.staff?.users?.profiles?.full_name` was always
+  // undefined and the Teacher column rendered "—" for every row. The staff name
+  // lives on the already-loaded teachers list (include:{users,profiles}, name at
+  // staff.profiles.full_name — a sibling of users). Resolve it by staff_id.
+  const teacherNameById = new Map<string, string>(
+    (teachers ?? []).map((t: { id: string; profiles?: { full_name?: string }; staff_number?: string }) => [
+      t.id,
+      t.profiles?.full_name || t.staff_number || "—",
+    ]),
+  );
+
   const handleDelete = async (id: string) => {
     setDeleteConfirmation({ open: true, id });
   };
@@ -73,7 +86,7 @@ export function TeacherAssignmentsTab() {
                 <SelectItem value="all">All Teachers</SelectItem>
                 {teachers?.map((teacher: unknown) => (
                   <SelectItem key={teacher.id} value={teacher.id}>
-                    {teacher.users?.profiles?.full_name || "Unknown"}
+                    {teacher.profiles?.full_name || "Unknown"}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -112,7 +125,7 @@ export function TeacherAssignmentsTab() {
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                        {assignment.staff?.users?.profiles?.full_name || "—"}
+                        {teacherNameById.get(assignment.staff_id) || assignment.staff?.profiles?.full_name || "—"}
                       </Box>
                     </TableCell>
                     <TableCell>

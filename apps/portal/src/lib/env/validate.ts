@@ -75,9 +75,8 @@ export function validateEnv(failFast = true): ValidationResult {
       VITE_RECAPTCHA_SITE_KEY: normalizeOptional(import.meta.env.VITE_RECAPTCHA_SITE_KEY),
       VITE_ENABLE_WEB_VITALS: normalizeOptional(import.meta.env.VITE_ENABLE_WEB_VITALS),
       VITE_ANALYTICS_ENDPOINT: normalizeOptionalUrl(import.meta.env.VITE_ANALYTICS_ENDPOINT),
-      VITE_AFRICASTALKING_API_KEY: normalizeOptional(import.meta.env.VITE_AFRICASTALKING_API_KEY),
-      VITE_AFRICASTALKING_USERNAME: normalizeOptional(import.meta.env.VITE_AFRICASTALKING_USERNAME),
-      VITE_INFOBIP_API_KEY: normalizeOptional(import.meta.env.VITE_INFOBIP_API_KEY),
+      // SMS/email provider secrets are NOT read in the client (audit F-036) —
+      // they live on the backend, which owns dispatch.
     });
 
     // Log warnings if any

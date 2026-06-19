@@ -16,12 +16,19 @@ class _RecordingApiClient extends ApiClient {
   final List<({String path, dynamic data})> posts = [];
   bool shouldThrow = false;
 
+  /// When set, only the call at this 0-based index throws (simulating a
+  /// lost-response-after-commit on the first attempt, then a successful re-tap).
+  int? throwOnlyOnIndex;
+
   _RecordingApiClient() : super(storage: FakeSecureStorage());
 
   @override
   Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    final index = posts.length;
     posts.add((path: path, data: data));
-    if (shouldThrow) {
+    final shouldThrowThisCall =
+        throwOnlyOnIndex != null ? index == throwOnlyOnIndex : shouldThrow;
+    if (shouldThrowThisCall) {
       throw DioException(
         requestOptions: RequestOptions(path: path),
         message: 'network error',
@@ -222,6 +229,41 @@ void main() {
       // Still on the form — no navigation on failure.
       expect(find.text('Log Incident'), findsOneWidget);
       expect(find.text('log'), findsNothing);
+    });
+
+    testWidgets(
+        'R19-06: a re-tap after a lost-response-after-commit re-sends the SAME '
+        'idempotency id so the backend dedupes instead of double-inserting',
+        (tester) async {
+      // First POST throws (server committed the row but the 2xx was lost on 3G);
+      // the guard re-taps Report and the second POST succeeds.
+      final api = _RecordingApiClient()..throwOnlyOnIndex = 0;
+      await _pumpTallForm(tester, api: api);
+
+      await _fillRequiredFields(tester);
+
+      // First attempt — fails, form stays open.
+      await tester.tap(find.widgetWithText(FilledButton, 'Report Incident'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Failed to report incident:'), findsOneWidget);
+      expect(find.text('Log Incident'), findsOneWidget);
+
+      // Re-tap — same submission, succeeds this time.
+      await tester.tap(find.widgetWithText(FilledButton, 'Report Incident'));
+      await tester.pumpAndSettle();
+
+      expect(api.posts, hasLength(2));
+      final firstId = (api.posts[0].data as Map<String, dynamic>)['id'];
+      final secondId = (api.posts[1].data as Map<String, dynamic>)['id'];
+      expect(firstId, isNotNull);
+      // The stable per-submission id is reused on the re-tap — without the fix
+      // each createIncident call minted a fresh UUID and these would differ,
+      // defeating the backend's id-keyed dedupe and inserting a duplicate.
+      expect(
+        secondId,
+        firstId,
+        reason: 're-tap must reuse the same idempotency id so the server dedupes',
+      );
     });
   });
 }

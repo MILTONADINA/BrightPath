@@ -108,7 +108,7 @@ export function PaymentsTab() {
                     {payment.invoices?.students?.id ? (
                       <Button
                         variant="text"
-                        onClick={() => navigate(`/students/${payment.invoices.students.id}`)}
+                        onClick={() => navigate(`/students/${payment.invoices.students.id}/details`)}
                         sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                       >
                         {payment.invoices.students.profiles?.full_name || "N/A"}

@@ -1,9 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Reflector } from '@nestjs/core';
 import { AnalyticsController } from './analytics.controller';
 import { StatsService } from './stats.service';
 import { InsightsService } from './insights.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
 
 describe('AnalyticsController', () => {
   let controller: AnalyticsController;
@@ -55,6 +57,36 @@ describe('AnalyticsController', () => {
       const result = await controller.getDashboardStats(mockUser);
       expect(result).toEqual(stats);
       expect(mockStatsService.getDashboardStats).toHaveBeenCalledWith('user-1');
+    });
+  });
+
+  // Every management-tier role the native app routes to HomeRole.management
+  // (home_role.dart) must be allowed on GET /analytics/dashboard/stats, else
+  // their ONLY native landing screen (HomeScreen) 403s into a hard error state.
+  describe('dashboard/stats management-role gate', () => {
+    const reflector = new Reflector();
+    const roles = reflector.get<string[]>(
+      ROLES_KEY,
+      AnalyticsController.prototype.getDashboardStats,
+    );
+
+    it.each([
+      'owner',
+      'registrar',
+      'exam_officer',
+      'finance',
+      'librarian',
+      'counselor',
+      'platform_admin',
+      'principal',
+    ])('grants management role %s', (role) => {
+      expect(roles).toContain(role);
+    });
+
+    it('preserves the original admin/teacher/school_admin access', () => {
+      expect(roles).toEqual(
+        expect.arrayContaining(['admin', 'teacher', 'school_admin']),
+      );
     });
   });
 

@@ -1,0 +1,100 @@
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  ForbiddenException,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { NotificationTemplatesService } from './notification-templates.service';
+import { NotificationService } from './notification.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+import {
+  UpsertNotificationTemplateDto,
+  SendTestNotificationDto,
+} from './dto/notification-templates.dto';
+import { CreateNotificationDto } from './dto/notifications.dto';
+
+const SENDER_ROLES = [
+  UserRole.ADMIN,
+  UserRole.SCHOOL_ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.HOD,
+  UserRole.TEACHER,
+  UserRole.OWNER,
+  UserRole.SCHOOL_OWNER,
+];
+
+interface AuthenticatedUser {
+  sub: string;
+  tenant_id?: string;
+}
+
+@ApiTags('Notifications')
+@ApiBearerAuth('supabase-jwt')
+@Controller('notifications')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class NotificationTemplatesController {
+  constructor(
+    private readonly templates: NotificationTemplatesService,
+    private readonly notifications: NotificationService,
+  ) {}
+
+  @Post()
+  @Roles(...SENDER_ROLES)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Create a single notification for a recipient (sender roles only)',
+  })
+  @ApiResponse({ status: 201, description: 'Notification created' })
+  createNotification(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateNotificationDto,
+  ) {
+    // Tenant always comes from the caller's JWT — never the request body.
+    const tenantId = user.tenant_id;
+    if (!tenantId) throw new ForbiddenException('No tenant context');
+    return this.notifications.createSingle({
+      tenantId,
+      userId: dto.user_id,
+      title: dto.title ?? 'Notification',
+      message: dto.message,
+      channelLabel: dto.type,
+      data: dto.data ?? dto.metadata,
+    });
+  }
+
+  @Post('templates')
+  @Roles(...SENDER_ROLES)
+  @ApiOperation({ summary: 'Create or update a notification template' })
+  @ApiResponse({ status: 201, description: 'Template saved' })
+  upsertTemplate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpsertNotificationTemplateDto,
+  ) {
+    return this.templates.upsertTemplate(user.sub, dto);
+  }
+
+  @Post('test')
+  @SkipRoles() // Any authenticated user can send themselves a test notification
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Send a test notification to the current user' })
+  @ApiResponse({ status: 200, description: 'Test notification sent' })
+  sendTest(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: SendTestNotificationDto,
+  ) {
+    return this.templates.sendTest(user.sub, dto);
+  }
+}

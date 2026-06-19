@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -48,6 +49,72 @@ export class SettingsAiService {
     });
   }
 
+  /**
+   * Detailed per-tenant AI feature flags live in a single ai_settings row keyed
+   * by feature_key='detailed'; the flat flags/languages are stored in the JSON
+   * `settings` column. We flatten them back onto the row for the portal.
+   */
+  private static readonly DETAILED_KEY = 'detailed';
+
+  async findAISettingsDetailed(tenantId: string) {
+    const row = await this.prisma.ai_settings.findUnique({
+      where: {
+        tenant_id_feature_key: {
+          tenant_id: tenantId,
+          feature_key: SettingsAiService.DETAILED_KEY,
+        },
+      },
+    });
+    if (!row) return null;
+    const settings = (row.settings as Record<string, unknown>) ?? {};
+    return {
+      id: row.id,
+      tenant_id: row.tenant_id,
+      ...settings,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    };
+  }
+
+  async updateAISettingsDetailed(
+    tenantId: string,
+    updates: Record<string, unknown>,
+  ) {
+    const existing = await this.prisma.ai_settings.findUnique({
+      where: {
+        tenant_id_feature_key: {
+          tenant_id: tenantId,
+          feature_key: SettingsAiService.DETAILED_KEY,
+        },
+      },
+    });
+    const prev = (existing?.settings as Record<string, unknown>) ?? {};
+    const merged = { ...prev, ...updates } as Prisma.InputJsonValue;
+    const row = await this.prisma.ai_settings.upsert({
+      where: {
+        tenant_id_feature_key: {
+          tenant_id: tenantId,
+          feature_key: SettingsAiService.DETAILED_KEY,
+        },
+      },
+      create: {
+        tenant_id: tenantId,
+        feature_key: SettingsAiService.DETAILED_KEY,
+        is_enabled: true,
+        settings: merged,
+      },
+      update: { settings: merged, updated_at: new Date() },
+    });
+    const settings = (row.settings as Record<string, unknown>) ?? {};
+    return {
+      id: row.id,
+      tenant_id: row.tenant_id,
+      ...settings,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    };
+  }
+
   async findAdmissionNumberSettings(tenantId: string) {
     return this.prisma.admission_number_settings.findUnique({
       where: { tenant_id: tenantId },
@@ -83,19 +150,20 @@ export class SettingsAiService {
   async getNextAdmissionNumber(tenantId: string): Promise<string> {
     const settings = await this.findAdmissionNumberSettings(tenantId);
     if (!settings) return '0001';
-
-    const number = settings.current_number ?? 1;
-    const padLength = settings.padding ?? 4;
-    const paddedNumber = String(number).padStart(padLength, '0');
-
-    await this.prisma.admission_number_settings.update({
-      where: { tenant_id: tenantId },
-      data: { current_number: number + 1 },
-    });
-
-    const prefix = settings.prefix ?? '';
-    const suffix = settings.suffix ?? '';
-    return `${prefix}${paddedNumber}${suffix}`;
+    // Atomic claim: increment + RETURNING the pre-increment value in ONE
+    // statement so two concurrent admissions can't get the same number.
+    const rows = await this.prisma.$queryRaw<Array<{ current_number: number }>>(
+      Prisma.sql`
+        UPDATE public.admission_number_settings
+        SET current_number = COALESCE(current_number, 1) + 1, updated_at = now()
+        WHERE tenant_id = ${tenantId}::uuid
+        RETURNING current_number - 1 AS current_number`,
+    );
+    const number = Number(
+      rows[0]?.current_number ?? settings.current_number ?? 1,
+    );
+    const paddedNumber = String(number).padStart(settings.padding ?? 4, '0');
+    return `${settings.prefix ?? ''}${paddedNumber}${settings.suffix ?? ''}`;
   }
 
   async findAcademicYears(tenantId: string) {
@@ -110,7 +178,7 @@ export class SettingsAiService {
     return this.prisma.security_audit_log.findMany({
       where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
-      take: limit,
+      take: Math.min(100, Math.max(1, Math.trunc(limit) || 100)),
     });
   }
 
@@ -118,7 +186,7 @@ export class SettingsAiService {
     return this.prisma.audit_logs.findMany({
       where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
-      take: limit,
+      take: Math.min(100, Math.max(1, Math.trunc(limit) || 100)),
     });
   }
 

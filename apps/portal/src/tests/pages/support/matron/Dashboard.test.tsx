@@ -14,18 +14,18 @@ vi.mock('@/hooks/useMatron', () => ({
     data: { dormitories: 4, students: 280, welfareIssues: 3, incidents: 1 },
     isLoading: false,
   }),
+  // Real GET /boarding/dormitories shape: gender_restriction + the
+  // _count.bed_allocations occupancy count (canonical status 'occupied').
+  // There is NO boarding_allocations array / 'active' status (R25-10).
   useMatronDormitories: () => ({
     data: [
       {
         id: 'dorm1',
         name: 'Nyota House',
-        gender: 'female',
+        gender_restriction: 'female',
         capacity: 80,
-        boarding_allocations: [
-          { status: 'active' },
-          { status: 'active' },
-          { status: 'inactive' },
-        ],
+        dormitory_rooms: [],
+        _count: { bed_allocations: 64 },
       },
     ],
     isLoading: false,
@@ -150,6 +150,16 @@ describe('MatronDashboard', () => {
   it('renders dormitory data', () => {
     const { getByText } = wrap(<MatronDashboard />);
     expect(getByText('Nyota House')).toBeTruthy();
+  });
+
+  // R25-10: occupancy reads the real _count.bed_allocations (64), not the
+  // nonexistent boarding_allocations array — so it must NOT render 0.
+  it('renders the real dormitory occupancy from _count.bed_allocations', () => {
+    const { getByText } = wrap(<MatronDashboard />);
+    // "<occupied> / <capacity> beds occupied" -> "64" and "80% Full"
+    expect(getByText('64')).toBeTruthy();
+    expect(getByText('80% Full')).toBeTruthy();
+    expect(getByText(/female/i)).toBeTruthy();
   });
 
   it('renders welfare record data', () => {

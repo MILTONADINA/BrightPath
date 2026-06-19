@@ -3,6 +3,7 @@ import { StudentsByProfileController } from './students-by-profile.controller';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('StudentsByProfileController', () => {
   let controller: StudentsByProfileController;
@@ -43,6 +44,39 @@ describe('StudentsByProfileController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  describe('@Roles metadata', () => {
+    it('getByProfile allows STUDENT (own-profile read) plus ADMIN/TEACHER/PARENT', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        StudentsByProfileController.prototype.getByProfile,
+      );
+      expect(roles).toEqual(
+        expect.arrayContaining([
+          UserRole.ADMIN,
+          UserRole.TEACHER,
+          UserRole.PARENT,
+          UserRole.STUDENT,
+        ]),
+      );
+    });
+
+    it('getByProfileWithEnrollments allows STUDENT', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        StudentsByProfileController.prototype.getByProfileWithEnrollments,
+      );
+      expect(roles).toContain(UserRole.STUDENT);
+    });
+
+    it('getStudentIdByProfile allows STUDENT', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        StudentsByProfileController.prototype.getStudentIdByProfile,
+      );
+      expect(roles).toContain(UserRole.STUDENT);
+    });
   });
 
   describe('getByProfile', () => {
@@ -97,12 +131,15 @@ describe('StudentsByProfileController', () => {
   });
 
   describe('getStudentIdByProfile', () => {
-    it('should call service with profileId and tenant_id', () => {
+    it('should call service with profileId, tenant_id and caller context', () => {
       mockStudentsService.getStudentIdByProfile.mockResolvedValue({ id: 's1' });
       controller.getStudentIdByProfile('profile-1', mockReq());
+      // The caller context MUST be forwarded so enforceParentChildAccess runs
+      // (the guard is a no-op when caller is undefined).
       expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith(
         'profile-1',
         'tenant-1',
+        { userId: 'user-1', roles: ['admin'] },
       );
     });
 
@@ -112,6 +149,7 @@ describe('StudentsByProfileController', () => {
       expect(mockStudentsService.getStudentIdByProfile).toHaveBeenCalledWith(
         'p1',
         '',
+        { userId: 'u1', roles: ['admin'] },
       );
     });
   });

@@ -72,12 +72,18 @@ export class HttpExceptionFilter implements ExceptionFilter {
         code = this.httpStatusToCode(status);
       }
     } else if (exception instanceof Error) {
-      message = exception.message;
+      // F-021: never surface a raw non-HttpException message to the client.
+      // These carry internal detail (e.g. Prisma logs the failing query incl.
+      // the tenant_id and the full query shape). Log the original server-side
+      // for diagnosis, but return a generic message in EVERY environment — the
+      // previous prod-only redaction below leaked internals on dev/preview.
       this.logger.error(
         `Unexpected error: ${exception.message}`,
         exception.stack,
         `${request.method} ${request.url}`,
       );
+      message = 'An unexpected error occurred. Please try again later.';
+      details = null;
     }
 
     // Forward 5xx (unexpected) errors to Sentry for alerting.
@@ -86,10 +92,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
     // otherwise flag it as an unsafe enum/number comparison.
     // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison
     if (status >= 500 && this.sentryService) {
+      // Carry the per-request correlation id into Sentry so a 500 can be tied
+      // back to the structured HTTP log line (LoggingInterceptor sets both
+      // request.requestId and the X-Request-Id header).
+      const requestId =
+        (request as Request & { requestId?: string }).requestId ??
+        (request.headers?.['x-request-id'] as string | undefined);
       this.sentryService.captureException(exception, {
         url: request.url,
         method: request.method,
         statusCode: status,
+        ...(requestId && { requestId }),
       });
     }
 
@@ -102,6 +115,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       details = null;
     }
 
+    // justified: canonical error-envelope builder — this is the ONE place
+    // success:false is correct, paired with the real HTTP status set below.
     const errorResponse = {
       success: false,
       data: null,

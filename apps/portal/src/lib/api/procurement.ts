@@ -3,6 +3,14 @@
  *
  * Handles requisitions, purchase orders, and suppliers.
  * All endpoints are authenticated via JWT - tenant context is derived from token.
+ *
+ * NOTE: every fetcher accepts a leading `_tenantId` argument that the calling
+ * hooks pass for cache-key/convention parity (see useProcurement.ts). It is NOT
+ * forwarded to the backend (tenant is derived from the JWT) — but the parameter
+ * MUST be declared so the real arguments bind to the correct positions. Omitting
+ * it shifts every subsequent argument by one (the round-24 bursar defect class):
+ * a tenant UUID would land in the request body/limit and the real payload would
+ * be dropped, silently sending an all-undefined body.
  */
 
 import { backendApi } from './backendApi';
@@ -70,7 +78,9 @@ export interface CreateRequisitionInput {
 /**
  * Fetch procurement stats.
  */
-export async function fetchProcurementStats(): Promise<ProcurementStats> {
+export async function fetchProcurementStats(
+  _tenantId: string
+): Promise<ProcurementStats> {
   const { data } = await backendApi.get<ProcurementStats>(
     '/finance/procurement/stats'
   );
@@ -85,6 +95,7 @@ export async function fetchProcurementStats(): Promise<ProcurementStats> {
  * Fetch requisitions.
  */
 export async function fetchRequisitions(
+  _tenantId: string,
   limit = 20
 ): Promise<PurchaseRequisition[]> {
   const { data } = await backendApi.get<PurchaseRequisition[]>(
@@ -98,6 +109,7 @@ export async function fetchRequisitions(
  * Create requisition.
  */
 export async function createRequisition(
+  _tenantId: string,
   input: CreateRequisitionInput
 ): Promise<PurchaseRequisition> {
   const { data } = await backendApi.post<PurchaseRequisition>(
@@ -135,6 +147,7 @@ export async function updateRequisitionStatus(
  * Fetch purchase orders.
  */
 export async function fetchPurchaseOrders(
+  _tenantId: string,
   limit = 15
 ): Promise<PurchaseOrder[]> {
   const { data } = await backendApi.get<PurchaseOrder[]>(
@@ -151,7 +164,7 @@ export async function fetchPurchaseOrders(
 /**
  * Fetch suppliers.
  */
-export async function fetchSuppliers(): Promise<Supplier[]> {
+export async function fetchSuppliers(_tenantId: string): Promise<Supplier[]> {
   const { data } = await backendApi.get<Supplier[]>(
     '/finance/procurement/suppliers'
   );

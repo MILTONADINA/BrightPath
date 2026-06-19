@@ -25,8 +25,8 @@ export interface ActivePlanInstanceResult {
   tenant_id: string;
   status: string;
   cadence: string;
-  monthly_price: number;
-  annual_price?: number;
+  monthly_price: number; // justified: wire DTO — serialized number to match portal PlanInstance; Decimal kept in DB/Prisma
+  annual_price?: number; // justified: wire DTO — serialized number to match portal PlanInstance; Decimal kept in DB/Prisma
   start_date: string;
   end_date?: string;
   template_snapshot?: Record<string, unknown>;

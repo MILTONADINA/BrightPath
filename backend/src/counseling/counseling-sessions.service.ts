@@ -12,6 +12,7 @@ import {
   composeSession,
   assertSessionExists,
   assertStudentInTenant,
+  assertStaffInTenant,
 } from './counseling.helpers';
 
 export interface SessionFilters {
@@ -48,6 +49,8 @@ export class CounselingSessionsService {
 
   async create(tenantId: string, dto: CreateCounselingSessionDto) {
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+    if (dto.counselor_id)
+      await assertStaffInTenant(this.prisma, tenantId, dto.counselor_id);
     const dateSource =
       dto.session_date ?? dto.date ?? CounselingSessionsService.today();
     const timeSource =
@@ -120,6 +123,8 @@ export class CounselingSessionsService {
 
   async update(tenantId: string, id: string, dto: UpdateCounselingSessionDto) {
     await assertSessionExists(this.prisma, tenantId, id);
+    if (dto.counselor_id)
+      await assertStaffInTenant(this.prisma, tenantId, dto.counselor_id);
     const data: Prisma.counseling_sessionsUpdateInput = {
       updated_at: new Date(),
     };

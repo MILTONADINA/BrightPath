@@ -26,6 +26,7 @@ export class ParentsProfileService {
         where: {
           id: enrollment.class_sections.class_teacher_id,
           tenant_id: tenantId,
+          deleted_at: null,
         },
         include: { profiles: { select: { full_name: true, email: true } } },
       });
@@ -63,7 +64,11 @@ export class ParentsProfileService {
     const staffMembers =
       uniqueTeacherIds.length > 0
         ? await this.prisma.staff.findMany({
-            where: { id: { in: uniqueTeacherIds }, tenant_id: tenantId },
+            where: {
+              id: { in: uniqueTeacherIds },
+              tenant_id: tenantId,
+              deleted_at: null,
+            },
             include: { profiles: { select: { full_name: true, email: true } } },
             take: 500,
           })

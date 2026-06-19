@@ -1,16 +1,22 @@
 import { ExecutionContext, HttpException, HttpStatus } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
+import * as jwt from 'jsonwebtoken';
 import { SubscriptionGuard } from './subscription.guard';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CacheService } from '../../cache/cache.service';
 import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 
+jest.mock('jsonwebtoken');
+
 describe('SubscriptionGuard', () => {
   let guard: SubscriptionGuard;
   let reflector: Reflector;
-  let prisma: { tenant_subscription: { findUnique: jest.Mock } };
+  let prisma: {
+    tenant_subscription: { findUnique: jest.Mock };
+    profiles: { findUnique: jest.Mock };
+  };
   let redis: { isAvailable: jest.Mock; get: jest.Mock; set: jest.Mock };
 
   const mockExecutionContext = (
@@ -24,7 +30,10 @@ describe('SubscriptionGuard', () => {
   ): ExecutionContext => {
     const request = {
       tenantId: overrides.tenantId,
-      user: overrides.user ?? { sub: 'user-1' },
+      // Explicit `user: undefined` simulates the global-guard ordering where
+      // SupabaseGuard has not yet populated request.user. A missing `user` key
+      // keeps the default authenticated principal for the legacy happy paths.
+      user: 'user' in overrides ? overrides.user : { sub: 'user-1' },
       headers: overrides.headers ?? {},
       query: overrides.query ?? {},
       body: overrides.body ?? {},
@@ -42,6 +51,9 @@ describe('SubscriptionGuard', () => {
   beforeEach(async () => {
     prisma = {
       tenant_subscription: {
+        findUnique: jest.fn(),
+      },
+      profiles: {
         findUnique: jest.fn(),
       },
     };
@@ -302,7 +314,49 @@ describe('SubscriptionGuard', () => {
       });
     });
 
-    it('should resolve from X-Tenant-ID header', async () => {
+    it('R15-03: NEVER resolves the tenant from the X-Tenant-ID header', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
+      });
+
+      // No JWT-derived tenant on the request; only a client-supplied header.
+      const context = mockExecutionContext({
+        user: undefined,
+        headers: { 'x-tenant-id': 'spoofed-active-tenant' },
+      });
+      // The header is ignored -> no tenant resolved -> subscription check
+      // skipped entirely (returns true) and the DB is NOT queried for the
+      // spoofed tenant.
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('R15-03: a header-spoofed active tenant does NOT rescue an expired caller', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      // The verified principal's OWN tenant is expired.
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'expired',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
+
+      const context = mockExecutionContext({
+        // request.tenantId is the JWT-derived tenant (the expired one).
+        tenantId: 'expired-tenant',
+        headers: { 'x-tenant-id': 'some-active-tenant' },
+      });
+      // The spoofed active header is ignored; the expired JWT tenant is used.
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+        HttpException,
+      );
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
+        where: { tenant_id: 'expired-tenant' },
+        select: { status: true, current_period_end: true },
+      });
+    });
+
+    it('R15-03: NEVER resolves the tenant from ?tenant_id or the body', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       prisma.tenant_subscription.findUnique.mockResolvedValue({
         status: 'active',
@@ -310,86 +364,88 @@ describe('SubscriptionGuard', () => {
       });
 
       const context = mockExecutionContext({
-        headers: { 'x-tenant-id': 'from-header' },
-      });
-      await guard.canActivate(context);
-      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
-        where: { tenant_id: 'from-header' },
-        select: { status: true, current_period_end: true },
-      });
-    });
-
-    it('should resolve from query params', async () => {
-      // Rebuild guard to clear in-memory cache
-      const freshPrisma = {
-        tenant_subscription: {
-          findUnique: jest.fn().mockResolvedValue({
-            status: 'active',
-            current_period_end: new Date(Date.now() + 86400000),
-          }),
-        },
-      };
-      const freshRedis = {
-        isAvailable: jest.fn().mockReturnValue(false),
-        get: jest.fn().mockResolvedValue(null),
-        set: jest.fn().mockResolvedValue(undefined),
-      };
-      const mod2 = await Test.createTestingModule({
-        providers: [
-          SubscriptionGuard,
-          Reflector,
-          { provide: PrismaService, useValue: freshPrisma },
-          { provide: CacheService, useValue: freshRedis },
-        ],
-      }).compile();
-      const freshGuard = mod2.get<SubscriptionGuard>(SubscriptionGuard);
-      const freshReflector = mod2.get<Reflector>(Reflector);
-      jest.spyOn(freshReflector, 'getAllAndOverride').mockReturnValue(false);
-
-      const context = mockExecutionContext({
+        user: undefined,
         query: { tenant_id: 'from-query' },
-      });
-      await freshGuard.canActivate(context);
-      expect(freshPrisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
-        where: { tenant_id: 'from-query' },
-        select: { status: true, current_period_end: true },
-      });
-    });
-
-    it('should resolve from body', async () => {
-      const freshPrisma = {
-        tenant_subscription: {
-          findUnique: jest.fn().mockResolvedValue({
-            status: 'active',
-            current_period_end: new Date(Date.now() + 86400000),
-          }),
-        },
-      };
-      const freshRedis = {
-        isAvailable: jest.fn().mockReturnValue(false),
-        get: jest.fn().mockResolvedValue(null),
-        set: jest.fn().mockResolvedValue(undefined),
-      };
-      const mod3 = await Test.createTestingModule({
-        providers: [
-          SubscriptionGuard,
-          Reflector,
-          { provide: PrismaService, useValue: freshPrisma },
-          { provide: CacheService, useValue: freshRedis },
-        ],
-      }).compile();
-      const freshGuard = mod3.get<SubscriptionGuard>(SubscriptionGuard);
-      const freshReflector = mod3.get<Reflector>(Reflector);
-      jest.spyOn(freshReflector, 'getAllAndOverride').mockReturnValue(false);
-
-      const context = mockExecutionContext({
         body: { tenant_id: 'from-body' },
       });
-      await freshGuard.canActivate(context);
-      expect(freshPrisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
-        where: { tenant_id: 'from-body' },
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('R15-03: resolves the tenant from the VERIFIED bearer JWT (global-guard path)', async () => {
+      const prevSecret = process.env.SUPABASE_JWT_SECRET;
+      const prevUrl = process.env.SUPABASE_URL;
+      process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      process.env.SUPABASE_URL = 'https://proj.supabase.co';
+
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      (jwt.verify as jest.Mock).mockReturnValue({
+        sub: 'verified-user',
+        role: 'authenticated',
+      });
+      // The principal's profile maps to the tenant whose subscription is checked.
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'jwt-tenant' });
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
+      });
+
+      const context = mockExecutionContext({
+        user: undefined,
+        // A different tenant is spoofed in the header; it must be ignored.
+        headers: {
+          authorization: 'Bearer good.token',
+          'x-tenant-id': 'spoofed-tenant',
+        },
+      });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(jwt.verify).toHaveBeenCalledWith(
+        'good.token',
+        'test-secret',
+        expect.objectContaining({
+          algorithms: ['HS256'],
+          audience: 'authenticated',
+          issuer: 'https://proj.supabase.co/auth/v1',
+        }),
+      );
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
+        where: { tenant_id: 'jwt-tenant' },
         select: { status: true, current_period_end: true },
       });
+
+      process.env.SUPABASE_JWT_SECRET = prevSecret;
+      process.env.SUPABASE_URL = prevUrl;
+    });
+
+    it('R15-03: an invalid bearer token resolves no tenant (check skipped, no spoof)', async () => {
+      const prevSecret = process.env.SUPABASE_JWT_SECRET;
+      const prevUrl = process.env.SUPABASE_URL;
+      process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      process.env.SUPABASE_URL = 'https://proj.supabase.co';
+
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      (jwt.verify as jest.Mock).mockImplementation(() => {
+        throw new Error('invalid signature');
+      });
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
+      });
+
+      const context = mockExecutionContext({
+        user: undefined,
+        headers: {
+          authorization: 'Bearer forged.token',
+          'x-tenant-id': 'spoofed-tenant',
+        },
+      });
+      // No tenant resolved -> check skipped; the spoofed header is never used.
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
+
+      process.env.SUPABASE_JWT_SECRET = prevSecret;
+      process.env.SUPABASE_URL = prevUrl;
     });
   });
 

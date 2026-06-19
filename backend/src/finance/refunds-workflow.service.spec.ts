@@ -21,6 +21,7 @@ describe('RefundsWorkflowService', () => {
     invoices: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -250,10 +251,10 @@ describe('RefundsWorkflowService', () => {
         BadRequestException,
       );
       expect(mockTx.invoices.findFirst).not.toHaveBeenCalled();
-      expect(mockTx.invoices.update).not.toHaveBeenCalled();
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
-    it('reverses the linked invoice paid amount and recomputes status', async () => {
+    it('reverses the linked invoice paid amount with an atomic decrement and recomputes status from the post-decrement total', async () => {
       const refund = {
         id: 'ref-1',
         status: 'approved',
@@ -266,24 +267,32 @@ describe('RefundsWorkflowService', () => {
         ...refund,
         status: 'processed',
       });
+      // Atomic decrement claims the row (paid 1000 >= 300).
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
+      // setInvoiceStatusFromCurrentPaid re-reads the POST-decrement total: 700/1000.
       mockTx.invoices.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        amount_paid: 1000,
+        amount_paid: 700,
         total_amount: 1000,
-        status: 'paid',
       });
-      mockTx.invoices.update.mockResolvedValue({});
 
       await service.process('ref-1', tenantId, userId);
 
-      // 1000 paid - 300 refunded = 700 of 1000 -> partial
-      expect(mockTx.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'inv-1' },
-        data: { amount_paid: 700, status: 'partial' },
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
+        where: {
+          id: 'inv-1',
+          tenant_id: tenantId,
+          amount_paid: { gte: 300 },
+        },
+        data: { amount_paid: { decrement: 300 } },
+      });
+      // 700 of 1000 -> partial, derived from the re-read (not the pre-read).
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
+        where: { id: 'inv-1', tenant_id: tenantId },
+        data: { status: 'partial' },
       });
     });
 
-    it('marks the invoice pending when fully refunded (paid drops to 0)', async () => {
+    it('marks the invoice pending when fully refunded (post-decrement paid is 0)', async () => {
       mockTx.refunds.findFirst.mockResolvedValue({
         id: 'ref-2',
         status: 'approved',
@@ -292,20 +301,73 @@ describe('RefundsWorkflowService', () => {
         payments: { invoice_id: 'inv-2' },
       });
       mockTx.refunds.update.mockResolvedValue({ status: 'processed' });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
       mockTx.invoices.findFirst.mockResolvedValue({
-        id: 'inv-2',
-        amount_paid: 1000,
+        amount_paid: 0,
         total_amount: 1000,
-        status: 'paid',
       });
-      mockTx.invoices.update.mockResolvedValue({});
 
       await service.process('ref-2', tenantId, userId);
 
-      expect(mockTx.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'inv-2' },
-        data: { amount_paid: 0, status: 'pending' },
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
+        where: { id: 'inv-2', tenant_id: tenantId },
+        data: { status: 'pending' },
       });
+    });
+
+    it('R10-09: a concurrent credit landing during the refund keeps the status correct (paid), not a stale pending/partial', async () => {
+      // The refund reverses 300, but a concurrent payment credited 1300 to the
+      // same 1000 invoice between the start-of-tx read and the decrement. The
+      // OLD absolute write computed status from the pre-read snapshot and would
+      // have stamped a stale value; the fix re-reads AFTER the atomic decrement
+      // (post-decrement total 1000 of 1000) → paid.
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-5',
+        status: 'approved',
+        amount: 300,
+        payment_id: 'pay-5',
+        payments: { invoice_id: 'inv-5' },
+      });
+      mockTx.refunds.update.mockResolvedValue({ status: 'processed' });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
+      // POST-decrement re-read sees the TRUE serialized total: 1300 - 300 = 1000.
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 1000,
+        total_amount: 1000,
+      });
+
+      await service.process('ref-5', tenantId, userId);
+
+      expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
+        where: { id: 'inv-5', tenant_id: tenantId },
+        data: { status: 'paid' },
+      });
+      // Never a stale partial/pending.
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'partial' } }),
+      );
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'pending' } }),
+      );
+    });
+
+    it('does not recompute status when the decrement claims no row (already reversed below the refund amount)', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-4',
+        status: 'approved',
+        amount: 1000,
+        payment_id: 'pay-4',
+        payments: { invoice_id: 'inv-4' },
+      });
+      mockTx.refunds.update.mockResolvedValue({ status: 'processed' });
+      // amount_paid < refundAmount → the `gte` guard matches 0 rows.
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.process('ref-4', tenantId, userId);
+
+      // Decrement attempted once; status recompute (findFirst) never runs.
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledTimes(1);
+      expect(mockTx.invoices.findFirst).not.toHaveBeenCalled();
     });
 
     it('does not touch any invoice when the payment is not linked to one', async () => {
@@ -321,7 +383,7 @@ describe('RefundsWorkflowService', () => {
       await service.process('ref-3', tenantId, userId);
 
       expect(mockTx.invoices.findFirst).not.toHaveBeenCalled();
-      expect(mockTx.invoices.update).not.toHaveBeenCalled();
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when refund not found', async () => {

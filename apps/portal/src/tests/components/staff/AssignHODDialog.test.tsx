@@ -129,6 +129,19 @@ describe('AssignHODDialog', () => {
     });
   });
 
+  it('renders the Current HOD panel with the fetched head name', async () => {
+    // Regression guard: fetchProfileById must resolve a real profile so the
+    // "Current HOD" panel renders. It previously hit a dead /users/profiles/:id
+    // route, 404'd, returned null, and this panel never showed.
+    renderDialog({
+      department: { ...baseDepartment, head_id: 'profile-old' },
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Current HOD')).toBeTruthy();
+      expect(screen.getByText('Old HOD')).toBeTruthy();
+    });
+  });
+
   it('closes dialog on Cancel click', () => {
     renderDialog();
     fireEvent.click(screen.getByText('Cancel'));

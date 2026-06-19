@@ -269,7 +269,7 @@ const CareerExploration: React.FC = () => {
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{activity.career_cluster}</Box>
                       </div>
                     </Box>
-                    <Button variant="outline" size="sm">View Details</Button>
+                    <Button variant="outline" size="sm" disabled title="Activity details coming soon" aria-label="View Details (coming soon)">View Details</Button>
                   </CardContent>
                 </Card>
               ))}

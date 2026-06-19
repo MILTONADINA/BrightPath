@@ -8,6 +8,7 @@ import CreditCardIcon from "@mui/icons-material/CreditCard";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import BusinessIcon from "@mui/icons-material/Business";
 
+import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -76,7 +77,9 @@ export function PaymentHistoryView() {
       h.description || '-',
     ]);
 
-    const csv = [headers, ...rows].map((row) => row.join(',')).join('\n');
+    const csv = [headers, ...rows]
+      .map((row) => row.map(neutralizeSpreadsheetValue).join(','))
+      .join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');

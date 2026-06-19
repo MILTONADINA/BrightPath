@@ -8,10 +8,17 @@ import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
+const _terms = [
+  ReportTermOption(id: 'term-uuid-1', label: 'Term 1'),
+  ReportTermOption(id: 'term-uuid-2', label: 'Term 2'),
+  ReportTermOption(id: 'term-uuid-3', label: 'Term 3'),
+];
+
 Widget _buildButton({
   String studentId = 'stu-1',
   String studentName = 'Alice Mwangi',
   int academicYear = 2026,
+  List<ReportTermOption> terms = _terms,
 }) {
   final fakeStorage = FakeSecureStorage();
   return ProviderScope(
@@ -28,6 +35,7 @@ Widget _buildButton({
           studentId: studentId,
           studentName: studentName,
           academicYear: academicYear,
+          terms: terms,
         ),
       ),
     ),
@@ -41,7 +49,7 @@ void main() {
       expect(find.byType(DownloadReportButton), findsOneWidget);
     });
 
-    testWidgets('shows term dropdown with default Term 1', (tester) async {
+    testWidgets('shows term dropdown with first term selected', (tester) async {
       await tester.pumpWidget(_buildButton());
       expect(find.text('Term 1'), findsOneWidget);
     });
@@ -58,7 +66,7 @@ void main() {
 
     testWidgets('shows DropdownButton for term selection', (tester) async {
       await tester.pumpWidget(_buildButton());
-      expect(find.byType(DropdownButton<int>), findsOneWidget);
+      expect(find.byType(DropdownButton<String>), findsOneWidget);
     });
 
     testWidgets('shows download icon when not loading', (tester) async {
@@ -66,10 +74,18 @@ void main() {
       expect(find.byIcon(Icons.download), findsOneWidget);
     });
 
-    testWidgets('button is enabled when not loading', (tester) async {
+    testWidgets('button is enabled when terms are present', (tester) async {
       await tester.pumpWidget(_buildButton());
       final button = tester.widget<OutlinedButton>(find.byType(OutlinedButton));
       expect(button.onPressed, isNotNull);
+    });
+
+    testWidgets('button is disabled with a hint when no terms are available',
+        (tester) async {
+      await tester.pumpWidget(_buildButton(terms: const []));
+      final button = tester.widget<OutlinedButton>(find.byType(OutlinedButton));
+      expect(button.onPressed, isNull);
+      expect(find.byType(DropdownButton<String>), findsNothing);
     });
 
     testWidgets('button shows Downloading... and spinner while in progress',
@@ -91,10 +107,11 @@ void main() {
       expect(button.onPressed, isNotNull);
     });
 
-    testWidgets('term dropdown has items 1, 2, 3', (tester) async {
+    testWidgets('term dropdown exposes all supplied term labels',
+        (tester) async {
       await tester.pumpWidget(_buildButton());
       // Open the dropdown
-      await tester.tap(find.byType(DropdownButton<int>));
+      await tester.tap(find.byType(DropdownButton<String>));
       await tester.pumpAndSettle();
       expect(find.text('Term 2'), findsOneWidget);
       expect(find.text('Term 3'), findsOneWidget);
@@ -102,7 +119,7 @@ void main() {
 
     testWidgets('selecting a different term updates dropdown', (tester) async {
       await tester.pumpWidget(_buildButton());
-      await tester.tap(find.byType(DropdownButton<int>));
+      await tester.tap(find.byType(DropdownButton<String>));
       await tester.pumpAndSettle();
       // Tap Term 2 item
       await tester.tap(find.text('Term 2').last);
@@ -127,6 +144,7 @@ void main() {
               body: DownloadReportButton(
                 studentId: 'stu-1',
                 studentName: 'Test Student',
+                terms: _terms,
               ),
             ),
           ),

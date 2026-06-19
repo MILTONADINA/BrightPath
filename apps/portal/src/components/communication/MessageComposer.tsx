@@ -16,7 +16,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { suggestMessage } from "@/lib/api/ai";
 import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
 import { AiSuggestionButton, AiSuggestionCard } from "./AiSuggestionPanel";
@@ -53,23 +53,30 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
     setAiSuggestion(null);
 
     try {
-      const data = await invokeEdgeFunction<{ suggestion?: string }>('ai-suggest-message', {
-        context: subject,
-        message_type: channel === 'sms' ? 'sms' : 'email',
-        recipient_type: recipientType,
-        tone: 'professional',
-        language: 'en',
-      });
+      // Calls the real Anthropic-backed endpoint (POST /api/v1/ai/suggest-message).
+      // Tenant + API key are resolved server-side; field names match SuggestMessageDto.
+      // The composer's recipientType (all|class|individual) is the *scope* of the
+      // blast, not the SuggestMessageDto audience (parent|student|staff); school
+      // broadcasts are addressed to parents/guardians by default. messageType
+      // defaults to 'announcement' for a freshly-composed message.
+      const data = await suggestMessage(subject, 'parent', 'announcement');
 
-      if (data?.suggestion) {
-        setAiSuggestion(data.suggestion);
+      if (data?.text) {
+        setAiSuggestion(data.text);
         setShowAiSuggestion(true);
       } else {
         toast.error("AI couldn't generate a suggestion. Please try again.");
       }
     } catch (error) {
       prodConsole.error('AI suggestion error:', error);
-      toast.error("Failed to generate AI suggestion. Please try again.");
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 503) {
+        toast.error("AI suggestions aren't available right now. Ask your administrator to configure AI, or try again later.");
+      } else if (status === 429) {
+        toast.error("You've reached the AI suggestion limit. Please wait a minute and try again.");
+      } else {
+        toast.error("Failed to generate AI suggestion. Please try again.");
+      }
     } finally {
       setIsGeneratingAI(false);
     }

@@ -59,7 +59,7 @@ PASS=$((PASS + 1))
 # 5. RLS Cross-Tenant Probe
 echo ""
 echo "=== 5. RLS Cross-Tenant Probe ==="
-API_URL="${API_URL:-https://brightpath-1-8lx7.onrender.com/api/v1}"
+API_URL="${API_URL:-https://brightpath-backend-delta.vercel.app/api/v1}"
 FAKE_STUDENT_ID="00000000-0000-0000-0000-000000000000"
 STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$API_URL/students/$FAKE_STUDENT_ID" 2>/dev/null || echo "000")
 if echo "$STATUS" | grep -qE "^(401|403|404)$"; then

@@ -15,7 +15,12 @@ describe('HttpExceptionFilter', () => {
   let filter: HttpExceptionFilter;
   let mockSentryService: Partial<SentryService>;
   let mockResponse: { status: jest.Mock; json: jest.Mock };
-  let mockRequest: { url: string; method: string };
+  let mockRequest: {
+    url: string;
+    method: string;
+    headers?: Record<string, string>;
+    requestId?: string;
+  };
   let mockHost: any;
 
   beforeEach(() => {
@@ -186,19 +191,41 @@ describe('HttpExceptionFilter', () => {
   // =========================================================================
 
   describe('Plain Error', () => {
-    it('should handle plain Error with 500 status', () => {
+    it('should handle plain Error with 500 status (sanitized message)', () => {
       const exception = new Error('Something unexpected happened');
 
       filter.catch(exception, mockHost);
 
       expect(mockResponse.status).toHaveBeenCalledWith(500);
+      // F-021: the raw Error message must NOT be returned to the client.
       expect(mockResponse.json).toHaveBeenCalledWith(
         expect.objectContaining({
           error: expect.objectContaining({
-            message: 'Something unexpected happened',
+            message: 'An unexpected error occurred. Please try again later.',
           }),
         }),
       );
+    });
+
+    // F-021: a Prisma error (a plain Error subclass) carries the failing query
+    // incl. tenant_id + query shape. It must be redacted in EVERY environment,
+    // not just production (the old prod-only guard leaked it on dev/preview).
+    it('redacts raw Prisma-style internals outside production too', () => {
+      const origEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'development';
+      const exception = new Error(
+        '\nInvalid `prisma.assets.findMany()` invocation:\n\n{\n  where: { tenant_id: "secret-tenant-uuid" }\n}',
+      );
+
+      filter.catch(exception, mockHost);
+
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.error.message).toBe(
+        'An unexpected error occurred. Please try again later.',
+      );
+      expect(JSON.stringify(body)).not.toContain('prisma');
+      expect(JSON.stringify(body)).not.toContain('secret-tenant-uuid');
+      process.env.NODE_ENV = origEnv;
     });
 
     it('should handle non-Error thrown values', () => {
@@ -267,6 +294,39 @@ describe('HttpExceptionFilter', () => {
       expect(() =>
         filterWithoutSentry.catch(new Error('crash'), mockHost),
       ).not.toThrow();
+    });
+
+    it('should forward requestId from request.requestId into Sentry extras', () => {
+      mockRequest.requestId = 'req-abc-123';
+
+      filter.catch(new Error('crash'), mockHost);
+
+      expect(mockSentryService.captureException).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          requestId: 'req-abc-123',
+          statusCode: 500,
+        }),
+      );
+    });
+
+    it('should fall back to the x-request-id header when requestId is unset', () => {
+      mockRequest.headers = { 'x-request-id': 'header-req-456' };
+
+      filter.catch(new Error('crash'), mockHost);
+
+      expect(mockSentryService.captureException).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({ requestId: 'header-req-456' }),
+      );
+    });
+
+    it('should omit requestId when neither field nor header is present', () => {
+      filter.catch(new InternalServerErrorException('DB down'), mockHost);
+
+      const extras = (mockSentryService.captureException as jest.Mock).mock
+        .calls[0][1];
+      expect(extras).not.toHaveProperty('requestId');
     });
   });
 

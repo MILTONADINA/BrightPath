@@ -36,8 +36,9 @@ const ToiletTraining: React.FC = () => {
   // Fetch toilet training logs
   const { data: logs, isLoading } = useQuery({
     queryKey: ['toilet-training-logs', tenantId, selectedChild, selectedDate],
-    queryFn: () => fetchToiletTrainingLogs(tenantId!, selectedChild, selectedDate, selectedDate),
-    enabled: !!tenantId && !!selectedChild
+    // Backend resolves the tenant from the JWT — these helpers take no tenantId.
+    queryFn: () => fetchToiletTrainingLogs(selectedChild, selectedDate, selectedDate),
+    enabled: !!selectedChild
   });
 
   // Record log mutation
@@ -50,7 +51,7 @@ const ToiletTraining: React.FC = () => {
       initiated_by: 'child' | 'caregiver';
       notes?: string;
       recorded_by: string;
-    }) => recordToiletTrainingLog(tenantId!, input),
+    }) => recordToiletTrainingLog(input),
     onSuccess: () => {
       toast.success('Toilet training log recorded');
       queryClient.invalidateQueries({ queryKey: ['toilet-training-logs'] });

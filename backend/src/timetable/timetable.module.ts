@@ -6,6 +6,7 @@ import { TimetableService } from './timetable.service';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { TimetableSchedulesService } from './timetable-schedules.service';
 import { TimetableStatsService } from './timetable-stats.service';
+import { TimetableActivationService } from './timetable-activation.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -24,6 +25,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TimetableEntriesService,
     TimetableSchedulesService,
     TimetableStatsService,
+    TimetableActivationService,
   ],
   exports: [TimetableService],
 })

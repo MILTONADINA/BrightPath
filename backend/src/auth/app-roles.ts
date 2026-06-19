@@ -133,11 +133,17 @@ export type AppRole = (typeof APP_ROLES)[keyof typeof APP_ROLES];
 
 /**
  * Roles permitted to perform offline/native-app SYNC WRITES (attendance,
- * grades, students, classes). This is the academic-staff + leadership + admin
- * set — it deliberately EXCLUDES end users (STUDENT, PARENT) and non-academic
- * support roles, none of which legitimately mark attendance, enter grades, or
- * mutate student/class rows. Used to gate the /sync write endpoints, which were
- * previously @SkipRoles() (any authenticated user could forge grades).
+ * grades, students, classes, clinic visits, security rounds). This is the
+ * academic-staff + leadership + admin set, plus the two FIELD support roles
+ * whose primary daily workflow is offline-first: NURSE (clinic_visits) and
+ * SECURITY (security_rounds). It deliberately EXCLUDES end users (STUDENT,
+ * PARENT) and the remaining non-academic support roles, none of which
+ * legitimately mark attendance, enter grades, or mutate the synced tables.
+ * The online controllers already grant these two roles (clinic-visits.controller
+ * CLINIC_ROLES includes NURSE; security-ops.controller @Post('rounds') includes
+ * SECURITY) — without them here the offline replay 403s and the record is lost.
+ * Used to gate the /sync write endpoints, which were previously @SkipRoles()
+ * (any authenticated user could forge grades).
  */
 export const SYNC_WRITE_ROLES: AppRole[] = [
   APP_ROLES.PLATFORM_ADMIN,
@@ -175,6 +181,10 @@ export const SYNC_WRITE_ROLES: AppRole[] = [
   APP_ROLES.CHIEF_INSTRUCTOR,
   APP_ROLES.INSTRUCTOR,
   APP_ROLES.WORKSHOP_SUPERVISOR,
+  // FIELD support roles — offline-first daily workflows (R5-01). Matches the
+  // online controllers (clinic-visits CLINIC_ROLES, security-ops rounds).
+  APP_ROLES.NURSE, // logs clinic_visits offline (clinic_visit_save_service.dart)
+  APP_ROLES.SECURITY, // logs security_rounds offline (round_save_service.dart)
 ];
 
 /**

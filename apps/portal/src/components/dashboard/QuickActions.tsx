@@ -72,7 +72,7 @@ export const QuickActions = React.memo(function QuickActions() {
   };
 
   const handleEnterGrades = () => {
-    navigate("/grades");
+    navigate("/grades/manager");
     toast({
       title: "Select an assessment",
       description: "Choose an assessment to enter grades",
@@ -80,11 +80,11 @@ export const QuickActions = React.memo(function QuickActions() {
   };
 
   const handleCreateInvoice = () => {
-    navigate("/fees", { state: { action: "create" } });
+    navigate("/finance/invoices", { state: { action: "create" } });
   };
 
   const handleRecordPayment = () => {
-    navigate("/fees", { state: { action: "payment" } });
+    navigate("/finance/payments", { state: { action: "payment" } });
   };
 
   const actions = [

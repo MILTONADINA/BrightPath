@@ -15,6 +15,8 @@ describe('SettingsController', () => {
   const mockSettingsService = {
     findAISettings: jest.fn(),
     upsertAISettings: jest.fn(),
+    findAISettingsDetailed: jest.fn(),
+    updateAISettingsDetailed: jest.fn(),
     findAdmissionNumberSettings: jest.fn(),
     upsertAdmissionNumberSettings: jest.fn(),
     getNextAdmissionNumber: jest.fn(),
@@ -113,6 +115,73 @@ describe('SettingsController', () => {
         'tenant-1',
         'chat',
         expect.objectContaining({ is_enabled: true }),
+      );
+    });
+  });
+
+  describe('findAISettingsDetailed', () => {
+    it('should call settingsService.findAISettingsDetailed with tenant_id', () => {
+      const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      mockSettingsService.findAISettingsDetailed.mockResolvedValue(null);
+      controller.findAISettingsDetailed(mockReq);
+      expect(mockSettingsService.findAISettingsDetailed).toHaveBeenCalledWith(
+        'tenant-1',
+      );
+    });
+
+    it('defaults to empty tenant when user absent', () => {
+      const mockReq = { user: {} } as any;
+      mockSettingsService.findAISettingsDetailed.mockResolvedValue(null);
+      controller.findAISettingsDetailed(mockReq);
+      expect(mockSettingsService.findAISettingsDetailed).toHaveBeenCalledWith(
+        '',
+      );
+    });
+  });
+
+  describe('updateAISettingsDetailed', () => {
+    it('should call settingsService.updateAISettingsDetailed with tenant_id and dto', () => {
+      const mockReq = { user: { tenant_id: 'tenant-1' } } as any;
+      const dto = { summaries_enabled: true } as any;
+      mockSettingsService.updateAISettingsDetailed.mockResolvedValue({});
+      controller.updateAISettingsDetailed(dto, mockReq);
+      expect(mockSettingsService.updateAISettingsDetailed).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ summaries_enabled: true }),
+      );
+    });
+
+    it('defaults to empty tenant when user absent (?? branch)', () => {
+      const mockReq = { user: {} } as any;
+      mockSettingsService.updateAISettingsDetailed.mockResolvedValue({});
+      controller.updateAISettingsDetailed(
+        { ocr_enabled: false } as any,
+        mockReq,
+      );
+      expect(mockSettingsService.updateAISettingsDetailed).toHaveBeenCalledWith(
+        '',
+        expect.objectContaining({ ocr_enabled: false }),
+      );
+    });
+
+    it('defaults to empty tenant when req.user is undefined (?. branch)', () => {
+      const mockReq = {} as any;
+      mockSettingsService.updateAISettingsDetailed.mockResolvedValue({});
+      controller.updateAISettingsDetailed({} as any, mockReq);
+      expect(mockSettingsService.updateAISettingsDetailed).toHaveBeenCalledWith(
+        '',
+        expect.any(Object),
+      );
+    });
+  });
+
+  describe('findAISettingsDetailed — req.user undefined (?. branch)', () => {
+    it('defaults to empty tenant when req.user is undefined', () => {
+      const mockReq = {} as any;
+      mockSettingsService.findAISettingsDetailed.mockResolvedValue(null);
+      controller.findAISettingsDetailed(mockReq);
+      expect(mockSettingsService.findAISettingsDetailed).toHaveBeenCalledWith(
+        '',
       );
     });
   });

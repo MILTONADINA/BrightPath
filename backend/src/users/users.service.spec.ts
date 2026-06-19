@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { UsersService } from './users.service';
 import { UsersProfileService } from './users-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -67,9 +69,14 @@ describe('UsersService', () => {
       const result = await service.findByEmail('tenant-1', 'test@example.com');
 
       expect(result).toEqual(profile);
-      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
-        where: { email: 'test@example.com', tenant_id: 'tenant-1' },
+      const arg = mockPrismaService.profiles.findFirst.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        email: 'test@example.com',
+        tenant_id: 'tenant-1',
       });
+      expect(arg.select).toBeDefined();
+      expect(arg.select.phone).toBeUndefined();
+      expect(arg.select.consents).toBeUndefined();
     });
 
     it('should return null when no profile found', async () => {
@@ -89,16 +96,58 @@ describe('UsersService', () => {
   // =========================================================================
   describe('create', () => {
     it('should create a user profile scoped to tenant', async () => {
-      const data = { email: 'new@example.com', full_name: 'New User' };
-      const created = { id: 'u-new', tenant_id: 'tenant-1', ...data };
+      // id is the caller-supplied auth user UUID (profiles.id has no default).
+      const data = {
+        id: 'auth-uuid',
+        email: 'new@example.com',
+        full_name: 'New User',
+      };
+      const created = { tenant_id: 'tenant-1', ...data };
       mockPrismaService.profiles.create.mockResolvedValue(created);
 
       const result = await service.create('tenant-1', data as any);
 
       expect(result.tenant_id).toBe('tenant-1');
       expect(mockPrismaService.profiles.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        data: expect.objectContaining({
+          id: 'auth-uuid',
+          tenant_id: 'tenant-1',
+        }),
       });
+    });
+
+    it('maps a duplicate id/email (P2002) to 409 Conflict', async () => {
+      mockPrismaService.profiles.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('dup', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+
+      await expect(
+        service.create('tenant-1', { id: 'dup', email: 'a@b.c' } as any),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('maps a missing auth-user FK (P2003) to 400 Bad Request', async () => {
+      mockPrismaService.profiles.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('fk', {
+          code: 'P2003',
+          clientVersion: 'test',
+        }),
+      );
+
+      await expect(
+        service.create('tenant-1', { id: 'ghost', email: 'a@b.c' } as any),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rethrows an unknown error unchanged', async () => {
+      mockPrismaService.profiles.create.mockRejectedValue(new Error('boom'));
+
+      await expect(
+        service.create('tenant-1', { id: 'x', email: 'a@b.c' } as any),
+      ).rejects.toThrow('boom');
     });
   });
 
@@ -117,8 +166,22 @@ describe('UsersService', () => {
       expect(result).toHaveLength(2);
       expect(mockPrismaService.profiles.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
+        select: expect.objectContaining({
+          id: true,
+          full_name: true,
+          email: true,
+        }),
         take: 100,
       });
+    });
+
+    it('PII clamp: directory select drops phone and consents', async () => {
+      mockPrismaService.profiles.findMany.mockResolvedValue([]);
+      await service.findAll('tenant-1');
+      const arg = mockPrismaService.profiles.findMany.mock.calls[0][0];
+      expect(arg.select).toBeDefined();
+      expect(arg.select.phone).toBeUndefined();
+      expect(arg.select.consents).toBeUndefined();
     });
   });
 
@@ -133,6 +196,10 @@ describe('UsersService', () => {
       const result = await service.findOne('tenant-1', 'u1');
 
       expect(result).toEqual(profile);
+      const arg = mockPrismaService.profiles.findFirst.mock.calls[0][0];
+      expect(arg.select).toBeDefined();
+      expect(arg.select.phone).toBeUndefined();
+      expect(arg.select.consents).toBeUndefined();
     });
 
     it('should throw NotFoundException when not found', async () => {

@@ -1,0 +1,303 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException, ConflictException } from '@nestjs/common';
+import { BoardingRoomsService } from './boarding-rooms.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('BoardingRoomsService', () => {
+  let service: BoardingRoomsService;
+
+  const mockPrismaService = {
+    dormitories: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    dormitory_rooms: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    bed_allocations: {
+      count: jest.fn().mockResolvedValue(0),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        BoardingRoomsService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
+    }).compile();
+    service = module.get<BoardingRoomsService>(BoardingRoomsService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  // DI instantiation above executes the constructor (line 7).
+  it('should be defined', () => expect(service).toBeDefined());
+
+  describe('dormitories', () => {
+    it('createDormitory creates with the supplied data', async () => {
+      mockPrismaService.dormitories.create.mockResolvedValue({ id: 'd1' });
+      const data = { name: 'Block A', tenant_id: 'tenant-1' } as never;
+      const result = await service.createDormitory(data);
+      expect(mockPrismaService.dormitories.create).toHaveBeenCalledWith({
+        data,
+      });
+      expect(result).toEqual({ id: 'd1' });
+    });
+
+    it('findAllDormitories scopes by tenant only when no filters', async () => {
+      mockPrismaService.dormitories.findMany.mockResolvedValue([]);
+      await service.findAllDormitories('tenant-1');
+      const arg = mockPrismaService.dormitories.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.take).toBe(100);
+    });
+
+    it('findAllDormitories applies type and isActive=true filters', async () => {
+      mockPrismaService.dormitories.findMany.mockResolvedValue([]);
+      await service.findAllDormitories('tenant-1', {
+        type: 'male',
+        isActive: true,
+      });
+      const arg = mockPrismaService.dormitories.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        tenant_id: 'tenant-1',
+        gender_restriction: 'male',
+        is_active: true,
+      });
+    });
+
+    it('findAllDormitories applies isActive=false filter', async () => {
+      mockPrismaService.dormitories.findMany.mockResolvedValue([]);
+      await service.findAllDormitories('tenant-1', { isActive: false });
+      const arg = mockPrismaService.dormitories.findMany.mock.calls[0][0];
+      expect(arg.where.is_active).toBe(false);
+      expect(arg.where.gender_restriction).toBeUndefined();
+    });
+
+    it('findDormitoryById returns the dormitory when in tenant', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      const result = await service.findDormitoryById('d1', 'tenant-1');
+      expect(result).toEqual({ id: 'd1' });
+    });
+
+    it('findDormitoryById 404s when not in tenant', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue(null);
+      await expect(
+        service.findDormitoryById('d1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('updateDormitory stamps updated_at after the ownership check', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.dormitories.update.mockResolvedValue({ id: 'd1' });
+      await service.updateDormitory('d1', 'tenant-1', { name: 'X' } as never);
+      const arg = mockPrismaService.dormitories.update.mock.calls[0][0];
+      expect(arg.data.updated_at).toBeInstanceOf(Date);
+    });
+
+    it('updateDormitory propagates the 404 from the ownership check', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue(null);
+      await expect(
+        service.updateDormitory('d1', 'tenant-1', {} as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.dormitories.update).not.toHaveBeenCalled();
+    });
+
+    it('deleteDormitory deletes after the ownership check and zero allocations', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.dormitories.deleteMany.mockResolvedValue({ count: 1 });
+      await service.deleteDormitory('d1', 'tenant-1');
+      expect(mockPrismaService.dormitories.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'd1', tenant_id: 'tenant-1' },
+      });
+    });
+
+    it('deleteDormitory propagates the 404 from the ownership check', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue(null);
+      await expect(
+        service.deleteDormitory('d1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.dormitories.deleteMany).not.toHaveBeenCalled();
+    });
+
+    // R28-sib: refuse to cascade-wipe student bed allocations.
+    it('deleteDormitory throws ConflictException (409) when bed allocations reference it', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(7);
+      await expect(
+        service.deleteDormitory('d1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockPrismaService.bed_allocations.count).toHaveBeenCalledWith({
+        where: { dormitory_id: 'd1', tenant_id: 'tenant-1' },
+      });
+      expect(mockPrismaService.dormitories.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateRoom', () => {
+    it('updates after asserting the room is in the tenant', async () => {
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.dormitory_rooms.update.mockResolvedValue({ id: 'r1' });
+      await service.updateRoom('r1', 'tenant-1', { capacity: 6 } as never);
+      const arg = mockPrismaService.dormitory_rooms.update.mock.calls[0][0];
+      expect(arg.where).toEqual({ id: 'r1' });
+      expect(arg.data.updated_at).toBeInstanceOf(Date);
+    });
+
+    it('404s when the room is not in the tenant', async () => {
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(null);
+      await expect(
+        service.updateRoom('r1', 'tenant-1', {} as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.dormitory_rooms.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findAllRooms tenant isolation (R6-03)', () => {
+    it('keeps the tenant predicate even when dormitoryId is supplied', async () => {
+      mockPrismaService.dormitory_rooms.findMany.mockResolvedValue([]);
+
+      await service.findAllRooms('tenant-1', 'foreign-dorm-uuid');
+
+      const arg = mockPrismaService.dormitory_rooms.findMany.mock.calls[0][0];
+      // The tenant scope must always be present; supplying a (foreign)
+      // dormitoryId must NOT drop the tenant_id predicate.
+      expect(arg.where.dormitories).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.where.dormitory_id).toBe('foreign-dorm-uuid');
+      expect(arg.take).toBe(100);
+    });
+
+    it('scopes by tenant when no dormitoryId is supplied', async () => {
+      mockPrismaService.dormitory_rooms.findMany.mockResolvedValue([]);
+
+      await service.findAllRooms('tenant-1');
+
+      const arg = mockPrismaService.dormitory_rooms.findMany.mock.calls[0][0];
+      expect(arg.where.dormitories).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.where.dormitory_id).toBeUndefined();
+    });
+  });
+
+  describe('occupancy status vocabulary (R7-15)', () => {
+    // Writers (boarding-allocations) only ever persist 'occupied'/'vacated'.
+    // Reads MUST count/filter by 'occupied' or every roster + the boarding
+    // dashboard permanently reports 0 occupied beds.
+    it('findAllDormitories counts beds by the canonical "occupied" status', async () => {
+      mockPrismaService.dormitories.findMany.mockResolvedValue([]);
+      await service.findAllDormitories('tenant-1');
+      const arg = mockPrismaService.dormitories.findMany.mock.calls[0][0];
+      expect(arg.include._count.select.bed_allocations.where.status).toBe(
+        'occupied',
+      );
+    });
+
+    it('findDormitoryById includes occupants filtered by "occupied"', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      await service.findDormitoryById('d1', 'tenant-1');
+      const arg = mockPrismaService.dormitories.findFirst.mock.calls[0][0];
+      expect(
+        arg.include.dormitory_rooms.include.bed_allocations.where.status,
+      ).toBe('occupied');
+    });
+
+    it('findAllRooms counts beds by the canonical "occupied" status', async () => {
+      mockPrismaService.dormitory_rooms.findMany.mockResolvedValue([]);
+      await service.findAllRooms('tenant-1');
+      const arg = mockPrismaService.dormitory_rooms.findMany.mock.calls[0][0];
+      expect(arg.include._count.select.bed_allocations.where.status).toBe(
+        'occupied',
+      );
+    });
+  });
+
+  describe('createRoom', () => {
+    it('rejects a dormitory that does not belong to the caller tenant', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createRoom('tenant-1', {
+          dormitory_id: 'foreign-dorm',
+          room_number: '101',
+          capacity: 4,
+        } as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.dormitory_rooms.create).not.toHaveBeenCalled();
+    });
+
+    it('stamps the resolved tenant_id on the created room', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.dormitory_rooms.create.mockResolvedValue({ id: 'r1' });
+
+      await service.createRoom('tenant-1', {
+        dormitory_id: 'd1',
+        room_number: '101',
+        capacity: 4,
+      } as never);
+
+      const arg = mockPrismaService.dormitory_rooms.create.mock.calls[0][0];
+      expect(arg.data.tenant_id).toBe('tenant-1');
+    });
+  });
+
+  describe('deleteRoom tenant isolation', () => {
+    it('404s when the room is not in the caller tenant', async () => {
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(null);
+
+      await expect(service.deleteRoom('r1', 'tenant-1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(
+        mockPrismaService.dormitory_rooms.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('deletes through the authoritative dormitory tenant relation', async () => {
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.dormitory_rooms.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.deleteRoom('r1', 'tenant-1');
+
+      const arg = mockPrismaService.dormitory_rooms.deleteMany.mock.calls[0][0];
+      // Must scope via the dormitory relation, not the nullable tenant_id
+      // column (legacy rows may have NULL tenant_id).
+      expect(arg.where).toEqual({
+        id: 'r1',
+        dormitories: { tenant_id: 'tenant-1' },
+      });
+    });
+
+    // R28-sib: refuse to cascade-wipe a room's student bed allocations.
+    it('throws ConflictException (409) when bed allocations reference the room', async () => {
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(2);
+
+      await expect(service.deleteRoom('r1', 'tenant-1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(mockPrismaService.bed_allocations.count).toHaveBeenCalledWith({
+        where: { dormitory_room_id: 'r1', tenant_id: 'tenant-1' },
+      });
+      expect(
+        mockPrismaService.dormitory_rooms.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+  });
+});

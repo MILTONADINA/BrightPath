@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -21,6 +21,13 @@ vi.mock('@/lib/services/storageService', () => ({
   uploadCourseMaterial: vi.fn().mockResolvedValue({ filePath: 'mock/path' })
 }));
 
+// Passthrough resolver so handleSubmit always reaches onSubmit with the current
+// form values — lets us exercise the upload mutation's onSuccess (cache-key
+// invalidation) without wiring real react-hook-form fields.
+vi.mock('@hookform/resolvers/zod', () => ({
+  zodResolver: () => async (values: Record<string, unknown>) => ({ values, errors: {} }),
+}));
+
 vi.mock('@/lib/backend-api', () => ({
   backendApi: { get: vi.fn().mockResolvedValue({ data: [] }), post: vi.fn().mockResolvedValue({ data: {} }) }
 }));
@@ -31,9 +38,17 @@ vi.mock('@/hooks/useQuotaCheck', () => ({
 }));
 
 vi.mock('@/components/courses/UploadMaterialFormActions', () => ({
-  UploadMaterialFormActions: ({ onCancel }: any) => (
+  UploadMaterialFormActions: ({ onCancel, onFileChange }: any) => (
     <div data-testid="upload-material-form-actions">
       <button onClick={onCancel}>Cancel</button>
+      <button
+        type="button"
+        data-testid="pick-file"
+        onClick={() => onFileChange(new File(['x'], 'note.pdf', { type: 'application/pdf' }))}
+      >
+        Pick file
+      </button>
+      <button type="submit" data-testid="submit-upload">Upload</button>
     </div>
   )
 }));
@@ -76,6 +91,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 import { UploadMaterialDialog } from '@/components/courses/UploadMaterialDialog';
+import { backendApi } from '@/lib/backend-api';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -108,5 +124,70 @@ describe('UploadMaterialDialog', () => {
   it('renders with a courseId prop', () => {
     const { getByTestId } = wrap(<UploadMaterialDialog open={true} onOpenChange={onOpenChange} courseId="course-1" />);
     expect(getByTestId('dialog')).toBeTruthy();
+  });
+
+  describe('upload success cache invalidation', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    it('invalidates the underscore ["course_materials"] key (matches useCourseMaterials), not the stale hyphen key', async () => {
+      const freshQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const invalidateSpy = vi.spyOn(freshQc, 'invalidateQueries');
+
+      const { getByTestId } = render(
+        <QueryClientProvider client={freshQc}>
+          <MemoryRouter>
+            <UploadMaterialDialog open={true} onOpenChange={vi.fn()} courseId="course-1" />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      // Select a file (mutation requires selectedFile) then submit.
+      fireEvent.click(getByTestId('pick-file'));
+      fireEvent.click(getByTestId('submit-upload'));
+
+      await waitFor(() => {
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['course_materials'] });
+      });
+      // Guard against the regression: the stale hyphenated key must never be used.
+      const usedHyphenKey = invalidateSpy.mock.calls.some(
+        ([arg]) => Array.isArray((arg as { queryKey?: unknown[] })?.queryKey) &&
+          (arg as { queryKey: unknown[] }).queryKey[0] === 'course-materials',
+      );
+      expect(usedHyphenKey).toBe(false);
+    });
+
+    it('omits tenant_id and uploaded_by from the POST body (CreateCourseMaterialDto whitelist)', async () => {
+      const freshQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+      const { getByTestId } = render(
+        <QueryClientProvider client={freshQc}>
+          <MemoryRouter>
+            <UploadMaterialDialog open={true} onOpenChange={vi.fn()} courseId="course-1" />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      fireEvent.click(getByTestId('pick-file'));
+      fireEvent.click(getByTestId('submit-upload'));
+
+      const postSpy = vi.mocked(backendApi.post);
+      await waitFor(() => {
+        expect(postSpy).toHaveBeenCalledWith('/course-materials', expect.any(Object));
+      });
+      const body = postSpy.mock.calls.find(([url]) => url === '/course-materials')?.[1] as Record<string, unknown>;
+      // Non-whitelisted keys would trip forbidNonWhitelisted (400) — they must be absent.
+      expect(body).not.toHaveProperty('tenant_id');
+      expect(body).not.toHaveProperty('uploaded_by');
+      // Only the DTO-whitelisted fields are sent.
+      expect(body).toMatchObject({
+        title: expect.anything(),
+        course_id: 'course-1',
+        category: expect.anything(),
+        file_name: 'note.pdf',
+        file_path: 'mock/path',
+        file_type: 'application/pdf',
+        is_published: expect.anything(),
+      });
+    });
   });
 });

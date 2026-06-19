@@ -3,11 +3,6 @@ import { useState, useRef } from "react";
 import {
   getClassImportContext,
   getProgramsForClassImport,
-  getProgramForClass,
-  checkDuplicateClassName,
-  getAcademicYearByName,
-  getTeacherByEmail,
-  createClassSection,
 } from "@/lib/api/classes-import";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
@@ -15,6 +10,7 @@ import { exportAOAToExcel } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
 import { validateRow, parseCSV, parseExcel } from "./classesImportParsers";
+import { importClassRow } from "./classesImportRunner";
 import type { ParsedClass, ValidationError, ImportResult } from "./classesImportTypes";
 
 export type { ValidationError, ParsedClass, ImportResult } from "./classesImportTypes";
@@ -179,57 +175,7 @@ export function useClassesImport(correlationId: string, onComplete: () => void) 
         setProgress(((i + 1) / parsedData.length) * 100);
 
         try {
-          const programResult = await getProgramForClass(classData.program, profile.school_id);
-
-          if (!programResult) {
-            result.errors.push({
-              row: classData.row,
-              field: "program",
-              message: "Program not found",
-              value: classData.program,
-            });
-            result.failed++;
-            continue;
-          }
-
-          const programId = programResult.id;
-
-          const existingClass = await checkDuplicateClassName(classData.name, programId);
-
-          if (existingClass) {
-            result.errors.push({
-              row: classData.row,
-              field: "name",
-              message: "Duplicate class name",
-              value: classData.name,
-            });
-            result.failed++;
-            continue;
-          }
-
-          let academicYearId: string | null = null;
-          if (classData.academic_year) {
-            const yearData = await getAcademicYearByName(classData.academic_year, profile.tenant_id);
-            academicYearId = yearData?.id || null;
-          }
-
-          let classTeacherId: string | null = null;
-          if (classData.class_teacher_email && classData.class_teacher_email.trim()) {
-            const teacherData = await getTeacherByEmail(classData.class_teacher_email, profile.tenant_id);
-            classTeacherId = teacherData?.id || null;
-          }
-
-          await createClassSection({
-            name: classData.name,
-            program_id: programId,
-            capacity: classData.capacity ? Number(classData.capacity) : null,
-            academic_year_id: academicYearId,
-            class_teacher_id: classTeacherId,
-            tenant_id: profile.tenant_id,
-            school_id: profile.school_id,
-          });
-
-          result.successful++;
+          await importClassRow(classData, profile, result);
         } catch (error: unknown) {
           result.errors.push({
             row: classData.row,

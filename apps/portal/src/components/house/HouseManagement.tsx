@@ -148,10 +148,8 @@ function CreateHouseDialog({ open, onOpenChange }: { open: boolean; onOpenChange
     const createMutation = useCreateHouse();
 
     const handleSubmit = async () => {
-        await createMutation.mutateAsync({
-            organization_id: 'current-org-id', // Should come from context
-            ...formData,
-        });
+        // organization_id is derived server-side from the JWT tenant.
+        await createMutation.mutateAsync({ ...formData });
         toast.success('House created successfully!');
         onOpenChange(false);
         setFormData({ name: '', color: '#3B82F6', motto: '' });

@@ -31,7 +31,6 @@ export function ReportBuilder() {
     e.preventDefault();
     createTemplate({
       ...formData,
-      organization_id: null,
       query_config: {},
       visualization_config: {},
       filters: {},

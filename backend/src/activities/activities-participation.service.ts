@@ -17,10 +17,36 @@ export class ActivitiesParticipationService {
     tenantId: string;
     academicYearId?: string;
   }) {
+    // Tenant guard: Prisma bypasses RLS and the FK only needs the row to exist
+    // in SOME tenant, so without this check a tenant-A caller could enroll a
+    // tenant-B studentId against a tenant-B activityId — the row would be
+    // stamped tenant_id=A but reference foreign rows, corrupting data and
+    // later leaking tenant-B student PII through findParticipation's
+    // include:{ students:true }. Confirm both referenced ids belong to the
+    // caller's tenant (404 on miss) before the create, mirroring the sibling
+    // assignStudentToHouse (R7) FK guard.
+    const [student, activity] = await Promise.all([
+      this.prisma.students.findFirst({
+        where: {
+          id: data.studentId,
+          tenant_id: data.tenantId,
+          deleted_at: null,
+        },
+        select: { id: true },
+      }),
+      this.prisma.extra_curricular_activities.findFirst({
+        where: { id: data.activityId, tenant_id: data.tenantId },
+        select: { id: true },
+      }),
+    ]);
+    if (!student) throw new NotFoundException('Student not found');
+    if (!activity) throw new NotFoundException('Activity not found');
+
     const existing = await this.prisma.activity_participation.findFirst({
       where: {
         student_id: data.studentId,
         activity_id: data.activityId,
+        tenant_id: data.tenantId,
         status: 'active',
       },
     });

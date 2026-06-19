@@ -18,11 +18,11 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useEventAttendees, useEventStatistics, useMarkEventAttendance } from "@/hooks/queries/useEvents";
+import type { EventAttendeeView, EventStatistics } from "@/lib/api/events";
 
 import Box from "@mui/material/Box";
 
-interface Attendee { id: string; name: string; email: string; rsvp_status: string; attended?: boolean; checked_in_at?: string; }
-interface EventStats { totalInvited: number; attending: number; declined: number; checkedIn: number; }
+const EMPTY_STATS: EventStatistics = { totalInvited: 0, attending: 0, declined: 0, checkedIn: 0 };
 
 export default function EventAttendeesPage() {
 
@@ -32,8 +32,8 @@ export default function EventAttendeesPage() {
   const { data: stats, } = useEventStatistics(eventId);
   const markAttendance = useMarkEventAttendance();
 
-  const typedAttendees = (attendees || []) as unknown as Attendee[];
-  const typedStats = (stats || { totalInvited: 0, attending: 0, declined: 0, checkedIn: 0 }) as EventStats;
+  const typedAttendees: EventAttendeeView[] = Array.isArray(attendees) ? attendees : [];
+  const typedStats: EventStatistics = stats && !Array.isArray(stats) ? stats : EMPTY_STATS;
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { attending: "success", maybe: "warning", declined: "destructive", pending: "outline" };
 

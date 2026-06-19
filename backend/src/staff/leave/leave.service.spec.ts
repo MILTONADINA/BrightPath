@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { LeaveService } from './leave.service';
 import { LeaveRequestsService } from './leave-requests.service';
 import { LeaveBalanceService } from './leave-balance.service';
+import { LeaveBalanceTxHelper } from './leave-balance-tx.helper';
+import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 
 describe('LeaveService', () => {
@@ -13,6 +15,7 @@ describe('LeaveService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
     },
     staff_leave_balances: {
@@ -20,11 +23,15 @@ describe('LeaveService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       upsert: jest.fn(),
     },
     staff: {
       findFirst: jest.fn(),
     },
+    // Run the $transaction callback against the same mock client so the
+    // compare-and-set + balance writes can be asserted (R6-06).
+    $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
   };
 
   beforeEach(async () => {
@@ -33,6 +40,8 @@ describe('LeaveService', () => {
         LeaveService,
         LeaveRequestsService,
         LeaveBalanceService,
+        LeaveBalanceTxHelper,
+        LeaveSelfStaffHelper,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();
@@ -44,43 +53,60 @@ describe('LeaveService', () => {
     jest.clearAllMocks();
   });
 
+  // Default: the caller owns the staff row they file leave for (R6-22 happy path)
+  const selfStaff = (staffId = 'staff-1', userId = 'u-self') => {
+    mockPrismaService.staff.findFirst.mockResolvedValue({
+      id: staffId,
+      user_id: userId,
+      profile_id: null,
+    });
+  };
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
   describe('createRequest', () => {
     it('should throw if insufficient leave balance', async () => {
+      selfStaff();
       mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
         remaining_days: 2,
       });
 
       await expect(
-        service.createRequest({
-          staff_id: 'staff-1',
-          leave_type: 'annual',
-          tenant_id: 'tenant-1',
-          total_days: 5,
-          start_date: '2025-06-01',
-          end_date: '2025-06-05',
-        } as any),
+        service.createRequest(
+          {
+            staff_id: 'staff-1',
+            leave_type: 'annual',
+            tenant_id: 'tenant-1',
+            total_days: 5,
+            start_date: '2025-06-01',
+            end_date: '2025-06-05',
+          } as any,
+          'u-self',
+        ),
       ).rejects.toThrow('Insufficient leave balance');
     });
 
     it('should create request when balance is sufficient', async () => {
+      selfStaff();
       mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
         remaining_days: 10,
       });
       const created = { id: 'lr-1', staff_id: 'staff-1', status: 'pending' };
       mockPrismaService.staff_leave_requests.create.mockResolvedValue(created);
 
-      const result = await service.createRequest({
-        staff_id: 'staff-1',
-        leave_type: 'annual',
-        tenant_id: 'tenant-1',
-        total_days: 5,
-        start_date: '2025-06-01',
-        end_date: '2025-06-05',
-      } as any);
+      const result = await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 5,
+          start_date: '2025-06-01',
+          end_date: '2025-06-05',
+        } as any,
+        'u-self',
+      );
 
       expect(result).toEqual(created);
       expect(
@@ -92,7 +118,42 @@ describe('LeaveService', () => {
       );
     });
 
+    it('R71-05: returns an existing OPEN request idempotently (no duplicate)', async () => {
+      selfStaff();
+      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
+        remaining_days: 10,
+      });
+      const existing = {
+        id: 'lr-open',
+        staff_id: 'staff-1',
+        status: 'pending',
+      };
+      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(
+        existing,
+      );
+
+      const result = await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 5,
+          start_date: '2025-06-01',
+          end_date: '2025-06-05',
+        } as any,
+        'u-self',
+      );
+
+      expect(result).toEqual(existing);
+      expect(
+        mockPrismaService.staff_leave_requests.create,
+      ).not.toHaveBeenCalled();
+      // reset so later tests see the default (no open request)
+      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(null);
+    });
+
     it('should create balance if none exists then create request', async () => {
+      selfStaff();
       mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue(null);
       mockPrismaService.staff_leave_balances.create.mockResolvedValue({
         id: 'bal-1',
@@ -103,17 +164,178 @@ describe('LeaveService', () => {
       const created = { id: 'lr-2', status: 'pending' };
       mockPrismaService.staff_leave_requests.create.mockResolvedValue(created);
 
-      const result = await service.createRequest({
-        staff_id: 'staff-1',
-        leave_type: 'annual',
-        tenant_id: 'tenant-1',
-        total_days: 5,
-        start_date: '2025-06-01',
-        end_date: '2025-06-05',
-      } as any);
+      const result = await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 5,
+          start_date: '2025-06-01',
+          end_date: '2025-06-05',
+        } as any,
+        'u-self',
+      );
 
       expect(result).toEqual(created);
       expect(mockPrismaService.staff_leave_balances.create).toHaveBeenCalled();
+    });
+
+    // ===================== R6-22 IDOR regression =====================
+    it('R6-22: rejects filing leave for a staff_id the caller does not own', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 'staff-victim',
+        user_id: 'someone-else',
+        profile_id: null,
+      });
+
+      await expect(
+        service.createRequest(
+          {
+            staff_id: 'staff-victim',
+            leave_type: 'annual',
+            tenant_id: 'tenant-1',
+            total_days: 1,
+            start_date: '2025-06-01',
+            end_date: '2025-06-01',
+          } as any,
+          'u-attacker',
+        ),
+      ).rejects.toThrow('You can only file a leave request for yourself');
+
+      // Must short-circuit BEFORE materialising a balance row or creating a request
+      expect(
+        mockPrismaService.staff_leave_balances.create,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.staff_leave_requests.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R6-22: scopes the staff lookup by the caller tenant and rejects unknown staff', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createRequest(
+          {
+            staff_id: 'staff-other-tenant',
+            leave_type: 'annual',
+            tenant_id: 'tenant-1',
+            total_days: 1,
+            start_date: '2025-06-01',
+            end_date: '2025-06-01',
+          } as any,
+          'u-self',
+        ),
+      ).rejects.toThrow('Staff member not found');
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'staff-other-tenant',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
+    });
+
+    it('R6-22: accepts a caller matched via profile_id', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: null,
+        profile_id: 'u-self',
+      });
+      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
+        remaining_days: 10,
+      });
+      mockPrismaService.staff_leave_requests.create.mockResolvedValue({
+        id: 'lr-9',
+        status: 'pending',
+      });
+
+      const result = await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 2,
+          start_date: '2025-06-01',
+          end_date: '2025-06-02',
+        } as any,
+        'u-self',
+      );
+
+      expect(result).toEqual({ id: 'lr-9', status: 'pending' });
+    });
+
+    // ============ R35-02 DTO-to-column contract regression ============
+    it('R35-02: remaps attachment_url to the real supporting_document_url column and never sends attachment_url to Prisma', async () => {
+      selfStaff();
+      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
+        remaining_days: 10,
+      });
+      mockPrismaService.staff_leave_requests.create.mockResolvedValue({
+        id: 'lr-doc',
+        status: 'pending',
+      });
+
+      await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 3,
+          start_date: '2025-06-01',
+          end_date: '2025-06-03',
+          reason: 'Medical leave',
+          attachment_url: 'https://storage.example.com/docs/cert.pdf',
+        } as any,
+        'u-self',
+      );
+
+      const callArg =
+        mockPrismaService.staff_leave_requests.create.mock.calls[0][0];
+      // The supporting-document URL is persisted on the REAL column...
+      expect(callArg.data.supporting_document_url).toBe(
+        'https://storage.example.com/docs/cert.pdf',
+      );
+      // ...and the non-existent `attachment_url` column key is never written
+      // (a raw spread would have thrown Prisma `Unknown argument`).
+      expect(callArg.data).not.toHaveProperty('attachment_url');
+      // ISO date strings are passed through unchanged (current behaviour).
+      expect(callArg.data.start_date).toBe('2025-06-01');
+      expect(callArg.data.end_date).toBe('2025-06-03');
+      expect(callArg.data.status).toBe('pending');
+    });
+
+    it('R35-02: omitting attachment_url leaves supporting_document_url null and does not crash', async () => {
+      selfStaff();
+      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
+        remaining_days: 10,
+      });
+      mockPrismaService.staff_leave_requests.create.mockResolvedValue({
+        id: 'lr-nodoc',
+        status: 'pending',
+      });
+
+      const result = await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 1,
+          start_date: '2025-06-01',
+          end_date: '2025-06-01',
+          reason: 'Personal',
+        } as any,
+        'u-self',
+      );
+
+      expect(result).toEqual({ id: 'lr-nodoc', status: 'pending' });
+      const callArg =
+        mockPrismaService.staff_leave_requests.create.mock.calls[0][0];
+      expect(callArg.data.supporting_document_url).toBeNull();
+      expect(callArg.data).not.toHaveProperty('attachment_url');
     });
   });
 
@@ -180,35 +402,112 @@ describe('LeaveService', () => {
   // approve
   // =========================================================================
   describe('approve', () => {
-    it('should approve a pending request and update balance', async () => {
-      const request = {
-        id: 'lr-1',
-        status: 'pending',
-        staff_id: 'staff-1',
-        leave_type: 'annual',
-        total_days: 3,
-      };
-      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(
-        request,
-      );
-      // getOrCreateBalance for updateBalance
-      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
-        id: 'bal-1',
-        remaining_days: 21,
-        used_days: 0,
+    const pendingRequest = {
+      id: 'lr-1',
+      status: 'pending',
+      staff_id: 'staff-1',
+      leave_type: 'annual',
+      total_days: 3,
+    };
+
+    it('should approve a pending request atomically and debit balance via a guarded updateMany (R6-06)', async () => {
+      mockPrismaService.staff_leave_requests.findFirst
+        .mockResolvedValueOnce(pendingRequest) // initial read inside tx
+        .mockResolvedValueOnce({ ...pendingRequest, status: 'approved' }); // final read
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 1,
       });
-      mockPrismaService.staff_leave_balances.update.mockResolvedValue({});
-      const approved = {
-        ...request,
-        status: 'approved',
-        approved_by: 'admin-1',
-      };
-      mockPrismaService.staff_leave_requests.update.mockResolvedValue(approved);
+      // Guarded conditional debit matches a row (sufficient balance).
+      mockPrismaService.staff_leave_balances.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.approve('lr-1', 'tenant-1', 'admin-1');
 
-      expect(result.status).toBe('approved');
-      expect(mockPrismaService.staff_leave_balances.update).toHaveBeenCalled();
+      expect(result!.status).toBe('approved');
+      // The whole thing runs in a transaction (R6-06)
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      // Compare-and-set on status: pending
+      expect(
+        mockPrismaService.staff_leave_requests.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'lr-1',
+            tenant_id: 'tenant-1',
+            status: 'pending',
+          }),
+        }),
+      );
+      // Balance debited atomically via a CONDITIONAL decrement guarded on
+      // `remaining_days >= total_days` (no read-then-check TOCTOU window).
+      expect(
+        mockPrismaService.staff_leave_balances.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            staff_id: 'staff-1',
+            leave_type: 'annual',
+            year: new Date().getFullYear(),
+            remaining_days: { gte: 3 },
+          }),
+          data: {
+            used_days: { increment: 3 },
+            remaining_days: { decrement: 3 },
+          },
+        }),
+      );
+    });
+
+    it('R-LOW: an over-draw (guarded debit count===0) throws and rolls back — no status flip persists', async () => {
+      // Status compare-and-set wins (row was still PENDING)...
+      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(
+        pendingRequest,
+      );
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      // ...but the guarded conditional debit matches NO row because
+      // remaining_days < total_days (a second concurrent approve already drew
+      // it down). The whole $transaction must roll back.
+      mockPrismaService.staff_leave_balances.updateMany.mockResolvedValue({
+        count: 0,
+      });
+
+      await expect(
+        service.approve('lr-1', 'tenant-1', 'admin-1'),
+      ).rejects.toThrow('Insufficient leave balance to approve this request');
+
+      // The guarded debit was attempted with the `gte` balance guard.
+      expect(
+        mockPrismaService.staff_leave_balances.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            remaining_days: { gte: 3 },
+          }),
+        }),
+      );
+    });
+
+    it('R6-06: the LOSER of a concurrent approve gets count===0 and never debits the balance', async () => {
+      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(
+        pendingRequest,
+      );
+      // Compare-and-set finds the row already flipped by the winner.
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 0,
+      });
+
+      await expect(
+        service.approve('lr-1', 'tenant-1', 'admin-1'),
+      ).rejects.toThrow('Only pending requests can be approved');
+
+      // Critical: no debit attempted when the status flip lost.
+      expect(
+        mockPrismaService.staff_leave_balances.updateMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when request not found', async () => {
@@ -217,6 +516,9 @@ describe('LeaveService', () => {
       await expect(
         service.approve('bad', 'tenant-1', 'admin-1'),
       ).rejects.toThrow('Leave request not found');
+      expect(
+        mockPrismaService.staff_leave_requests.updateMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when request is not pending', async () => {
@@ -224,10 +526,16 @@ describe('LeaveService', () => {
         id: 'lr-1',
         status: 'approved',
       });
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 0,
+      });
 
       await expect(
         service.approve('lr-1', 'tenant-1', 'admin-1'),
       ).rejects.toThrow('Only pending requests can be approved');
+      expect(
+        mockPrismaService.staff_leave_balances.updateMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -235,17 +543,17 @@ describe('LeaveService', () => {
   // reject
   // =========================================================================
   describe('reject', () => {
-    it('should reject a pending request', async () => {
-      const request = { id: 'lr-1', status: 'pending' };
-      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(
-        request,
-      );
-      const rejected = {
-        ...request,
-        status: 'rejected',
-        rejection_reason: 'Not enough coverage',
-      };
-      mockPrismaService.staff_leave_requests.update.mockResolvedValue(rejected);
+    it('should reject a pending request via compare-and-set', async () => {
+      mockPrismaService.staff_leave_requests.findFirst
+        .mockResolvedValueOnce({ id: 'lr-1', status: 'pending' })
+        .mockResolvedValueOnce({
+          id: 'lr-1',
+          status: 'rejected',
+          rejection_reason: 'Not enough coverage',
+        });
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.reject(
         'lr-1',
@@ -254,11 +562,16 @@ describe('LeaveService', () => {
         'Not enough coverage',
       );
 
-      expect(result.status).toBe('rejected');
+      expect(result!.status).toBe('rejected');
       expect(
-        mockPrismaService.staff_leave_requests.update,
+        mockPrismaService.staff_leave_requests.updateMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'lr-1',
+            tenant_id: 'tenant-1',
+            status: 'pending',
+          }),
           data: expect.objectContaining({
             status: 'rejected',
             rejection_reason: 'Not enough coverage',
@@ -275,10 +588,13 @@ describe('LeaveService', () => {
       ).rejects.toThrow('Leave request not found');
     });
 
-    it('should throw BadRequestException when request is not pending', async () => {
+    it('should throw BadRequestException when the compare-and-set loses (not pending)', async () => {
       mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue({
         id: 'lr-1',
         status: 'approved',
+      });
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 0,
       });
 
       await expect(
@@ -299,24 +615,69 @@ describe('LeaveService', () => {
         leave_type: 'annual',
         total_days: 3,
       };
-      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(
-        request,
-      );
-      const cancelled = { ...request, status: 'cancelled' };
-      mockPrismaService.staff_leave_requests.update.mockResolvedValue(
-        cancelled,
-      );
+      mockPrismaService.staff_leave_requests.findFirst
+        .mockResolvedValueOnce(request)
+        .mockResolvedValueOnce({ ...request, status: 'cancelled' });
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.cancel('lr-1', 'tenant-1', 'staff-1');
 
-      expect(result.status).toBe('cancelled');
+      expect(result!.status).toBe('cancelled');
       // Should NOT refund balance since status was pending, not approved
       expect(
-        mockPrismaService.staff_leave_balances.update,
+        mockPrismaService.staff_leave_balances.upsert,
       ).not.toHaveBeenCalled();
     });
 
-    it('should cancel an approved request and refund balance', async () => {
+    it('should cancel an approved request and refund balance atomically (R6-06)', async () => {
+      const request = {
+        id: 'lr-1',
+        status: 'approved',
+        staff_id: 'staff-1',
+        leave_type: 'annual',
+        total_days: 3,
+      };
+      mockPrismaService.staff_leave_requests.findFirst
+        .mockResolvedValueOnce(request)
+        .mockResolvedValueOnce({ ...request, status: 'cancelled' });
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.staff_leave_balances.upsert.mockResolvedValue({});
+
+      const result = await service.cancel('lr-1', 'tenant-1', 'staff-1');
+
+      expect(result!.status).toBe('cancelled');
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      // Refund: used -days / remaining +days
+      expect(
+        mockPrismaService.staff_leave_balances.upsert,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: {
+            used_days: { decrement: 3 },
+            remaining_days: { increment: 3 },
+          },
+        }),
+      );
+      // Compare-and-set excludes already-cancelled rows
+      expect(
+        mockPrismaService.staff_leave_requests.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'lr-1',
+            tenant_id: 'tenant-1',
+            staff_id: 'staff-1',
+            status: { not: 'cancelled' },
+          }),
+        }),
+      );
+    });
+
+    it('R6-06: the LOSER of a concurrent cancel of an approved request never double-refunds', async () => {
       const request = {
         id: 'lr-1',
         status: 'approved',
@@ -327,31 +688,18 @@ describe('LeaveService', () => {
       mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(
         request,
       );
-      // getOrCreateBalance for refundBalance
-      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
-        id: 'bal-1',
-        remaining_days: 18,
-        used_days: 3,
+      // Winner already cancelled the row.
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 0,
       });
-      mockPrismaService.staff_leave_balances.update.mockResolvedValue({});
-      const cancelled = { ...request, status: 'cancelled' };
-      mockPrismaService.staff_leave_requests.update.mockResolvedValue(
-        cancelled,
-      );
 
-      const result = await service.cancel('lr-1', 'tenant-1', 'staff-1');
+      await expect(
+        service.cancel('lr-1', 'tenant-1', 'staff-1'),
+      ).rejects.toThrow('Request is already cancelled');
 
-      expect(result.status).toBe('cancelled');
       expect(
-        mockPrismaService.staff_leave_balances.update,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            used_days: { decrement: 3 },
-            remaining_days: { increment: 3 },
-          }),
-        }),
-      );
+        mockPrismaService.staff_leave_balances.upsert,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when request not found', async () => {
@@ -422,7 +770,7 @@ describe('LeaveService', () => {
 
   it('createRequest — branch edge cases', async () => {
     try {
-      await service.createRequest();
+      await service.createRequest(undefined as any, undefined as any);
     } catch (_) {}
   });
 
@@ -456,19 +804,23 @@ describe('LeaveService', () => {
   // ====================================================================
   describe('createLeaveRequest — null remaining_days', () => {
     it('should use 0 when remaining_days is null (L25)', async () => {
+      selfStaff('staff-1', 'u-self');
       mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
         remaining_days: null,
       });
 
       try {
-        await service.createRequest({
-          staff_id: 'staff-1',
-          leave_type: 'annual',
-          total_days: 5,
-          tenant_id: 'tn1',
-          start_date: '2026-06-01',
-          end_date: '2026-06-05',
-        } as any);
+        await service.createRequest(
+          {
+            staff_id: 'staff-1',
+            leave_type: 'annual',
+            total_days: 5,
+            tenant_id: 'tn1',
+            start_date: '2026-06-01',
+            end_date: '2026-06-05',
+          } as any,
+          'u-self',
+        );
       } catch (e: any) {
         expect(e.message).toContain('Insufficient');
       }

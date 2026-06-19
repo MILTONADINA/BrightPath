@@ -35,7 +35,7 @@ export function RouteStopsDialog({
     createStop.mutate(
       {
         route_id: routeId,
-        name: newStop.name,
+        stop_name: newStop.name,
         pickup_time: newStop.pickup_time || undefined,
         dropoff_time: newStop.dropoff_time || undefined,
         stop_order: (stops?.length || 0) + 1,
@@ -85,7 +85,7 @@ export function RouteStopsDialog({
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   <Badge variant="outline">{index + 1}</Badge>
                   <div>
-                    <Box sx={{ fontWeight: 500 }}>{stop.name}</Box>
+                    <Box sx={{ fontWeight: 500 }}>{stop.stop_name}</Box>
                     <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {stop.pickup_time || "No time set"}
                     </Box>
@@ -94,7 +94,7 @@ export function RouteStopsDialog({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Delete ${stop.name}`}
+                  aria-label={`Delete ${stop.stop_name}`}
                   onClick={() => deleteStop.mutate(stop.id)}
                   disabled={deleteStop.isPending}
                 >

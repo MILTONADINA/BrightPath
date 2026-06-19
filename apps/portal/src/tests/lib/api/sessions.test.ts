@@ -15,6 +15,11 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
+const mockGetCurrentUser = vi.fn();
+vi.mock('@/lib/api/user-context', () => ({
+  getCurrentUser: () => mockGetCurrentUser(),
+}));
+
 import { backendApi } from '@/lib/api/backendApi';
 import {
   fetchUserSessions,
@@ -304,11 +309,22 @@ describe('Sessions API', () => {
   });
 
   describe('verifyTOTPCode', () => {
-    it('should verify TOTP code', async () => {
+    it('verifies via the hardened per-user route, deriving userId from the session (no secret leaves the browser)', async () => {
+      mockGetCurrentUser.mockResolvedValue({ id: 'user-9' });
       mockPost.mockResolvedValue({ data: { valid: true } });
       const res = await verifyTOTPCode('123456', 'secret');
-      expect(mockPost).toHaveBeenCalledWith('/security/mfa/verify-totp', { code: '123456', secret: 'secret' });
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/user-9/verify', { code: '123456' });
+      // The secret must NOT be shipped to the backend anymore.
+      expect(mockPost.mock.calls[0][1]).not.toHaveProperty('secret');
       expect(res.valid).toBe(true);
+    });
+
+    it('returns an explicit invalid result instead of throwing when no user is authenticated', async () => {
+      mockGetCurrentUser.mockResolvedValue(null);
+      const res = await verifyTOTPCode('123456');
+      expect(res.valid).toBe(false);
+      expect(res.message).toBe('Not authenticated');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -515,9 +531,10 @@ describe('Sessions API', () => {
 
   describe('endImpersonationSession', () => {
     it('should end session', async () => {
+      // Canonical route lives under the auth controller (@Controller('auth')).
       mockPost.mockResolvedValue({ data: undefined });
       await endImpersonationSession('is1');
-      expect(mockPost).toHaveBeenCalledWith('/security/impersonation/is1/end');
+      expect(mockPost).toHaveBeenCalledWith('/auth/impersonation/is1/end');
     });
   });
 
@@ -525,7 +542,7 @@ describe('Sessions API', () => {
     it('should log action', async () => {
       mockPost.mockResolvedValue({ data: undefined });
       await logImpersonationAction('is1', 'viewed_grades');
-      expect(mockPost).toHaveBeenCalledWith('/security/impersonation/is1/log-action', { action: 'viewed_grades' });
+      expect(mockPost).toHaveBeenCalledWith('/auth/impersonation/is1/log-action', { action: 'viewed_grades' });
     });
   });
 
@@ -603,12 +620,39 @@ describe('Sessions API', () => {
   });
 
   describe('createAuditLog', () => {
-    it('should create audit log', async () => {
-      const log = { tenant_id: 't1', action: 'login' };
-      mockPost.mockResolvedValue({ data: { id: 'al1', ...log } });
-      const res = await createAuditLog(log);
-      expect(mockPost).toHaveBeenCalledWith('/security/audit-logs', log);
+    it('should POST to the real /audit-logs write route (not the GET-only /security/audit-logs)', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'al1', action: 'login' } });
+      const res = await createAuditLog({ action: 'login' });
+      // Must target the registered AuditController write route, never the
+      // GET-only /security/audit-logs (which 404s on POST).
+      expect(mockPost).toHaveBeenCalledWith('/audit-logs', { action: 'login' });
+      expect(mockPost).not.toHaveBeenCalledWith(
+        '/security/audit-logs',
+        expect.anything(),
+      );
       expect(res.id).toBe('al1');
+    });
+
+    it('sends only fields the backend CreateAuditLogDto whitelists and omits empty optionals', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'al2', action: 'void_invoice' } });
+      await createAuditLog({
+        action: 'void_invoice',
+        entity_type: 'invoice',
+        entity_id: '11111111-1111-4111-8111-111111111111',
+        metadata: { correlationId: 'corr-9' },
+      });
+      expect(mockPost).toHaveBeenCalledWith('/audit-logs', {
+        action: 'void_invoice',
+        entity_type: 'invoice',
+        entity_id: '11111111-1111-4111-8111-111111111111',
+        metadata: { correlationId: 'corr-9' },
+      });
+    });
+
+    it('omits empty entity_id/entity_type/metadata so the UUID/whitelist constraints never 400', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'al3', action: 'login' } });
+      await createAuditLog({ action: 'login', entity_id: '', entity_type: '' });
+      expect(mockPost).toHaveBeenCalledWith('/audit-logs', { action: 'login' });
     });
   });
 
@@ -689,7 +733,7 @@ describe('Sessions API', () => {
     it('should setup MFA', async () => {
       mockPost.mockResolvedValue({ data: { secret: 'abc' } });
       const res = await setupMFASettings('u1', 'totp');
-      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/setup', { method: 'totp' });
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/enable', { method: 'totp' });
       expect(res.secret).toBe('abc');
     });
   });

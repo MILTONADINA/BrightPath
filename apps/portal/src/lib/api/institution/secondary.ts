@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { mapDutyToDto } from './secondary-prefect-duty';
 
 // ============================================================================
 // TYPES
@@ -60,7 +61,7 @@ export interface CareerAssessment {
   results?: object;
   recommended_careers?: string[];
   counselor_notes?: string;
-  conducted_by: string;
+  conducted_by?: string; // derived server-side from counselor staff row; not sent on create
   created_at: string;
 }
 
@@ -124,10 +125,14 @@ export interface PrefectDutyAssignment {
 // ============================================================================
 
 export async function fetchSubjectCombinations(
+  _tenantId?: string,
   streamType?: SubjectCombination['stream_type']
 ): Promise<SubjectCombination[]> {
+  // Backend: GET /institution/secondary/subject-combinations (scoped by principal; no
+  // server-side stream filter). First arg is the caller tenant id (ignored) so consumers
+  // can pass it without an off-by-one shift; streamType is forwarded for parity only.
   const { data } = await backendApi.get<SubjectCombination[]>(
-    '/institution/secondary/combinations',
+    '/institution/secondary/subject-combinations',
     { params: streamType ? { streamType } : undefined }
   );
   return data;
@@ -235,7 +240,7 @@ export async function fetchSubjectCombinationsWithTenant(
   streamType?: SubjectCombination['stream_type']
 ): Promise<SubjectCombination[]> {
   const { data } = await backendApi.get<SubjectCombination[]>(
-    '/institution/secondary/combinations',
+    '/institution/secondary/subject-combinations',
     { params: streamType ? { streamType } : undefined }
   );
   return data;
@@ -276,7 +281,7 @@ export async function fetchPrefectDutyRoster(
   filters?: { startDate?: string; endDate?: string }
 ): Promise<PrefectDutyAssignment[]> {
   const { data } = await backendApi.get<PrefectDutyAssignment[]>(
-    '/institution/secondary/prefect-duties',
+    '/institution/secondary/prefect-duty-roster',
     { params: filters }
   );
   return data;
@@ -286,9 +291,10 @@ export async function createPrefectDutyAssignment(
   _tenantId: string,
   input: Omit<PrefectDutyAssignment, 'id' | 'tenant_id' | 'created_at' | 'prefect'>
 ): Promise<PrefectDutyAssignment> {
+  // Backend: POST /institution/secondary/prefect-duty-roster (AssignPrefectDutyDto).
   const { data } = await backendApi.post<PrefectDutyAssignment>(
-    '/institution/secondary/prefect-duties',
-    input
+    '/institution/secondary/prefect-duty-roster',
+    mapDutyToDto(input)
   );
   return data;
 }

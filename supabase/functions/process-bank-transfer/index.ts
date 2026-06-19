@@ -3,25 +3,7 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
 
 interface RequestBody {
   invoiceId?: string;
@@ -113,6 +95,64 @@ serve(async (req: Request) => {
     // Validate input
     validateBankTransferRequest(body);
 
+    // Resolve invoice/subscription server-side, scoped to the caller's tenant.
+    // Prevents IDOR: a caller cannot attach an invoice/subscription they don't
+    // own, and the charged amount is derived from the owned invoice (not trusted
+    // from the request body).
+    let resolvedInvoiceId: string | null = null;
+    let resolvedSubscriptionId: string | null = null;
+    let resolvedAmount = body.amount;
+
+    if (body.invoiceId) {
+      const { data: invoice } = await supabase
+        .from("invoices")
+        .select("id,total_amount,tenant_id")
+        .eq("id", body.invoiceId)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      if (!invoice) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Invoice not found" }),
+          {
+            status: 404,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          }
+        );
+      }
+
+      resolvedInvoiceId = invoice.id;
+      // Derive the amount from the owned invoice; never trust the caller's amount.
+      resolvedAmount = Number(invoice.total_amount);
+    }
+
+    if (body.subscriptionId) {
+      const { data: subscription } = await supabase
+        .from("subscriptions")
+        .select("id,tenant_id")
+        .eq("id", body.subscriptionId)
+        .eq("tenant_id", profile.tenant_id)
+        .maybeSingle();
+
+      if (!subscription) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Subscription not found" }),
+          {
+            status: 404,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          }
+        );
+      }
+
+      resolvedSubscriptionId = subscription.id;
+    }
+
     // Check idempotency key
     const idempotencyKey = req.headers.get("idempotency-key");
     if (idempotencyKey) {
@@ -173,7 +213,7 @@ serve(async (req: Request) => {
       user_id: user.id,
       tenant_id: profile.tenant_id,
       payment_method: "bank_transfer",
-      amount: body.amount,
+      amount: resolvedAmount,
       currency: body.currency || "KES",
       status: "initiated",
       idempotency_key: idempotencyKey,
@@ -201,9 +241,9 @@ serve(async (req: Request) => {
       .from("bank_transfer_requests")
       .insert({
         tenant_id: profile.tenant_id,
-        invoice_id: body.invoiceId || null,
-        subscription_id: body.subscriptionId || null,
-        amount: body.amount,
+        invoice_id: resolvedInvoiceId,
+        subscription_id: resolvedSubscriptionId,
+        amount: resolvedAmount,
         currency: body.currency || "KES",
         user_bank_name: body.userBankName,
         user_account_name: body.userAccountName,
@@ -234,7 +274,7 @@ serve(async (req: Request) => {
             
             <h3>Payment Details:</h3>
             <table style="border-collapse: collapse; width: 100%; max-width: 500px;">
-              <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Amount:</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${escapeHtml(body.amount.toLocaleString())} ${escapeHtml(body.currency || "KES")}</td></tr>
+              <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Amount:</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${escapeHtml(resolvedAmount.toLocaleString())} ${escapeHtml(body.currency || "KES")}</td></tr>
               <tr><td style="padding: 8px; border: 1px solid #ddd;"><strong>Reference Number:</strong></td><td style="padding: 8px; border: 1px solid #ddd;"><strong>${escapeHtml(transferRequest.reference_number)}</strong></td></tr>
             </table>
             

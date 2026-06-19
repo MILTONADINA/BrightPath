@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,19 +13,26 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const mockUpgradeMutate = vi.fn();
+
+// R11-12: the plan list must populate from usePlanDefinitions and the Upgrade
+// button must dispatch the real upgrade with the plan_catalog UUID (planId).
+const mockPlans = [
+  { id: 'plan-free-uuid', tier: 'free', name: 'Free', description: 'Starter', monthly_price: 0, yearly_price: 0, plan_entitlements: [{ id: 'e1', feature_key: 'reports', limit_value: null, is_enabled: true }] },
+  { id: 'plan-std-uuid', tier: 'standard', name: 'Standard', description: 'Growing schools', monthly_price: 29, yearly_price: 348, plan_entitlements: [{ id: 'e2', feature_key: 'finance', limit_value: null, is_enabled: true }] },
+];
 
 vi.mock('@/hooks/usePlanGating', () => ({
-  useTenantPlan: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTenantPlan: () => ({ data: { id: 'sub1', plan_tier: 'free' }, isLoading: false, error: null }),
 }));
 
 vi.mock('@/hooks/usePlanSelection', () => ({
-  usePlanDefinitions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useUpgradePlan: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  usePlanDefinitions: () => ({ data: mockPlans, isLoading: false, error: null }),
+  useUpgradePlan: () => ({ mutate: mockUpgradeMutate, isPending: false }),
 }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: (n: number) => `$${n}`,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -37,11 +44,11 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+  Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>
 }));
 
 import PlanSelection from '@/pages/PlanSelection';
@@ -52,8 +59,24 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PlanSelection', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PlanSelection />);
-    expect(container).toBeTruthy();
+  it('renders a plan card for every plan definition (list populates)', () => {
+    wrap(<PlanSelection />);
+    // "Free" appears as the plan name, the price cell, and the "Start Free"
+    // button, so match all occurrences; "Standard" is the plan-name title.
+    expect(screen.getAllByText('Free').length).toBeGreaterThan(0);
+    expect(screen.getByText('Standard')).toBeTruthy();
+  });
+
+  it('dispatches the upgrade with the plan UUID (planId), not the tier string', () => {
+    wrap(<PlanSelection />);
+    // The current plan is "free", so the Standard card shows an enabled
+    // "Upgrade" button.
+    const upgradeBtn = screen.getByText('Upgrade');
+    fireEvent.click(upgradeBtn);
+    expect(mockUpgradeMutate).toHaveBeenCalledWith({
+      planId: 'plan-std-uuid',
+      planTier: 'standard',
+      billingCycle: 'monthly',
+    });
   });
 });

@@ -81,7 +81,7 @@ const ReadingProgram: React.FC = () => {
               Track student literacy and reading progress
             </Box>
           </div>
-          <Button>
+          <Button disabled title="Reading assessment tooling coming soon" aria-label="Run Assessment (coming soon)">
             <TrendingUpIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Run Assessment
           </Button>
@@ -208,7 +208,7 @@ const ReadingProgram: React.FC = () => {
                       <Badge variant={getLevelColor(student.reading_level)}>
                         {student.reading_level}
                       </Badge>
-                      <Button variant="ghost" size="sm">
+                      <Button variant="ghost" size="sm" disabled title="Reading assessment tooling coming soon" aria-label="Record Assessment (coming soon)">
                         Record Assessment
                       </Button>
                     </Box>

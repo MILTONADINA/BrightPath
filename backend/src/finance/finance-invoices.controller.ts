@@ -93,7 +93,7 @@ export class FinanceInvoicesController {
 
   @Get('stats')
   @ApiOperation({ summary: 'Get financial statistics' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PRINCIPAL)
   getStats(@Request() req: AuthenticatedRequest) {
     return this.invoiceService.getStats(req.user.sub);
   }

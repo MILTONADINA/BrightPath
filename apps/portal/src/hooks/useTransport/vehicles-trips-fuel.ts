@@ -254,7 +254,11 @@ export function useTransportDrivers() {
       // Transform to driver-specific format
       return staffData.map(staff => ({
         id: staff.id,
-        name: (staff as unknown as { users?: { profiles?: { full_name?: string } } })?.users?.profiles?.full_name || staff.staff_number,
+        // fetchStaff returns the staff row with include:{users,profiles}; the
+        // name is on profiles.full_name (a SIBLING of users), NOT nested under
+        // users. The old users.profiles.full_name path was always undefined so
+        // every driver fell back to a bare staff_number.
+        name: staff.profiles?.full_name || staff.staff_number,
         license_number: undefined, // Would come from extended driver table if available
         status: staff.employment_status,
         staff_number: staff.staff_number,

@@ -1,10 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
   IsNumber,
   IsUUID,
+  IsOptional,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 
@@ -39,6 +41,11 @@ export class StripeIntentDto {
 }
 
 export class MobileMoneyInitiateDto {
+  @ApiProperty()
+  @IsNotEmpty()
+  @IsUUID()
+  invoiceId!: string;
+
   @ApiProperty({ example: '256772123456' })
   @IsNotEmpty()
   @IsString()
@@ -48,6 +55,7 @@ export class MobileMoneyInitiateDto {
   @ApiProperty({ example: 5000 })
   @IsNumber()
   @Min(1)
+  @Max(100_000_000)
   amount!: number;
 
   @ApiProperty()
@@ -55,4 +63,46 @@ export class MobileMoneyInitiateDto {
   @IsString()
   @MaxLength(100)
   reference!: string;
+}
+
+/**
+ * Parent/student self-service bank-transfer submission. The caller declares a
+ * transfer they have already made into the school bank account; the backend
+ * records a PENDING bank_transfer payments row for later admin reconciliation.
+ * student_id is DERIVED server-side from the invoice (never the client), so this
+ * DTO carries only the invoice, the amount, and optional supporting references.
+ */
+export class BankTransferDto {
+  @ApiProperty()
+  @IsNotEmpty()
+  @IsUUID()
+  invoice_id!: string;
+
+  @ApiProperty({ example: 5000 })
+  @IsNumber()
+  @Min(1)
+  @Max(100_000_000)
+  amount!: number;
+
+  @ApiPropertyOptional({
+    description: 'Bank transaction reference the payer enters from their bank',
+    example: 'FT26ABC1234',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  payment_reference?: string;
+
+  @ApiPropertyOptional({ description: 'Free-text notes from the payer' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  notes?: string;
+
+  @ApiPropertyOptional({
+    description: 'Which configured school bank account the transfer targeted',
+  })
+  @IsOptional()
+  @IsUUID()
+  bank_account_id?: string;
 }

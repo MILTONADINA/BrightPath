@@ -43,6 +43,32 @@ export interface CreateAnnouncementInput {
 
 export type UpdateAnnouncementInput = Partial<CreateAnnouncementInput>;
 
+const TARGET_AUDIENCES = ['all', 'students', 'parents', 'teachers', 'staff', 'class'] as const;
+const DTO_PRIORITIES = ['low', 'normal', 'high'] as const;
+
+// Map the portal's UI-shaped input to the backend CommCreateAnnouncementDto.
+// The DTO (whitelist + forbidNonWhitelisted) accepts ONLY
+// { title, content, target_audience, class_id, priority, expires_at }.
+// The portal page carries {message, type, is_published, priority:'medium'} which
+// 400s otherwise: content is required, priority must be low|normal|high, and
+// message/type/is_published have no backing column.
+export function mapCreateAnnouncementToDto(input: CreateAnnouncementInput) {
+    const priority = input.priority === 'medium'
+        ? 'normal'
+        : (DTO_PRIORITIES as readonly string[]).includes(input.priority ?? '')
+            ? input.priority
+            : 'normal';
+    const target_audience = (TARGET_AUDIENCES as readonly string[]).includes(input.target_audience ?? '')
+        ? input.target_audience
+        : 'all';
+    return {
+        title: input.title,
+        content: input.message,
+        target_audience,
+        priority,
+    };
+}
+
 export function useAnnouncements(targetAudience?: string) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
@@ -52,7 +78,11 @@ export function useAnnouncements(targetAudience?: string) {
         queryFn: async () => {
             const params = targetAudience ? `?target_audience=${targetAudience}` : '';
             const response = await backendApi.get<Announcement[]>(`/communication/announcements${params}`);
-            return response.data;
+            // GET /communication/announcements paginates → backendApi unwraps only
+            // the outer {success,data}, leaving response.data as the inner
+            // { data: Announcement[], meta }. Return the array, not the envelope.
+            const body = response.data as unknown;
+            return Array.isArray(body) ? body : ((body as { data?: Announcement[] })?.data ?? []);
         },
     });
 
@@ -62,7 +92,10 @@ export function useAnnouncements(targetAudience?: string) {
 
             await requirePermission(profile.id, "create", "announcements");
 
-            const response = await backendApi.post<Announcement>('/communication/announcements', data);
+            const response = await backendApi.post<Announcement>(
+                '/communication/announcements',
+                mapCreateAnnouncementToDto(data),
+            );
 
             await logAuditEvent({
                 userId: profile.id,

@@ -3,25 +3,9 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { toStripeAmount } from "../_shared/stripe-amount.ts";
 
 interface PaymentIntentRequest {
   amount: number;
@@ -74,19 +58,18 @@ serve(async (req: Request) => {
 
     const userTenantId = userProfile?.tenant_id;
 
+    // NOTE: This edge function services OWNER SUBSCRIPTION billing only.
+    // It writes to `subscription_payments` (NOT the student-fee `payments`
+    // table). The stripe-webhook reconciles the matching subscription_payments
+    // row by payment_reference (the Stripe PaymentIntent id).
     const body: PaymentIntentRequest = await req.json();
-    const {
-      amount,
-      currency = "kes",
-      invoice_id,
-      customer_email,
-      metadata,
-    } = body;
+    // A client-supplied `amount` is deliberately ignored — derived below.
+    const { currency = "kes", invoice_id, customer_email, metadata } = body;
 
-    if (!amount || !invoice_id) {
+    if (!invoice_id) {
       return new Response(
         JSON.stringify({
-          error: "Missing required fields: amount, invoice_id",
+          error: "Missing required fields: invoice_id",
         }),
         {
           status: 400,
@@ -100,31 +83,34 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    if (!stripeSecretKey) {
-      // Simulation mode
-      const mockIntentId = `pi_sim_${Date.now()}`;
-      const mockClientSecret = `${mockIntentId}_secret_sim`;
-
-      await supabase.from("payments").insert({
-        invoice_id,
-        amount,
-        payment_method: "card",
-        transaction_reference: mockIntentId,
-        status: "pending",
-        tenant_id: userTenantId,
-        metadata: { simulation: true },
+    // Derive the amount from the tenant-scoped invoice — never trust the
+    // client-supplied amount (a tenant could otherwise mark a subscription
+    // invoice paid for any smaller amount), and reject cross-tenant ids (404).
+    const { data: invoice } = await supabase
+      .from("subscription_invoices")
+      .select("total_amount")
+      .eq("id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
+      .maybeSingle();
+    if (!invoice) {
+      return new Response(JSON.stringify({ error: "Invoice not found" }), {
+        status: 404,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
+    }
+    const amount = Number(invoice.total_amount);
 
+    if (!stripeSecretKey) {
+      // Fail-closed when the provider is not configured. Never fabricate a
+      // success or insert a fabricated payment row.
+      console.error("[create-stripe-payment-intent] Stripe secret key not configured — failing closed");
       return new Response(
         JSON.stringify({
-          success: true,
-          simulation: true,
-          payment_intent_id: mockIntentId,
-          client_secret: mockClientSecret,
-          message: "Stripe payment simulated",
+          error: "Stripe payment provider is not configured.",
+          code: "PROVIDER_NOT_CONFIGURED",
         }),
         {
-          status: 200,
+          status: 503,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
@@ -136,11 +122,13 @@ serve(async (req: Request) => {
       httpClient: Stripe.createFetchHttpClient(),
     });
 
-    // Convert to smallest currency unit (cents for most currencies)
-    const amountInCents = Math.round(amount * 100);
+    // Convert to the smallest currency unit. NOT always x100: zero-decimal
+    // currencies (UGX, RWF, XOF, XAF, KMF, GNF, …) bill in the major unit, so
+    // x100 would charge the payer 100x. Mirrors the backend toStripeMinorUnit.
+    const amountInSmallestUnit = toStripeAmount(amount, currency);
 
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: amountInCents,
+      amount: amountInSmallestUnit,
       currency: currency.toLowerCase(),
       metadata: {
         invoice_id,
@@ -152,18 +140,46 @@ serve(async (req: Request) => {
       },
     });
 
-    await supabase.from("payments").insert({
-      invoice_id,
-      amount,
-      payment_method: "card",
-      transaction_reference: paymentIntent.id,
-      status: "pending",
-      tenant_id: userTenantId,
-      metadata: {
-        stripe_payment_intent_id: paymentIntent.id,
-        customer_email,
-      },
+    // R10-11: the Stripe PaymentIntent is now LIVE (the client_secret below
+    // lets the payer confirm the charge). supabase-js .insert() RESOLVES with
+    // { error } on a DB/RLS failure (it does NOT throw), so a bare unchecked
+    // insert would silently lose the pending row while still returning success
+    // — the payer confirms, money is collected, and stripe-webhook has no row
+    // to reconcile against. Mirror the round-7 finance-momo two-phase guard:
+    // capture the error, log the orphaned reference, and surface a failure
+    // instead of a false success.
+    const pendingInsert = await supabase
+      .from("subscription_payments")
+      .insert({
+        invoice_id,
+        amount,
+        currency: currency.toLowerCase(),
+        payment_method: "card",
+        payment_reference: paymentIntent.id,
+        status: "pending",
+        tenant_id: userTenantId,
+      });
+
+    const pendingDecision = interpretPendingInsert(pendingInsert, {
+      provider: "Stripe PaymentIntent",
+      invoiceId: invoice_id,
+      tenantId: userTenantId,
+      reference: paymentIntent.id,
     });
+    if (!pendingDecision.persisted) {
+      console.error(pendingDecision.logMessage);
+      return new Response(
+        JSON.stringify({
+          error:
+            "Payment was initiated but could not be recorded. Please contact support before retrying.",
+          reference: paymentIntent.id,
+        }),
+        {
+          status: 502,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
 
     return new Response(
       JSON.stringify({

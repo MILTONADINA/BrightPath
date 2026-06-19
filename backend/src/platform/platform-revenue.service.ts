@@ -73,7 +73,7 @@ export class PlatformRevenueService {
     const counts = await this.prisma.students.groupBy({
       by: ['tenant_id'],
       _count: { _all: true },
-      where: { tenant_id: { in: tenants.map((t) => t.id) } },
+      where: { tenant_id: { in: tenants.map((t) => t.id) }, deleted_at: null },
     });
     const countByTenant = new Map(
       counts.map((c) => [c.tenant_id, c._count._all]),

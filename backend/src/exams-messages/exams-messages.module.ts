@@ -1,26 +1,23 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
-import { TertiaryExamsController } from './tertiary-exams.controller';
-import { ExamSlotsController } from './exam-slots.controller';
 import { MessagePrefsController } from './message-prefs.controller';
 import { AdminTablesController } from './admin-tables.controller';
-import { ExamSlotsService } from './exam-slots.service';
 import { AdminTablesService } from './admin-tables.service';
+import { MessageOptInsService } from './message-opt-ins.service';
 
 /**
- * ExamsMessagesModule — fills the portal-crawl 404 gaps for university exam
- * reads, the teacher exam-timetable slots, messaging preferences, and the
- * admin DB browser. Routes that have no backing table return well-formed
- * empty results; the rest project real tenant-scoped data.
+ * ExamsMessagesModule — messaging preferences and the admin DB browser.
+ *
+ * F-017 dedup: the teacher exam-timetable GET (ExamSlotsController, @SkipRoles,
+ * read-only over exam_timetable_entries) was removed because it SHADOWED the
+ * role-gated ExamTimetableSlotsController (full CRUD over exam_timetable_slots,
+ * the same table the portal writes to). The keeper now serves read + write from
+ * one table, fixing the prior read/write table mismatch. University exam
+ * period/timetable reads are served by UniversityExamsController.
  */
 @Module({
   imports: [PrismaModule],
-  controllers: [
-    TertiaryExamsController,
-    ExamSlotsController,
-    MessagePrefsController,
-    AdminTablesController,
-  ],
-  providers: [ExamSlotsService, AdminTablesService],
+  controllers: [MessagePrefsController, AdminTablesController],
+  providers: [AdminTablesService, MessageOptInsService],
 })
 export class ExamsMessagesModule {}

@@ -37,9 +37,12 @@ export class PgQueueService {
     tenantId: string;
   }): Promise<JobHandle> {
     this.logger.log(`Adding email job: ${data.subject}`);
+    // Payload carries { template, context } -> route to the 'send-template-email'
+    // handler, which renders the template. The legacy 'send-email' handler casts
+    // to a raw-html shape and DROPS template/context, producing a blank email.
     return this.enqueue(
       QUEUE_NAMES.EMAIL,
-      'send-email',
+      'send-template-email',
       data,
       3,
       data.tenantId,
@@ -138,28 +141,31 @@ export class PgQueueService {
       where: { queue },
       _count: { _all: true },
     });
-
-    const counts = new Map<string, number>(
-      rows.map((r) => [r.status, r._count._all]),
-    );
-    return {
-      waiting: counts.get('pending') ?? 0,
-      active: counts.get('processing') ?? 0,
-      completed: counts.get('completed') ?? 0,
-      failed: counts.get('failed') ?? 0,
-    };
+    const counts = new Map(rows.map((r) => [r.status, r._count._all]));
+    return this.toStatus((s) => counts.get(s) ?? 0);
   }
 
   async getAllQueueStatuses(): Promise<Array<{ queue: string } & QueueStatus>> {
-    const statuses = await Promise.all(
-      Object.keys(QUEUE_NAMES).map(async (key) => {
-        const status = await this.getQueueStatus(
-          key as keyof typeof QUEUE_NAMES,
-        );
-        return { queue: key, ...status };
-      }),
-    );
-    return statuses;
+    // prisma-scan-allow-unbounded: ONE grouped query bounded by QUEUE_NAMES x status
+    const rows = await this.prisma.job_queue.groupBy({
+      by: ['queue', 'status'],
+      _count: { _all: true },
+    });
+    const at = (q: string, s: string) =>
+      rows.find((r) => r.queue === q && r.status === s)?._count._all ?? 0;
+    return Object.entries(QUEUE_NAMES).map(([k, q]) => ({
+      queue: k,
+      ...this.toStatus((s) => at(q, s)),
+    }));
+  }
+
+  private toStatus(count: (status: string) => number): QueueStatus {
+    return {
+      waiting: count('pending'),
+      active: count('processing'),
+      completed: count('completed'),
+      failed: count('failed'),
+    };
   }
 
   // ==================== Internal ====================

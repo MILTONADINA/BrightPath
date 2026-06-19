@@ -1,0 +1,259 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { PlatformAuditJobsService } from './platform-audit-jobs.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('PlatformAuditJobsService', () => {
+  let service: PlatformAuditJobsService;
+  let prisma: {
+    audit_log_entries: { findMany: jest.Mock };
+    $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
+  };
+
+  const prevUrl = process.env.SUPABASE_URL;
+  const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const prevAnon = process.env.SUPABASE_ANON_KEY;
+
+  beforeEach(async () => {
+    prisma = {
+      audit_log_entries: { findMany: jest.fn() },
+      $queryRaw: jest.fn(),
+      $executeRaw: jest.fn(),
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        PlatformAuditJobsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(PlatformAuditJobsService);
+    // Silence the Logger.error noise in the negative-path tests.
+    jest.spyOn((service as any).logger, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    process.env.SUPABASE_URL = prevUrl;
+    process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
+    process.env.SUPABASE_ANON_KEY = prevAnon;
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('getAuditLogs', () => {
+    it('caps an oversized limit at 500', async () => {
+      prisma.audit_log_entries.findMany.mockResolvedValue([]);
+      await service.getAuditLogs(10000);
+      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith({
+        orderBy: { created_at: 'desc' },
+        take: 500,
+      });
+    });
+
+    it('floors a negative limit at 1 and defaults a falsy/NaN limit to 100', async () => {
+      prisma.audit_log_entries.findMany.mockResolvedValue([]);
+      // Negative is truthy → `Number(limit) || 100` keeps -5, then Math.max(1,-5)=1.
+      await service.getAuditLogs(-5);
+      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith({
+        orderBy: { created_at: 'desc' },
+        take: 1,
+      });
+      // 0 is falsy → `|| 100` default; NaN is falsy → `|| 100` default.
+      await service.getAuditLogs(0);
+      expect(prisma.audit_log_entries.findMany).toHaveBeenLastCalledWith({
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
+      await service.getAuditLogs(Number.NaN);
+      expect(prisma.audit_log_entries.findMany).toHaveBeenLastCalledWith({
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
+    });
+
+    it('uses the default limit when none is supplied', async () => {
+      prisma.audit_log_entries.findMany.mockResolvedValue([]);
+      await service.getAuditLogs();
+      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith({
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
+    });
+  });
+
+  describe('getSecurityAuditLogs', () => {
+    it('returns the raw query result on success', async () => {
+      prisma.$queryRaw.mockResolvedValue([{ id: 'a-1' }]);
+      const res = await service.getSecurityAuditLogs(50);
+      expect(res).toEqual([{ id: 'a-1' }]);
+      expect(prisma.audit_log_entries.findMany).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the ORM when the raw query throws', async () => {
+      prisma.$queryRaw.mockRejectedValue(new Error('relation missing'));
+      prisma.audit_log_entries.findMany.mockResolvedValue([{ id: 'orm-1' }]);
+      const res = await service.getSecurityAuditLogs();
+      expect(res).toEqual([{ id: 'orm-1' }]);
+      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith({
+        take: 100,
+        orderBy: { created_at: 'desc' },
+      });
+    });
+
+    it('logs the non-Error rejection branch (error?.message ?? error)', async () => {
+      prisma.$queryRaw.mockRejectedValue('boom-string');
+      prisma.audit_log_entries.findMany.mockResolvedValue([]);
+      await expect(service.getSecurityAuditLogs()).resolves.toEqual([]);
+    });
+  });
+
+  describe('getScheduledJobs', () => {
+    it('returns rows when the raw query succeeds', async () => {
+      prisma.$queryRaw.mockResolvedValue([{ name: 'nightly' }]);
+      await expect(service.getScheduledJobs()).resolves.toEqual([
+        { name: 'nightly' },
+      ]);
+    });
+
+    it('soft-fails to [] when the scheduled_jobs table is absent', async () => {
+      prisma.$queryRaw.mockRejectedValue(new Error('no such table'));
+      await expect(service.getScheduledJobs()).resolves.toEqual([]);
+    });
+  });
+
+  describe('updateScheduledJob', () => {
+    it('coerces is_active/schedule and reports success', async () => {
+      prisma.$executeRaw.mockResolvedValue(1);
+      const res = await service.updateScheduledJob('job-1', {
+        is_active: true,
+        schedule: '0 0 * * *',
+      });
+      expect(res).toEqual({ success: true });
+      expect(prisma.$executeRaw).toHaveBeenCalled();
+    });
+
+    it('defaults a missing schedule to null and still succeeds', async () => {
+      prisma.$executeRaw.mockResolvedValue(1);
+      const res = await service.updateScheduledJob('job-2', {
+        is_active: false,
+      });
+      expect(res).toEqual({ success: true });
+    });
+
+    it('soft-fails when the update throws', async () => {
+      prisma.$executeRaw.mockRejectedValue(new Error('relation missing'));
+      const res = await service.updateScheduledJob('job-3', {});
+      expect(res).toEqual({
+        success: false,
+        message: 'Scheduled jobs table not available',
+      });
+    });
+  });
+
+  describe('getSystemHealth', () => {
+    it('reports healthy across the board when every probe succeeds', async () => {
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc-key';
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }]) // probeDatabase SELECT 1
+        .mockResolvedValueOnce([{ exists: true }]); // probeFunctions pg_proc
+      const result = await service.getSystemHealth();
+      expect(result.database).toBe('healthy');
+      expect(result.functions).toBe('healthy');
+      expect(result.storage).toBe('healthy');
+      expect(result.lastChecked).toBeDefined();
+    });
+
+    it('reports database "down" when the DB probe throws', async () => {
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc-key';
+      prisma.$queryRaw
+        .mockRejectedValueOnce(new Error('connection refused')) // db probe
+        .mockResolvedValueOnce([{ exists: true }]); // functions probe
+      const result = await service.getSystemHealth();
+      expect(result.database).toBe('down');
+    });
+
+    it('reports functions "down" when the RPC does not exist (rows present, exists=false)', async () => {
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc-key';
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }]) // db ok
+        .mockResolvedValueOnce([{ exists: false }]); // function missing
+      const result = await service.getSystemHealth();
+      expect(result.functions).toBe('down');
+    });
+
+    it('reports functions "down" when the pg_proc result set is empty (rows?.[0] undefined)', async () => {
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc-key';
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }]) // db ok
+        .mockResolvedValueOnce([]); // empty -> rows?.[0]?.exists is undefined
+      const result = await service.getSystemHealth();
+      expect(result.functions).toBe('down');
+    });
+
+    it('reports functions "down" when the functions probe THROWS (covers the probe catch block)', async () => {
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc-key';
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }]) // db ok
+        .mockRejectedValueOnce(new Error('pg_proc unavailable')); // functions throws
+      const result = await service.getSystemHealth();
+      expect(result.functions).toBe('down');
+      expect((service as any).logger.error).toHaveBeenCalledWith(
+        'system-health functions probe failed',
+        'pg_proc unavailable',
+      );
+    });
+
+    it('reports functions "down" with the non-Error fallback message when probe rejects a string', async () => {
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'svc-key';
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }]) // db ok
+        .mockRejectedValueOnce('plain-string-error'); // non-Error -> falls back to `error`
+      const result = await service.getSystemHealth();
+      expect(result.functions).toBe('down');
+    });
+
+    it('reports storage "unconfigured" when the Supabase env is absent', async () => {
+      delete process.env.SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      delete process.env.SUPABASE_ANON_KEY;
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }])
+        .mockResolvedValueOnce([{ exists: true }]);
+      const result = await service.getSystemHealth();
+      expect(result.storage).toBe('unconfigured');
+    });
+
+    it('reports storage "healthy" when only the anon key is set (key OR fallback)', async () => {
+      process.env.SUPABASE_URL = 'https://example.supabase.co';
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      process.env.SUPABASE_ANON_KEY = 'anon-key';
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ '?column?': 1 }])
+        .mockResolvedValueOnce([{ exists: true }]);
+      const result = await service.getSystemHealth();
+      expect(result.storage).toBe('healthy');
+    });
+  });
+
+  describe('getLiveActivityFeed', () => {
+    it('returns the raw activity rows on success', async () => {
+      prisma.$queryRaw.mockResolvedValue([{ id: 'feed-1' }]);
+      await expect(service.getLiveActivityFeed(25)).resolves.toEqual([
+        { id: 'feed-1' },
+      ]);
+    });
+
+    it('soft-fails to [] when the feed query throws', async () => {
+      prisma.$queryRaw.mockRejectedValue(new Error('relation missing'));
+      await expect(service.getLiveActivityFeed()).resolves.toEqual([]);
+    });
+  });
+});

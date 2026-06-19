@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { OnboardingService } from './onboarding.service';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -19,6 +23,10 @@ describe('OnboardingService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+    },
+    user_roles: {
+      // Default inviter: an admin (level 35) — may grant teacher/parent etc.
+      findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
     },
     verification_codes: {
       create: jest.fn(),
@@ -408,6 +416,133 @@ describe('OnboardingService', () => {
       const result = await service.getOnboardingState('user-1');
       expect(result).toHaveLength(1);
       expect(mockPrismaService.onboarding_state.findMany).toHaveBeenCalled();
+    });
+  });
+
+  // ========== R18-11: invitation role-ceiling enforcement ==========
+  describe('createInvitation role ceiling (R18-11)', () => {
+    beforeEach(() => {
+      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+        id: 'inv-x',
+      });
+      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+    });
+
+    it('rejects an ADMIN inviter minting an owner invitation (escalation)', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin' },
+      ]);
+
+      await expect(
+        service.createInvitation('tenant-1', 'admin-1', {
+          email: 'attacker@example.com',
+          role: 'owner',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+
+      // The escalating invitation must NOT have been persisted.
+      expect(
+        mockPrismaService.user_invitations_v2.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects an ADMIN inviter minting a platform_admin invitation', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin' },
+      ]);
+
+      await expect(
+        service.createInvitation('tenant-1', 'admin-1', {
+          email: 'attacker@example.com',
+          role: 'platform_admin',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('allows an ADMIN inviter minting a teacher invitation', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin' },
+      ]);
+
+      const result = await service.createInvitation('tenant-1', 'admin-1', {
+        email: 'teacher@school.edu',
+        role: 'teacher',
+      });
+
+      expect(result.success).toBe(true);
+      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ role: 'teacher' }),
+        }),
+      );
+    });
+
+    it('allows a PLATFORM_ADMIN inviter minting an owner invitation', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'platform_admin' },
+      ]);
+
+      const result = await service.createInvitation('tenant-1', 'pa-1', {
+        email: 'owner@school.edu',
+        role: 'owner',
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('allows an OWNER inviter minting an org_admin (governance) invitation', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'owner' },
+      ]);
+
+      const result = await service.createInvitation('tenant-1', 'owner-1', {
+        email: 'orgadmin@school.edu',
+        role: 'org_admin',
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it('rejects an unknown role with BadRequest', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'platform_admin' },
+      ]);
+
+      await expect(
+        service.createInvitation('tenant-1', 'pa-1', {
+          email: 'x@school.edu',
+          role: 'not_a_real_role',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects an inviter with no recognised role (fail closed)', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([]);
+
+      await expect(
+        service.createInvitation('tenant-1', 'ghost-1', {
+          email: 'x@school.edu',
+          role: 'teacher',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('resolves inviter roles scoped to the caller and tenant', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin' },
+      ]);
+
+      await service.createInvitation('tenant-1', 'admin-1', {
+        email: 'teacher@school.edu',
+        role: 'teacher',
+      });
+
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'admin-1', tenant_id: 'tenant-1' },
+        }),
+      );
     });
   });
 });

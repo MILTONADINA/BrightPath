@@ -23,6 +23,7 @@ describe('Communication MessagesService', () => {
     },
     profiles: {
       findUnique: jest.fn(),
+      findMany: jest.fn(),
     },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
   };
@@ -72,6 +73,10 @@ describe('Communication MessagesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
+      mockPrismaService.profiles.findMany.mockResolvedValue([
+        { id: 'user-2' },
+        { id: 'user-3' },
+      ]);
       mockPrismaService.messages.create.mockResolvedValue({
         id: 'msg-1',
         subject: 'Hello',
@@ -101,14 +106,89 @@ describe('Communication MessagesService', () => {
           }),
         }),
       );
+      // R41-01: recipients are tenant-scoped against the sender's tenant.
+      expect(mockPrismaService.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['user-2', 'user-3'] }, tenant_id: 'tenant-1' },
+          select: { id: true },
+        }),
+      );
+      // R41-01: every written row carries tenant_id stamped from the sender.
       expect(
         mockPrismaService.message_recipients.createMany,
       ).toHaveBeenCalledWith({
         data: [
-          { message_id: 'msg-1', recipient_id: 'user-2' },
-          { message_id: 'msg-1', recipient_id: 'user-3' },
+          {
+            tenant_id: 'tenant-1',
+            message_id: 'msg-1',
+            recipient_id: 'user-2',
+          },
+          {
+            tenant_id: 'tenant-1',
+            message_id: 'msg-1',
+            recipient_id: 'user-3',
+          },
         ],
       });
+    });
+
+    it('R41-01: drops a foreign-tenant recipient_id and stamps tenant_id on the rest', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      // Only 'user-2' belongs to tenant-1; 'foreign-user' is a tenant-B id.
+      mockPrismaService.profiles.findMany.mockResolvedValue([{ id: 'user-2' }]);
+      mockPrismaService.messages.create.mockResolvedValue({ id: 'msg-9' });
+      mockPrismaService.message_recipients.createMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.create(
+        {
+          subject: 'Hi',
+          body: 'Body',
+          recipients: ['user-2', 'foreign-user'],
+          recipient_type: 'individual',
+        } as any,
+        'sender-1',
+      );
+
+      // The foreign-tenant id is NOT written; the in-tenant row carries tenant_id.
+      expect(
+        mockPrismaService.message_recipients.createMany,
+      ).toHaveBeenCalledWith({
+        data: [
+          {
+            tenant_id: 'tenant-1',
+            message_id: 'msg-9',
+            recipient_id: 'user-2',
+          },
+        ],
+      });
+    });
+
+    it('R41-01: skips the recipient write entirely when no recipient is in-tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      // None of the supplied ids belong to tenant-1.
+      mockPrismaService.profiles.findMany.mockResolvedValue([]);
+      mockPrismaService.messages.create.mockResolvedValue({ id: 'msg-10' });
+
+      await service.create(
+        {
+          subject: 'Hi',
+          body: 'Body',
+          recipients: ['foreign-a', 'foreign-b'],
+          recipient_type: 'individual',
+        } as any,
+        'sender-1',
+      );
+
+      // No tenant row to stamp -> no createMany call (and no NULL-tenant orphan).
+      expect(
+        mockPrismaService.message_recipients.createMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should create message without recipients when list is empty', async () => {

@@ -121,9 +121,12 @@ export class FinanceAnalyticsService {
   async paymentMethods(userId: string) {
     const t = await this.tenant(userId);
     if (!t) return [];
+    // Collected-money rollup: sum only settled rows (mirrors mrr /
+    // paymentAnalytics / payments-aggregates.util) so pending/failed/refunded
+    // initiations don't inflate each method's total.
     const groups = await this.prisma.payments.groupBy({
       by: ['payment_method'],
-      where: { tenant_id: t },
+      where: { tenant_id: t, status: 'completed' },
       _count: { _all: true },
       _sum: { amount: true },
     });
@@ -164,7 +167,7 @@ export class FinanceAnalyticsService {
       }),
       this.prisma.payments.groupBy({
         by: ['payment_method'],
-        where: { tenant_id: t },
+        where: { tenant_id: t, status: 'completed' },
         _count: { _all: true },
         _sum: { amount: true },
       }),

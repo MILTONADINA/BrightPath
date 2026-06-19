@@ -351,9 +351,9 @@ describe('ReportProcessor', () => {
       const mockStorage = {
         from: jest.fn().mockReturnValue({
           upload: jest.fn().mockResolvedValue({ error: null }),
-          getPublicUrl: jest.fn().mockReturnValue({
+          createSignedUrl: jest.fn().mockResolvedValue({
             data: {
-              publicUrl: 'https://test.supabase.co/storage/v1/reports/file.pdf',
+              signedUrl: 'https://test.supabase.co/storage/v1/reports/file.pdf',
             },
           }),
         }),
@@ -404,7 +404,7 @@ describe('ReportProcessor', () => {
           upload: jest
             .fn()
             .mockResolvedValue({ error: { message: 'Upload failed' } }),
-          getPublicUrl: jest.fn(),
+          createSignedUrl: jest.fn(),
         }),
       };
       createClient.mockReturnValue({ storage: mockStorage });
@@ -450,43 +450,43 @@ describe('ReportProcessor', () => {
   // Coverage: generateBulkReports with Supabase (lines 151-169)
   // ==========================================================================
   describe('generateBulkReports — with Supabase', () => {
-    it('should upload bulk reports to Supabase and handle errors per student', async () => {
+    const buildProcWithUploads = async (
+      uploadImpl: () => Promise<{ error: { message: string } | null }>,
+    ): Promise<ReportProcessor> => {
       const { createClient } = require('@supabase/supabase-js');
-
-      const origUrl = process.env.SUPABASE_URL;
-      const origKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
       process.env.SUPABASE_URL = 'https://test.supabase.co';
       process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
-
-      let uploadCallCount = 0;
       const mockStorage = {
         from: jest.fn().mockReturnValue({
-          upload: jest.fn().mockImplementation(() => {
-            uploadCallCount++;
-            if (uploadCallCount === 1) return Promise.resolve({ error: null });
-            return Promise.resolve({ error: { message: 'Quota exceeded' } });
-          }),
-          getPublicUrl: jest.fn().mockReturnValue({
-            data: { publicUrl: 'https://test.supabase.co/report.pdf' },
+          upload: jest.fn().mockImplementation(uploadImpl),
+          createSignedUrl: jest.fn().mockResolvedValue({
+            data: { signedUrl: 'https://test.supabase.co/report.pdf' },
           }),
         }),
       };
       createClient.mockReturnValue({ storage: mockStorage });
-
       const module2: TestingModule = await Test.createTestingModule({
         providers: [
           ReportProcessor,
           { provide: ReportCardsService, useValue: mockReportCardsService },
         ],
       }).compile();
+      return module2.get<ReportProcessor>(ReportProcessor);
+    };
 
-      const proc = module2.get<ReportProcessor>(ReportProcessor);
+    afterEach(() => {
+      delete process.env.SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    });
 
+    it('uploads every report and returns all URLs when all succeed', async () => {
+      const proc = await buildProcWithUploads(() =>
+        Promise.resolve({ error: null }),
+      );
       mockReportCardsService.generateBulkReportCards.mockResolvedValue([
         { studentId: 's1', pdfBuffer: Buffer.from('pdf1') },
         { studentId: 's2', pdfBuffer: Buffer.from('pdf2') },
       ]);
-
       const job = createMockJob('generate-bulk-reports', {
         classId: 'c1',
         termId: 't1',
@@ -497,11 +497,35 @@ describe('ReportProcessor', () => {
         count: number;
         urls: string[];
       };
-      expect(result.count).toBe(1);
-      expect(result.urls).toHaveLength(1);
+      expect(result.count).toBe(2);
+      expect(result.urls).toHaveLength(2);
+    });
 
-      process.env.SUPABASE_URL = origUrl;
-      process.env.SUPABASE_SERVICE_ROLE_KEY = origKey;
+    it('R11-09: THROWS when any per-student upload fails (no silent data loss / job-completed)', async () => {
+      let uploadCallCount = 0;
+      const proc = await buildProcWithUploads(() => {
+        uploadCallCount++;
+        // first student succeeds, second student's upload fails
+        return uploadCallCount === 1
+          ? Promise.resolve({ error: null })
+          : Promise.resolve({ error: { message: 'Quota exceeded' } });
+      });
+      mockReportCardsService.generateBulkReportCards.mockResolvedValue([
+        { studentId: 's1', pdfBuffer: Buffer.from('pdf1') },
+        { studentId: 's2', pdfBuffer: Buffer.from('pdf2') },
+      ]);
+      const job = createMockJob('generate-bulk-reports', {
+        classId: 'c1',
+        termId: 't1',
+        tenantId: 'ten1',
+      });
+
+      // Before the fix this resolved to { count: 1, urls: [...] } and the job
+      // was markCompleted()'d; now it propagates so JobDrainService fails+retries.
+      await expect(proc.process(job)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(proc.process(job)).rejects.toThrow('s2');
     });
   });
 

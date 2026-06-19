@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -43,10 +45,12 @@ export class GradingSystemDto {
 
 export class SetupGradingSystemsDto {
   @ApiProperty({
-    description: 'Array of grading systems to configure',
+    description: 'Array of grading systems to configure (max 50)',
     type: [GradingSystemDto],
   })
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
   @ValidateNested({ each: true })
   @Type(() => GradingSystemDto)
   grading_systems!: GradingSystemDto[];

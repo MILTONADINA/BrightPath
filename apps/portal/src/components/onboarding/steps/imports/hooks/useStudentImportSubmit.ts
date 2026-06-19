@@ -3,11 +3,9 @@ import {
   getStudentImportContext,
   checkDuplicateAdmissionNumber,
   getClassSectionByName,
-  createStudentProfile,
-  createStudentRecord,
+  createStudentWithProfileFromImport,
   assignStudentToClass,
 } from "@/lib/api/student-import";
-import { Database } from "@/integrations/supabase/types";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import type { ParsedStudent, ValidationError } from "./useStudentImportParse";
@@ -69,38 +67,32 @@ export function useStudentImportSubmit(correlationId: string, onComplete: () => 
             continue;
           }
 
-          const profileInsert: Database["public"]["Tables"]["profiles"]["Insert"] = {
-            id: crypto.randomUUID(),
+          // Create the student + linked guardian atomically via the routed
+          // POST /students/create-with-profile endpoint. The backend derives
+          // tenant_id/school_id from the authenticated caller's profile.
+          const created = await createStudentWithProfileFromImport({
             full_name: student.full_name,
-            tenant_id: profile.tenant_id,
-            school_id: profile.school_id,
             email: student.email || null,
             phone: student.phone || null,
             date_of_birth: student.date_of_birth || null,
             gender: student.gender || null,
-          };
-
-          const profileData = await createStudentProfile(profileInsert);
-          if (!profileData) throw new Error("Failed to create profile");
-
-          await createStudentRecord({
-            profile_id: profileData.id,
             admission_number: student.admission_number,
             admission_date: student.admission_date || null,
-            status: "active",
             guardian_name: student.guardian_name || null,
             guardian_phone: student.guardian_phone || null,
             guardian_email: student.guardian_email || null,
             guardian_relationship: student.guardian_relationship || null,
             medical_info: student.medical_info || null,
-            tenant_id: profile.tenant_id,
-            school_id: profile.school_id,
           });
+          if (!created?.id) throw new Error("Failed to create student");
 
-          if (student.class_name && student.class_name.trim()) {
+          // Class assignment keys off the student's linked profile id. Skip
+          // gracefully when the student has no profile or the class is unknown.
+          const linkProfileId = created.profile_id ?? null;
+          if (linkProfileId && student.class_name && student.class_name.trim()) {
             const classSection = await getClassSectionByName(student.class_name, profile.tenant_id);
             if (classSection) {
-              await assignStudentToClass(profileData.id, classSection.id);
+              await assignStudentToClass(linkProfileId, classSection.id);
             }
           }
 

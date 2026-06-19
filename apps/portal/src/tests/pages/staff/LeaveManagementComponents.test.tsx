@@ -67,6 +67,11 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+// REAL backend shape: leave-requests.service returns
+// staff:{ id, staff_number, profiles:{ full_name } } — profiles is a SIBLING of
+// users on the staff row, NOT nested under users. The previous fixtures used a
+// fabricated users.profiles.full_name path, which is why this suite passed green
+// while production rendered a blank staff name.
 const sampleRequests: LeaveRequest[] = [
   {
     id: 'lr1',
@@ -77,7 +82,7 @@ const sampleRequests: LeaveRequest[] = [
     days_count: 5,
     reason: 'Family vacation',
     status: 'pending',
-    staff: { users: { profiles: { full_name: 'Jane Smith' } } },
+    staff: { id: 's1', staff_number: 'EMP-001', profiles: { full_name: 'Jane Smith' } },
   },
   {
     id: 'lr2',
@@ -88,7 +93,7 @@ const sampleRequests: LeaveRequest[] = [
     days_count: 3,
     reason: 'Medical leave',
     status: 'approved',
-    staff: { users: { profiles: { full_name: 'John Doe' } } },
+    staff: { id: 's2', staff_number: 'EMP-002', profiles: { full_name: 'John Doe' } },
   },
 ];
 
@@ -107,6 +112,16 @@ describe('LeaveRequestsList', () => {
     const { container } = wrap(<LeaveRequestsList requests={sampleRequests} showActions={false} />);
     expect(container.textContent).toContain('Jane Smith');
     expect(container.textContent).toContain('John Doe');
+  });
+
+  it('falls back to staff_number when profiles.full_name is missing', () => {
+    const noName: LeaveRequest = {
+      ...sampleRequests[0],
+      id: 'lr3',
+      staff: { id: 's3', staff_number: 'EMP-003', profiles: null },
+    };
+    const { container } = wrap(<LeaveRequestsList requests={[noName]} showActions={false} />);
+    expect(container.textContent).toContain('EMP-003');
   });
 
   it('renders approve/reject buttons when showActions is true and status is pending', () => {

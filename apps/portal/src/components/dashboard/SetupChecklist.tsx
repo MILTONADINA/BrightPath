@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -205,8 +206,7 @@ export function SetupChecklist() {
                 "&:hover": { bgcolor: "action.hover" },
                 opacity: isCompleted ? 0.6 : 1,
               }}
-              onClick={() => navigate(item.href)}
-            >
+              onClick={() => navigate(item.href)} role="button" tabIndex={0} onKeyDown={onActivate(() => { navigate(item.href) })}>
               <Checkbox
                 checked={isCompleted}
                 onChange={(e) => {

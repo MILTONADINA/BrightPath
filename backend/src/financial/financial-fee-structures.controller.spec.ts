@@ -39,24 +39,47 @@ describe('FinancialFeeStructuresController', () => {
     jest.clearAllMocks();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  // sub = the auth USER id; tenant_id = the caller's tenant. The service
+  // writes its first arg verbatim as fee_structures.tenant_id (FKs tenants),
+  // so every handler MUST forward tenant_id, never sub.
+  const USER_ID = '11111111-1111-4111-8111-111111111111';
+  const TENANT_ID = '22222222-2222-4222-8222-222222222222';
+  const req: any = { user: { sub: USER_ID, tenant_id: TENANT_ID } };
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
 
   describe('createFeeStructure', () => {
-    it('should delegate to service', async () => {
+    it('should delegate to service with the tenant id (not the user sub)', async () => {
       mockFinancialService.createFeeStructure.mockResolvedValue({ id: 'fs1' });
       const result = await controller.createFeeStructure(req, {
         name: 'Tuition',
         amount: 5000,
       } as any);
       expect(mockFinancialService.createFeeStructure).toHaveBeenCalledWith(
-        'u1',
+        TENANT_ID,
         expect.any(Object),
       );
+      // Regression: must NOT pass the user id as the tenant (P2003 FK 500).
+      expect(mockFinancialService.createFeeStructure).not.toHaveBeenCalledWith(
+        USER_ID,
+        expect.anything(),
+      );
       expect(result).toEqual({ id: 'fs1' });
+    });
+
+    it('should fail closed with empty tenant when tenant_id is absent', async () => {
+      mockFinancialService.createFeeStructure.mockResolvedValue({});
+      const reqNoTenant = { user: { sub: USER_ID } } as any;
+      await controller.createFeeStructure(reqNoTenant, {
+        name: 'Tuition',
+        amount: 5000,
+      } as any);
+      expect(mockFinancialService.createFeeStructure).toHaveBeenCalledWith(
+        '',
+        expect.any(Object),
+      );
     });
 
     it('should throw NotFoundException when user.sub is undefined', () => {
@@ -81,12 +104,15 @@ describe('FinancialFeeStructuresController', () => {
   });
 
   describe('findAllFeeStructures', () => {
-    it('should list fee structures', async () => {
+    it('should list fee structures scoped to the tenant (not the user sub)', async () => {
       mockFinancialService.findAllFeeStructures.mockResolvedValue([]);
       await controller.findAllFeeStructures(req);
       expect(mockFinancialService.findAllFeeStructures).toHaveBeenCalledWith(
-        'u1',
+        TENANT_ID,
       );
+      expect(
+        mockFinancialService.findAllFeeStructures,
+      ).not.toHaveBeenCalledWith(USER_ID);
     });
 
     it('should throw NotFoundException when user.sub is undefined', () => {
@@ -98,25 +124,34 @@ describe('FinancialFeeStructuresController', () => {
   });
 
   describe('updateFeeStructure', () => {
-    it('should delegate to service', async () => {
+    it('should delegate to service with the tenant id (not the user sub)', async () => {
       mockFinancialService.updateFeeStructure.mockResolvedValue({ id: 'fs1' });
       await controller.updateFeeStructure(req, 'fs1', {
         name: 'Updated',
       } as any);
       expect(mockFinancialService.updateFeeStructure).toHaveBeenCalledWith(
-        'u1',
+        TENANT_ID,
         'fs1',
         expect.any(Object),
+      );
+      expect(mockFinancialService.updateFeeStructure).not.toHaveBeenCalledWith(
+        USER_ID,
+        'fs1',
+        expect.anything(),
       );
     });
   });
 
   describe('deleteFeeStructure', () => {
-    it('should delegate to service', async () => {
+    it('should delegate to service with the tenant id (not the user sub)', async () => {
       mockFinancialService.deleteFeeStructure.mockResolvedValue({});
       await controller.deleteFeeStructure(req, 'fs1');
       expect(mockFinancialService.deleteFeeStructure).toHaveBeenCalledWith(
-        'u1',
+        TENANT_ID,
+        'fs1',
+      );
+      expect(mockFinancialService.deleteFeeStructure).not.toHaveBeenCalledWith(
+        USER_ID,
         'fs1',
       );
     });

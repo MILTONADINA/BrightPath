@@ -2,25 +2,8 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 
 interface AirtelRequest {
   phone_number: string;
@@ -31,7 +14,9 @@ interface AirtelRequest {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -41,8 +26,11 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing authorization header" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -51,64 +39,101 @@ serve(async (req: Request) => {
     const supabaseKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabaseClient = createClient(supabaseUrlAuth, supabaseKeyAuth);
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token);
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authError } = await supabaseClient.auth
+      .getUser(token);
     if (authError || !user) {
       return new Response(
         JSON.stringify({ error: "Unauthorized" }),
         {
           status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
     // Get user's tenant_id from profile
     const { data: userProfile } = await supabaseClient
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
+      .from("profiles")
+      .select("tenant_id")
+      .eq("id", user.id)
       .single();
 
     const userTenantId = userProfile?.tenant_id;
 
     const body: AirtelRequest = await req.json();
-    const { phone_number, amount, invoice_id, reference } = body;
+    // A client-supplied `amount` is deliberately ignored — derived below.
+    const { phone_number, invoice_id, reference } = body;
 
-    if (!phone_number || !amount || !invoice_id) {
+    if (!phone_number || !invoice_id) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
+
+    // Derive the amount from the tenant-scoped invoice — never trust the
+    // client-supplied amount (a tenant could otherwise mark a subscription
+    // invoice paid for any smaller amount), and reject cross-tenant ids (404).
+    const { data: invoice } = await supabaseClient
+      .from("subscription_invoices")
+      .select("total_amount")
+      .eq("id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
+      .maybeSingle();
+    if (!invoice) {
+      return new Response(JSON.stringify({ error: "Invoice not found" }), {
+        status: 404,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+    const amount = Number(invoice.total_amount);
 
     // --- 2-minute cooldown: prevent duplicate payment initiation ---
     const supabaseUrlCooldown = Deno.env.get("SUPABASE_URL")!;
     const supabaseKeyCooldown = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const cooldownClient = createClient(supabaseUrlCooldown, supabaseKeyCooldown);
+    const cooldownClient = createClient(
+      supabaseUrlCooldown,
+      supabaseKeyCooldown,
+    );
 
+    // NOTE: OWNER SUBSCRIPTION billing only — writes to `subscription_payments`,
+    // never the student-fee `payments` table.
     const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     const { data: recentPending } = await cooldownClient
-      .from('payments')
-      .select('id, created_at')
-      .eq('invoice_id', invoice_id)
-      .eq('status', 'pending')
-      .gte('created_at', twoMinutesAgo)
+      .from("subscription_payments")
+      .select("id, created_at")
+      .eq("invoice_id", invoice_id)
+      .eq("status", "pending")
+      .gte("created_at", twoMinutesAgo)
       .limit(1)
       .maybeSingle();
 
     if (recentPending) {
       return new Response(
         JSON.stringify({
-          error: "A payment for this invoice was initiated recently. Please wait 2 minutes before trying again.",
+          error:
+            "A payment for this invoice was initiated recently. Please wait 2 minutes before trying again.",
         }),
         {
           status: 429,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -125,41 +150,30 @@ serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     if (!clientId || !clientSecret) {
-      // Simulation mode
-      const mockTxnId = `airtel_sim_${Date.now()}`;
-
-      await supabase.from("payments").insert({
-        invoice_id,
-        amount,
-        payment_method: "airtel_money",
-        transaction_reference: mockTxnId,
-        status: "pending",
-        tenant_id: userTenantId,
-        metadata: {
-          phone_number: formattedPhone,
-          simulation: true,
-        },
-      });
-
+      // Fail-closed when the provider is not configured. Never fabricate a
+      // success or insert a fabricated payment row.
+      console.error(
+        "[initiate-airtel-payment] Airtel credentials not configured — failing closed",
+      );
       return new Response(
         JSON.stringify({
-          success: true,
-          simulation: true,
-          transaction_id: mockTxnId,
-          message: "Airtel Money payment simulated",
+          error: "Airtel Money payment provider is not configured.",
+          code: "PROVIDER_NOT_CONFIGURED",
         }),
         {
-          status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
     // Production: Get access token
-    const baseUrl =
-      environment === "production"
-        ? "https://openapi.airtel.africa"
-        : "https://openapiuat.airtel.africa";
+    const baseUrl = environment === "production"
+      ? "https://openapi.airtel.africa"
+      : "https://openapiuat.airtel.africa";
 
     const tokenResponse = await fetch(`${baseUrl}/auth/oauth2/token`, {
       method: "POST",
@@ -207,22 +221,59 @@ serve(async (req: Request) => {
 
     if (collectionData.status?.code !== "200") {
       throw new Error(
-        collectionData.status?.message || "Collection request failed"
+        collectionData.status?.message || "Collection request failed",
       );
     }
 
-    await supabase.from("payments").insert({
-      invoice_id,
-      amount,
-      payment_method: "airtel_money",
-      transaction_reference: transactionId,
-      status: "pending",
-      tenant_id: userTenantId,
-      metadata: {
-        phone_number: formattedPhone,
-        airtel_response: collectionData,
-      },
+    // R10-11: the Airtel collection request is now LIVE. supabase-js .insert()
+    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
+    // bare unchecked insert would silently lose the pending row while still
+    // returning success — the payer confirms, money is collected, and
+    // airtel-webhook later returns "Payment not found" with nothing to
+    // reconcile. Mirror the round-7 finance-momo two-phase guard: capture the
+    // error, log the orphaned reference, and surface a failure instead of a
+    // false success.
+    const pendingInsert = await supabase
+      .from("subscription_payments")
+      .insert({
+        invoice_id,
+        // Store the SAME rounded value that was charged to the provider
+        // (Airtel collection above uses transaction.amount = Math.round(amount)).
+        // Storing the unrounded fractional `amount` here made airtel-webhook's
+        // reconcileSubscription reject the genuine callback, because the
+        // callback mirrors the rounded charged value and
+        // Math.abs(callbackAmount - pendingSub.amount) > 0.01.
+        amount: Math.round(amount),
+        currency: "KES",
+        payment_method: "airtel_money",
+        payment_reference: transactionId,
+        status: "pending",
+        tenant_id: userTenantId,
+      });
+
+    const pendingDecision = interpretPendingInsert(pendingInsert, {
+      provider: "Airtel collection",
+      invoiceId: invoice_id,
+      tenantId: userTenantId,
+      reference: transactionId,
     });
+    if (!pendingDecision.persisted) {
+      console.error(pendingDecision.logMessage);
+      return new Response(
+        JSON.stringify({
+          error:
+            "Payment was initiated but could not be recorded. Please contact support before retrying.",
+          reference: transactionId,
+        }),
+        {
+          status: 502,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     return new Response(
       JSON.stringify({
@@ -232,8 +283,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Airtel payment error:", error);
@@ -243,8 +297,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

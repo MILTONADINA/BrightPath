@@ -1,6 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ItSupportService } from './it-support.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantTimezone } from '../common/tenant-timezone.util';
+
+jest.mock('../common/tenant-timezone.util', () => {
+  const actual = jest.requireActual('../common/tenant-timezone.util');
+  return { ...actual, resolveTenantTimezone: jest.fn() };
+});
+
+const mockResolveTz = resolveTenantTimezone as jest.Mock;
 
 describe('ItSupportService', () => {
   let service: ItSupportService;
@@ -28,6 +36,7 @@ describe('ItSupportService', () => {
     }).compile();
 
     service = module.get<ItSupportService>(ItSupportService);
+    mockResolveTz.mockResolvedValue('UTC');
   });
 
   afterEach(() => {
@@ -73,6 +82,38 @@ describe('ItSupportService', () => {
       expect(result.criticalIssues).toBe(1);
       expect(result.activeDevices).toBe(5);
     });
+
+    // R75: "resolved today" must be bounded by the tenant-LOCAL day start. For
+    // an EAT (UTC+3) tenant just after local midnight (00:30 EAT = 21:30Z prev
+    // day), a ticket resolved at 22:00Z the previous day is "today" locally and
+    // MUST count — server-UTC midnight would wrongly exclude it.
+    it('bounds resolvedToday at the tenant-local day start (non-UTC)', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-06-14T21:30:00Z'));
+      mockResolveTz.mockResolvedValue('Africa/Nairobi'); // UTC+3 → local 00:30
+      mockPrismaService.tenant_settings.findMany.mockResolvedValue([
+        // resolved 22:00Z prev day = 01:00 local "today" → counts
+        {
+          settings: {
+            status: 'resolved',
+            resolved_at: '2026-06-14T22:00:00Z',
+          },
+        },
+        // resolved 18:00Z prev day = 21:00 local "yesterday" → excluded
+        {
+          settings: {
+            status: 'resolved',
+            resolved_at: '2026-06-14T18:00:00Z',
+          },
+        },
+      ]);
+      mockPrismaService.tenant_settings.count.mockResolvedValue(0);
+
+      const result = await service.getStats('tenant-1');
+
+      expect(result.resolvedToday).toBe(1);
+      expect(mockResolveTz).toHaveBeenCalledWith(mockPrismaService, 'tenant-1');
+      jest.useRealTimers();
+    });
   });
 
   describe('findTickets', () => {
@@ -116,6 +157,27 @@ describe('ItSupportService', () => {
 
       expect(result[0].title).toBe('');
       expect(result[0].status).toBe('open');
+    });
+
+    // R9-18: an oversized caller limit must be clamped to 100.
+    it('should clamp an oversized limit down to 100', async () => {
+      mockPrismaService.tenant_settings.findMany.mockResolvedValue([]);
+
+      await service.findTickets('tenant-1', 99999999);
+
+      expect(mockPrismaService.tenant_settings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 100 }),
+      );
+    });
+
+    it('should fall back to the default for a non-positive limit', async () => {
+      mockPrismaService.tenant_settings.findMany.mockResolvedValue([]);
+
+      await service.findTickets('tenant-1', 0);
+
+      expect(mockPrismaService.tenant_settings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 30 }),
+      );
     });
   });
 

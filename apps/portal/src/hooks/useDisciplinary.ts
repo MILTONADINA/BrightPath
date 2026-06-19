@@ -26,7 +26,9 @@ export function useIncidents(filters?: disciplinaryApi.IncidentFilters) {
     queryKey: ["behavior-incidents", filters, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return disciplinaryApi.fetchIncidentsWithFilters(profile.tenant_id, filters);
+      // fetchIncidentsWithFilters(filters?) derives tenant from the JWT — passing
+      // tenant_id leading made `filters` the UUID, so real filters were dropped.
+      return disciplinaryApi.fetchIncidentsWithFilters(filters);
     },
     enabled: !!profile?.tenant_id
   });
@@ -105,7 +107,9 @@ export function useHearings(filters?: disciplinaryApi.HearingFilters) {
     queryKey: ["disciplinary-hearings", filters, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return disciplinaryApi.fetchHearings(profile.tenant_id, filters);
+      // fetchHearings(filters?) derives tenant from the JWT — passing tenant_id
+      // leading made `filters` the UUID, so real filters were dropped.
+      return disciplinaryApi.fetchHearings(filters);
     },
     enabled: !!profile?.tenant_id
   });
@@ -118,7 +122,9 @@ export function useSanctions(filters?: disciplinaryApi.SanctionFilters) {
     queryKey: ["disciplinary-sanctions", filters, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return disciplinaryApi.fetchSanctions(profile.tenant_id, filters);
+      // fetchSanctions(filters?) derives tenant from the JWT — passing tenant_id
+      // leading made `filters` the UUID, so real filters were dropped.
+      return disciplinaryApi.fetchSanctions(filters);
     },
     enabled: !!profile?.tenant_id
   });

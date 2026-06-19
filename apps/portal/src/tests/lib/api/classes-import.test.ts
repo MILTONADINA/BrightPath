@@ -1,5 +1,9 @@
 /**
  * Tests for lib/api/classes-import.ts
+ *
+ * All calls target REAL routed backend endpoints (R10-14, R10-15):
+ *   /users/me/profile, /academic/grade-levels, /academic/years, /classes,
+ *   /staff, POST /classes. There is no /academics/* (plural) or /lookup route.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -36,6 +40,10 @@ import {
 
 const mockGetUser = vi.mocked(getUser);
 
+const onePageClasses = (rows: Array<{ id: string; name: string }>) => ({
+  data: { data: rows, meta: { hasMore: false } },
+});
+
 describe('api/classes-import', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -43,7 +51,7 @@ describe('api/classes-import', () => {
     mockPost.mockResolvedValue({ data: {} });
   });
 
-  // ---- User Context ----
+  // ---- User Context (R10-14) ----
 
   it('getClassImportContext throws when not authenticated', async () => {
     mockGetUser.mockResolvedValue(null);
@@ -56,97 +64,110 @@ describe('api/classes-import', () => {
     await expect(getClassImportContext()).rejects.toThrow('No tenant found');
   });
 
-  it('getClassImportContext returns user and profile', async () => {
+  it('getClassImportContext returns user + profile from /users/me/profile', async () => {
     mockGetUser.mockResolvedValue({ id: 'u1', email: 'u@test.com' } as never);
-    mockGet.mockResolvedValue({ data: { tenant_id: 't1', school_id: 'sc1' } });
+    mockGet.mockResolvedValue({
+      data: { tenant_id: 't1', school_id: 'sc1', organization_id: 'org1' },
+    });
     const result = await getClassImportContext();
     expect(result.profile.tenant_id).toBe('t1');
-    expect(mockGet).toHaveBeenCalledWith('/users/profile');
+    expect(result.profile.organization_id).toBe('org1');
+    expect(mockGet).toHaveBeenCalledWith('/users/me/profile');
   });
 
-  // ---- Reference Data ----
+  // ---- Reference Data (R10-15: routed grade-levels) ----
 
-  it('getProgramsForClassImport calls GET /academics/programs', async () => {
-    mockGet.mockResolvedValue({ data: [{ name: 'Science' }, { name: 'Arts' }] });
+  it('getProgramsForClassImport calls GET /academic/grade-levels', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'g1', name: 'Form 1' }, { id: 'g2', name: 'Form 2' }] });
     const result = await getProgramsForClassImport();
-    expect(mockGet).toHaveBeenCalledWith('/academics/programs');
-    expect(result).toHaveLength(2);
-    expect(result[0].name).toBe('Science');
+    expect(mockGet).toHaveBeenCalledWith('/academic/grade-levels');
+    expect(result).toEqual([{ name: 'Form 1' }, { name: 'Form 2' }]);
   });
 
   // ---- Lookups ----
 
-  it('getProgramForClass calls GET /academics/programs/lookup with name param', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'prog1' } });
-    const result = await getProgramForClass('Science', 'sc1');
-    expect(mockGet).toHaveBeenCalledWith('/academics/programs/lookup', {
-      params: { name: 'Science' },
-    });
-    expect(result).toEqual({ id: 'prog1' });
+  it('getProgramForClass resolves a grade level id by name (case-insensitive)', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'g1', name: 'Form 1' }] });
+    const result = await getProgramForClass('  form 1 ', 'sc1');
+    expect(mockGet).toHaveBeenCalledWith('/academic/grade-levels');
+    expect(result).toEqual({ id: 'g1' });
   });
 
-  it('getProgramForClass returns null when program not found', async () => {
-    mockGet.mockResolvedValue({ data: null });
+  it('getProgramForClass returns null when grade level not found', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'g1', name: 'Form 1' }] });
     const result = await getProgramForClass('Unknown', null);
     expect(result).toBeNull();
   });
 
-  it('checkDuplicateClassName calls GET /academics/classes/lookup', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'cls1' } });
-    const result = await checkDuplicateClassName('Class A', 'prog1');
-    expect(mockGet).toHaveBeenCalledWith('/academics/classes/lookup', {
-      params: { name: 'Class A', programId: 'prog1' },
-    });
+  it('checkDuplicateClassName matches an existing class name from GET /classes', async () => {
+    mockGet.mockResolvedValue(onePageClasses([{ id: 'cls1', name: 'Class A' }]));
+    const result = await checkDuplicateClassName('class a', 'prog1');
+    expect(mockGet).toHaveBeenCalledWith('/classes', { params: { page: 1, limit: 100 } });
     expect(result).toEqual({ id: 'cls1' });
   });
 
-  it('getAcademicYearByName calls GET /academics/years/lookup', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'ay1' } });
-    const result = await getAcademicYearByName('2026/2027', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/academics/years/lookup', {
-      params: { name: '2026/2027' },
-    });
+  it('checkDuplicateClassName returns null when name is unused', async () => {
+    mockGet.mockResolvedValue(onePageClasses([{ id: 'cls1', name: 'Class A' }]));
+    const result = await checkDuplicateClassName('Class Z', 'prog1');
+    expect(result).toBeNull();
+  });
+
+  it('getAcademicYearByName resolves an id from GET /academic/years', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'ay1', name: '2026/2027' }] });
+    const result = await getAcademicYearByName(' 2026/2027 ', 't1');
+    expect(mockGet).toHaveBeenCalledWith('/academic/years');
     expect(result).toEqual({ id: 'ay1' });
   });
 
-  it('getTeacherByEmail calls GET /staff/lookup with trimmed email', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'teacher1' } });
-    const result = await getTeacherByEmail('  teacher@school.ac.ke  ', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/staff/lookup', {
-      params: { email: 'teacher@school.ac.ke' },
+  it('getAcademicYearByName returns null when year not found', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    const result = await getAcademicYearByName('1999/2000', 't1');
+    expect(result).toBeNull();
+  });
+
+  it('getTeacherByEmail resolves a staff id via GET /staff?search=', async () => {
+    mockGet.mockResolvedValue({
+      data: { data: [{ id: 'teacher1', email: 'teacher@school.ac.ke' }] },
+    });
+    const result = await getTeacherByEmail('  Teacher@School.ac.ke  ', 't1');
+    expect(mockGet).toHaveBeenCalledWith('/staff', {
+      params: { search: 'teacher@school.ac.ke', limit: 25 },
     });
     expect(result).toEqual({ id: 'teacher1' });
   });
 
   it('getTeacherByEmail returns null when teacher not found', async () => {
-    mockGet.mockResolvedValue({ data: null });
+    mockGet.mockResolvedValue({ data: { data: [] } });
     const result = await getTeacherByEmail('nobody@school.ac.ke', 't1');
     expect(result).toBeNull();
   });
 
-  // ---- Class Creation ----
+  // ---- Class Creation (routed CreateClassDto shape) ----
 
-  it('createClassSection calls POST /academics/classes', async () => {
+  it('createClassSection posts the backend DTO shape (grade_level_id/organization_id)', async () => {
     mockPost.mockResolvedValue({ data: {} });
     await createClassSection({
       name: 'Class A',
-      program_id: 'prog1',
-      capacity: 30,
+      program_id: 'g1',
+      organization_id: 'org1',
       academic_year_id: 'ay1',
+      capacity: 30,
       class_teacher_id: 'teacher1',
     });
     expect(mockPost).toHaveBeenCalledWith(
-      '/academics/classes',
-      expect.objectContaining({ name: 'Class A', program_id: 'prog1' })
+      '/classes',
+      expect.objectContaining({
+        name: 'Class A',
+        grade_level_id: 'g1',
+        organization_id: 'org1',
+        academic_year_id: 'ay1',
+        capacity: 30,
+        class_teacher_id: 'teacher1',
+      })
     );
-  });
-
-  it('createClassSection works with only required fields', async () => {
-    mockPost.mockResolvedValue({ data: {} });
-    await createClassSection({ name: 'Class B', program_id: 'prog2' });
-    expect(mockPost).toHaveBeenCalledWith(
-      '/academics/classes',
-      expect.objectContaining({ name: 'Class B' })
-    );
+    // the wizard's program_id must NOT leak through as a raw field
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('program_id');
+    expect(body).not.toHaveProperty('tenant_id');
   });
 });

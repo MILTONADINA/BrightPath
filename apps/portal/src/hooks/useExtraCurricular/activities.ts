@@ -46,16 +46,27 @@ export function useCreateActivity() {
     mutationFn: async (activity: Partial<Activity>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "extra_curricular_activities");
-      const { data } = await backendApi.post("/activities", activity);
+      // R51-02: map the legacy form fields (name/category/schedule) to the
+      // schema-aligned CreateActivityDto (activity_name/activity_type/
+      // meeting_schedule); the old raw body 400'd against forbidNonWhitelisted.
+      const { data } = await backendApi.post("/activities", {
+        activity_name: activity.name,
+        activity_type: activity.category,
+        description: activity.description,
+        meeting_schedule: activity.schedule,
+        location: activity.location,
+        max_participants: activity.max_participants,
+      });
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
-        action: "activity.created", entityType: "activity", entityId: data.data?.id,
+        action: "activity.created", entityType: "activity", entityId: (data?.data ?? data)?.id,
         details: { name: activity.name },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities"] });
+      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Activity created successfully" });
     },
     onError: () => { toast({ title: "Failed to create activity", variant: "destructive" }); },
@@ -77,10 +88,11 @@ export function useUpdateActivity() {
         action: "activity.updated", entityType: "activity", entityId: id,
         details: { updates: Object.keys(data) },
       });
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities"] });
+      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Activity updated successfully" });
     },
     onError: () => { toast({ title: "Failed to update activity", variant: "destructive" }); },
@@ -113,14 +125,15 @@ export function useEnrollInActivity() {
       const { data } = await backendApi.post(`/activities/${activityId}/enroll`, { studentId, role });
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
-        action: "activity.student_enrolled", entityType: "activity_participation", entityId: data.data?.id,
+        action: "activity.student_enrolled", entityType: "activity_participation", entityId: (data?.data ?? data)?.id,
         details: { activityId, studentId },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activity-participation"] });
       queryClient.invalidateQueries({ queryKey: ["activities"] });
+      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Student enrolled successfully" });
     },
     onError: () => { toast({ title: "Failed to enroll student", variant: "destructive" }); },
@@ -142,11 +155,12 @@ export function useUnenrollFromActivity() {
         action: "activity.student_unenrolled", entityType: "activity_participation", entityId: participationId,
         details: { unenrolled: true },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activity-participation"] });
       queryClient.invalidateQueries({ queryKey: ["activities"] });
+      queryClient.invalidateQueries({ queryKey: ["activities-stats"] });
       toast({ title: "Student unenrolled" });
     },
     onError: () => { toast({ title: "Failed to unenroll student", variant: "destructive" }); },

@@ -1,6 +1,10 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSecurityRoundDto, RoundQueryDto } from './dto/security-ops.dto';
+import {
+  resolveTenantTimezone,
+  tenantDayStartUtc,
+} from '../common/tenant-timezone.util';
 
 /**
  * Patrol rounds service — the security officer's checkpoint log.
@@ -76,8 +80,11 @@ export class SecurityRoundsService {
 
   async today(userId: string) {
     const tenantId = await this.getUserTenant(userId);
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
+    // R75: round_time is Timestamptz; bound "today" at the tenant-local day
+    // start (server is UTC on Vercel), so an EAT tenant near midnight doesn't
+    // see the previous day's rounds off by one.
+    const tz = await resolveTenantTimezone(this.prisma, tenantId);
+    const start = tenantDayStartUtc(tz);
     return this.prisma.security_rounds.findMany({
       where: { tenant_id: tenantId, round_time: { gte: start } },
       orderBy: { round_time: 'desc' },

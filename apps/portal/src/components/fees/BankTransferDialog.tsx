@@ -43,7 +43,7 @@ export function BankTransferDialog({
     queryKey: ["bank-accounts", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const response = await backendApi.get('/bank-accounts', {
+      const response = await backendApi.get('/finance/bank-accounts', {
         params: { tenantId: profile.tenant_id, is_active: 'true' }
       });
       return response.data?.slice(0, 1) || [];
@@ -60,32 +60,36 @@ export function BankTransferDialog({
         throw new Error("Transaction reference is required");
       }
 
-      // Create pending payment record via API
-      const paymentResponse = await backendApi.post('/payments', {
+      // Record the pending bank transfer via the parent/student self-service
+      // endpoint. POST /finance/payments is Roles(ADMIN,FINANCE) and would 403
+      // this parent-facing flow; /finance/bank-transfer derives student_id from
+      // the invoice and enforces per-charge ownership server-side, so the client
+      // sends only the invoice, amount, reference and notes (never student_id).
+      const paymentResponse = await backendApi.post('/finance/bank-transfer', {
         invoice_id: invoiceId,
         amount: amount,
-        method: "bank_transfer",
-        provider: primaryAccount?.bank_name || "bank",
-        status: "pending",
         payment_reference: transactionReference.trim(),
-        metadata: {
-          notes: notes.trim() || null,
-          bank_account_id: primaryAccount?.id || null,
-          bank_name: primaryAccount?.bank_name || null,
-          account_number: primaryAccount?.account_number || null,
-        },
+        notes: notes.trim() || undefined,
+        bank_account_id: primaryAccount?.id || undefined,
       });
 
       const payment = paymentResponse.data;
 
-      // Create notification for finance team
+      // Best-effort finance-team notification via the canonical notifications
+      // endpoint (POST /notifications -> NotificationTemplatesController). Tenant
+      // is taken from the caller's JWT server-side; this side-effect must never
+      // fail the payment submission, so it stays wrapped in try/catch.
       if (profile?.tenant_id) {
-        await backendApi.post('/system-notifications', {
-          user_id: profile.id,
-          title: "Bank Transfer Payment Pending",
-          message: `Invoice ${invoiceNumber}: Bank transfer payment of ${formatCurrency(amount)} pending verification. Reference: ${transactionReference}`,
-          notification_type: "payment_pending",
-        });
+        try {
+          await backendApi.post('/notifications', {
+            user_id: profile.id,
+            title: "Bank Transfer Payment Pending",
+            message: `Invoice ${invoiceNumber}: Bank transfer payment of ${formatCurrency(amount)} pending verification. Reference: ${transactionReference}`,
+            type: "payment_pending",
+          });
+        } catch {
+          // Notification is non-critical; the payment was already recorded above.
+        }
       }
 
       return payment;

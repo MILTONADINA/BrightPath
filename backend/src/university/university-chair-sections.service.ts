@@ -1,0 +1,104 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  CreateChairSectionDto,
+  UpdateChairSectionDto,
+} from './dto/university-chair-sections.dto';
+import { assertInstructorInTenant } from './university-fk-guards';
+
+/**
+ * UniversityChairSectionsService — create/update course_sections for the
+ * department-chair dashboard. The chair section belongs to a
+ * `university_courses` row; both the course and the section are tenant-scoped
+ * to the caller's JWT subject, never to anything in the request body.
+ */
+@Injectable()
+export class UniversityChairSectionsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async resolveTenant(userId: string): Promise<string> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!profile?.tenant_id) {
+      throw new BadRequestException('No tenant resolved for caller');
+    }
+    return profile.tenant_id;
+  }
+
+  async createSection(userId: string, dto: CreateChairSectionDto) {
+    const tenantId = await this.resolveTenant(userId);
+
+    // The section's course must exist within the caller's tenant.
+    const course = await this.prisma.university_courses.findFirst({
+      where: { id: dto.courseId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!course) {
+      throw new NotFoundException('Course not found for this tenant');
+    }
+
+    // academic_year_id is a REQUIRED NOT-NULL FK to academic_years that Prisma
+    // writes with the DB role bypassing RLS, so an unvalidated client value
+    // would let a tenant-A caller reference a tenant-B academic year.
+    const academicYear = await this.prisma.academic_years.findFirst({
+      where: { id: dto.academicYearId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!academicYear) {
+      throw new NotFoundException('Academic year not found');
+    }
+
+    return this.prisma.course_sections.create({
+      data: {
+        tenant_id: tenantId,
+        course_id: dto.courseId,
+        academic_year_id: dto.academicYearId,
+        semester: dto.semester,
+        section_number: dto.sectionNumber,
+        max_enrollment: dto.maxEnrollment ?? 50,
+        status: dto.status ?? 'open',
+      },
+    });
+  }
+
+  async updateSection(
+    userId: string,
+    sectionId: string,
+    dto: UpdateChairSectionDto,
+  ) {
+    const tenantId = await this.resolveTenant(userId);
+
+    // Tenant-scope the section before mutating it (guards against IDOR).
+    const existing = await this.prisma.course_sections.findFirst({
+      where: { id: sectionId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundException('Section not found for this tenant');
+    }
+
+    // The client-supplied instructor (an FK to the global users table that
+    // Prisma reads bypassing RLS) must belong to the caller's tenant, else a
+    // foreign user's email leaks via the dean dashboard's eager users join.
+    await assertInstructorInTenant(this.prisma, tenantId, dto.instructor_id);
+
+    return this.prisma.course_sections.update({
+      where: { id: sectionId },
+      data: {
+        ...(dto.instructor_id !== undefined
+          ? { instructor_id: dto.instructor_id }
+          : {}),
+        ...(dto.maxEnrollment !== undefined
+          ? { max_enrollment: dto.maxEnrollment }
+          : {}),
+        ...(dto.status !== undefined ? { status: dto.status } : {}),
+      },
+    });
+  }
+}

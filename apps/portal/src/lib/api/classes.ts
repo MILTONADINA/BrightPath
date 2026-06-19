@@ -54,11 +54,15 @@ export interface CreateClassInput {
 // ============================================
 
 export async function fetchClasses(academicYearId?: string) {
-    const { data } = await backendApi.get<Class[]>('/classes', {
+    const { data } = await backendApi.get<Class[] | { data?: Class[] }>('/classes', {
         params: { academic_year_id: academicYearId }
     });
+    // GET /classes returns a paginated `{ data, meta }` envelope (the backendApi
+    // client already strips the outer `{ success, data }`), not a plain array.
+    // Read the inner array before mapping to avoid `data.map is not a function`.
+    const rows = Array.isArray(data) ? data : (data?.data ?? []);
     // Map backend _count to student_count if needed by UI
-    return data.map(c => ({
+    return rows.map(c => ({
         ...c,
         student_count: c._count?.student_enrollments
     }));
@@ -142,6 +146,24 @@ export async function fetchCoursesWithRelations(params?: {
     params: params?.search ? { search: params.search } : undefined,
   });
   return Array.isArray(data) ? data : ((data as { data?: Array<Record<string, unknown>> })?.data ?? []);
+}
+
+/**
+ * Fetch a single course by id (with relations)
+ */
+export async function fetchCourseById(id: string): Promise<Record<string, unknown> | null> {
+  const { data } = await backendApi.get(`/academic/courses/${id}`);
+  return (data as Record<string, unknown>) ?? null;
+}
+
+/**
+ * Update a course
+ */
+export async function updateCourse(
+  id: string,
+  input: { code?: string; name?: string; credits?: number | null; program_id?: string; department_id?: string | null }
+): Promise<void> {
+  await backendApi.patch(`/academic/courses/${id}`, input);
 }
 
 /**

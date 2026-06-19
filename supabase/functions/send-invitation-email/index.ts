@@ -1,25 +1,30 @@
 // Edge Function: Send Invitation Email
+//
+// SECURITY (R46-03 — the lone un-hardened send-* sibling): this function drives
+// outbound HTML email through BrightPath's Resend/SendGrid account to a
+// body-supplied recipient, with attacker-controlled reflected fields
+// (inviter_name / role / school_name / invitation_url). The pre-fix code gated
+// only on the PRESENCE of an Authorization header, which is NOT authentication —
+// the Supabase anon key is shipped in every browser bundle and Flutter binary, so
+// any anon-key holder (or any low-privilege authenticated tenant member) could
+// POST an arbitrary recipient + arbitrary unescaped HTML and turn the platform's
+// sender reputation into phishing-as-a-service.
+//
+// Hardened to match the rest of the send-* family (send-email / send-whatsapp /
+// send-resume-email / send-verification-email + _shared/send-auth.ts):
+//   1. AUTHENTICATED CALLER — `authorizeSendCaller(req)` verifies a real user JWT
+//      (or the trusted service-role token) and rejects the anon key / missing /
+//      invalid tokens FAIL-CLOSED (it also 503s without service-role config).
+//   2. PER-RECIPIENT RATE LIMIT — a user caller is bounded by `checkRateLimit`
+//      keyed per recipient, capping inbox spam / Resend abuse (service exempt).
+//   3. OUTPUT ESCAPING — every reflected field is HTML-escaped before it is
+//      embedded in the email body, and the invitation_url is validated to be an
+//      http(s) URL (rejecting `javascript:` / `data:` and markup injection).
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders, handleCors } from "../_shared/cors.ts";
+import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { generateInvitationEmail, isHttpUrl } from "./email-template.ts";
 
 interface SendInvitationEmailRequest {
   email: string;
@@ -30,33 +35,40 @@ interface SendInvitationEmailRequest {
 }
 
 serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
+    // --- Authenticated-caller gate (fail-closed). Rejects missing/invalid
+    // tokens and the publicly-shipped anon key; 503s without service-role
+    // config. Replaces the pre-fix header-presence-only check. ---
+    const auth = await authorizeSendCaller(req);
+    if (auth.kind === "error") {
+      return jsonResponse(req, auth.status, { error: auth.error });
     }
 
     const body: SendInvitationEmailRequest = await req.json();
     const { email, invitation_url, inviter_name, role, school_name } = body;
 
     if (!email || !invitation_url) {
-      return new Response(
-        JSON.stringify({ error: "Missing required fields" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
+      return jsonResponse(req, 400, { error: "Missing required fields" });
+    }
+
+    // The invitation link is reflected into an href; only allow http(s) URLs so
+    // a `javascript:`/`data:` scheme (or non-URL markup) can never be embedded.
+    if (!isHttpUrl(invitation_url)) {
+      return jsonResponse(req, 400, { error: "Invalid invitation_url" });
+    }
+
+    // --- Per-recipient rate limit: bound how fast a single user caller can fan
+    // out invitations to a given recipient (the service-role caller is exempt). ---
+    if (
+      auth.kind === "user" &&
+      !checkRateLimit(`invite-email:${email.toLowerCase()}`)
+    ) {
+      return jsonResponse(req, 429, {
+        error: "Too many requests. Please try again later.",
+      });
     }
 
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
@@ -77,17 +89,11 @@ serve(async (req: Request) => {
         subject: "You're invited!",
         body: emailHtml,
       });
-      return new Response(
-        JSON.stringify({
-          success: true,
-          simulation: true,
-          message: "Email simulated (no API key configured)",
-        }),
-        {
-          status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
+      return jsonResponse(req, 200, {
+        success: true,
+        simulation: true,
+        message: "Email simulated (no API key configured)",
+      });
     }
 
     // Use Resend if available
@@ -111,13 +117,7 @@ serve(async (req: Request) => {
         throw new Error(data.message || "Failed to send email");
       }
 
-      return new Response(
-        JSON.stringify({ success: true, message_id: data.id }),
-        {
-          status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
+      return jsonResponse(req, 200, { success: true, message_id: data.id });
     }
 
     // Use SendGrid as fallback
@@ -141,53 +141,33 @@ serve(async (req: Request) => {
         throw new Error(`SendGrid error: ${error}`);
       }
 
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
+      return jsonResponse(req, 200, { success: true });
     }
+
+    // Unreachable in practice (the no-provider case returns in simulation mode
+    // above), but makes the handler's return type total — `serve` requires every
+    // path to resolve to a Response, never undefined.
+    return jsonResponse(req, 500, { error: "No email provider configured" });
   } catch (error) {
     console.error("Send invitation email error:", error);
-    return new Response(
-      JSON.stringify({ error: "Failed to send email" }),
-      {
-        status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
-    );
+    return jsonResponse(req, 500, { error: "Failed to send email" });
   }
 });
 
-function generateInvitationEmail(params: {
-  invitation_url: string;
-  inviter_name: string;
-  role: string;
-  school_name: string;
-}): string {
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <style>
-    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-    .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-    .button { display: inline-block; padding: 12px 24px; background: #2563eb; color: white; text-decoration: none; border-radius: 6px; margin: 20px 0; }
-    .footer { margin-top: 30px; font-size: 12px; color: #666; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>You're Invited!</h1>
-    <p>${params.inviter_name} has invited you to join <strong>${params.school_name}</strong> as a <strong>${params.role}</strong>.</p>
-    <p>Click the button below to accept your invitation and set up your account:</p>
-    <a href="${params.invitation_url}" class="button">Accept Invitation</a>
-    <p>This invitation will expire in 72 hours.</p>
-    <p>If you didn't expect this invitation, you can safely ignore this email.</p>
-    <div class="footer">
-      <p>Powered by BrightPath - School Management Made Simple</p>
-    </div>
-  </div>
-</body>
-</html>
-  `;
+function jsonResponse(
+  req: Request,
+  status: number,
+  payload: Record<string, unknown>,
+): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      ...corsHeaders(req.headers.get("origin")),
+      "Content-Type": "application/json",
+    },
+  });
 }
+
+// isHttpUrl / escapeHtml / generateInvitationEmail live in ./email-template.ts
+// (a non-serving module) so they are unit-testable without loading this serving
+// entrypoint. (R46-03)

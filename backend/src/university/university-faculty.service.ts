@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateFacultyDto } from './dto/faculty.dto';
+import { assertDeanInTenant } from './university-fk-guards';
 
 @Injectable()
 export class UniversityFacultyService {
@@ -86,6 +87,10 @@ export class UniversityFacultyService {
     });
     if (!faculty)
       throw new NotFoundException(`Faculty with ID ${id} not found`);
+    // R14-02 (sibling): a dean_id re-point on update must validate the NEW value
+    // is in-tenant. An explicit null clears the dean and needs no lookup.
+    if (data.dean_id != null)
+      await assertDeanInTenant(this.prisma, tenantId, data.dean_id);
     if (data.faculty_code && data.faculty_code !== faculty.faculty_code) {
       const existing = await this.prisma.faculties.findFirst({
         where: {
@@ -143,7 +148,11 @@ export class UniversityFacultyService {
 
   async getPotentialDeans(tenantId: string) {
     const staff = await this.prisma.staff.findMany({
-      where: { tenant_id: tenantId, employment_status: 'active' },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        employment_status: 'active',
+      },
       select: {
         id: true,
         users: { select: { first_name: true, last_name: true } },

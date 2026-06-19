@@ -7,8 +7,8 @@ describe('GradesTeacherPerformanceService', () => {
   let service: GradesTeacherPerformanceService;
 
   const mockPrisma = {
-    grades: { aggregate: jest.fn(), count: jest.fn() },
-    student_enrollments: { count: jest.fn() },
+    grades: { groupBy: jest.fn() },
+    student_enrollments: { groupBy: jest.fn() },
   };
   const mockResolver = {
     resolveStaffId: jest.fn(),
@@ -60,13 +60,23 @@ describe('GradesTeacherPerformanceService', () => {
         subjects: { name: 'Math' },
       },
     ]);
-    mockPrisma.grades.aggregate.mockResolvedValue({
-      _avg: { percentage: 68.5 },
-    });
-    mockPrisma.student_enrollments.count.mockResolvedValue(30);
-    mockPrisma.grades.count
-      .mockResolvedValueOnce(18) // passCount
-      .mockResolvedValueOnce(24); // totalGraded
+    // R73-18: groupBy batching — grades.groupBy called twice (avg+total, then
+    // pass-count), student_enrollments.groupBy once.
+    mockPrisma.grades.groupBy
+      .mockResolvedValueOnce([
+        {
+          class_section_id: 'cs-1',
+          subject_id: 'su-1',
+          _avg: { percentage: 68.5 },
+          _count: { _all: 24 }, // totalGraded
+        },
+      ])
+      .mockResolvedValueOnce([
+        { class_section_id: 'cs-1', subject_id: 'su-1', _count: { _all: 18 } }, // passCount
+      ]);
+    mockPrisma.student_enrollments.groupBy.mockResolvedValue([
+      { class_section_id: 'cs-1', _count: { _all: 30 } },
+    ]);
 
     const result = await service.getClassPerformance('user-1', 'tenant-1');
 
@@ -92,11 +102,11 @@ describe('GradesTeacherPerformanceService', () => {
         subjects: null,
       },
     ]);
-    mockPrisma.grades.aggregate.mockResolvedValue({
-      _avg: { percentage: null },
-    });
-    mockPrisma.student_enrollments.count.mockResolvedValue(0);
-    mockPrisma.grades.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
+    // R73-18: no grades / no enrollments → empty groups.
+    mockPrisma.grades.groupBy
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+    mockPrisma.student_enrollments.groupBy.mockResolvedValue([]);
 
     const result = await service.getClassPerformance('user-1', 'tenant-1');
 

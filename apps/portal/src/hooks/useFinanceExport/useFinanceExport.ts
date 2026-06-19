@@ -6,6 +6,7 @@ import {
   fetchPaymentsForExport,
 } from "@/lib/api/financial";
 import { toast } from "sonner";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 import type {
   InvoiceWithStudentRelations,
@@ -136,13 +137,17 @@ export function useFinanceExport() {
         const invoicesWs = workbook.addWorksheet("Invoices");
         if (invoiceData.length > 0) {
           invoicesWs.addRow(Object.keys(invoiceData[0]));
-          invoiceData.forEach((row) => invoicesWs.addRow(Object.values(row)));
+          invoiceData.forEach((row) =>
+            invoicesWs.addRow(Object.values(row).map(neutralizeSpreadsheetValue))
+          );
         }
 
         if (paymentData.length > 0) {
           const paymentsWs = workbook.addWorksheet("Payments");
           paymentsWs.addRow(Object.keys(paymentData[0]));
-          paymentData.forEach((row) => paymentsWs.addRow(Object.values(row)));
+          paymentData.forEach((row) =>
+            paymentsWs.addRow(Object.values(row).map(neutralizeSpreadsheetValue))
+          );
         }
 
         const buffer = await workbook.xlsx.writeBuffer();
@@ -161,7 +166,9 @@ export function useFinanceExport() {
       } else {
         const csvContent = [
           Object.keys(invoiceData[0] || {}).join(","),
-          ...invoiceData.map((row) => Object.values(row).join(",")),
+          ...invoiceData.map((row) =>
+            Object.values(row).map(neutralizeSpreadsheetValue).join(",")
+          ),
         ].join("\n");
 
         const blob = new Blob([csvContent], {

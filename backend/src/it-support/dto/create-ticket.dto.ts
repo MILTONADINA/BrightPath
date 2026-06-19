@@ -1,18 +1,21 @@
-import { IsString, IsOptional, IsIn } from 'class-validator';
+import { IsString, IsOptional, IsIn, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateTicketDto {
   @ApiProperty({ description: 'Ticket title' })
   @IsString()
+  @MaxLength(200)
   title!: string;
 
   @ApiPropertyOptional({ description: 'Ticket description' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   description?: string;
 
   @ApiProperty({ description: 'Ticket category' })
   @IsString()
+  @MaxLength(100)
   category!: string;
 
   @ApiProperty({
@@ -28,5 +31,6 @@ export class CreateTicketDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   requested_by?: string;
 }

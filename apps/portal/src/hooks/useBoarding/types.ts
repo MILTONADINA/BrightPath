@@ -5,11 +5,19 @@
 export interface Dormitory {
   id: string;
   name: string;
+  /** Mapped from backend `gender_restriction` — shown in the Type column. */
   dormitory_type: string;
   capacity: number;
+  /** Mapped from backend `is_active` → 'active' | 'inactive'. */
   status: string;
   warden_id?: string;
+  /** Mapped from backend `building_number`. */
   location?: string;
+  // Real backend columns (kept so callers can read either name):
+  gender_restriction?: string;
+  building_number?: string;
+  floor_count?: number;
+  is_active?: boolean;
   tenant_id: string;
 }
 
@@ -17,7 +25,10 @@ export interface DormitoryRoom {
   id: string;
   dormitory_id: string;
   room_number: string;
+  /** Mapped from backend `floor_number`. */
   floor?: number;
+  /** Real backend column. */
+  floor_number?: number;
   capacity: number;
   room_type?: string;
   dormitories?: Dormitory;

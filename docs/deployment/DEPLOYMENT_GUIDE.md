@@ -1,7 +1,7 @@
 # BrightPath — Production Deployment Guide
 
-> Last updated: 2026-03-25
-> Covers: NestJS backend (Render), React/Vite portal (Vercel), Next.js marketing site (Vercel)
+> Last updated: 2026-06-12
+> Covers: NestJS backend (Vercel), React/Vite portal (Vercel), Next.js marketing site (Vercel)
 > Skipped: iOS (requires macOS build machine)
 
 ---
@@ -11,7 +11,7 @@
 1. [Architecture at a Glance](#1-architecture-at-a-glance)
 2. [Prerequisites](#2-prerequisites)
 3. [DNS Configuration](#3-dns-configuration)
-4. [Deploy the Backend (Render)](#4-deploy-the-backend-render)
+4. [Deploy the Backend (Vercel)](#4-deploy-the-backend-vercel)
 5. [Deploy the Web Portal (Vercel)](#5-deploy-the-web-portal-vercel)
 6. [Deploy the Marketing Site (Vercel)](#6-deploy-the-marketing-site-vercel)
 7. [Flutter App Distribution (Android + iOS)](#7-flutter-app-distribution-android--ios)
@@ -27,7 +27,7 @@
 
 | Surface | Repository path | Hosting | Domain |
 |---------|----------------|---------|--------|
-| NestJS backend API | `backend/` | Render (Web Service) | `brightpath-1-8lx7.onrender.com` |
+| NestJS backend API | `backend/` | Vercel (Serverless) | `brightpath-backend-delta.vercel.app` |
 | React/Vite portal + PWA | `/` (root) | Vercel | `bright-path-ten.vercel.app` |
 | Next.js marketing site | `apps/marketing/` | Vercel | `marketing-plum-sigma.vercel.app` |
 | Database | Supabase (managed) | Supabase cloud | *(internal)* |
@@ -35,7 +35,7 @@
 | Search | Meilisearch cloud | Meilisearch | *(internal)* |
 | Android app | `apps/flutter/` | Google Play | Play Store |
 
-SSL is handled automatically by Render (Let's Encrypt) and Vercel (automatic TLS) — no manual certificate management required.
+SSL is handled automatically by Vercel (automatic TLS) — no manual certificate management required.
 
 ---
 
@@ -43,15 +43,14 @@ SSL is handled automatically by Render (Let's Encrypt) and Vercel (automatic TLS
 
 Before beginning, ensure you have:
 
-- [ ] Render account with billing enabled (starter plan minimum)
-- [ ] Vercel account (free hobby tier is sufficient for both Vercel services)
+- [ ] Vercel account (free hobby tier is sufficient for all three Vercel projects)
 - [ ] Domain `marketing-plum-sigma.vercel.app` registered and DNS manageable
 - [ ] Supabase project already provisioned and migrations applied
 - [ ] Upstash Redis database created
 - [ ] Meilisearch Cloud instance created (or self-hosted URL ready)
 - [ ] Africa's Talking account (for SMS; can be added post-launch)
 - [ ] SMTP credentials (Resend/SendGrid/AWS SES)
-- [ ] GitHub repository connected to both Render and Vercel
+- [ ] GitHub repository connected to Vercel
 
 ---
 
@@ -66,10 +65,10 @@ All DNS changes are made at your domain registrar or DNS provider (Cloudflare, R
 | `A` or `CNAME` | `@` (apex) | Vercel IP or `cname.vercel-dns.com` | 300 | Marketing site |
 | `CNAME` | `www` | `cname.vercel-dns.com` | 300 | www redirect |
 | `CNAME` | `app` | `cname.vercel-dns.com` | 300 | Portal SPA |
-| `CNAME` | `api` | `<your-service>.onrender.com` | 300 | Backend API |
+| `CNAME` | `api` | `cname.vercel-dns.com` | 300 | Backend API |
 
 > **Cloudflare users:** Set the `api` CNAME proxy status to **DNS only** (grey cloud), not proxied.
-> Render's health checks and WebSocket connections require a direct connection.
+> Vercel's health checks and WebSocket connections require a direct connection.
 
 ### 3.2 Vercel domain assignment
 
@@ -81,43 +80,40 @@ marketing-plum-sigma.vercel.app project  → add domain: marketing-plum-sigma.ve
 bright-path-ten.vercel.app project → add domain: bright-path-ten.vercel.app
 ```
 
-### 3.3 Render custom domain
+### 3.3 Backend custom domain (Vercel)
 
-In Render → your web service → Settings → Custom Domains:
+In Vercel → backend project → **Settings → Domains**:
 
 ```
-Add domain: brightpath-1-8lx7.onrender.com
+Add domain: brightpath-backend-delta.vercel.app
 ```
 
-Render will provision a Let's Encrypt certificate automatically within a few minutes.
+Vercel provisions TLS automatically within a few minutes.
 
 ---
 
-## 4. Deploy the Backend (Render)
+## 4. Deploy the Backend (Vercel)
 
-### 4.1 Create the Render web service
+### 4.1 Create the Vercel project
 
-1. Go to **render.com → New → Web Service**
-2. Connect your GitHub repository
+1. Go to **vercel.com → Add New → Project**
+2. Import your GitHub repository
 3. Configure:
-   - **Name:** `brightpath-api`
-   - **Root Directory:** *(leave blank — build command handles the `cd backend`)*
-   - **Runtime:** Node
-   - **Build Command:** `npm install -g pnpm && cd backend && pnpm install --frozen-lockfile && pnpm run build`
-   - **Start Command:** `cd backend && node dist/main.js`
-   - **Plan:** Starter (upgrade to Standard when load warrants it)
-   - **Region:** Oregon (US West) — or Frankfurt/Singapore for lower African RTT
-   - **Branch:** `main`
-   - **Auto-Deploy:** Yes
+   - **Name:** `brightpath-backend`
+   - **Root Directory:** `backend` *(the NestJS app lives here; Git CD is wired to this)*
+   - **Framework Preset:** Other
+   - **Build Command:** *(leave default — `backend/vercel.json` drives the serverless build)*
+   - **Production Branch:** `main`
+   - **Auto-Deploy:** Yes (Git push to `main` triggers a production deploy)
 
-4. Set **Health Check Path** to `/api/v1/health`
+Health is verified via the `/api/v1/health` endpoint (see Section 8).
 
 ### 4.2 Set environment variables
 
-In Render → your service → **Environment**, add every variable from
-`backend/.env.production.example`.
+In Vercel → backend project → **Settings → Environment Variables**, add every
+variable from `backend/.env.production.example`.
 
-All `sync: false` variables must be set manually — Render will not pull them
+All secret variables must be set manually — Vercel will not pull them
 from the repo.
 
 **Minimum required set to boot successfully:**
@@ -144,19 +140,15 @@ ENCRYPTION_KEY=...
 
 ### 4.3 First deploy
 
-Push to `main` or click **Manual Deploy** in the Render dashboard.
+Push to `main` or click **Redeploy** in the Vercel dashboard.
 
-Watch the build log. A successful deploy ends with:
-
-```
-Backend server running on http://localhost:3000
-Swagger docs at http://localhost:3000/api/v1/docs
-```
+Watch the build log. A successful deploy ends with the serverless function
+bundled and the deployment promoted to production.
 
 ### 4.4 Verify the backend is live
 
 ```bash
-curl https://brightpath-1-8lx7.onrender.com/api/v1/health
+curl https://brightpath-backend-delta.vercel.app/api/v1/health
 # Expected: {"status":"ok","timestamp":"..."}
 ```
 
@@ -187,8 +179,8 @@ In the project → **Settings → Environment Variables**, add:
 | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` | Required |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `eyJhbG...` | Supabase anon key |
 | `VITE_SUPABASE_PROJECT_ID` | `abcdefghijk` | Project ref slug |
-| `VITE_API_URL` | `https://brightpath-1-8lx7.onrender.com/api/v1` | Backend base URL |
-| `VITE_BACKEND_URL` | `https://brightpath-1-8lx7.onrender.com` | For health check hook |
+| `VITE_API_URL` | `https://brightpath-backend-delta.vercel.app/api/v1` | Backend base URL |
+| `VITE_BACKEND_URL` | `https://brightpath-backend-delta.vercel.app` | For health check hook |
 | `VITE_SENTRY_DSN` | `***REMOVED***` | Optional but recommended |
 | `VITE_ENV` | `production` | Sentry environment tag |
 | `VITE_APP_VERSION` | `1.0.0` | Shown in Sentry releases |
@@ -210,16 +202,16 @@ openssl rand -base64 32
 | `VITE_MPESA_PASSKEY` | |
 | `VITE_MPESA_SHORTCODE` | |
 | `VITE_MPESA_ENVIRONMENT` | `production` or `sandbox` |
-| `VITE_MPESA_CALLBACK_URL` | `https://brightpath-1-8lx7.onrender.com/webhooks/mpesa` |
+| `VITE_MPESA_CALLBACK_URL` | `https://brightpath-backend-delta.vercel.app/webhooks/mpesa` |
 | `VITE_MTN_SUBSCRIPTION_KEY` | MTN MoMo API |
 | `VITE_MTN_API_USER` | |
 | `VITE_MTN_API_KEY` | |
 | `VITE_MTN_ENVIRONMENT` | `production` or `sandbox` |
-| `VITE_MTN_CALLBACK_URL` | `https://brightpath-1-8lx7.onrender.com/webhooks/mtn` |
+| `VITE_MTN_CALLBACK_URL` | `https://brightpath-backend-delta.vercel.app/webhooks/mtn` |
 | `VITE_AIRTEL_CLIENT_ID` | Airtel Money API |
 | `VITE_AIRTEL_CLIENT_SECRET` | |
 | `VITE_AIRTEL_ENVIRONMENT` | `production` or `sandbox` |
-| `VITE_AIRTEL_CALLBACK_URL` | `https://brightpath-1-8lx7.onrender.com/webhooks/airtel` |
+| `VITE_AIRTEL_CALLBACK_URL` | `https://brightpath-backend-delta.vercel.app/webhooks/airtel` |
 
 ### 5.3 Assign the custom domain
 
@@ -266,7 +258,7 @@ provides. Add any analytics or CMS keys here as the site grows:
 
 | Variable | Example value | Notes |
 |----------|--------------|-------|
-| `NEXT_PUBLIC_API_URL` | `https://brightpath-1-8lx7.onrender.com/api/v1` | If marketing calls the API |
+| `NEXT_PUBLIC_API_URL` | `https://brightpath-backend-delta.vercel.app/api/v1` | If marketing calls the API |
 | `NEXT_PUBLIC_SENTRY_DSN` | `***REMOVED***` | Optional error tracking |
 
 ### 6.3 Assign the custom domain
@@ -296,7 +288,7 @@ Open `https://marketing-plum-sigma.vercel.app`. Confirm:
    flutter build appbundle --release
    ```
 2. Upload to **Google Play Console → Release → Production**
-3. Update env vars on Render to reflect the new version:
+3. Update env vars on the backend (Vercel) to reflect the new version:
    ```
    APP_VERSION_ANDROID_CURRENT=1.x.x
    APP_VERSION_ANDROID_MINIMUM=1.0.0   # bump only when dropping old version support
@@ -311,7 +303,7 @@ flutter build apk --release
 ```
 
 Host the APK on Supabase Storage or a CDN. Update `APP_STORE_URL_ANDROID` in
-Render to point to the direct download URL.
+the backend (Vercel) env to point to the direct download URL.
 
 ### 7.3 Apple App Store (iOS)
 
@@ -329,7 +321,7 @@ Render to point to the direct download URL.
    - Archive: **Product → Archive**
 3. Upload the archive to App Store Connect via **Distribute App → App Store Connect**
 4. In **App Store Connect**, create a new version, fill in metadata, and submit for review
-5. Update env vars on Render after approval:
+5. Update env vars on the backend (Vercel) after approval:
    ```
    APP_VERSION_IOS_CURRENT=1.x.x
    APP_VERSION_IOS_MINIMUM=1.0.0
@@ -357,26 +349,26 @@ Run through this checklist after every production deploy.
 
 ```bash
 # Health check
-curl https://brightpath-1-8lx7.onrender.com/api/v1/health
+curl https://brightpath-backend-delta.vercel.app/api/v1/health
 # Expected: {"status":"ok","timestamp":"..."}
 
 # Database connectivity (unauthenticated endpoint)
-curl https://brightpath-1-8lx7.onrender.com/api/v1/health/database/connectivity
+curl https://brightpath-backend-delta.vercel.app/api/v1/health/database/connectivity
 # Expected: {"connected":true}
 
 # CORS — confirm the portal origin is allowed
 curl -H "Origin: https://bright-path-ten.vercel.app" \
      -H "Access-Control-Request-Method: GET" \
      -X OPTIONS \
-     https://brightpath-1-8lx7.onrender.com/api/v1/health -v 2>&1 | grep -i "access-control"
+     https://brightpath-backend-delta.vercel.app/api/v1/health -v 2>&1 | grep -i "access-control"
 # Expected: access-control-allow-origin: https://bright-path-ten.vercel.app
 
 # Security headers
-curl -I https://brightpath-1-8lx7.onrender.com/api/v1/health | grep -iE "x-frame|hsts|x-content"
+curl -I https://brightpath-backend-delta.vercel.app/api/v1/health | grep -iE "x-frame|hsts|x-content"
 # Expected: X-Frame-Options: DENY, Strict-Transport-Security, X-Content-Type-Options
 
 # Swagger docs accessible (not auth-gated)
-curl -o /dev/null -s -w "%{http_code}" https://brightpath-1-8lx7.onrender.com/api/v1/docs
+curl -o /dev/null -s -w "%{http_code}" https://brightpath-backend-delta.vercel.app/api/v1/docs
 # Expected: 200
 ```
 
@@ -419,12 +411,14 @@ curl -o /dev/null -s -w "%{http_code}" -L https://www.marketing-plum-sigma.verce
 
 ## 9. Monitoring Setup
 
-### 9.1 Render built-in monitoring
+### 9.1 Vercel built-in monitoring
 
-- **Logs:** Render → your service → **Logs** tab (live tail + search)
-- **Metrics:** CPU, memory, and response time graphs available on paid plans
-- **Health check alerts:** Render pings `/api/v1/health` every 30 s; sends email
-  on failure. Configure in **Settings → Health Check**.
+- **Logs:** Vercel → backend project → **Logs** tab (live tail + search of
+  serverless function invocations)
+- **Metrics:** Function invocations, error rate, and duration graphs in the
+  project **Observability** tab
+- **Health checks:** Use external monitoring (Section 9.3) against
+  `/api/v1/health` — Vercel does not poll a health path itself
 
 ### 9.2 Sentry (error tracking)
 
@@ -436,7 +430,7 @@ curl -o /dev/null -s -w "%{http_code}" -L https://www.marketing-plum-sigma.verce
 
 **Backend (add when needed):**
 Install `@sentry/nestjs` and initialise in `backend/src/main.ts` before
-`NestFactory.create()`. Add `SENTRY_DSN` to Render env vars.
+`NestFactory.create()`. Add `SENTRY_DSN` to the backend (Vercel) env vars.
 
 ### 9.3 UptimeRobot / Better Uptime (external ping)
 
@@ -444,27 +438,27 @@ Add monitors for:
 
 | URL | Check interval | Alert |
 |-----|---------------|-------|
-| `https://brightpath-1-8lx7.onrender.com/api/v1/health` | 1 min | Email + Slack |
+| `https://brightpath-backend-delta.vercel.app/api/v1/health` | 1 min | Email + Slack |
 | `https://bright-path-ten.vercel.app` | 5 min | Email |
 | `https://marketing-plum-sigma.vercel.app` | 5 min | Email |
 
-### 9.4 Log aggregation (optional, Render paid plans)
+### 9.4 Log aggregation (optional, Vercel)
 
-Render supports log streaming to Datadog, Papertrail, and Logtail.
-Configure in **Settings → Log Stream**.
+Vercel supports log drains to Datadog, Logtail, and other providers.
+Configure in the team **Settings → Log Drains** (Pro plan).
 
 ---
 
 ## 10. Rollback Procedure
 
-### Backend (Render)
+### Backend (Vercel)
 
-1. Go to Render → your service → **Deploys**
-2. Find the last known-good deploy
-3. Click **Rollback to this deploy**
+1. Go to Vercel → backend project → **Deployments**
+2. Find the last known-good deployment
+3. Click the **...** menu → **Promote to Production**
 
-Render will re-deploy the previous build without a new git push. Downtime is
-typically under 30 seconds during the swap.
+Vercel swaps the production alias to the previous build without a new git push.
+Rollback is near-instant.
 
 ### Frontend / Marketing (Vercel)
 
@@ -488,15 +482,15 @@ Rotate these secrets periodically or immediately if a breach is suspected.
 
 | Secret | How to rotate | Impact |
 |--------|--------------|--------|
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Dashboard → API → regenerate | All backend service calls fail until Render env is updated |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Dashboard → API → regenerate | All backend service calls fail until the Vercel env is updated |
 | `SUPABASE_JWT_SECRET` | Supabase Dashboard → API → regenerate | All active user sessions are invalidated (forced re-login) |
 | `ENCRYPTION_KEY` | Generate new key; decrypt + re-encrypt all rows in `integration_credentials` table before switching | Do NOT change without data migration |
-| `REDIS_PASSWORD` | Upstash Dashboard → reset auth | Update Render env var; brief queue interruption |
+| `REDIS_PASSWORD` | Upstash Dashboard → reset auth | Update Vercel env var; brief queue interruption |
 | `SMTP_PASS` | SMTP provider dashboard | No active session impact |
 | `AFRICASTALKING_API_KEY` | Africa's Talking console | SMS delivery stops until updated |
 
 After rotating any secret:
-1. Update the value in Render or Vercel
+1. Update the value in Vercel
 2. Trigger a manual redeploy (or wait for auto-deploy if a push is pending)
 3. Run the post-deployment verification checklist (Section 8)
 
@@ -506,7 +500,7 @@ After rotating any secret:
 
 Use this checklist when setting up a new environment (staging, production).
 
-### A.1 Backend (Render)
+### A.1 Backend (Vercel)
 
 | Variable | Required | Where to get it |
 |----------|----------|----------------|
@@ -545,8 +539,8 @@ Use this checklist when setting up a new environment (staging, production).
 | `VITE_SUPABASE_URL` | Yes | Supabase → Settings → API → URL |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase → Settings → API → anon key |
 | `VITE_SUPABASE_PROJECT_ID` | Yes | Supabase project ref slug |
-| `VITE_API_URL` | Yes | `https://brightpath-1-8lx7.onrender.com/api/v1` |
-| `VITE_BACKEND_URL` | Yes | `https://brightpath-1-8lx7.onrender.com` |
+| `VITE_API_URL` | Yes | `https://brightpath-backend-delta.vercel.app/api/v1` |
+| `VITE_BACKEND_URL` | Yes | `https://brightpath-backend-delta.vercel.app` |
 | `VITE_ENV` | Yes | `production` |
 | `VITE_ENABLE_PWA` | Yes | `true` |
 | `VITE_STORAGE_ENCRYPTION_KEY` | Yes | `openssl rand -base64 32` |
@@ -561,7 +555,7 @@ Use this checklist when setting up a new environment (staging, production).
 
 | Variable | Required | Where to get it |
 |----------|----------|----------------|
-| `NEXT_PUBLIC_API_URL` | No | `https://brightpath-1-8lx7.onrender.com/api/v1` |
+| `NEXT_PUBLIC_API_URL` | No | `https://brightpath-backend-delta.vercel.app/api/v1` |
 | `NEXT_PUBLIC_SENTRY_DSN` | No | Sentry → Project → DSN |
 
 ### A.4 Flutter Native Apps (build-time configuration)
@@ -571,7 +565,7 @@ build time, not runtime env vars. Key values:
 
 | Define | Required | Example |
 |--------|----------|---------|
-| `API_BASE_URL` | Yes | `https://brightpath-1-8lx7.onrender.com/api/v1` |
+| `API_BASE_URL` | Yes | `https://brightpath-backend-delta.vercel.app/api/v1` |
 | `SUPABASE_URL` | Yes | `https://<ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | Yes | Supabase anon key |
 | `SENTRY_DSN` | No | Sentry Flutter project DSN |

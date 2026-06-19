@@ -97,6 +97,8 @@ describe('SupabaseStrategy', () => {
         ._verifOpts;
       expect(opts?.audience).toBe('authenticated');
       expect(opts?.issuer).toBe('https://proj.supabase.co/auth/v1');
+      // F-075: the accepted signing algorithm is explicitly pinned to HS256.
+      expect(opts?.algorithms).toEqual(['HS256']);
     } finally {
       if (origUrl !== undefined) process.env.SUPABASE_URL = origUrl;
       else delete process.env.SUPABASE_URL;
@@ -204,6 +206,48 @@ describe('SupabaseStrategy', () => {
       try {
         await strategy.validate({ sub: 'u1', email: 'test@test.com' } as any);
       } catch (_) {}
+    });
+  });
+
+  // =========================================================================
+  // R4-06: suspended/archived/disabled accounts must be rejected server-side.
+  // An existing valid Supabase JWT must NOT retain API access once the account
+  // is de-provisioned (the suspended/archived gate previously lived ONLY in the
+  // portal SPA, which never runs for Flutter or direct API callers).
+  // =========================================================================
+  describe('R4-06: disabled account enforcement', () => {
+    it.each(['suspended', 'archived', 'disabled'])(
+      'rejects a %s account holding a valid token',
+      async (status) => {
+        mockPrisma.profiles.findUnique.mockResolvedValue({
+          tenant_id: 'tenant-1',
+          status,
+        });
+
+        await expect(
+          strategy.validate({
+            sub: 'user-123',
+            email: 'test@example.com',
+            role: 'authenticated',
+          }),
+        ).rejects.toThrow('Account is not active');
+      },
+    );
+
+    it('still allows an active account through', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        status: 'active',
+      });
+
+      const result = await strategy.validate({
+        sub: 'user-123',
+        email: 'test@example.com',
+        role: 'authenticated',
+      });
+
+      expect(result.userId).toBe('user-123');
+      expect(result.tenant_id).toBe('tenant-1');
     });
   });
 

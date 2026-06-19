@@ -139,16 +139,19 @@ describe('StudentCard', () => {
     expect(screen.getByText('Edit')).toBeTruthy();
   });
 
-  it('navigates to student detail on View click', () => {
+  it('navigates to the canonical student detail route on View click', () => {
     wrap(<StudentCard student={mockStudent as any} />);
     fireEvent.click(screen.getByText('View'));
-    expect(mockNavigate).toHaveBeenCalledWith('/students/student1');
+    // The real route is /students/:id/details (see shared.routes.tsx).
+    expect(mockNavigate).toHaveBeenCalledWith('/students/student1/details');
   });
 
-  it('navigates to edit page on Edit click', () => {
+  it('navigates to the student detail route on Edit click', () => {
     wrap(<StudentCard student={mockStudent as any} />);
     fireEvent.click(screen.getByText('Edit'));
-    expect(mockNavigate).toHaveBeenCalledWith('/students/student1/edit');
+    // Editing now happens on the wired detail page; both actions resolve to the
+    // canonical /students/:id/details route (no separate /edit route exists).
+    expect(mockNavigate).toHaveBeenCalledWith('/students/student1/details');
   });
 
   it('renders delete button when onDelete provided', () => {

@@ -1,0 +1,202 @@
+import { validate } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import {
+  CreateActivityAssessmentDto,
+  RecordReadingAssessmentDto,
+  CreatePracticalAssessmentDto,
+  RecordPracticalScoreDto,
+  CreateCareerAssessmentDto,
+} from './institution.dto';
+
+/**
+ * Regression guard: the institution assessment DTOs shipped score / max_score
+ * fields with bare `@IsNumber()` and no bounds. Scores must be bounded
+ * (0 .. 1000) and max_score — used as a percentage divisor (defaults to 100) —
+ * must be strictly > 0. Precision is capped at 2 decimal places, mirroring
+ * finance/dto/create-payment.dto.ts.
+ */
+describe('institution assessment DTO score bounds', () => {
+  const UUID = '11111111-2222-4333-8444-555555555555';
+
+  describe('CreateActivityAssessmentDto.score', () => {
+    async function hasError(value: unknown) {
+      const dto = plainToInstance(CreateActivityAssessmentDto, {
+        student_id: UUID,
+        activity_type: 'painting',
+        score: value,
+      });
+      return (await validate(dto)).some((e) => e.property === 'score');
+    }
+
+    it('rejects a negative score', async () => {
+      expect(await hasError(-1)).toBe(true);
+    });
+
+    it('rejects a score above the cap', async () => {
+      expect(await hasError(1001)).toBe(true);
+    });
+
+    it('rejects 3-decimal precision', async () => {
+      expect(await hasError(50.123)).toBe(true);
+    });
+
+    it('accepts a valid score', async () => {
+      expect(await hasError(85)).toBe(false);
+    });
+  });
+
+  describe('RecordReadingAssessmentDto fluency/comprehension scores', () => {
+    async function hasError(field: string, value: unknown) {
+      const dto = plainToInstance(RecordReadingAssessmentDto, {
+        student_id: UUID,
+        reading_level: 'fluent',
+        [field]: value,
+      });
+      return (await validate(dto)).some((e) => e.property === field);
+    }
+
+    for (const field of ['fluency_score', 'comprehension_score']) {
+      it(`rejects a negative ${field}`, async () => {
+        expect(await hasError(field, -1)).toBe(true);
+      });
+
+      it(`rejects ${field} above the cap`, async () => {
+        expect(await hasError(field, 1001)).toBe(true);
+      });
+
+      it(`rejects 3-decimal ${field}`, async () => {
+        expect(await hasError(field, 1.234)).toBe(true);
+      });
+
+      it(`accepts a valid ${field}`, async () => {
+        expect(await hasError(field, 80)).toBe(false);
+      });
+    }
+  });
+
+  describe('CreatePracticalAssessmentDto.max_score (divisor)', () => {
+    async function hasError(value: unknown) {
+      const dto = plainToInstance(CreatePracticalAssessmentDto, {
+        name: 'Lab Test',
+        subject: 'Chemistry',
+        max_score: value,
+      });
+      return (await validate(dto)).some((e) => e.property === 'max_score');
+    }
+
+    it('rejects a zero max_score (divisor must be > 0)', async () => {
+      expect(await hasError(0)).toBe(true);
+    });
+
+    it('rejects a negative max_score', async () => {
+      expect(await hasError(-10)).toBe(true);
+    });
+
+    it('rejects a max_score above the cap', async () => {
+      expect(await hasError(1001)).toBe(true);
+    });
+
+    it('accepts a valid max_score', async () => {
+      expect(await hasError(100)).toBe(false);
+    });
+  });
+
+  describe('RecordPracticalScoreDto.score', () => {
+    async function hasError(value: unknown) {
+      const dto = plainToInstance(RecordPracticalScoreDto, {
+        assessment_id: UUID,
+        student_id: UUID,
+        score: value,
+      });
+      return (await validate(dto)).some((e) => e.property === 'score');
+    }
+
+    it('rejects a negative score', async () => {
+      expect(await hasError(-1)).toBe(true);
+    });
+
+    it('rejects a score above the cap', async () => {
+      expect(await hasError(1001)).toBe(true);
+    });
+
+    it('rejects 3-decimal precision', async () => {
+      expect(await hasError(75.125)).toBe(true);
+    });
+
+    it('accepts a valid score', async () => {
+      expect(await hasError(72.5)).toBe(false);
+    });
+  });
+
+  // Dead-UI fix: CareerSessionDialog sends counselor_notes + recommended_careers
+  // (a string list). forbidNonWhitelisted previously 400'd them; the DTO now
+  // whitelists both. counselor_notes is length-bounded; recommended_careers must
+  // be an array of strings.
+  describe('CreateCareerAssessmentDto counselor_notes / recommended_careers', () => {
+    function build(overrides: Record<string, unknown>) {
+      return plainToInstance(CreateCareerAssessmentDto, {
+        student_id: UUID,
+        assessment_type: 'counselor_session',
+        ...overrides,
+      });
+    }
+
+    async function errorsFor(
+      field: string,
+      overrides: Record<string, unknown>,
+    ) {
+      return (await validate(build(overrides))).some(
+        (e) => e.property === field,
+      );
+    }
+
+    it('accepts a counselor_notes string', async () => {
+      expect(
+        await errorsFor('counselor_notes', { counselor_notes: 'Met student' }),
+      ).toBe(false);
+    });
+
+    it('rejects counselor_notes over the length cap', async () => {
+      expect(
+        await errorsFor('counselor_notes', {
+          counselor_notes: 'x'.repeat(5001),
+        }),
+      ).toBe(true);
+    });
+
+    it('accepts a recommended_careers string list', async () => {
+      expect(
+        await errorsFor('recommended_careers', {
+          recommended_careers: ['Engineer', 'Doctor'],
+        }),
+      ).toBe(false);
+    });
+
+    it('rejects recommended_careers with a non-string element', async () => {
+      expect(
+        await errorsFor('recommended_careers', {
+          recommended_careers: [1, 2],
+        }),
+      ).toBe(true);
+    });
+
+    it('rejects a non-array recommended_careers', async () => {
+      expect(
+        await errorsFor('recommended_careers', {
+          recommended_careers: 'Engineer',
+        }),
+      ).toBe(true);
+    });
+
+    it('treats both fields as optional', async () => {
+      const errors = await validate(build({}));
+      expect(
+        errors.some(
+          (e) =>
+            e.property === 'counselor_notes' ||
+            e.property === 'recommended_careers',
+        ),
+      ).toBe(false);
+    });
+  });
+});

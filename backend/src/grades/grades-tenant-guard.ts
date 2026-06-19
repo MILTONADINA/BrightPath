@@ -52,5 +52,102 @@ export async function scopeGradesToCaller(
       );
     }
   }
+
+  // R7-07 sibling: the student check above is not enough. The subject_id /
+  // assessment_id / class_id / term_id on each dto are equally client-supplied,
+  // so a teacher could attach a grade to another tenant's subject, assessment,
+  // class section, or term. Confirm every referenced FK is the caller's too.
+  await assertGradeRefsToCaller(prisma, dtos, tenantId);
+
   return tenantId;
+}
+
+/** Batch-check that the ids exist within the tenant; returns the foreign ones. */
+async function foreignIds(
+  query: (ids: string[]) => Promise<{ id: string }[]>,
+  ids: string[],
+): Promise<string[]> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return [];
+  const owned = await query(unique);
+  const ownedIds = new Set(owned.map((r) => r.id));
+  return unique.filter((id) => !ownedIds.has(id));
+}
+
+/**
+ * Server-authoritative FK enforcement for grade writes.
+ *
+ * scopeGradesToCaller only proves the referenced *students* are the caller's.
+ * The subject_id / assessment_id / class_id / term_id on each dto are equally
+ * client-supplied, so a teacher could otherwise attach a grade to a
+ * foreign-tenant subject, assessment, class section, or term. This confirms
+ * every referenced FK belongs to the caller's tenant and rejects the write
+ * (AUTH_TENANT_MISMATCH, 403) on the first table that has a foreign reference.
+ *
+ * Call AFTER scopeGradesToCaller so `tenantId` is the resolved caller tenant.
+ */
+export async function assertGradeRefsToCaller(
+  prisma: PrismaService,
+  dtos: CreateGradeDto[],
+  tenantId: string,
+): Promise<void> {
+  const checks: { field: string; foreign: string[] }[] = [
+    {
+      field: 'subjects',
+      foreign: await foreignIds(
+        (ids) =>
+          prisma.subjects.findMany({
+            where: { id: { in: ids }, tenant_id: tenantId },
+            select: { id: true },
+            take: ids.length,
+          }),
+        dtos.map((d) => d.subject_id),
+      ),
+    },
+    {
+      field: 'assessments',
+      foreign: await foreignIds(
+        (ids) =>
+          prisma.assessments.findMany({
+            where: { id: { in: ids }, tenant_id: tenantId },
+            select: { id: true },
+            take: ids.length,
+          }),
+        dtos.map((d) => d.assessment_id),
+      ),
+    },
+    {
+      field: 'class_sections',
+      foreign: await foreignIds(
+        (ids) =>
+          prisma.class_sections.findMany({
+            where: { id: { in: ids }, tenant_id: tenantId },
+            select: { id: true },
+            take: ids.length,
+          }),
+        dtos.map((d) => d.class_id),
+      ),
+    },
+    {
+      field: 'terms',
+      foreign: await foreignIds(
+        (ids) =>
+          prisma.terms.findMany({
+            where: { id: { in: ids }, tenant_id: tenantId },
+            select: { id: true },
+            take: ids.length,
+          }),
+        dtos.map((d) => d.term_id),
+      ),
+    },
+  ];
+  for (const { field, foreign } of checks) {
+    if (foreign.length > 0) {
+      throw new DomainException(
+        ErrorCode.AUTH_TENANT_MISMATCH,
+        `One or more ${field} are not in your tenant`,
+        { field, ids: foreign },
+      );
+    }
+  }
 }

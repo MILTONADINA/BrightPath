@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import {
+  resolveTenantTimezone,
+  tenantDayStartUtc,
+} from '../common/tenant-timezone.util';
 
 /**
  * SecurityOnpremService — read-side data for the portal's on-prem security
@@ -33,8 +37,10 @@ export class SecurityOnpremService {
     const tenantId = await this.tenantOf(userId);
     if (!tenantId) return empty;
 
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
+    // R75: check_in_time is Timestamptz; count "today's" check-ins from the
+    // tenant-local day start, not server-UTC midnight (Vercel runs UTC).
+    const tz = await resolveTenantTimezone(this.prisma, tenantId);
+    const startOfDay = tenantDayStartUtc(tz);
 
     const [todayCheckIns, onSite, pendingPasses, incidents] = await Promise.all(
       [

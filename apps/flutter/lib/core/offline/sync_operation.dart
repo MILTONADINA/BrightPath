@@ -17,7 +17,21 @@ class SyncOperation {
   SyncStatus status;
   final ConflictStrategy conflictStrategy;
   final String tenantId;
+
+  /// Identity of the user who created this op (Supabase session user id at
+  /// enqueue time). Used to fence sync drain on shared devices: an op is only
+  /// replayed under the session that created it, so a second user does NOT
+  /// drain the first user's writes under their own JWT (which would misattribute
+  /// server-derived fields like clinic.attended_by / round.officer_id). Empty
+  /// string for ops created before this field existed (legacy / migration).
+  final String userId;
+
   String? lastError;
+
+  /// Wall-clock ms of the last drain attempt, used to anchor retry backoff to
+  /// the attempt time rather than the creation timestamp. Null until first
+  /// attempt; falls back to [timestamp] when computing the next retry window.
+  int? lastAttemptAt;
 
   SyncOperation({
     required this.id,
@@ -26,10 +40,12 @@ class SyncOperation {
     required this.entityId,
     required this.data,
     required this.tenantId,
+    this.userId = '',
     this.conflictStrategy = ConflictStrategy.lastWriteWins,
     this.retries = 0,
     this.status = SyncStatus.pending,
     this.lastError,
+    this.lastAttemptAt,
     int? timestamp,
   }) : timestamp = timestamp ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -44,7 +60,9 @@ class SyncOperation {
     SyncStatus? status,
     ConflictStrategy? conflictStrategy,
     String? tenantId,
+    String? userId,
     String? lastError,
+    int? lastAttemptAt,
   }) {
     return SyncOperation(
       id: id ?? this.id,
@@ -53,10 +71,12 @@ class SyncOperation {
       entityId: entityId ?? this.entityId,
       data: data ?? this.data,
       tenantId: tenantId ?? this.tenantId,
+      userId: userId ?? this.userId,
       conflictStrategy: conflictStrategy ?? this.conflictStrategy,
       retries: retries ?? this.retries,
       status: status ?? this.status,
       lastError: lastError ?? this.lastError,
+      lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
       timestamp: timestamp ?? this.timestamp,
     );
   }
@@ -72,7 +92,9 @@ class SyncOperation {
         'status': status.name,
         'conflictStrategy': conflictStrategy.name,
         'tenantId': tenantId,
+        'userId': userId,
         'lastError': lastError,
+        'lastAttemptAt': lastAttemptAt,
       };
 
   factory SyncOperation.fromJson(Map<String, dynamic> json) => SyncOperation(
@@ -82,12 +104,14 @@ class SyncOperation {
         entityId: (json['entityId'] as String?) ?? '',
         data: Map<String, dynamic>.from(json['data'] as Map),
         tenantId: json['tenantId'] as String,
+        userId: (json['userId'] as String?) ?? '',
         conflictStrategy: ConflictStrategy.values
             .byName(json['conflictStrategy'] as String),
         retries: (json['retries'] as int?) ?? 0,
         status: SyncStatus.values
             .byName((json['status'] as String?) ?? 'pending'),
         lastError: json['lastError'] as String?,
+        lastAttemptAt: json['lastAttemptAt'] as int?,
         timestamp: json['timestamp'] as int?,
       );
 }

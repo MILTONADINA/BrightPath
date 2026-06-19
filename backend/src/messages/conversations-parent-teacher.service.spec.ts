@@ -5,13 +5,18 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('ConversationsParentTeacherService', () => {
   let service: ConversationsParentTeacherService;
-  let prisma: { profiles: { findUnique: jest.Mock } };
+  let prisma: {
+    profiles: { findUnique: jest.Mock; findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
+  };
 
   beforeEach(async () => {
     prisma = {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't-1' }),
+        findMany: jest.fn().mockResolvedValue([]),
       },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -58,6 +63,75 @@ describe('ConversationsParentTeacherService', () => {
     it('throws when the caller has no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValueOnce(null);
       await expect(service.unreadCount('u-1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+    });
+  });
+
+  describe('availableTeachers', () => {
+    it('resolves teacher profiles scoped to the caller tenant', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([
+        { user_id: 'teach-1' },
+        { user_id: 'teach-1' },
+      ]);
+      prisma.profiles.findMany.mockResolvedValueOnce([
+        { id: 'teach-1', full_name: 'Jane Doe', email: 'jane@x.io' },
+      ]);
+      const res = await service.availableTeachers('u-1');
+      expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 't-1', role: 'teacher' },
+        }),
+      );
+      expect(res).toEqual([
+        {
+          id: 'teach-1',
+          first_name: 'Jane',
+          last_name: 'Doe',
+          email: 'jane@x.io',
+        },
+      ]);
+    });
+
+    it('returns [] when no teachers exist', async () => {
+      const res = await service.availableTeachers('u-1');
+      expect(res).toEqual([]);
+      expect(prisma.profiles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('handles null full_name and email with blank fallbacks', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([{ user_id: 't-9' }]);
+      prisma.profiles.findMany.mockResolvedValueOnce([
+        { id: 't-9', full_name: null, email: null },
+      ]);
+      const res = await service.availableTeachers('u-1');
+      expect(res).toEqual([
+        { id: 't-9', first_name: '', last_name: '', email: '' },
+      ]);
+    });
+
+    it('throws when the caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValueOnce(null);
+      await expect(service.availableTeachers('u-1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+    });
+  });
+
+  describe('markRead / closeConversation', () => {
+    it('acknowledges read for a tenant-scoped caller', async () => {
+      await expect(service.markRead('u-1')).resolves.toEqual({ success: true });
+    });
+
+    it('acknowledges close for a tenant-scoped caller', async () => {
+      await expect(service.closeConversation('u-1')).resolves.toEqual({
+        success: true,
+      });
+    });
+
+    it('throws on close when the caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValueOnce(null);
+      await expect(service.closeConversation('u-1')).rejects.toBeInstanceOf(
         ForbiddenException,
       );
     });

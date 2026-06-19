@@ -94,20 +94,16 @@ export async function fetchPasswordChangeStatus(): Promise<{ must_change_passwor
 }
 
 /**
- * Fetch profiles by IDs
- */
-export async function fetchProfilesByIds(ids: string[]): Promise<Partial<Profile>[]> {
-  if (!ids.length) return [];
-  const { data } = await backendApi.post<Partial<Profile>[]>('/users/profiles/by-ids', { ids });
-  return data;
-}
-
-/**
- * Fetch a single profile by ID
+ * Fetch a single profile by ID.
+ *
+ * Hits the tenant-scoped admin route GET /users/:id (UsersAdminController.findOne),
+ * which 404s when the id is not in the caller's tenant. The legacy
+ * /users/profiles/:id path was never routed and always 404'd, so callers
+ * (e.g. AssignHODDialog's "Current HOD" panel) silently got null.
  */
 export async function fetchProfileById(id: string): Promise<Profile | null> {
   try {
-    const { data } = await backendApi.get<Profile>(`/users/profiles/${id}`);
+    const { data } = await backendApi.get<Profile>(`/users/${id}`);
     return data;
   } catch {
     return null;
@@ -142,7 +138,16 @@ export async function logFrontendError(params: {
   componentStack?: string;
 }): Promise<void> {
   try {
-    await backendApi.post('/errors/frontend', params);
+    // Realigned to the canonical frontend-error sink (POST /logs/errors). The
+    // backend derives tenant_id/user_id from the JWT and persists to error_logs.
+    // componentStack is nested under context so it survives the DTO whitelist.
+    await backendApi.post('/logs/errors', {
+      message: params.message,
+      stack: params.stack,
+      context: params.componentStack
+        ? { componentStack: params.componentStack }
+        : undefined,
+    });
   } catch {
     // Silently fail - we don't want error logging to cause more errors
   }

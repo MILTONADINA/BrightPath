@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveJssScoreTenant } from './jss-tenant-guard';
 import {
   CreatePracticalAssessmentDto,
   RecordPracticalScoreDto,
@@ -74,10 +75,15 @@ export class JssAssessmentsService {
   }
 
   async recordScore(userId: string, data: RecordPracticalScoreDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    // Tenant guard (404 on miss): the upsert key (assessment_id, student_id)
+    // is a global unique + Prisma bypasses RLS, so both referenced ids must be
+    // confirmed in the caller's tenant before the update branch can run.
+    const tenantId = await resolveJssScoreTenant(
+      this.prisma,
+      userId,
+      data.assessment_id,
+      data.student_id,
+    );
 
     return this.prisma.jss_practical_scores.upsert({
       where: {
@@ -93,7 +99,7 @@ export class JssAssessmentsService {
         graded_at: new Date(),
       },
       create: {
-        tenant_id: profile.tenant_id,
+        tenant_id: tenantId,
         assessment_id: data.assessment_id,
         student_id: data.student_id,
         score: data.score,
@@ -134,8 +140,35 @@ export class JssAssessmentsService {
     });
   }
 
-  getCareerInterests(_userId: string, _studentId?: string) {
-    return [] as unknown[];
+  async getCareerInterests(userId: string, studentId?: string) {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    // Read from student_career_interests, scoped by tenant + optional
+    // studentId. Graceful-degradation: an absent optional table returns an
+    // empty list instead of 500-ing.
+    try {
+      const rows = studentId
+        ? await this.prisma.$queryRaw<Record<string, unknown>[]>`
+            SELECT * FROM student_career_interests
+            WHERE tenant_id = ${profile.tenant_id}::uuid
+              AND student_id = ${studentId}::uuid
+            ORDER BY created_at DESC
+            LIMIT 200`
+        : await this.prisma.$queryRaw<Record<string, unknown>[]>`
+            SELECT * FROM student_career_interests
+            WHERE tenant_id = ${profile.tenant_id}::uuid
+            ORDER BY created_at DESC
+            LIMIT 200`;
+      return rows;
+    } catch {
+      // envelope: graceful degradation when the optional
+      // student_career_interests table is absent — the portal treats an empty
+      // list as "no data", not an HTTP error.
+      return [] as unknown[];
+    }
   }
 
   async recordCareerInterest(userId: string, data: RecordCareerInterestDto) {
@@ -147,16 +180,17 @@ export class JssAssessmentsService {
     const studentId = data.student_id || userId;
 
     try {
+      // Tenant-scope DO UPDATE so a foreign student_id can't overwrite B's row.
       await this.prisma.$executeRaw`
         INSERT INTO student_career_interests (tenant_id, student_id, career_field, notes, created_at)
         VALUES (${profile.tenant_id}, ${studentId}, ${data.interest}, ${data.notes || null}, NOW())
         ON CONFLICT (student_id, career_field) DO UPDATE SET notes = ${data.notes || null}, updated_at = NOW()
+        WHERE student_career_interests.tenant_id = ${profile.tenant_id}::uuid
       `;
       return { success: true };
     } catch {
       // envelope: intentional 200 — graceful degradation when the optional
-      // student_career_interests table is absent in a deployment; the
-      // portal treats this as a soft-fail, not an HTTP error.
+      // student_career_interests table is absent; soft-fail, not HTTP error.
       return {
         success: false,
         message: 'Career interests table not available',

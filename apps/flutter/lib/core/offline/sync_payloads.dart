@@ -113,8 +113,16 @@ class SyncPayloads {
         'assessment_id': assessmentId,
         'class_section_id': classSectionId,
         'term_id': termId,
+        // marks_obtained → grades.marks_obtained is Decimal(6,2): a fractional
+        // value (e.g. 7.5) is valid and must round-trip verbatim.
         'marks_obtained': marksObtained,
-        'max_marks': maxMarks,
+        // R14-08: grades.max_marks AND assessments.max_marks are Prisma `Int`
+        // columns, and SyncPushGradeDto validates max_marks with @IsInt under
+        // forbidNonWhitelisted. A fractional max (e.g. 7.5) would 400 on every
+        // replay; a 400 is NOT a connectivity error, so the op burns its retry
+        // budget and the marks are silently lost. Coerce to an integer on the
+        // wire so the offline op can never form a poison payload.
+        'max_marks': maxMarks.round(),
         if (letterGrade != null) 'letter_grade': letterGrade,
         if (remarks != null) 'remarks': remarks,
         if (baseUpdatedAt != null) '_base_updated_at': baseUpdatedAt,

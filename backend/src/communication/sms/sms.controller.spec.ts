@@ -46,6 +46,21 @@ describe('SmsController', () => {
     expect(controller).toBeDefined();
   });
 
+  // R4-08: paid external dispatch must be rate-limited (@Throttle metadata).
+  // The decorator records limit/ttl under THROTTLER:<key><name> (name = 'long').
+  it('throttles the paid send endpoints', () => {
+    const sendLimit = Reflect.getMetadata(
+      'THROTTLER:LIMITlong',
+      SmsController.prototype.sendSms,
+    );
+    const bulkLimit = Reflect.getMetadata(
+      'THROTTLER:LIMITlong',
+      SmsController.prototype.sendBulkSms,
+    );
+    expect(sendLimit).toBeDefined();
+    expect(bulkLimit).toBeDefined();
+  });
+
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
 
   describe('sendSms', () => {

@@ -63,8 +63,8 @@ export default function WorkshopSupervisorDashboard() {
           <Box component="p" sx={{ color: 'text.secondary' }}>Equipment inventory, maintenance, and workshop safety</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline"><SecurityIcon sx={{ mr: 1, height: 16, width: 16 }} />Safety Checklist</Button>
-          <Button><AddIcon sx={{ mr: 1, height: 16, width: 16 }} />Add Equipment</Button>
+          <Button variant="outline" onClick={() => setActiveTab("safety")}><SecurityIcon sx={{ mr: 1, height: 16, width: 16 }} />Safety Checklist</Button>
+          <Button disabled title="Equipment registration coming soon" aria-label="Add Equipment (coming soon)"><AddIcon sx={{ mr: 1, height: 16, width: 16 }} />Add Equipment</Button>
         </Box>
       </Box>
 

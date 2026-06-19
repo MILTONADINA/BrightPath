@@ -17,6 +17,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { requireStudentIdForNonStaff } from './require-student-id.util';
 import { JssService } from './services/jss.service';
 import {
   CreateCareerActivityDto,
@@ -69,21 +71,36 @@ export class InstitutionJssCareerController {
     UserRole.STUDENT,
     UserRole.PARENT,
   )
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get career interests' })
   @ApiResponse({
     status: 200,
     description: 'Career interests returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent not linked to this student',
+  })
   getCareerInterests(
     @Request() req: AuthenticatedRequest,
     @Query('student_id') studentId?: string,
   ) {
+    // ParentChildGuard only constrains a student_id that IS supplied; when a
+    // parent/student-only caller omits it the service drops the student filter
+    // and would return EVERY child's interests tenant-wide. Require a student_id
+    // for non-staff callers so that whole-tenant leak is closed.
+    requireStudentIdForNonStaff(req.userRoles, studentId);
     return this.jssService.getCareerInterests(req.user.sub, studentId);
   }
 
   @Post('jss/career-interests')
   @Roles(UserRole.STUDENT, UserRole.TEACHER)
+  // Horizontal IDOR guard: the upsert keys on the body student_id and the
+  // service only tenant-scopes it (not ownership), so a STUDENT could overwrite
+  // a peer's interest notes. ParentChildGuard reads req.body.student_id +
+  // enforces isStudentSelf, mirroring the sibling GET (staff pass through).
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Record a career interest' })
   @ApiResponse({
     status: 201,
@@ -91,6 +108,10 @@ export class InstitutionJssCareerController {
   })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Student may only record their own career interest',
+  })
   recordCareerInterest(
     @Request() req: AuthenticatedRequest,
     @Body() data: RecordCareerInterestDto,

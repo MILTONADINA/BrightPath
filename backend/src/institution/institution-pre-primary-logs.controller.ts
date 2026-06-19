@@ -8,6 +8,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,6 +20,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { ROLE_HIERARCHY } from '../auth/app-roles';
 import { PrePrimaryService } from './services/pre-primary.service';
 import {
   CreateDailyReportDto,
@@ -35,22 +38,47 @@ export class InstitutionPrePrimaryLogsController {
 
   @Get('pre-primary/activity-reports')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get daily activity reports' })
   @ApiResponse({
     status: 200,
     description: 'Activity reports returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent not linked to this student',
+  })
   getDailyActivityReports(
     @Request() req: AuthenticatedRequest,
     @Query('studentId') studentId?: string,
     @Query('date') date?: string,
   ) {
+    // ParentChildGuard only constrains a studentId that IS supplied; when a
+    // parent/student-only caller omits it the service drops the student filter
+    // and would return EVERY child's reports tenant-wide. Require a studentId
+    // for non-staff callers so that whole-tenant leak is closed.
+    this.requireStudentIdForNonStaff(req, studentId);
     return this.prePrimaryService.getDailyReports(
       req.user.sub,
       studentId,
       date,
     );
+  }
+
+  /** Reject a missing/empty studentId for parent/student-only callers. */
+  private requireStudentIdForNonStaff(
+    req: AuthenticatedRequest,
+    studentId?: string,
+  ): void {
+    if (studentId) return;
+    const roles = req.userRoles ?? [];
+    const isParentOrStudentOnly =
+      roles.length > 0 &&
+      roles.every((role) => (ROLE_HIERARCHY[role] ?? 0) >= 80);
+    if (isParentOrStudentOnly) {
+      throw new BadRequestException('studentId is required');
+    }
   }
 
   @Post('pre-primary/activity-reports')
@@ -87,12 +115,17 @@ export class InstitutionPrePrimaryLogsController {
 
   @Get('pre-primary/students/:studentId/feeding-logs')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get feeding logs for a student' })
   @ApiResponse({
     status: 200,
     description: 'Feeding logs returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent not linked to this student',
+  })
   getFeedingLogs(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

@@ -57,7 +57,20 @@ vi.mock('@/lib/api/platform', () => ({
   deletePlatformSettingsArrayItem: vi.fn().mockResolvedValue(undefined),
   savePlatformSettingsValue: vi.fn().mockResolvedValue(undefined),
   fetchTenantCountsByLevel: vi.fn().mockResolvedValue({ primary: 5, secondary: 3 }),
-  fetchUsageQuotasData: vi.fn().mockResolvedValue({ sms: { used: 10, limit: 100 } }),
+  fetchUsageQuotasData: vi.fn().mockResolvedValue({
+    quotas: [
+      { plan_tier: 'basic', max_students: 500, max_staff: 50, max_storage_gb: 25, max_sms_monthly: 2000, max_api_calls_daily: 5000 },
+    ],
+    usage: [
+      {
+        tenant_id: 't1', tenant_name: 'School A', plan_tier: 'basic',
+        students_used: 600, students_limit: 500,
+        staff_used: 0, staff_limit: 0,
+        storage_used_gb: 0, storage_limit_gb: 0,
+        sms_used: 0, sms_limit: 0,
+      },
+    ],
+  }),
 }));
 
 vi.mock('sonner', () => ({
@@ -417,9 +430,12 @@ describe('usePlatformSettings Extended Mutations', () => {
   });
 
   describe('useUsageQuotasData', () => {
-    it('should fetch usage quotas', async () => {
+    it('should fetch plan quotas and tenant usage from the real export', async () => {
       const { result } = renderHook(() => useUsageQuotasData(), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(platformApi.fetchUsageQuotasData).toHaveBeenCalled();
+      expect(result.current.data!.quotas[0].plan_tier).toBe('basic');
+      expect(result.current.data!.usage[0].students_used).toBe(600);
     });
   });
 });

@@ -1,0 +1,133 @@
+// Regression tests for R46-03: send-invitation-email was the lone un-hardened
+// send-* sibling — it gated only on `if (!authHeader) 401` (header PRESENCE) and
+// then sent arbitrary HTML email through BrightPath's Resend/SendGrid account
+// with UNESCAPED, attacker-controlled reflected fields (inviter_name / role /
+// school_name / invitation_url). Any anon-key holder (the key ships in every
+// client bundle) or low-privilege tenant member could relay arbitrary phishing
+// HTML to an arbitrary recipient.
+//
+// The fix routes every caller through the shared `authorizeSendCaller` gate
+// (rejecting the anon key / missing / invalid tokens, fail-closed), rate-limits
+// user callers per recipient, HTML-escapes every reflected field, and rejects a
+// non-http(s) invitation_url. Behavioral coverage of the gate itself lives in
+// supabase/functions/_shared/send-auth_test.ts; the static assertions below lock
+// in that this function WIRES the gate (they fail against the pre-fix source),
+// and the behavioral assertions exercise the exported escaping + URL helpers.
+//
+// Run: deno test --allow-read supabase/functions/send-invitation-email/index_test.ts
+import {
+  assert,
+  assertEquals,
+  assertFalse,
+  assertStringIncludes,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+// Import the pure helpers from the non-serving module so the test does not load
+// index.ts (which calls serve() -> would need --allow-net). (R46-03)
+import {
+  escapeHtml,
+  generateInvitationEmail,
+  isHttpUrl,
+} from "./email-template.ts";
+
+const SRC_URL = new URL("./index.ts", import.meta.url);
+const src = await Deno.readTextFile(SRC_URL);
+
+// --- Auth gate wiring (fails against the pre-fix header-presence source) ----
+Deno.test("R46-03: imports + calls the authorizeSendCaller gate", () => {
+  assert(
+    src.includes('from "../_shared/send-auth.ts"') &&
+      src.includes("authorizeSendCaller(req)"),
+    "send-invitation-email must verify the caller via authorizeSendCaller",
+  );
+});
+
+Deno.test("R46-03: short-circuits on the gate's error result (401 anon/missing)", () => {
+  assert(
+    src.includes('if (auth.kind === "error")') &&
+      src.includes("auth.status"),
+    "must reject unauthenticated/anon callers via the gate, returning its status",
+  );
+  // The pre-fix bare header-presence check must be gone — it is what let any
+  // anon-key holder send. (`!authHeader` was the only auth before the fix.)
+  assertFalse(
+    src.includes("if (!authHeader)"),
+    "the header-presence-only check must be replaced by the gate",
+  );
+});
+
+Deno.test("R46-03: rate-limits user callers per recipient", () => {
+  assert(
+    src.includes("checkRateLimit(`invite-email:") &&
+      src.includes('auth.kind === "user"'),
+    "user-initiated invitations must be rate-limited per recipient",
+  );
+  assert(src.includes("429"), "rate-limited callers get a 429");
+});
+
+Deno.test("R46-03: validates the invitation_url is http(s) before embedding", () => {
+  assert(
+    src.includes("isHttpUrl(invitation_url)"),
+    "a non-http(s) invitation_url must be rejected",
+  );
+});
+
+// --- Behavioral: reflected fields are HTML-escaped -------------------------
+Deno.test("R46-03: escapeHtml neutralizes the 5 HTML-significant chars", () => {
+  assertEquals(
+    escapeHtml(`<script>"&'`),
+    "&lt;script&gt;&quot;&amp;&#39;",
+  );
+});
+
+Deno.test("R46-03: a <script> field is escaped in the rendered HTML", () => {
+  const html = generateInvitationEmail({
+    invitation_url: "https://app.brightpath.edu/invite?token=abc",
+    inviter_name: '<script>alert("xss")</script>',
+    role: "<img src=x onerror=alert(1)>",
+    school_name: "Evil & Co </strong>",
+  });
+  // The raw injected markup must NOT appear...
+  assertFalse(
+    html.includes("<script>alert"),
+    "an injected <script> must not be reflected unescaped",
+  );
+  assertFalse(
+    html.includes("<img src=x onerror"),
+    "an injected <img onerror> must not be reflected unescaped",
+  );
+  // ...and its escaped form must be present instead.
+  assertStringIncludes(
+    html,
+    "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;",
+  );
+  assertStringIncludes(html, "Evil &amp; Co &lt;/strong&gt;");
+});
+
+Deno.test("R46-03: a quote-bearing invitation_url cannot break out of the href", () => {
+  const html = generateInvitationEmail({
+    invitation_url: 'https://app.brightpath.edu/"><script>alert(1)</script>',
+    inviter_name: "Admin",
+    role: "TEACHER",
+    school_name: "Demo School",
+  });
+  assertFalse(
+    html.includes('"><script>'),
+    "an embedded quote in the url must be escaped, not break the attribute",
+  );
+});
+
+// --- Behavioral: invitation_url scheme validation --------------------------
+Deno.test("R46-03: isHttpUrl accepts http(s) and rejects everything else", () => {
+  assert(isHttpUrl("https://app.brightpath.edu/invite?token=abc"));
+  assert(isHttpUrl("http://localhost:8080/invite"));
+  assertFalse(isHttpUrl("javascript:alert(1)"), "javascript: must be rejected");
+  assertFalse(
+    isHttpUrl("data:text/html,<script>alert(1)</script>"),
+    "data: URLs must be rejected",
+  );
+  assertFalse(isHttpUrl("not a url"), "non-URL input must be rejected");
+  assertFalse(
+    isHttpUrl("ftp://example.com/x"),
+    "non-http schemes must be rejected",
+  );
+});

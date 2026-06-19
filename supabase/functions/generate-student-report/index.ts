@@ -2,25 +2,8 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 
 interface ReportRequest {
   studentId: string;
@@ -33,24 +16,26 @@ serve(async (req: Request) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
+    // SECURITY (R6-27): the previous code only checked for the PRESENCE of an
+    // Authorization header (any non-empty value passed) and used the service-role
+    // key, which bypasses RLS — passing the JWT in global.headers does NOT subject
+    // service-role queries to RLS. That let any caller fetch any student's profile,
+    // grades and attendance by enumerating studentId. Validate the JWT, derive the
+    // caller's tenant, and scope the authoritative student lookup to that tenant.
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
     }
+    const tenantId = caller.tenantId;
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const body: ReportRequest = await req.json();
+    const body: ReportRequest = await req.json().catch(() => ({} as ReportRequest));
     const { studentId, termId } = body;
 
     if (!studentId) {
@@ -60,7 +45,8 @@ serve(async (req: Request) => {
       });
     }
 
-    // Get student information
+    // Get student information — tenant-scoped + honor soft-delete. A cross-tenant
+    // studentId resolves to no row → 404 (never leak existence/identity).
     const { data: student, error: studentError } = await supabase
       .from("students")
       .select(
@@ -73,7 +59,9 @@ serve(async (req: Request) => {
       `
       )
       .eq("id", studentId)
-      .single();
+      .eq("tenant_id", tenantId)
+      .is("deleted_at", null)
+      .maybeSingle();
 
     if (studentError || !student) {
       return new Response(JSON.stringify({ error: "Student not found" }), {
@@ -82,7 +70,7 @@ serve(async (req: Request) => {
       });
     }
 
-    // Get grades for the student
+    // Get grades for the student (tenant-scoped, honor soft-delete)
     let gradesQuery = supabase
       .from("grades")
       .select(
@@ -92,7 +80,9 @@ serve(async (req: Request) => {
         exam:exams(name, type, term_id)
       `
       )
-      .eq("student_id", studentId);
+      .eq("student_id", studentId)
+      .eq("tenant_id", tenantId)
+      .is("deleted_at", null);
 
     if (termId) {
       gradesQuery = gradesQuery.eq("exam.term_id", termId);
@@ -100,11 +90,12 @@ serve(async (req: Request) => {
 
     const { data: grades } = await gradesQuery;
 
-    // Get attendance summary
+    // Get attendance summary (tenant-scoped)
     const { data: attendance } = await supabase
       .from("attendance")
       .select("status, date")
-      .eq("student_id", studentId);
+      .eq("student_id", studentId)
+      .eq("tenant_id", tenantId);
 
     const attendanceSummary = {
       total: attendance?.length || 0,
@@ -144,11 +135,12 @@ serve(async (req: Request) => {
         ? allGrades.reduce((a, b) => a + b, 0) / allGrades.length
         : 0;
 
-    // Get remarks/comments if any
+    // Get remarks/comments if any (tenant-scoped)
     const { data: remarks } = await supabase
       .from("student_remarks")
       .select("*")
       .eq("student_id", studentId)
+      .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
       .limit(5);
 

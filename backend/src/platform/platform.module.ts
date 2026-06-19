@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PlatformController } from './platform.controller';
+import { PlatformPoliciesController } from './platform-policies.controller';
 import { PlatformTenantsController } from './platform-tenants.controller';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformSystemController } from './platform-system.controller';
@@ -17,6 +18,8 @@ import { PlatformSystemService } from './platform-system.service';
 import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
+import { PlatformSettingsJsonService } from './platform-settings-json.service';
+import { PlatformIntegrationHealthService } from './platform-integration-health.service';
 import { PlatformTransfersService } from './platform-transfers.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -24,6 +27,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   imports: [PrismaModule],
   controllers: [
     PlatformController,
+    PlatformPoliciesController,
     PlatformTenantsController,
     PlatformAdminController,
     PlatformSystemController,
@@ -43,6 +47,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformAuditJobsService,
     PlatformPoliciesService,
     PlatformSettingsService,
+    PlatformSettingsJsonService,
+    PlatformIntegrationHealthService,
     PlatformTransfersService,
   ],
   exports: [PlatformService],

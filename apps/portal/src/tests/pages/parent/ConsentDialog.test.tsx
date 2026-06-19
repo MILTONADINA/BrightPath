@@ -140,4 +140,48 @@ describe('ConsentDialog', () => {
     );
     expect(getAllByTestId('button').length).toBeGreaterThan(1);
   });
+
+  it('re-syncs consent state when currentConsents changes after mount', () => {
+    // Regression: the consent-sync side effect must re-run when inputs change,
+    // not only on first mount (was a misused useState lazy initializer that
+    // never re-ran). Observed via the "required consents missing" alert, which
+    // reflects the synced `consents` state for the required 'data' type.
+    const grantedRequired = [
+      { student_id: 's1', consent_type: 'data', granted: true } as any,
+    ];
+    const { queryByText, rerender } = wrap(
+      <ConsentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        studentId="s1"
+        studentName="Jane Doe"
+        currentConsents={[]}
+        consentTypes={consentTypes}
+        onSubmit={vi.fn()}
+        isLoading={false}
+      />
+    );
+    // Required 'data' consent not granted -> warning alert is shown.
+    expect(queryByText(/Required consents must be granted/i)).toBeTruthy();
+
+    // The granted consents arrive after mount -> effect must re-run and grant
+    // the required 'data' type, clearing the warning alert.
+    rerender(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ConsentDialog
+            open={true}
+            onOpenChange={vi.fn()}
+            studentId="s1"
+            studentName="Jane Doe"
+            currentConsents={grantedRequired}
+            consentTypes={consentTypes}
+            onSubmit={vi.fn()}
+            isLoading={false}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect(queryByText(/Required consents must be granted/i)).toBeNull();
+  });
 });

@@ -6,25 +6,8 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 
 interface RequestBody {
   subject: string;
@@ -32,7 +15,6 @@ interface RequestBody {
   gradeLevel: string;
   difficulty: "easy" | "medium" | "hard";
   questionCount?: number;
-  tenantId: string;
 }
 
 // Template-based homework generation
@@ -41,7 +23,7 @@ function generateHomework(
   topic: string,
   gradeLevel: string,
   difficulty: string,
-  questionCount: number
+  questionCount: number,
 ) {
   const difficultyPoints = {
     easy: 2,
@@ -56,8 +38,11 @@ function generateHomework(
   const questions = [];
 
   for (let i = 1; i <= questionCount; i++) {
-    const questionType =
-      i % 3 === 0 ? "essay" : i % 2 === 0 ? "short_answer" : "multiple_choice";
+    const questionType = i % 3 === 0
+      ? "essay"
+      : i % 2 === 0
+      ? "short_answer"
+      : "multiple_choice";
 
     let question = "";
     let options: string[] | undefined;
@@ -66,13 +51,16 @@ function generateHomework(
     switch (subject.toLowerCase()) {
       case "mathematics":
         if (questionType === "multiple_choice") {
-          question = `What is the result of applying ${topic} to the given problem ${i}?`;
+          question =
+            `What is the result of applying ${topic} to the given problem ${i}?`;
           options = ["Option A", "Option B", "Option C", "Option D"];
           correctAnswer = "Option A";
         } else if (questionType === "short_answer") {
-          question = `Solve the following ${topic} problem and show your working:`;
+          question =
+            `Solve the following ${topic} problem and show your working:`;
         } else {
-          question = `Explain how ${topic} is applied in real-world scenarios. Provide at least two examples.`;
+          question =
+            `Explain how ${topic} is applied in real-world scenarios. Provide at least two examples.`;
         }
         break;
 
@@ -89,19 +77,22 @@ function generateHomework(
         } else if (questionType === "short_answer") {
           question = `Define ${topic} and list three key characteristics.`;
         } else {
-          question = `Discuss the importance of ${topic} in modern science. Include relevant examples.`;
+          question =
+            `Discuss the importance of ${topic} in modern science. Include relevant examples.`;
         }
         break;
 
       case "english":
         if (questionType === "multiple_choice") {
-          question = `Which literary device is demonstrated in the following passage about ${topic}?`;
+          question =
+            `Which literary device is demonstrated in the following passage about ${topic}?`;
           options = ["Metaphor", "Simile", "Alliteration", "Personification"];
           correctAnswer = "Metaphor";
         } else if (questionType === "short_answer") {
           question = `Write a paragraph using ${topic} correctly.`;
         } else {
-          question = `Compose a short essay on ${topic}. Use proper grammar and structure.`;
+          question =
+            `Compose a short essay on ${topic}. Use proper grammar and structure.`;
         }
         break;
 
@@ -125,7 +116,8 @@ function generateHomework(
 
   return {
     title: `${subject} - ${topic} (${gradeLevel})`,
-    instructions: `Complete all ${questionCount} questions. This assignment covers ${topic} at ${difficulty} difficulty level. Show your work where applicable. Total marks: ${totalPoints}`,
+    instructions:
+      `Complete all ${questionCount} questions. This assignment covers ${topic} at ${difficulty} difficulty level. Show your work where applicable. Total marks: ${totalPoints}`,
     questions,
     totalPoints,
   };
@@ -133,31 +125,32 @@ function generateHomework(
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
-    const supabaseClient = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-      {
-        global: {
-          headers: { Authorization: req.headers.get("Authorization")! },
+    // SECURITY: derive the tenant from the verified JWT — never from the body.
+    // Trusting a body tenantId diverges from the resolveCallerTenant control
+    // point and would let the per-tenant usage counter be keyed off an
+    // attacker-chosen tenant id.
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
         },
-      }
-    );
-
-    // Verify authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabaseClient.auth.getUser();
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
+    const tenantId = caller.tenantId;
+
+    const supabaseClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    );
 
     const body: RequestBody = await req.json();
     const {
@@ -166,7 +159,6 @@ serve(async (req) => {
       gradeLevel,
       difficulty,
       questionCount = 5,
-      tenantId,
     } = body;
 
     if (!subject || !topic || !gradeLevel || !difficulty) {
@@ -174,8 +166,11 @@ serve(async (req) => {
         JSON.stringify({ error: "Missing required fields" }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -185,7 +180,7 @@ serve(async (req) => {
       topic,
       gradeLevel,
       difficulty,
-      questionCount
+      questionCount,
     );
 
     // Track usage
@@ -197,7 +192,7 @@ serve(async (req) => {
       0,
       23,
       59,
-      59
+      59,
     );
 
     await supabaseClient.from("usage_counters").upsert(
@@ -210,17 +205,23 @@ serve(async (req) => {
       },
       {
         onConflict: "tenant_id,counter_key,period_start",
-      }
+      },
     );
 
     return new Response(JSON.stringify(result), {
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   } catch (error) {
     console.error("AI generate homework error:", error);
     return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   }
 });

@@ -1,0 +1,40 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BillingSubjectEnrollmentController } from './billing-subject-enrollment.controller';
+import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('BillingSubjectEnrollmentController', () => {
+  let controller: BillingSubjectEnrollmentController;
+  const svc = { autoEnrollCore: jest.fn() };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [BillingSubjectEnrollmentController],
+      providers: [{ provide: BillingSubjectEnrollmentService, useValue: svc }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(BillingSubjectEnrollmentController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('autoEnrollCore delegates with the caller sub and student id', () => {
+    svc.autoEnrollCore.mockReturnValue({ enrolled: 5 });
+    const req: any = { user: { sub: 'u1' } };
+    expect(controller.autoEnrollCore(req, 'stu1', {} as any)).toEqual({
+      enrolled: 5,
+    });
+    expect(svc.autoEnrollCore).toHaveBeenCalledWith('u1', 'stu1');
+  });
+
+  it('falls back to an empty subject when the JWT user is absent', () => {
+    svc.autoEnrollCore.mockReturnValue({ enrolled: 0 });
+    controller.autoEnrollCore({} as any, 'stu1', {} as any);
+    expect(svc.autoEnrollCore).toHaveBeenCalledWith('', 'stu1');
+  });
+});

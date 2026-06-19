@@ -1,0 +1,68 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import {
+  resolveChargeContext,
+  isValidChargeAmount,
+} from '../finance/finance-gateway-invoice.helper';
+
+export interface ValidatedMpesaCharge {
+  /** Student id derived from the tenant-scoped invoice (never the client body). */
+  studentId: string;
+  /** Outstanding balance the charge is anchored to. */
+  balance: number;
+}
+
+/**
+ * Validate a student-fee M-Pesa STK push BEFORE it is fired at Daraja, mirroring
+ * the hardened finance/ gateway initiators (finance-momo.service.ts):
+ *
+ *  1. invoice_id is required — there is nothing to anchor an amount to without it.
+ *  2. The invoice must belong to the caller's tenant (Prisma bypasses RLS, so a
+ *     bare FK would otherwise let a caller target ANY tenant's invoice). 404 on miss.
+ *  3. The client-supplied amount must be positive and not exceed the invoice's
+ *     outstanding balance — never trust a client amount (blocks overpayment that
+ *     drives invoices.amount_paid above total, and zero/negative amounts). 400 on bad.
+ *  4. A parent/student caller must be linked to the invoice's student (the derived
+ *     student_id, NOT a client-supplied one) — blocks a parent paying against
+ *     another family's child. Staff roles pass through. 403 on miss.
+ *
+ * Returns the student_id derived from the validated invoice so the persisted
+ * payments row is anchored to real, tenant-owned data.
+ */
+export async function validateMpesaCharge(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  userRoles: string[],
+  invoiceId: string | undefined,
+  amount: number,
+): Promise<ValidatedMpesaCharge> {
+  if (!invoiceId) {
+    throw new BadRequestException('invoice_id is required for M-Pesa payments');
+  }
+
+  const ctx = await resolveChargeContext(prisma, tenantId, invoiceId);
+  if (!ctx) {
+    // Tenant-scoped miss — do not reveal whether the invoice exists elsewhere.
+    throw new NotFoundException('Invoice not found');
+  }
+
+  if (!isValidChargeAmount(amount, ctx.balance)) {
+    throw new BadRequestException(
+      'Payment amount must be positive and not exceed the invoice balance',
+    );
+  }
+
+  // Parent/student callers may only pay against their own child's invoice.
+  // Staff roles (level < 80) are allowed through by validateParentChildAccess.
+  await validateParentChildAccess(
+    prisma,
+    userId,
+    ctx.studentId,
+    userRoles,
+    tenantId,
+  );
+
+  return { studentId: ctx.studentId, balance: ctx.balance };
+}

@@ -31,7 +31,11 @@ export interface ExamTimetableEntry {
 export interface InvigilatorAssignment {
     id: string;
     exam_timetable_entry?: ExamTimetableEntry;
-    staff?: { users?: { profiles?: { full_name: string } } };
+    // Backend getInvigilatorAssignments returns staff:{ users:{ first_name,
+    // last_name } } — staff has NO flat name and NO `profiles` nested under
+    // `users`. The previous `users.profiles.full_name` shape was fabricated, so
+    // the invigilator name always rendered blank.
+    staff?: { users?: { first_name?: string | null; last_name?: string | null } | null } | null;
     role: InvigilatorRole;
     room: string;
     notes?: string;
@@ -138,7 +142,7 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
             {invigilators.map((inv) => (
                 <Box key={inv.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, borderRadius: '8px', bgcolor: 'action.hover' }}>
                     <HowToRegIcon sx={{ height: 16, width: 16 }} />
-                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{inv.staff?.users?.profiles?.full_name}</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{`${inv.staff?.users?.first_name ?? ''} ${inv.staff?.users?.last_name ?? ''}`.trim() || 'Unknown'}</Box>
                     <Badge variant={inv.role === 'chief_invigilator' ? 'default' : 'outline'} sx={{ fontSize: '0.75rem' }}>
                         {inv.role}
                     </Badge>

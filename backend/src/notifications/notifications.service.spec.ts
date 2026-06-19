@@ -31,6 +31,8 @@ describe('NotificationService', () => {
     },
     notification_preferences: {
       findUnique: jest.fn(),
+      // R75: fan-out batch-loads prefs with ONE findMany (default []: no rows).
+      findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -38,6 +40,7 @@ describe('NotificationService', () => {
     },
     profiles: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
     },
     tenant_settings: {
       findFirst: jest.fn(),
@@ -93,6 +96,13 @@ describe('NotificationService', () => {
       configurable: true,
     });
     (service as any).onModuleInit = () => pushService.onModuleInit();
+    // R45-01: email/SMS delivery lookups now use profiles.findFirst (tenant
+    // scoped). Default-delegate findFirst -> findUnique so pre-existing
+    // delivery tests that mock findUnique still drive the lookup; tests that
+    // assert tenant scoping override findFirst explicitly.
+    mockPrismaService.profiles.findFirst.mockImplementation((args: unknown) =>
+      mockPrismaService.profiles.findUnique(args),
+    );
   });
 
   afterEach(() => {
@@ -254,6 +264,8 @@ describe('NotificationService', () => {
 
       await service.sendNotification(baseNotification);
 
+      // R7-18: row is created 'pending' and only reconciled AFTER the channel
+      // is attempted (no longer recorded 'sent' pre-delivery).
       expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -263,10 +275,21 @@ describe('NotificationService', () => {
             body: 'Hello',
             type: 'info',
             channel: 'in_app',
-            status: 'sent',
+            status: 'pending',
           }),
         }),
       );
+      // R17-07: this push-only notification is sent with FCM unconfigured, so the
+      // push channel never delivers and reconcile records 'failed' (NOT a false
+      // 'sent'). The in-app row above is durably persisted regardless.
+      expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
+        where: { id: 'notif-1' },
+        data: expect.objectContaining({
+          status: 'failed',
+          sent_at: null,
+          error: expect.stringContaining('FCM not configured'),
+        }),
+      });
     });
 
     it('should skip notification when preference field is disabled', async () => {
@@ -294,7 +317,7 @@ describe('NotificationService', () => {
         sms_enabled: false,
         quiet_hours_enabled: false,
       });
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
         email: 'test@test.com',
       });
 
@@ -328,7 +351,7 @@ describe('NotificationService', () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
         email: 'user@example.com',
       });
 
@@ -337,6 +360,15 @@ describe('NotificationService', () => {
         channels: ['email'],
       });
 
+      // Delivery lookup must be tenant-scoped (defense-in-depth, R45-01).
+      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: baseNotification.userId,
+            tenant_id: baseNotification.tenantId,
+          },
+        }),
+      );
       expect(mockQueueService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           to: 'user@example.com',
@@ -349,7 +381,7 @@ describe('NotificationService', () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ email: null });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ email: null });
 
       await service.sendNotification({
         ...baseNotification,
@@ -363,7 +395,7 @@ describe('NotificationService', () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
         phone: '+254712345678',
       });
 
@@ -372,6 +404,15 @@ describe('NotificationService', () => {
         channels: ['sms'],
       });
 
+      // Delivery lookup must be tenant-scoped (defense-in-depth, R45-01).
+      expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: baseNotification.userId,
+            tenant_id: baseNotification.tenantId,
+          },
+        }),
+      );
       expect(mockQueueService.sendSMS).toHaveBeenCalledWith(
         expect.objectContaining({
           to: '+254712345678',
@@ -383,7 +424,7 @@ describe('NotificationService', () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
-      mockPrismaService.profiles.findUnique.mockResolvedValue({ phone: null });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ phone: null });
 
       await service.sendNotification({
         ...baseNotification,
@@ -397,7 +438,7 @@ describe('NotificationService', () => {
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
       );
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
+      mockPrismaService.profiles.findFirst.mockResolvedValue({
         email: 'test@test.com',
       });
 
@@ -959,10 +1000,53 @@ describe('NotificationService', () => {
   });
 
   describe('fanOutGradeRelease', () => {
-    it('should send notifications to all students with grades', async () => {
+    // Idempotency: no prior grade-release notification exists in the happy path,
+    // so the dedup findFirst resolves null and the fan-out proceeds to create.
+    beforeEach(() => {
+      mockPrismaService.notifications.findFirst.mockResolvedValue(null);
+    });
+
+    it('returns the prior recipient count WITHOUT re-sending on a re-submit', async () => {
+      // A second POST /notifications/grade-release for the same assessment must
+      // not re-notify + re-push every recipient. A prior grade-release row for
+      // this assessment short-circuits the fan-out (count returned, zero creates).
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's1' },
-        { student_id: 's2' },
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-2' } },
+      ]);
+      mockPrismaService.notifications.findFirst.mockResolvedValue({
+        id: 'prior-notif',
+      });
+
+      const count = await service.fanOutGradeRelease(
+        't1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Class A',
+      );
+
+      expect(count).toBe(2);
+      expect(mockPrismaService.notifications.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't1',
+            AND: [
+              { metadata: { path: ['assessment_id'], equals: 'assess-1' } },
+              { metadata: { path: ['type'], equals: 'grade_release' } },
+            ],
+          }),
+        }),
+      );
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
+    });
+
+    it('should send notifications addressed to each student profile_id (not students.id)', async () => {
+      // R31-01: recipient must be students.profile_id (a public_users.id), never
+      // the students-table PK — the latter FK-violates notifications.recipient_id.
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-2' } },
       ]);
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
@@ -981,6 +1065,89 @@ describe('NotificationService', () => {
 
       expect(count).toBe(2);
       expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(2);
+      const recipientIds =
+        mockPrismaService.notifications.create.mock.calls.map(
+          (c: any[]) => c[0].data.recipient_id,
+        );
+      expect(recipientIds).toEqual(
+        expect.arrayContaining(['profile-1', 'profile-2']),
+      );
+    });
+
+    it('skips grades whose student has no profile_id (null link) and does not count them', async () => {
+      // R31-01: a student with no linked user identity must be skipped, not
+      // counted as notified — otherwise the endpoint reports false success.
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: null } },
+        { students: null },
+      ]);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-1',
+        created_at: new Date(),
+      });
+      const count = await service.fanOutGradeRelease(
+        't1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Class A',
+      );
+
+      expect(count).toBe(1);
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ recipient_id: 'profile-1' }),
+        }),
+      );
+    });
+
+    it('dedupes recipients so a student with multiple grade rows gets one notification', async () => {
+      // A student may have several grade rows for one assessment (one per subject);
+      // the release alert is per-assessment so each recipient is notified once.
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-1' } },
+        { students: { profile_id: 'profile-2' } },
+      ]);
+      mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'notif-1',
+        created_at: new Date(),
+      });
+      const count = await service.fanOutGradeRelease(
+        't1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Class A',
+      );
+
+      expect(count).toBe(2);
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns 0 when every student lacks a profile_id', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { students: { profile_id: null } },
+      ]);
+
+      const count = await service.fanOutGradeRelease(
+        't1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Class A',
+      );
+
+      expect(count).toBe(0);
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
     });
 
     it('should return 0 when no grades found', async () => {

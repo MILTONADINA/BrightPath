@@ -151,7 +151,31 @@ export async function updateAlumniEmployment(
 export async function recordAlumniDonation(
   input: Omit<AlumniDonation, 'id' | 'created_at' | 'thank_you_sent'>
 ): Promise<AlumniDonation> {
-  const { data } = await backendApi.post<AlumniDonation>('/alumni/donations', input);
+  // The backend has no POST /alumni/donations; the registered create route is
+  // POST /alumni/:alumniId/contributions (alumni-contributions.controller.ts).
+  // The alumnus the donation belongs to comes from the path; tenant_id is
+  // derived from the JWT. The body must match CreateContributionDto exactly
+  // (whitelist + forbidNonWhitelisted): contribution_type, description,
+  // amount, contribution_date, currency, purpose, payment_method.
+  const { alumni_id: alumniId } = input;
+  if (!alumniId) {
+    throw new Error('recordAlumniDonation requires an alumni_id');
+  }
+  const body = {
+    contribution_type: input.donation_type,
+    description: input.purpose?.trim()
+      ? input.purpose
+      : `${input.donation_type} donation`,
+    amount: input.amount,
+    contribution_date: input.donation_date,
+    currency: input.currency,
+    purpose: input.purpose ?? undefined,
+    payment_method: input.payment_method ?? undefined,
+  };
+  const { data } = await backendApi.post<AlumniDonation>(
+    `/alumni/${alumniId}/contributions`,
+    body
+  );
   return data;
 }
 
@@ -164,8 +188,17 @@ export async function fetchAlumniDonations(params: {
   year?: number;
   isAnonymous?: boolean;
 } = {}) {
-  const { data } = await backendApi.get('/alumni/donations', { params });
-  return data;
+  const { data } = await backendApi.get<Record<string, unknown>[]>('/alumni/donations', { params });
+  // R54-01: the alumni_contributions columns are contribution_type/
+  // contribution_date/anonymous (NOT donation_type/donation_date/is_anonymous),
+  // so the raw rows rendered blank type/date + never masked anonymous donors.
+  // Map them to the shape the Donations table reads.
+  return (Array.isArray(data) ? data : []).map((d) => ({
+    ...d,
+    donation_type: d.contribution_type ?? d.donation_type,
+    donation_date: d.contribution_date ?? d.donation_date,
+    is_anonymous: d.anonymous ?? d.is_anonymous ?? false,
+  }));
 }
 
 export async function getAlumniDonationStats(year?: number): Promise<{
@@ -208,8 +241,15 @@ export async function fetchAlumniEvents(params: {
   fromDate?: string;
   limit?: number;
 } = {}): Promise<AlumniEvent[]> {
-  const { data } = await backendApi.get<AlumniEvent[]>('/alumni/events', { params });
-  return data;
+  const { data } = await backendApi.get<Record<string, unknown>[]>('/alumni/events', { params });
+  // R54-02: the alumni_events column is event_name (there is NO title or
+  // event_type column), so the raw rows rendered blank titles + an empty badge.
+  // Map event_name -> title; event_type is not stored, default to 'other'.
+  return (Array.isArray(data) ? data : []).map((e) => ({
+    ...e,
+    title: e.event_name ?? e.title,
+    event_type: e.event_type ?? 'other',
+  })) as unknown as AlumniEvent[];
 }
 
 // ============================================

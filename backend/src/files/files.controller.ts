@@ -116,8 +116,9 @@ export class FilesController {
     const tenantId = req.user?.tenant_id ?? '';
     const userId = req.user?.sub ?? '';
 
-    // Extract filename and mime info from the path/category
-    // In a full implementation the client would send these; we derive from path
+    // The client sends the real file name / MIME / size in ConfirmUploadDto;
+    // fall back to deriving the name from the path. The service additionally
+    // reconciles MIME/size against the actual storage object metadata.
     const pathParts = dto.path.split('/');
     const filenameFromPath = pathParts[pathParts.length - 1] ?? 'unknown';
 
@@ -125,9 +126,9 @@ export class FilesController {
       dto,
       tenantId,
       userId,
-      filenameFromPath,
-      'application/octet-stream', // MIME type stored at upload-url time in production
-      0, // File size stored at upload-url time in production
+      dto.fileName ?? filenameFromPath,
+      dto.mimeType ?? 'application/octet-stream',
+      dto.sizeBytes ?? 0,
     );
   }
 }

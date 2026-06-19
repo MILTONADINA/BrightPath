@@ -114,8 +114,10 @@ export async function fetchStudentClassInfo(
   studentId: string,
   _schoolId?: string
 ): Promise<StudentClassInfo | null> {
+  // R62-04: real route is /parents/student/:id/class-info (ParentChildGuard-scoped);
+  // /students/:id/class-info never existed so every parent-messaging Send failed.
   const { data } = await backendApi.get<StudentClassInfo | null>(
-    `/students/${studentId}/class-info`
+    `/parents/student/${studentId}/class-info`
   );
   return data;
 }
@@ -130,8 +132,10 @@ export interface PrincipalInfo {
  * Fetch principal for school
  */
 export async function fetchPrincipal(schoolId: string): Promise<PrincipalInfo | null> {
+  // R62-04: real route is /parents/school/:id/principal; the /organization/* path
+  // was never registered.
   const { data } = await backendApi.get<PrincipalInfo | null>(
-    `/organization/schools/${schoolId}/principal`
+    `/parents/school/${schoolId}/principal`
   );
   return data;
 }

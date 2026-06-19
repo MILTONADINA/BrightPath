@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { onActivate } from "@/lib/a11y/activate";
 import BusinessIcon from "@mui/icons-material/Business";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
@@ -71,8 +72,7 @@ export function PaymentMethodSelector({
           <Card
             key={method.id}
             onClick={() => onSelect(method.id)}
-            sx={{ cursor: 'pointer', outline: isSelected ? '2px solid' : 'none', outlineColor: 'primary.main', borderColor: isSelected ? 'primary.main' : undefined, '&:hover': { borderColor: 'primary.light' } }}
-          >
+            sx={{ cursor: 'pointer', outline: isSelected ? '2px solid' : 'none', outlineColor: 'primary.main', borderColor: isSelected ? 'primary.main' : undefined, '&:hover': { borderColor: 'primary.light' } }} role="button" tabIndex={0} onKeyDown={onActivate(() => { onSelect(method.id) })}>
             <CardContent sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 1.5 }}>
                 <Box sx={{ p: 1.5, borderRadius: '50%', bgcolor: 'action.selected', color: method.color }}>

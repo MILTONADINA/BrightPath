@@ -1,14 +1,37 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
+import {
+  SMS_SETTINGS_SELECT,
+  MPESA_SETTINGS_SELECT,
+  WHATSAPP_SETTINGS_SELECT,
+  safeApiKeyView,
+  safeMpesaView,
+} from './settings-comms-secrets.util';
 
+/**
+ * SMS / M-Pesa / WhatsApp integration settings.
+ *
+ * SECRETS ARE WRITE-ONLY (R11-10): provider credentials (M-Pesa consumer_secret
+ * + passkey, SMS/WhatsApp api_key) are encrypted at rest via EncryptionService
+ * (AES-256-GCM, ENCRYPTION_KEY) on write and are NEVER returned to the client on
+ * read. The find* methods return a SAFE view (non-secret identifiers + an
+ * is_configured flag), so GET /settings/integrations/* never echoes secrets.
+ */
 @Injectable()
 export class SettingsCommsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly encryption: EncryptionService,
+  ) {}
 
   async findSmsSettings(tenantId: string) {
-    return this.prisma.sms_settings.findFirst({
-      where: { tenant_id: tenantId },
-    });
+    return safeApiKeyView(
+      await this.prisma.sms_settings.findFirst({
+        where: { tenant_id: tenantId },
+        select: SMS_SETTINGS_SELECT,
+      }),
+    );
   }
 
   async upsertSmsSettings(
@@ -21,14 +44,19 @@ export class SettingsCommsService {
       daily_limit?: number;
     },
   ) {
-    const existing = await this.findSmsSettings(tenantId);
+    const existing = await this.prisma.sms_settings.findFirst({
+      where: { tenant_id: tenantId },
+      select: { id: true },
+    });
+    // Encrypt before persist; omit when blank so an existing secret is preserved.
+    const apiKey = this.encryption.encryptIfPresent(data.api_key);
 
     if (existing) {
-      return this.prisma.sms_settings.update({
+      await this.prisma.sms_settings.update({
         where: { id: existing.id },
         data: {
           provider: data.provider,
-          ...(data.api_key && { api_key_encrypted: data.api_key }),
+          ...(apiKey && { api_key_encrypted: apiKey }),
           ...(data.sender_id !== undefined && { sender_id: data.sender_id }),
           ...(data.is_active !== undefined && { is_active: data.is_active }),
           ...(data.daily_limit !== undefined && {
@@ -37,24 +65,28 @@ export class SettingsCommsService {
           updated_at: new Date(),
         },
       });
+    } else {
+      await this.prisma.sms_settings.create({
+        data: {
+          tenant_id: tenantId,
+          provider: data.provider,
+          api_key_encrypted: apiKey,
+          sender_id: data.sender_id || null,
+          is_active: data.is_active ?? false,
+          daily_limit: data.daily_limit || 1000,
+        },
+      });
     }
-
-    return this.prisma.sms_settings.create({
-      data: {
-        tenant_id: tenantId,
-        provider: data.provider,
-        api_key_encrypted: data.api_key || null,
-        sender_id: data.sender_id || null,
-        is_active: data.is_active ?? false,
-        daily_limit: data.daily_limit || 1000,
-      },
-    });
+    return this.findSmsSettings(tenantId);
   }
 
   async findMpesaSettings(tenantId: string) {
-    return this.prisma.mpesa_settings.findFirst({
-      where: { tenant_id: tenantId },
-    });
+    return safeMpesaView(
+      await this.prisma.mpesa_settings.findFirst({
+        where: { tenant_id: tenantId },
+        select: MPESA_SETTINGS_SELECT,
+      }),
+    );
   }
 
   async upsertMpesaSettings(
@@ -67,15 +99,20 @@ export class SettingsCommsService {
       shortcode?: string;
     },
   ) {
-    const existing = await this.findMpesaSettings(tenantId);
+    const existing = await this.prisma.mpesa_settings.findFirst({
+      where: { tenant_id: tenantId },
+      select: { id: true },
+    });
+    const secret = this.encryption.encryptIfPresent(data.consumer_secret);
+    const passkey = this.encryption.encryptIfPresent(data.passkey);
 
     if (existing) {
-      return this.prisma.mpesa_settings.update({
+      await this.prisma.mpesa_settings.update({
         where: { id: existing.id },
         data: {
           consumer_key: data.consumer_key,
-          consumer_secret: data.consumer_secret,
-          ...(data.passkey !== undefined && { passkey: data.passkey }),
+          ...(secret && { consumer_secret: secret }),
+          ...(passkey && { passkey }),
           ...(data.environment !== undefined && {
             environment: data.environment,
           }),
@@ -83,24 +120,28 @@ export class SettingsCommsService {
           updated_at: new Date(),
         },
       });
+    } else {
+      await this.prisma.mpesa_settings.create({
+        data: {
+          tenant_id: tenantId,
+          consumer_key: data.consumer_key,
+          consumer_secret: secret ?? '',
+          passkey,
+          environment: data.environment || 'sandbox',
+          shortcode: data.shortcode || null,
+        },
+      });
     }
-
-    return this.prisma.mpesa_settings.create({
-      data: {
-        tenant_id: tenantId,
-        consumer_key: data.consumer_key,
-        consumer_secret: data.consumer_secret,
-        passkey: data.passkey || null,
-        environment: data.environment || 'sandbox',
-        shortcode: data.shortcode || null,
-      },
-    });
+    return this.findMpesaSettings(tenantId);
   }
 
   async findWhatsappSettings(tenantId: string) {
-    return this.prisma.whatsapp_settings.findFirst({
-      where: { tenant_id: tenantId },
-    });
+    return safeApiKeyView(
+      await this.prisma.whatsapp_settings.findFirst({
+        where: { tenant_id: tenantId },
+        select: WHATSAPP_SETTINGS_SELECT,
+      }),
+    );
   }
 
   async upsertWhatsappSettings(
@@ -113,14 +154,18 @@ export class SettingsCommsService {
       is_active?: boolean;
     },
   ) {
-    const existing = await this.findWhatsappSettings(tenantId);
+    const existing = await this.prisma.whatsapp_settings.findFirst({
+      where: { tenant_id: tenantId },
+      select: { id: true },
+    });
+    const apiKey = this.encryption.encryptIfPresent(data.api_key);
 
     if (existing) {
-      return this.prisma.whatsapp_settings.update({
+      await this.prisma.whatsapp_settings.update({
         where: { id: existing.id },
         data: {
           ...(data.provider !== undefined && { provider: data.provider }),
-          ...(data.api_key && { api_key_encrypted: data.api_key }),
+          ...(apiKey && { api_key_encrypted: apiKey }),
           ...(data.phone_number_id !== undefined && {
             phone_number_id: data.phone_number_id,
           }),
@@ -131,18 +176,19 @@ export class SettingsCommsService {
           updated_at: new Date(),
         },
       });
+    } else {
+      await this.prisma.whatsapp_settings.create({
+        data: {
+          tenant_id: tenantId,
+          provider: data.provider || 'meta',
+          api_key_encrypted: apiKey,
+          phone_number_id: data.phone_number_id || null,
+          business_account_id: data.business_account_id || null,
+          is_active: data.is_active ?? false,
+        },
+      });
     }
-
-    return this.prisma.whatsapp_settings.create({
-      data: {
-        tenant_id: tenantId,
-        provider: data.provider || 'meta',
-        api_key_encrypted: data.api_key || null,
-        phone_number_id: data.phone_number_id || null,
-        business_account_id: data.business_account_id || null,
-        is_active: data.is_active ?? false,
-      },
-    });
+    return this.findWhatsappSettings(tenantId);
   }
 
   async findAllCountries() {

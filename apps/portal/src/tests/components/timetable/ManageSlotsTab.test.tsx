@@ -26,12 +26,16 @@ vi.mock('lucide-react', async (importOriginal) => {
   return mocked;
 });
 
+// Mutable slot fixture so individual tests can feed a REAL backend row shape
+// (nested subjects / staff.profiles / class_sections, string day_of_week).
+const slotsData: { current: unknown[] } = { current: [] };
+
 vi.mock('@/hooks/useTimetable', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
   const mocked: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(mod)) {
     if (typeof val === 'function' && key.startsWith('use')) {
-      mocked[key] = () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false });
+      mocked[key] = (..._args: unknown[]) => ({ data: key === 'useTimetableSlots' ? slotsData.current : [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false });
     } else {
       mocked[key] = val;
     }
@@ -85,7 +89,37 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('ManageSlotsTab', () => {
   it('renders ManageSlotsTab without crashing', () => {
+    slotsData.current = [];
     const { container } = wrap(<ManageSlotsTab />);
     expect(container).toBeTruthy();
+  });
+
+  // Regression: the backend timetable_entries row exposes day_of_week as a
+  // String day-NAME ('monday'..), the subject at nested subjects.{code,name},
+  // and the teacher at nested staff.profiles.full_name — NOT a flat
+  // subject_name/teacher_name, an integer day, or a top-level profiles. The old
+  // render (Day {number}, slot.courses, slot.profiles) showed "Day monday",
+  // "N/A", and "No teacher" against real data. Feed the REAL row and assert the
+  // resolved cells.
+  it('resolves day name, nested subject, and nested staff.profiles teacher name', () => {
+    slotsData.current = [
+      {
+        id: 'tt1',
+        day_of_week: 'monday',
+        start_time: '08:00',
+        end_time: '08:40',
+        room: 'R1',
+        class_sections: { id: 'cs1', name: 'Grade 5A' },
+        subjects: { id: 'su1', code: 'MATH', name: 'Mathematics' },
+        staff: { id: 'st1', profile_id: 'p1', profiles: { id: 'p1', full_name: 'Jane Mwangi', email: 'jane@x.io' } },
+      },
+    ];
+    const { getByText, queryByText } = wrap(<ManageSlotsTab />);
+    expect(getByText('Monday')).toBeTruthy();        // not "Day monday"
+    expect(getByText('Grade 5A')).toBeTruthy();
+    expect(getByText('MATH - Mathematics')).toBeTruthy(); // nested subjects, not courses
+    expect(getByText('Jane Mwangi')).toBeTruthy();   // staff.profiles.full_name
+    expect(queryByText('No teacher')).toBeNull();
+    expect(queryByText('Day monday')).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
  * Tests for lib/api/student-import.ts
  *
  * Note: student-import.ts imports getUser from '@/lib/auth/authService' in addition to backendApi.
+ * All calls target REAL routed backend endpoints (R10-14, R10-15).
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -29,10 +30,13 @@ import {
   getClassesWithPrograms,
   checkDuplicateAdmissionNumber,
   getClassSectionByName,
-  createStudentProfile,
-  createStudentRecord,
+  createStudentWithProfileFromImport,
   assignStudentToClass,
 } from '@/lib/api/student-import';
+
+const onePageClasses = (rows: Array<{ id: string; name: string }>) => ({
+  data: { data: rows, meta: { hasMore: false } },
+});
 
 describe('api/student-import', () => {
   beforeEach(() => {
@@ -43,15 +47,15 @@ describe('api/student-import', () => {
     mockGetUser.mockResolvedValue({ id: 'u1', email: 'admin@school.com' });
   });
 
-  // ---- User Context ----
+  // ---- User Context (R10-14: must use /users/me/profile) ----
 
-  it('getStudentImportContext calls getUser and GET /users/profile, returns user and profile', async () => {
+  it('getStudentImportContext calls getUser and GET /users/me/profile, returns user and profile', async () => {
     mockGetUser.mockResolvedValue({ id: 'u1', email: 'admin@school.com' });
     mockGet.mockResolvedValue({ data: { tenant_id: 't1', school_id: 'sc1' } });
 
     const result = await getStudentImportContext();
     expect(mockGetUser).toHaveBeenCalled();
-    expect(mockGet).toHaveBeenCalledWith('/users/profile');
+    expect(mockGet).toHaveBeenCalledWith('/users/me/profile');
     expect(result.user.id).toBe('u1');
     expect(result.profile.tenant_id).toBe('t1');
   });
@@ -67,71 +71,100 @@ describe('api/student-import', () => {
     await expect(getStudentImportContext()).rejects.toThrow('No tenant found');
   });
 
-  // ---- Reference Data ----
+  // ---- Reference Data (R10-15: must use routed /classes) ----
 
-  it('getClassSectionsForStudentImport calls GET /academics/classes/names', async () => {
-    const sections = [{ name: '3A' }, { name: '3B' }];
-    mockGet.mockResolvedValue({ data: sections });
+  it('getClassSectionsForStudentImport pages GET /classes and returns names', async () => {
+    mockGet.mockResolvedValue(
+      onePageClasses([
+        { id: 'c1', name: '3A' },
+        { id: 'c2', name: '3B' },
+      ])
+    );
     const result = await getClassSectionsForStudentImport();
-    expect(mockGet).toHaveBeenCalledWith('/academics/classes/names');
-    expect(result).toHaveLength(2);
-    expect(result[0].name).toBe('3A');
+    expect(mockGet).toHaveBeenCalledWith('/classes', { params: { page: 1, limit: 100 } });
+    expect(result).toEqual([{ name: '3A' }, { name: '3B' }]);
   });
 
-  it('getClassesWithPrograms calls GET /academics/classes', async () => {
-    const classes = [{ name: 'Form 2A', program: { name: 'O-Level' } }];
-    mockGet.mockResolvedValue({ data: classes });
+  it('getClassSectionsForStudentImport pages through meta.hasMore', async () => {
+    mockGet
+      .mockResolvedValueOnce({ data: { data: [{ id: 'c1', name: 'A' }], meta: { hasMore: true } } })
+      .mockResolvedValueOnce({ data: { data: [{ id: 'c2', name: 'B' }], meta: { hasMore: false } } });
+    const result = await getClassSectionsForStudentImport();
+    expect(mockGet).toHaveBeenCalledTimes(2);
+    expect(result.map((c) => c.name)).toEqual(['A', 'B']);
+  });
+
+  it('getClassesWithPrograms returns class names with null program (no backend relation)', async () => {
+    mockGet.mockResolvedValue(onePageClasses([{ id: 'c1', name: 'Form 2A' }]));
     const result = await getClassesWithPrograms();
-    expect(mockGet).toHaveBeenCalledWith('/academics/classes');
-    expect(result[0].program?.name).toBe('O-Level');
+    expect(mockGet).toHaveBeenCalledWith('/classes', { params: { page: 1, limit: 100 } });
+    expect(result[0]).toEqual({ name: 'Form 2A', program: null });
   });
 
   // ---- Duplicate / Lookup Checks ----
 
-  it('checkDuplicateAdmissionNumber calls GET /students/lookup with admissionNumber param', async () => {
-    mockGet.mockResolvedValue({ data: { id: 's1' } });
-    const result = await checkDuplicateAdmissionNumber('A001');
-    expect(mockGet).toHaveBeenCalledWith('/students/lookup', { params: { admissionNumber: 'A001' } });
+  it('checkDuplicateAdmissionNumber matches an admission_number from GET /students', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 's1', admission_number: 'A001' }] });
+    const result = await checkDuplicateAdmissionNumber('a001');
+    expect(mockGet).toHaveBeenCalledWith('/students', { params: { search: 'a001', limit: 50 } });
     expect(result?.id).toBe('s1');
   });
 
-  it('checkDuplicateAdmissionNumber returns null when no duplicate', async () => {
-    mockGet.mockResolvedValue({ data: null });
-    const result = await checkDuplicateAdmissionNumber('NEW001');
+  it('checkDuplicateAdmissionNumber returns null when no exact match', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 's9', admission_number: 'A0010' }] });
+    const result = await checkDuplicateAdmissionNumber('A001');
     expect(result).toBeNull();
   });
 
-  it('getClassSectionByName calls GET /academics/classes/lookup with trimmed name', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'cs1' } });
-    const result = await getClassSectionByName('  Form 1A  ', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/academics/classes/lookup', {
-      params: { name: 'Form 1A' },
-    });
+  it('checkDuplicateAdmissionNumber returns null for empty input without calling backend', async () => {
+    const result = await checkDuplicateAdmissionNumber('  ');
+    expect(result).toBeNull();
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it('getClassSectionByName resolves a class id by trimmed, case-insensitive name', async () => {
+    mockGet.mockResolvedValue(onePageClasses([{ id: 'cs1', name: 'Form 1A' }]));
+    const result = await getClassSectionByName('  form 1a  ', 't1');
+    expect(mockGet).toHaveBeenCalledWith('/classes', { params: { page: 1, limit: 100 } });
     expect(result?.id).toBe('cs1');
   });
 
-  // ---- Profile / Record Creation ----
-
-  it('createStudentProfile calls POST /users/profiles and returns id', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'p1' } });
-    const result = await createStudentProfile({ full_name: 'Jane Doe', email: 'jane@example.com' });
-    expect(mockPost).toHaveBeenCalledWith('/users/profiles', expect.objectContaining({ full_name: 'Jane Doe' }));
-    expect(result.id).toBe('p1');
+  it('getClassSectionByName returns null when the class name is unknown', async () => {
+    mockGet.mockResolvedValue(onePageClasses([{ id: 'cs1', name: 'Form 1A' }]));
+    const result = await getClassSectionByName('Form 9Z', 't1');
+    expect(result).toBeNull();
   });
 
-  it('createStudentRecord calls POST /students/import', async () => {
-    mockPost.mockResolvedValue({});
-    await createStudentRecord({
-      profile_id: 'p1',
+  // ---- Student Creation (atomic, routed) ----
+
+  it('createStudentWithProfileFromImport posts the p_* shape to /students/create-with-profile', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'stu1', profile_id: 'pr1' } });
+    const result = await createStudentWithProfileFromImport({
+      full_name: 'Jane Doe',
+      email: 'jane@example.com',
       admission_number: 'A001',
-      status: 'active',
     });
-    expect(mockPost).toHaveBeenCalledWith('/students/import', expect.objectContaining({ profile_id: 'p1', admission_number: 'A001' }));
+    expect(mockPost).toHaveBeenCalledWith(
+      '/students/create-with-profile',
+      expect.objectContaining({
+        p_full_name: 'Jane Doe',
+        p_email: 'jane@example.com',
+        p_admission_number: 'A001',
+      })
+    );
+    expect(result).toEqual({ id: 'stu1', profile_id: 'pr1' });
   });
 
-  it('assignStudentToClass calls PATCH /students/:id/class with class_id', async () => {
+  it('createStudentWithProfileFromImport synthesizes an email when none is given', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'stu2' } });
+    await createStudentWithProfileFromImport({ full_name: 'No Email', admission_number: 'NE01' });
+    const body = mockPost.mock.calls[0][1] as { p_email: string };
+    expect(body.p_email).toBe('NE01@students.local');
+  });
+
+  it('assignStudentToClass calls PATCH /students/:profileId/class with class_id', async () => {
     mockPatch.mockResolvedValue({});
-    await assignStudentToClass('p1', 'cs1');
-    expect(mockPatch).toHaveBeenCalledWith('/students/p1/class', { class_id: 'cs1' });
+    await assignStudentToClass('pr1', 'cs1');
+    expect(mockPatch).toHaveBeenCalledWith('/students/pr1/class', { class_id: 'cs1' });
   });
 });

@@ -69,4 +69,26 @@ describe('AddRecipientsDto', () => {
     });
     expect(e.length).toBeGreaterThan(0);
   });
+
+  // R8-29: recipients fans into communication_recipients.createMany; the
+  // documented bulk-op cap is 100 per request.
+  it('accepts exactly 100 recipients (boundary)', async () => {
+    const recipients = Array.from({ length: 100 }, () => ({
+      recipient_id: UUID,
+      recipient_type: RecipientType.PARENT,
+    }));
+    expect(
+      await errs(AddRecipientsDto, { communicationId: UUID, recipients }),
+    ).toEqual([]);
+  });
+
+  it('rejects more than 100 recipients (@ArrayMaxSize)', async () => {
+    const recipients = Array.from({ length: 101 }, () => ({
+      recipient_id: UUID,
+      recipient_type: RecipientType.PARENT,
+    }));
+    expect(
+      await errs(AddRecipientsDto, { communicationId: UUID, recipients }),
+    ).toContain('recipients');
+  });
 });

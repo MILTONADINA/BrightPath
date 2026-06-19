@@ -38,22 +38,29 @@ describe('QueueService (Postgres-backed)', () => {
   });
 
   describe('sendEmail', () => {
-    it('inserts a pending email job with max_attempts 3 and returns its id', async () => {
+    it('inserts a pending send-template-email job with max_attempts 3 and returns its id', async () => {
       const result = await service.sendEmail({
         to: 'test@e.com',
         subject: 'Hi',
         template: 'welcome',
-        context: {},
+        context: { name: 'Ada' },
         tenantId: TENANT,
       });
 
+      // R41-05: routes to the template handler (renders template) carrying
+      // template+context, not the raw-html 'send-email' handler.
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             queue: 'email',
-            name: 'send-email',
+            name: 'send-template-email',
             max_attempts: 3,
             tenant_id: TENANT,
+            payload: expect.objectContaining({
+              template: 'welcome',
+              context: { name: 'Ada' },
+              subject: 'Hi',
+            }),
           }),
           select: { id: true },
         }),

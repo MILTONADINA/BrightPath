@@ -1,11 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const createAuditLogMock = vi.fn().mockResolvedValue({ id: 'log-1' });
+
 vi.mock('@/lib/api/sessions', () => ({
   fetchAuditLogs: vi.fn().mockResolvedValue([]),
-  createAuditLog: vi.fn().mockResolvedValue({ id: 'log-1' }),
+  createAuditLog: (...args: unknown[]) => createAuditLogMock(...args),
 }));
 
 vi.mock('@/hooks/useToast', () => ({
@@ -82,5 +84,30 @@ describe('useAuditLogs', () => {
   it('isLoading is boolean', () => {
     const { result } = renderHook(() => useAuditLogs(), { wrapper });
     expect(typeof result.current.isLoading).toBe('boolean');
+  });
+
+  it('logAuditEvent calls createAuditLog with a single body arg (no stranded tenant_id/correlationId args)', async () => {
+    createAuditLogMock.mockClear();
+    const { result } = renderHook(() => useAuditLogs(), { wrapper });
+    act(() => {
+      result.current.logAuditEvent({
+        action: 'void_invoice',
+        entity_type: 'invoice',
+        entity_id: '11111111-1111-4111-8111-111111111111',
+      });
+    });
+    await waitFor(() => expect(createAuditLogMock).toHaveBeenCalled());
+    // Exactly one argument — the 3-arg call (event, tenant_id, correlationId)
+    // silently dropped the 2nd/3rd args against a 1-arg fn. Must be one body.
+    expect(createAuditLogMock.mock.calls[0]).toHaveLength(1);
+    const body = createAuditLogMock.mock.calls[0][0] as Record<string, unknown>;
+    expect(body.action).toBe('void_invoice');
+    expect(body.entity_type).toBe('invoice');
+    expect(body.entity_id).toBe('11111111-1111-4111-8111-111111111111');
+    // correlationId is folded into metadata (a whitelisted DTO field), not a
+    // dropped positional arg.
+    expect((body.metadata as Record<string, unknown>).correlationId).toBe('corr-1');
+    // tenant_id is derived server-side from the JWT — never sent in the body.
+    expect(body).not.toHaveProperty('tenant_id');
   });
 });

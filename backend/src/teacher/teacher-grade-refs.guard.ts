@@ -1,0 +1,34 @@
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Cross-tenant FK guard for teacher grade saves. The grade rows carry
+ * client-supplied student_ids and the Prisma DB role bypasses RLS, so an
+ * unguarded upsert would stamp the caller's tenant onto a grade row that
+ * references another tenant's student — later leaking that student's PII through
+ * the assessment-grades include join. Confirm every student belongs to the
+ * caller's tenant before the write (AUTH_TENANT_MISMATCH on a foreign id).
+ */
+export async function assertGradeStudentsInTenant(
+  prisma: PrismaService,
+  studentIds: string[],
+  tenantId: string,
+): Promise<void> {
+  const ids = [...new Set(studentIds.filter(Boolean))];
+  if (!ids.length) return;
+  const owned = await prisma.students.findMany({
+    where: { id: { in: ids }, tenant_id: tenantId, deleted_at: null },
+    select: { id: true },
+    take: ids.length,
+  });
+  const ownedIds = new Set(owned.map((s) => s.id));
+  const foreign = ids.filter((id) => !ownedIds.has(id));
+  if (foreign.length > 0) {
+    throw new DomainException(
+      ErrorCode.AUTH_TENANT_MISMATCH,
+      'One or more students are not in your tenant',
+      { studentIds: foreign },
+    );
+  }
+}

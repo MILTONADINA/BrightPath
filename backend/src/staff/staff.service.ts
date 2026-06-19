@@ -1,9 +1,9 @@
 import { Injectable, Inject, forwardRef } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
+import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffCoreService } from './staff-core.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
 
@@ -43,8 +43,8 @@ export class StaffService {
     return this.core.findOne(id, tenantId);
   }
 
-  update(id: string, tenantId: string, data: Prisma.staffUpdateInput) {
-    return this.core.update(id, tenantId, data);
+  update(id: string, tenantId: string, dto: UpdateStaffDto) {
+    return this.core.update(id, tenantId, dto);
   }
 
   remove(id: string, tenantId: string) {

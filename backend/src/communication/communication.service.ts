@@ -145,7 +145,7 @@ export class CommunicationService {
 
   async updateAnnouncement(
     id: string,
-    data: Partial<{ title: string; content: string; target_audience: string }>,
+    data: Partial<{ title: string; content: string; is_published: boolean }>,
     tenantId: string,
   ) {
     return this.announcementsService.update(id, data, tenantId);
@@ -161,13 +161,16 @@ export class CommunicationService {
   }
 
   async markNotificationsRead(ids: string[], userId: string, tenantId: string) {
-    // Mark each notification as read
-    await Promise.all(
-      ids.map((id) =>
-        this.notificationService.markAsRead(id, userId, tenantId),
-      ),
+    // R68-05: ONE scoped updateMany instead of a per-id loop that issued 2
+    // queries each (an unbounded N+1). Cap the batch so a client cannot send an
+    // arbitrarily huge id list; `count` is the number actually transitioned.
+    const capped = ids.slice(0, 500);
+    const count = await this.notificationService.markManyAsRead(
+      capped,
+      userId,
+      tenantId,
     );
-    return { success: true, count: ids.length };
+    return { success: true, count };
   }
 
   // Broadcasts (stub - no async needed)

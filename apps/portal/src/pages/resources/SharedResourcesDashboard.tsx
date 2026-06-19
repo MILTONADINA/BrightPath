@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useSharedResources } from "@/hooks/useSharedResources";
+import { SHARED_RESOURCES_AVAILABLE } from "@/lib/api/library";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -99,7 +100,7 @@ export default function SharedResourcesDashboard() {
                 ))}
               </TableBody>
             </Table>
-          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><FolderOpenIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No resources</p></Box>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><FolderOpenIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>{SHARED_RESOURCES_AVAILABLE ? "No resources" : "Shared resources are not available yet"}</p></Box>)}
         </CardContent>
       </Card>
     </Box>

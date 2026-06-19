@@ -95,6 +95,28 @@ export class InstitutionSecondaryUniController {
     );
   }
 
+  @Get('secondary/career-assessments')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List all career assessments for the tenant' })
+  @ApiResponse({ status: 200, description: 'Career assessments returned' })
+  listCareerAssessments(
+    @Request() req: AuthenticatedRequest,
+    @Query('limit') limit?: string,
+  ) {
+    return this.secondaryService.listCareerAssessments(
+      req.user.sub,
+      limit ? Number(limit) : undefined,
+    );
+  }
+
+  @Get('secondary/career-assessments/stats')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Career-counseling summary stats for the tenant' })
+  @ApiResponse({ status: 200, description: 'Career counseling stats returned' })
+  getCareerStats(@Request() req: AuthenticatedRequest) {
+    return this.secondaryService.getCareerStats(req.user.sub);
+  }
+
   @Get('secondary/students/:studentId/career-assessments')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
   @ApiOperation({ summary: 'Get career assessments for a student' })

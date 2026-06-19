@@ -275,12 +275,12 @@ export async function fetchStudentPerformanceChartData(params?: {
 }
 
 export async function fetchFinancialChartData(): Promise<unknown[]> {
-  const { data } = await backendApi.get('/analytics/charts/financial');
+  const { data } = await backendApi.get('/analytics/finance/trends');
   return data;
 }
 
 export async function fetchAttendanceChartData(): Promise<unknown[]> {
-  const { data } = await backendApi.get('/analytics/charts/attendance');
+  const { data } = await backendApi.get('/analytics/attendance/by-class');
   return data;
 }
 

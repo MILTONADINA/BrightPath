@@ -2,12 +2,13 @@ import { useEffect, useCallback } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
+import { flushClientSessionData } from "./auth-helpers";
 
 interface SessionManagerCallbacks {
   setUser: (user: User | null) => void;
   setSession: (session: Session | null) => void;
   setIsLoading: (loading: boolean) => void;
-  fetchUserData: (userId: string, userEmail?: string) => Promise<void>;
+  fetchUserData: (userId: string, userEmail?: string, accessToken?: string) => Promise<void>;
 }
 
 /**
@@ -31,8 +32,33 @@ export function useSessionManager({
     // Set up auth state listener FIRST
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (!isMounted) return;
+
+      // A fresh sign-in (incl. a different user on a shared device) must NOT
+      // reuse any prior user's cached roles — sweep the authContext_roles_*
+      // caches so roles are re-fetched with the new session token. This
+      // prevents cross-user role-cache poisoning (e.g. a teacher inheriting an
+      // admin's cached roles and landing on the admin dashboard).
+      if (event === "SIGNED_IN") {
+        try {
+          for (let i = sessionStorage.length - 1; i >= 0; i--) {
+            const k = sessionStorage.key(i);
+            if (k?.startsWith("authContext_roles_")) {
+              sessionStorage.removeItem(k);
+            }
+          }
+        } catch {
+          /* sessionStorage unavailable — non-fatal */
+        }
+      }
+
+      // EVERY sign-out vector — forced (suspended/archived), server token
+      // revocation, cross-tab — must flush client-side session data, not just
+      // the UI logout button (audit F-026/F-074).
+      if (event === "SIGNED_OUT") {
+        void flushClientSessionData();
+      }
 
       // Only synchronous state updates here to prevent deadlock
       setSession(session);
@@ -43,7 +69,7 @@ export function useSessionManager({
         timeoutId = setTimeout(() => {
           if (isMounted) {
             // Pass email explicitly to avoid stale closure issues
-            fetchUserData(session.user.id, session.user.email).catch((error) => {
+            fetchUserData(session.user.id, session.user.email, session.access_token).catch((error) => {
               if (isMounted) {
                 prodConsole.error(
                   "[AuthContext] Failed to fetch user data:",
@@ -69,7 +95,7 @@ export function useSessionManager({
         setUser(session?.user ?? null);
 
         if (session?.user) {
-          fetchUserData(session.user.id, session.user.email).catch((error) => {
+          fetchUserData(session.user.id, session.user.email, session.access_token).catch((error) => {
             if (isMounted) {
               prodConsole.error(
                 "[AuthContext] Failed to fetch user data:",

@@ -189,7 +189,7 @@ export function InvoicesTab() {
                       <TableCell>
                         <Button
                           variant="text"
-                          onClick={() => navigate(`/students/${invoice.students?.id}`)}
+                          onClick={() => navigate(`/students/${invoice.students?.id}/details`)}
                           sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                         >
                           {studentName}
@@ -232,7 +232,7 @@ export function InvoicesTab() {
                             variant="ghost"
                             size="icon"
                             aria-label={`View invoice ${invoice.invoice_number}`}
-                            onClick={() => navigate(`/fees/invoice/${invoice.id}`)}
+                            onClick={() => navigate(`/invoice/${invoice.id}`)}
                             sx={{ height: { md: 36 }, width: { md: 36 } }}
                           >
                             <VisibilityIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
@@ -273,6 +273,7 @@ export function InvoicesTab() {
           onOpenChange={(open) => !open && setManualPaymentInvoice(null)}
           invoiceId={manualPaymentInvoice.id}
           invoiceNumber={manualPaymentInvoice.invoice_number}
+          studentId={manualPaymentInvoice.students?.id}
           outstandingAmount={manualPaymentInvoice.total_amount - (manualPaymentInvoice.paid_amount || 0)}
         />
       )}

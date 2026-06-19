@@ -39,9 +39,9 @@ export interface ProgramFormData {
  */
 interface ProgramResponse {
   id: string;
-  name: string;
-  code?: string;
-  type?: string;
+  program_name?: string;
+  program_code?: string;
+  program_type?: string;
   faculty?: string | null;
   department?: string | null;
   duration_years?: number;
@@ -55,9 +55,9 @@ export async function fetchProgramsWithDetails(_tenantId: string): Promise<Progr
     const { data } = await backendApi.get<ProgramResponse[]>('/academic/programs');
     return data.map((p) => ({
         id: p.id,
-        program_name: p.name,
-        program_code: p.code || '',
-        program_type: p.type || 'Standard',
+        program_name: p.program_name || '',
+        program_code: p.program_code || '',
+        program_type: p.program_type || 'Standard',
         faculty: p.faculty || null,
         department: p.department || null,
         duration_years: p.duration_years || 0,
@@ -82,21 +82,33 @@ export async function fetchProgramEnrollmentCounts(
  * Save program (create or update)
  */
 export async function saveProgramWithDetails(
-    tenantId: string,
+    _tenantId: string,
     _schoolId: string,
     data: ProgramFormData,
     existingId?: string
 ): Promise<void> {
+    // Map the form onto the backend CreateProgramDto/UpdateProgramDto contract.
+    // The POST runs under whitelist + forbidNonWhitelisted, so legacy
+    // code/name/tenant_id fields 400 and the required program_* fields and
+    // numeric duration_years must be supplied. tenant_id is derived server-side.
+    const durationYears = Number.parseFloat(data.duration_years);
+    const creditHours = Number.parseInt(data.credit_hours_required, 10);
     const payload = {
-        code: data.program_code,
-        name: data.program_name,
-        description: data.description,
+        program_code: data.program_code,
+        program_name: data.program_name,
+        program_type: data.program_type,
+        faculty: data.faculty || undefined,
+        department: data.department || undefined,
+        duration_years: Number.isFinite(durationYears) ? durationYears : 0,
+        credit_hours_required: Number.isFinite(creditHours) ? creditHours : undefined,
+        description: data.description || undefined,
+        is_active: data.is_active,
     };
 
     if (existingId) {
         await backendApi.patch(`/academic/programs/${existingId}`, payload);
     } else {
-        await backendApi.post('/academic/programs', { ...payload, tenant_id: tenantId });
+        await backendApi.post('/academic/programs', payload);
     }
 }
 
@@ -136,6 +148,18 @@ export interface CostMetricsData {
   estimatedMonthlyCost: number;
   costBreakdown: { database: number; storage: number; api: number; realtime: number };
 }
+
+/**
+ * The cost-monitoring backend (GET /admin/cost-metrics) is not yet implemented —
+ * there is no such route anywhere in backend/src (the only metrics routes are
+ * GET /organization/metrics and GET /platform/metrics, which serve different
+ * payloads). Until the route ships, COST_METRICS_AVAILABLE is false so the
+ * Monitoring page's "Cost" tab renders an honest "coming soon" empty state
+ * instead of firing a request that always 404s and surfacing a destructive
+ * "Failed to load cost metrics" alert (mirrors MAINTENANCE_WRITE_AVAILABLE /
+ * VISITOR_WRITE_AVAILABLE). Flip the flag once the backend route lands.
+ */
+export const COST_METRICS_AVAILABLE = false;
 
 export async function fetchCostMetrics(): Promise<CostMetricsData> {
   const { data } = await backendApi.get<CostMetricsData>('/admin/cost-metrics');

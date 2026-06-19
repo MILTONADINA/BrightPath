@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,8 +17,12 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
+// CreateInvoiceDialog wires the MUTATION hook useCreateInvoice (mutate/isPending),
+// not the useInvoices query hook. The flag is read per-render so we can flip it.
+let mockIsCreating = false;
+const mockCreateInvoice = vi.fn();
 vi.mock('@/hooks/useFees', () => ({
-  useInvoices: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCreateInvoice: () => ({ mutate: mockCreateInvoice, mutateAsync: mockCreateInvoice, isPending: mockIsCreating })
 }));
 
 vi.mock('@/lib/api/financial', () => ({
@@ -46,8 +50,29 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CreateInvoiceDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockIsCreating = false;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<CreateInvoiceDialog />);
     expect(container).toBeTruthy();
+  });
+
+  it('opens the dialog and shows the idle Create Invoice submit label', () => {
+    wrap(<CreateInvoiceDialog />);
+    // Click the trigger Button (mocked as a div carrying the onClick) to open
+    // the MUI dialog, which mounts the submit button.
+    fireEvent.click(screen.getByText('Create Invoice'));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('Create Invoice')).toBeInTheDocument();
+  });
+
+  it('shows the pending label when the create mutation is in flight', () => {
+    mockIsCreating = true;
+    wrap(<CreateInvoiceDialog />);
+    fireEvent.click(screen.getByText('Create Invoice'));
+    expect(screen.getByText('Creating...')).toBeInTheDocument();
   });
 });

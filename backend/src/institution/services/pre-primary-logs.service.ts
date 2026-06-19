@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import {
   CreateDailyReportDto,
   RecordFeedingLogDto,
@@ -11,6 +12,12 @@ import {
 @Injectable()
 export class PrePrimaryLogsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  // Cross-tenant FK guard: the body student_id is client-supplied and Prisma
+  // bypasses RLS, so confirm it is the caller's before any log write (404).
+  private assertStudent(tenantId: string, studentId: string): Promise<void> {
+    return assertStudentInTenant(this.prisma, tenantId, studentId);
+  }
 
   async getDailyReports(userId: string, studentId?: string, date?: string) {
     const profile = await this.prisma.profiles.findUnique({
@@ -34,6 +41,7 @@ export class PrePrimaryLogsService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    await this.assertStudent(profile.tenant_id, data.student_id);
 
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
@@ -68,6 +76,7 @@ export class PrePrimaryLogsService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    await this.assertStudent(profile.tenant_id, data.student_id);
 
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
@@ -104,6 +113,7 @@ export class PrePrimaryLogsService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    await this.assertStudent(profile.tenant_id, data.student_id);
 
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
@@ -115,10 +125,12 @@ export class PrePrimaryLogsService {
         tenant_id: profile.tenant_id,
         student_id: data.student_id,
         log_date: new Date(data.log_date),
-        nap_start: new Date(`${data.log_date}T${data.start_time}`),
-        nap_end: data.end_time
-          ? new Date(`${data.log_date}T${data.end_time}`)
-          : null,
+        // R70-08: start_time/end_time are full @IsDateString ISO datetimes (per
+        // the DTO), so use them directly. The old `${log_date}T${start_time}`
+        // concat produced "…T…T…" = Invalid Date for the validated ISO input,
+        // silently nulling the nap times. log_date stays the separate UTC date.
+        nap_start: new Date(data.start_time),
+        nap_end: data.end_time ? new Date(data.end_time) : null,
         duration_minutes: data.duration_minutes
           ? Number(data.duration_minutes)
           : null,
@@ -133,6 +145,7 @@ export class PrePrimaryLogsService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    await this.assertStudent(profile.tenant_id, data.student_id);
 
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
@@ -144,7 +157,9 @@ export class PrePrimaryLogsService {
         tenant_id: profile.tenant_id,
         student_id: data.student_id,
         log_date: new Date(data.log_date),
-        log_time: new Date(`${data.log_date}T${data.log_time}`),
+        // R70-08: log_time is a full @IsDateString ISO datetime — use directly
+        // (the `${log_date}T${log_time}` concat made an Invalid Date).
+        log_time: new Date(data.log_time),
         type: data.event_type,
         success: data.event_type === 'success',
         prompted: data.initiated_by === 'caregiver',

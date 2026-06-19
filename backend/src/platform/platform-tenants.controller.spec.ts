@@ -1,12 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformTenantsController } from './platform-tenants.controller';
 import { PlatformService } from './platform.service';
+import { PlatformTenantsService } from './platform-tenants.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('PlatformTenantsController', () => {
   let controller: PlatformTenantsController;
   let platform: Record<string, jest.Mock>;
+  let tenants: Record<string, jest.Mock>;
 
   beforeEach(async () => {
     platform = {
@@ -19,10 +21,17 @@ describe('PlatformTenantsController', () => {
       getTenantSubscription: jest.fn(),
       upsertTenantSubscription: jest.fn(),
     };
+    tenants = {
+      createTenant: jest.fn(),
+      deleteTenant: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PlatformTenantsController],
-      providers: [{ provide: PlatformService, useValue: platform }],
+      providers: [
+        { provide: PlatformService, useValue: platform },
+        { provide: PlatformTenantsService, useValue: tenants },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -39,6 +48,21 @@ describe('PlatformTenantsController', () => {
     platform.getTenants.mockResolvedValue([{ id: 'tenant-1' }]);
     expect(await controller.getTenants()).toEqual([{ id: 'tenant-1' }]);
     expect(platform.getTenants).toHaveBeenCalledTimes(1);
+  });
+
+  it('createTenant forwards the dto to the tenants service', async () => {
+    tenants.createTenant.mockResolvedValue({ id: 'new-1', slug: 'acme' });
+    const dto = { name: 'Acme', country_code: 'KE' } as any;
+    const result = await controller.createTenant(dto);
+    expect(tenants.createTenant).toHaveBeenCalledWith(dto);
+    expect(result).toEqual({ id: 'new-1', slug: 'acme' });
+  });
+
+  it('deleteTenant forwards the id to the tenants service', async () => {
+    tenants.deleteTenant.mockResolvedValue({ success: true, id: 'uuid-1' });
+    const result = await controller.deleteTenant('uuid-1');
+    expect(tenants.deleteTenant).toHaveBeenCalledWith('uuid-1');
+    expect(result).toEqual({ success: true, id: 'uuid-1' });
   });
 
   it('getTenantById passes the id', async () => {

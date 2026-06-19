@@ -42,21 +42,22 @@
 | `supabase.from(` actual calls in apps/ | **0** ✅ | 0 | 6 grep hits are all comments/doc-examples — architectural law #1 HOLDS |
 | `Navigator.push` in Flutter | **0** ✅ | 0 | |
 | TODO/FIXME (source) | 3 | 0 | convert to register entries |
-| `as any` (non-test, unjustified) | 12 | 0 | |
+| `as any` (non-test, unjustified) | **0** ✅ (F-069: Z4 now `\bas any\b`, excl. tests; realtime.ts cast `// justified:`-marked) | 0 | prior "12" baseline was 92% comment false-positives |
 | `console.log` (portal src) | 18 | 0 | |
-| Direct fetch/axios in portal | **44** | 0 or justified | TECH_DEBT ARCH-1 claims 32 — drifted |
+| `flutter analyze` info-lints (F-070 baseline) | **0** ✅ ("No issues found!" after `dart fix --apply` cleared 101 test infos; lib/ already 0) | 0 | F1 ratchet: never regress above 0 |
+| Direct fetch/axios in portal (VERIFICATION.md Z8 cmd) | **45** (2026-06-11 @ c0de1682) | 0 or justified | cmd: `grep -rEn '\bfetch\(\|axios\.' apps/portal/src --include='*.ts' --include='*.tsx' \| grep -vE 'tests/\|\.test\.\|apiFetch\|createFetch' \| wc -l`. TECH_DEBT ARCH-1 now converged on this (was 32/36 via unrecorded grep) |
 | Hardcoded http(s):// in portal src | 95 raw hits | triage | needs classification (many may be config/constants) |
 | God files (CI gate, 4 steps) | **PASS** ✅ | PASS | verified locally + CI on PR #158 |
 | Unbounded findMany | gate [5] PASS | PASS | 478 findMany total; allow-marked list audited in Phase 3 |
 
 ## 4. Register drift (documented vs measured)
 
-| Register claim | Measured | Verdict |
-|---|---|---|
-| ARCH-1: 32 direct fetch/axios in portal | **44** | WORSE — re-triage in Phase 1 |
-| AUD-2: god components >500 lines (StaffImport, SchoolSettings, …) | **0** files >500 | RESOLVED since — close with evidence |
-| AUD-3: 101 inline styles | **9** `style={{` | mostly resolved — sweep the 9 |
-| AUD-4: 221 DOM accesses | **75** | improved — re-triage remainder |
+| Register claim | Measured (2026-06-11 @ c0de1682) | Producing command | Verdict |
+|---|---|---|---|
+| ARCH-1: 32 direct fetch/axios in portal | **45** | `grep -rEn '\bfetch\(\|axios\.' apps/portal/src --include='*.ts' --include='*.tsx' \| grep -vE 'tests/\|\.test\.\|apiFetch\|createFetch' \| wc -l` (= VERIFICATION.md Z8) | WORSE — re-triage in Phase 1; ARCH-1 converged on this command |
+| AUD-2: god components >500 lines (StaffImport, SchoolSettings, …) | **0** non-exempt files >500 (7 exempt generated/constant/role-map files remain) | `find apps/portal/src -name '*.ts*' \| grep -vE 'test\|spec' \| xargs wc -l \| awk '$1>500{print $2}' \| grep -Ev 'database.types\|supabase/types\|rbac/roles\|countries\|types/(database\|common)\|models/index' \| wc -l` | RESOLVED since (god-COMPONENTS) — close with evidence |
+| AUD-3: 101 inline styles | **11** across 8 files | `grep -rn 'style={{' apps/portal/src --include='*.tsx' \| grep -vE '\.test\.\|tests/\|__tests__' \| wc -l` | sweep the 11 (0f5b3297 added 2) |
+| AUD-4: 221 DOM accesses | **30** querySelector sites (replaceable surface; broad `document.`=178) | `grep -rEn 'querySelector' apps/portal/src --include='*.ts' --include='*.tsx' \| grep -vE 'tests/\|\.test\.' \| wc -l` | the prior "75" had no recorded command; re-triage the 30 |
 | STACK_GAPS.md "Last updated 2026-04-03" | 2 months / ~60 PRs stale | full SG walk needed (Phase 6) |
 
 ## 5. Tests & coverage (measured)

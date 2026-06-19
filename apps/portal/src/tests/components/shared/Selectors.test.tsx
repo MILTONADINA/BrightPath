@@ -20,7 +20,16 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useStaff', () => ({
-  useStaff: () => ({ data: [], isLoading: false }),
+  // Real backend staff row shape: `profiles` is a SIBLING of `users`
+  // (Prisma include `{ users: true, profiles: true }`), NOT users.profiles.
+  useStaff: () => ({
+    data: [
+      { id: 's1', staff_number: 'EMP-001', users: { email: 'grace@school.test' }, profiles: { full_name: 'Grace Mwangi' } },
+      // No profiles → falls back to staff_number (the component's fallback).
+      { id: 's2', staff_number: 'EMP-002', users: { email: 'noprofile@school.test' } },
+    ],
+    isLoading: false,
+  }),
   useCreateStaff: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateStaff: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDepartments: () => ({ data: [], isLoading: false }),
@@ -88,6 +97,17 @@ describe('Selectors', () => {
     const wrap = makeWrap();
     const { container } = wrap(<StaffSelector onValueChange={vi.fn()} disabled={true} />);
     expect(container).toBeTruthy();
+  });
+
+  it('StaffSelector resolves option name from staff.profiles.full_name (sibling of users)', () => {
+    // Regression: the option read staff.users.profiles.full_name (wrong nesting)
+    // which is always undefined. The real backend row nests profiles as a SIBLING
+    // of users, so the resolved name must render in the option.
+    const wrap = makeWrap();
+    wrap(<StaffSelector onValueChange={vi.fn()} />);
+    expect(screen.getByText('Grace Mwangi')).toBeInTheDocument();
+    // Staff with no profiles falls back to staff_number, never to undefined.
+    expect(screen.getByText('EMP-002')).toBeInTheDocument();
   });
 
   it('SubjectSelector renders a select', () => {

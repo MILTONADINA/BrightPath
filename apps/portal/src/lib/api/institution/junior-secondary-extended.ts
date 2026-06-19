@@ -18,8 +18,9 @@ import type {
 export async function fetchJSSPracticalAssessments(
   _tenantId: string
 ): Promise<JSSPracticalAssessment[]> {
+  // Backend route: GET /institution/jss/practical-assessments (InstitutionJssController)
   const { data } = await backendApi.get<JSSPracticalAssessment[]>(
-    '/institution/junior-secondary/practical-assessments'
+    '/institution/jss/practical-assessments'
   );
   return data;
 }
@@ -28,9 +29,18 @@ export async function createJSSPracticalAssessment(
   _tenantId: string,
   input: Omit<JSSPracticalAssessment, 'id' | 'tenant_id' | 'created_at'>
 ): Promise<JSSPracticalAssessment> {
+  // Backend route: POST /institution/jss/practical-assessments.
+  // CreatePracticalAssessmentDto expects { name, subject, description?, max_score?, due_date? };
+  // the portal supplies assessment_name/assessment_date, so map onto the DTO shape.
   const { data } = await backendApi.post<JSSPracticalAssessment>(
-    '/institution/junior-secondary/practical-assessments',
-    input
+    '/institution/jss/practical-assessments',
+    {
+      name: input.assessment_name,
+      subject: input.subject,
+      description: input.description,
+      max_score: input.max_score,
+      due_date: input.assessment_date,
+    }
   );
   return data;
 }
@@ -39,8 +49,10 @@ export async function fetchJSSPracticalScores(
   _tenantId: string,
   assessmentId: string
 ): Promise<JSSPracticalScore[]> {
+  // Backend route: GET /institution/jss/practical-scores?assessment_id=... (flat, not nested).
   const { data } = await backendApi.get<JSSPracticalScore[]>(
-    `/institution/junior-secondary/practical-assessments/${assessmentId}/scores`
+    '/institution/jss/practical-scores',
+    { params: { assessment_id: assessmentId } }
   );
   return data;
 }
@@ -52,9 +64,16 @@ export async function recordJSSPracticalScore(
   score: number,
   comments?: string
 ): Promise<JSSPracticalScore> {
+  // Backend route: POST /institution/jss/practical-scores.
+  // RecordPracticalScoreDto expects { assessment_id, student_id, score, feedback? }.
   const { data } = await backendApi.post<JSSPracticalScore>(
-    `/institution/junior-secondary/practical-assessments/${assessmentId}/scores`,
-    { studentId, score, teacher_comments: comments }
+    '/institution/jss/practical-scores',
+    {
+      assessment_id: assessmentId,
+      student_id: studentId,
+      score,
+      feedback: comments,
+    }
   );
   return data;
 }
@@ -67,8 +86,10 @@ export async function fetchCareerExplorationActivities(
   _tenantId: string,
   upcomingOnly?: boolean
 ): Promise<CareerExplorationActivity[]> {
+  // Backend route: GET /institution/jss/career-exploration (InstitutionJssCareerController).
+  // The backend supports a `category` filter only; `upcoming` is forwarded but ignored server-side.
   const { data } = await backendApi.get<CareerExplorationActivity[]>(
-    '/institution/junior-secondary/career-exploration/activities',
+    '/institution/jss/career-exploration',
     { params: upcomingOnly ? { upcoming: true } : undefined }
   );
   return data;
@@ -78,9 +99,17 @@ export async function createCareerExplorationActivity(
   _tenantId: string,
   input: Omit<CareerExplorationActivity, 'id' | 'tenant_id' | 'created_at'>
 ): Promise<CareerExplorationActivity> {
+  // Backend route: POST /institution/jss/career-exploration.
+  // CreateCareerActivityDto expects { name, category?, description?, activity_date? };
+  // map the portal's title/career_cluster/date onto the DTO shape.
   const { data } = await backendApi.post<CareerExplorationActivity>(
-    '/institution/junior-secondary/career-exploration/activities',
-    input
+    '/institution/jss/career-exploration',
+    {
+      name: input.title,
+      category: input.career_cluster,
+      description: input.description,
+      activity_date: input.date,
+    }
   );
   return data;
 }
@@ -89,8 +118,10 @@ export async function fetchStudentCareerInterests(
   _tenantId: string,
   studentId: string
 ): Promise<StudentCareerInterest[]> {
+  // Backend route: GET /institution/jss/career-interests?student_id=... (flat, not nested).
   const { data } = await backendApi.get<StudentCareerInterest[]>(
-    `/institution/junior-secondary/career-exploration/students/${studentId}/interests`
+    '/institution/jss/career-interests',
+    { params: { student_id: studentId } }
   );
   return data;
 }
@@ -102,9 +133,19 @@ export async function recordStudentCareerInterest(
   interestLevel: 'low' | 'medium' | 'high',
   notes?: string
 ): Promise<StudentCareerInterest> {
+  // Backend route: POST /institution/jss/career-interests.
+  // RecordCareerInterestDto expects { student_id?, interest, notes? }.
+  // The cluster maps to `interest`; the level is preserved in the notes field.
+  const composedNotes = [`Interest level: ${interestLevel}`, notes]
+    .filter(Boolean)
+    .join(' — ');
   const { data } = await backendApi.post<StudentCareerInterest>(
-    `/institution/junior-secondary/career-exploration/students/${studentId}/interests`,
-    { career_cluster: careerCluster, interest_level: interestLevel, notes }
+    '/institution/jss/career-interests',
+    {
+      student_id: studentId,
+      interest: careerCluster,
+      notes: composedNotes,
+    }
   );
   return data;
 }
@@ -115,11 +156,12 @@ export async function recordStudentCareerInterest(
 
 export async function fetchBECEPrepModules(
   _tenantId: string,
-  subject?: string
+  _subject?: string
 ): Promise<BECEPrepModule[]> {
-  const { data } = await backendApi.get<BECEPrepModule[]>(
-    '/institution/junior-secondary/bece-prep/modules',
-    { params: subject ? { subject } : undefined }
-  );
-  return data;
+  // No BECE prep endpoint exists on the backend (verified: `grep -rin bece backend/src`
+  // returns no routes). Rather than firing a guaranteed 404 that surfaces as an error
+  // state, degrade honestly to an empty module list — the BECE Prep page renders its
+  // "No BECE prep modules available" empty state. Wire this to a real endpoint once the
+  // backend implements `/institution/jss/bece-prep`.
+  return [];
 }

@@ -209,18 +209,29 @@ describe('auth API', () => {
   });
 
   describe('initializeStandaloneTenant', () => {
-    it('posts to backend', async () => {
+    // DEPRECATED: the live flow uses setupService.initializeTenant
+    // (POST /organization/initialize). The /onboarding/init-standalone route
+    // never existed on the backend, so this legacy wrapper throws loudly
+    // instead of issuing a silent 404. It must never reach the API client.
+    it('throws (deprecated) and never calls the backend', async () => {
       mockPost.mockResolvedValue({ data: {} });
-      await initializeStandaloneTenant('School', 'KE', 'KES', 'secondary', 'John', 'a@b.com');
-      expect(mockPost).toHaveBeenCalledWith('/onboarding/init-standalone', expect.objectContaining({ schoolName: 'School' }));
+      await expect(
+        initializeStandaloneTenant('School', 'KE', 'KES', 'secondary', 'John', 'a@b.com'),
+      ).rejects.toThrow('deprecated');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('initializeGroupTenant', () => {
-    it('posts to backend', async () => {
+    // DEPRECATED: the live flow uses setupService.initializeGroupTenant
+    // (POST /organization/initialize). The /onboarding/init-group route never
+    // existed on the backend, so this legacy wrapper throws loudly.
+    it('throws (deprecated) and never calls the backend', async () => {
       mockPost.mockResolvedValue({ data: {} });
-      await initializeGroupTenant('Org', 'KE', 'KES', 'John', 'a@b.com');
-      expect(mockPost).toHaveBeenCalledWith('/onboarding/init-group', expect.objectContaining({ organizationName: 'Org' }));
+      await expect(
+        initializeGroupTenant('Org', 'KE', 'KES', 'John', 'a@b.com'),
+      ).rejects.toThrow('deprecated');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -320,33 +331,36 @@ describe('auth API', () => {
       mockPost.mockResolvedValue({ data: {} });
       const result = await acceptInvitation('tok1', 'u1');
       expect(result).toBe(true);
-      expect(mockPost).toHaveBeenCalledWith('/invitations/accept', { token: 'tok1', userId: 'u1' });
+      // Real route is @Controller('onboarding') + @Post('invitation/accept').
+      expect(mockPost).toHaveBeenCalledWith('/onboarding/invitation/accept', { token: 'tok1', userId: 'u1' });
     });
   });
 
   describe('email whitelist functions', () => {
-    it('fetchEmailWhitelist returns entries', async () => {
+    // These legacy auth-module helpers are intentionally gated to no-op/empty/throw.
+    // The live whitelist UI (EmailWhitelistManagement.tsx) uses the separate
+    // useEmailWhitelist hook against /admin/email-whitelist; these helpers were
+    // never wired to a rendered component and must not issue requests against a
+    // non-existent /tenants/:id/email-whitelist route.
+    it('fetchEmailWhitelist returns empty without calling the backend (gated)', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'e1', email: 'a@b.com' }] });
       const result = await fetchEmailWhitelist('t1');
-      expect(result).toHaveLength(1);
-    });
-
-    it('fetchEmailWhitelist returns empty on error', async () => {
-      mockGet.mockRejectedValue(new Error('fail'));
-      const result = await fetchEmailWhitelist('t1');
       expect(result).toEqual([]);
+      expect(mockGet).not.toHaveBeenCalled();
     });
 
-    it('addEmailToWhitelist posts entry', async () => {
+    it('addEmailToWhitelist throws (no backing endpoint) and never calls the backend', async () => {
       mockPost.mockResolvedValue({ data: { id: 'e1', email: 'a@b.com' } });
-      const result = await addEmailToWhitelist({ tenant_id: 't1', email: 'a@b.com', user_type: 'student' });
-      expect(result.email).toBe('a@b.com');
+      await expect(
+        addEmailToWhitelist({ tenant_id: 't1', email: 'a@b.com', user_type: 'student' }),
+      ).rejects.toThrow('not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
 
-    it('deleteEmailFromWhitelist deletes entry', async () => {
+    it('deleteEmailFromWhitelist is a no-op and never calls the backend (gated)', async () => {
       mockDelete.mockResolvedValue({});
-      await deleteEmailFromWhitelist('e1');
-      expect(mockDelete).toHaveBeenCalledWith('/email-whitelist/e1');
+      await expect(deleteEmailFromWhitelist('e1')).resolves.toBeUndefined();
+      expect(mockDelete).not.toHaveBeenCalled();
     });
   });
 });

@@ -4,6 +4,8 @@
  */
 
 
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ErrorState } from "@/components/shared/ErrorState";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import AddIcon from "@mui/icons-material/Add";
@@ -15,7 +17,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useExamSessions, usePublishExamSession } from "@/hooks/queries/useAdvancedFeatures";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useExamSessions, usePublishExamSession, examKeys } from "@/hooks/queries/useAdvancedFeatures";
+import { backendApi } from "@/lib/api/backendApi";
+import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -25,6 +32,31 @@ interface ExamSession { id: string; name: string; academic_year_id?: string; sta
 export default function ExamSessionManagement() {
   const { data: sessions, isLoading, error, } = useExamSessions();
   const publishSession = usePublishExamSession();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [form, setForm] = useState({ name: "", start_date: "", end_date: "" });
+
+  // Posts ONLY the fields CreateExamSessionDto whitelists — tenant_id, created_by
+  // and status are stamped server-side. (forbidNonWhitelisted rejects extras.)
+  const createSession = useMutation({
+    mutationFn: async () => {
+      const payload: Record<string, string> = { name: form.name.trim() };
+      if (form.start_date) payload.start_date = form.start_date;
+      if (form.end_date) payload.end_date = form.end_date;
+      const { data } = await backendApi.post("/exams/sessions", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: examKeys.all });
+      toast({ title: "Exam session created" });
+      setIsCreateOpen(false);
+      setForm({ name: "", start_date: "", end_date: "" });
+    },
+    onError: (e: Error) => {
+      toast({ title: "Failed to create session", description: e.message, variant: "destructive" });
+    },
+  });
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -49,7 +81,34 @@ export default function ExamSessionManagement() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader title="Exam Sessions" description="Manage exam sessions and schedules" />
-        <Button><AddIcon sx={{ height: 16, width: 16, mr: 1 }} />Create Session</Button>
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogTrigger asChild>
+            <Button><AddIcon sx={{ height: 16, width: 16, mr: 1 }} />Create Session</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create Exam Session</DialogTitle>
+            </DialogHeader>
+            <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+              <Box sx={{ display: 'grid', gap: 1 }}>
+                <Label htmlFor="session-name">Name</Label>
+                <Input id="session-name" placeholder="e.g. Mid-Term Exams March 2026" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </Box>
+              <Box sx={{ display: 'grid', gap: 1 }}>
+                <Label htmlFor="session-start">Start Date</Label>
+                <Input id="session-start" type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
+              </Box>
+              <Box sx={{ display: 'grid', gap: 1 }}>
+                <Label htmlFor="session-end">End Date</Label>
+                <Input id="session-end" type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
+              </Box>
+            </Box>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsCreateOpen(false)}>Cancel</Button>
+              <Button onClick={() => createSession.mutate()} disabled={createSession.isPending || !form.name.trim()}>Create</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </Box>
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>

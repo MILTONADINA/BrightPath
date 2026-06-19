@@ -134,18 +134,28 @@ describe('CommunicationController', () => {
   });
 
   describe('sendMessage', () => {
-    it('should call service with tenant_id and sender_id merged into dto', async () => {
+    it('maps the single recipient_id into recipients[] so the message is actually delivered (R36-04)', async () => {
       const dto = {
         recipient_id: 'r1',
         subject: 'Hello',
         body: 'World',
+        priority: 'high',
       } as any;
       await controller.sendMessage(mockReq(), dto);
+      // recipient_id must be lifted into recipients[] (the service writes a
+      // message_recipients row per element; recipient_id alone delivers to nobody)
+      // and NOT forwarded as a stray field.
       expect(mockCommunicationService.sendMessage).toHaveBeenCalledWith({
-        ...dto,
+        subject: 'Hello',
+        body: 'World',
+        priority: 'high',
+        recipients: ['r1'],
+        recipient_type: 'individual',
         tenant_id: 'tenant-1',
         sender_id: 'user-1',
       });
+      const callArg = mockCommunicationService.sendMessage.mock.calls[0][0];
+      expect(callArg.recipient_id).toBeUndefined();
     });
   });
 

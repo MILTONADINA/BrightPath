@@ -1,10 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { backendApi } from '@/lib/api/backend-api-client';
 
-vi.mock('@/lib/api', () => ({
-  api: {
+// R73: the hooks call backendApi (the axios instance whose interceptor
+// auto-unwraps the {success,data} envelope), NOT the resource-namespace `api`
+// object (which has no .get/.post and threw "api.get is not a function").
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
     get: vi.fn().mockResolvedValue({ data: [] }),
     post: vi.fn().mockResolvedValue({ data: { id: 'g1' } }),
     patch: vi.fn().mockResolvedValue({ data: { id: 'g1' } }),
@@ -59,6 +63,41 @@ describe('useGuardians', () => {
     const { result } = renderHook(() => useGuardians(), { wrapper });
     expect(result.current).toBeDefined();
     expect(result.current.data).toBeUndefined();
+  });
+
+  // R73: the list path must call backendApi.get and return the unwrapped array
+  // (the interceptor already strips the {success,data} envelope).
+  it('useGuardians calls backendApi.get and returns the unwrapped array', async () => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({
+      data: [{ id: 'g1', first_name: 'Ada', last_name: 'Lovelace' }],
+    });
+    const { result } = renderHook(() => useGuardians('org-1'), { wrapper });
+    await waitFor(() => expect(result.current.data?.length).toBe(1));
+    expect(backendApi.get).toHaveBeenCalledWith('/guardians?organizationId=org-1');
+    expect(result.current.data?.[0].id).toBe('g1');
+  });
+
+  // R73: defensively tolerate a still-wrapped {data:[...]} payload.
+  it('useGuardians unwraps a wrapped {data:[...]} payload', async () => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({
+      data: { data: [{ id: 'g2' }] },
+    });
+    const { result } = renderHook(() => useGuardians(), { wrapper });
+    await waitFor(() => expect(result.current.data?.length).toBe(1));
+    expect(result.current.data?.[0].id).toBe('g2');
+  });
+
+  // R73: create path must POST via backendApi and return the unwrapped entity.
+  it('useCreateGuardian POSTs via backendApi and returns the unwrapped entity', async () => {
+    vi.mocked(backendApi.post).mockResolvedValueOnce({ data: { id: 'g9', first_name: 'Grace' } });
+    const { result } = renderHook(() => useCreateGuardian(), { wrapper });
+    const created = await result.current.mutateAsync({
+      first_name: 'Grace',
+      last_name: 'Hopper',
+      phone_primary: '+254700000000',
+    });
+    expect(backendApi.post).toHaveBeenCalledWith('/guardians', expect.objectContaining({ first_name: 'Grace' }));
+    expect((created as { id: string }).id).toBe('g9');
   });
 
   it('useGuardian returns query result for given id', () => {

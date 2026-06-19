@@ -1,27 +1,7 @@
 import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { ExamSlotsQueryDto } from './exam-slots-query.dto';
 import { AdminTablesQueryDto } from './admin-tables-query.dto';
-
-describe('ExamSlotsQueryDto', () => {
-  it('passes with a valid uuid term_id', async () => {
-    const dto = plainToInstance(ExamSlotsQueryDto, {
-      term_id: '11111111-1111-4111-8111-111111111111',
-    });
-    expect(await validate(dto)).toHaveLength(0);
-  });
-
-  it('passes when term_id is omitted', async () => {
-    const dto = plainToInstance(ExamSlotsQueryDto, {});
-    expect(await validate(dto)).toHaveLength(0);
-  });
-
-  it('fails when term_id is not a uuid', async () => {
-    const dto = plainToInstance(ExamSlotsQueryDto, { term_id: 'nope' });
-    expect((await validate(dto)).length).toBeGreaterThan(0);
-  });
-});
 
 describe('AdminTablesQueryDto', () => {
   it('coerces string numbers and passes with valid values', async () => {
@@ -58,5 +38,34 @@ describe('AdminTablesQueryDto', () => {
   it('fails when sort is not a string', async () => {
     const dto = plainToInstance(AdminTablesQueryDto, { sort: 123 });
     expect((await validate(dto)).length).toBeGreaterThan(0);
+  });
+
+  // R13-04: sort feeds a Prisma orderBy key — reject anything that is not the
+  // `field_name:asc|desc` shape so a malformed value never reaches the DB.
+  it('rejects a sort directive missing the direction', async () => {
+    const dto = plainToInstance(AdminTablesQueryDto, { sort: 'created_at' });
+    const errors = await validate(dto);
+    expect(
+      errors.find((e) => e.property === 'sort')?.constraints?.matches,
+    ).toBeDefined();
+  });
+
+  it('rejects a sort directive with an invalid direction', async () => {
+    const dto = plainToInstance(AdminTablesQueryDto, {
+      sort: 'created_at:sideways',
+    });
+    expect((await validate(dto)).length).toBeGreaterThan(0);
+  });
+
+  it('rejects a sort column containing illegal characters', async () => {
+    const dto = plainToInstance(AdminTablesQueryDto, { sort: 'a;DROP:asc' });
+    expect((await validate(dto)).length).toBeGreaterThan(0);
+  });
+
+  it('accepts a well-formed ascending sort directive', async () => {
+    const dto = plainToInstance(AdminTablesQueryDto, {
+      sort: 'updated_at:asc',
+    });
+    expect(await validate(dto)).toHaveLength(0);
   });
 });

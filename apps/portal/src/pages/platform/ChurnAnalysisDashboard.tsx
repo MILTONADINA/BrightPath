@@ -12,15 +12,11 @@ import PersonOffIcon from "@mui/icons-material/PersonOff";
 import StarIcon from "@mui/icons-material/Star";
 import { useChurnAnalytics } from "@/hooks/useSubscriptionAnalytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, BarChart, Bar } from "recharts";
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, BarChart, Bar } from "recharts";
 import { format, subMonths } from "date-fns";
 
 import Box from "@mui/material/Box";
-
-const COLORS = ["#22c55e", "#f59e0b", "#ef4444", "#6366f1"];
 
 export default function ChurnAnalysisDashboard() {
   // Use existing hook instead of inline queries
@@ -44,32 +40,38 @@ export default function ChurnAnalysisDashboard() {
         ? (((activeSubscriptions) / (activeSubscriptions + trialSubscriptions)) * 100).toFixed(1)
         : "0";
 
-      // Monthly trend data (simulated)
-      const monthlyTrend = Array.from({ length: 6 }, (_, i) => {
+      // Monthly trend — REAL, derived by bucketing the fetched plan instances by
+      // start_date (signups / conversions) and end_date (churn). No simulation.
+      const monthBuckets = Array.from({ length: 6 }, (_, i) => {
         const date = subMonths(new Date(), 5 - i);
-        return {
-          month: format(date, "MMM"),
-          newSignups: Math.floor(Math.random() * 15) + 5,
-          conversions: Math.floor(Math.random() * 10) + 3,
-          churned: Math.floor(Math.random() * 5),
-        };
+        return { date, month: format(date, "MMM"), newSignups: 0, conversions: 0, churned: 0 };
       });
+      const bucketFor = (iso?: string) => {
+        if (!iso) return undefined;
+        const k = format(new Date(iso), "MMM yyyy");
+        return monthBuckets.find((b) => format(b.date, "MMM yyyy") === k);
+      };
+      for (const s of subscriptions ?? []) {
+        const startBucket = bucketFor(s.start_date);
+        if (startBucket) {
+          startBucket.newSignups += 1;
+          if (s.status === "active") startBucket.conversions += 1;
+        }
+        if (s.status === "cancelled" || s.status === "expired") {
+          const endBucket = bucketFor(s.end_date);
+          if (endBucket) endBucket.churned += 1;
+        }
+      }
+      const monthlyTrend = monthBuckets.map(({ month, newSignups, conversions, churned }) => ({
+        month, newSignups, conversions, churned,
+      }));
 
-      // Churn reasons (simulated)
-      const churnReasons = [
-        { reason: "Too expensive", count: 12, percent: 35 },
-        { reason: "Missing features", count: 8, percent: 24 },
-        { reason: "Switched to competitor", count: 6, percent: 18 },
-        { reason: "No longer needed", count: 5, percent: 15 },
-        { reason: "Technical issues", count: 3, percent: 8 },
-      ];
-
-      // Funnel data
+      // Funnel data — derived from real counts (no fabricated 0.9 multiplier).
       const funnelData = [
         { stage: "Signups", value: totalTenants },
         { stage: "Trials", value: trialSubscriptions + activeSubscriptions },
         { stage: "Conversions", value: activeSubscriptions },
-        { stage: "Active 30d", value: Math.floor(activeSubscriptions * 0.9) },
+        { stage: "Active", value: activeSubscriptions },
       ];
 
       return {
@@ -82,7 +84,6 @@ export default function ChurnAnalysisDashboard() {
         churnRate,
         trialConversionRate,
         monthlyTrend,
-        churnReasons,
         funnelData,
       };
   }, [subscriptions, tenants]);
@@ -189,32 +190,20 @@ export default function ChurnAnalysisDashboard() {
             </CardContent>
           </Card>
 
-          {/* Churn Reasons Pie */}
+          {/* Churn Reasons — no capture mechanism exists yet, so we show an
+              honest "no data" state instead of fabricated percentages. */}
           <Card>
             <CardHeader>
               <CardTitle>Churn Reasons</CardTitle>
               <CardDescription>Why customers leave</CardDescription>
             </CardHeader>
             <CardContent>
-              <Box sx={{ height: '300px' }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={churnData?.churnReasons}
-                      dataKey="percent"
-                      nameKey="reason"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={80}
-                      label={({ reason, percent }) => `${reason}: ${percent}%`}
-                    >
-                      {churnData?.churnReasons.map((entry, index) => (
-                        <Cell key={entry.reason} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
+              <Box sx={{ height: '300px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'text.secondary', gap: 1 }}>
+                <PersonOffIcon sx={{ height: 40, width: 40, opacity: 0.3 }} />
+                <Box component="p">No churn-reason data collected yet</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', textAlign: 'center', maxWidth: 280 }}>
+                  Cancellation reasons will appear here once they are captured at cancellation time.
+                </Box>
               </Box>
             </CardContent>
           </Card>
@@ -241,34 +230,6 @@ export default function ChurnAnalysisDashboard() {
           </CardContent>
         </Card>
 
-        {/* Churn Reasons Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Churn Details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Reason</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Count</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Percentage</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {churnData?.churnReasons.map((reason) => (
-                  <TableRow key={reason.reason}>
-                    <TableCell sx={{ fontWeight: 500 }}>{reason.reason}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>{reason.count}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>
-                      <Badge variant="outline">{reason.percent}%</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
       </Box>
     </DashboardLayout>
   );

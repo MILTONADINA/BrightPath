@@ -48,6 +48,23 @@ export class ParentsConsentsService {
     consentType: string,
     granted: boolean,
   ) {
+    // Cross-family + cross-tenant FK guard: the controller proves the caller IS
+    // this parent, but not that the body studentId is THEIR child. Prisma
+    // bypasses RLS, so without this a parent could grant consent against another
+    // family's student (and getConsentRecords would then leak that student's
+    // name back). Require an in-tenant guardian link before the write (404).
+    // parentId is a user_id; mirror validateParentChildAccess's guardian join.
+    const link = await this.prisma.guardians.findFirst({
+      where: {
+        user_id: parentId,
+        tenant_id: tenantId,
+        student_guardians: {
+          some: { student_id: studentId, tenant_id: tenantId },
+        },
+      },
+      select: { id: true },
+    });
+    if (!link) throw new NotFoundException('Student not linked to this parent');
     const existing = await this.prisma.parental_consents.findFirst({
       where: {
         parent_id: parentId,

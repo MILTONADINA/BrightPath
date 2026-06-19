@@ -1,7 +1,14 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { validateMpesaCharge } from './financial-mpesa-charge.guard';
+import { persistPendingMpesaPayment } from './financial-mpesa-persist.helper';
+import { mpesaInFlightResponse } from './financial-mpesa-idempotency.helper';
 
 @Injectable()
 export class FinancialMpesaService {
@@ -51,9 +58,8 @@ export class FinancialMpesaService {
       },
     );
     if (!res.ok) {
-      const body = await res.text();
       throw new Error(
-        `M-Pesa OAuth token request failed (${res.status}): ${body}`,
+        `M-Pesa OAuth token request failed (${res.status}): ${await res.text()}`,
       );
     }
     const json = (await res.json()) as { access_token: string };
@@ -76,50 +82,51 @@ export class FinancialMpesaService {
     tenantId: string,
     userId: string,
     data: Record<string, unknown>,
+    userRoles: string[] = [],
   ) {
     const phoneNumber = data.phone_number as string;
     const amount = data.amount as number;
     const accountReference = (data.account_reference as string) || 'BrightPath';
     const transactionDesc = (data.transaction_desc as string) || 'Fee Payment';
     const invoiceId = data.invoice_id as string | undefined;
-    const studentId = data.student_id as string | undefined;
 
-    // Daraja STK Push only accepts whole-unit amounts. Rounding here would push
-    // a different value than we persist, so reject non-integers instead.
+    // Daraja STK Push only accepts whole-unit amounts; reject non-integers
+    // (rounding would push a different value than we persist).
     if (!Number.isInteger(amount)) {
       throw new BadRequestException(
         `M-Pesa amount must be a whole number. Received: ${amount}`,
       );
     }
 
+    // Anchor the charge to a tenant-scoped invoice BEFORE the STK push (require
+    // invoice_id, cap at balance, enforce parent ownership, derive student_id).
+    const { studentId } = await validateMpesaCharge(
+      this.prisma,
+      tenantId,
+      userId,
+      userRoles,
+      invoiceId,
+      amount,
+    );
+
     if (!this.mpesaCredentialsPresent) {
-      this.logger.warn(
-        'M-Pesa credentials not configured — running in simulation mode',
+      // FAIL-CLOSED: no STK push occurred, so do NOT insert a payments row.
+      this.logger.error(
+        'M-Pesa credentials not configured — refusing to record a payment',
       );
-      const simCheckoutId = `sim_${randomUUID().replace(/-/g, '')}`;
-      await this.prisma.payments.create({
-        data: {
-          tenant_id: tenantId,
-          student_id: studentId as string,
-          amount,
-          payment_method: 'mpesa',
-          payment_date: new Date(),
-          receipt_number: `SIM-${randomUUID().split('-')[0].toUpperCase()}`,
-          status: 'pending',
-          payment_reference: simCheckoutId,
-          invoice_id: invoiceId,
-          processed_by: userId,
-          notes: 'Simulation — M-Pesa credentials not configured',
-        },
-      });
-      return {
-        success: true,
-        simulation: true,
-        checkout_request_id: simCheckoutId,
+      throw new ServiceUnavailableException({
+        code: 'MPESA_NOT_CONFIGURED',
         message:
-          'M-Pesa payment simulated. Configure MPESA_CONSUMER_KEY for live transactions.',
-      };
+          'M-Pesa is not configured. Set MPESA_CONSUMER_KEY/SECRET/PASSKEY to enable payments.',
+      });
     }
+
+    // R78 idempotency (after the fail-closed gate, before any STK push):
+    // re-point a double-tap/replay at the in-flight prompt (helper doc).
+    const inFlight = invoiceId
+      ? await mpesaInFlightResponse(this.prisma, tenantId, invoiceId, amount)
+      : null;
+    if (inFlight) return inFlight;
 
     const accessToken = await this.getMpesaAccessToken();
     const { timestamp, password } = this.generateMpesaPassword();
@@ -151,9 +158,8 @@ export class FinancialMpesaService {
     );
 
     if (!res.ok) {
-      const body = await res.text();
       throw new Error(
-        `M-Pesa STK Push request failed (${res.status}): ${body}`,
+        `M-Pesa STK Push request failed (${res.status}): ${await res.text()}`,
       );
     }
 
@@ -171,20 +177,16 @@ export class FinancialMpesaService {
       );
     }
 
-    await this.prisma.payments.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: studentId as string,
-        amount,
-        payment_method: 'mpesa',
-        payment_date: new Date(),
-        receipt_number: `MPE-${randomUUID().split('-')[0].toUpperCase()}`,
-        status: 'pending',
-        payment_reference: stkResponse.CheckoutRequestID,
-        invoice_id: invoiceId,
-        processed_by: userId,
-        notes: `MerchantRequestID: ${stkResponse.MerchantRequestID}`,
-      },
+    // R12-05: STK prompt is live; persist the pending row so the webhook can
+    // reconcile -> credit the invoice (helper throws 502 on persist failure).
+    await persistPendingMpesaPayment(this.prisma, this.logger, {
+      tenantId,
+      studentId,
+      amount,
+      invoiceId,
+      userId,
+      checkoutRequestId: stkResponse.CheckoutRequestID,
+      merchantRequestId: stkResponse.MerchantRequestID,
     });
 
     return {

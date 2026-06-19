@@ -127,16 +127,10 @@ export async function fetchSignupIntentByToken(token: string): Promise<SignupInt
   }
 }
 
-export async function fetchSignupIntentByEmail(email: string): Promise<SignupIntent | null> {
-  try {
-    const { data } = await backendApi.get<SignupIntent>('/auth/signup-intents', {
-      params: { email, status: 'pending' },
-    });
-    return data;
-  } catch {
-    return null;
-  }
-}
+// fetchSignupIntentByEmail was removed: the backend no longer exposes a
+// public lookup-by-email route (it returned the resume token to any caller
+// who knew an email — onboarding-hijack vector, PR #161 review P1). To resume
+// by email, call sendResumeSignupEmail and let the user follow the link.
 
 export async function sendResumeSignupEmail(email: string): Promise<void> {
   await backendApi.post('/auth/signup-intents/send-resume', { email });

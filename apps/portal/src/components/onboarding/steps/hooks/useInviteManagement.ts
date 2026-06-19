@@ -166,7 +166,7 @@ export function useInviteManagement(correlationId: string) {
 
           // STEP 3: Create user_roles
           try {
-            await backendApi.post('/auth/roles', {
+            await backendApi.post('/auth/roles/contexts', {
               userId: profileId,
               role: invite.role,
             });

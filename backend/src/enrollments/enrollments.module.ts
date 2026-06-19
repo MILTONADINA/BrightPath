@@ -9,6 +9,8 @@ import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
+import { StudentEnrollmentsCompatController } from './student-enrollments-compat.controller';
+import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
@@ -17,6 +19,7 @@ import { PrismaService } from '../prisma/prisma.service';
     EnrollmentsClassQueriesController,
     EnrollmentsBulkController,
     EnrollmentsMutationsController,
+    StudentEnrollmentsCompatController,
   ],
   providers: [
     EnrollmentsService,
@@ -25,6 +28,7 @@ import { PrismaService } from '../prisma/prisma.service';
     EnrollmentsMutationsService,
     EnrollmentsBulkService,
     EnrollmentsPromotionsService,
+    StudentEnrollmentsCompatService,
     PrismaService,
   ],
   exports: [EnrollmentsService],

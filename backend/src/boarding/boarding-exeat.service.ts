@@ -5,13 +5,64 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 
 @Injectable()
 export class BoardingExeatService {
   constructor(private prisma: PrismaService) {}
 
   // ========== EXEAT REQUESTS ==========
-  async createExeatRequest(data: Prisma.exeat_requestsUncheckedCreateInput) {
+  async createExeatRequest(
+    data: Prisma.exeat_requestsUncheckedCreateInput,
+    callerSub?: string,
+    callerRoles?: string[],
+  ) {
+    // Tenant guard: this route is PARENT/TEACHER-callable and Prisma bypasses
+    // RLS, so a tenant-A caller could submit a tenant-B student_id — the row
+    // would be stamped tenant_id=A (from the JWT, set by the controller) yet
+    // reference a foreign student, later leaking tenant-B PII through
+    // findExeatRequests's include:{ students:true }. Confirm the referenced
+    // student belongs to the caller's tenant (404 on miss) before the create,
+    // mirroring disciplinary-incidents/clinic-visits assertStudentInTenant.
+    const student = await this.prisma.students.findFirst({
+      where: {
+        id: data.student_id,
+        tenant_id: data.tenant_id,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+
+    // Cross-family child-safety guard: POST /boarding/exeats is the only
+    // PARENT-callable boarding write. The tenant check proves the student is
+    // in-tenant but NOT that a parent caller is LINKED to them, so a parent
+    // could file a leave/release request (with an attacker-chosen pickup
+    // person) for any classmate's child. Assert the guardian link for
+    // parent-only callers; staff (hierarchy < 80) short-circuit inside the
+    // helper — mirrors parents-consents.grantConsent / secondary-university.
+    if (callerSub) {
+      await validateParentChildAccess(
+        this.prisma,
+        callerSub,
+        data.student_id,
+        callerRoles ?? [],
+        data.tenant_id,
+      );
+    }
+
+    // R78 idempotency: a double-submit would file two identical pending exeats
+    // into the warden queue (double-approval risk). Short-circuit to an existing
+    // pending request for the same student + leave start.
+    const dup = await this.prisma.exeat_requests.findFirst({
+      where: {
+        tenant_id: data.tenant_id,
+        student_id: data.student_id,
+        leave_start: data.leave_start,
+        status: 'pending',
+      },
+    });
+    if (dup) return dup;
     return this.prisma.exeat_requests.create({ data });
   }
 
@@ -85,6 +136,14 @@ export class BoardingExeatService {
 
   // ========== MESS BILLS ==========
   async createMessBill(data: Prisma.mess_billsUncheckedCreateInput) {
+    // Tenant guard (sibling of createExeatRequest): scope the client FK
+    // hostel_allocation_id so a tenant-A caller cannot bill a tenant-B
+    // allocation (later leaked via findMessBills include:{ hostel_allocations }).
+    const allocation = await this.prisma.hostel_allocations.findFirst({
+      where: { id: data.hostel_allocation_id, tenant_id: data.tenant_id },
+      select: { id: true },
+    });
+    if (!allocation) throw new NotFoundException('Hostel allocation not found');
     return this.prisma.mess_bills.create({ data });
   }
 
@@ -119,50 +178,5 @@ export class BoardingExeatService {
       where: { id },
       data: { ...data, updated_at: new Date() },
     });
-  }
-
-  // ========== STATS ==========
-  async getBoardingStats(tenantId: string) {
-    const [
-      totalDormitories,
-      totalRooms,
-      totalBeds,
-      occupiedBeds,
-      pendingExeats,
-      onExeat,
-    ] = await Promise.all([
-      this.prisma.dormitories.count({ where: { tenant_id: tenantId } }),
-      this.prisma.dormitory_rooms.count({
-        where: { dormitories: { tenant_id: tenantId } },
-      }),
-      this.prisma.dormitory_rooms.aggregate({
-        where: { dormitories: { tenant_id: tenantId } },
-        _sum: { capacity: true },
-      }),
-      this.prisma.bed_allocations.count({
-        where: { tenant_id: tenantId, status: 'active' },
-      }),
-      this.prisma.exeat_requests.count({
-        where: { tenant_id: tenantId, status: 'pending' },
-      }),
-      this.prisma.exeat_requests.count({
-        where: { tenant_id: tenantId, status: 'approved', sign_in_time: null },
-      }),
-    ]);
-
-    const totalCapacity = totalBeds._sum?.capacity ?? 0;
-    const occupancyRate =
-      totalCapacity > 0 ? (occupiedBeds / totalCapacity) * 100 : 0;
-
-    return {
-      totalDormitories,
-      totalRooms,
-      totalCapacity,
-      occupiedBeds,
-      availableBeds: totalCapacity - occupiedBeds,
-      occupancyRate: Math.round(occupancyRate * 10) / 10,
-      pendingExeats,
-      studentsOnExeat: onExeat,
-    };
   }
 }

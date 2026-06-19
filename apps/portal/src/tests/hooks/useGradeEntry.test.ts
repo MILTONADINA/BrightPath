@@ -8,6 +8,9 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
+// helpers.ts is a pure module (no offline-sync/React-Query chain), so it is
+// safe to import directly even though the full useGradeEntry hook is not.
+import { buildGradeEntryEvent } from '@/hooks/useGradeEntry/helpers';
 
 // ── Pure logic from useGradeEntry ────────────────────────────────────────────
 
@@ -146,6 +149,24 @@ describe('useGradeEntry (logic)', () => {
         toastError('No grades to export');
       }
       expect(toastError).toHaveBeenCalledWith('No grades to export');
+    });
+  });
+
+  // R16-05 regression: the SG-8 grade_entry funnel event payload is built by
+  // a pure helper that handleSaveGrades fires on a successful online save.
+  describe('buildGradeEntryEvent (SG-8 instrumentation)', () => {
+    it('maps subject id and student count', () => {
+      expect(buildGradeEntryEvent('subj-1', 25)).toEqual({
+        subject_id: 'subj-1',
+        student_count: 25,
+      });
+    });
+
+    it('falls back to null when the subject id is undefined', () => {
+      expect(buildGradeEntryEvent(undefined, 0)).toEqual({
+        subject_id: null,
+        student_count: 0,
+      });
     });
   });
 });

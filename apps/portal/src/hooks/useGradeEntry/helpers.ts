@@ -39,6 +39,22 @@ export function buildGradesToSave(
     });
 }
 
+/**
+ * SG-8 product-funnel payload for a `grade_entry` PostHog event.
+ * Kept as a pure helper so the instrumentation contract is unit-testable
+ * without rendering the full useGradeEntry hook (its transitive dependency
+ * chain exceeds the Vitest worker heap — see useGradeEntry.test.ts).
+ */
+export function buildGradeEntryEvent(
+  subjectId: string | undefined,
+  studentCount: number
+): { subject_id: string | null; student_count: number } {
+  return {
+    subject_id: subjectId ?? null,
+    student_count: studentCount,
+  };
+}
+
 export function computeGradeOnScoreChange(
   studentId: string,
   score: string,

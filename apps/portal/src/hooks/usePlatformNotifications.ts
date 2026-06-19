@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { subDays, format } from "date-fns";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface Notification {
   id: string;
@@ -13,37 +14,90 @@ export interface Notification {
   error_message?: string;
 }
 
+export interface NotificationDailyStat {
+  date: string;
+  emails: number;
+  sms: number;
+  push: number;
+}
+
+export interface PlatformNotifications {
+  notifications: Notification[];
+  dailyStats: NotificationDailyStat[];
+  totalSent: number;
+  delivered: number;
+  opened: number;
+  failed: number;
+}
+
+// Shape returned by GET /notifications/sent (NestJS NotificationsSentService).
+interface SentNotificationDto {
+  id: string;
+  title?: string;
+  message?: string;
+  type?: string;
+  is_read?: boolean;
+  action_url?: string;
+  created_at: string;
+}
+
+function mapType(type?: string): Notification["type"] {
+  if (type === "email" || type === "sms" || type === "push" || type === "in-app") {
+    return type;
+  }
+  return "in-app";
+}
+
+/**
+ * Real sent-notification history from the backend. The backend persists a
+ * recipient-side notifications table but has no sender/delivery telemetry, so
+ * GET /notifications/sent currently returns an empty list — we surface that as
+ * an honest empty state (zeroed stats, flat 7-day series) instead of
+ * fabricating records or random per-day volumes.
+ */
 export function usePlatformNotifications() {
-  return useQuery({
+  return useQuery<PlatformNotifications>({
     queryKey: ["platform-notifications"],
     queryFn: async () => {
-      // Simulated notification data
-      const notifications: Notification[] = [
-        { id: "notif-1", type: "email", subject: "Welcome to BrightPath", recipient: "admin@school1.edu", tenant_name: "School 1", status: "opened", sent_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), opened_at: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString() },
-        { id: "notif-2", type: "sms", subject: "Payment Reminder", recipient: "+254712345678", tenant_name: "School 2", status: "delivered", sent_at: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() },
-        { id: "notif-3", type: "email", subject: "New Feature Announcement", recipient: "admin@school3.edu", tenant_name: "School 3", status: "sent", sent_at: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString() },
-        { id: "notif-4", type: "push", subject: "System Maintenance", recipient: "all-users", status: "delivered", sent_at: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString() },
-        { id: "notif-5", type: "email", subject: "Invoice #1234", recipient: "accounts@school4.edu", tenant_name: "School 4", status: "failed", sent_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), error_message: "Invalid email address" },
-        { id: "notif-6", type: "sms", subject: "Fee Reminder", recipient: "+254701234567", tenant_name: "School 5", status: "delivered", sent_at: new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString() },
-        { id: "notif-7", type: "email", subject: "Report Ready", recipient: "principal@school6.edu", tenant_name: "School 6", status: "opened", sent_at: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString() },
-        { id: "notif-8", type: "in-app", subject: "Profile Update Required", recipient: "user-123", status: "delivered", sent_at: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString() },
-      ];
+      const { data } = await backendApi.get<SentNotificationDto[]>(
+        "/notifications/sent"
+      );
+      const rows = Array.isArray(data) ? data : [];
 
-      // Daily stats
-      const dailyStats = Array.from({ length: 7 }, (_, i) => {
-        const date = subDays(new Date(), 6 - i);
-        return {
-          date: format(date, "MMM d"),
-          emails: Math.floor(Math.random() * 500) + 100,
-          sms: Math.floor(Math.random() * 200) + 50,
-          push: Math.floor(Math.random() * 100) + 20,
-        };
-      });
+      const notifications: Notification[] = rows.map((n) => ({
+        id: n.id,
+        type: mapType(n.type),
+        subject: n.title ?? n.message ?? "Notification",
+        recipient: "—",
+        status: n.is_read ? "opened" : "delivered",
+        sent_at: n.created_at,
+      }));
+
+      // 7-day series derived from real sent_at timestamps. No random data:
+      // days with no sends render as zero.
+      const dailyStats: NotificationDailyStat[] = Array.from(
+        { length: 7 },
+        (_, i) => {
+          const day = subDays(new Date(), 6 - i);
+          const key = format(day, "yyyy-MM-dd");
+          const dayRows = notifications.filter(
+            (n) => format(new Date(n.sent_at), "yyyy-MM-dd") === key
+          );
+          return {
+            date: format(day, "MMM d"),
+            emails: dayRows.filter((n) => n.type === "email").length,
+            sms: dayRows.filter((n) => n.type === "sms").length,
+            push: dayRows.filter((n) => n.type === "push").length,
+          };
+        }
+      );
 
       const totalSent = notifications.length;
-      const delivered = notifications.filter(n => n.status === "delivered" || n.status === "opened").length;
-      const opened = notifications.filter(n => n.status === "opened").length;
-      const failed = notifications.filter(n => n.status === "failed").length;
+      const delivered = notifications.filter(
+        (n) => n.status === "delivered" || n.status === "opened"
+      ).length;
+      const opened = notifications.filter((n) => n.status === "opened").length;
+      const failed = notifications.filter((n) => n.status === "failed").length;
 
       return { notifications, dailyStats, totalSent, delivered, opened, failed };
     },

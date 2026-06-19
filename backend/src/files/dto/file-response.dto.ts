@@ -49,10 +49,22 @@ export class FileResponseDto {
   category!: FileCategory;
 
   @ApiProperty({
-    description: 'Public URL to access the file',
-    example: 'https://xyz.supabase.co/storage/v1/object/public/uploads/...',
+    description:
+      'Storage URL for the file. Empty for new uploads — the private bucket ' +
+      'is not world-readable; use signedUrl from GET /files/:id to download.',
+    example: '',
   })
   url!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Short-lived signed download URL (≈1h TTL), generated per-request only ' +
+      'after the tenant/ownership guard passes. Present on the guarded read ' +
+      '(GET /files/:id); absent on confirm. Clients must re-fetch when it expires.',
+    example:
+      'https://xyz.supabase.co/storage/v1/object/sign/uploads/...?token=...',
+  })
+  signedUrl?: string;
 
   @ApiPropertyOptional({
     description: 'Entity type this file is associated with',

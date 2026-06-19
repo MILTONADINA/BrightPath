@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AuthCalendarBillingService } from './auth-calendar-billing.service';
+import { CalendarSettingsWriteService } from './calendar-settings.service';
 import { DataHealthService } from './data-health.service';
 import { AuthContextController } from './auth-context.controller';
 import { CalendarSettingsController } from './calendar-settings.controller';
@@ -14,7 +15,11 @@ import { DataHealthController } from './data-health.controller';
  */
 @Module({
   imports: [PrismaModule],
-  providers: [AuthCalendarBillingService, DataHealthService],
+  providers: [
+    AuthCalendarBillingService,
+    CalendarSettingsWriteService,
+    DataHealthService,
+  ],
   controllers: [
     AuthContextController,
     CalendarSettingsController,

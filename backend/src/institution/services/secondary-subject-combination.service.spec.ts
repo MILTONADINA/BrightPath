@@ -15,6 +15,9 @@ describe('SecondarySubjectCombinationService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    students: { findFirst: jest.fn() },
+    guardians: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     student_subject_combinations: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -22,6 +25,7 @@ describe('SecondarySubjectCombinationService', () => {
       update: jest.fn(),
     },
     academic_years: { findFirst: jest.fn() },
+    subject_combinations: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -35,6 +39,10 @@ describe('SecondarySubjectCombinationService', () => {
       SecondarySubjectCombinationService,
     );
     jest.clearAllMocks();
+    // Default: caller resolves to no restricted roles (staff/internal), so the
+    // horizontal-IDOR guard no-ops. IDOR tests below override user_roles.findMany.
+    mockPrisma.user_roles.findMany.mockResolvedValue([]);
+    mockPrisma.guardians.findFirst.mockResolvedValue(null);
   });
 
   it('should be defined', () => {
@@ -88,7 +96,11 @@ describe('SecondarySubjectCombinationService', () => {
   describe('registerSubjectCombination', () => {
     it('registers successfully when no existing registration', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue({
+        id: 'combo-1',
+      });
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
       mockPrisma.student_subject_combinations.create.mockResolvedValue({
         id: 'ssc-1',
@@ -117,6 +129,14 @@ describe('SecondarySubjectCombinationService', () => {
 
     it('uses provided academic_year_id instead of looking up active year', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue({
+        id: 'combo-1',
+      });
+      // Provided academic_year_id is now tenant-validated via the FK guard, so
+      // findFirst resolves the supplied id rather than looking up the active year.
+      mockPrisma.academic_years.findFirst.mockResolvedValue({
+        id: 'custom-ay',
+      });
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
       mockPrisma.student_subject_combinations.create.mockResolvedValue({
         id: 'ssc-2',
@@ -127,7 +147,17 @@ describe('SecondarySubjectCombinationService', () => {
         academic_year_id: 'custom-ay',
       } as any);
 
-      expect(mockPrisma.academic_years.findFirst).not.toHaveBeenCalled();
+      // The active-year lookup ({ is_current: true }) is skipped; only the FK
+      // guard queries academic_years (by the supplied id).
+      expect(mockPrisma.academic_years.findFirst).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ is_current: true }),
+        }),
+      );
+      expect(mockPrisma.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: 'custom-ay', tenant_id: tenantId },
+        select: { id: true },
+      });
       expect(
         mockPrisma.student_subject_combinations.create,
       ).toHaveBeenCalledWith(
@@ -135,6 +165,96 @@ describe('SecondarySubjectCombinationService', () => {
           data: expect.objectContaining({ academic_year_id: 'custom-ay' }),
         }),
       );
+    });
+
+    // R16-01 (sweep): when a client supplies student_id, a foreign-tenant id
+    // must 404 before the (student_id, combination_id) upsert/create.
+    it('R16-01: rejects a foreign-tenant student_id and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'combo-1',
+          student_id: 'foreign-stu',
+        } as any),
+      ).rejects.toThrow('not found');
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-stu', tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
+      expect(
+        mockPrisma.student_subject_combinations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    // Client-FK-on-write: a foreign-tenant combination_id (required not-null FK)
+    // must 404 before the create, since Prisma bypasses RLS.
+    it('rejects a foreign-tenant combination_id and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'foreign-combo',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.subject_combinations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-combo', tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(
+        mockPrisma.student_subject_combinations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    // Horizontal IDOR (register): a STUDENT/PARENT caller may not register a peer's
+    // student_id. validateParentChildAccess sees students.findFirst (self) === null
+    // and guardians.findFirst (linkage) === null, so it 403s before any create.
+    it('IDOR: rejects a STUDENT registering an in-tenant peer student_id and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      // assertStudentOwned (tenant-membership only) PASSES — the peer is in-tenant.
+      // The ownership self-check (where.profile_id == caller) must miss → 403.
+      mockPrisma.students.findFirst.mockImplementation(({ where }: any) =>
+        Promise.resolve(where.profile_id ? null : { id: where.id }),
+      );
+
+      await expect(
+        service.registerSubjectCombination(userId, {
+          combination_id: 'combo-1',
+          student_id: 'peer-stu',
+        } as any),
+      ).rejects.toThrow(/own children/i);
+      expect(
+        mockPrisma.student_subject_combinations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('IDOR: allows a STUDENT registering their OWN student_id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // assertStudentOwned (tenant) + validateParentChildAccess self-check both
+      // resolve the caller's own students row.
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'own-stu' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue({
+        id: 'combo-1',
+      });
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.student_subject_combinations.create.mockResolvedValue({
+        id: 'ssc-own',
+      });
+
+      const result = await service.registerSubjectCombination(userId, {
+        combination_id: 'combo-1',
+        student_id: 'own-stu',
+      } as any);
+
+      expect(result.id).toBe('ssc-own');
+      expect(mockPrisma.student_subject_combinations.create).toHaveBeenCalled();
     });
 
     it('throws ConflictException when already registered', async () => {
@@ -213,6 +333,51 @@ describe('SecondarySubjectCombinationService', () => {
         where: { id: 'reg-2' },
         data: expect.objectContaining({ change_reason: 'Withdrawn by user' }),
       });
+    });
+
+    // Horizontal IDOR (withdraw): a STUDENT/PARENT may not withdraw a peer's
+    // registration by enumerating its tenant-scoped id. The guard runs on the
+    // looked-up registration.student_id; self/linkage both miss → 403, no update.
+    it('IDOR: rejects a STUDENT withdrawing a peer registration and never updates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue({
+        id: 'reg-peer',
+        tenant_id: tenantId,
+        student_id: 'peer-stu',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.withdrawSubjectCombination(userId, {
+          registration_id: 'reg-peer',
+        } as any),
+      ).rejects.toThrow(/own children/i);
+      expect(
+        mockPrisma.student_subject_combinations.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('IDOR: allows a STUDENT withdrawing their OWN registration', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue({
+        id: 'reg-own',
+        tenant_id: tenantId,
+        student_id: 'own-stu',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'own-stu' });
+      mockPrisma.student_subject_combinations.update.mockResolvedValue({
+        id: 'reg-own',
+        status: 'withdrawn',
+      });
+
+      const result = await service.withdrawSubjectCombination(userId, {
+        registration_id: 'reg-own',
+      } as any);
+
+      expect(result.status).toBe('withdrawn');
+      expect(mockPrisma.student_subject_combinations.update).toHaveBeenCalled();
     });
 
     it('throws NotFoundException when registration does not exist', async () => {

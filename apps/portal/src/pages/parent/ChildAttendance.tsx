@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { studentPortalService } from "@/lib/api/student-portal";
@@ -26,7 +27,12 @@ const ChildAttendance = () => {
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
 
   // Get parent's children
-  const { data: childrenData, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
+  const {
+    data: childrenData,
+    isLoading: childrenLoading,
+    error: childrenError,
+    refetch: refetchChildren,
+  } = useChildrenForParent(profile?.id || "");
 
   // Transform children data
   type StudentWithProfile = {
@@ -53,7 +59,12 @@ const ChildAttendance = () => {
   }, [children.length, selectedChildId]);
 
   // Get selected child's attendance for the month
-  const { data: attendanceRecords, isLoading: attendanceLoading } = useQuery({
+  const {
+    data: attendanceRecords,
+    isLoading: attendanceLoading,
+    error: attendanceError,
+    refetch: refetchAttendance,
+  } = useQuery({
     queryKey: ["child-attendance", selectedChildId, selectedMonth, profile?.tenant_id],
     queryFn: async () => {
       if (!selectedChildId || !profile?.tenant_id) return [];
@@ -107,6 +118,18 @@ const ChildAttendance = () => {
     );
   }
 
+  if (childrenError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>My Child's Attendance</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>View attendance history and notes</Box>
+        </div>
+        <ErrorState error={childrenError} retry={() => refetchChildren()} />
+      </Box>
+    );
+  }
+
   if (children.length === 0) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -151,6 +174,8 @@ const ChildAttendance = () => {
           <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>Please select a child to view their attendance.</AlertDescription>
         </Alert>
+      ) : attendanceError ? (
+        <ErrorState error={attendanceError} retry={() => refetchAttendance()} />
       ) : (
         <>
           {/* Student Info and Month Selector */}

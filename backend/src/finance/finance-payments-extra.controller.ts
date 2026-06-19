@@ -109,10 +109,13 @@ export class FinancePaymentsExtraController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePaymentDto,
   ) {
-    const { payment_date, ...rest } = dto;
+    const { payment_date, metadata, ...rest } = dto;
     const data: Prisma.paymentsUncheckedUpdateInput = {
       ...rest,
       ...(payment_date ? { payment_date: new Date(payment_date) } : {}),
+      ...(metadata !== undefined
+        ? { metadata: metadata as Prisma.InputJsonValue }
+        : {}),
     };
     return this.payments.update(this.sub(req), id, data);
   }

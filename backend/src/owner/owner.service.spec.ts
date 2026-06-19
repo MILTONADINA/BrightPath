@@ -8,9 +8,13 @@ import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
 import { OwnerContextService } from './owner-context.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { OnboardingService } from '../onboarding/onboarding.service';
 
 describe('OwnerService', () => {
   let service: OwnerService;
+  const mockOnboarding = {
+    createInvitation: jest.fn(),
+  };
   const mockPrisma = {
     organizations: {
       findMany: jest.fn(),
@@ -43,12 +47,13 @@ describe('OwnerService', () => {
       update: jest.fn(),
       deleteMany: jest.fn(),
     },
-    invoices: { findMany: jest.fn(), aggregate: jest.fn() },
+    invoices: { findMany: jest.fn(), aggregate: jest.fn(), groupBy: jest.fn() },
     user_roles: { findFirst: jest.fn(), findMany: jest.fn() },
     profiles: { findUnique: jest.fn(), findMany: jest.fn() },
     org_users: { findFirst: jest.fn() },
     tenant_subscription: { findFirst: jest.fn() },
     attendance_records: { findMany: jest.fn() },
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
 
   const mockTenantId = 'tenant-uuid-1';
@@ -64,6 +69,7 @@ describe('OwnerService', () => {
         OwnerAggregatedReportService,
         OwnerContextService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: OnboardingService, useValue: mockOnboarding },
       ],
     }).compile();
     service = module.get<OwnerService>(OwnerService);
@@ -299,6 +305,12 @@ describe('OwnerService', () => {
   });
 
   describe('createSchool', () => {
+    beforeEach(() => {
+      // R55: createSchool now validates the organization is in the caller's
+      // tenant (assertOrganizationInTenant) before the write.
+      mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
+    });
+
     it('should create a school with all fields', async () => {
       const schoolData = {
         name: 'New School',
@@ -468,11 +480,14 @@ describe('OwnerService', () => {
   });
 
   describe('invitePrincipal', () => {
-    it('creates a pending principal invitation scoped to the tenant', async () => {
+    it('creates a pending principal invitation via the canonical path', async () => {
       mockPrisma.schools.findFirst.mockResolvedValueOnce({ id: 'school-1' });
-      (mockPrisma as any).user_invitations = {
-        create: jest.fn().mockResolvedValue({ id: 'inv-1' }),
-      };
+      mockOnboarding.createInvitation.mockResolvedValueOnce({
+        invitation_id: 'inv-1',
+        invitation_url: 'https://app/accept-invitation?token=abc',
+        notification_sent: true,
+        notification_error: null,
+      });
       const result = await service.invitePrincipal(
         'school-1',
         'test@test.com',
@@ -481,20 +496,23 @@ describe('OwnerService', () => {
         'tenant-1',
       );
 
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         success: true,
         invited: 'test@test.com',
         invitationId: 'inv-1',
+        notificationSent: true,
       });
-      const data = (mockPrisma as any).user_invitations.create.mock.calls[0][0]
-        .data;
-      expect(data).toMatchObject({
-        tenant_id: 'tenant-1',
-        email: 'test@test.com',
-        role: 'principal',
-        invited_by: 'owner-1',
-        status: 'pending',
-      });
+      // Delegates to the canonical OnboardingService.createInvitation, which
+      // writes to user_invitations_v2 AND sends the invite email.
+      expect(mockOnboarding.createInvitation).toHaveBeenCalledWith(
+        'tenant-1',
+        'owner-1',
+        expect.objectContaining({
+          email: 'test@test.com',
+          role: 'principal',
+          channel: 'email',
+        }),
+      );
     });
 
     it('throws without a tenant + 404s a foreign school', async () => {
@@ -764,9 +782,13 @@ describe('OwnerService', () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         { id: 's1', name: 'School A', organization_id: 'org-1' },
       ]);
-      mockPrisma.invoices.findMany.mockResolvedValue([
-        { total_amount: 1000, amount_paid: 800, organization_id: 'org-1' },
-        { total_amount: 2000, amount_paid: 1000, organization_id: 'org-1' },
+      // R9-12: collection rates now derive from a DB-side groupBy/_sum, not a
+      // take:500-capped findMany summed in JS.
+      mockPrisma.invoices.groupBy.mockResolvedValue([
+        {
+          organization_id: 'org-1',
+          _sum: { total_amount: 3000, amount_paid: 1800 },
+        },
       ]);
 
       const result = await service.getDashboardMetrics(mockTenantId);
@@ -778,6 +800,15 @@ describe('OwnerService', () => {
         schoolName: 'School A',
         rate: 60, // 1800/3000 = 60%
       });
+      // Money is summed in the database, never via a capped findMany.
+      expect(mockPrisma.invoices.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.invoices.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['organization_id'],
+          where: { tenant_id: mockTenantId },
+          _sum: { total_amount: true, amount_paid: true },
+        }),
+      );
     });
 
     it('should return 0 rate when no invoices', async () => {
@@ -785,25 +816,53 @@ describe('OwnerService', () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         { id: 's1', name: 'School A', organization_id: 'org-1' },
       ]);
-      mockPrisma.invoices.findMany.mockResolvedValue([]);
+      mockPrisma.invoices.groupBy.mockResolvedValue([]);
 
       const result = await service.getDashboardMetrics(mockTenantId);
 
       expect(result.collectionRates[0].rate).toBe(0);
     });
+
+    it('R9-12: collection rate reflects the FULL invoice set, not a 500-row cap', async () => {
+      // Regression: with the old findMany({ take: 500 }) + JS-sum, a tenant
+      // with >500 invoices had its totals silently truncated. groupBy/_sum
+      // aggregates every row in the DB, so the rate is exact regardless of
+      // invoice count. The aggregate returns sums that could only come from
+      // far more than 500 rows.
+      mockPrisma.students.count.mockResolvedValue(0);
+      mockPrisma.schools.findMany.mockResolvedValue([
+        { id: 's1', name: 'School A', organization_id: 'org-1' },
+      ]);
+      mockPrisma.invoices.groupBy.mockResolvedValue([
+        {
+          organization_id: 'org-1',
+          // Sums representing 10,000 invoices' worth of money.
+          _sum: { total_amount: 10_000_000, amount_paid: 7_500_000 },
+        },
+      ]);
+
+      const result = await service.getDashboardMetrics(mockTenantId);
+
+      expect(result.collectionRates[0].rate).toBe(75); // 7.5M / 10M
+      // No take:500 cap path is exercised.
+      expect(mockPrisma.invoices.findMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('getAggregatedReport', () => {
+    const thisMonth = new Date().toISOString().slice(0, 7);
+
     it('should return totals and trends', async () => {
       mockPrisma.students.count.mockResolvedValue(100);
       mockPrisma.staff.count.mockResolvedValue(20);
       mockPrisma.schools.count.mockResolvedValue(3);
-      mockPrisma.invoices.findMany.mockResolvedValue([
-        { total_amount: 5000, amount_paid: 3000, created_at: new Date() },
-      ]);
-      mockPrisma.students.findMany.mockResolvedValue([
-        { enrollment_date: new Date() },
-      ]);
+      mockPrisma.invoices.aggregate.mockResolvedValue({
+        _sum: { amount_paid: 3000, total_amount: 5000 },
+      });
+      // enrollment trend rows, then revenue trend rows (Promise.all order).
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ month: thisMonth, value: 4 }])
+        .mockResolvedValueOnce([{ month: thisMonth, value: 3000 }]);
 
       const result = await service.getAggregatedReport(mockTenantId);
 
@@ -816,14 +875,50 @@ describe('OwnerService', () => {
       });
       expect(result.enrollment_trend).toHaveLength(6);
       expect(result.revenue_trend).toHaveLength(6);
+      // current month picks up the bucketed values.
+      expect(
+        result.enrollment_trend.find((t) => t.month === thisMonth)?.count,
+      ).toBe(4);
+      expect(
+        result.revenue_trend.find((t) => t.month === thisMonth)?.revenue,
+      ).toBe(3000);
+    });
+
+    // R9-12-sib regression: totals MUST come from an unbounded, soft-delete-aware
+    // aggregate — never a findMany({take:500}) that silently truncates.
+    it('derives totals from a scoped invoices.aggregate, not a capped findMany', async () => {
+      mockPrisma.students.count.mockResolvedValue(0);
+      mockPrisma.staff.count.mockResolvedValue(0);
+      mockPrisma.schools.count.mockResolvedValue(0);
+      mockPrisma.invoices.aggregate.mockResolvedValue({
+        _sum: { amount_paid: 999999, total_amount: 1500000 },
+      });
+
+      const result = await service.getAggregatedReport(mockTenantId);
+
+      // findMany is NOT used for the money totals anymore.
+      expect(mockPrisma.invoices.findMany).not.toHaveBeenCalled();
+      // The aggregate is tenant-scoped and excludes soft-deleted invoices.
+      expect(mockPrisma.invoices.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: mockTenantId,
+            deleted_at: null,
+          }),
+          _sum: { amount_paid: true, total_amount: true },
+        }),
+      );
+      expect(result.totals.revenue).toBe(999999);
+      expect(result.totals.invoiced).toBe(1500000);
     });
 
     it('should use custom date range', async () => {
       mockPrisma.students.count.mockResolvedValue(0);
       mockPrisma.staff.count.mockResolvedValue(0);
       mockPrisma.schools.count.mockResolvedValue(0);
-      mockPrisma.invoices.findMany.mockResolvedValue([]);
-      mockPrisma.students.findMany.mockResolvedValue([]);
+      mockPrisma.invoices.aggregate.mockResolvedValue({
+        _sum: { amount_paid: null, total_amount: null },
+      });
 
       const result = await service.getAggregatedReport(mockTenantId, {
         start: '2026-01-01',
@@ -833,19 +928,20 @@ describe('OwnerService', () => {
       expect(result.totals.revenue).toBe(0);
     });
 
-    it('should handle students without enrollment_date', async () => {
+    it('should handle empty trend buckets', async () => {
       mockPrisma.students.count.mockResolvedValue(0);
       mockPrisma.staff.count.mockResolvedValue(0);
       mockPrisma.schools.count.mockResolvedValue(0);
-      mockPrisma.invoices.findMany.mockResolvedValue([]);
-      mockPrisma.students.findMany.mockResolvedValue([
-        { enrollment_date: null },
-      ]);
+      mockPrisma.invoices.aggregate.mockResolvedValue({
+        _sum: { amount_paid: 0, total_amount: 0 },
+      });
+      mockPrisma.$queryRaw.mockResolvedValue([]);
 
       const result = await service.getAggregatedReport(mockTenantId);
 
-      // Should not crash, trend should have 0 counts
+      // Should not crash; every trend bucket defaults to 0.
       expect(result.enrollment_trend.every((t) => t.count === 0)).toBe(true);
+      expect(result.revenue_trend.every((t) => t.revenue === 0)).toBe(true);
     });
   });
 
@@ -1106,24 +1202,22 @@ describe('OwnerService', () => {
       } catch (_) {}
     });
 
-    it('getDashboardMetrics handles null organization_id, null created_at on invoices', async () => {
+    it('getDashboardMetrics handles null organization_id and null _sum amounts', async () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         { id: 's1', organization_id: null },
       ]);
       mockPrisma.students.count.mockResolvedValue(10);
       mockPrisma.staff.count.mockResolvedValue(5);
-      mockPrisma.invoices.findMany.mockResolvedValue([
+      // R9-12: groupBy may return a null organization_id bucket and null _sum
+      // arms (no invoices) — exercise both fallbacks (?? '' and || 0).
+      mockPrisma.invoices.groupBy.mockResolvedValue([
         {
           organization_id: null,
-          total_amount: null,
-          amount_paid: null,
-          created_at: null,
+          _sum: { total_amount: null, amount_paid: null },
         },
         {
           organization_id: 'org1',
-          total_amount: 100,
-          amount_paid: null,
-          created_at: new Date(),
+          _sum: { total_amount: 100, amount_paid: null },
         },
       ]);
       mockPrisma.attendance_records.findMany.mockResolvedValue([]);

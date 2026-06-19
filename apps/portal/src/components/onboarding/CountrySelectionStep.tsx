@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import CircularProgress from "@mui/material/CircularProgress";
 import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,7 +97,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const [setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const loadCountries = useCallback(async () => {
@@ -208,6 +209,15 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
         </Box>
       </Box>
 
+      {loadError && (
+        <Box
+          role="alert"
+          sx={{ textAlign: 'center', px: 2, py: 1.5, borderRadius: 1, bgcolor: 'warning.light', color: 'warning.dark', fontSize: { sm: '0.875rem' } }}
+        >
+          Showing a default list of countries. {loadError}
+        </Box>
+      )}
+
       <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
         <Box sx={{ position: 'relative' }}>
 
@@ -232,8 +242,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
                 boxShadow: selectedCountry === country.id ? 3 : 0,
                 '&:hover': { boxShadow: 1 },
               }}
-              onClick={() => handleSelectCountry(country.id)}
-            >
+              onClick={() => handleSelectCountry(country.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleSelectCountry(country.id) })}>
               <CardHeader sx={{ pb: { sm: 1 } }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                   <CardTitle sx={{ fontSize: { md: '0.875rem' } }}>

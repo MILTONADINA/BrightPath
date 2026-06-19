@@ -1,0 +1,50 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BillingUpgradeRequestsController } from './billing-upgrade-requests.controller';
+import { BillingUpgradeRequestsService } from './billing-upgrade-requests.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('BillingUpgradeRequestsController', () => {
+  let controller: BillingUpgradeRequestsController;
+  const svc = { create: jest.fn(), review: jest.fn() };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [BillingUpgradeRequestsController],
+      providers: [{ provide: BillingUpgradeRequestsService, useValue: svc }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(BillingUpgradeRequestsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const req: any = { user: { sub: 'u1' } };
+
+  it('create delegates with the caller sub and dto', () => {
+    svc.create.mockReturnValue({ id: 'ur1' });
+    const dto: any = { target_plan: 'pro' };
+    expect(controller.create(req, dto)).toEqual({ id: 'ur1' });
+    expect(svc.create).toHaveBeenCalledWith('u1', dto);
+  });
+
+  it('review delegates with the caller sub, id and dto', () => {
+    svc.review.mockReturnValue({ id: 'ur1', status: 'approved' });
+    const dto: any = { decision: 'approve' };
+    expect(controller.review(req, 'ur1', dto)).toEqual({
+      id: 'ur1',
+      status: 'approved',
+    });
+    expect(svc.review).toHaveBeenCalledWith('u1', 'ur1', dto);
+  });
+
+  it('falls back to an empty subject when the JWT user is absent', () => {
+    svc.create.mockReturnValue({});
+    controller.create({} as any, {} as any);
+    expect(svc.create).toHaveBeenCalledWith('', {});
+  });
+});

@@ -6,6 +6,7 @@ import { EmailProcessor } from './processors/email.processor';
 import { SmsProcessor } from './processors/sms.processor';
 import { ReportProcessor } from './processors/report.processor';
 import { ImportProcessor } from './processors/import.processor';
+import { SentryService } from '../common/monitoring/sentry.service';
 
 interface Row {
   id: string;
@@ -14,6 +15,7 @@ interface Row {
   payload: unknown;
   attempts: number;
   max_attempts: number;
+  tenant_id?: string | null;
 }
 
 describe('JobDrainService', () => {
@@ -39,6 +41,7 @@ describe('JobDrainService', () => {
   const sms = { process: jest.fn() };
   const report = { process: jest.fn() };
   const importP = { process: jest.fn() };
+  const captureException = jest.fn(); // SentryService collaborator
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -56,6 +59,7 @@ describe('JobDrainService', () => {
         { provide: SmsProcessor, useValue: sms },
         { provide: ReportProcessor, useValue: report },
         { provide: ImportProcessor, useValue: importP },
+        { provide: SentryService, useValue: { captureException } },
       ],
     }).compile();
 
@@ -69,6 +73,7 @@ describe('JobDrainService', () => {
     payload: { to: 'a@b.com' },
     attempts: 0,
     max_attempts: 3,
+    tenant_id: 'tenant-1',
     ...over,
   });
 
@@ -152,6 +157,45 @@ describe('JobDrainService', () => {
       data: expect.objectContaining({ status: 'failed', last_error: 'boom' }),
     });
     expect(result.failed).toBe(1);
+  });
+
+  it('forwards a permanent failure to Sentry with structured context', async () => {
+    // report-card job carrying a studentId payload → permanent failure
+    queryRaw.mockResolvedValue([
+      row({
+        queue: 'report',
+        name: 'generate-report-card',
+        payload: { studentId: 'stu-9', tenantId: 'tenant-1' },
+        attempts: 0,
+        max_attempts: 1,
+        tenant_id: 'tenant-1',
+      }),
+    ]);
+    report.process.mockRejectedValue(new Error('pdf engine down'));
+
+    await service.drain();
+
+    expect(captureException).toHaveBeenCalledTimes(1);
+    const [err, ctx] = captureException.mock.calls[0];
+    expect(err).toBeInstanceOf(Error);
+    expect(ctx).toEqual(
+      expect.objectContaining({
+        queue: 'report',
+        name: 'generate-report-card',
+        payloadId: 'stu-9',
+        tenantId: 'tenant-1',
+        last_error: 'pdf engine down',
+      }),
+    );
+  });
+
+  it('does not forward to Sentry on a retryable (non-final) failure', async () => {
+    queryRaw.mockResolvedValue([row({ attempts: 0, max_attempts: 3 })]);
+    email.process.mockRejectedValue(new Error('smtp blip'));
+
+    await service.drain();
+
+    expect(captureException).not.toHaveBeenCalled();
   });
 
   it('coerces a non-Error throw to a string message', async () => {

@@ -46,7 +46,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
   const { data: classes } = useQuery({
     queryKey: ["classes-for-filter"],
     queryFn: async () => {
-      const response = await backendApi.get('/class-sections');
+      const response = await backendApi.get('/exams/completeness/class-sections');
       return response.data || [];
     },
   });
@@ -55,7 +55,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
   const { data: terms } = useQuery({
     queryKey: ["terms-for-filter"],
     queryFn: async () => {
-      const response = await backendApi.get('/terms');
+      const response = await backendApi.get('/academic/terms');
       return response.data || [];
     },
   });
@@ -85,7 +85,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
       if (validated.status) params.append('status', validated.status);
       if (validated.termId) params.append('term_id', validated.termId);
       
-      const invoicesResponse = await backendApi.get(`/invoices?${params.toString()}`);
+      const invoicesResponse = await backendApi.get(`/finance/invoices?${params.toString()}`);
       const invoices = invoicesResponse.data;
 
       if (!invoices || invoices.length === 0) {

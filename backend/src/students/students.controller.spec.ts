@@ -74,7 +74,9 @@ describe('StudentsController', () => {
         page: 1,
         limit: 25,
       });
-      expect(result).toEqual({ data: [], meta: { total: 0 } });
+      // F-043: controller lifts the service { data, meta } into a single
+      // envelope { success, data, meta } so the interceptor doesn't double-nest.
+      expect(result).toEqual({ success: true, data: [], meta: { total: 0 } });
     });
 
     it('should use provided pagination values', async () => {

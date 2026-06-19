@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { EntitlementsController } from './entitlements.controller';
+import { EntitlementsQuotaController } from './entitlements-quota.controller';
 import { EntitlementsSubscriptionController } from './entitlements-subscription.controller';
 import { EntitlementsService } from './entitlements.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -8,12 +9,18 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('EntitlementsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: EntitlementsController & EntitlementsSubscriptionController;
+  let controller: EntitlementsController &
+    EntitlementsQuotaController &
+    EntitlementsSubscriptionController;
   let _baseCtrl: EntitlementsController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [EntitlementsController, EntitlementsSubscriptionController],
+      controllers: [
+        EntitlementsController,
+        EntitlementsQuotaController,
+        EntitlementsSubscriptionController,
+      ],
       providers: [{ provide: EntitlementsService, useValue: {} }],
     })
       .overrideGuard(SupabaseGuard)
@@ -23,11 +30,19 @@ describe('EntitlementsController', () => {
       .compile();
 
     _baseCtrl = module.get<EntitlementsController>(EntitlementsController);
+    const _quotaCtrl = module.get<EntitlementsQuotaController>(
+      EntitlementsQuotaController,
+    );
     const _subCtrl = module.get<EntitlementsSubscriptionController>(
       EntitlementsSubscriptionController,
     );
-    controller = Object.assign(Object.create(null), _baseCtrl, _subCtrl) as any;
-    for (const ctrl of [_baseCtrl, _subCtrl]) {
+    controller = Object.assign(
+      Object.create(null),
+      _baseCtrl,
+      _quotaCtrl,
+      _subCtrl,
+    ) as any;
+    for (const ctrl of [_baseCtrl, _quotaCtrl, _subCtrl]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {

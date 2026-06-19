@@ -6,7 +6,7 @@ import { PlatformTransfersService } from './platform-transfers.service';
 
 @Injectable()
 export class PlatformSystemService {
-  // Expose cache so PlatformService spec can reach it via (service as any).system.cache
+  // Expose cache so PlatformService spec can reach it via a cast on the service instance: .system.cache
   readonly cache: PlatformSettingsService['cache'];
 
   constructor(
@@ -54,6 +54,9 @@ export class PlatformSystemService {
   }
   saveRateLimitConfigs(configs: Array<Record<string, unknown>>) {
     return this.settings.saveRateLimitConfigs(configs);
+  }
+  updateRateLimitConfig(id: string, patch: Record<string, unknown>) {
+    return this.settings.updateRateLimitConfig(id, patch);
   }
   getApiKeys() {
     return this.settings.getApiKeys();

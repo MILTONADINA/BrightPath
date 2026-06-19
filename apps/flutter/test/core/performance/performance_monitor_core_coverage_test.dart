@@ -12,7 +12,6 @@
 // Imports the core file directly (not the barrel) so coverage is attributed to
 // performance_monitor_core.dart.
 
-import 'dart:ui' show FrameTiming;
 
 import 'package:brightpath/core/performance/performance_monitor_core.dart';
 import 'package:flutter/foundation.dart';

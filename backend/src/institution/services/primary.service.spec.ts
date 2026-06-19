@@ -13,6 +13,7 @@ describe('PrimaryService', () => {
     profiles: { findUnique: jest.fn() },
     kcpe_prep_modules: {
       findMany: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({ id: 'mod-1' }),
       count: jest.fn().mockResolvedValue(0),
     },
     kcpe_student_progress: {
@@ -20,11 +21,18 @@ describe('PrimaryService', () => {
       count: jest.fn().mockResolvedValue(0),
       create: jest.fn(),
       update: jest.fn(),
+      upsert: jest.fn(),
       aggregate: jest.fn().mockResolvedValue({ _avg: { score: null } }),
     },
-    students: { findMany: jest.fn(), count: jest.fn() },
+    students: {
+      findMany: jest.fn(),
+      count: jest.fn(),
+      findFirst: jest.fn(),
+    },
     reading_levels: { findMany: jest.fn(), create: jest.fn() },
     staff: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    guardians: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -77,10 +85,58 @@ describe('PrimaryService', () => {
   it('getStats returns tenant-scoped statistics', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.kcpe_prep_modules.findMany.mockResolvedValue([]);
+    mockPrisma.kcpe_prep_modules.count.mockResolvedValue(3);
     mockPrisma.kcpe_student_progress.count.mockResolvedValue(10);
+    mockPrisma.kcpe_student_progress.aggregate.mockResolvedValue({
+      _avg: { score: 72 },
+      _count: 10,
+    });
+    mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([
+      { score: 90, kcpe_prep_modules: { subject: 'Maths' } },
+      { score: 40, kcpe_prep_modules: { subject: 'Science' } },
+    ]);
     mockPrisma.students.count.mockResolvedValue(5);
     const result = await service.getStats(userId);
-    expect(result).toBeDefined();
+    // top/weakest are now derived from real per-subject averages, not hardcoded.
+    expect(result.topSubject).toBe('Maths');
+    expect(result.weakestSubject).toBe('Science');
+  });
+
+  it('getStats returns null top/weakest when no scored progress', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.kcpe_prep_modules.count.mockResolvedValue(0);
+    mockPrisma.kcpe_student_progress.aggregate.mockResolvedValue({
+      _avg: { score: null },
+      _count: 0,
+    });
+    mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
+    const result = await service.getStats(userId);
+    expect(result.topSubject).toBeNull();
+    expect(result.weakestSubject).toBeNull();
+  });
+
+  it('getStats skips rows with no subject and tolerates null scores; ranks a middling subject', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.kcpe_prep_modules.count.mockResolvedValue(3);
+    mockPrisma.kcpe_student_progress.aggregate.mockResolvedValue({
+      _avg: { score: 60 },
+      _count: 4,
+    });
+    mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([
+      // No subject → `if (!subject) continue` (line 141)
+      { score: 99, kcpe_prep_modules: { subject: null } },
+      // Null score → `Number(r.score) || 0` falls to 0 (line 143)
+      { score: null, kcpe_prep_modules: { subject: 'English' } },
+      // Top
+      { score: 95, kcpe_prep_modules: { subject: 'Maths' } },
+      // Middle: not > topAvg and not < weakestAvg → both if-false arms (line 162)
+      { score: 60, kcpe_prep_modules: { subject: 'Kiswahili' } },
+    ]);
+    mockPrisma.students.count.mockResolvedValue(2);
+    const result = await service.getStats(userId);
+    // Maths (95) is top, English (0 from null score) is weakest.
+    expect(result.topSubject).toBe('Maths');
+    expect(result.weakestSubject).toBe('English');
   });
 
   it('getReadingLevels scopes to tenant', async () => {
@@ -96,6 +152,7 @@ describe('PrimaryService', () => {
 
   it('recordReadingAssessment scopes to tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
     mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
     mockPrisma.reading_levels.create.mockResolvedValue({ id: 'rl-1' });
     await service.recordReadingAssessment(userId, {
@@ -157,6 +214,7 @@ describe('PrimaryService', () => {
   describe('updateProgress', () => {
     it('should upsert student progress', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'mod-1' });
       (mockPrisma.kcpe_student_progress as any).upsert = jest
         .fn()
         .mockResolvedValue({ id: 'prog-1' });
@@ -207,6 +265,7 @@ describe('PrimaryService', () => {
   describe('recordReadingAssessment — fallback staff id', () => {
     it('should use userId when no staff record found', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
       mockPrisma.staff.findFirst.mockResolvedValue(null);
       mockPrisma.reading_levels.create.mockResolvedValue({ id: 'rl-1' });
 
@@ -223,6 +282,119 @@ describe('PrimaryService', () => {
           data: expect.objectContaining({ assessed_by: userId }),
         }),
       );
+    });
+
+    // R16-01 (sweep): the reading-assessment create writes a client-supplied
+    // studentId; getReadingLevels's students include join leaks PII, so a
+    // foreign-tenant id must 404 before the write.
+    it('R16-01: rejects a foreign-tenant studentId and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.recordReadingAssessment(userId, { studentId: 'foreign-s' }),
+      ).rejects.toThrow('not found');
+      expect(mockPrisma.reading_levels.create).not.toHaveBeenCalled();
+    });
+  });
+
+  // R16-01 (sweep): updateProgress upserts on (student_id, module_id); when a
+  // client supplies a foreign studentId it must 404 before the upsert.
+  describe('updateProgress R16-01 FK guard', () => {
+    it('rejects a foreign-tenant studentId and never upserts', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateProgress(userId, {
+          studentId: 'foreign-s',
+          moduleId: 'm1',
+          score: 50,
+        }),
+      ).rejects.toThrow('not found');
+      expect(mockPrisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  // R62 horizontal-IDOR: the @Roles(STUDENT, TEACHER) PATCH route upserts on the
+  // global (student_id, module_id) key. A STUDENT supplying a classmate's
+  // in-tenant students.id must be rejected (own-record-only) and never upsert,
+  // while a TEACHER (staff) may write any in-tenant student's record.
+  describe('updateProgress R62 own-record-only IDOR guard', () => {
+    it('rejects a STUDENT clobbering an in-tenant classmate and never upserts', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // assertStudentInTenant → in-tenant (passes); self-check → not the caller.
+      mockPrisma.students.findFirst
+        .mockResolvedValueOnce({ id: 'classmate-s' }) // tenant membership
+        .mockResolvedValueOnce(null); // validateParentChildAccess self-check
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateProgress(userId, {
+          studentId: 'classmate-s',
+          moduleId: 'm1',
+          score: 99,
+        }),
+      ).rejects.toThrow("You can only access your own children's data");
+      expect(mockPrisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
+    });
+
+    it('allows a STUDENT to upsert their OWN record', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // tenant membership + self-check both resolve the caller's own row.
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-s' });
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'm1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p1' });
+
+      const result = await service.updateProgress(userId, {
+        studentId: 'self-s',
+        moduleId: 'm1',
+        score: 80,
+      });
+      expect(result).toEqual({ id: 'p1' });
+      expect(mockPrisma.kcpe_student_progress.upsert).toHaveBeenCalled();
+    });
+
+    it('allows a TEACHER (staff override) to upsert any in-tenant student', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'pupil-s' });
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'm1' });
+      mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p2' });
+
+      const result = await service.updateProgress(
+        userId,
+        { studentId: 'pupil-s', moduleId: 'm1', score: 70 },
+        ['teacher'],
+      );
+      expect(result).toEqual({ id: 'p2' });
+      expect(mockPrisma.kcpe_student_progress.upsert).toHaveBeenCalled();
+    });
+  });
+
+  // R75: updateProgress upserts on (student_id, module_id) and getProgress's
+  // include:{kcpe_prep_modules} leaks a foreign module definition. The module FK
+  // must be tenant-validated BEFORE the upsert — and unconditionally, since a
+  // STUDENT omitting student_id skips the student guard entirely.
+  describe('updateProgress R75 module FK guard', () => {
+    it('rejects a foreign-tenant module_id and never upserts (no student_id)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // No student_id supplied → student guard skipped; module is foreign.
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateProgress(userId, {
+          moduleId: 'foreign-module',
+          score: 50,
+        }),
+      ).rejects.toThrow('not found');
+
+      expect(mockPrisma.kcpe_prep_modules.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-module', tenant_id: tenantId },
+        select: { id: true },
+      });
+      expect(mockPrisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
     });
   });
 

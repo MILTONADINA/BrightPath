@@ -59,6 +59,9 @@ export class AlumniService {
   addContribution(data: Prisma.alumni_contributionsUncheckedCreateInput) {
     return this.events.addContribution(data);
   }
+  markContributionAcknowledged(id: string, tenantId: string) {
+    return this.records.markContributionAcknowledged(id, tenantId);
+  }
   findContributions(
     tenantId: string,
     filters?: {

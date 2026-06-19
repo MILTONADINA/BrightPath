@@ -1,31 +1,47 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { FinanceGatewayPaymentsController } from './finance-gateway-payments.controller';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
+import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
+import { BankTransferService } from './bank-transfer.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
 
 const req = { user: { sub: 'u-1' } } as unknown as Request;
 
 describe('FinanceGatewayPaymentsController', () => {
   let controller: FinanceGatewayPaymentsController;
   let pay: jest.Mocked<FinanceGatewayPaymentsService>;
+  let stripeSvc: jest.Mocked<FinanceGatewayStripeService>;
   let momo: jest.Mocked<FinanceMomoService>;
+  let bankTransfer: jest.Mocked<BankTransferService>;
 
   beforeEach(async () => {
     pay = {
       initiateMpesa: jest.fn().mockResolvedValue({ status: 'pending' }),
-      createStripeIntent: jest.fn().mockResolvedValue({ clientSecret: 'cs' }),
+      mpesaStatus: jest.fn().mockResolvedValue({ status: 'success' }),
     } as unknown as jest.Mocked<FinanceGatewayPaymentsService>;
+    stripeSvc = {
+      createStripeIntent: jest.fn().mockResolvedValue({ clientSecret: 'cs' }),
+    } as unknown as jest.Mocked<FinanceGatewayStripeService>;
     momo = {
       initiate: jest.fn().mockResolvedValue({ success: true }),
     } as unknown as jest.Mocked<FinanceMomoService>;
+    bankTransfer = {
+      recordBankTransfer: jest
+        .fn()
+        .mockResolvedValue({ id: 'pay-1', status: 'pending' }),
+    } as unknown as jest.Mocked<BankTransferService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceGatewayPaymentsController],
       providers: [
         { provide: FinanceGatewayPaymentsService, useValue: pay },
+        { provide: FinanceGatewayStripeService, useValue: stripeSvc },
         { provide: FinanceMomoService, useValue: momo },
+        { provide: BankTransferService, useValue: bankTransfer },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -51,7 +67,7 @@ describe('FinanceGatewayPaymentsController', () => {
   it('stripe delegates', async () => {
     const dto = { invoiceId: 'inv-1', amount: 50 };
     await controller.stripe(req, dto);
-    expect(pay.createStripeIntent).toHaveBeenCalledWith('u-1', dto);
+    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith('u-1', dto);
   });
 
   it('mtn + airtel delegate with the gateway key', async () => {
@@ -62,14 +78,66 @@ describe('FinanceGatewayPaymentsController', () => {
     expect(momo.initiate).toHaveBeenCalledWith('u-1', 'airtel', dto);
   });
 
+  it('bankTransferRecord delegates with the caller sub + a numeric stamp', async () => {
+    const dto = {
+      invoice_id: 'inv-1',
+      amount: 500,
+      payment_reference: 'FT26ABC',
+    };
+    await controller.bankTransferRecord(req, dto);
+    expect(bankTransfer.recordBankTransfer).toHaveBeenCalledWith(
+      'u-1',
+      dto,
+      expect.any(Number),
+    );
+  });
+
+  it('mpesaStatus delegates with the caller sub and checkout id', async () => {
+    await controller.mpesaStatus(req, 'chk-1');
+    expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'chk-1');
+  });
+
+  it('mpesaStatus falls back to empty sub when req.user is undefined (?. branch)', async () => {
+    await controller.mpesaStatus({} as unknown as Request, 'chk-2');
+    expect(pay.mpesaStatus).toHaveBeenCalledWith('', 'chk-2');
+  });
+
   it('falls back to empty sub when JWT has none', async () => {
     await controller.stripe({ user: {} } as unknown as Request, {
       invoiceId: 'i',
       amount: 1,
     });
-    expect(pay.createStripeIntent).toHaveBeenCalledWith('', {
+    expect(stripeSvc.createStripeIntent).toHaveBeenCalledWith('', {
       invoiceId: 'i',
       amount: 1,
     });
   });
+
+  // R63: a logged-in STUDENT must be able to initiate/poll a fee payment for
+  // their OWN invoice (the Flutter "Pay fees" flow). Without 'student' in
+  // PAY_ROLES every gateway call 403'd. Ownership is still enforced per-charge
+  // server-side (assertCallerLinkedToInvoiceStudent / resolveAccessibleStudentIds).
+  describe('PAY_ROLES grant the student role (R63)', () => {
+    const reflector = new Reflector();
+    const handlers: Array<[string, (...a: any[]) => unknown]> = [
+      ['mpesa', controllerProto('mpesa')],
+      ['mpesaStatus', controllerProto('mpesaStatus')],
+      ['stripe', controllerProto('stripe')],
+      ['mtn', controllerProto('mtn')],
+      ['airtel', controllerProto('airtel')],
+      ['bankTransferRecord', controllerProto('bankTransferRecord')],
+    ];
+
+    it.each(handlers)("%s grants 'student' (and keeps parent)", (_name, fn) => {
+      const roles = reflector.get<string[]>(ROLES_KEY, fn);
+      expect(roles).toContain('student');
+      expect(roles).toContain('parent');
+    });
+  });
 });
+
+function controllerProto(method: keyof FinanceGatewayPaymentsController) {
+  return FinanceGatewayPaymentsController.prototype[method] as (
+    ...a: any[]
+  ) => unknown;
+}

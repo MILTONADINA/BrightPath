@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -25,9 +26,12 @@ import {
 import { toast } from "sonner";
 
 export function RecipientsTab() {
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [filterType, setFilterType] = useState("all");
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("all");
   const { profile } = useAuth();
 
   // Fetch real recipients data via API
@@ -48,7 +52,10 @@ export function RecipientsTab() {
 
     const matchesFilter = filterType === "all" || recipient.type === filterType;
 
-    return matchesSearch && matchesFilter;
+    const matchesStatus =
+      statusFilter === "all" || recipient.status === statusFilter;
+
+    return matchesSearch && matchesFilter && matchesStatus;
   });
 
   const handleSelectRecipient = (id: string) => {
@@ -162,6 +169,25 @@ export function RecipientsTab() {
               </Button>
             </Box>
           )}
+
+          {showAdvancedFilters && (
+            <Box sx={{ display: 'flex', gap: 2, p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
+              <Box sx={{ width: '12rem' }}>
+                <Label htmlFor="status-filter">Status</Label>
+                <Box
+                  component="select"
+                  id="status-filter"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter((e.target as HTMLSelectElement).value)}
+                  sx={{ width: '100%', p: 1, borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </Box>
+              </Box>
+            </Box>
+          )}
         </CardContent>
       </Card>
 
@@ -253,15 +279,15 @@ export function RecipientsTab() {
         </CardHeader>
         <CardContent>
           <Box sx={{ display: 'flex', gap: 2 }}>
-            <Button>
+            <Button onClick={() => navigate("/students")}>
               <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add New Recipient
             </Button>
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => setShowAdvancedFilters((p) => !p)}>
               <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />
-              Advanced Filters
+              {showAdvancedFilters ? "Hide Advanced Filters" : "Advanced Filters"}
             </Button>
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => navigate("/admin/import")}>
               <PeopleIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Import Recipients
             </Button>

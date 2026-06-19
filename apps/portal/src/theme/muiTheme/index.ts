@@ -31,7 +31,8 @@ export interface TenantBranding {
  */
 export const createAppTheme = (
   mode: 'light' | 'dark' = 'light',
-  tenantBranding?: TenantBranding
+  tenantBranding?: TenantBranding,
+  direction?: 'ltr' | 'rtl'
 ) => {
   const basePalette = mode === 'light' ? lightPalette : darkPalette;
 
@@ -52,9 +53,15 @@ export const createAppTheme = (
     }),
   };
 
+  // Direction is passed in explicitly (from the active i18n language) so it is
+  // NOT frozen at module-eval time. Falls back to the live document dir for
+  // backward-compat with callers that don't pass it. (audit F-029)
+  const resolvedDirection =
+    direction ?? (document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr');
+
   return createTheme({
     cssVariables: true,
-    direction: document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr',
+    direction: resolvedDirection,
     palette,
     typography,
     shape: { borderRadius: 4 },

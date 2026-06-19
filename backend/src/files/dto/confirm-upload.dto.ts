@@ -3,8 +3,13 @@ import {
   IsEnum,
   IsOptional,
   IsUUID,
+  IsInt,
+  Min,
+  Max,
   MaxLength,
+  Matches,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { FileCategory } from './upload-url.dto';
 
@@ -21,6 +26,11 @@ export class ConfirmUploadDto {
   })
   @IsString()
   @MaxLength(512)
+  // SEC (R74): allow-list a safe storage-key shape (no leading slash/backslash)
+  // AND forbid any `..` segment so `tenantA/../tenantB/x` is rejected at the
+  // edge. Backend FilesStorageService re-checks (defense in depth).
+  @Matches(/^[A-Za-z0-9_][A-Za-z0-9_\-./]*$/, { message: 'invalid path' })
+  @Matches(/^(?!.*\.\.).*$/, { message: 'path traversal not allowed' })
   path!: string;
 
   @ApiProperty({
@@ -49,4 +59,36 @@ export class ConfirmUploadDto {
   @IsOptional()
   @IsUUID('4')
   entityId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Original file name (as uploaded by the client)',
+    example: 'transcript.pdf',
+    maxLength: 255,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  fileName?: string;
+
+  @ApiPropertyOptional({
+    description: 'MIME type of the uploaded file',
+    example: 'application/pdf',
+    maxLength: 255,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  mimeType?: string;
+
+  @ApiPropertyOptional({
+    description: 'Size of the uploaded file in bytes',
+    example: 102400,
+    minimum: 0,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
+  sizeBytes?: number;
 }

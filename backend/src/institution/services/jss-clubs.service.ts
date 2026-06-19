@@ -2,7 +2,6 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
-  ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -12,10 +11,15 @@ import {
   LeaveClubDto,
   JoinClubDto,
 } from '../dto/institution.dto';
+import { assertPatronInTenant } from './jss-clubs-fk-guard';
+import { JssClubMembershipService } from './jss-club-membership.service';
 
 @Injectable()
 export class JssClubsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly membership: JssClubMembershipService,
+  ) {}
 
   async getClubs(userId: string, category?: string) {
     const profile = await this.prisma.profiles.findUnique({
@@ -65,29 +69,8 @@ export class JssClubsService {
     });
   }
 
-  async joinClub(userId: string, data: JoinClubDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-
-    const clubId = data.club_id;
-    const studentId = data.student_id ?? userId;
-
-    const existing = await this.prisma.club_memberships.findFirst({
-      where: { club_id: clubId, student_id: studentId },
-    });
-    if (existing) throw new ConflictException('Already a member');
-
-    return this.prisma.club_memberships.create({
-      data: {
-        tenant_id: profile.tenant_id,
-        club_id: clubId,
-        student_id: studentId,
-        role: 'member',
-        joined_date: new Date(),
-      },
-    });
+  joinClub(userId: string, data: JoinClubDto) {
+    return this.membership.joinClub(userId, data);
   }
 
   async createClub(userId: string, data: CreateClubDto) {
@@ -95,7 +78,8 @@ export class JssClubsService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-
+    // R18-02: client patron_id (→staff) must be in-tenant; getClubs joins staff:true.
+    await assertPatronInTenant(this.prisma, profile.tenant_id, data.patron_id);
     return this.prisma.student_clubs.create({
       data: {
         tenant_id: profile.tenant_id,
@@ -121,7 +105,7 @@ export class JssClubsService {
       where: { id: clubId, tenant_id: profile.tenant_id },
     });
     if (!club) throw new NotFoundException('Club not found');
-
+    await assertPatronInTenant(this.prisma, profile.tenant_id, data.patron_id); // R18-02
     return this.prisma.student_clubs.update({
       where: { id: clubId },
       data: {
@@ -155,27 +139,8 @@ export class JssClubsService {
     });
   }
 
-  async leaveClub(userId: string, data: LeaveClubDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-
-    const studentId = data.student_id ?? userId;
-    const clubId = data.club_id;
-
-    const membership = await this.prisma.club_memberships.findFirst({
-      where: {
-        club_id: clubId,
-        student_id: studentId,
-        tenant_id: profile.tenant_id,
-      },
-    });
-    if (!membership) throw new NotFoundException('Membership not found');
-
-    return this.prisma.club_memberships.deleteMany({
-      where: { id: membership.id, tenant_id: profile.tenant_id },
-    });
+  leaveClub(userId: string, data: LeaveClubDto) {
+    return this.membership.leaveClub(userId, data);
   }
 
   getSubjectPathways(_userId: string) {

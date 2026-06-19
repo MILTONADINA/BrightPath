@@ -1,7 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import { Provider as ReduxProvider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
-import { ThemeProvider as MuiThemeProvider, CssBaseline, Box, Button } from "@mui/material";
+import { CssBaseline, Box, Button } from "@mui/material";
+import { DirectionProvider } from "@/components/DirectionProvider";
 import * as Sentry from "@sentry/react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
@@ -18,41 +20,8 @@ import { RealtimeToast } from "@/components/common/RealtimeToast";
 import { AppWrapper } from "@/components/AppWrapper";
 import { TourProvider } from "@/components/onboarding/TourProvider";
 import { store } from "@/store";
-import { muiTheme } from "@/theme/muiTheme";
 import "@/i18n/config";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 300000, // 5 min
-      gcTime: 600000, // 10 min
-      refetchOnWindowFocus: false,
-      refetchOnMount: false,
-      retry: (failureCount, error) => {
-        // Don't retry on 4xx errors (client errors)
-        if (error && typeof error === 'object' && 'status' in error) {
-          const status = (error as { status?: number }).status;
-          if (status && status >= 400 && status < 500) {
-            return false;
-          }
-        }
-        // Retry up to 3 times for network/server errors
-        return failureCount < 3;
-      },
-      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-    },
-    mutations: {
-      retry: false, // Don't retry mutations by default
-      onError: async (error) => {
-        // Log mutation errors
-        if (typeof window !== 'undefined') {
-          const { prodConsole } = await import('@/lib/production-logger');
-          prodConsole.error('Mutation error:', error);
-        }
-      },
-    },
-  },
-});
 
 const App = () => {
   return (
@@ -82,7 +51,7 @@ const App = () => {
         </Box>
       )}
     >
-      <MuiThemeProvider theme={muiTheme}>
+      <DirectionProvider>
         <CssBaseline />
         <ReduxProvider store={store}>
           <QueryClientProvider client={queryClient}>
@@ -111,7 +80,7 @@ const App = () => {
             </ThemeProvider>
           </QueryClientProvider>
         </ReduxProvider>
-      </MuiThemeProvider>
+      </DirectionProvider>
     </Sentry.ErrorBoundary>
   );
 };

@@ -1,0 +1,64 @@
+import { ReactNode, useEffect, useMemo, useState } from "react";
+import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
+import { CacheProvider } from "@emotion/react";
+import createCache from "@emotion/cache";
+import { prefixer } from "stylis";
+import rtlPlugin from "stylis-plugin-rtl";
+import i18n from "@/i18n/config";
+import { createAppTheme } from "@/theme/muiTheme";
+
+/**
+ * RTL-aware theme provider (audit F-029).
+ *
+ * Previously the MUI theme baked `direction` at module-eval time, so switching
+ * to Arabic flipped the `dir` attribute but left `theme.direction` frozen at
+ * 'ltr'. This component:
+ *   1. subscribes to i18next `languageChanged`,
+ *   2. flips document.dir / html lang reactively,
+ *   3. re-creates the MUI theme with the active direction (no longer frozen),
+ *   4. swaps the emotion cache so sx/styled margin+padding physically mirror in
+ *      RTL via stylis-plugin-rtl (the full sx-mirroring the theme alone can't do).
+ */
+function dirFor(lng: string): "ltr" | "rtl" {
+  return lng === "ar" ? "rtl" : "ltr";
+}
+
+// Two emotion caches, created once: LTR (prefixer only) and RTL (prefixer +
+// stylis-plugin-rtl, which rewrites left/right + margin/padding to mirror).
+const ltrCache = createCache({ key: "mui", stylisPlugins: [prefixer] });
+const rtlCache = createCache({
+  key: "mui-rtl",
+  stylisPlugins: [prefixer, rtlPlugin],
+});
+
+export function DirectionProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguage] = useState<string>(i18n.language || "en");
+
+  useEffect(() => {
+    const onChange = (lng: string) => setLanguage(lng);
+    i18n.on("languageChanged", onChange);
+    return () => {
+      i18n.off("languageChanged", onChange);
+    };
+  }, []);
+
+  const direction = dirFor(language);
+
+  useEffect(() => {
+    document.documentElement.dir = direction;
+    document.documentElement.lang = language;
+  }, [direction, language]);
+
+  const theme = useMemo(
+    () => createAppTheme("light", undefined, direction),
+    [direction],
+  );
+
+  const cache = direction === "rtl" ? rtlCache : ltrCache;
+
+  return (
+    <CacheProvider value={cache}>
+      <MuiThemeProvider theme={theme}>{children}</MuiThemeProvider>
+    </CacheProvider>
+  );
+}

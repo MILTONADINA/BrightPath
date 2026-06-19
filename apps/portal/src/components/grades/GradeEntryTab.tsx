@@ -27,7 +27,7 @@ export function GradeEntryTab() {
 
   const handleEnterGrades = () => {
     if (selectedAssessment) {
-      navigate(`/grades/enter/${selectedAssessment}`);
+      navigate(`/teacher/grade-entry/${selectedAssessment}`);
     }
   };
 

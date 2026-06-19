@@ -1,8 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException } from '@nestjs/common';
 import { TvetService } from './tvet.service';
 import { TvetCompetencyService } from './tvet-competency.service';
 import { TvetAssessmentsService } from './tvet-assessments.service';
 import { TvetAttachmentsService } from './tvet-attachments.service';
+import { TvetLogbookService } from './tvet-logbook.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('TvetService', () => {
@@ -37,6 +39,7 @@ describe('TvetService', () => {
     },
     attachment_logbooks: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       count: jest.fn(),
@@ -60,9 +63,14 @@ describe('TvetService', () => {
     },
     programs: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     students: {
       count: jest.fn(),
+      findFirst: jest.fn(),
+    },
+    student_program_enrollments: {
+      findFirst: jest.fn(),
     },
     staff: {
       count: jest.fn(),
@@ -76,6 +84,7 @@ describe('TvetService', () => {
         TvetCompetencyService,
         TvetAssessmentsService,
         TvetAttachmentsService,
+        TvetLogbookService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -112,13 +121,15 @@ describe('TvetService', () => {
   // ===== COMPETENCY UNITS =====
 
   describe('createCompetencyUnit', () => {
-    it('should create a competency unit', async () => {
+    it('should create a competency unit after validating the program FK', async () => {
       const data = {
         tenant_id: 't1',
         unit_title: 'Wiring',
         unit_code: 'EI101',
         program_id: 'p1',
       };
+      // Program belongs to the caller's tenant — guard passes.
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'p1' });
       mockPrismaService.competency_units.create.mockResolvedValue({
         id: 'cu1',
         ...data,
@@ -127,6 +138,55 @@ describe('TvetService', () => {
       const result = await service.createCompetencyUnit(data as any);
 
       expect(result.id).toBe('cu1');
+      // R19-01: the program is validated tenant-scoped BEFORE the write.
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'p1', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.competency_units.create).toHaveBeenCalledWith({
+        data,
+      });
+    });
+
+    it('R19-01: throws NotFound and never writes when program_id belongs to another tenant', async () => {
+      const data = {
+        tenant_id: 'tenant-a',
+        unit_title: 'Wiring',
+        unit_code: 'EI101',
+        // A program id that only exists in tenant-b — the tenant-scoped guard
+        // resolves to null.
+        program_id: 'foreign-program',
+      };
+      mockPrismaService.programs.findFirst.mockResolvedValue(null);
+
+      await expect(service.createCompetencyUnit(data as any)).rejects.toThrow(
+        'Program not found',
+      );
+
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-program', tenant_id: 'tenant-a' },
+        select: { id: true },
+      });
+      // The cross-tenant FK is never stamped into a tenant-a row.
+      expect(mockPrismaService.competency_units.create).not.toHaveBeenCalled();
+    });
+
+    it('R19-01: creates without a program lookup when program_id is omitted', async () => {
+      const data = {
+        tenant_id: 't1',
+        unit_title: 'General Unit',
+        unit_code: 'GEN1',
+      };
+      mockPrismaService.competency_units.create.mockResolvedValue({
+        id: 'cu2',
+        ...data,
+      });
+
+      const result = await service.createCompetencyUnit(data as any);
+
+      expect(result.id).toBe('cu2');
+      // No FK supplied -> no existence check, create proceeds.
+      expect(mockPrismaService.programs.findFirst).not.toHaveBeenCalled();
       expect(mockPrismaService.competency_units.create).toHaveBeenCalledWith({
         data,
       });
@@ -207,6 +267,69 @@ describe('TvetService', () => {
         service.updateCompetencyUnit('nonexistent', 't1', {} as any),
       ).rejects.toThrow('Competency unit not found');
     });
+
+    it('R75-01: validates a re-pointed program_id in-tenant before updating', async () => {
+      // The unit itself belongs to the caller's tenant...
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      // ...and the new program_id also resolves in-tenant -> guard passes.
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'p2' });
+      mockPrismaService.competency_units.update.mockResolvedValue({
+        id: 'cu1',
+        program_id: 'p2',
+      });
+
+      await service.updateCompetencyUnit('cu1', 't1', {
+        program_id: 'p2',
+      } as any);
+
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'p2', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.competency_units.update).toHaveBeenCalled();
+    });
+
+    it('R75-01: throws NotFound and never writes when re-pointed program_id is foreign', async () => {
+      // Caller owns the unit (tenant-a)...
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      // ...but the new program_id only exists in tenant-b -> guard resolves null.
+      mockPrismaService.programs.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateCompetencyUnit('cu1', 'tenant-a', {
+          program_id: 'foreign-program',
+        } as any),
+      ).rejects.toThrow('Program not found');
+
+      expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-program', tenant_id: 'tenant-a' },
+        select: { id: true },
+      });
+      // The cross-tenant FK is never stamped into the tenant-a unit.
+      expect(mockPrismaService.competency_units.update).not.toHaveBeenCalled();
+    });
+
+    it('R75-01: skips the program lookup when program_id is not in the patch', async () => {
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      mockPrismaService.competency_units.update.mockResolvedValue({
+        id: 'cu1',
+        unit_title: 'Updated',
+      });
+
+      await service.updateCompetencyUnit('cu1', 't1', {
+        unit_title: 'Updated',
+      } as any);
+
+      // No program_id supplied -> no existence check, update proceeds.
+      expect(mockPrismaService.programs.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.competency_units.update).toHaveBeenCalled();
+    });
   });
 
   describe('deleteCompetencyUnit', () => {
@@ -214,6 +337,7 @@ describe('TvetService', () => {
       mockPrismaService.competency_units.findFirst.mockResolvedValue({
         id: 'cu1',
       });
+      mockPrismaService.competency_assessments.count.mockResolvedValue(0);
       (mockPrismaService.competency_units as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
@@ -230,22 +354,66 @@ describe('TvetService', () => {
         service.deleteCompetencyUnit('nonexistent', 't1'),
       ).rejects.toThrow('Competency unit not found');
     });
+
+    // R28-sib: refuse to cascade-wipe student competency assessment results.
+    it('throws ConflictException (409) when student assessments reference the unit', async () => {
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      mockPrismaService.competency_assessments.count.mockResolvedValue(4);
+      (mockPrismaService.competency_units as any).deleteMany = jest.fn();
+
+      await expect(
+        service.deleteCompetencyUnit('cu1', 't1'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        mockPrismaService.competency_assessments.count,
+      ).toHaveBeenCalledWith({ where: { unit_id: 'cu1', tenant_id: 't1' } });
+      expect(
+        (mockPrismaService.competency_units as any).deleteMany,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   // ===== COMPETENCY ASSESSMENTS =====
 
   describe('createCompetencyAssessment', () => {
+    // R13-01: every create exercises three tenant-ownership guards before the
+    // write. Default them to owned so the overall_result branches below run; the
+    // dedicated 404 cases override each guard individually.
+    const seedOwnedFks = () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.competency_units.findFirst.mockResolvedValue({
+        id: 'cu1',
+      });
+      mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
+        {
+          id: 'en1',
+        },
+      );
+      // No prior duplicate by default so the create path runs (idempotency).
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue(
+        null,
+      );
+    };
+
+    const validInput = {
+      tenant_id: 't1',
+      student_id: 's1',
+      unit_id: 'cu1',
+      enrollment_id: 'en1',
+      assessor_id: 'a1',
+    };
+
     it('should set overall_result to competent when both theory and practical are competent', async () => {
+      seedOwnedFks();
       mockPrismaService.competency_assessments.create.mockResolvedValue({
         id: 'ca1',
         overall_result: 'competent',
       });
 
       await service.createCompetencyAssessment({
-        tenant_id: 't1',
-        student_id: 's1',
-        unit_id: 'cu1',
-        assessor_id: 'a1',
+        ...validInput,
         theory_result: 'competent',
         practical_result: 'competent',
       } as any);
@@ -256,16 +424,14 @@ describe('TvetService', () => {
     });
 
     it('should set overall_result to not_yet_competent when theory is not competent', async () => {
+      seedOwnedFks();
       mockPrismaService.competency_assessments.create.mockResolvedValue({
         id: 'ca1',
         overall_result: 'not_yet_competent',
       });
 
       await service.createCompetencyAssessment({
-        tenant_id: 't1',
-        student_id: 's1',
-        unit_id: 'cu1',
-        assessor_id: 'a1',
+        ...validInput,
         theory_result: 'not_yet_competent',
         practical_result: 'competent',
       } as any);
@@ -276,15 +442,13 @@ describe('TvetService', () => {
     });
 
     it('should set overall_result to not_yet_competent when practical is not competent', async () => {
+      seedOwnedFks();
       mockPrismaService.competency_assessments.create.mockResolvedValue({
         id: 'ca1',
       });
 
       await service.createCompetencyAssessment({
-        tenant_id: 't1',
-        student_id: 's1',
-        unit_id: 'cu1',
-        assessor_id: 'a1',
+        ...validInput,
         theory_result: 'competent',
         practical_result: 'not_yet_competent',
       } as any);
@@ -292,6 +456,112 @@ describe('TvetService', () => {
       const call =
         mockPrismaService.competency_assessments.create.mock.calls[0][0];
       expect(call.data.overall_result).toBe('not_yet_competent');
+    });
+
+    // R13-01 cross-tenant FK-on-create guards (mirror createAttachment R8-21).
+    it('rejects a student_id outside the caller tenant (404) and does not create', async () => {
+      seedOwnedFks();
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createCompetencyAssessment(validInput as any),
+      ).rejects.toThrow(/Student .* not found/);
+
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 's1', tenant_id: 't1', deleted_at: null },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.competency_assessments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a unit_id outside the caller tenant (404) and does not create', async () => {
+      seedOwnedFks();
+      mockPrismaService.competency_units.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createCompetencyAssessment(validInput as any),
+      ).rejects.toThrow(/Competency unit .* not found/);
+
+      expect(mockPrismaService.competency_units.findFirst).toHaveBeenCalledWith(
+        {
+          where: { id: 'cu1', tenant_id: 't1' },
+          select: { id: true },
+        },
+      );
+      expect(
+        mockPrismaService.competency_assessments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects an enrollment_id outside the caller tenant (404) and does not create', async () => {
+      seedOwnedFks();
+      mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.createCompetencyAssessment(validInput as any),
+      ).rejects.toThrow(/Enrollment .* not found/);
+
+      expect(
+        mockPrismaService.student_program_enrollments.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'en1', tenant_id: 't1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.competency_assessments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('normalises a YYYY-MM-DD assessment_date string to a Date for the @db.Date column', async () => {
+      seedOwnedFks();
+      mockPrismaService.competency_assessments.create.mockResolvedValue({
+        id: 'ca1',
+      });
+
+      await service.createCompetencyAssessment({
+        ...validInput,
+        assessment_date: '2026-03-15',
+      } as any);
+
+      const call =
+        mockPrismaService.competency_assessments.create.mock.calls[0][0];
+      expect(call.data.assessment_date).toBeInstanceOf(Date);
+      expect((call.data.assessment_date as Date).toISOString()).toBe(
+        '2026-03-15T00:00:00.000Z',
+      );
+    });
+
+    // IDEMPOTENCY (R78-style): a duplicate graded result on the natural key
+    // must return the prior assessment, NOT create a second row (which would
+    // inflate the attempt count / progress percentage).
+    it('returns the existing assessment on a duplicate (no double-create)', async () => {
+      seedOwnedFks();
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'ca-prior',
+        overall_result: 'competent',
+      });
+
+      const result = await service.createCompetencyAssessment({
+        ...validInput,
+        assessment_date: '2026-03-15',
+        attempt_number: 1,
+        theory_result: 'competent',
+        practical_result: 'competent',
+      } as any);
+
+      expect((result as { id: string }).id).toBe('ca-prior');
+      // The dedup lookup must key on the normalised @db.Date and attempt_number.
+      const dedupArgs =
+        mockPrismaService.competency_assessments.findFirst.mock.calls[0][0];
+      expect(dedupArgs.where.attempt_number).toBe(1);
+      expect(dedupArgs.where.assessment_date).toBeInstanceOf(Date);
+      expect(
+        mockPrismaService.competency_assessments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -377,6 +647,32 @@ describe('TvetService', () => {
         ),
       ).rejects.toThrow('Competency assessment not found');
     });
+
+    // R32-01: realigned DTO writes the REAL columns. feedback passes through
+    // untouched and a YYYY-MM-DD assessment_date is normalised to a @db.Date
+    // Date — proves no unknown Prisma argument is spread into the update.
+    it('persists feedback and normalises assessment_date on update', async () => {
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'ca1',
+      });
+      mockPrismaService.competency_assessments.update.mockResolvedValue({
+        id: 'ca1',
+      });
+
+      await service.updateCompetencyAssessment(
+        'ca1',
+        { feedback: 'great work', assessment_date: '2026-03-15' } as any,
+        't1',
+      );
+
+      const call =
+        mockPrismaService.competency_assessments.update.mock.calls[0][0];
+      expect(call.data.feedback).toBe('great work');
+      expect(call.data.assessment_date).toBeInstanceOf(Date);
+      expect((call.data.assessment_date as Date).toISOString()).toBe(
+        '2026-03-15T00:00:00.000Z',
+      );
+    });
   });
 
   describe('deleteCompetencyAssessment', () => {
@@ -414,6 +710,9 @@ describe('TvetService', () => {
 
   describe('createAttachment', () => {
     it('should create an industry attachment', async () => {
+      // R8-21 tenant guard: the body student_id is FK-validated against the
+      // caller tenant before the create, so the student must resolve in-tenant.
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
       mockPrismaService.industry_attachments.create.mockResolvedValue({
         id: 'ia1',
       });
@@ -424,6 +723,24 @@ describe('TvetService', () => {
       } as any);
 
       expect(result.id).toBe('ia1');
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 's1', tenant_id: 't1', deleted_at: null },
+        select: { id: true },
+      });
+    });
+
+    it('404s when the student belongs to another tenant', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createAttachment({
+          tenant_id: 't1',
+          student_id: 'foreign',
+        } as any),
+      ).rejects.toThrow(/not found/);
+      expect(
+        mockPrismaService.industry_attachments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -607,16 +924,27 @@ describe('TvetService', () => {
 
   // ===== LOGBOOK ENTRIES =====
 
+  // Staff caller context — isStudentOnlyCaller is false so the R62 self-check
+  // bypasses and the existing happy-paths exercise the core logic.
+  const staffOwner = (tenantId = 't1') => ({
+    userId: 'u-staff',
+    userRoles: ['admin'],
+    tenantId,
+  });
+
   describe('addLogbookEntry', () => {
     it('should create a logbook entry', async () => {
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'ia1',
+      });
       mockPrismaService.attachment_logbooks.create.mockResolvedValue({
         id: 'lb1',
       });
 
-      const result = await service.addLogbookEntry({
-        attachment_id: 'ia1',
-        tenant_id: 't1',
-      } as any);
+      const result = await service.addLogbookEntry(
+        { attachment_id: 'ia1', tenant_id: 't1' } as any,
+        staffOwner(),
+      );
 
       expect(result.id).toBe('lb1');
     });
@@ -629,7 +957,7 @@ describe('TvetService', () => {
         { id: 'lb2' },
       ]);
 
-      const result = await service.findLogbookEntries('ia1');
+      const result = await service.findLogbookEntries('ia1', 't1');
 
       expect(result).toHaveLength(2);
     });
@@ -637,9 +965,9 @@ describe('TvetService', () => {
 
   describe('updateLogbookEntry', () => {
     it('should update a logbook entry', async () => {
-      (mockPrismaService.attachment_logbooks as any).findFirst = jest
-        .fn()
-        .mockResolvedValue({ id: 'lb1' });
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue({
+        id: 'lb1',
+      });
       mockPrismaService.attachment_logbooks.update.mockResolvedValue({
         id: 'lb1',
         activities: 'Updated',
@@ -648,7 +976,7 @@ describe('TvetService', () => {
       const result = await service.updateLogbookEntry(
         'lb1',
         { activities: 'Updated' } as any,
-        't1',
+        staffOwner(),
       );
 
       expect(result.activities).toBe('Updated');
@@ -656,17 +984,15 @@ describe('TvetService', () => {
 
     it('should throw ForbiddenException when no tenantId', async () => {
       await expect(
-        service.updateLogbookEntry('lb1', {} as any, ''),
+        service.updateLogbookEntry('lb1', {} as any, staffOwner('')),
       ).rejects.toThrow('Tenant context required');
     });
 
     it('should throw NotFoundException when entry not found', async () => {
-      (mockPrismaService.attachment_logbooks as any).findFirst = jest
-        .fn()
-        .mockResolvedValue(null);
+      mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateLogbookEntry('nonexistent', {} as any, 't1'),
+        service.updateLogbookEntry('nonexistent', {} as any, staffOwner()),
       ).rejects.toThrow('Logbook entry not found');
     });
   });
@@ -900,7 +1226,7 @@ describe('TvetService', () => {
       await expect(
         service.updateCompetencyAssessment(
           'ca1',
-          { notes: 'test' } as any,
+          { feedback: 'test' } as any,
           't1',
         ),
       ).rejects.toThrow('Competency assessment not found');
@@ -924,7 +1250,11 @@ describe('TvetService', () => {
   describe('updateLogbookEntry — no tenantId', () => {
     it('should throw ForbiddenException when tenantId is empty', async () => {
       await expect(
-        service.updateLogbookEntry('lb1', {} as any, ''),
+        service.updateLogbookEntry('lb1', {} as any, {
+          userId: 'u-staff',
+          userRoles: ['admin'],
+          tenantId: '',
+        }),
       ).rejects.toThrow('Tenant context required');
     });
 
@@ -932,7 +1262,11 @@ describe('TvetService', () => {
       mockPrismaService.attachment_logbooks.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateLogbookEntry('lb1', {} as any, 't1'),
+        service.updateLogbookEntry('lb1', {} as any, {
+          userId: 'u-staff',
+          userRoles: ['admin'],
+          tenantId: 't1',
+        }),
       ).rejects.toThrow('Logbook entry not found');
     });
   });

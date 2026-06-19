@@ -77,7 +77,11 @@ export class BillingController {
     @Request() req: AuthenticatedRequest,
     @Body() data: IncrementUsageDto,
   ) {
-    const effectiveTenantId = data.tenantId || req.user.tenant_id;
+    // SECURITY (R6-05): tenant is derived SOLELY from the authenticated JWT.
+    // The body `tenantId` is intentionally ignored — trusting it allowed a
+    // tenant-scoped ADMIN to mass-assign a write into another tenant's
+    // usage_counters (cross-tenant counter poisoning that gates billing/quota).
+    const effectiveTenantId = req.user.tenant_id;
     // envelope: intentional 200 — portal usageTracking.incrementUsage branches
     // on the 200+success:false body shape (apps/portal/src/lib/features/
     // usageTracking.ts); usage metering is non-critical and must not throw.

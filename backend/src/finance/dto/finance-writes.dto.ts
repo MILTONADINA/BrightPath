@@ -8,8 +8,14 @@ import {
   IsUUID,
   IsDateString,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
+
+// Shared monetary cap mirroring create-invoice.dto.ts / create-payment.dto.ts
+// (MONEY_MAX). These amounts feed fee/invoice ledger rows; without an upper
+// bound + 2-decimal-place cap a 1e308 or sub-cent value corrupts the ledger.
+const MONEY_MAX = 10_000_000;
 
 /** Create a fee profile (tenant derived from the JWT, not the body). */
 export class CreateFeeProfileDto {
@@ -19,9 +25,10 @@ export class CreateFeeProfileDto {
   @MaxLength(200)
   name!: string;
 
-  @ApiProperty({ example: 15000 })
-  @IsNumber()
+  @ApiProperty({ example: 15000, maximum: MONEY_MAX })
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
   amount!: number;
 
   @ApiPropertyOptional()
@@ -43,9 +50,10 @@ export class CreateFeeProfileDto {
 
 /** Generate a subscription invoice for a tenant (platform admin). */
 export class CreateTenantInvoiceDto {
-  @ApiProperty({ example: 100 })
-  @IsNumber()
+  @ApiProperty({ example: 100, maximum: MONEY_MAX })
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
   amount!: number;
 
   @ApiProperty()

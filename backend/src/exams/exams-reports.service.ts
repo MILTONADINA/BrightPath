@@ -102,8 +102,10 @@ export class ExamsReportsService {
     classId?: string,
     courseId?: string,
   ) {
-    const term = await this.prisma.terms.findUnique({
-      where: { id: termId },
+    // Scope the term lookup by tenant_id so a caller passing a foreign termId
+    // cannot leak another tenant's term label into the report header/filename.
+    const term = await this.prisma.terms.findFirst({
+      where: { id: termId, tenant_id: tenantId },
       select: { id: true, name: true },
     });
     const whereClause: {

@@ -1,18 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
+import '../providers/grades_view_provider.dart';
 
-/// Grades data from GET /grades/assessments
-final gradesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final api = ref.read(apiClientProvider);
-  final response = await api.get<dynamic>('/grades/assessments');
-  final data = response.data;
-  if (data is List) return data.cast<Map<String, dynamic>>();
-  if (data is Map && data['data'] is List) return (data['data'] as List).cast<Map<String, dynamic>>();
-  return [];
-});
+export '../providers/grades_view_provider.dart' show gradesProvider;
 
 class GradesScreen extends ConsumerStatefulWidget {
   const GradesScreen({super.key});

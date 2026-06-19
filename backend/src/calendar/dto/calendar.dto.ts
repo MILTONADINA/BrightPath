@@ -12,10 +12,35 @@ import {
   MaxLength,
   ValidateNested,
   IsNotEmpty,
+  ArrayMaxSize,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 // ============ EVENTS ============
+
+/**
+ * R40-01: the canonical calendar event-type allowlist. event_type is a free
+ * string column (the service writes it raw), but the DTO enum was narrower than
+ * the portal's create dialog — which DEFAULTS to 'custom' and also offers
+ * term_start/term_end/sports/cultural/assembly — so the default create flow
+ * 400'd under the global forbidNonWhitelisted ValidationPipe. This allowlist is
+ * the union of every type the UI offers; widen it here (and ONLY here) when the
+ * portal adds a new event-type option.
+ */
+export const CALENDAR_EVENT_TYPES = [
+  'academic',
+  'holiday',
+  'exam',
+  'event',
+  'meeting',
+  'term_start',
+  'term_end',
+  'sports',
+  'cultural',
+  'custom',
+  'assembly',
+] as const;
+export type CalendarEventType = (typeof CALENDAR_EVENT_TYPES)[number];
 
 export class CreateCalendarEventDto {
   @ApiProperty({ description: 'Event title', example: 'Staff Meeting' })
@@ -46,11 +71,11 @@ export class CreateCalendarEventDto {
 
   @ApiPropertyOptional({
     description: 'Event type',
-    enum: ['academic', 'holiday', 'exam', 'event', 'meeting'],
+    enum: CALENDAR_EVENT_TYPES,
   })
   @IsOptional()
-  @IsEnum(['academic', 'holiday', 'exam', 'event', 'meeting'])
-  type?: 'academic' | 'holiday' | 'exam' | 'event' | 'meeting';
+  @IsEnum(CALENDAR_EVENT_TYPES)
+  type?: CalendarEventType;
 
   @ApiPropertyOptional({
     description: 'Is this an all-day event',
@@ -78,9 +103,12 @@ export class UpdateCalendarEventDto {
   @MaxLength(200)
   title?: string;
 
+  // R22-01: mirror the create-DTO bounds — an update must not be a bypass for
+  // the constraints enforced on create (oversized payload into DB + iCal export).
   @ApiPropertyOptional({ description: 'Event description' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Start date/time' })
@@ -93,18 +121,26 @@ export class UpdateCalendarEventDto {
   @IsDateString()
   endDate?: string;
 
-  @ApiPropertyOptional({ description: 'Event type' })
+  // R22-01: restrict to the same allowlist the create DTO enforces — a bare
+  // @IsString let an update write an arbitrary event type the UI cannot render.
+  // R40-01: that allowlist is now the full CALENDAR_EVENT_TYPES set the UI offers.
+  @ApiPropertyOptional({
+    description: 'Event type',
+    enum: CALENDAR_EVENT_TYPES,
+  })
   @IsOptional()
-  @IsString()
-  type?: string;
+  @IsEnum(CALENDAR_EVENT_TYPES)
+  type?: CalendarEventType;
 
   @ApiPropertyOptional({ description: 'Is this an all-day event' })
   @IsOptional()
   allDay?: boolean;
 
+  // R22-01: mirror the create-DTO 200-char cap on location.
   @ApiPropertyOptional({ description: 'Event location' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Additional metadata' })
@@ -132,11 +168,11 @@ export class CalendarEventsQueryDto {
 
   @ApiPropertyOptional({
     description: 'Filter by event type',
-    enum: ['academic', 'holiday', 'exam', 'event', 'meeting'],
+    enum: CALENDAR_EVENT_TYPES,
   })
   @IsOptional()
-  @IsEnum(['academic', 'holiday', 'exam', 'event', 'meeting'])
-  type?: 'academic' | 'holiday' | 'exam' | 'event' | 'meeting';
+  @IsEnum(CALENDAR_EVENT_TYPES)
+  type?: CalendarEventType;
 }
 
 export class UpcomingEventsQueryDto {
@@ -157,6 +193,10 @@ export class AcademicYearTermDto {
   @ApiProperty({ description: 'Term name', example: 'Term 1' })
   @IsString()
   @IsNotEmpty()
+  // R13-03: this string is written verbatim as the event title/description and
+  // into the iCal export — bound it so one element cannot carry an oversized
+  // payload (10mb body) into the DB and the exporter.
+  @MaxLength(200)
   name!: string;
 
   @ApiProperty({ description: 'Term start date', example: '2026-01-15' })
@@ -188,9 +228,15 @@ export class CreateAcademicYearCalendarDto {
   @ApiPropertyOptional({
     description: 'Terms within the academic year',
     type: [AcademicYearTermDto],
+    maxItems: 20,
   })
   @IsOptional()
   @IsArray()
+  // R13-03: the service runs one awaited DB insert per element with no cap; a
+  // 10mb body of ~55-byte term objects is ~180k sequential writes that pin a
+  // serverless instance + DB connection. An academic year has a handful of
+  // terms — cap at 20 (mirrors the bulk-import @ArrayMaxSize pattern).
+  @ArrayMaxSize(20, { message: 'terms cannot exceed 20 per academic year' })
   @ValidateNested({ each: true })
   @Type(() => AcademicYearTermDto)
   terms?: AcademicYearTermDto[];
@@ -216,8 +262,12 @@ export class CheckConflictsDto {
   @ApiProperty({
     description: 'User/attendee IDs to check for conflicts',
     type: [String],
+    maxItems: 200,
   })
   @IsArray()
+  // R13-03 (sibling sweep): bound the attendee list so the in-memory conflict
+  // scan (events × attendees) cannot be driven by an unbounded body array.
+  @ArrayMaxSize(200, { message: 'attendees cannot exceed 200 per check' })
   @IsUUID('4', { each: true })
   attendees!: string[];
 }

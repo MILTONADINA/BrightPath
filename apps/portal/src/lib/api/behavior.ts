@@ -89,12 +89,14 @@ export interface DisciplineAction {
 // ============= HOUSE SYSTEM =============
 
 export async function createHouse(input: {
-  organization_id: string;
   name: string;
   color?: string;
   motto?: string;
   house_master_id?: string;
 }): Promise<House> {
+  // organization_id is derived server-side from the JWT tenant (it is a
+  // NOT-NULL FK the client must never set); the backend DTO rejects any
+  // un-whitelisted field, so send only name/color/motto/house_master_id.
   const { data } = await backendApi.post<House>('/activities/houses', input);
   return data;
 }
@@ -143,8 +145,12 @@ export async function createBehaviorIncident(input: {
   location?: string;
   description: string;
   witnesses?: string;
-  reported_by: string;
+  status?: BehaviorIncident['status'];
 }): Promise<BehaviorIncident> {
+  // reported_by is derived server-side from req.user.sub; the backend
+  // CreateIncidentDto whitelists only these 8 fields (student_id,
+  // incident_type, description, severity, incident_date, status, location,
+  // witnesses), so sending reported_by would 400 via forbidNonWhitelisted.
   const { data } = await backendApi.post<BehaviorIncident>(
     '/disciplinary/incidents',
     input
@@ -183,7 +189,7 @@ export async function createDisciplineAction(input: {
 }
 
 export async function completeDisciplineAction(id: string, notes?: string) {
-  const { data } = await backendApi.patch(`/disciplinary/actions/${id}/complete`, { notes });
+  const { data } = await backendApi.post(`/disciplinary/actions/${id}/complete`, { notes });
   return data;
 }
 

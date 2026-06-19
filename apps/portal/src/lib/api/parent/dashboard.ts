@@ -80,13 +80,19 @@ export async function fetchChildFees(studentId: string): Promise<ChildFee[]> {
 }
 
 /**
- * Fetch parent messages
+ * Fetch parent inbox messages.
+ *
+ * The backend has no dedicated inbox route ('inbox' would be captured as the
+ * :id param). GET /communication/messages returns every message where the user
+ * is sender OR recipient; the inbox split is client-side. We fetch once and
+ * keep the messages not authored by this parent.
  */
 export async function fetchParentMessages(parentId: string) {
-  const { data } = await backendApi.get(`/communication/messages/inbox`, {
-    params: { userId: parentId },
-  });
-  return data;
+  const { data } = await backendApi.get<
+    Array<{ sender_id?: string }> | { data?: Array<{ sender_id?: string }> }
+  >(`/communication/messages`, { params: { limit: 50 } });
+  const rows = Array.isArray(data) ? data : (data?.data ?? []);
+  return rows.filter((m) => m.sender_id !== parentId);
 }
 
 // ============================================================================
@@ -105,10 +111,13 @@ export interface ParentProfileData {
 }
 
 /**
- * Fetch parent profile data by user ID
+ * Fetch parent profile data. Self-read: the backend derives the target user
+ * from the JWT, so the canonical route is GET /users/me/profile (a parent can
+ * only read their own profile). The `_userId` arg is kept for the existing call
+ * shape but is no longer sent in the path.
  */
-export async function fetchParentProfile(userId: string): Promise<ParentProfileData | null> {
-  const { data } = await backendApi.get<ParentProfileData | null>(`/users/${userId}/profile`);
+export async function fetchParentProfile(_userId: string): Promise<ParentProfileData | null> {
+  const { data } = await backendApi.get<ParentProfileData | null>(`/users/me/profile`);
   return data;
 }
 
@@ -125,13 +134,15 @@ export interface NotificationPreferences {
 }
 
 /**
- * Fetch notification preferences for a user
+ * Fetch notification preferences. Self-read via GET /users/me/notification-preferences
+ * (the backend resolves the caller from the JWT). The `_userId` arg is kept for
+ * the existing call shape but is no longer sent in the path.
  */
 export async function fetchNotificationPreferences(
-  userId: string
+  _userId: string
 ): Promise<NotificationPreferences | null> {
   const { data } = await backendApi.get<NotificationPreferences | null>(
-    `/users/${userId}/notification-preferences`
+    `/users/me/notification-preferences`
   );
   return data;
 }
@@ -145,10 +156,13 @@ export interface UpdateProfileData {
  * Update parent profile
  */
 export async function updateParentProfile(
-  userId: string,
+  _userId: string,
   profileData: UpdateProfileData
 ): Promise<void> {
-  await backendApi.patch(`/users/${userId}/profile`, profileData);
+  // Self-update: the backend derives the target user from the JWT, so the
+  // canonical route is PATCH /users/me/profile (the parent can only edit
+  // their own profile).
+  await backendApi.patch(`/users/me/profile`, profileData);
 }
 
 export interface UpdatePreferencesData {
@@ -218,8 +232,10 @@ export async function fetchParentGradesForTerm(
   studentId: string,
   termId: string
 ): Promise<GradeWithDetails[]> {
+  // Canonical route: GET /grades/student/:studentId returns the enriched
+  // shape (subjects + assessments{terms}); the parent view filters by term.
   const { data } = await backendApi.get<GradeWithDetails[]>(
-    `/grades/student/${studentId}/detailed`,
+    `/grades/student/${studentId}`,
     { params: { termId } }
   );
   return data;

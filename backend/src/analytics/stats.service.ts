@@ -89,16 +89,16 @@ export class StatsService {
     return this.tenantAnalyticsService.getTopPerformers(tenantId);
   }
 
-  fetchEngagementMetrics() {
-    return this.metricsService.fetchEngagementMetrics();
+  fetchEngagementMetrics(tenantId: string) {
+    return this.metricsService.fetchEngagementMetrics(tenantId);
   }
 
-  getStudentEnrollmentStats() {
-    return this.metricsService.getStudentEnrollmentStats();
+  getStudentEnrollmentStats(tenantId: string) {
+    return this.metricsService.getStudentEnrollmentStats(tenantId);
   }
 
-  getOnboardingFunnelData() {
-    return this.metricsService.getOnboardingFunnelData();
+  getOnboardingFunnelData(tenantId: string) {
+    return this.metricsService.getOnboardingFunnelData(tenantId);
   }
 
   trackOnboardingEvent() {

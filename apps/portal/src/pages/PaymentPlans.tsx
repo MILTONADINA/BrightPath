@@ -16,11 +16,12 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { CreatePaymentPlanDialog } from "@/components/fees/PaymentPlanDialog";
 import Box from "@mui/material/Box";
 
 export default function PaymentPlans() {
   const { plans, isLoading } = usePaymentPlans();
-  const [setSelectedStudentId] = useState<string | null>(null);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -117,7 +118,7 @@ export default function PaymentPlans() {
                 description="Create installment plans to help families manage fees"
                 action={{
                   label: "Create Payment Plan",
-                  onClick: () => setSelectedStudentId("new"),
+                  onClick: () => setCreateDialogOpen(true),
                 }}
               />
             </CardContent>
@@ -188,6 +189,8 @@ export default function PaymentPlans() {
           </Box>
         )}
       </Box>
+
+      <CreatePaymentPlanDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
     </Box>
   );
 }

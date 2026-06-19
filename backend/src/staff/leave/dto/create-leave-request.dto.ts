@@ -5,7 +5,10 @@ import {
   IsDateString,
   IsNumber,
   IsOptional,
+  IsUrl,
   Min,
+  Max,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -28,10 +31,16 @@ export enum LeaveStatus {
 }
 
 export class CreateLeaveRequestDto {
-  @ApiProperty({
-    description: 'Tenant UUID',
+  @ApiPropertyOptional({
+    description:
+      'Tenant UUID — server-authoritative. The controller stamps this from ' +
+      'the verified caller identity AFTER validation, so the client never ' +
+      'sends it. @IsOptional() lets the body validate without it; the type ' +
+      'stays definite because the controller guarantees it is set before the ' +
+      'service runs.',
     example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
   })
+  @IsOptional()
   @IsUUID()
   tenant_id!: string;
 
@@ -68,23 +77,29 @@ export class CreateLeaveRequestDto {
     description: 'Total number of leave days',
     example: 10,
     minimum: 1,
+    maximum: 366,
   })
   @IsNumber()
   @Min(1)
+  @Max(366)
   total_days!: number;
 
   @ApiProperty({
     description: 'Reason for leave request',
     example: 'Family vacation',
+    maxLength: 2000,
   })
   @IsString()
+  @MaxLength(2000)
   reason!: string;
 
   @ApiPropertyOptional({
     description: 'URL of supporting document',
     example: 'https://storage.example.com/docs/medical-cert.pdf',
+    maxLength: 2048,
   })
-  @IsString()
   @IsOptional()
+  @IsUrl()
+  @MaxLength(2048)
   attachment_url?: string;
 }

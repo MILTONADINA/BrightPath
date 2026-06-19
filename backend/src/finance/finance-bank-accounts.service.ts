@@ -2,6 +2,7 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
+  NotImplementedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBankAccountDto } from './dto/bank-account.dto';
@@ -88,10 +89,18 @@ export class FinanceBankAccountsService {
     return this.toDto(row);
   }
 
-  /** No bank-feed integration yet — confirm ownership, report success. */
+  /**
+   * No bank-feed integration exists yet. Fail honestly with 501 rather than
+   * report a false "synced successfully" — there is no balance or transaction
+   * source to pull from, so claiming success would be fabricated.
+   */
   async sync(userId: string, id: string) {
     await this.getOne(userId, id);
-    return { success: true };
+    throw new NotImplementedException({
+      code: 'BANK_SYNC_NOT_IMPLEMENTED',
+      message:
+        'Bank-feed sync is not available. No bank integration is configured.',
+    });
   }
 
   /** No transactions table yet — confirm ownership, return empty. */

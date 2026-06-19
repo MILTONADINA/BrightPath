@@ -17,7 +17,7 @@ export function useAutomationWorkflows() {
     queryKey: ["automation-workflows", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      return communicationApi.fetchAutomationWorkflows(profile.tenant_id);
+      return communicationApi.fetchAutomationWorkflows();
     },
     enabled: !!profile?.tenant_id,
   });
@@ -27,15 +27,22 @@ export function useAutomationWorkflows() {
       name: string;
       description?: string;
       trigger_type: string;
-      trigger_config: unknown;
-      actions: unknown[];
-      conditions?: unknown[];
+      trigger_config?: Record<string, unknown>;
+      actions?: Array<{ type: string; config: Record<string, unknown> }>;
+      is_enabled?: boolean;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "create", "automation_workflows");
 
-      const result = await communicationApi.createAutomationWorkflow(profile.tenant_id, params);
+      const result = await communicationApi.createAutomationWorkflow({
+        name: params.name,
+        description: params.description,
+        trigger_type: params.trigger_type as communicationApi.AutomationWorkflow["trigger_type"],
+        trigger_config: params.trigger_config ?? {},
+        actions: params.actions ?? [],
+        is_enabled: params.is_enabled ?? true,
+      });
 
       await logAuditEvent({
         userId: profile.id,
@@ -63,7 +70,7 @@ export function useAutomationWorkflows() {
 
       await requirePermission(profile.id, "update", "automation_workflows", id);
 
-      const result = await communicationApi.updateAutomationWorkflow(profile.tenant_id, id, updates);
+      const result = await communicationApi.updateAutomationWorkflow(id, updates);
 
       await logAuditEvent({
         userId: profile.id,
@@ -91,7 +98,7 @@ export function useAutomationWorkflows() {
 
       await requirePermission(profile.id, "update", "automation_workflows", id);
 
-      const result = await communicationApi.toggleAutomationWorkflow(profile.tenant_id, id, is_active);
+      const result = await communicationApi.toggleAutomationWorkflow(id, is_active);
 
       await logAuditEvent({
         userId: profile.id,
@@ -119,7 +126,7 @@ export function useAutomationWorkflows() {
 
       await requirePermission(profile.id, "delete", "automation_workflows", id);
 
-      await communicationApi.deleteAutomationWorkflow(profile.tenant_id, id);
+      await communicationApi.deleteAutomationWorkflow(id);
 
       await logAuditEvent({
         userId: profile.id,

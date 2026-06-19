@@ -28,7 +28,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useCreateActivity, useUpdateActivity, Activity, CreateActivityInput } from '@/hooks/useActivities';
+import { useCreateActivity, useUpdateActivity, Activity } from '@/hooks/useActivities';
 import { useStaff } from '@/hooks/queries/useStaff';
 import { Box } from "@mui/material";
 
@@ -98,7 +98,8 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                 meeting_schedule: activity.meeting_schedule || '',
                 location: activity.location || '',
                 max_participants: activity.max_participants || undefined,
-                is_active: activity.is_active,
+                // Activity carries a `status` enum, not an `is_active` boolean.
+                is_active: activity.status === 'active',
             });
         } else if (!open) {
             reset({
@@ -115,16 +116,21 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
     }, [activity, open, reset]);
 
     const onSubmit = async (data: ActivityFormData) => {
-        const payload: CreateActivityInput = {
-            ...data,
-            coordinator_id: data.coordinator_id || undefined,
-            max_participants: data.max_participants || undefined,
+        const { is_active, max_participants, ...rest } = data;
+        // The DTOs accept a `status` string, never `is_active`; UpdateActivityDto
+        // whitelists `max_members` while CreateActivityDto whitelists
+        // `max_participants`. Sending the wrong key 400'd via forbidNonWhitelisted.
+        const base = {
+            ...rest,
+            coordinator_id: rest.coordinator_id || undefined,
+            status: (is_active ? 'active' : 'inactive') as 'active' | 'inactive',
         };
+        const max = max_participants || undefined;
 
         if (isEditMode && activity) {
-            await updateMutation.mutateAsync({ id: activity.id, data: payload });
+            await updateMutation.mutateAsync({ id: activity.id, data: { ...base, max_members: max } });
         } else {
-            await createMutation.mutateAsync(payload);
+            await createMutation.mutateAsync({ ...base, max_participants: max });
         }
         onOpenChange(false);
     };

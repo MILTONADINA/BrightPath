@@ -137,7 +137,8 @@ class ParentFeesCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () => context.go('/payments/fees/current'),
+            // F-058: push (not go) so FeeBalanceScreen keeps a back affordance.
+            onPressed: () => context.push('/payments/fees/current'),
             icon: const Icon(Icons.phone_android),
             label: const Text('View fees'),
             style: FilledButton.styleFrom(

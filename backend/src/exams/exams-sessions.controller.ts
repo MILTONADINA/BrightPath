@@ -20,7 +20,6 @@ import {
 } from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -46,13 +45,8 @@ export class ExamsSessionsController {
   createSession(@Body() dto: CreateExamSessionDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new ForbiddenException('Tenant ID is required');
-    return this.examsService.createSession(
-      {
-        ...dto,
-        tenant_id: tenantId,
-      } as unknown as Prisma.exam_sessionsUncheckedCreateInput,
-      req.user?.sub ?? '',
-    );
+    // organization_id is stamped server-side from the tenant in the service.
+    return this.examsService.createSession(dto, tenantId, req.user?.sub ?? '');
   }
 
   @Get('sessions')

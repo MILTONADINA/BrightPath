@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -13,6 +13,8 @@ import {
   AuthCalendarBillingService,
   CalendarSettingsResult,
 } from './auth-calendar-billing.service';
+import { CalendarSettingsWriteService } from './calendar-settings.service';
+import { UpdateCalendarSettingsDto } from './dto/auth-calendar-billing.dto';
 
 /**
  * Calendar settings — weekend days, work-week start and academic-year start
@@ -23,7 +25,10 @@ import {
 @Controller('calendar')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CalendarSettingsController {
-  constructor(private readonly service: AuthCalendarBillingService) {}
+  constructor(
+    private readonly service: AuthCalendarBillingService,
+    private readonly writeService: CalendarSettingsWriteService,
+  ) {}
 
   @Get('settings')
   @Roles(
@@ -41,5 +46,25 @@ export class CalendarSettingsController {
   ): Promise<CalendarSettingsResult | null> {
     const tenantId = await this.service.getTenantId(user.sub);
     return this.service.getCalendarSettings(tenantId);
+  }
+
+  @Patch('settings')
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary:
+      'Update calendar settings (weekend days, work-week start, AY start)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Updated calendar settings returned',
+  })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async updateSettings(
+    @CurrentUser() user: { sub: string },
+    @Body() dto: UpdateCalendarSettingsDto,
+  ): Promise<CalendarSettingsResult | null> {
+    const tenantId = await this.writeService.getTenantId(user.sub);
+    return this.writeService.saveCalendarSettings(tenantId, dto);
   }
 }

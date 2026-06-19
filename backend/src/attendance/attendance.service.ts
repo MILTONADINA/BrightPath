@@ -23,10 +23,14 @@ export class AttendanceService {
     return this.recordsSvc.createRecord(userId, data);
   }
 
-  upsertEntry(
+  async upsertEntry(
     data: Prisma.attendance_entriesUncheckedCreateInput,
     tenantId: string,
   ) {
+    // Cross-tenant FK guard: the single-entry write endpoint carries a
+    // client-supplied attendance_record_id + student_id; reject foreign refs
+    // before the upsert (mirrors the bulk path's assertEntryRefsInTenant).
+    await this.bulkSvc.assertEntryRefsInTenant([data], tenantId);
     return this.recordsSvc.upsertEntry(data, tenantId);
   }
 
@@ -85,7 +89,9 @@ export class AttendanceService {
 
   updateRecord(
     id: string,
-    data: Prisma.attendance_recordsUncheckedUpdateInput,
+    // R72-05: the records service now takes an explicit allowlist (no
+    // session_type phantom), so the facade must use the same narrowed shape.
+    data: { date?: string; status?: string; notes?: string },
     tenantId: string,
   ) {
     return this.recordsSvc.updateRecord(id, data, tenantId);

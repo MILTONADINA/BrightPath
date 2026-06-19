@@ -9,6 +9,7 @@ import { TvetService } from './tvet.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Request } from 'express';
 
 describe('TvetController', () => {
@@ -97,6 +98,8 @@ describe('TvetController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -256,7 +259,7 @@ describe('TvetController', () => {
 
   describe('updateAssessment', () => {
     it('should call service with id, dto, and tenant_id', () => {
-      const dto = { result: 'competent' } as any;
+      const dto = { theory_result: 'competent' } as any;
       controller.updateAssessment('a1', dto, mockReq());
       expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
         'a1',
@@ -383,14 +386,20 @@ describe('TvetController', () => {
 
   // ========== LOGBOOK ==========
   describe('addLogbookEntry', () => {
-    it('should call service with attachment_id and tenant_id merged', () => {
-      const dto = { date: '2024-06-01', activities: 'Welding practice' } as any;
+    it('should call service with attachment_id, tenant_id, and owner context', () => {
+      const dto = {
+        entry_date: '2024-06-01',
+        activities_description: 'Welding practice',
+      } as any;
       controller.addLogbookEntry('att1', dto, mockReq());
+      // R62: the caller's ownership context (sub + roles + tenant) is forwarded
+      // so the service can enforce student self-ownership of the attachment.
       expect(mockTvetService.addLogbookEntry).toHaveBeenCalledWith(
         expect.objectContaining({
           attachment_id: 'att1',
           tenant_id: 'tenant-1',
         }),
+        { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
     });
 
@@ -403,20 +412,35 @@ describe('TvetController', () => {
   });
 
   describe('findLogbookEntries', () => {
-    it('should call service with attachmentId', () => {
-      controller.findLogbookEntries('att1');
-      expect(mockTvetService.findLogbookEntries).toHaveBeenCalledWith('att1');
+    it('should scope the read by the caller tenant_id (R4-04 IDOR)', () => {
+      controller.findLogbookEntries('att1', mockReq());
+      // The facade forwards the tenant to TvetLogbookService.findLogbookEntries,
+      // which always filters by tenant_id (no unscoped read).
+      expect(mockTvetService.findLogbookEntries).toHaveBeenCalledWith(
+        'att1',
+        'tenant-1',
+      );
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', () => {
+      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
+      expect(() => controller.findLogbookEntries('att1', req)).toThrow(
+        BadRequestException,
+      );
+      expect(mockTvetService.findLogbookEntries).not.toHaveBeenCalled();
     });
   });
 
   describe('updateLogbookEntry', () => {
-    it('should call service with id, dto, and tenant_id', () => {
-      const dto = { activities: 'Updated activities' } as any;
+    it('should call service with id, dto, and owner context', () => {
+      const dto = { activities_description: 'Updated activities' } as any;
       controller.updateLogbookEntry('lb1', dto, mockReq());
+      // R62: ownership context carries the caller sub + roles + tenant for the
+      // student self-ownership check on the parent attachment.
       expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith(
         'lb1',
         expect.anything(),
-        'tenant-1',
+        { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
     });
   });
@@ -443,6 +467,21 @@ describe('TvetController', () => {
         'tenant-1',
         'prog1',
       );
+    });
+  });
+
+  // R-IDOR: GET /tvet/students/:studentId/progress is role-gated to STUDENT.
+  // Without ParentChildGuard a STUDENT JWT could iterate studentId and read any
+  // same-tenant student's competency progress (Prisma role bypasses RLS, only
+  // tenant_id scoped the query). Lock the guard at the handler level.
+  describe('ParentChildGuard wired on getStudentProgress (cross-family IDOR)', () => {
+    it('guards GET students/:studentId/progress', () => {
+      const guards =
+        (Reflect.getMetadata(
+          '__guards__',
+          TvetAssessmentsController.prototype.getStudentProgress,
+        ) as unknown[] | undefined) ?? [];
+      expect(guards).toContain(ParentChildGuard);
     });
   });
 
@@ -861,13 +900,13 @@ describe('TvetController', () => {
       ).toThrow(BadRequestException);
     });
 
-    // updateLogbookEntry — tenant_id ?? ''
+    // updateLogbookEntry — tenant_id ?? '' (owner context carries empty tenant)
     it('updateLogbookEntry with missing tenant_id', () => {
       controller.updateLogbookEntry('id1', {} as any, reqNoTenant());
       expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith(
         'id1',
         expect.anything(),
-        '',
+        { userId: 'u1', userRoles: [], tenantId: '' },
       );
     });
 
@@ -1252,7 +1291,7 @@ describe('TvetController', () => {
       expect(mockTvetService.updateLogbookEntry).toHaveBeenCalledWith(
         'lb1',
         expect.anything(),
-        'tenant-1',
+        { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
     });
 
@@ -1426,6 +1465,7 @@ describe('TvetController', () => {
           attachment_id: 'att1',
           tenant_id: 'tenant-1',
         }),
+        { userId: 'user-1', userRoles: [], tenantId: 'tenant-1' },
       );
     });
 
@@ -2487,7 +2527,7 @@ describe('TvetController', () => {
     });
     it('findLogbookEntries with no user', async () => {
       try {
-        await controller.findLogbookEntries('id');
+        await controller.findLogbookEntries('id', {} as any);
       } catch {}
     });
     it('updateLogbookEntry with no user', async () => {

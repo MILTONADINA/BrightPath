@@ -52,4 +52,56 @@ export class ConversationsParentTeacherService {
     await this.resolveTenant(userId);
     return { count: 0 };
   }
+
+  /**
+   * Teachers a parent can start a conversation with. Resolved from real
+   * tenant data (user_roles -> profiles for the 'teacher' role) so the
+   * recipient picker is populated even though the conversation itself is not
+   * yet persisted (no parent_teacher_conversations table).
+   */
+  async availableTeachers(
+    userId: string,
+  ): Promise<
+    Array<{ id: string; first_name: string; last_name: string; email: string }>
+  > {
+    const tenantId = await this.resolveTenant(userId);
+    const roles = await this.prisma.user_roles.findMany({
+      where: { tenant_id: tenantId, role: 'teacher' },
+      select: { user_id: true },
+      take: 1000,
+    });
+    const teacherIds = [...new Set(roles.map((r) => r.user_id))];
+    if (teacherIds.length === 0) return [];
+    const profiles = await this.prisma.profiles.findMany({
+      where: { id: { in: teacherIds }, tenant_id: tenantId },
+      select: { id: true, full_name: true, email: true },
+      take: teacherIds.length,
+    });
+    return profiles.map((p) => {
+      const [first, ...rest] = (p.full_name ?? '').trim().split(/\s+/);
+      return {
+        id: p.id,
+        first_name: first ?? '',
+        last_name: rest.join(' '),
+        email: p.email ?? '',
+      };
+    });
+  }
+
+  /**
+   * Mark a parent-teacher thread read / close it. The dedicated
+   * parent_teacher_conversations table does not exist yet, so these resolve the
+   * caller's tenant for isolation and acknowledge — there is no per-thread row
+   * to mutate. Kept as honest no-ops (not fabricated data) so the portal's
+   * read/close actions resolve instead of 404-ing.
+   */
+  async markRead(userId: string): Promise<{ success: boolean }> {
+    await this.resolveTenant(userId);
+    return { success: true };
+  }
+
+  async closeConversation(userId: string): Promise<{ success: boolean }> {
+    await this.resolveTenant(userId);
+    return { success: true };
+  }
 }

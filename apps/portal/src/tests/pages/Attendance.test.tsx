@@ -61,14 +61,16 @@ describe('Attendance page', () => {
   });
 
   it('shows stats when data is available', () => {
+    // Stats now come from the real useSchoolAttendanceStats shape:
+    // { total, present, absent, attendanceRate }.
     mockStats = {
-      totalSessions: 5,
+      total: 135,
       present: 120,
       absent: 15,
       attendanceRate: 88.9,
     };
     render(<Attendance />);
-    expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.getByText('135')).toBeInTheDocument();
     expect(screen.getByText('120')).toBeInTheDocument();
     expect(screen.getByText('15')).toBeInTheDocument();
     expect(screen.getByText('88.9%')).toBeInTheDocument();
@@ -76,7 +78,8 @@ describe('Attendance page', () => {
 
   it('renders stat card labels', () => {
     render(<Attendance />);
-    expect(screen.getByText('Sessions Today')).toBeInTheDocument();
+    // First card now surfaces total records (not sessions) for the day.
+    expect(screen.getByText('Records Today')).toBeInTheDocument();
     expect(screen.getByText('Present')).toBeInTheDocument();
     expect(screen.getByText('Absent')).toBeInTheDocument();
     expect(screen.getByText('Attendance Rate')).toBeInTheDocument();

@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { assertGradeStudentsInTenant } from './teacher-grade-refs.guard';
 
 /**
  * TeacherGradesService — grade/assessment entry operations split from TeacherAssessmentsService.
@@ -81,17 +84,32 @@ export class TeacherGradesService {
       where: { id: assessmentId, tenant_id: tenantId },
     });
     if (!assessment) throw new NotFoundException('Assessment not found');
-    if (
-      !assessment.term_id ||
-      !assessment.subject_id ||
-      !assessment.class_section_id
-    ) {
+    const { subject_id: subjectId, term_id: termId } = assessment;
+    const classSectionId = assessment.class_section_id;
+    if (!termId || !subjectId || !classSectionId) {
       throw new NotFoundException('Assessment missing required fields');
     }
+    // Cross-tenant FK guard on the client-supplied student_ids (Prisma bypasses RLS).
+    await assertGradeStudentsInTenant(
+      this.prisma,
+      grades.map((g) => g.student_id),
+      tenantId,
+    );
 
-    const subjectId = assessment.subject_id;
-    const termId = assessment.term_id;
-    const classSectionId = assessment.class_section_id;
+    // Mirror grades-crud single-create guard: no entry may exceed max_marks.
+    for (const g of grades) {
+      if (g.marks > assessment.max_marks) {
+        throw new DomainException(
+          ErrorCode.GRADE_OUT_OF_RANGE,
+          `Marks obtained (${g.marks}) cannot exceed assessment max marks (${assessment.max_marks})`,
+          {
+            studentId: g.student_id,
+            marks: g.marks,
+            maxMarks: assessment.max_marks,
+          },
+        );
+      }
+    }
 
     await this.prisma.$transaction(
       grades.map((g) =>

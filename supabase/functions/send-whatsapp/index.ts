@@ -19,25 +19,9 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { buildWhatsAppLogRow } from "./delivery-log.ts";
 
 interface SendWhatsAppRequest {
   tenant_id: string;
@@ -58,47 +42,54 @@ interface WhatsAppResponse {
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response(null, {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
-    // Verify authorization
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
+    // SECURITY (R38-03): verify the caller's JWT (or service-role token) instead
+    // of merely proving SOME user is logged in. A bare supabase.auth.getUser()
+    // does not bind a tenant, so any authenticated user of any tenant/role could
+    // POST {tenant_id:<victim>, to, message} and send WhatsApp using the VICTIM
+    // tenant's paid api_key + consume their quota (toll-fraud / sender-spoof).
+    // For user callers the tenant is derived from the authenticated identity —
+    // never trusted from the body. Trusted service callers (cron) may still pass
+    // the tenant they are processing on behalf of.
+    const auth = await authorizeSendCaller(req);
+    if (auth.kind === "error") {
       return new Response(
-        JSON.stringify({ success: false, error: "Authorization required" }),
+        JSON.stringify({ success: false, error: auth.error }),
         {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          status: auth.status,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    if (auth.kind === "user" && !checkRateLimit(`whatsapp:${auth.userId}`)) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Rate limit exceeded" }),
+        {
+          status: 429,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
-    // Initialize Supabase client
+    // Initialize service-role Supabase client for config/usage/log queries.
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Verify user
-    const token = authHeader.replace("Bearer ", "");
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Invalid token" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
     // Parse request body
     const body: SendWhatsAppRequest = await req.json();
     const {
-      tenant_id,
       to,
       message,
       notification_id,
@@ -107,7 +98,15 @@ serve(async (req) => {
       template_params,
     } = body;
 
-    if (!tenant_id || !to || (!message && !template_name)) {
+    // For user callers, bind the send to the caller's OWN tenant (ignore any
+    // body-supplied tenant_id — a cross-tenant IDOR). Trusted service callers
+    // (cron) may still pass the tenant they are processing on behalf of.
+    const tenantId = auth.kind === "user"
+      ? auth.tenantId
+      : (body.tenant_id ?? "");
+    const senderUserId = auth.kind === "user" ? auth.userId : "service";
+
+    if (!tenantId || !to || (!message && !template_name)) {
       return new Response(
         JSON.stringify({
           success: false,
@@ -116,8 +115,11 @@ serve(async (req) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -125,7 +127,7 @@ serve(async (req) => {
     const { data: tenant, error: tenantError } = await supabase
       .from("tenants")
       .select("settings, name")
-      .eq("id", tenant_id)
+      .eq("id", tenantId)
       .single();
 
     if (tenantError || !tenant) {
@@ -133,15 +135,17 @@ serve(async (req) => {
         JSON.stringify({ success: false, error: "Tenant not found" }),
         {
           status: 404,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
     const whatsappConfig = tenant.settings?.whatsapp || {};
     const apiKey = whatsappConfig.api_key || Deno.env.get("WHATSAPP_API_KEY");
-    const phoneNumberId =
-      whatsappConfig.phone_number_id ||
+    const phoneNumberId = whatsappConfig.phone_number_id ||
       Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
     const apiVersion = "v18.0";
 
@@ -159,30 +163,34 @@ serve(async (req) => {
       const formattedPhone = formatPhoneNumber(recipient);
 
       // Generate external message ID for tracking
-      const externalMessageId = `wa_${tenant_id}_${Date.now()}_${Math.random()
-        .toString(36)
-        .substring(7)}`;
+      const externalMessageId = `wa_${tenantId}_${Date.now()}_${
+        Math.random()
+          .toString(36)
+          .substring(7)
+      }`;
       messageIds.push(externalMessageId);
 
-      // Create notification record with delivery tracking
-      const { data: notification, error: notifError } = await supabase
-        .from("notifications")
-        .insert({
-          tenant_id,
-          user_id: user.id,
-          title: "WhatsApp Message",
-          message: message || `Template: ${template_name}`,
-          type: "whatsapp",
-          channel: "whatsapp",
-          external_message_id: externalMessageId,
-          delivery_status: "pending",
-          recipient_contact: formattedPhone,
-        })
-        .select()
+      // Create delivery-tracking record in `communication_logs` (the table
+      // built for provider/recipient_contact/provider_message_id/status), NOT
+      // `notifications` (whose NOT-NULL columns are recipient_id/subject/body
+      // and which has no external_message_id/delivery_status/recipient_contact
+      // column). R32-06.
+      const { data: deliveryLog, error: logError } = await supabase
+        .from("communication_logs")
+        .insert(
+          buildWhatsAppLogRow(
+            tenantId,
+            senderUserId,
+            formattedPhone,
+            message || `Template: ${template_name}`,
+            externalMessageId,
+          ),
+        )
+        .select("id")
         .single();
 
-      if (notifError) {
-        console.error("Failed to create notification record:", notifError);
+      if (logError) {
+        console.error("Failed to create delivery-tracking record:", logError);
       }
 
       // Send via WhatsApp Business API
@@ -190,10 +198,10 @@ serve(async (req) => {
         try {
           const whatsappPayload = template_name
             ? buildTemplatePayload(
-                formattedPhone,
-                template_name,
-                template_params
-              )
+              formattedPhone,
+              template_name,
+              template_params,
+            )
             : buildTextPayload(formattedPhone, message);
 
           const response = await fetch(
@@ -205,7 +213,7 @@ serve(async (req) => {
                 "Content-Type": "application/json",
               },
               body: JSON.stringify(whatsappPayload),
-            }
+            },
           );
 
           const result = await response.json();
@@ -213,54 +221,58 @@ serve(async (req) => {
           if (response.ok && result.messages?.[0]?.id) {
             // Update with actual WhatsApp message ID
             await supabase
-              .from("notifications")
+              .from("communication_logs")
               .update({
-                external_message_id: result.messages[0].id,
-                delivery_status: "sent",
+                provider_message_id: result.messages[0].id,
+                status: "sent",
+                sent_at: new Date().toISOString(),
               })
-              .eq("id", notification?.id);
+              .eq("id", deliveryLog?.id);
           } else {
             // Mark as failed
             await supabase
-              .from("notifications")
+              .from("communication_logs")
               .update({
-                delivery_status: "failed",
-                failed_reason: result.error?.message || "Unknown error",
+                status: "failed",
+                error_message: result.error?.message || "Unknown error",
               })
-              .eq("id", notification?.id);
+              .eq("id", deliveryLog?.id);
 
             errors.push(
               `Failed to send to ${recipient}: ${
                 result.error?.message || "Unknown error"
-              }`
+              }`,
             );
           }
         } catch (apiError) {
+          const apiErrorMessage = apiError instanceof Error
+            ? apiError.message
+            : String(apiError);
           console.error("WhatsApp API error:", apiError);
-          errors.push(`Failed to send to ${recipient}: ${apiError.message}`);
+          errors.push(`Failed to send to ${recipient}: ${apiErrorMessage}`);
 
           await supabase
-            .from("notifications")
+            .from("communication_logs")
             .update({
-              delivery_status: "failed",
-              failed_reason: apiError.message,
+              status: "failed",
+              error_message: apiErrorMessage,
             })
-            .eq("id", notification?.id);
+            .eq("id", deliveryLog?.id);
         }
       } else {
         // Simulation mode - mark as sent
         console.warn(`[SIMULATION] WhatsApp to ${formattedPhone}: ${message}`);
 
         await supabase
-          .from("notifications")
-          .update({ delivery_status: "sent" })
-          .eq("id", notification?.id);
+          .from("communication_logs")
+          .update({ status: "sent", sent_at: new Date().toISOString() })
+          .eq("id", deliveryLog?.id);
       }
     }
 
     // Track usage
     await supabase.rpc("increment_usage", {
-      p_tenant_id: tenant_id,
+      p_tenant_id: tenantId,
       p_key: "whatsapp_messages",
       p_amount: recipients.length,
     });
@@ -273,16 +285,25 @@ serve(async (req) => {
 
     return new Response(JSON.stringify(response), {
       status: errors.length === 0 ? 200 : 207,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   } catch (error) {
     console.error("Error in send-whatsapp function:", error);
     return new Response(
-      JSON.stringify({ success: false, error: "Failed to send WhatsApp message" }),
+      JSON.stringify({
+        success: false,
+        error: "Failed to send WhatsApp message",
+      }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });
@@ -331,18 +352,18 @@ function buildTextPayload(to: string, text: string) {
 function buildTemplatePayload(
   to: string,
   templateName: string,
-  params?: Record<string, string>
+  params?: Record<string, string>,
 ) {
   const components = params
     ? [
-        {
-          type: "body",
-          parameters: Object.values(params).map((value) => ({
-            type: "text",
-            text: value,
-          })),
-        },
-      ]
+      {
+        type: "body",
+        parameters: Object.values(params).map((value) => ({
+          type: "text",
+          text: value,
+        })),
+      },
+    ]
     : [];
 
   return {

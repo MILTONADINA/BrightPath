@@ -111,8 +111,13 @@ export class AttendanceStatsService {
   async getTeacherStats(userId: string, teacherId: string) {
     const tenantId = await this.resolveTenant(userId);
 
+    // attendance_records.date is @db.Date (date-only). Build the 30-day-ago
+    // boundary in UTC so the gte filter doesn't drift by a day for non-UTC
+    // tenants (a server-local time component would compare against a
+    // date-only column inconsistently near midnight).
     const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    thirtyDaysAgo.setUTCHours(0, 0, 0, 0);
+    thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 30);
 
     const records = await this.prisma.attendance_records.findMany({
       where: {

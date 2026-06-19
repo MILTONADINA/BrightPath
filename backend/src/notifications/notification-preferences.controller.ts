@@ -1,4 +1,13 @@
-import { Controller, Get, Patch, Body, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -44,6 +53,22 @@ export class NotificationPreferencesController {
   })
   @ApiResponse({ status: 200, description: 'Preferences updated' })
   async updateMyPreferences(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateNotificationPreferencesDto,
+  ) {
+    return this.notificationService.updatePreferences(
+      user.sub,
+      dto,
+      user.tenant_id,
+    );
+  }
+
+  @Post('preferences')
+  @HttpCode(HttpStatus.OK)
+  @SkipRoles() // POST alias for the portal's full-save preferences action
+  @ApiOperation({ summary: 'Save notification preferences (POST alias)' })
+  @ApiResponse({ status: 200, description: 'Preferences saved' })
+  async saveMyPreferences(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: UpdateNotificationPreferencesDto,
   ) {

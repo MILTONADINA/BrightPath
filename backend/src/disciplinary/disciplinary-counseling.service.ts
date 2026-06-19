@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
 
 @Injectable()
 export class DisciplinaryCounselingService {
@@ -10,6 +11,11 @@ export class DisciplinaryCounselingService {
   async createCounselingSession(
     data: Prisma.counseling_sessionsUncheckedCreateInput,
   ) {
+    // FK-on-write guard: the controller server-stamps tenant_id but spreads the
+    // client-supplied student_id. Prisma bypasses RLS, so verify the student
+    // belongs to the caller's tenant before stamping a confidential row against
+    // it (and before findCounselingSessions leaks its name via the include).
+    await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
     return this.prisma.counseling_sessions.create({ data });
   }
 
@@ -59,6 +65,15 @@ export class DisciplinaryCounselingService {
       where: { id, tenant_id: tenantId },
     });
     if (!session) throw new NotFoundException('Counseling session not found');
+    // A reassigned student_id must also be validated against the caller's tenant
+    // (same FK-on-write class as create) before it is written to the row.
+    if (data.student_id) {
+      await assertStudentInTenant(
+        this.prisma,
+        tenantId,
+        data.student_id as string,
+      );
+    }
     return this.prisma.counseling_sessions.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

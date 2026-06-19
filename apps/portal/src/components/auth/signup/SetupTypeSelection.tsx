@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { onActivate } from "@/lib/a11y/activate";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,8 +25,7 @@ export function SetupTypeSelection({ onSelectType }: SetupTypeSelectionProps) {
       <Box sx={{ display: 'grid', gap: { sm: 2 } }}>
         <Card
           sx={{ cursor: 'pointer', border: '2px solid', borderColor: 'divider', transition: 'all 150ms', '&:hover': { borderColor: 'primary.main', boxShadow: 3 } }}
-          onClick={() => onSelectType("standalone")}
-        >
+          onClick={() => onSelectType("standalone")} role="button" tabIndex={0} onKeyDown={onActivate(() => { onSelectType("standalone") })}>
           <CardContent sx={{ p: { sm: 3 } }}>
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { sm: 2 } }}>
               <Box sx={{ p: { sm: 1.5 }, borderRadius: 2, flexShrink: 0, bgcolor: 'action.selected' }}>
@@ -46,8 +46,7 @@ export function SetupTypeSelection({ onSelectType }: SetupTypeSelectionProps) {
 
         <Card
           sx={{ cursor: 'pointer', border: '2px solid', borderColor: 'divider', transition: 'all 150ms', '&:hover': { borderColor: 'primary.main', boxShadow: 3 } }}
-          onClick={() => onSelectType("group")}
-        >
+          onClick={() => onSelectType("group")} role="button" tabIndex={0} onKeyDown={onActivate(() => { onSelectType("group") })}>
           <CardContent sx={{ p: { sm: 3 } }}>
             <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { sm: 2 } }}>
               <Box sx={{ p: { sm: 1.5 }, borderRadius: 2, flexShrink: 0, bgcolor: 'action.selected' }}>

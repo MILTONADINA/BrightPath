@@ -18,6 +18,7 @@ import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 @ApiTags('Enrollments')
@@ -93,6 +94,11 @@ export class EnrollmentsController {
 
   @Get('student/:studentId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
+  // Cross-family IDOR guard: a PARENT/STUDENT-only caller must be the student
+  // (profile_id == sub) or a linked guardian; staff (hierarchy < 80) pass
+  // through. Without this, any in-tenant studentId would leak another family's
+  // enrollment history. Mirrors GradesReadController.findByStudent.
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get enrollments for a student' })
   @ApiResponse({
     status: 200,
@@ -109,6 +115,11 @@ export class EnrollmentsController {
 
   @Get('student/:studentId/detailed')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  // Cross-family IDOR guard: /detailed additionally returns the student's
+  // first_name/last_name/admission_number + class/grade placement, so an
+  // unguarded PARENT could read another family's child. Restrict to linked
+  // guardians (staff pass through). Mirrors GradesReadController.
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get detailed enrollments for a student' })
   @ApiResponse({
     status: 200,

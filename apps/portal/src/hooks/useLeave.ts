@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { backendApi } from '@/lib/api/backend-api-client';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
@@ -16,6 +16,10 @@ export interface LeaveRequest {
     leave_type: 'annual' | 'sick' | 'maternity' | 'paternity' | 'bereavement' | 'study' | 'unpaid' | 'other';
     start_date: string;
     end_date: string;
+    // R58: the backend Int column is `total_days`; days_requested is the
+    // mapped read field the HR pages render. The fetch maps total_days ->
+    // days_requested (the prior pages read days_requested = undefined -> blank).
+    total_days?: number;
     days_requested: number;
     reason: string;
     status: 'pending' | 'approved' | 'rejected' | 'cancelled';
@@ -25,6 +29,19 @@ export interface LeaveRequest {
     rejection_reason?: string;
     created_at: string;
     updated_at: string;
+    // R58: the findAll include nests the staff profile so the HR pages resolve
+    // the staff NAME (staff has no first_name/last_name — names are on profiles).
+    staff?: {
+        id: string;
+        staff_number?: string;
+        profiles?: { full_name?: string } | null;
+    } | null;
+}
+
+// R58: map the raw backend row (total_days) to the field the HR pages read
+// (days_requested), preserving the nested staff for the name column.
+function mapLeaveRequest(r: LeaveRequest): LeaveRequest {
+    return { ...r, days_requested: r.days_requested ?? r.total_days ?? 0 };
 }
 
 export interface LeaveBalance {
@@ -45,7 +62,10 @@ export interface CreateLeaveRequestInput {
     leave_type: LeaveRequest['leave_type'];
     start_date: string;
     end_date: string;
-    days_requested: number;
+    // R38-05: the backend CreateLeaveRequestDto whitelists `total_days`
+    // (@IsNumber @Min(1) @Max(366)) and forbids non-whitelisted fields, so the
+    // wire field MUST be `total_days`, not `days_requested` (the read column).
+    total_days: number;
     reason: string;
     attachment_url?: string;
 }
@@ -55,8 +75,9 @@ export function useLeaveRequests(status?: LeaveRequest['status']) {
         queryKey: ['leave-requests', status],
         queryFn: async () => {
             const params = status ? `?status=${status}` : '';
-            const response = await api.get<LeaveRequest[]>(`/staff/leave/requests${params}`);
-            return response.data;
+            const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests${params}`);
+            const rows = Array.isArray(data) ? data : (((data as unknown) as { data?: LeaveRequest[] })?.data ?? []);
+            return rows.map(mapLeaveRequest);
         },
     });
 }
@@ -65,8 +86,9 @@ export function useLeaveRequestsByStaff(staffId: string) {
     return useQuery({
         queryKey: ['leave-requests', 'staff', staffId],
         queryFn: async () => {
-            const response = await api.get<LeaveRequest[]>(`/staff/leave/requests/staff/${staffId}`);
-            return response.data;
+            const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests/staff/${staffId}`);
+            const rows = Array.isArray(data) ? data : (((data as unknown) as { data?: LeaveRequest[] })?.data ?? []);
+            return rows.map(mapLeaveRequest);
         },
         enabled: !!staffId,
     });
@@ -76,8 +98,8 @@ export function useLeaveBalance(staffId: string) {
     return useQuery({
         queryKey: ['leave-balance', staffId],
         queryFn: async () => {
-            const response = await api.get<LeaveBalance[]>(`/staff/leave/balance/${staffId}`);
-            return response.data;
+            const { data } = await backendApi.get<LeaveBalance[]>(`/staff/leave/balance/${staffId}`);
+            return Array.isArray(data) ? data : (((data as unknown) as { data?: LeaveBalance[] })?.data ?? []);
         },
         enabled: !!staffId,
     });
@@ -93,18 +115,19 @@ export function useCreateLeaveRequest() {
 
             await requirePermission(profile.id, "create", "leave_requests");
 
-            const response = await api.post<LeaveRequest>('/staff/leave/requests', data);
+            const { data: res } = await backendApi.post<LeaveRequest>('/staff/leave/requests', data);
+            const leaveRequest = (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
 
             await logAuditEvent({
                 userId: profile.id,
                 tenantId: profile.tenant_id,
                 action: "leave_request.created",
                 entityType: "leave_request",
-                entityId: response.data.id,
-                details: { leaveType: data.leave_type, daysRequested: data.days_requested },
+                entityId: leaveRequest.id,
+                details: { leaveType: data.leave_type, daysRequested: data.total_days },
             });
 
-            return response.data;
+            return leaveRequest;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
@@ -128,7 +151,7 @@ export function useApproveLeave() {
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const response = await api.post<LeaveRequest>(`/staff/leave/requests/${id}/approve`);
+            const { data: res } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/approve`);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -139,7 +162,7 @@ export function useApproveLeave() {
                 details: { approved: true },
             });
 
-            return response.data;
+            return (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
@@ -163,7 +186,7 @@ export function useRejectLeave() {
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const response = await api.post<LeaveRequest>(`/staff/leave/requests/${id}/reject`, { reason });
+            const { data: res } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/reject`, { reason });
 
             await logAuditEvent({
                 userId: profile.id,
@@ -174,7 +197,7 @@ export function useRejectLeave() {
                 details: { rejected: true, reason },
             });
 
-            return response.data;
+            return (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
@@ -197,7 +220,7 @@ export function useCancelLeave() {
 
             await requirePermission(profile.id, "update", "leave_requests", id);
 
-            const response = await api.post<LeaveRequest>(`/staff/leave/requests/${id}/cancel`);
+            const { data: res } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/cancel`);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -208,7 +231,7 @@ export function useCancelLeave() {
                 details: { cancelled: true },
             });
 
-            return response.data;
+            return (((res as unknown) as { data?: LeaveRequest })?.data ?? res) as LeaveRequest;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['leave-requests'] });

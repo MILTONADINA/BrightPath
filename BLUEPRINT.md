@@ -129,7 +129,7 @@
          │                        │                         │
          │         ┌──────────────┴──────────────┐          │
          │         │                             │          │
-         └────────►│  brightpath-1-8lx7.onrender.com      │◄─────────┘
+         └────────►│  brightpath-backend-delta.vercel.app │◄─────────┘
                    │  NestJS Backend             │
                    │  Docker / Cloud Run         │
                    └──────────────┬──────────────┘
@@ -145,7 +145,7 @@
 |---------|--------|-----------|-----------|
 | Marketing | `marketing-plum-sigma.vercel.app` | Vercel (Next.js SSR/SSG) | Next.js + MUI |
 | Portal + PWA | `bright-path-ten.vercel.app` | Vercel (Vite SPA) | React 18 + MUI |
-| API | `brightpath-1-8lx7.onrender.com` | Docker / Cloud Run | NestJS |
+| API | `brightpath-backend-delta.vercel.app` | Vercel (Serverless) | NestJS |
 | Native Apps | N/A (embedded API URL) | App Store / Play Store | Flutter (Dart) |
 
 ### Future Multi-Region Strategy for Africa
@@ -14765,8 +14765,8 @@ _This section defines the RESTful API architecture, endpoint patterns, request/r
 
 **Base URL:**
 
-- Production: `https://brightpath-1-8lx7.onrender.com/v1`
-- Staging: `https://brightpath-1-8lx7.onrender.com/v1`
+- Production: `https://brightpath-backend-delta.vercel.app/v1`
+- Staging: `https://brightpath-backend-delta.vercel.app/v1`
 - Development: `http://localhost:3000/api/v1`
 
 ### Request/Response Format

@@ -268,10 +268,13 @@ describe('Timetable API Service', () => {
   });
 
   describe('fetchAvailableClasses', () => {
-    it('calls GET /classes', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'c1', name: 'Class 1A' }] });
+    it('unwraps the paginated /classes envelope', async () => {
+      mockGet.mockResolvedValueOnce({
+        data: { data: [{ id: 'c1', name: 'Class 1A' }], meta: { hasMore: false } },
+      });
       const result = await fetchAvailableClasses('t1');
       expect(mockGet).toHaveBeenCalledWith('/classes');
+      expect(Array.isArray(result)).toBe(true);
       expect(result).toEqual([{ id: 'c1', name: 'Class 1A' }]);
     });
   });

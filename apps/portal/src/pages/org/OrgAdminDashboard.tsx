@@ -23,6 +23,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 
 import Box from "@mui/material/Box";
+import { onActivate } from "@/lib/a11y/activate";
 
 interface OrgSchool {
   id: string;
@@ -157,7 +158,7 @@ export default function OrgAdminDashboard() {
               <CardTitle>Schools in Network</CardTitle>
               <CardDescription>All schools managed under this organization</CardDescription>
             </div>
-            <Button size="sm" onClick={() => navigate("/org/schools/new")}>
+            <Button size="sm" onClick={() => navigate("/owner/schools")}>
               <PersonAddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add School
             </Button>
@@ -167,9 +168,11 @@ export default function OrgAdminDashboard() {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {metrics?.schools?.length ? (
               metrics.schools.map((school) => (
-                <Box 
+                <Box
                   key={school.id} sx={{ transition: 'color 150ms, background-color 150ms', display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
-                  onClick={() => navigate(`/org/schools/${school.id}`)}
+                  role="button" tabIndex={0}
+                  onClick={() => navigate("/owner/schools")}
+                  onKeyDown={onActivate(() => navigate("/owner/schools"))}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     <Box sx={{ width: '40px', height: '40px', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light', opacity: 0.1 }}>
@@ -194,7 +197,7 @@ export default function OrgAdminDashboard() {
               <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                 <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                 <p>No schools in this organization yet</p>
-                <Button variant="outline" sx={{ mt: 2 }} onClick={() => navigate("/org/schools/new")}>
+                <Button variant="outline" sx={{ mt: 2 }} onClick={() => navigate("/owner/schools")}>
                   Add Your First School
                 </Button>
               </Box>
@@ -205,7 +208,7 @@ export default function OrgAdminDashboard() {
 
       {/* Quick Actions */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => navigate("/org/users")}>
+        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} role="button" tabIndex={0} onClick={() => navigate("/admin/users-roles")} onKeyDown={onActivate(() => navigate("/admin/users-roles"))}>
           <CardContent sx={{ py: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
             <PeopleIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             <div>
@@ -215,7 +218,7 @@ export default function OrgAdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => navigate("/org/billing")}>
+        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} role="button" tabIndex={0} onClick={() => navigate("/owner/billing")} onKeyDown={onActivate(() => navigate("/owner/billing"))}>
           <CardContent sx={{ py: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
             <CreditCardIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             <div>
@@ -225,7 +228,7 @@ export default function OrgAdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => navigate("/org/settings")}>
+        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} role="button" tabIndex={0} onClick={() => navigate("/owner/settings")} onKeyDown={onActivate(() => navigate("/owner/settings"))}>
           <CardContent sx={{ py: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
             <SettingsIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             <div>

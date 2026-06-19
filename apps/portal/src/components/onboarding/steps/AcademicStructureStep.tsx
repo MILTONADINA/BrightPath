@@ -36,8 +36,8 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
   };
 
   const handleSetupLater = () => {
-    // Navigate to academic setup page
-    navigate("/academic-setup");
+    // Navigate to the academic structure setup page
+    navigate("/admin/academic-structure");
     onNext();
   };
 

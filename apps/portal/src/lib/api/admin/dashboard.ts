@@ -222,7 +222,7 @@ export async function updateIntegration(id: string, config: Partial<Integration>
  * Connect a new integration
  */
 export async function connectIntegration(tenantId: string, provider: string, config?: Record<string, unknown>) {
-    await backendApi.post('/integrations', {
+    await backendApi.post('/integrations/credentials', {
         tenant_id: tenantId,
         provider,
         config
@@ -233,7 +233,7 @@ export async function connectIntegration(tenantId: string, provider: string, con
  * Test M-Pesa connection
  */
 export async function testMpesaConnection(config: Record<string, unknown>) {
-    const { data } = await backendApi.post('/integrations/mpesa/test', config);
+    const { data } = await backendApi.post('/finance/settings/mpesa/test', config);
     return data;
 }
 
@@ -241,7 +241,7 @@ export async function testMpesaConnection(config: Record<string, unknown>) {
  * Create API key
  */
 export async function createApiKey(tenantId: string, name: string, permissions: string[]) {
-    const { data } = await backendApi.post('/integrations/api-keys', {
+    const { data } = await backendApi.post('/security/api-keys', {
         tenant_id: tenantId,
         name,
         permissions

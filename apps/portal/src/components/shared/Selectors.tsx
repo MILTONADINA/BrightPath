@@ -37,7 +37,7 @@ export function StaffSelector({
             <SelectContent>
                 {staff?.map((member) => (
                     <SelectItem key={member.id} value={member.id}>
-                        {member.users?.profiles?.full_name || member.staff_number}
+                        {member.profiles?.full_name || member.staff_number}
                     </SelectItem>
                 ))}
             </SelectContent>
@@ -67,7 +67,7 @@ export function SubjectSelector({
         queryFn: async () => {
             const params = new URLSearchParams();
             if (gradeLevelId) params.append('grade_level_id', gradeLevelId);
-            const response = await backendApi.get(`/subjects?${params.toString()}`);
+            const response = await backendApi.get(`/academic/subjects?${params.toString()}`);
             return response.data || [];
         },
     });
@@ -114,7 +114,13 @@ export function ClassSelector({
             if (gradeLevelId) params.append('grade_level_id', gradeLevelId);
             if (academicYearId) params.append('academic_year_id', academicYearId);
             const response = await backendApi.get(`/classes?${params.toString()}`);
-            return response.data || [];
+            // GET /classes paginates: classesService.findAll returns { data, meta }.
+            // The interceptor unwraps only the outer envelope, so unwrap the inner
+            // array here — `?.map` over the { data, meta } object would render no
+            // options. (Sibling endpoints subjects/houses/academic-years/terms
+            // return bare arrays from findMany, so they need no unwrap.)
+            const body = response.data;
+            return Array.isArray(body) ? body : (body?.data ?? []);
         },
     });
 
@@ -152,7 +158,7 @@ export function HouseSelector({
     const { data: houses, isLoading } = useQuery({
         queryKey: ['houses'],
         queryFn: async () => {
-            const response = await backendApi.get('/houses');
+            const response = await backendApi.get('/activities/houses/list');
             return response.data || [];
         },
     });
@@ -200,7 +206,7 @@ export function AcademicYearSelector({
         queryFn: async () => {
             const params = new URLSearchParams();
             if (currentOnly) params.append('is_current', 'true');
-            const response = await backendApi.get(`/academic-years?${params.toString()}`);
+            const response = await backendApi.get(`/settings/academic-years?${params.toString()}`);
             return response.data || [];
         },
     });
@@ -246,7 +252,7 @@ export function TermSelector({
             const params = new URLSearchParams();
             if (academicYearId) params.append('academic_year_id', academicYearId);
             if (currentOnly) params.append('is_current', 'true');
-            const response = await backendApi.get(`/terms?${params.toString()}`);
+            const response = await backendApi.get(`/academic/terms?${params.toString()}`);
             return response.data || [];
         },
     });

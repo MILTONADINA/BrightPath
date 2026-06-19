@@ -56,7 +56,10 @@ export class AnalyticsMetricsController {
   }
 
   @Get('usage/realtime')
-  @ApiOperation({ summary: 'Calculate real-time usage metrics' })
+  @ApiOperation({
+    summary:
+      'Calculate current plan-usage metrics (api_calls is not tracked and returns null)',
+  })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
@@ -96,8 +99,12 @@ export class AnalyticsMetricsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
-  async getStudentEnrollmentStats() {
-    return this.statsService.getStudentEnrollmentStats();
+  async getStudentEnrollmentStats(
+    @CurrentUser() user: { userId: string; tenant_id?: string },
+  ) {
+    // Tenant-scoped: a school ADMIN sees only their own tenant's enrollment
+    // counts, never the platform-wide aggregate (audit F-014).
+    return this.statsService.getStudentEnrollmentStats(user.tenant_id ?? '');
   }
 
   @Get('onboarding/funnel')
@@ -105,7 +112,10 @@ export class AnalyticsMetricsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
-  async getOnboardingFunnelData() {
-    return this.statsService.getOnboardingFunnelData();
+  async getOnboardingFunnelData(
+    @CurrentUser() user: { userId: string; tenant_id?: string },
+  ) {
+    // Tenant-scoped (audit F-014).
+    return this.statsService.getOnboardingFunnelData(user.tenant_id ?? '');
   }
 }

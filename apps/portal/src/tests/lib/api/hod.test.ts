@@ -21,6 +21,7 @@ import {
   fetchDepartmentCourses,
   fetchDepartmentDelegations,
   createDelegation,
+  createDelegationSimple,
   revokeDelegation,
   fetchDepartmentGrades,
   verifyGrades,
@@ -103,6 +104,40 @@ describe('api/hod', () => {
         delegation_type: 'grading',
         permissions: ['verify_grades'],
         start_date: '2026-04-01',
+        end_date: undefined,
+        reason: undefined,
+      });
+    });
+  });
+
+  describe('createDelegationSimple', () => {
+    it('maps to the CreateDelegationDto wire shape', async () => {
+      await createDelegationSimple({
+        departmentId: 'd1',
+        delegateId: 'u1',
+        permission: 'verify_grades',
+        expiresAt: '2026-05-01',
+        notes: 'On leave',
+      });
+      expect(mockPost).toHaveBeenCalledWith('/hod/department/d1/delegations', {
+        delegate_id: 'u1',
+        permission_scope: { permission: 'verify_grades' },
+        end_date: '2026-05-01',
+        reason: 'On leave',
+      });
+    });
+
+    it('sends undefined for omitted optional fields', async () => {
+      await createDelegationSimple({
+        departmentId: 'd1',
+        delegateId: 'u1',
+        permission: 'view_reports',
+        expiresAt: null,
+        notes: null,
+      });
+      expect(mockPost).toHaveBeenCalledWith('/hod/department/d1/delegations', {
+        delegate_id: 'u1',
+        permission_scope: { permission: 'view_reports' },
         end_date: undefined,
         reason: undefined,
       });

@@ -11,6 +11,7 @@ export { useGenerateReceiptPDF } from '../usePdf';
 export type {
     Fee,
     CreateInvoiceInput,
+    InvoiceItemInput,
     RecordPaymentInput,
     FeeStructure,
     AcademicYear,

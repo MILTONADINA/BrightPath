@@ -22,7 +22,9 @@ export function usePaymentPlans(studentId?: string) {
     queryKey: ["payment-plans", studentId, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      return financialApi.fetchPaymentPlans(profile.tenant_id, studentId);
+      // fetchPaymentPlans(studentId?) derives tenant from the JWT — passing
+      // tenant_id as the leading arg pushed studentId out of its slot.
+      return financialApi.fetchPaymentPlans(studentId);
     },
     enabled: !!profile?.tenant_id,
   });

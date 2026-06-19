@@ -11,16 +11,27 @@ import { backendApi } from './backendApi';
 // TYPES
 // ============================================================================
 
+/**
+ * READ shape of `GET /settings/integrations/mpesa` (backend safeMpesaView, R11-10).
+ *
+ * Secrets are WRITE-ONLY: the backend strips `consumer_secret` and `passkey` from
+ * the response and exposes a boolean `is_configured` instead. Never type those
+ * secret fields on the fetched shape — they are not returned.
+ */
 export interface MpesaSettings {
   id: string;
-  shortcode: string;
-  consumer_key: string;
-  consumer_secret: string;
-  passkey: string;
-  environment: 'sandbox' | 'production';
-  is_enabled: boolean;
+  shortcode?: string | null;
+  consumer_key?: string | null;
+  environment?: 'sandbox' | 'production' | string | null;
+  /** True when credentials are stored server-side (secrets never returned). */
+  is_configured: boolean;
 }
 
+/**
+ * WRITE payload for `POST /settings/integrations/mpesa`. Still carries the
+ * secrets (`consumer_secret`, `passkey`) — they are accepted on save but never
+ * read back.
+ */
 export interface MpesaFormData {
   shortcode: string;
   consumer_key: string;
@@ -44,11 +55,15 @@ export async function saveMpesaSettings(
   formData: MpesaFormData,
   existingId?: string
 ): Promise<void> {
+  // Preserve-on-empty: the backend never returns secrets, so a blank secret input
+  // means "keep the stored value". Omit blank secrets rather than overwriting them.
+  const consumerSecret = formData.consumer_secret.trim();
+  const passkey = formData.passkey.trim();
   const payload = {
     shortcode: formData.shortcode.trim(),
     consumer_key: formData.consumer_key.trim(),
-    consumer_secret: formData.consumer_secret.trim(),
-    passkey: formData.passkey.trim(),
+    ...(consumerSecret ? { consumer_secret: consumerSecret } : {}),
+    ...(passkey ? { passkey } : {}),
     environment: formData.is_sandbox ? 'sandbox' : 'production',
     is_enabled: formData.is_enabled,
   };
@@ -90,19 +105,53 @@ export interface BankAccountSettings {
   is_default: boolean;
 }
 
+/**
+ * Read shape of an item in `GET /finance/bank-accounts` (backend
+ * FinanceBankAccountsService.toDto). The backend stores bank accounts under the
+ * finance module — there is no `/integrations/bank-accounts/default` route. The
+ * list returns one entry per account; the onboarding form wants the primary one.
+ */
+interface BankAccountListItem {
+  id: string;
+  tenant_id?: string;
+  account_name?: string | null;
+  account_number?: string | null;
+  bank_name?: string | null;
+  bank_code?: string | null;
+  swift_code?: string | null;
+  is_primary?: boolean | null;
+}
+
 export async function fetchBankAccountSettings(
   _tenantId?: string
 ): Promise<BankAccountSettings | null> {
-  const { data } = await backendApi.get<BankAccountSettings | null>(
-    '/integrations/bank-accounts/default'
-  );
-  return data;
+  // Read the canonical finance route (the write counterpart posts here too).
+  // No `/default` sub-route exists, so fetch the list and pick the primary
+  // account (falling back to the first). Returns null when none are configured.
+  const { data } = await backendApi.get<BankAccountListItem[] | null>('/finance/bank-accounts');
+  const accounts = Array.isArray(data) ? data : [];
+  if (accounts.length === 0) return null;
+
+  const primary = accounts.find((a) => a.is_primary) ?? accounts[0];
+  return {
+    id: primary.id,
+    tenant_id: primary.tenant_id,
+    bank_name: primary.bank_name ?? '',
+    account_name: primary.account_name ?? '',
+    account_number: primary.account_number ?? '',
+    swift_code: primary.swift_code ?? undefined,
+    branch_name: primary.bank_code ?? undefined,
+    currency: 'KES',
+    country_code: 'KE',
+    is_active: true,
+    is_default: primary.is_primary ?? true,
+  };
 }
 
 export async function saveBankAccountSettings(
   settings: Omit<BankAccountSettings, 'id'>
 ): Promise<void> {
-  await backendApi.post('/integrations/bank-accounts', settings);
+  await backendApi.post('/finance/bank-accounts', settings);
 }
 
 // ============================================================================

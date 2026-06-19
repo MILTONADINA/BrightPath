@@ -88,30 +88,35 @@ export class SecurityMfaBackupCodesService {
   async regenerate(userId: string, tenantId?: string): Promise<string[]> {
     const codes = this.generatePlaintextCodes();
     const now = new Date();
+    const tenant = tenantId ?? null;
 
-    // Invalidate any currently-usable codes (idempotent on regenerate).
-    await this.prisma.$executeRaw(
-      Prisma.sql`
-        UPDATE public.mfa_backup_codes
-        SET used_at = ${now}
-        WHERE user_id = ${userId}::uuid AND used_at IS NULL
-      `,
+    // One multi-row VALUES tuple per fresh code, bound as separate parameters.
+    const valueRows = codes.map(
+      (code) =>
+        Prisma.sql`(${userId}::uuid, ${tenant}::uuid, ${this.hashCode(code)})`,
     );
 
-    // Persist the new batch. One statement per code keeps the bound parameters
-    // simple and is fine for a fixed batch of 10.
-    for (const code of codes) {
-      await this.prisma.$executeRaw(
+    // Invalidate-old + insert-new must be ONE transaction: a mid-batch failure
+    // must roll back the invalidation, otherwise the user is left with their
+    // old codes voided AND no working replacements (account-recovery lockout).
+    await this.prisma.$transaction(async (tx) => {
+      // Invalidate any currently-usable codes (idempotent on regenerate).
+      await tx.$executeRaw(
         Prisma.sql`
-          INSERT INTO public.mfa_backup_codes (user_id, tenant_id, code_hash)
-          VALUES (
-            ${userId}::uuid,
-            ${tenantId ?? null}::uuid,
-            ${this.hashCode(code)}
-          )
+          UPDATE public.mfa_backup_codes
+          SET used_at = ${now}
+          WHERE user_id = ${userId}::uuid AND used_at IS NULL
         `,
       );
-    }
+
+      // Persist the whole fresh batch in a single multi-row INSERT.
+      await tx.$executeRaw(
+        Prisma.sql`
+          INSERT INTO public.mfa_backup_codes (user_id, tenant_id, code_hash)
+          VALUES ${Prisma.join(valueRows)}
+        `,
+      );
+    });
 
     return codes;
   }

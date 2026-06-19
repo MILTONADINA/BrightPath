@@ -3,12 +3,12 @@
  */
 
 import { backendApi } from '../backendApi';
+import { uploadFile } from '@/lib/storage/storageService';
 
 import type {
   Assignment,
   AssignmentSubmission,
   AssignmentFile,
-  SubmissionFile,
   AssignmentStatus,
 } from '@/types/database';
 import type { AssignmentWithDetails, SubmissionWithDetails, AssignmentFormData, GradeSubmissionData } from './core';
@@ -76,45 +76,77 @@ export async function saveAssignmentDraft(submissionId: string, notes: string): 
 
 export interface FileUploadResult {
   id: string;
-  file_url: string;
-  file_name: string;
-  file_size: number;
+  url: string;
+  fileName: string;
+  fileSize: number;
 }
 
-export async function uploadFileToStorage(file: File, path: string): Promise<string> {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('path', path);
-  const { data } = await backendApi.post<{ url: string }>('/storage/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-  return data.url;
-}
-
-export async function createAssignmentFileRecord(assignmentId: string, fileData: { file_name: string; file_url: string; file_size: number }): Promise<AssignmentFile> {
-  const { data } = await backendApi.post<AssignmentFile>(`/assignments/${assignmentId}/files/record`, fileData);
-  return data;
-}
-
-export async function createSubmissionFileRecord(submissionId: string, fileData: { file_name: string; file_url: string; file_size: number }): Promise<SubmissionFile> {
-  const { data } = await backendApi.post<SubmissionFile>(`/assignments/submissions/${submissionId}/files/record`, fileData);
-  return data;
-}
-
-export async function deleteFileFromStorage(fileUrl: string): Promise<void> {
-  await backendApi.delete('/storage/delete', { data: { url: fileUrl } });
+/**
+ * Upload an assignment/submission attachment via the REAL backend presigned-URL
+ * flow (POST /files/upload-url → PUT presigned → POST /files/confirm). There is
+ * NO /storage/upload proxy and NO /assignments/.../files/record route on the
+ * backend — the prior implementation called dead routes and silently dropped
+ * the File. The file is tenant-scoped and associated to the parent via the
+ * confirm step's entityType/entityId.
+ *
+ * @param file        the binary to upload
+ * @param entityType  'assignment' | 'submission' — what the file belongs to
+ * @param entityId    UUID of the assignment or submission
+ */
+export async function uploadFileToStorage(
+  file: File,
+  entityType: 'assignment' | 'submission',
+  entityId: string,
+): Promise<FileUploadResult> {
+  const record = await uploadFile(file, 'assignment', entityType, entityId);
+  return {
+    id: record.id,
+    url: record.signedUrl ?? '',
+    fileName: record.fileName,
+    fileSize: record.fileSize,
+  };
 }
 
 export async function deleteFileRecord(fileId: string, type: 'assignment' | 'submission'): Promise<void> {
   if (type === 'assignment') { await deleteAssignmentFile(fileId); } else { await deleteSubmissionFile(fileId); }
 }
 
-export async function fetchParentChildAssignments(parentId: string): Promise<AssignmentWithDetails[]> {
-  const { data } = await backendApi.get<AssignmentWithDetails[]>(`/assignments/parent/${parentId}/children`);
-  return data;
+/**
+ * Fetch the assignments visible to a parent for one child (student) id.
+ *
+ * GATED (R28 api-drift): the backend exposes NO `/assignments/parent/:id/children`
+ * route (assignments.controller only has `GET /assignments` and `GET /assignments/:id`)
+ * and no per-student assignments route. Rather than 404 against a dead endpoint and
+ * surface a hard error on the live parent route, this honestly degrades to an empty
+ * list so the page renders an empty state. Re-wire to a real route when the backend
+ * ships a child-assignments endpoint.
+ */
+export async function fetchParentChildAssignments(
+  _childStudentId: string,
+): Promise<AssignmentWithDetails[]> {
+  return [];
 }
 
-export async function bulkDownloadSubmissions(assignmentId: string): Promise<string> {
-  const { data } = await backendApi.get<{ downloadUrl: string }>(`/assignments/${assignmentId}/submissions/bulk-download`);
-  return data.downloadUrl;
+/** Shape returned by a (future) bulk-download endpoint — base64 zip payload. */
+export interface BulkDownloadResult {
+  content: string;
+  content_type: string;
+  filename: string;
+}
+
+/**
+ * Bulk-download all submissions for an assignment as a zip.
+ *
+ * GATED (R28 api-drift): the backend has NO `/assignments/:id/submissions/bulk-download`
+ * route. The prior implementation returned `data.downloadUrl` (a string) while the
+ * caller treated it as a base64 blob object (`atob(data.content)`), throwing
+ * `atob(undefined)`. Until the endpoint ships, fail honestly with a clear message
+ * instead of crashing or hitting a dead route.
+ */
+export async function bulkDownloadSubmissions(
+  _assignmentId: string,
+): Promise<BulkDownloadResult> {
+  throw new Error('Bulk download is not available yet.');
 }
 
 // ============================================================================

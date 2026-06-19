@@ -1,16 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ------------------------------------------------------------------ mocks
-vi.mock('axios');
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn(), warn: vi.fn(), log: vi.fn() },
-}));
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    functions: {
-      invoke: vi.fn().mockResolvedValue({ error: null }),
-    },
-  },
 }));
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
@@ -18,10 +10,10 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-import axios from 'axios';
+import { backendApi } from '@/lib/api/backendApi';
 import { sendEmail, sendBulkEmails, EMAIL_TEMPLATES } from '@/lib/communications/email';
 
-const mockedAxiosPost = vi.mocked(axios.post);
+const mockedBackendPost = vi.mocked(backendApi.post);
 
 describe('EMAIL_TEMPLATES', () => {
   describe('WELCOME', () => {
@@ -80,21 +72,23 @@ describe('EMAIL_TEMPLATES', () => {
 describe('sendEmail', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockedAxiosPost.mockResolvedValue({ status: 202, data: {} });
+    mockedBackendPost.mockResolvedValue({ data: null });
   });
 
-  it('calls axios.post for sendgrid provider (default)', async () => {
-    // VITE_EMAIL_PROVIDER defaults to 'sendgrid' in the module
+  it('routes the send through the backend (no provider secrets in client)', async () => {
     await sendEmail({
       to: 'parent@school.ke',
       subject: 'Test',
       htmlContent: '<p>Hello</p>',
     });
 
-    expect(mockedAxiosPost).toHaveBeenCalledWith(
-      'https://api.sendgrid.com/v3/mail/send',
-      expect.objectContaining({ subject: 'Test' }),
-      expect.objectContaining({ headers: expect.objectContaining({ Authorization: expect.stringContaining('Bearer') }) })
+    expect(mockedBackendPost).toHaveBeenCalledWith(
+      '/communications/email',
+      expect.objectContaining({
+        to: 'parent@school.ke',
+        subject: 'Test',
+        htmlContent: '<p>Hello</p>',
+      })
     );
   });
 
@@ -105,32 +99,22 @@ describe('sendEmail', () => {
       htmlContent: '<p>Hi</p>',
     });
 
-    expect(mockedAxiosPost).toHaveBeenCalledWith(
-      'https://api.sendgrid.com/v3/mail/send',
+    expect(mockedBackendPost).toHaveBeenCalledWith(
+      '/communications/email',
       expect.objectContaining({
-        personalizations: expect.arrayContaining([
-          expect.objectContaining({
-            to: expect.arrayContaining([
-              { email: 'a@school.ke' },
-              { email: 'b@school.ke' },
-            ]),
-          }),
-        ]),
-      }),
-      expect.any(Object)
+        to: ['a@school.ke', 'b@school.ke'],
+      })
     );
   });
 
-  it('throws when axios.post rejects', async () => {
-    mockedAxiosPost.mockRejectedValueOnce(new Error('Network error'));
+  it('throws when the backend call rejects', async () => {
+    mockedBackendPost.mockRejectedValueOnce(new Error('Network error'));
     await expect(
       sendEmail({ to: 'x@y.com', subject: 'Fail', htmlContent: '<p>fail</p>' })
     ).rejects.toThrow('Network error');
   });
 
-  it('throws for unsupported provider', async () => {
-    // We cannot easily change import.meta.env at runtime; test the provider guard indirectly
-    // by verifying the function is exported and callable
+  it('is exported and callable', () => {
     expect(typeof sendEmail).toBe('function');
   });
 });
@@ -138,7 +122,7 @@ describe('sendEmail', () => {
 describe('sendBulkEmails', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockedAxiosPost.mockResolvedValue({ status: 202, data: {} });
+    mockedBackendPost.mockResolvedValue({ data: null });
   });
 
   it('sends an email to each recipient', async () => {
@@ -150,7 +134,7 @@ describe('sendBulkEmails', () => {
 
     await sendBulkEmails(recipients, 'Newsletter', '<p>Hello {{name}}</p>');
 
-    expect(mockedAxiosPost).toHaveBeenCalledTimes(3);
+    expect(mockedBackendPost).toHaveBeenCalledTimes(3);
   });
 
   it('replaces template variables in html content', async () => {
@@ -158,9 +142,8 @@ describe('sendBulkEmails', () => {
 
     await sendBulkEmails(recipients, 'Welcome', '<p>Hello {{name}}</p>');
 
-    const payload = mockedAxiosPost.mock.calls[0][1] as { content?: Array<{ value: string }> };
-    const htmlPart = payload?.content?.find((c) => c.value.includes('Alice'));
-    expect(htmlPart).toBeDefined();
+    const payload = mockedBackendPost.mock.calls[0][1] as { htmlContent?: string };
+    expect(payload?.htmlContent).toContain('Alice');
   });
 
   it('handles more than 100 recipients in batches', async () => {
@@ -168,7 +151,7 @@ describe('sendBulkEmails', () => {
 
     await sendBulkEmails(recipients, 'Announcement', '<p>Hi</p>');
 
-    // Should be called 105 times (once per recipient, all dispatched via sendEmail)
-    expect(mockedAxiosPost).toHaveBeenCalledTimes(105);
+    // Should be called 105 times (once per recipient, all dispatched via the backend).
+    expect(mockedBackendPost).toHaveBeenCalledTimes(105);
   });
 });

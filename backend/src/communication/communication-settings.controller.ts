@@ -6,6 +6,7 @@ import { CommunicationRolePermissionsService } from './communication-role-permis
 import { UpdateCommunicationSettingsDto } from './dto/comm-settings.dto';
 import { UpsertRolePermissionDto } from './dto/comm-role-permission.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
@@ -31,6 +32,15 @@ export class CommunicationSettingsController {
   @ApiOperation({ summary: 'Get aggregated communication settings' })
   getSettings(@Req() req: Request) {
     return this.settings.getSettings(commTenantOrThrow(req));
+  }
+
+  // Non-sensitive tenant metadata used to scope the communication UI — any
+  // authenticated tenant member may read it (tenant derived from their JWT).
+  @Get('tenant/institution-level')
+  @SkipRoles()
+  @ApiOperation({ summary: "The tenant's institution level" })
+  getInstitutionLevel(@Req() req: Request) {
+    return this.settings.getInstitutionLevel(commTenantOrThrow(req));
   }
 
   @Post('settings')

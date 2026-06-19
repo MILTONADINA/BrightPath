@@ -2,19 +2,17 @@ import {
   Controller,
   Get,
   Post,
-  Patch,
   Body,
   UseGuards,
   Request,
   Logger,
-  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
-import { CheckPermissionDto, UpdateSessionSettingsDto } from './dto/auth.dto';
+import { CheckPermissionDto } from './dto/auth.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -103,48 +101,6 @@ export class AuthController {
         (error as Error)?.message || error,
       );
       return { roles: [] };
-    }
-  }
-  @Patch('session-settings')
-  @ApiOperation({ summary: 'Update session settings for tenant' })
-  async updateSessionSettings(
-    @Request() req: AuthenticatedRequest,
-    @Body() data: UpdateSessionSettingsDto,
-  ) {
-    const userId = req.user.sub;
-    const tenantId = req.user.tenant_id || '';
-    try {
-      const profile = await this.prisma.profiles.findUnique({
-        where: { id: userId },
-        select: { tenant_id: true },
-      });
-      if (!profile || profile.tenant_id !== tenantId) {
-        throw new ForbiddenException(
-          'Tenant mismatch: cannot update session settings for a different tenant',
-        );
-      }
-    } catch (error) {
-      if (error instanceof ForbiddenException) throw error;
-      this.logger.error(
-        'updateSessionSettings tenant check failed',
-        (error as Error)?.message || error,
-      );
-      return { success: false, error: 'Failed to validate tenant' };
-    }
-    try {
-      await this.prisma.$executeRaw`
-        INSERT INTO tenant_settings (tenant_id, key, value, updated_at)
-        VALUES (${tenantId}, 'session_settings', ${JSON.stringify(data)}::jsonb, NOW())
-        ON CONFLICT (tenant_id, key)
-        DO UPDATE SET value = ${JSON.stringify(data)}::jsonb, updated_at = NOW()
-      `;
-      return { success: true, settings: data };
-    } catch (error) {
-      this.logger.error(
-        'updateSessionSettings failed',
-        (error as Error)?.message || error,
-      );
-      return { success: false, error: 'Failed to update session settings' };
     }
   }
 }

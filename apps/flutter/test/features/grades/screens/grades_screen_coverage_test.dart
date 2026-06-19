@@ -74,7 +74,7 @@ void main() {
     testWidgets('B grade (80-89) renders with its letter', (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'subject_name': 'Biology', 'score': 85, 'total_marks': 100},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
       // 85% -> 'B'
       expect(find.text('B'), findsOneWidget);
@@ -84,7 +84,7 @@ void main() {
     testWidgets('C grade (70-79) renders with its letter', (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'subject_name': 'Chemistry', 'score': 75, 'total_marks': 100},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
       expect(find.text('C'), findsOneWidget);
     });
@@ -92,7 +92,7 @@ void main() {
     testWidgets('D grade (60-69) renders with its letter', (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'subject_name': 'Drama', 'score': 65, 'total_marks': 100},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
       expect(find.text('D'), findsOneWidget);
     });
@@ -100,7 +100,7 @@ void main() {
     testWidgets('E grade (50-59) renders with its letter', (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'subject_name': 'Economics', 'score': 55, 'total_marks': 100},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
       expect(find.text('E'), findsOneWidget);
     });
@@ -109,7 +109,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'subject_name': 'French', 'score': 30, 'total_marks': 100},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
       expect(find.text('F'), findsOneWidget);
     });
@@ -125,7 +125,7 @@ void main() {
         {'subject_name': 'C-sub', 'score': 75, 'total_marks': 100}, // C orange
         {'subject_name': 'D-sub', 'score': 65, 'total_marks': 100}, // D red
         {'subject_name': 'F-sub', 'score': 10, 'total_marks': 100}, // F red
-      ]));
+      ],),);
       await tester.pumpAndSettle();
 
       expect(find.text('A'), findsOneWidget);
@@ -142,7 +142,7 @@ void main() {
       // No 'score', no 'total_marks' -> score 0, total 100, pct 0, grade F.
       await tester.pumpWidget(_buildScreen(grades: [
         {'subject_name': 'Defaults'},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
 
       expect(find.text('Defaults'), findsOneWidget);
@@ -158,7 +158,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'subject_name': 'ZeroTotal', 'score': 40, 'total_marks': 0},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
 
       // total > 0 is false -> pct = 0 -> grade F. score 40 present -> 40.0.
@@ -170,7 +170,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'name': 'NameFallback', 'score': 90, 'total_marks': 100},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
       expect(find.text('NameFallback'), findsOneWidget);
     });
@@ -179,7 +179,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'score': 90, 'total_marks': 100},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
       expect(find.text('Subject'), findsOneWidget);
     });
@@ -188,7 +188,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'subject_name': 'Doubles', 'score': 72.5, 'total_marks': 100.0},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
       // total.toInt() -> 100, score printed as-is.
       expect(find.text('72.5/100'), findsOneWidget);
@@ -200,7 +200,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'subject_name': 'Maths', 'score': 90, 'total_marks': 100},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
 
       // Open the dropdown.
@@ -221,7 +221,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [
         {'subject_name': 'Maths', 'score': 90, 'total_marks': 100},
-      ]));
+      ],),);
       await tester.pumpAndSettle();
 
       // Drag down on the list to trigger the RefreshIndicator.

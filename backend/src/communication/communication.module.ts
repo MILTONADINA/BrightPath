@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { AnnouncementsService } from './announcements.service';
-import { AnnouncementsController } from './announcements.controller';
 import { MessagesService } from './messages.service';
 import { MessagesThreadService } from './messages-thread.service';
 import { MessagesController } from './messages.controller';
@@ -16,6 +15,10 @@ import { CommunicationRolePermissionsService } from './communication-role-permis
 import { CommunicationApprovalsController } from './communication-approvals.controller';
 import { CommunicationApprovalsService } from './communication-approvals.service';
 import { CommunicationConfigController } from './communication-config.controller';
+import { CommunicationExtendedMessagesController } from './communication-extended-messages.controller';
+import { CommunicationExtendedMessagesService } from './communication-extended-messages.service';
+import { CommunicationDeliveryExtendedController } from './communication-delivery-extended.controller';
+import { CommunicationDeliveryExtendedService } from './communication-delivery-extended.service';
 import { CommunicationTemplatesService } from './communication-templates.service';
 import { CommunicationTemplatesReadService } from './communication-templates-read.service';
 import { CommunicationTemplatesReadController } from './communication-templates-read.controller';
@@ -44,12 +47,13 @@ import { EmailModule } from './email/email.module';
     CommunicationTemplatesService,
     CommunicationTemplatesReadService,
     CommunicationDeliveryService,
+    CommunicationExtendedMessagesService,
+    CommunicationDeliveryExtendedService,
     CommunicationsComposeService,
     CommunicationsRecipientsService,
     CommunicationsInboxService,
   ],
   controllers: [
-    AnnouncementsController,
     MessagesController,
     CommunicationController,
     CommunicationMessagesReadController,
@@ -58,6 +62,8 @@ import { EmailModule } from './email/email.module';
     CommunicationSettingsController,
     CommunicationApprovalsController,
     CommunicationConfigController,
+    CommunicationExtendedMessagesController,
+    CommunicationDeliveryExtendedController,
     CommunicationsInboxController,
     CommunicationsController,
     CommunicationTemplatesReadController,

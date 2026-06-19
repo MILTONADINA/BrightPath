@@ -9,8 +9,10 @@ import BoltIcon from "@mui/icons-material/Bolt";
 import StorageIcon from "@mui/icons-material/Storage";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WarningIcon from "@mui/icons-material/Warning";
+import ScheduleIcon from "@mui/icons-material/Schedule";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchCostMetrics } from "@/lib/api/admin";
+import { COST_METRICS_AVAILABLE, fetchCostMetrics } from "@/lib/api/admin";
+import { EmptyState } from "@/components/states/EmptyState";
 import {
   Card,
   CardContent,
@@ -83,9 +85,22 @@ export function CostMonitoringDashboard() {
       const data = await fetchCostMetrics();
       return data as CostMetrics;
     },
-    enabled: !!profile?.tenant_id,
+    // The GET /admin/cost-metrics backend route is not built yet, so the query
+    // stays disabled (COST_METRICS_AVAILABLE === false) to avoid a guaranteed
+    // 404 and the destructive error alert below. Renders a "coming soon" state.
+    enabled: COST_METRICS_AVAILABLE && !!profile?.tenant_id,
     refetchInterval: 5 * 60 * 1000,
   });
+
+  if (!COST_METRICS_AVAILABLE) {
+    return (
+      <EmptyState
+        icon={<ScheduleIcon sx={{ height: 40, width: 40 }} />}
+        title="Cost monitoring coming soon"
+        description="Per-tenant Supabase usage and estimated monthly cost tracking is not available yet. In the meantime, check the cost breakdown directly in your Supabase project dashboard."
+      />
+    );
+  }
 
   if (isLoading) {
     return (

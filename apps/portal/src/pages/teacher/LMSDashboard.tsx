@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { teacherPortalService } from "@/lib/api/teacher-portal";
 import { format, formatDistanceToNow } from "date-fns";
@@ -48,7 +49,7 @@ const LMSDashboard = () => {
   const [activeTab, setActiveTab] = useState("overview");
 
   // Fetch LMS stats
-  const { data: stats, isLoading: statsLoading } = useQuery<LMSStats>({
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useQuery<LMSStats>({
     queryKey: ["lms-stats", user?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!user?.id || !profile?.tenant_id) {
@@ -98,6 +99,15 @@ const LMSDashboard = () => {
           ))}
         </Box>
         <Skeleton sx={{ height: 384 }} />
+      </Box>
+    );
+  }
+
+  if (statsError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="LMS Dashboard" description="Manage your courses, assignments and discussions" />
+        <ErrorState error={statsError} retry={() => refetchStats()} />
       </Box>
     );
   }
@@ -202,7 +212,7 @@ const LMSDashboard = () => {
                         size="sm"
                         variant="ghost"
                         aria-label={`View ${assignment.title}`}
-                        onClick={() => navigate(`/teacher/assignments/${assignment.id}`)}
+                        onClick={() => navigate(`/teacher/assignments/${assignment.id}/submissions`)}
                       >
                         <VisibilityIcon sx={{ height: 16, width: 16 }} />
                       </Button>
@@ -252,7 +262,7 @@ const LMSDashboard = () => {
                           </span>
                         </Box>
                       </Box>
-                      <Button size="sm" variant="ghost" aria-label={`View ${forum.title}`}>
+                      <Button size="sm" variant="ghost" aria-label={`View ${forum.title}`} onClick={() => navigate(`/lms/forums/${forum.id}`)}>
                         <VisibilityIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </Box>

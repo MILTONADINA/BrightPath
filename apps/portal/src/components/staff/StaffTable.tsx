@@ -34,15 +34,15 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   useAuth();
   const isMobile = useIsMobile();
 
-  const { data: staff, isLoading } = useStaff();
+  const { data: staff, isLoading, error } = useStaff();
 
   // Transform staff data for the table
   const staffList = (staff || []).map(member => ({
     id: member.id,
-    full_name: member.users?.profiles?.full_name || "Unknown",
+    full_name: member.profiles?.full_name || "Unknown",
     username: member.staff_number || "—",
     email: member.users?.email || "No Email",
-    phone: member.users?.profiles?.phone || "—",
+    phone: member.profiles?.phone || "—",
     roles: [member.designation || 'staff'], // Using designation as role proxy or fetch roles separately
     temp_password: null, 
     isPending: member.employment_status === 'on_leave', // Example logic or false
@@ -67,7 +67,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   });
 
   // Use filtered list
-  const _displayStaff = filteredStaff;
+  const displayStaff = filteredStaff;
 
   const handleManageRoles = (staffId: string) => {
     setSelectedStaffId(staffId);
@@ -84,7 +84,18 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     );
   }
 
-  if (!staff || staff.length === 0) {
+  if (error) {
+    return (
+      <Box sx={{ textAlign: 'center', py: 6, border: 1, borderColor: 'error.light', borderRadius: 2 }}>
+        <Box component="p" sx={{ color: 'error.main', fontWeight: 500 }}>Failed to load staff</Box>
+        <Box component="p" sx={{ color: 'text.secondary', fontSize: '0.875rem', mt: 0.5 }}>
+          {error instanceof Error ? error.message : 'Please try again or contact support.'}
+        </Box>
+      </Box>
+    );
+  }
+
+  if (displayStaff.length === 0) {
     return (
       <Box sx={{ textAlign: 'center', py: 6, border: 1, borderColor: 'divider', borderRadius: 2 }}>
         <Box component="p" sx={{ color: 'text.secondary' }}>No staff members found</Box>
@@ -97,13 +108,17 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     return (
       <>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          {staff.map((member) => (
-            <StaffCard
-              key={member.id}
-              member={member}
-              onManageRoles={handleManageRoles}
-            />
-          ))}
+          {displayStaff.map((member) => {
+            const original = (staff || []).find((s) => s.id === member.id);
+            if (!original) return null;
+            return (
+              <StaffCard
+                key={member.id}
+                member={original}
+                onManageRoles={handleManageRoles}
+              />
+            );
+          })}
         </Box>
       </>
     );
@@ -127,7 +142,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {staff.map((member) => (
+              {displayStaff.map((member) => (
                 <TableRow key={member.id}>
                   <TableCell sx={{ fontWeight: 500 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

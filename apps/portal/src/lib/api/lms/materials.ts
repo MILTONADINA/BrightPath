@@ -84,7 +84,7 @@ export async function updateLMSAssignment(id: string, input: Partial<LMSAssignme
   const { data } = await backendApi.patch<LMSAssignment>(`/lms/assignments/${id}`, input); return data;
 }
 
-export async function deleteLMSAssignment(id: string): Promise<void> { await backendApi.delete(`/lms/assignments/${id}`); }
+export async function deleteLMSAssignment(id: string): Promise<void> { await backendApi.delete(`/assignments/${id}`); }
 
 // ============================================================================
 // SUBMISSIONS

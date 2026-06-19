@@ -1,18 +1,24 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertInvigilatorRefsInTenant } from './exam-tenant-guard';
+import {
+  CreateExamSessionDto,
+  CreateExamTimetableEntryDto,
+} from './dto/exams.dto';
+import {
+  createExamSessionForTenant,
+  createExamTimetableEntryForTenant,
+} from './exams-create.helper';
 
 @Injectable()
 export class ExamsSessionsService {
   constructor(private prisma: PrismaService) {}
 
-  async createSession(
-    data: Prisma.exam_sessionsUncheckedCreateInput,
-    userId: string,
-  ) {
-    return this.prisma.exam_sessions.create({
-      data: { ...data, created_by: userId, status: 'draft' },
-    });
+  createSession(dto: CreateExamSessionDto, tenantId: string, userId: string) {
+    // FK guards, org-stamp and the explicit allowlist live in the helper to keep
+    // this service under the backend god-file line limit (R12-03).
+    return createExamSessionForTenant(this.prisma, dto, tenantId, userId);
   }
 
   async findAllSessions(tenantId: string, academicYearId?: string) {
@@ -48,13 +54,10 @@ export class ExamsSessionsService {
     return this.prisma.exam_sessions.update({ where: { id }, data });
   }
 
-  async createTimetableEntry(
-    data: Prisma.exam_timetable_entriesUncheckedCreateInput,
-    tenantId: string,
-  ) {
-    return this.prisma.exam_timetable_entries.create({
-      data: { ...data, tenant_id: tenantId },
-    });
+  createTimetableEntry(dto: CreateExamTimetableEntryDto, tenantId: string) {
+    // FK guards, time coercion and the explicit allowlist live in the helper
+    // (R12-02). All NOT-NULL columns are now required on the DTO.
+    return createExamTimetableEntryForTenant(this.prisma, dto, tenantId);
   }
 
   async getTimetable(sessionId: string, tenantId: string) {
@@ -110,6 +113,14 @@ export class ExamsSessionsService {
     notes?: string;
     tenant_id: string;
   }) {
+    // R12-01: validate the client-supplied exam_timetable_entry_id and staff_id
+    // belong to the caller's tenant (stamped on the body) before the write, so
+    // an invigilator row cannot be attached to a foreign tenant's timetable /
+    // staff (whose name later leaks via getInvigilatorAssignments' staff join).
+    await assertInvigilatorRefsInTenant(this.prisma, data.tenant_id, {
+      exam_timetable_entry_id: data.exam_timetable_entry_id,
+      staff_id: data.staff_id,
+    });
     return this.prisma.invigilator_assignments.create({
       data: {
         exam_timetable_entry_id: data.exam_timetable_entry_id,

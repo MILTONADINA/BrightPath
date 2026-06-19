@@ -17,23 +17,22 @@ export class CardProvider implements PaymentProvider {
   name = "card";
 
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
-    try {
-      const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
-      const { data } = await backendApi.post('/payments/card/initiate', {
-        invoiceId: request.reference, email: request.email, currency: request.currency || "USD",
-      }, { headers: { "idempotency-key": idempotencyKey } });
-
-      if (data?.error) throw new InitiationError(data.error || "Card payment initiation failed", this.name);
-
-      return {
-        success: true,
-        transactionId: data?.paymentIntentId || `CARD_${Date.now()}`,
-        checkoutUrl: data?.clientSecret,
-        provider: this.name,
-      };
-    } catch (error) {
-      return handlePaymentError(error, this.name, "Card Payment Initiation");
-    }
+    // GATED (API-drift sweep): this generic PaymentProvider abstraction is not
+    // wired to any portal page/component — the live card/Stripe flow runs
+    // through `POST /finance/stripe/create-intent` (FinanceGatewayPaymentsController),
+    // which takes { invoiceId, amount } rather than this provider's
+    // { reference, email, currency } shape. There is no `/payments/card/initiate`
+    // backend route, so we fail fast with a structured error instead of firing a
+    // doomed 404. Re-enable only after porting this provider onto the finance
+    // gateway endpoint (and passing the required `amount`).
+    return handlePaymentError(
+      new InitiationError(
+        "Card payments are handled by the finance gateway flow, not this provider.",
+        this.name,
+      ),
+      this.name,
+      request.reference ?? "Card Payment Initiation",
+    );
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {

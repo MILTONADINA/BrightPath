@@ -43,6 +43,15 @@ export const backendApi = axios.create({
 
 // Add request interceptor to include Supabase JWT token
 backendApi.interceptors.request.use(async (config) => {
+    // Per-request correlation id for end-to-end trace propagation. The backend
+    // LoggingInterceptor honors this inbound X-Request-Id and echoes it back.
+    if (!config.headers['X-Request-Id']) {
+        config.headers['X-Request-Id'] =
+            typeof crypto !== 'undefined' && 'randomUUID' in crypto
+                ? crypto.randomUUID()
+                : `req-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+
     try {
         let { data: { session } } = await supabase.auth.getSession();
 

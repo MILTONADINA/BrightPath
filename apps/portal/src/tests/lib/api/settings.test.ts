@@ -67,7 +67,6 @@ import {
   fetchRoleDescriptions,
   fetchCountryPresetById,
   fetchSignupIntentByToken,
-  fetchSignupIntentByEmail,
   sendResumeSignupEmail,
   fetchIncompleteOnboardingState,
   fetchTeachersList,
@@ -213,11 +212,16 @@ describe('Settings API', () => {
   // ============================================================================
 
   describe('fetchSmsSettings', () => {
-    it('should get SMS settings', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'sms1', provider: 'africastalking' } });
+    it('should get SMS settings as the backend safe-view (R11-10)', async () => {
+      // safeApiKeyView: api_key_encrypted stripped, is_configured added.
+      mockGet.mockResolvedValue({
+        data: { id: 'sms1', provider: 'africastalking', sender_id: 'MYSCHOOL', is_configured: true },
+      });
       const res = await fetchSmsSettings();
       expect(mockGet).toHaveBeenCalledWith('/settings/integrations/sms');
       expect(res?.provider).toBe('africastalking');
+      expect(res?.is_configured).toBe(true);
+      expect(res).not.toHaveProperty('api_key_encrypted');
     });
   });
 
@@ -231,11 +235,17 @@ describe('Settings API', () => {
   });
 
   describe('fetchMpesaSettings', () => {
-    it('should get M-Pesa settings', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'mp1' } });
+    it('should get M-Pesa settings as the backend safe-view (R11-10)', async () => {
+      // safeMpesaView: secrets stripped, is_configured added.
+      mockGet.mockResolvedValue({
+        data: { id: 'mp1', consumer_key: 'pub', shortcode: '174379', is_configured: true },
+      });
       const res = await fetchMpesaSettings();
       expect(mockGet).toHaveBeenCalledWith('/settings/integrations/mpesa');
       expect(res?.id).toBe('mp1');
+      expect(res?.is_configured).toBe(true);
+      expect(res).not.toHaveProperty('consumer_secret');
+      expect(res).not.toHaveProperty('passkey');
     });
   });
 
@@ -249,11 +259,16 @@ describe('Settings API', () => {
   });
 
   describe('fetchWhatsappSettings', () => {
-    it('should get WhatsApp settings', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'wa1' } });
+    it('should get WhatsApp settings as the backend safe-view (R11-10)', async () => {
+      // safeApiKeyView: api_key_encrypted stripped, is_configured added.
+      mockGet.mockResolvedValue({
+        data: { id: 'wa1', phone_number_id: '123456789012', is_configured: true },
+      });
       const res = await fetchWhatsappSettings();
       expect(mockGet).toHaveBeenCalledWith('/settings/integrations/whatsapp');
       expect(res?.id).toBe('wa1');
+      expect(res?.is_configured).toBe(true);
+      expect(res).not.toHaveProperty('api_key_encrypted');
     });
   });
 
@@ -363,11 +378,13 @@ describe('Settings API', () => {
   });
 
   describe('upsertSsoSettings', () => {
-    it('should post SSO settings', async () => {
-      mockPost.mockResolvedValue({ data: { provider_type: 'saml' } });
-      const res = await upsertSsoSettings({ provider_type: 'saml', is_enabled: true, tenant_id: 't1' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/sso', expect.objectContaining({ provider_type: 'saml' }));
-      expect(res.provider_type).toBe('saml');
+    // R48-04: the backend has no /settings/integrations/sso route, so this fails
+    // closed with a clear message instead of firing a dead 404 POST.
+    it('fails closed without firing a dead POST', async () => {
+      await expect(
+        upsertSsoSettings({ provider_type: 'saml', is_enabled: true, tenant_id: 't1' }),
+      ).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -390,20 +407,21 @@ describe('Settings API', () => {
   });
 
   describe('upsertEmailSettings', () => {
-    it('should post email settings', async () => {
-      mockPost.mockResolvedValue({ data: { provider: 'smtp' } });
-      const res = await upsertEmailSettings({ provider: 'smtp', is_enabled: true, tenant_id: 't1' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/email', expect.objectContaining({ provider: 'smtp' }));
-      expect(res.provider).toBe('smtp');
+    // R48-04: the backend has no /settings/integrations/email route, so this
+    // fails closed with a clear message instead of firing a dead 404 POST.
+    it('fails closed without firing a dead POST', async () => {
+      await expect(
+        upsertEmailSettings({ provider: 'smtp', is_enabled: true, tenant_id: 't1' }),
+      ).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('testEmailConnection', () => {
-    it('should test email connection', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } });
-      const res = await testEmailConnection({ host: 'smtp.test.com' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/email/test', { host: 'smtp.test.com' });
-      expect(res.success).toBe(true);
+    // R48-04: the backend has no /settings/integrations/email/test route.
+    it('fails closed without firing a dead POST', async () => {
+      await expect(testEmailConnection({ host: 'smtp.test.com' })).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -412,10 +430,15 @@ describe('Settings API', () => {
   // ============================================================================
 
   describe('fetchWhatsappDialogSettings', () => {
-    it('should get whatsapp dialog settings', async () => {
-      mockGet.mockResolvedValue({ data: { is_enabled: true } });
+    it('should get whatsapp dialog settings as the backend safe-view (R11-10)', async () => {
+      // safeApiKeyView: access token stripped, is_configured added.
+      mockGet.mockResolvedValue({
+        data: { id: 'wa1', phone_number_id: '123456789012', is_active: true, is_configured: true },
+      });
       const res = await fetchWhatsappDialogSettings();
-      expect(res?.is_enabled).toBe(true);
+      expect(res?.is_configured).toBe(true);
+      expect(res?.is_active).toBe(true);
+      expect(res).not.toHaveProperty('access_token');
     });
 
     it('should return null on error', async () => {
@@ -444,6 +467,18 @@ describe('Settings API', () => {
   });
 
   describe('fetchSmsDialogSettings', () => {
+    it('should get SMS dialog settings as the backend safe-view (R11-10)', async () => {
+      // safeApiKeyView: api_key stripped, is_configured added.
+      mockGet.mockResolvedValue({
+        data: { id: 'sms1', provider: 'africas_talking', sender_id: 'MYSCHOOL', is_active: true, is_configured: true },
+      });
+      const res = await fetchSmsDialogSettings();
+      expect(mockGet).toHaveBeenCalledWith('/settings/integrations/sms');
+      expect(res?.is_configured).toBe(true);
+      expect(res?.provider).toBe('africas_talking');
+      expect(res).not.toHaveProperty('api_key');
+    });
+
     it('should return null on error', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
       const res = await fetchSmsDialogSettings();
@@ -639,16 +674,8 @@ describe('Settings API', () => {
     });
   });
 
-  describe('fetchSignupIntentByEmail', () => {
-    it('should get intent by email', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'si1', email: 'test@test.com' } });
-      const res = await fetchSignupIntentByEmail('test@test.com');
-      expect(mockGet).toHaveBeenCalledWith('/auth/signup-intents', {
-        params: { email: 'test@test.com', status: 'pending' },
-      });
-      expect(res?.email).toBe('test@test.com');
-    });
-  });
+  // fetchSignupIntentByEmail removed with the backend route (PR #161 P1):
+  // resume tokens must not be fetchable by email; send-resume is the path.
 
   describe('sendResumeSignupEmail', () => {
     it('should send resume email', async () => {

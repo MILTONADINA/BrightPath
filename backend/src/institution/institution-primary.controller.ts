@@ -18,6 +18,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { requireStudentIdForNonStaff } from './require-student-id.util';
 import { PrimaryService } from './services/primary.service';
 import {
   UpdateKCPEProgressDto,
@@ -54,21 +56,35 @@ export class InstitutionPrimaryController {
     UserRole.STUDENT,
     UserRole.PARENT,
   )
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get KCPE progress for a student' })
   @ApiResponse({
     status: 200,
     description: 'KCPE progress returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent not linked to this student',
+  })
   getKCPEProgress(
     @Request() req: AuthenticatedRequest,
     @Query('student_id') studentId?: string,
   ) {
+    // ParentChildGuard only constrains a student_id that IS supplied; when a
+    // parent/student-only caller omits it the service drops the student filter
+    // and would return EVERY child's progress tenant-wide. Require a student_id
+    // for non-staff callers so that whole-tenant leak is closed.
+    requireStudentIdForNonStaff(req.userRoles, studentId);
     return this.primaryService.getProgress(req.user.sub, studentId);
   }
 
   @Patch('primary/kcpe-progress')
   @Roles(UserRole.STUDENT, UserRole.TEACHER)
+  // Horizontal IDOR guard: upsert keys on body student_id which the service
+  // only checks is in-tenant (not owned); ParentChildGuard reads it + enforces
+  // isStudentSelf, mirroring the sibling GET so a STUDENT can't clobber a peer.
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Update KCPE progress' })
   @ApiResponse({
     status: 200,

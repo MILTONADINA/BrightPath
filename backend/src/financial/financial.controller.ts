@@ -14,12 +14,14 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { resolveParentScope } from './financial-child-scope.helper';
 import {
   IsNotEmpty,
   IsString,
   IsNumber,
   IsOptional,
   IsUUID,
+  IsDateString,
   Min,
   Max,
 } from 'class-validator';
@@ -29,9 +31,20 @@ import {
 // ============================================================================
 
 export class RecordPaymentDto {
-  @IsNotEmpty() @IsUUID() invoice_id!: string;
+  // Optional: a payment may be posted against an invoice (student_id is then
+  // DERIVED from the tenant-scoped invoice, never trusted from the client) OR
+  // standalone, in which case student_id below is required and tenant-validated.
+  @IsOptional() @IsUUID() invoice_id?: string;
   @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
   @IsNotEmpty() @IsString() payment_method!: string;
+  // student_id is honored ONLY for an invoice-less payment; when invoice_id is
+  // present it is ignored in favour of the invoice's own (anti-IDOR) student.
+  @IsOptional() @IsUUID() student_id?: string;
+  // Defaults to now() when omitted; declared so the whitelist pipe doesn't strip
+  // it (previously read by the service but undeclared -> Invalid Date -> 500).
+  @IsOptional() @IsDateString() payment_date?: string;
+  // External reference used for the @@unique([tenant_id, payment_reference])
+  // idempotency guard. The service reads THIS exact field name.
   @IsOptional() @IsString() transaction_reference?: string;
   @IsOptional() @IsString() notes?: string;
 }
@@ -57,9 +70,8 @@ export class FinancialController {
   @ApiOperation({ summary: 'Get fee statistics' })
   @Roles('admin', 'bursar', 'principal')
   getFeeStats(@Request() req: AuthenticatedRequest) {
-    // tenant comes from the JWT, never the user id. Coerce null -> '' so a
-    // missing tenant fails closed (Prisma drops a `tenant_id: undefined`
-    // filter and would otherwise return EVERY tenant's rows).
+    // tenant from the JWT (never the user id); null -> '' fails closed so a
+    // missing tenant can't drop the filter and return every tenant's rows.
     return this.financialService.getFeeStats(req.user.tenant_id ?? '');
   }
 
@@ -93,7 +105,14 @@ export class FinancialController {
   @ApiOperation({ summary: 'Get payment receipt' })
   @Roles('admin', 'bursar', 'principal', 'parent')
   getReceipt(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
-    return this.financialService.getReceipt(req.user.tenant_id ?? '', id);
+    // R55-01: :id is a PAYMENT id (not a studentId) so ParentChildGuard would
+    // misfire — scope at the service. resolveParentScope restricts a
+    // parent/student to their OWN children's receipts (cross-family IDOR fix).
+    return this.financialService.getReceipt(
+      req.user.tenant_id ?? '',
+      id,
+      resolveParentScope(req),
+    );
   }
 
   // ============================================================================
@@ -112,6 +131,7 @@ export class FinancialController {
       req.user.tenant_id ?? '',
       req.user.sub,
       body as unknown as Record<string, unknown>,
+      req.userRoles ?? [],
     );
   }
 

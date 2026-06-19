@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertNoAlumniContributionDependents } from './alumni-delete-guard';
 
 @Injectable()
 export class AlumniRecordsService {
@@ -12,7 +13,26 @@ export class AlumniRecordsService {
 
   // ========== ALUMNI ==========
   async createAlumni(data: Prisma.alumniUncheckedCreateInput) {
+    // R9-03: the client-supplied student_id must belong to the caller's tenant
+    // before we stamp the new alumni row's tenant_id. Prisma bypasses RLS, so
+    // without this check a tenant-A admin could create an alumni row (tenant A)
+    // referencing tenant-B's student_id; findAlumniById/findAllAlumni then join
+    // include:{ students:true } with no tenant predicate, leaking the foreign
+    // student's PII. Mirrors convertToAlumni's existing students.findFirst guard.
+    await this.assertStudentInTenant(
+      String(data.student_id),
+      String(data.tenant_id),
+    );
     return this.prisma.alumni.create({ data });
+  }
+
+  /** Assert a student belongs to the caller's tenant; 404 on a foreign/missing id. */
+  private async assertStudentInTenant(studentId: string, tenantId: string) {
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
   }
 
   async findAllAlumni(
@@ -67,6 +87,11 @@ export class AlumniRecordsService {
 
   async deleteAlumni(id: string, tenantId: string) {
     await this.findAlumniById(id, tenantId);
+    // R10-08: alumni is hard-delete only and alumni_contributions (financial
+    // donation records: amount, receipt_number, transaction_reference,
+    // tax_deductible) Cascade — block the wipe when contributions exist instead
+    // of irreversibly destroying financial history.
+    await assertNoAlumniContributionDependents(this.prisma, id, tenantId);
     return this.prisma.alumni.deleteMany({
       where: { id, tenant_id: tenantId },
     });
@@ -78,7 +103,7 @@ export class AlumniRecordsService {
     graduationYear: number,
   ) {
     const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId },
+      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
     });
     if (!student) throw new NotFoundException('Student not found');
 
@@ -133,6 +158,28 @@ export class AlumniRecordsService {
     if (!employment) throw new NotFoundException('Employment record not found');
     return this.prisma.alumni_employment.deleteMany({
       where: { id, tenant_id: tenantId },
+    });
+  }
+
+  // ========== CONTRIBUTIONS / DONATIONS ==========
+
+  /**
+   * Mark a donation's thank-you (acknowledgment) as sent. Tenant-scoped so a
+   * caller can only acknowledge donations within its own tenant.
+   */
+  async markContributionAcknowledged(id: string, tenantId: string) {
+    const contribution = await this.prisma.alumni_contributions.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!contribution) throw new NotFoundException('Donation not found');
+    return this.prisma.alumni_contributions.update({
+      where: { id },
+      data: {
+        acknowledgment_sent: true,
+        acknowledgment_date: new Date(),
+        updated_at: new Date(),
+      },
     });
   }
 }

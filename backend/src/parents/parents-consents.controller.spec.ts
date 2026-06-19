@@ -14,8 +14,13 @@ describe('ParentsConsentsController', () => {
     parental_consents: { findFirst: jest.Mock };
   };
 
-  const req = (sub = 'user-1', tenant_id = 'tenant-1') =>
-    ({ user: { sub, tenant_id } }) as any;
+  // The admin bypass is now evaluated against the tenant-scoped req.userRoles
+  // RolesGuard attaches (IDOR fix) — NOT an unscoped user_roles query.
+  const req = (
+    sub = 'user-1',
+    roles: string[] = ['parent'],
+    tenant_id = 'tenant-1',
+  ) => ({ user: { sub, tenant_id }, userRoles: roles }) as any;
 
   beforeEach(async () => {
     parents = {
@@ -45,9 +50,11 @@ describe('ParentsConsentsController', () => {
 
   describe('getConsents', () => {
     it('allows when user has admin role', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       parents.getParentalConsents.mockResolvedValue([{ id: 'c1' }]);
-      const result = await controller.getConsents(req('user-1'), 'parent-2');
+      const result = await controller.getConsents(
+        req('user-1', ['admin']),
+        'parent-2',
+      );
       expect(result).toEqual([{ id: 'c1' }]);
       expect(parents.getParentalConsents).toHaveBeenCalledWith(
         'tenant-1',
@@ -56,24 +63,34 @@ describe('ParentsConsentsController', () => {
     });
 
     it('allows when parent accesses their own data', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
       parents.getParentalConsents.mockResolvedValue([]);
-      await controller.getConsents(req('parent-1'), 'parent-1');
+      await controller.getConsents(req('parent-1', ['parent']), 'parent-1');
       expect(parents.getParentalConsents).toHaveBeenCalled();
     });
 
     it("rejects parent accessing another parent's data", async () => {
-      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
       await expect(
-        controller.getConsents(req('parent-1'), 'parent-2'),
+        controller.getConsents(req('parent-1', ['parent']), 'parent-2'),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('falls back to empty sub when user is missing', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       parents.getParentalConsents.mockResolvedValue([]);
-      await controller.getConsents({} as any, 'parent-1');
+      await controller.getConsents({ userRoles: ['admin'] } as any, 'parent-1');
       expect(parents.getParentalConsents).toHaveBeenCalledWith('', 'parent-1');
+    });
+
+    // REGRESSION (R4-21): the admin bypass must read the tenant-scoped
+    // req.userRoles, not an unscoped user_roles query. A caller who is admin
+    // in ANOTHER tenant has userRoles=['parent'] here, so even if a stray
+    // $queryRaw would have returned 'admin' the own-data check must hold.
+    it("IDOR: admin role in ANOTHER tenant does NOT bypass another parent's consents", async () => {
+      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]); // cross-tenant
+      await expect(
+        controller.getConsents(req('parent-1', ['parent']), 'parent-2'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      expect(parents.getParentalConsents).not.toHaveBeenCalled();
     });
   });
 
@@ -82,14 +99,15 @@ describe('ParentsConsentsController', () => {
       prisma.parental_consents.findFirst.mockResolvedValue({
         parent_id: 'user-1',
       });
-      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
       parents.respondToConsent.mockResolvedValue({
         id: 'c1',
         response: 'granted',
       });
-      const result = await controller.respondToConsent(req(), 'consent-1', {
-        response: 'granted',
-      } as any);
+      const result = await controller.respondToConsent(
+        req('user-1', ['parent']),
+        'consent-1',
+        { response: 'granted' } as any,
+      );
       expect(prisma.parental_consents.findFirst).toHaveBeenCalledWith({
         where: { id: 'consent-1', tenant_id: 'tenant-1' },
         select: { parent_id: true },
@@ -106,11 +124,12 @@ describe('ParentsConsentsController', () => {
       prisma.parental_consents.findFirst.mockResolvedValue({
         parent_id: 'u1',
       });
-      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
       parents.respondToConsent.mockResolvedValue({});
-      await controller.respondToConsent({ user: { sub: 'u1' } } as any, 'c1', {
-        response: 'granted',
-      } as any);
+      await controller.respondToConsent(
+        { user: { sub: 'u1' }, userRoles: ['parent'] } as any,
+        'c1',
+        { response: 'granted' } as any,
+      );
       expect(parents.respondToConsent).toHaveBeenCalledWith(
         '',
         'c1',
@@ -132,9 +151,8 @@ describe('ParentsConsentsController', () => {
       prisma.parental_consents.findFirst.mockResolvedValue({
         parent_id: 'parent-2',
       });
-      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
       await expect(
-        controller.respondToConsent(req('parent-1'), 'consent-1', {
+        controller.respondToConsent(req('parent-1', ['parent']), 'consent-1', {
           response: 'granted',
         } as any),
       ).rejects.toThrow(ForbiddenException);
@@ -145,9 +163,8 @@ describe('ParentsConsentsController', () => {
       prisma.parental_consents.findFirst.mockResolvedValue({
         parent_id: null,
       });
-      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
       await expect(
-        controller.respondToConsent(req('parent-1'), 'consent-1', {
+        controller.respondToConsent(req('parent-1', ['parent']), 'consent-1', {
           response: 'granted',
         } as any),
       ).rejects.toThrow(ForbiddenException);
@@ -157,10 +174,9 @@ describe('ParentsConsentsController', () => {
       prisma.parental_consents.findFirst.mockResolvedValue({
         parent_id: 'parent-2',
       });
-      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       parents.respondToConsent.mockResolvedValue({ id: 'c1' });
       const result = await controller.respondToConsent(
-        req('user-x'),
+        req('user-x', ['admin']),
         'consent-1',
         { response: 'denied' } as any,
       );
@@ -171,29 +187,55 @@ describe('ParentsConsentsController', () => {
         'denied',
       );
     });
+
+    // REGRESSION (R4-21): cross-tenant admin must NOT respond to a foreign
+    // consent owned by another parent in the current tenant.
+    it("IDOR: cross-tenant admin cannot respond to another parent's consent", async () => {
+      prisma.parental_consents.findFirst.mockResolvedValue({
+        parent_id: 'parent-2',
+      });
+      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]); // cross-tenant
+      await expect(
+        controller.respondToConsent(req('parent-1', ['parent']), 'consent-1', {
+          response: 'granted',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      expect(parents.respondToConsent).not.toHaveBeenCalled();
+    });
   });
 
   describe('getConsentRecords', () => {
     it("rejects when parent accesses another parent's records", async () => {
-      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
       await expect(
-        controller.getConsentRecords(req('parent-1'), 'parent-2'),
+        controller.getConsentRecords(req('parent-1', ['parent']), 'parent-2'),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('returns records when access is permitted', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       parents.getConsentRecords.mockResolvedValue([{ id: 'r1' }]);
-      const r = await controller.getConsentRecords(req(), 'parent-1');
+      const r = await controller.getConsentRecords(
+        req('user-1', ['admin']),
+        'parent-1',
+      );
       expect(r).toEqual([{ id: 'r1' }]);
+    });
+
+    // REGRESSION (R4-21)
+    it("IDOR: cross-tenant admin cannot read another parent's consent records", async () => {
+      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]); // cross-tenant
+      await expect(
+        controller.getConsentRecords(req('parent-1', ['parent']), 'parent-2'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      expect(parents.getConsentRecords).not.toHaveBeenCalled();
     });
   });
 
   describe('grantConsent', () => {
     it('forwards full payload to service', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
       parents.grantConsent.mockResolvedValue({ granted: true });
-      await controller.grantConsent(req(), 'parent-1', {
+      await controller.grantConsent(req('user-1', ['admin']), 'parent-1', {
         studentId: 'student-1',
         consentType: 'media_release',
         granted: true,
@@ -208,14 +250,27 @@ describe('ParentsConsentsController', () => {
     });
 
     it('rejects when parent attempts to grant for another parent', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ role: 'parent' }]);
       await expect(
-        controller.grantConsent(req('parent-1'), 'parent-2', {
+        controller.grantConsent(req('parent-1', ['parent']), 'parent-2', {
           studentId: 's1',
           consentType: 'x',
           granted: true,
         } as any),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    // REGRESSION (R4-21)
+    it('IDOR: cross-tenant admin cannot grant consent for another parent', async () => {
+      prisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]); // cross-tenant
+      await expect(
+        controller.grantConsent(req('parent-1', ['parent']), 'parent-2', {
+          studentId: 's1',
+          consentType: 'x',
+          granted: true,
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      expect(parents.grantConsent).not.toHaveBeenCalled();
     });
   });
 
@@ -223,18 +278,16 @@ describe('ParentsConsentsController', () => {
     it.each(['platform_admin', 'owner', 'admin', 'school_admin', 'principal'])(
       "allows %s to access another parent's data",
       async (role) => {
-        prisma.$queryRaw.mockResolvedValue([{ role }]);
         parents.getParentalConsents.mockResolvedValue([]);
         await expect(
-          controller.getConsents(req('user-x'), 'parent-z'),
+          controller.getConsents(req('user-x', [role]), 'parent-z'),
         ).resolves.toBeDefined();
       },
     );
 
     it("rejects an unprivileged role accessing another parent's data", async () => {
-      prisma.$queryRaw.mockResolvedValue([{ role: 'student' }]);
       await expect(
-        controller.getConsents(req('user-x'), 'parent-z'),
+        controller.getConsents(req('user-x', ['student']), 'parent-z'),
       ).rejects.toThrow(ForbiddenException);
     });
   });

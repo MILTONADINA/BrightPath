@@ -97,7 +97,7 @@ const GradeEntry = () => {
               size="icon"
               onClick={() => {
                 try {
-                  navigate("/grades");
+                  navigate("/grades/manager");
                 } catch (error) {
                   import("@/lib/production-logger")
                     .then(({ prodConsole }) => {

@@ -7,7 +7,7 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
-export type { SendEdgeSMSParams } from "@/lib/api/sms";
+export type { SendEdgeSMSParams, SendBulkGroupSMSParams, BulkSMSResult, SmsRecipientGroup } from "@/lib/api/sms";
 
 export function useSMS() {
   const { profile } = useAuth();
@@ -52,12 +52,55 @@ export function useSMS() {
     },
   });
 
+  // Bulk send to a server-resolved recipient GROUP (all parents / class /
+  // grade level). The backend enumerates the phone numbers for the JWT
+  // tenant, so the client only supplies the group + message.
+  const sendBulk = useMutation({
+    mutationFn: async (params: smsApi.SendBulkGroupSMSParams) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "create", "notifications");
+
+      const result = await smsApi.sendBulkGroupSMS(params);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "sms.sent",
+        entityType: "sms_message",
+        details: { recipients: result.sent, group: params.recipientType },
+      });
+
+      if (result.sent > 0) {
+        try {
+          await incrementUsage(profile.tenant_id, 'sms_sent', result.sent);
+        } catch (usageError) {
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error("Failed to track SMS usage:", usageError);
+        }
+      }
+
+      return result;
+    },
+    onSuccess: (result) => {
+      toast.success(`SMS broadcast sent (${result.sent} delivered, ${result.failed} failed)`);
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to send SMS broadcast: ${error.message}`);
+    },
+  });
+
   return {
     sendSMS: sendSMS.mutate,
     sendSMSAsync: sendSMS.mutateAsync,
     isLoading: sendSMS.isPending,
     isError: sendSMS.isError,
     error: sendSMS.error,
+    sendBulk: sendBulk.mutate,
+    sendBulkAsync: sendBulk.mutateAsync,
+    isBulkLoading: sendBulk.isPending,
+    isBulkError: sendBulk.isError,
+    bulkError: sendBulk.error,
   };
 }
 

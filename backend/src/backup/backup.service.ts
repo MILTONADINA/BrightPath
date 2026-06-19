@@ -18,6 +18,14 @@ export interface BackupExportResult {
     version: string;
     tableCount: number;
     totalRecords: number;
+    /**
+     * R7-23: false when a table hit the absolute per-table safety cap and the
+     * export therefore omits rows. Optional for backward compatibility with
+     * older artifacts; a complete backup sets `true`, a truncated one sets
+     * `false` so a restore never silently loses data. Absent ⇒ treated as
+     * complete (legacy).
+     */
+    complete?: boolean;
   };
 }
 

@@ -1,0 +1,94 @@
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  GrantResourcePermissionDto,
+  LogResourceUsageDto,
+} from './dto/library-resources.dto';
+
+/**
+ * LibraryResourcesService — shared-resource publish / permission / usage ops.
+ * Tenant is ALWAYS resolved from the caller's JWT, never from the body.
+ */
+@Injectable()
+export class LibraryResourcesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Resolve the caller's tenant from their user id (req.user.sub). */
+  private async resolveTenantId(userId: string): Promise<string> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!profile?.tenant_id) {
+      throw new BadRequestException(
+        'User not found or not associated with a tenant',
+      );
+    }
+    return profile.tenant_id;
+  }
+
+  /** Resolve a non-deleted shared resource owned by the tenant or throw 404. */
+  private async getOwnedResource(resourceId: string, tenantId: string) {
+    const resource = await this.prisma.shared_resources.findFirst({
+      where: { id: resourceId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!resource) {
+      throw new NotFoundException('Shared resource not found');
+    }
+    return resource;
+  }
+
+  /** Flip is_published=true + stamp published_at for a shared resource. */
+  async publish(resourceId: string, userId: string) {
+    const tenantId = await this.resolveTenantId(userId);
+    await this.getOwnedResource(resourceId, tenantId);
+
+    return this.prisma.shared_resources.update({
+      where: { id: resourceId },
+      data: {
+        is_published: true,
+        published_at: new Date(),
+        updated_at: new Date(),
+      },
+    });
+  }
+
+  /** Grant a tenant/user an access level on a shared resource. */
+  async grantPermission(dto: GrantResourcePermissionDto, userId: string) {
+    const tenantId = await this.resolveTenantId(userId);
+    await this.getOwnedResource(dto.resource_id, tenantId);
+
+    return this.prisma.resource_permissions.create({
+      data: {
+        tenant_id: tenantId,
+        resource_type: 'shared_resource',
+        resource_id: dto.resource_id,
+        permission: dto.access_level,
+        user_id: dto.user_id ?? null,
+        granted_by: userId,
+        expires_at: dto.expires_at ? new Date(dto.expires_at) : null,
+      },
+    });
+  }
+
+  /** Append a usage/telemetry log row for a shared resource access. */
+  async logUsage(resourceId: string, dto: LogResourceUsageDto, userId: string) {
+    const tenantId = await this.resolveTenantId(userId);
+    await this.getOwnedResource(resourceId, tenantId);
+
+    return this.prisma.resource_usage_logs.create({
+      data: {
+        tenant_id: tenantId,
+        resource_id: resourceId,
+        user_id: userId,
+        action: dto.action ?? null,
+        metadata: dto.metadata ? (dto.metadata as object) : undefined,
+      },
+    });
+  }
+}

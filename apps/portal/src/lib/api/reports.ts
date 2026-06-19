@@ -6,7 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
-import { SubjectPerformance } from '@/types/common';
+import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
 
 // ============================================
 // Types
@@ -48,7 +48,9 @@ export interface FinancialReport {
 export interface ReportTemplate {
   id: string;
   tenant_id: string;
-  organization_id: string | null;
+  // R51-04: server-synthesized read-only field (no report_templates column +
+  // omitted from the backend create DTO), so it is optional on the create input.
+  organization_id?: string | null;
   name: string;
   description: string | null;
   report_type: 'finance' | 'academic' | 'attendance' | 'enrollment' | 'custom';
@@ -61,29 +63,10 @@ export interface ReportTemplate {
   updated_at: string;
 }
 
-export interface StudentReport {
-  student: {
-    name: string;
-    class: string;
-    admissionNumber: string;
-  };
-  attendance: {
-    total: number;
-    present: number;
-    absent: number;
-    rate: number;
-  };
-  academics: {
-    overallAverage: number;
-    totalAssessments: number;
-    subjectPerformance: SubjectPerformance[];
-  };
-  generatedAt: string;
-}
-
-export interface StudentReportData {
-  report: StudentReport;
-}
+// StudentReport / StudentReportData are defined in ./reports-types and
+// re-exported below; generateStudentReport lives in ./reports-student.
+export type { StudentReport, StudentReportData } from './reports-types';
+export { generateStudentReport } from './reports-student';
 
 export interface PDFGenerationResult {
   pdfUrl?: string;
@@ -138,20 +121,6 @@ export async function generateFinancialReport(
 }
 
 /**
- * Generate student report
- */
-export async function generateStudentReport(
-  studentId: string,
-  termId?: string
-): Promise<StudentReportData | null> {
-  const { data } = await backendApi.get<StudentReportData | null>(
-    `/reports/student/${studentId}`,
-    { params: { termId } }
-  );
-  return data;
-}
-
-/**
  * Export data to CSV
  */
 export function exportToCSV(data: Record<string, unknown>[], filename: string): void {
@@ -163,7 +132,7 @@ export function exportToCSV(data: Record<string, unknown>[], filename: string): 
     ...data.map((row) =>
       headers
         .map((header) => {
-          const value = row[header];
+          const value = neutralizeSpreadsheetValue(row[header]);
           return typeof value === 'string' && value.includes(',')
             ? `"${value}"`
             : String(value ?? '');

@@ -1,4 +1,14 @@
-import { Controller, Get, Put, Body, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Put,
+  Patch,
+  Body,
+  Param,
+  Query,
+  NotFoundException,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -6,6 +16,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SaveMaintenanceConfigDto } from './dto/save-maintenance-config.dto';
 import { SaveApiKeysDto } from './dto/save-api-keys.dto';
+import { UpdateRateLimitConfigDto } from './dto/update-rate-limit-config.dto';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -51,6 +62,23 @@ export class PlatformSystemController {
   @Roles(UserRole.PLATFORM_ADMIN)
   async getRateLimitConfigs() {
     return this.platformService.getRateLimitConfigs();
+  }
+
+  @Patch('rate-limits/:id')
+  @ApiOperation({ summary: 'Update a single rate limit configuration' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async updateRateLimitConfig(
+    @Param('id') id: string,
+    @Body() dto: UpdateRateLimitConfigDto,
+  ) {
+    const updated = await this.platformService.updateRateLimitConfig(
+      id,
+      dto as unknown as Record<string, unknown>,
+    );
+    if (!updated) {
+      throw new NotFoundException('Rate limit config not found');
+    }
+    return updated;
   }
 
   @Get('system/health')

@@ -55,9 +55,15 @@ export function SuspendSchoolDialog({
 
     setIsSubmitting(true);
     try {
+      // Only SuspendSchoolDto-whitelisted fields (active + metadata). The
+      // suspension timestamp lives inside metadata, which the service merges
+      // into the org settings JSON — there is no top-level suspended_at column.
       const updateData: Record<string, unknown> = {
-        active: !isSuspended,
-        suspended_at: isSuspended ? null : new Date().toISOString(),
+        // R79: the NEW active state is the opposite of the action — when the
+        // school is currently suspended (isSuspended) we reactivate (active=true);
+        // when currently active we suspend (active=false). Was `!isSuspended`,
+        // which inverted both, so "Suspend" left the school active.
+        active: isSuspended,
         metadata: {
           suspension_reason: isSuspended ? null : reason,
           suspended_at: isSuspended ? null : new Date().toISOString(),
@@ -65,13 +71,13 @@ export function SuspendSchoolDialog({
         },
       };
 
-      await backendApi.put(`/schools/${schoolId}`, updateData);
+      await backendApi.put(`/organization/schools/${schoolId}`, updateData);
 
-      // Log audit event via API
+      // Log audit event via API. tenant_id + user_id are intentionally NOT sent:
+      // the controller derives both from the caller's JWT (CreateAuditLogDto
+      // rejects them as non-whitelisted).
       if (profile?.tenant_id) {
         await backendApi.post('/audit-logs', {
-          tenant_id: profile.tenant_id,
-          user_id: profile.id,
           action: isSuspended ? "reactivate_school" : "suspend_school",
           entity_type: "school",
           entity_id: schoolId,

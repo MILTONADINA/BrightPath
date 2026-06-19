@@ -8,6 +8,7 @@ describe('DepartmentsService', () => {
   const mockPrismaService = {
     departments: {
       create: jest.fn(),
+      createMany: jest.fn(),
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
@@ -16,6 +17,10 @@ describe('DepartmentsService', () => {
     },
     staff: {
       count: jest.fn(),
+      findFirst: jest.fn(),
+    },
+    organizations: {
+      findFirst: jest.fn(),
     },
     staff_departments: {
       count: jest.fn(),
@@ -40,6 +45,14 @@ describe('DepartmentsService', () => {
     }).compile();
 
     service = module.get<DepartmentsService>(DepartmentsService);
+
+    // R15-02: by default, FK lookups resolve in-tenant so existing create/
+    // update/bulk tests that carry head_of_department_id/school_id pass the
+    // guard. Tests that exercise the cross-tenant rejection override these.
+    mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    mockPrismaService.organizations.findFirst.mockResolvedValue({
+      id: 'org-1',
+    });
   });
 
   afterEach(() => {
@@ -67,6 +80,78 @@ describe('DepartmentsService', () => {
           }),
         }),
       );
+    });
+
+    it('R15-02: rejects a cross-tenant head_of_department_id and does not write', async () => {
+      // The supplied staff id belongs to no row in this tenant.
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(
+          { name: 'Math', head_of_department_id: 'foreign-staff' } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow('Head of department not found');
+      expect(mockPrismaService.departments.create).not.toHaveBeenCalled();
+    });
+
+    it('R15-02: rejects a cross-tenant school_id and does not write', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(
+          { name: 'Math', school_id: 'foreign-org' } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow('School not found');
+      expect(mockPrismaService.departments.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('createBulk', () => {
+    it('creates many departments forcing the caller tenant, ignoring body tenant', async () => {
+      mockPrismaService.departments.createMany.mockResolvedValue({ count: 2 });
+
+      const result = await service.createBulk(
+        [
+          { name: 'Science', code: 'SCI', tenant_id: 'evil', school_id: 's-1' },
+          { name: 'Arts', code: 'ART' },
+        ] as any,
+        'tenant-1',
+      );
+
+      const arg = mockPrismaService.departments.createMany.mock.calls[0][0];
+      expect(arg.data).toHaveLength(2);
+      expect(arg.data[0]).toEqual(
+        expect.objectContaining({
+          tenant_id: 'tenant-1',
+          name: 'Science',
+          school_id: 's-1',
+          organization_id: 's-1',
+        }),
+      );
+      // body tenant_id must not leak through
+      expect(arg.data[0].tenant_id).toBe('tenant-1');
+      expect(result).toEqual({ success: true, created: 2 });
+    });
+
+    it('R15-02: whole-batch rejects when any item carries a cross-tenant FK', async () => {
+      // The second item points head_of_department_id at foreign staff.
+      mockPrismaService.staff.findFirst.mockImplementation(({ where }: any) =>
+        where.id === 'foreign-staff' ? null : { id: where.id },
+      );
+
+      await expect(
+        service.createBulk(
+          [
+            { name: 'Science', code: 'SCI' },
+            { name: 'Arts', head_of_department_id: 'foreign-staff' },
+          ] as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow('Head of department not found');
+      // Whole-batch reject: nothing is written.
+      expect(mockPrismaService.departments.createMany).not.toHaveBeenCalled();
     });
   });
 
@@ -161,24 +246,100 @@ describe('DepartmentsService', () => {
 
       expect(result.name).toBe('Advanced Mathematics');
     });
+
+    it('R15-02: rejects an update that sets a cross-tenant head_of_department_id', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update(
+          'dept-1',
+          { head_of_department_id: 'foreign-staff' },
+          'tenant-1',
+        ),
+      ).rejects.toThrow('Head of department not found');
+      expect(mockPrismaService.departments.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('remove', () => {
-    it('should delete a department', async () => {
+    it('should delete a department when no dependents exist', async () => {
       const mockDept = {
         id: 'dept-1',
         name: 'Mathematics',
         tenant_id: 'tenant-1',
       };
       mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
+      // R11-07: guard counts must be zero for the hard delete to proceed.
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
       mockPrismaService.departments.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.remove('dept-1', 'tenant-1');
 
       expect(result.count).toBe(1);
+      expect(mockPrismaService.staff_departments.count).toHaveBeenCalledWith({
+        where: {
+          department_id: 'dept-1',
+          tenant_id: 'tenant-1',
+          left_at: null,
+        },
+      });
       expect(mockPrismaService.departments.deleteMany).toHaveBeenCalledWith({
         where: { id: 'dept-1', tenant_id: 'tenant-1' },
       });
+    });
+
+    it('blocks the delete with 409 when an active staff membership exists (R11-07)', async () => {
+      const { ConflictException } = require('@nestjs/common');
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff_departments.count.mockResolvedValue(2);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+
+      await expect(service.remove('dept-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockPrismaService.departments.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('blocks the delete with 409 when an HOD assignment exists (R11-07)', async () => {
+      const { ConflictException } = require('@nestjs/common');
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(1);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+
+      await expect(service.remove('dept-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockPrismaService.departments.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('blocks the delete with 409 when a delegation exists (R11-07)', async () => {
+      const { ConflictException } = require('@nestjs/common');
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(3);
+
+      await expect(service.remove('dept-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockPrismaService.departments.deleteMany).not.toHaveBeenCalled();
     });
   });
 

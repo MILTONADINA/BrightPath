@@ -17,16 +17,29 @@ export function useAuditLogs(filters?: { action?: string; entity_type?: string; 
   });
 
   const logAuditEvent = useMutation({
-    mutationFn: async (event: Partial<sessionsApi.AuditLog>) => {
+    mutationFn: async (event: sessionsApi.CreateAuditLogInput) => {
       if (!profile?.id || !profile?.tenant_id) {
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.warn("Attempted to log audit event without tenant context", { event });
         return;
       }
       await requirePermission(profile.id, "create", "audit_logs");
+      if (!event.action) {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.warn("Attempted to log audit event without an action", { event });
+        return;
+      }
       const { getCorrelationId } = await import("@/lib/utils/correlationId");
       const correlationId = (event.metadata?.correlationId as string) || getCorrelationId();
-      return sessionsApi.createAuditLog(event, profile.tenant_id, correlationId);
+      // createAuditLog takes a single body arg and POSTs to the real
+      // /audit-logs route. tenant_id/user_id are derived server-side from the
+      // JWT, so they are not sent; correlationId rides along in metadata.
+      return sessionsApi.createAuditLog({
+        action: event.action,
+        entity_type: event.entity_type,
+        entity_id: event.entity_id,
+        metadata: { ...(event.metadata ?? {}), correlationId },
+      });
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["audit-logs"] }); },
     onError: (error: Error) => { toast({ title: "Error logging audit event", description: error.message, variant: "destructive" }); },

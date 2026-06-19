@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as tenantApi from '@/lib/api/tenant';
 
 vi.mock('@/lib/api/tenant', () => ({
   fetchTranslations: vi.fn().mockResolvedValue([
@@ -71,6 +72,17 @@ describe('useTranslations', () => {
     expect(result.current).toHaveProperty('translations');
   });
 
+  // R25-SWEEP regression: fetchTranslations(language?) derives tenant from the JWT.
+  // The previous call passed (tenant_id, localeCode), so the tenant UUID became the
+  // `language` filter (→ 0 translations) and the real localeCode was dropped.
+  it('calls fetchTranslations with localeCode only (never tenant_id leading)', async () => {
+    vi.mocked(tenantApi.fetchTranslations).mockClear();
+    renderHook(() => useTranslations('fr'), { wrapper });
+    await waitFor(() => expect(tenantApi.fetchTranslations).toHaveBeenCalled());
+    expect(tenantApi.fetchTranslations).toHaveBeenCalledWith('fr');
+    expect(tenantApi.fetchTranslations).not.toHaveBeenCalledWith('ten1', 'fr');
+  });
+
   it('createTranslation is a function', () => {
     const { result } = renderHook(() => useTranslations(), { wrapper });
     expect(typeof result.current.createTranslation).toBe('function');
@@ -79,5 +91,17 @@ describe('useTranslations', () => {
   it('updateTranslation is a function', () => {
     const { result } = renderHook(() => useTranslations(), { wrapper });
     expect(typeof result.current.updateTranslation).toBe('function');
+  });
+
+  // R41-06: TranslationsManager destructures `error` and renders <ErrorState/>
+  // on it. The hook must surface the query error so a backend failure shows the
+  // error UI instead of silently degrading to an empty translations list.
+  it('surfaces the query error when fetchTranslations rejects', async () => {
+    vi.mocked(tenantApi.fetchTranslations).mockRejectedValueOnce(
+      new Error('boom'),
+    );
+    const { result } = renderHook(() => useTranslations(), { wrapper });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.error).toBeInstanceOf(Error);
   });
 });

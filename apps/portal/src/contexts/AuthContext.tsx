@@ -33,6 +33,7 @@ import { checkHasRole, checkHasAnyRole, checkHasPermission, getRoleHierarchyLeve
 import { useProfileManager } from "./useProfileManager";
 import { useSessionManager } from "./useSessionManager";
 import { signUpUser, signInUser, signOutUser } from "./auth-helpers";
+import { trackEvent } from "@/lib/posthog";
 
 // Re-export types for consumers that import from AuthContext
 export type { Profile, UserRole, TenantSetupData, AuthContextType };
@@ -81,15 +82,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return createSafetyTimeout(isLoading);
   }, [isLoading, createSafetyTimeout]);
 
-  const signUp = (
+  const signUp = async (
     email: string,
     password: string,
     fullName: string,
     tenantData: TenantSetupData
-  ) => signUpUser(email, password, fullName, tenantData);
+  ) => {
+    const result = await signUpUser(email, password, fullName, tenantData);
+    // SG-8 product funnel: a new account + tenant were created.
+    if (!result.error) trackEvent("user_signup", { method: "password" });
+    return result;
+  };
 
-  const signIn = (identifier: string, password: string) =>
-    signInUser(identifier, password, loginRateLimiter);
+  const signIn = async (identifier: string, password: string) => {
+    const result = await signInUser(identifier, password, loginRateLimiter);
+    // SG-8 product funnel: a user authenticated successfully.
+    if (!result.error) trackEvent("user_login", { method: "password" });
+    return result;
+  };
 
   const signOut = async () => {
     await signOutUser(user?.id);

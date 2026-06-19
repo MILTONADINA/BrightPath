@@ -1,11 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const mockGet = vi.fn().mockResolvedValue({ data: [] });
+
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [] }),
+    get: (...args: unknown[]) => mockGet(...args),
     post: vi.fn().mockResolvedValue({ data: { id: 'cls-1', name: 'Grade 1A', created_at: '', updated_at: '' } }),
     patch: vi.fn().mockResolvedValue({ data: { id: 'cls-1', name: 'Grade 1A Updated', created_at: '', updated_at: '' } }),
     delete: vi.fn().mockResolvedValue({}),
@@ -62,6 +64,22 @@ describe('useClasses', () => {
   it('classes defaults to empty array', () => {
     const { result } = renderHook(() => useClasses(), { wrapper });
     expect(Array.isArray(result.current.classes)).toBe(true);
+  });
+
+  it('unwraps the paginated { data, meta } envelope into the classes array', async () => {
+    mockGet.mockResolvedValueOnce({
+      data: {
+        data: [
+          { id: 'cls-1', name: 'Grade 1A', created_at: '', updated_at: '' },
+          { id: 'cls-2', name: 'Grade 1B', created_at: '', updated_at: '' },
+        ],
+        meta: { total: 2, page: 1, limit: 25, hasMore: false },
+      },
+    });
+    const { result } = renderHook(() => useClasses(), { wrapper });
+    await waitFor(() => expect(result.current.classes).toHaveLength(2));
+    expect(result.current.classes[0].name).toBe('Grade 1A');
+    expect(result.current.classes[1].id).toBe('cls-2');
   });
 
   it('createClass is a function', () => {

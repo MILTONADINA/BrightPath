@@ -21,7 +21,7 @@ describe('OwnerBilling', () => {
     organizations: { findMany: jest.Mock };
     tenants: { findFirst: jest.Mock };
     subscription_invoices: { create: jest.Mock; findFirst: jest.Mock };
-    plan_instances: { findFirst: jest.Mock };
+    plan_instances: { findFirst: jest.Mock; findMany: jest.Mock };
     plan_definitions: { findUnique: jest.Mock };
   };
 
@@ -37,7 +37,7 @@ describe('OwnerBilling', () => {
       organizations: { findMany: jest.fn() },
       tenants: { findFirst: jest.fn() },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
-      plan_instances: { findFirst: jest.fn() },
+      plan_instances: { findFirst: jest.fn(), findMany: jest.fn() },
       plan_definitions: { findUnique: jest.fn() },
     };
 
@@ -215,6 +215,33 @@ describe('OwnerBilling', () => {
       await expect(
         controller.generateOverageInvoice({ items } as any, {} as any),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('listPlanInstances (R81)', () => {
+    it('returns the caller-tenant plan instances, status-filtered + limit-capped', async () => {
+      prisma.plan_instances.findMany.mockResolvedValue([{ id: 'pi-1' }]);
+
+      const res = await controller.listPlanInstances(
+        req() as any,
+        'active',
+        '250',
+      );
+
+      expect(res).toEqual([{ id: 'pi-1' }]);
+      const arg = prisma.plan_instances.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({ tenant_id: 'tenant-1', status: 'active' });
+      expect(arg.take).toBe(100); // capped from 250
+    });
+
+    it('omits the status filter when not supplied', async () => {
+      prisma.plan_instances.findMany.mockResolvedValue([]);
+
+      await controller.listPlanInstances(req() as any, undefined, undefined);
+
+      const arg = prisma.plan_instances.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.take).toBe(100); // default
     });
   });
 

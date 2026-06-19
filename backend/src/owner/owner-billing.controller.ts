@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Param,
+  Query,
   Req,
   UseGuards,
   HttpCode,
@@ -31,6 +32,23 @@ import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OwnerBillingController {
   constructor(private readonly billing: OwnerBillingService) {}
+
+  @Get('plan-instances')
+  @ApiOperation({ summary: 'List the tenant plan instances (optional status)' })
+  @Roles(UserRole.OWNER)
+  listPlanInstances(
+    @Req() req: Request,
+    @Query('status') status?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    const n = limit ? parseInt(limit, 10) : undefined;
+    return this.billing.listPlanInstances(
+      tenantId,
+      status,
+      Number.isNaN(n) ? undefined : n,
+    );
+  }
 
   @Get('schools/:schoolId/eligible-principals')
   @ApiOperation({ summary: 'Principals eligible to take over a school' })

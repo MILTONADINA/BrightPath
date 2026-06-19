@@ -48,6 +48,56 @@ describe('institution assessment DTO score bounds', () => {
     });
   });
 
+  // The structured fields (activity_name / engagement_level / skill_demonstrated
+  // / observations) must be whitelisted by the DTO — they previously 400'd
+  // because they were absent — and engagement_level must be a closed enum.
+  describe('CreateActivityAssessmentDto structured fields', () => {
+    async function errorsFor(extra: Record<string, unknown>) {
+      const dto = plainToInstance(CreateActivityAssessmentDto, {
+        student_id: UUID,
+        activity_type: 'play',
+        ...extra,
+      });
+      return validate(dto);
+    }
+
+    it('accepts the full structured payload', async () => {
+      const errors = await errorsFor({
+        activity_name: 'Block Tower',
+        engagement_level: 'high',
+        skill_demonstrated: ['Problem Solving', 'Fine Motor'],
+        observations: 'Built a six-block tower unassisted.',
+      });
+      expect(errors).toHaveLength(0);
+    });
+
+    it('rejects an out-of-enum engagement_level', async () => {
+      const errors = await errorsFor({ engagement_level: 'super-high' });
+      expect(errors.some((e) => e.property === 'engagement_level')).toBe(true);
+    });
+
+    it('accepts each valid engagement_level', async () => {
+      for (const level of ['high', 'moderate', 'low', 'disengaged']) {
+        const errors = await errorsFor({ engagement_level: level });
+        expect(errors.some((e) => e.property === 'engagement_level')).toBe(
+          false,
+        );
+      }
+    });
+
+    it('rejects a non-string element in skill_demonstrated', async () => {
+      const errors = await errorsFor({ skill_demonstrated: ['ok', 42] });
+      expect(errors.some((e) => e.property === 'skill_demonstrated')).toBe(
+        true,
+      );
+    });
+
+    it('rejects observations longer than 5000 chars', async () => {
+      const errors = await errorsFor({ observations: 'x'.repeat(5001) });
+      expect(errors.some((e) => e.property === 'observations')).toBe(true);
+    });
+  });
+
   describe('RecordReadingAssessmentDto fluency/comprehension scores', () => {
     async function hasError(field: string, value: unknown) {
       const dto = plainToInstance(RecordReadingAssessmentDto, {

@@ -265,8 +265,22 @@ export async function fetchActivityAssessments(
   return data;
 }
 
+// Mirrors CreateActivityAssessmentDto — assessed_by/tenant_id are server-derived
+// from the JWT and must NOT be sent by the client.
+export interface CreateActivityAssessmentInput {
+  student_id: string;
+  activity_type: ActivityAssessment['activity_type'];
+  activity_name?: string;
+  engagement_level?: ActivityAssessment['engagement_level'];
+  skill_demonstrated?: string[];
+  observations?: string;
+  notes?: string;
+  score?: number;
+  assessment_date?: string;
+}
+
 export async function createActivityAssessment(
-  input: Omit<ActivityAssessment, 'id' | 'tenant_id' | 'created_at'>
+  input: CreateActivityAssessmentInput
 ): Promise<ActivityAssessment> {
   const { data } = await backendApi.post<ActivityAssessment>(
     '/institution/pre-primary/activity-assessments',

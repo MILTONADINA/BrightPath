@@ -55451,6 +55451,33 @@
             "type": "string",
             "description": "Type of activity being assessed"
           },
+          "activity_name": {
+            "type": "string",
+            "description": "Human-readable name of the activity (e.g. \"Block Tower\")",
+            "maxLength": 255
+          },
+          "engagement_level": {
+            "type": "string",
+            "description": "Child's engagement level during the activity",
+            "enum": [
+              "high",
+              "moderate",
+              "low",
+              "disengaged"
+            ]
+          },
+          "skill_demonstrated": {
+            "description": "Skills the child demonstrated during the activity",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "observations": {
+            "type": "string",
+            "description": "Observations of the child's behaviour during the activity",
+            "maxLength": 5000
+          },
           "notes": {
             "type": "string",
             "description": "Assessment notes"

@@ -80,8 +80,7 @@ const ActivityAssessment: React.FC = () => {
       engagement_level: newAssessment.engagement_level,
       skill_demonstrated: newAssessment.skill_demonstrated.split(',').map(s => s.trim()).filter(Boolean),
       observations: newAssessment.observations,
-      assessment_date: new Date().toISOString().split('T')[0],
-      assessed_by: profile?.id || ''
+      assessment_date: new Date().toISOString().split('T')[0]
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['activity-assessments'] });

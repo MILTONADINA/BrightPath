@@ -54,15 +54,20 @@ export class PrePrimaryAssessmentsService {
       data.student_id,
     );
 
+    // Map each DTO field to its real activity_assessments column (confirmed
+    // against prisma/schema.prisma). activity_name is NOT NULL — fall back to
+    // activity_type when the caller omits it. skill_demonstrated is a NOT NULL
+    // String[] — default to []. observations/engagement_level are nullable.
     return this.prisma.activity_assessments.create({
       data: {
         tenant_id: profile.tenant_id,
         assessed_by: userId,
         student_id: data.student_id,
         activity_type: data.activity_type,
-        activity_name: data.activity_type,
-        observations: data.notes,
-        engagement_level: data.score?.toString(),
+        activity_name: data.activity_name ?? data.activity_type,
+        engagement_level: data.engagement_level ?? null,
+        skill_demonstrated: data.skill_demonstrated ?? [],
+        observations: data.observations ?? null,
         assessment_date: data.assessment_date
           ? new Date(data.assessment_date)
           : new Date(),

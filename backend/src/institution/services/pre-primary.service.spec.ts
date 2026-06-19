@@ -153,7 +153,10 @@ describe('PrePrimaryService', () => {
       );
     });
 
-    it('should create activity assessment', async () => {
+    // Persists the REAL structured columns (activity_name, engagement_level,
+    // skill_demonstrated, observations) — NOT the old wrong mapping that stuffed
+    // notes->observations and score->engagement_level.
+    it('should persist the structured activity-assessment columns', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -164,8 +167,10 @@ describe('PrePrimaryService', () => {
       const result = await service.create('user-1', {
         student_id: 's-1',
         activity_type: 'play',
-        notes: 'Good progress',
-        score: 4,
+        activity_name: 'Block Tower',
+        engagement_level: 'high',
+        skill_demonstrated: ['Problem Solving', 'Fine Motor'],
+        observations: 'Built a six-block tower unassisted.',
         assessment_date: '2024-06-15',
       } as any);
 
@@ -178,14 +183,39 @@ describe('PrePrimaryService', () => {
           assessed_by: 'user-1',
           student_id: 's-1',
           activity_type: 'play',
-          observations: 'Good progress',
-          engagement_level: '4',
+          activity_name: 'Block Tower',
+          engagement_level: 'high',
+          skill_demonstrated: ['Problem Solving', 'Fine Motor'],
+          observations: 'Built a six-block tower unassisted.',
           assessment_date: expect.any(Date),
         }),
       });
     });
 
-    it('should default assessment_date to now when not provided', async () => {
+    // assessed_by is server-derived from the JWT (userId), never the client body.
+    it('derives assessed_by from the JWT, never a client-sent value', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.activity_assessments.create.mockResolvedValue({
+        id: 'aa1',
+      });
+
+      await service.create('jwt-user', {
+        student_id: 's-1',
+        activity_type: 'art',
+        // A spoofed assessed_by must be ignored by the service.
+        assessed_by: 'attacker-id',
+      } as any);
+
+      const callArg =
+        mockPrismaService.activity_assessments.create.mock.calls[0][0];
+      expect(callArg.data.assessed_by).toBe('jwt-user');
+    });
+
+    // activity_name is NOT NULL — fall back to activity_type when omitted, and
+    // skill_demonstrated (NOT NULL String[]) defaults to an empty array.
+    it('falls back activity_name to activity_type and defaults skill_demonstrated to []', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -202,6 +232,10 @@ describe('PrePrimaryService', () => {
         mockPrismaService.activity_assessments.create,
       ).toHaveBeenCalledWith({
         data: expect.objectContaining({
+          activity_name: 'art',
+          skill_demonstrated: [],
+          engagement_level: null,
+          observations: null,
           assessment_date: expect.any(Date),
         }),
       });

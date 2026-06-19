@@ -1958,3 +1958,13 @@ Audited all 45 `@SkipRoles` controllers (4 partitioned agents + verify). **3 of 
 | MED | **`GET /conversations/available-teachers`** (`@SkipRoles`) returned every teacher's **email** tenant-wide to any role (incl STUDENT), though the recipient picker only renders first/last name. | Dropped `email` from the `profiles` select + the return type/object (name-only); `@SkipRoles` stays (parents legitimately pick a teacher), the PII is gone. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,051 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged (service-only). **The `@SkipRoles` family is now drained** — 2 leaks total (R114 organization-parents + R115 available-teachers); the other 43 controllers verified legit. **Streak still 0; R116 = re-run the comprehensive union — with @SkipRoles + dialog-DTO + parallel-path + soft-delete all now exhaustively drained, a strong first-zero candidate.**
+
+## Round 116 — comprehensive union — 1 confirmed, fixed
+
+**9 of 10 lenses EMPTY**; one more dialog-vs-DTO mismatch (the persistent residual family).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Pre-primary Record-Activity-Assessment broken + data-loss** — the form sent 5 non-whitelisted fields (`activity_name`/`engagement_level`/`skill_demonstrated`/`observations`/`assessed_by`) → every save 400'd; AND the service mis-mapped (`activity_name`=`activity_type`, `observations`=`notes`, `score`→`engagement_level`). | Extended `CreateActivityAssessmentDto` with the 4 structured fields (`@IsIn` on engagement_level); fixed the service to persist each to its **correct** column; dropped client `assessed_by` (server-derived from JWT). |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,057 tests PASS, coverage 99.32/99.16/99.09/81.43** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (+4 DTO fields); portal tsc 0. **The dialog-vs-DTO family is the persistent residual (R112×3 + R114×1 + R116×1 via sampling). R117 = an EXHAUSTIVE dialog-vs-DTO sweep** (partition every portal create/edit form vs its backend DTO) to drain it in one campaign, as the soft-delete (R109) and `@SkipRoles` (R115) sweeps did.

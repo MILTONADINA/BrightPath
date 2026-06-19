@@ -34,6 +34,12 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 // Pre-Primary DTOs
 // =============================================================================
 
+// engagement_level maps to activity_assessments.engagement_level (nullable text).
+// Grounded in the portal RecordActivityDialog select + the ActivityAssessment
+// interface union — anything else is rejected with 400 rather than silently
+// persisted.
+const ENGAGEMENT_LEVELS = ['high', 'moderate', 'low', 'disengaged'] as const;
+
 export class CreateActivityAssessmentDto {
   @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
@@ -42,6 +48,42 @@ export class CreateActivityAssessmentDto {
   @ApiProperty({ description: 'Type of activity being assessed' })
   @IsString()
   activity_type!: string;
+
+  @ApiPropertyOptional({
+    description: 'Human-readable name of the activity (e.g. "Block Tower")',
+    maxLength: 255,
+  })
+  @IsString()
+  @MaxLength(255)
+  @IsOptional()
+  activity_name?: string;
+
+  @ApiPropertyOptional({
+    description: "Child's engagement level during the activity",
+    enum: ENGAGEMENT_LEVELS,
+  })
+  @IsString()
+  @IsIn(ENGAGEMENT_LEVELS)
+  @IsOptional()
+  engagement_level?: string;
+
+  @ApiPropertyOptional({
+    description: 'Skills the child demonstrated during the activity',
+    type: [String],
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  skill_demonstrated?: string[];
+
+  @ApiPropertyOptional({
+    description: "Observations of the child's behaviour during the activity",
+    maxLength: 5000,
+  })
+  @IsString()
+  @MaxLength(5000)
+  @IsOptional()
+  observations?: string;
 
   @ApiPropertyOptional({ description: 'Assessment notes' })
   @IsString()

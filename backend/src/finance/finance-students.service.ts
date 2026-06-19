@@ -174,7 +174,12 @@ export class FinanceStudentsService {
         _sum: { total_amount: true },
       }),
       this.prisma.payments.aggregate({
-        where: { tenant_id: t, student_id: studentId, status: 'completed' },
+        where: {
+          tenant_id: t,
+          student_id: studentId,
+          status: 'completed',
+          deleted_at: null,
+        },
         _sum: { amount: true },
       }),
     ]);

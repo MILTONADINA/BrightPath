@@ -61,7 +61,7 @@ export async function resolveOwnedStudentId(
   const roles = await resolveRestrictedRoles(prisma, userId, tenantId);
   await assertOwnStudentScope(prisma, userId, studentId, roles, tenantId);
   const student = await prisma.students.findFirst({
-    where: { id: studentId, tenant_id: tenantId },
+    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
     select: { id: true },
   });
   if (!student) throw new NotFoundException('Student not found');

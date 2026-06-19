@@ -40,7 +40,11 @@ export class PlatformInsightsService {
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
     const result = await this.prisma.payments.aggregate({
       _sum: { amount: true },
-      where: { status: 'completed', payment_date: { gte: start, lte: now } },
+      where: {
+        status: 'completed',
+        deleted_at: null,
+        payment_date: { gte: start, lte: now },
+      },
     });
     return Number(result._sum.amount || 0);
   }
@@ -131,7 +135,11 @@ export class PlatformInsightsService {
     const end = new Date(now.getFullYear(), now.getMonth(), 0);
     const result = await this.prisma.payments.aggregate({
       _sum: { amount: true },
-      where: { status: 'completed', payment_date: { gte: start, lte: end } },
+      where: {
+        status: 'completed',
+        deleted_at: null,
+        payment_date: { gte: start, lte: end },
+      },
     });
     return Number(result._sum.amount || 0);
   }

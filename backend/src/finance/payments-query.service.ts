@@ -88,6 +88,7 @@ export class PaymentsQueryService {
     const where: Prisma.paymentsWhereInput = {
       tenant_id: user.tenant_id,
       invoice_id: { in: ids },
+      deleted_at: null,
     };
 
     // IDOR guard: a parent/student-only caller may only see payments for
@@ -150,7 +151,7 @@ export class PaymentsQueryService {
     if (!user?.tenant_id) return [];
 
     return this.prisma.payments.findMany({
-      where: { tenant_id: user.tenant_id },
+      where: { tenant_id: user.tenant_id, deleted_at: null },
       take: Math.min(Math.max(Number(limit) || 10, 1), 100), // R9-17 clamp 1..100
       orderBy: { created_at: 'desc' },
       include: {
@@ -170,7 +171,11 @@ export class PaymentsQueryService {
     if (!user?.tenant_id) return [];
 
     return this.prisma.payments.findMany({
-      where: { tenant_id: user.tenant_id, status: { not: 'completed' } },
+      where: {
+        tenant_id: user.tenant_id,
+        status: { not: 'completed' },
+        deleted_at: null,
+      },
       take: 100,
       include: {
         students: {

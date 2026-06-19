@@ -95,7 +95,11 @@ export class ReconciliationService {
     if (!tenantId) return { matched: 0, unmatched: 0, errors: [] };
 
     const payments = await this.prisma.payments.findMany({
-      where: { tenant_id: tenantId, status: { not: 'completed' } },
+      where: {
+        tenant_id: tenantId,
+        status: { not: 'completed' },
+        deleted_at: null,
+      },
       select: { id: true },
       take: 500,
     });

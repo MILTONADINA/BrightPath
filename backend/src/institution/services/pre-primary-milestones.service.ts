@@ -57,7 +57,11 @@ export class PrePrimaryMilestonesService {
     // milestone_id) pair would upsert another tenant's progress row. 404 on miss
     // (no existence leak).
     const student = await this.prisma.students.findFirst({
-      where: { id: data.student_id, tenant_id: profile.tenant_id },
+      where: {
+        id: data.student_id,
+        tenant_id: profile.tenant_id,
+        deleted_at: null,
+      },
       select: { id: true },
     });
     if (!student) throw new NotFoundException('Student not found');

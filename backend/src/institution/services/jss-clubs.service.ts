@@ -118,9 +118,21 @@ export class JssClubsService {
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
     // R18-02: client patron_id (→staff) must be in-tenant; getClubs joins staff:true.
     await assertPatronInTenant(this.prisma, profile.tenant_id, data.patron_id);
+    // R92 idempotency: dedup identically-named clubs in the same scope so a
+    // double-submit / replay returns the prior row instead of a duplicate.
+    const existing = await this.prisma.student_clubs.findFirst({
+      where: {
+        tenant_id: profile.tenant_id,
+        organization_id: profile.organization_id ?? null,
+        name: data.name,
+      },
+    });
+    if (existing) return existing;
     return this.prisma.student_clubs.create({
       data: {
         tenant_id: profile.tenant_id,
+        // Persist the scope the dedup keys on so a replay matches the prior row.
+        organization_id: profile.organization_id ?? null,
         name: data.name,
         category: data.category ?? null,
         description: data.description ?? null,

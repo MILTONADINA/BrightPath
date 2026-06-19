@@ -58,7 +58,7 @@ describe('PrePrimaryMilestonesService', () => {
       ).rejects.toThrow(NotFoundException);
 
       expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: dto.student_id, tenant_id: tenantId },
+        where: { id: dto.student_id, tenant_id: tenantId, deleted_at: null },
         select: { id: true },
       });
       // Neither the lookup, update, nor create may run for a foreign student.

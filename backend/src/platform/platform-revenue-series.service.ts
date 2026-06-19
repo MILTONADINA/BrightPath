@@ -57,7 +57,11 @@ export class PlatformRevenueSeriesService {
     const start = monthStart(now, -(MONTHS_OF_HISTORY - 1));
     const payments = await this.prisma.payments.findMany({
       // prisma-scan-allow-unbounded: revenue series aggregates ALL completed payments
-      where: { status: 'completed', payment_date: { gte: start } },
+      where: {
+        status: 'completed',
+        deleted_at: null,
+        payment_date: { gte: start },
+      },
       select: { amount: true, payment_date: true },
     });
 
@@ -145,7 +149,7 @@ export class PlatformRevenueSeriesService {
       this.prisma.payments.groupBy({
         by: ['tenant_id'],
         _sum: { amount: true },
-        where: { status: 'completed' },
+        where: { status: 'completed', deleted_at: null },
       }),
       this.prisma.tenants.findMany({
         // prisma-scan-allow-unbounded: platform-wide country revenue breakdown

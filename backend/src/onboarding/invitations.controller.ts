@@ -22,6 +22,7 @@ import { InvitationsManagementService } from './invitations-management.service';
  * Top-level invitation management surface consumed by the portal:
  *   GET  /invitations            (staff/departments — list pending invitations)
  *   POST /invitations/:id/resend (ResendInvitationDialog — rotate + re-email)
+ *   POST /invitations/:id/cancel (PendingInvitationsTab — soft-cancel)
  *
  * Both are tenant-scoped to the caller's JWT tenant and restricted to admins.
  */
@@ -49,5 +50,16 @@ export class InvitationsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.service.resend(id, req.user?.tenant_id);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Cancel an invitation (soft-cancel)' })
+  cancel(
+    @Request() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.cancelInvitation(id, req.user?.tenant_id);
   }
 }

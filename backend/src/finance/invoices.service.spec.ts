@@ -580,6 +580,22 @@ describe('InvoicesService', () => {
 
       const result = await service.getStats(userId);
 
+      // soft-delete guard: pending/overdue counts exclude deleted invoices.
+      expect(mockPrismaService.invoices.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: profileWithTenant.tenant_id,
+          deleted_at: null,
+          status: { in: ['pending', 'draft'] },
+        },
+      });
+      expect(mockPrismaService.invoices.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: profileWithTenant.tenant_id,
+          deleted_at: null,
+          status: 'overdue',
+        },
+      });
+
       expect(result).toEqual({
         totalInvoiced: 100000,
         totalCollected: 60000,

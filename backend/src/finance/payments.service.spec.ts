@@ -537,7 +537,10 @@ describe('PaymentsService', () => {
 
       expect(result).toHaveLength(1);
       expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 5 }),
+        expect.objectContaining({
+          take: 5,
+          where: { tenant_id: tenantId, deleted_at: null },
+        }),
       );
     });
 
@@ -585,6 +588,15 @@ describe('PaymentsService', () => {
       const result = await service.findUnmatched(userId);
 
       expect(result).toHaveLength(1);
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: tenantId,
+            status: { not: 'completed' },
+            deleted_at: null,
+          },
+        }),
+      );
     });
 
     it('should return empty when no tenant', async () => {
@@ -1349,9 +1361,9 @@ describe('PaymentsService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
       mockPrisma.payments.findMany.mockResolvedValue([]);
       await service.findByInvoiceIds('u-1', ['a', 'a', 'b', '']);
-      expect(
-        mockPrisma.payments.findMany.mock.calls.at(-1)[0].where.invoice_id.in,
-      ).toEqual(['a', 'b']);
+      const where = mockPrisma.payments.findMany.mock.calls.at(-1)[0].where;
+      expect(where.invoice_id.in).toEqual(['a', 'b']);
+      expect(where.deleted_at).toBeNull();
     });
 
     it('findByInvoiceIds short-circuits an empty list (no tenant lookup)', async () => {

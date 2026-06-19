@@ -46,7 +46,12 @@ export class FinancePaymentsExtraService {
     const t = await this.tenant(userId);
     if (!t) return [];
     return this.prisma.payments.findMany({
-      where: { tenant_id: t, invoice_id: invoiceId, status: 'completed' },
+      where: {
+        tenant_id: t,
+        invoice_id: invoiceId,
+        status: 'completed',
+        deleted_at: null,
+      },
       take: 100,
       orderBy: { payment_date: 'desc' },
     });

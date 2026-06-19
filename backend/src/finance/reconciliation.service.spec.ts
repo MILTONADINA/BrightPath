@@ -109,6 +109,16 @@ describe('ReconciliationService', () => {
       const result = await service.autoMatchAll('tenant-1');
 
       expect(result).toEqual({ matched: 0, unmatched: 0, errors: [] });
+      // soft-delete guard: never reconcile a deleted payment row.
+      expect(mockPrismaService.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            status: { not: 'completed' },
+            deleted_at: null,
+          },
+        }),
+      );
     });
 
     it('should return zeros when tenantId is empty', async () => {

@@ -64,6 +64,7 @@ describe('FinancePaymentsExtraService', () => {
       tenant_id: T,
       invoice_id: 'inv-1',
       status: 'completed',
+      deleted_at: null,
     });
     expect(res).toEqual([{ id: 'r1' }]);
   });

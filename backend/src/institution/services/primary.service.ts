@@ -7,6 +7,7 @@ import {
   assertModuleInTenant,
   assertOwnStudentScopeResolving,
 } from './secondary-university-idor-guard';
+import { findExistingReadingAssessment } from './primary-reading-dedup.helper';
 
 @Injectable()
 export class PrimaryService {
@@ -39,8 +40,6 @@ export class PrimaryService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const _targetStudentId = studentId || (profile.school_id ? null : userId); // Logic check needed: is user a student?
-    // Simplified:
     const where: { tenant_id: string; student_id?: string } = {
       tenant_id: profile.tenant_id,
     };
@@ -75,9 +74,8 @@ export class PrimaryService {
     const moduleId = (data.module_id ?? data.moduleId) as string;
     const score = data.score as number;
 
-    // Supplied student_id: (1) cross-tenant FK guard (global unique key + Prisma
-    // bypasses RLS); (2) horizontal-IDOR — a STUDENT may upsert ONLY their own
-    // record, not a classmate's (staff short-circuit). See kcpe-progress GET.
+    // Supplied student_id: cross-tenant FK guard + horizontal-IDOR (a STUDENT
+    // may upsert ONLY their own record, not a classmate's). See kcpe-progress.
     if (suppliedStudentId) {
       await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
       await assertOwnStudentScopeResolving(
@@ -124,16 +122,13 @@ export class PrimaryService {
     const totalModules = await this.prisma.kcpe_prep_modules.count({
       where: { tenant_id: profile.tenant_id },
     });
-
-    // Calculate simple average score from progress
     const progress = await this.prisma.kcpe_student_progress.aggregate({
       where: { tenant_id: profile.tenant_id },
       _avg: { score: true },
       _count: true,
     });
 
-    // Derive top/weakest subject from real per-subject average scores, by
-    // joining progress rows to their module's subject. No backing data → null.
+    // Derive top/weakest subject from per-subject average scores (no data → null).
     const subjectRows = await this.prisma.kcpe_student_progress.findMany({
       where: { tenant_id: profile.tenant_id, score: { not: null } },
       select: { score: true, kcpe_prep_modules: { select: { subject: true } } },
@@ -180,6 +175,11 @@ export class PrimaryService {
     // getReadingLevels's include:{students:{profiles}} leaks that tenant's PII.
     await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
 
+    // R92 idempotency: dedup on (tenant, student, date) so a replay yields one row.
+    const assessmentDate = new Date(data.date as string);
+    const existing = await findExistingReadingAssessment(this.prisma, profile.tenant_id, studentId, assessmentDate); // prettier-ignore
+    if (existing) return existing;
+
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
     });
@@ -189,7 +189,7 @@ export class PrimaryService {
       data: {
         tenant_id: profile.tenant_id,
         student_id: studentId,
-        assessment_date: new Date(data.date as string),
+        assessment_date: assessmentDate,
         reading_level: data.level as string,
         fluency_wpm: data.fluency ? Number(data.fluency) : null,
         accuracy_percent: data.accuracy ? Number(data.accuracy) : null,

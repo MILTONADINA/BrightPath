@@ -152,6 +152,89 @@ describe('LeaveService', () => {
       mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(null);
     });
 
+    it('R92: rejects an inverted window (end_date < start_date) with 4xx', async () => {
+      selfStaff();
+      await expect(
+        service.createRequest(
+          {
+            staff_id: 'staff-1',
+            leave_type: 'annual',
+            tenant_id: 'tenant-1',
+            total_days: 1,
+            start_date: '2025-06-10',
+            end_date: '2025-06-01',
+          } as any,
+          'u-self',
+        ),
+      ).rejects.toThrow('end date must not be before start date');
+      // Must short-circuit before touching the balance or creating a request.
+      expect(
+        mockPrismaService.staff_leave_balances.findUnique,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.staff_leave_requests.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R92: DERIVES total_days from the span, ignoring the client value', async () => {
+      selfStaff();
+      // Client lies: claims 1 day for a 30-day span (2025-06-01..2025-06-30 =
+      // 30 inclusive days) to dodge the balance check. Balance only has 10, so
+      // the SERVER-derived 30 must trip the insufficient-balance guard.
+      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
+        remaining_days: 10,
+      });
+
+      await expect(
+        service.createRequest(
+          {
+            staff_id: 'staff-1',
+            leave_type: 'annual',
+            tenant_id: 'tenant-1',
+            total_days: 1,
+            start_date: '2025-06-01',
+            end_date: '2025-06-30',
+          } as any,
+          'u-self',
+        ),
+      ).rejects.toThrow('Insufficient leave balance');
+      expect(
+        mockPrismaService.staff_leave_requests.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R92: persists the DERIVED total_days, not the client value', async () => {
+      selfStaff();
+      mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue({
+        remaining_days: 30,
+      });
+      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(null);
+      mockPrismaService.staff_leave_requests.create.mockResolvedValue({
+        id: 'lr-derived',
+        status: 'pending',
+      });
+
+      await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 1, // client lie — server must derive 5
+          start_date: '2025-06-01',
+          end_date: '2025-06-05',
+        } as any,
+        'u-self',
+      );
+
+      expect(
+        mockPrismaService.staff_leave_requests.create,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ total_days: 5 }),
+        }),
+      );
+    });
+
     it('should create balance if none exists then create request', async () => {
       selfStaff();
       mockPrismaService.staff_leave_balances.findUnique.mockResolvedValue(null);

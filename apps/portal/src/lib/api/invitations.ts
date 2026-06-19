@@ -55,10 +55,24 @@ export async function fetchInvitations(tenantId: string, status?: string): Promi
 }
 
 /**
- * Create a new invitation
+ * Create a new invitation.
+ *
+ * Maps to the backend CreateInvitationDto (POST /onboarding/invitations).
+ * Only DTO-whitelisted fields are sent — the global ValidationPipe runs with
+ * forbidNonWhitelisted, so any extra key (e.g. department_id, class_id,
+ * tenant_note) would be rejected. `expires_hours` maps to `expires_in_hours`.
  */
 export async function createInvitation(invitation: InvitationData): Promise<InvitationResult> {
-  const { data } = await backendApi.post<InvitationResult>("/invitations", invitation);
+  const payload: Record<string, unknown> = {
+    email: invitation.email,
+    role: invitation.role,
+  };
+  if (invitation.username !== undefined) payload.username = invitation.username;
+  if (invitation.display_name !== undefined) payload.display_name = invitation.display_name;
+  if (invitation.phone !== undefined) payload.phone = invitation.phone;
+  if (invitation.expires_hours !== undefined) payload.expires_in_hours = invitation.expires_hours;
+
+  const { data } = await backendApi.post<InvitationResult>("/onboarding/invitations", payload);
   return data;
 }
 

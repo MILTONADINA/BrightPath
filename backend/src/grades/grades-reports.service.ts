@@ -30,7 +30,7 @@ export class GradesReportsService {
     tenantId: string,
   ) {
     const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId },
+      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
       select: {
         id: true,
         first_name: true,

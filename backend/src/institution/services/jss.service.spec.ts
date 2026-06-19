@@ -57,6 +57,9 @@ describe('JssService', () => {
     }).compile();
     service = module.get<JssService>(JssService);
     jest.clearAllMocks();
+    // R92: createClub dedup defaults to "no prior row" so existing create-path
+    // tests are unaffected; tests that need a hit override this.
+    mockPrisma.student_clubs.findFirst.mockResolvedValue(null);
   });
 
   it('should be defined', () => {
@@ -321,6 +324,27 @@ describe('JssService', () => {
       expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
       expect(mockPrisma.student_clubs.create).toHaveBeenCalled();
     });
+
+    it('R92: dedups an identically-named club in scope — double-submit yields one row', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      const existing = { id: 'club-existing', name: 'Chess Club' };
+      mockPrisma.student_clubs.findFirst.mockResolvedValue(existing);
+
+      const result = await service.createClub(userId, {
+        name: 'Chess Club',
+      } as any);
+
+      expect(result).toEqual(existing);
+      expect(mockPrisma.student_clubs.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: tenantId,
+          organization_id: null,
+          name: 'Chess Club',
+        },
+      });
+      // No duplicate insert on the replay.
+      expect(mockPrisma.student_clubs.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('updateClub', () => {
@@ -467,7 +491,7 @@ describe('JssService', () => {
       ).rejects.toThrow('Student not found');
 
       expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-student', tenant_id: tenantId },
+        where: { id: 'foreign-student', tenant_id: tenantId, deleted_at: null },
         select: { id: true },
       });
       expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();

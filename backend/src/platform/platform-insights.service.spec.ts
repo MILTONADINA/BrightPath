@@ -52,6 +52,14 @@ describe('PlatformInsightsService', () => {
         totalStudentsManaged: 300,
         revenueThisMonth: 5000,
       });
+      expect(prisma.payments.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: 'completed',
+            deleted_at: null,
+          }),
+        }),
+      );
     });
 
     it('defaults counts to 0 when stats fields and sum are missing', async () => {
@@ -187,6 +195,14 @@ describe('PlatformInsightsService', () => {
       expect(result.previous_mrr).toBe(100);
       expect(result.growth_rate).toBe(50);
       expect(result.projected_arr).toBe(1800);
+      expect(prisma.payments.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: 'completed',
+            deleted_at: null,
+          }),
+        }),
+      );
     });
 
     it('returns 0 growth when previous month revenue is 0', async () => {

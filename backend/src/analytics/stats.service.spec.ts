@@ -773,6 +773,18 @@ describe('StatsService', () => {
       });
     });
 
+    it('excludes soft-deleted invoices from the count', async () => {
+      mockPrismaService.students.count.mockResolvedValue(100);
+      mockPrismaService.staff.count.mockResolvedValue(20);
+      mockPrismaService.invoices.count.mockResolvedValue(50);
+
+      await service.fetchLatestUsageSnapshot();
+
+      expect(mockPrismaService.invoices.count).toHaveBeenCalledWith({
+        where: { deleted_at: null },
+      });
+    });
+
     it('should return null on error', async () => {
       mockPrismaService.students.count.mockRejectedValue(new Error('fail'));
 

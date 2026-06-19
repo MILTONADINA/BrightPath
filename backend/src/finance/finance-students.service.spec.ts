@@ -193,7 +193,12 @@ describe('FinanceStudentsService', () => {
     const res = await service.getStatement(U, 's-1');
     expect(prisma.payments.aggregate).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, student_id: 's-1', status: 'completed' },
+        where: {
+          tenant_id: T,
+          student_id: 's-1',
+          status: 'completed',
+          deleted_at: null,
+        },
         _sum: { amount: true },
       }),
     );

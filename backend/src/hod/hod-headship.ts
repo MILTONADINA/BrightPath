@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -132,6 +132,19 @@ export async function createDelegationIdempotent(
   prisma: PrismaService,
   data: Prisma.department_delegationsUncheckedCreateInput,
 ) {
+  // R92: reject an inverted delegation window (end < start) when both bounds are
+  // supplied — a backwards span would never activate yet still persists. Runs
+  // before any dedup/create so a bad-date request is rejected outright.
+  if (
+    data.start_date &&
+    data.end_date &&
+    new Date(data.end_date) < new Date(data.start_date)
+  ) {
+    throw new BadRequestException(
+      'Delegation end date must not be before start date',
+    );
+  }
+
   if (data.department_id) {
     const dupe = await prisma.department_delegations.findFirst({
       where: {

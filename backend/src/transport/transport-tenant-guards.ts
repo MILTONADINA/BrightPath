@@ -44,7 +44,7 @@ export async function assertStudentInTenant(
   tenantId: string,
 ): Promise<void> {
   const student = await prisma.students.findFirst({
-    where: { id: studentId, tenant_id: tenantId },
+    where: { id: studentId, tenant_id: tenantId, deleted_at: null },
     select: { id: true },
   });
   if (!student) throw new NotFoundException('Student not found');

@@ -1,8 +1,45 @@
+import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   CreateLeaveRequestDto,
   LeaveStatus,
 } from './dto/create-leave-request.dto';
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * deriveLeaveDays — server-authoritative leave-day count for a [start, end]
+ * span (R92). The client-supplied `total_days` is untrusted: it is decoupled
+ * from the dates, so a request could carry total_days=1 for a 30-day window to
+ * dodge the balance check (and persist a fraudulent count). This rejects an
+ * inverted window (end < start) and returns the INCLUSIVE calendar-day count of
+ * the span — both bounds count as a day off — which the caller uses for the
+ * balance check AND the persisted row.
+ */
+export function deriveLeaveDays(start: string, end: string): number {
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+    throw new BadRequestException('Invalid leave dates');
+  }
+  if (endDate < startDate) {
+    throw new BadRequestException(
+      'Leave end date must not be before start date',
+    );
+  }
+  // Normalise to UTC midnight so DST / sub-day offsets cannot skew the count.
+  const startDay = Date.UTC(
+    startDate.getUTCFullYear(),
+    startDate.getUTCMonth(),
+    startDate.getUTCDate(),
+  );
+  const endDay = Date.UTC(
+    endDate.getUTCFullYear(),
+    endDate.getUTCMonth(),
+    endDate.getUTCDate(),
+  );
+  return Math.round((endDay - startDay) / MS_PER_DAY) + 1;
+}
 
 /**
  * buildLeaveRequestCreateData — maps a validated CreateLeaveRequestDto onto an

@@ -57,7 +57,7 @@ export class StatsTenantAnalyticsService {
         Array<{ method: string; total: number }>
       >`
         SELECT COALESCE(payment_method, 'unknown') as method, SUM(amount::numeric) as total
-        FROM payments WHERE status = 'completed' AND tenant_id = ${tenantId}::uuid
+        FROM payments WHERE status = 'completed' AND deleted_at IS NULL AND tenant_id = ${tenantId}::uuid
         GROUP BY payment_method ORDER BY total DESC
       `;
       const methods: Record<string, number> = {};
@@ -81,7 +81,7 @@ export class StatsTenantAnalyticsService {
       >`
         SELECT g.student_id, p.full_name, ROUND(AVG(g.percentage), 2) as avg_pct
         FROM grades g JOIN students s ON g.student_id = s.id JOIN profiles p ON s.profile_id = p.id
-        WHERE g.tenant_id = ${tenantId}::uuid GROUP BY g.student_id, p.full_name ORDER BY avg_pct DESC LIMIT 10
+        WHERE g.tenant_id = ${tenantId}::uuid AND g.deleted_at IS NULL GROUP BY g.student_id, p.full_name ORDER BY avg_pct DESC LIMIT 10
       `;
       return results.map((r) => ({
         studentId: r.student_id,

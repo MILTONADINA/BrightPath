@@ -48,6 +48,7 @@ export class PlatformStatsService {
       _sum: { amount: true },
       where: {
         status: 'completed',
+        deleted_at: null,
         payment_date: {
           gte: new Date(startDate),
           lte: new Date(endDate),
@@ -80,7 +81,7 @@ export class PlatformStatsService {
   async getPaymentIssues() {
     return this.prisma.payments
       .findMany({
-        where: { status: 'failed' },
+        where: { status: 'failed', deleted_at: null },
         select: {
           id: true,
           amount: true,

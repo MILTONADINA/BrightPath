@@ -117,6 +117,35 @@ describe('AcademicYearsService', () => {
     });
   });
 
+  describe('R92 — date invariant', () => {
+    it('create rejects an inverted window (end_date < start_date)', () => {
+      // create() validates synchronously before returning a promise.
+      expect(() =>
+        service.create({
+          tenant_id: 'tenant-1',
+          name: 'bad',
+          start_date: new Date('2026-09-01'),
+          end_date: new Date('2026-01-01'),
+        } as any),
+      ).toThrow('end date must not be before start date');
+      expect(mockPrismaService.academic_years.create).not.toHaveBeenCalled();
+    });
+
+    it('update rejects when the MERGED window inverts (patch end before existing start)', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-target',
+        start_date: new Date('2026-09-01'),
+        end_date: new Date('2027-06-30'),
+      });
+      await expect(
+        service.update('ay-target', 'tenant-1', {
+          end_date: new Date('2026-01-01'),
+        } as any),
+      ).rejects.toThrow('end date must not be before start date');
+      expect(mockPrismaService.academic_years.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe('update — single-current invariant', () => {
     it('update with is_current:true unsets the OTHER current years in the tenant atomically', async () => {
       mockPrismaService.academic_years.findFirst.mockResolvedValue({

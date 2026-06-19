@@ -88,6 +88,11 @@ describe('PlatformRevenueBillingService', () => {
           joined_date: '2026-02-01T00:00:00.000Z',
         },
       ]);
+      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { status: 'completed', deleted_at: null },
+        }),
+      );
     });
 
     it('returns empty when there are no payments', async () => {

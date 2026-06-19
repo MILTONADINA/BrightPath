@@ -142,7 +142,7 @@ describe('JssClubMembershipService', () => {
         } as never),
       ).rejects.toThrow('Student not found');
       expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-student', tenant_id: tenantId },
+        where: { id: 'foreign-student', tenant_id: tenantId, deleted_at: null },
         select: { id: true },
       });
     });

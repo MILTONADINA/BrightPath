@@ -12,6 +12,7 @@ describe('InvitationsController', () => {
     service = {
       list: jest.fn(),
       resend: jest.fn(),
+      cancelInvitation: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [InvitationsController],
@@ -57,5 +58,12 @@ describe('InvitationsController', () => {
     const req = { user: { tenant_id: 't-3', sub: 'u-3' } } as never;
     controller.resend(req, 'inv-3');
     expect(service.resend).toHaveBeenCalledWith('inv-3', 't-3');
+  });
+
+  it('cancel forwards the invitation id and tenant', () => {
+    service.cancelInvitation.mockReturnValue({ success: true });
+    const req = { user: { tenant_id: 't-4', sub: 'u-4' } } as never;
+    controller.cancel(req, 'inv-4');
+    expect(service.cancelInvitation).toHaveBeenCalledWith('inv-4', 't-4');
   });
 });

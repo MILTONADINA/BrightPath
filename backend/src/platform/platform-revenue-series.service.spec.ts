@@ -47,6 +47,14 @@ describe('PlatformRevenueSeriesService', () => {
       expect(last.revenue).toBe(150);
       expect(last.new_revenue).toBe(150);
       expect(last.churned_revenue).toBe(0);
+      expect(prisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: 'completed',
+            deleted_at: null,
+          }),
+        }),
+      );
     });
 
     it('marks churn when a later month drops below the previous', async () => {
@@ -185,6 +193,11 @@ describe('PlatformRevenueSeriesService', () => {
         count: 1,
         tenant_count: 1,
       });
+      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { status: 'completed', deleted_at: null },
+        }),
+      );
     });
 
     it('returns empty when there are no tenants', async () => {

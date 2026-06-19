@@ -29,7 +29,11 @@ describe('PrimaryService', () => {
       count: jest.fn(),
       findFirst: jest.fn(),
     },
-    reading_levels: { findMany: jest.fn(), create: jest.fn() },
+    reading_levels: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+    },
     staff: { findFirst: jest.fn() },
     user_roles: { findMany: jest.fn() },
     guardians: { findFirst: jest.fn() },
@@ -44,6 +48,9 @@ describe('PrimaryService', () => {
     }).compile();
     service = module.get<PrimaryService>(PrimaryService);
     jest.clearAllMocks();
+    // R92: reading-assessment dedup defaults to "no prior row" so existing
+    // create-path tests are unaffected; the dedup test overrides this.
+    mockPrisma.reading_levels.findFirst.mockResolvedValue(null);
   });
 
   it('should be defined', () => {
@@ -193,6 +200,30 @@ describe('PrimaryService', () => {
         data: expect.objectContaining({ tenant_id: tenantId }),
       }),
     );
+  });
+
+  it('R92: dedups reading assessments on (tenant, student, date) — double-submit yields one row', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
+    const existing = { id: 'rl-existing' };
+    mockPrisma.reading_levels.findFirst.mockResolvedValue(existing);
+
+    const result = await service.recordReadingAssessment(userId, {
+      student_id: 's1',
+      level: 'A',
+      date: '2026-06-01',
+    });
+
+    expect(result).toEqual(existing);
+    expect(mockPrisma.reading_levels.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: tenantId,
+        student_id: 's1',
+        assessment_date: new Date('2026-06-01'),
+      },
+    });
+    // No duplicate insert on the replay.
+    expect(mockPrisma.reading_levels.create).not.toHaveBeenCalled();
   });
 
   describe('findAllModules — subject filter', () => {

@@ -37395,6 +37395,35 @@
         ]
       }
     },
+    "/api/v1/invitations/{id}/cancel": {
+      "post": {
+        "operationId": "InvitationsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel an invitation (soft-cancel)",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
     "/api/v1/integrations/credentials": {
       "post": {
         "operationId": "IntegrationsController_saveCredentials",

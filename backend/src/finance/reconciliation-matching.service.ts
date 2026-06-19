@@ -46,6 +46,7 @@ export class ReconciliationMatchingService {
         student_id: payment.student_id,
         status: { in: OUTSTANDING_INVOICE_STATUSES },
         tenant_id: payment.tenant_id,
+        deleted_at: null,
         ...sameCurrencyWhere(payment.currency),
       },
       orderBy: { due_date: 'asc' },
@@ -182,7 +183,6 @@ export class ReconciliationMatchingService {
 
   async getHistory(tenantId: string, limit: number) {
     if (!tenantId) return [];
-
     return this.prisma.payments.findMany({
       where: {
         tenant_id: tenantId,

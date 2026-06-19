@@ -43,7 +43,7 @@ export class FinancialFeesService {
 
   async findAllFeeStructures(tenantId: string) {
     return this.prisma.fee_structures.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where: { tenant_id: tenantId, is_active: true, deleted_at: null },
       take: 100,
       orderBy: { created_at: 'desc' },
       include: { grade_levels: true, academic_years: true },

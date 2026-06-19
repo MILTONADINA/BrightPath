@@ -11,7 +11,8 @@ import {
 import { LeaveBalanceService } from './leave-balance.service';
 import { LeaveBalanceTxHelper } from './leave-balance-tx.helper';
 import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
-import { buildLeaveRequestCreateData } from './leave-request-create.helper';
+// prettier-ignore
+import { buildLeaveRequestCreateData, deriveLeaveDays } from './leave-request-create.helper';
 import {
   findAllLeaveRequests,
   findLeaveRequestsByStaff,
@@ -36,6 +37,11 @@ export class LeaveRequestsService {
       callerUserId,
     );
 
+    // R92: untrusted client total_days is decoupled from start→end (could send
+    // 1 for a 30-day span to dodge the balance check); reject an inverted window
+    // and DERIVE it server-side for the balance check AND the persisted row.
+    createDto.total_days = deriveLeaveDays(createDto.start_date, createDto.end_date); // prettier-ignore
+
     const balance = await this.balanceService.getOrCreateBalance(
       createDto.staff_id,
       createDto.leave_type,
@@ -49,14 +55,12 @@ export class LeaveRequestsService {
       );
     }
 
-    // R71-05: idempotency — return any existing open request for this span
-    // instead of filing a duplicate PENDING on a double-submit / offline replay.
+    // R71-05: idempotency — return any existing open request on double-submit.
     const existing = await findOpenLeaveRequest(this.prisma, createDto);
     if (existing) return existing;
 
-    // R35-02: explicit allowlisted column map. The `attachment_url` wire field
-    // is remapped to the real `supporting_document_url` column; spreading the
-    // DTO raw threw Prisma `Unknown argument 'attachment_url'` (500).
+    // R35-02: explicit allowlisted column map (attachment_url→
+    // supporting_document_url); a raw DTO spread threw Prisma 500.
     return this.prisma.staff_leave_requests.create({
       data: buildLeaveRequestCreateData(createDto),
     });

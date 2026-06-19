@@ -96,6 +96,39 @@ describe('InvitationsManagementService', () => {
     });
   });
 
+  describe('cancelInvitation', () => {
+    it('rejects when caller has no tenant', async () => {
+      await expect(
+        service.cancelInvitation('inv-1', undefined),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('404s when the invitation is not in the caller tenant', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(null);
+      await expect(
+        service.cancelInvitation('inv-1', 'tenant-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('soft-cancels the invitation in the caller tenant', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrisma.user_invitations_v2.update.mockResolvedValue({ id: 'inv-1' });
+
+      const result = await service.cancelInvitation('inv-1', 'tenant-1');
+
+      expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 'tenant-1' },
+      });
+      const updateArg = mockPrisma.user_invitations_v2.update.mock.calls[0][0];
+      expect(updateArg.where).toEqual({ id: 'inv-1' });
+      expect(updateArg.data.status).toBe('cancelled');
+      expect(result).toEqual({ success: true, invitation_id: 'inv-1' });
+    });
+  });
+
   describe('createInvitationProfile', () => {
     it('rejects without a tenant', async () => {
       await expect(

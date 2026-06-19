@@ -814,7 +814,8 @@ describe('TransportService', () => {
       expect(result).toEqual(assignment);
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 's-1', tenant_id: 'tenant-1' },
+          where: { id: 's-1', tenant_id: 'tenant-1', deleted_at: null },
+          select: { id: true },
         }),
       );
     });

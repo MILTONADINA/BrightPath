@@ -50,7 +50,7 @@ export class PortalCompatService {
    */
   private async assertStudentInTenant(studentId: string, tenantId: string) {
     const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId },
+      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
     });
     if (!student) throw new NotFoundException('Student not found');
@@ -169,6 +169,19 @@ export class PortalCompatService {
     // assessment_date is @db.Date — store the tenant-local calendar date so an
     // early-morning UTC+ create is not recorded one day early.
     const assessmentDate = await resolveTenantLocalDate(this.prisma, tenantId);
+    // Idempotency: reading_levels.create has no unique constraint, so a
+    // double-submit would otherwise duplicate the day's reading assessment.
+    // Dedup on the natural key (tenant, student, assessment_date, level) and
+    // return the existing row on a hit (mirrors the R78 immunization dedup).
+    const existing = await this.prisma.reading_levels.findFirst({
+      where: {
+        tenant_id: tenantId,
+        student_id: studentId,
+        assessment_date: assessmentDate,
+        reading_level: dto.reading_level,
+      },
+    });
+    if (existing) return existing;
     return this.prisma.reading_levels.create({
       data: {
         tenant_id: tenantId,

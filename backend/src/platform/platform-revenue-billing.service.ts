@@ -50,7 +50,7 @@ export class PlatformRevenueBillingService {
     const grouped = await this.prisma.payments.groupBy({
       by: ['tenant_id'],
       _sum: { amount: true },
-      where: { status: 'completed' },
+      where: { status: 'completed', deleted_at: null },
       orderBy: { _sum: { amount: 'desc' } },
       take: 10,
     });

@@ -39,7 +39,7 @@ export async function fetchStudentNames(
   const ids = [...new Set(studentIds.filter(Boolean))];
   if (ids.length === 0) return new Map();
   const rows = await prisma.students.findMany({
-    where: { tenant_id: tenantId, id: { in: ids } },
+    where: { tenant_id: tenantId, id: { in: ids }, deleted_at: null },
     select: {
       id: true,
       first_name: true,

@@ -139,6 +139,28 @@ export class InvitationsManagementService {
     };
   }
 
+  /**
+   * Cancel an invitation: soft-cancel by flipping status to 'cancelled'. Only
+   * invitations in the caller's tenant can be cancelled, so an admin can never
+   * cancel another tenant's invitation by guessing an id.
+   */
+  async cancelInvitation(id: string, tenantId: string | undefined) {
+    const tenant = this.assertTenant(tenantId);
+    const invitation = await this.prisma.user_invitations_v2.findFirst({
+      where: { id, tenant_id: tenant },
+    });
+    if (!invitation) {
+      throw new NotFoundException('Invitation not found');
+    }
+
+    await this.prisma.user_invitations_v2.update({
+      where: { id: invitation.id },
+      data: { status: 'cancelled', updated_at: new Date() },
+    });
+
+    return { success: true, invitation_id: invitation.id };
+  }
+
   private sendResendEmail(
     email: string,
     displayName: string,

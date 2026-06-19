@@ -6,12 +6,14 @@ describe('AcademicYearsService', () => {
   let service: AcademicYearsService;
 
   const mockPrismaService = {
+    $transaction: jest.fn(),
     academic_years: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
     },
@@ -121,9 +123,27 @@ describe('AcademicYearsService', () => {
     it('should update an academic year', async () => {
       const updateData = { is_current: true };
       const mockUpdated = { id: '1', name: '2025-2026', is_current: true };
+      // R92: update() first re-reads the existing row via findOne (findFirst)
+      // to merge dates and re-run the start<=end invariant before writing.
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: '1',
+        name: '2025-2026',
+        is_current: false,
+        tenant_id: 'tenant-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-12-31'),
+      });
+      // is_current:true takes the atomic $transaction branch.
+      mockPrismaService.$transaction.mockImplementation(
+        async (cb: (tx: typeof mockPrismaService) => unknown) =>
+          cb(mockPrismaService),
+      );
+      mockPrismaService.academic_years.updateMany.mockResolvedValue({
+        count: 0,
+      });
       mockPrismaService.academic_years.update.mockResolvedValue(mockUpdated);
 
-      const result = await service.update('1', updateData);
+      const result = await service.update('1', 'tenant-1', updateData);
 
       expect(result.is_current).toBe(true);
     });

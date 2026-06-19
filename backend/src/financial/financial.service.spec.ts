@@ -238,7 +238,7 @@ describe('FinancialService', () => {
 
       expect(result).toEqual(structures);
       expect(mockPrismaService.fee_structures.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1', is_active: true },
+        where: { tenant_id: 't1', is_active: true, deleted_at: null },
         take: 100,
         orderBy: { created_at: 'desc' },
         include: { grade_levels: true, academic_years: true },
@@ -914,7 +914,7 @@ describe('FinancialService', () => {
 
       expect(result).toEqual(payments);
       expect(mockPrismaService.payments.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1' },
+        where: { tenant_id: 't1', deleted_at: null },
         take: 100,
         orderBy: { payment_date: 'desc' },
         include: {
@@ -930,7 +930,7 @@ describe('FinancialService', () => {
       await service.findAllPayments('t1', { studentId: 'stu-1' });
 
       expect(mockPrismaService.payments.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1', student_id: 'stu-1' },
+        where: { tenant_id: 't1', deleted_at: null, student_id: 'stu-1' },
         take: 100,
         orderBy: { payment_date: 'desc' },
         include: expect.any(Object),

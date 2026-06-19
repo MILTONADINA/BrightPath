@@ -68,6 +68,7 @@ describe('ReconciliationMatchingService', () => {
           student_id: 's1',
           status: { in: ['pending', 'partial', 'overdue'] },
           tenant_id: 't1',
+          deleted_at: null,
           // no payment currency -> defaults to USD (also matches null-currency)
           OR: [{ currency: 'USD' }, { currency: null }],
         },
@@ -91,6 +92,7 @@ describe('ReconciliationMatchingService', () => {
           student_id: 's1',
           status: { in: ['pending', 'partial', 'overdue'] },
           tenant_id: 't1',
+          deleted_at: null,
           currency: 'KES',
         },
         orderBy: { due_date: 'asc' },

@@ -92,7 +92,10 @@ describe('PlatformService', () => {
       expect(result).toBe(50000);
       expect(prisma.payments.aggregate).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ status: 'completed' }),
+          where: expect.objectContaining({
+            status: 'completed',
+            deleted_at: null,
+          }),
         }),
       );
     });
@@ -1101,6 +1104,11 @@ describe('PlatformService', () => {
       expect(result[0].issue_type).toBe('failed');
       expect(result[0].amount).toBe(5000);
       expect(result[0].tenant_name).toBe('School A');
+      expect(prisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { status: 'failed', deleted_at: null },
+        }),
+      );
     });
   });
 

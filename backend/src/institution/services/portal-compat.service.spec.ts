@@ -13,7 +13,7 @@ describe('PortalCompatService', () => {
     developmental_milestones: { findFirst: jest.fn() },
     daily_activity_reports: { upsert: jest.fn(), updateMany: jest.fn() },
     child_milestone_progress: { upsert: jest.fn() },
-    reading_levels: { create: jest.fn() },
+    reading_levels: { findFirst: jest.fn(), create: jest.fn() },
     // resolveTenantLocalDate -> resolveTenantTimezone reads tenants.timezone for
     // the @db.Date day-boundary fix (observed_date / assessment_date).
     tenants: { findUnique: jest.fn() },
@@ -33,6 +33,8 @@ describe('PortalCompatService', () => {
     mockPrisma.developmental_milestones.findFirst.mockResolvedValue({
       id: 'mil-1',
     });
+    // Default: no prior reading assessment for the idempotency dedup.
+    mockPrisma.reading_levels.findFirst.mockResolvedValue(null);
     // Default tenant timezone for the @db.Date day-boundary resolver.
     mockPrisma.tenants.findUnique.mockResolvedValue({
       timezone: 'Africa/Nairobi',
@@ -218,7 +220,7 @@ describe('PortalCompatService', () => {
     ).rejects.toThrow(NotFoundException);
 
     expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
-      where: { id: 'foreign-student', tenant_id: 't-1' },
+      where: { id: 'foreign-student', tenant_id: 't-1', deleted_at: null },
       select: { id: true },
     });
     expect(mockPrisma.daily_activity_reports.upsert).not.toHaveBeenCalled();
@@ -237,7 +239,7 @@ describe('PortalCompatService', () => {
     ).rejects.toThrow(NotFoundException);
 
     expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
-      where: { id: 'foreign-student', tenant_id: 't-1' },
+      where: { id: 'foreign-student', tenant_id: 't-1', deleted_at: null },
       select: { id: true },
     });
     expect(mockPrisma.child_milestone_progress.upsert).not.toHaveBeenCalled();
@@ -276,9 +278,37 @@ describe('PortalCompatService', () => {
     ).rejects.toThrow(NotFoundException);
 
     expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
-      where: { id: 'foreign-student', tenant_id: 't-1' },
+      where: { id: 'foreign-student', tenant_id: 't-1', deleted_at: null },
       select: { id: true },
     });
     expect(mockPrisma.reading_levels.create).not.toHaveBeenCalled();
+  });
+
+  it('idempotency: returns the existing reading assessment on a natural-key hit (no duplicate create)', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00Z'));
+    try {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      // A prior assessment for the same (tenant, student, date, level) exists.
+      mockPrisma.reading_levels.findFirst.mockResolvedValue({
+        id: 'rl-existing',
+      });
+
+      const result = await service.recordReadingAssessment('u-1', 's-1', {
+        reading_level: 'fluent',
+      });
+
+      expect(result).toEqual({ id: 'rl-existing' });
+      const arg = mockPrisma.reading_levels.findFirst.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        tenant_id: 't-1',
+        student_id: 's-1',
+        assessment_date: '2026-06-16',
+        reading_level: 'fluent',
+      });
+      expect(mockPrisma.reading_levels.create).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

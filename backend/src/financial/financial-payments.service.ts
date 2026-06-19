@@ -124,7 +124,8 @@ export class FinancialPaymentsService {
   }
 
   async findAllPayments(tenantId: string, query: Record<string, unknown>) {
-    const where: Record<string, unknown> = { tenant_id: tenantId };
+    // prettier-ignore
+    const where: Record<string, unknown> = { tenant_id: tenantId, deleted_at: null };
     if (query.studentId) where.student_id = query.studentId;
     return this.prisma.payments.findMany({
       where: where as { tenant_id: string; student_id?: string },
@@ -148,7 +149,6 @@ export class FinancialPaymentsService {
 
   // ============================================================================
   // STATS
-  // ============================================================================
 
   async getFeeStats(tenantId: string) {
     const totalInvoiced = await this.prisma.invoices.aggregate({

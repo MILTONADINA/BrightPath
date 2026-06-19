@@ -175,12 +175,13 @@ export class InvoicesQueryService {
     const pendingCount = await this.prisma.invoices.count({
       where: {
         tenant_id: user.tenant_id,
+        deleted_at: null,
         status: { in: ['pending', 'draft'] },
       },
     });
 
     const overdueCount = await this.prisma.invoices.count({
-      where: { tenant_id: user.tenant_id, status: 'overdue' },
+      where: { tenant_id: user.tenant_id, deleted_at: null, status: 'overdue' },
     });
 
     const totalInvoiced = Number(aggregations._sum.total_amount) || 0;

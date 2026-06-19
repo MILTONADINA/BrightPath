@@ -53,20 +53,51 @@ describe('api/invitations', () => {
   });
 
   describe('createInvitation', () => {
-    it('calls POST /invitations with invitation data', async () => {
+    it('calls POST /onboarding/invitations with the DTO-mapped payload', async () => {
       const invitation = {
         username: 'jdoe',
         display_name: 'John Doe',
         email: 'jdoe@school.com',
+        phone: '+254700000000',
         role: 'teacher',
+        expires_hours: 48,
       };
       await createInvitation(invitation);
-      expect(mockPost).toHaveBeenCalledWith('/invitations', invitation);
+      expect(mockPost).toHaveBeenCalledWith('/onboarding/invitations', {
+        email: 'jdoe@school.com',
+        role: 'teacher',
+        username: 'jdoe',
+        display_name: 'John Doe',
+        phone: '+254700000000',
+        expires_in_hours: 48,
+      });
+    });
+
+    it('omits optional keys that are not provided (forbidNonWhitelisted-safe)', async () => {
+      await createInvitation({
+        username: 'jdoe',
+        display_name: 'John Doe',
+        email: 'jdoe@school.com',
+        role: 'teacher',
+        department_id: 'dept-1',
+        class_id: 'class-1',
+        tenant_note: 'note',
+      });
+      const payload = mockPost.mock.calls[0][1];
+      expect(payload).not.toHaveProperty('department_id');
+      expect(payload).not.toHaveProperty('class_id');
+      expect(payload).not.toHaveProperty('tenant_note');
+      expect(payload).not.toHaveProperty('expires_in_hours');
     });
 
     it('returns invitation result', async () => {
       mockPost.mockResolvedValue({ data: { success: true, invitation: { id: 'inv1' } } });
-      const result = await createInvitation({ username: 'jdoe', display_name: 'John Doe', role: 'teacher' });
+      const result = await createInvitation({
+        username: 'jdoe',
+        display_name: 'John Doe',
+        email: 'jdoe@school.com',
+        role: 'teacher',
+      });
       expect(result.success).toBe(true);
     });
   });

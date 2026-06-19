@@ -79,7 +79,7 @@ export class CommunicationExtendedMessagesService {
     dto: ParentToSchoolMessageDto,
   ): Promise<{ success: boolean; messageId: string }> {
     const student = await this.prisma.students.findFirst({
-      where: { id: dto.studentId, tenant_id: tenantId },
+      where: { id: dto.studentId, tenant_id: tenantId, deleted_at: null },
       select: { id: true, first_name: true, last_name: true },
     });
     if (!student) {

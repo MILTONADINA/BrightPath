@@ -71,7 +71,11 @@ export class UniversityExamInvigilatorsReadService {
         ? this.prisma.staff.findMany({
             // prisma-scan-allow-unbounded: bounded by the staff_id IN (...) set
             // derived from the already-capped (take:100) invigilator rows above.
-            where: { id: { in: staffIds }, tenant_id: tenantId },
+            where: {
+              id: { in: staffIds },
+              tenant_id: tenantId,
+              deleted_at: null,
+            },
             select: { id: true, profiles: { select: { full_name: true } } },
           })
         : Promise.resolve([]),

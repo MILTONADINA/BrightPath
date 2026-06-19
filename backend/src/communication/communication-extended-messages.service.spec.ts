@@ -100,7 +100,9 @@ describe('CommunicationExtendedMessagesService', () => {
         body: 'Please call me',
       });
       expect(prisma.students.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 's-1', tenant_id: 't-1' } }),
+        expect.objectContaining({
+          where: { id: 's-1', tenant_id: 't-1', deleted_at: null },
+        }),
       );
       const createArg = prisma.messages.create.mock.calls[0][0];
       expect(createArg.data.tenant_id).toBe('t-1');

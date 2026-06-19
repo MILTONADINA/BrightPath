@@ -66,7 +66,7 @@ export class StatsMetricsService {
           where: { current_status: 'active', deleted_at: null },
         }),
         this.prisma.staff.count({ where: { deleted_at: null } }),
-        this.prisma.invoices.count(),
+        this.prisma.invoices.count({ where: { deleted_at: null } }),
       ]);
       return { students, staff, invoices, timestamp: new Date().toISOString() };
     } catch (error) {

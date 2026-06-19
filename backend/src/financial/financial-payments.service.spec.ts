@@ -705,7 +705,7 @@ describe('FinancialPaymentsService', () => {
       // PII clamp: the payer student is projected via STUDENT_IDENTITY_SELECT,
       // never the full row (national_id / date_of_birth / guardian_*).
       expect(mockPrismaService.payments.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1' },
+        where: { tenant_id: 't1', deleted_at: null },
         take: 100,
         orderBy: { payment_date: 'desc' },
         include: {
@@ -737,7 +737,7 @@ describe('FinancialPaymentsService', () => {
       await service.findAllPayments('t1', { studentId: 'stu-1' });
 
       expect(mockPrismaService.payments.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1', student_id: 'stu-1' },
+        where: { tenant_id: 't1', deleted_at: null, student_id: 'stu-1' },
         take: 100,
         orderBy: { payment_date: 'desc' },
         include: expect.any(Object),

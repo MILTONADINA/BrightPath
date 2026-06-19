@@ -98,6 +98,7 @@ export class CreateEmploymentDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   job_title?: string;
 
   @ApiPropertyOptional({
@@ -106,6 +107,7 @@ export class CreateEmploymentDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   industry?: string;
 
   @ApiPropertyOptional({ description: 'Employment start date' })
@@ -232,11 +234,13 @@ export class CreateEventDto {
   @ApiPropertyOptional({ description: 'Event description' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Event location' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Maximum attendees' })

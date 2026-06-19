@@ -86,4 +86,15 @@ describe('MeanScoresDashboard', () => {
     const { getAllByTestId } = wrap(<MeanScoresDashboard />);
     expect(getAllByTestId('button').length).toBeGreaterThan(0);
   });
+
+  // R85 dead-UI guard: the mean-scores backend is not built, so the page is
+  // gated behind a Coming-soon alert with the Recompute action disabled — it
+  // must never POST /grades/mean-scores/compute (404).
+  it('shows the Coming-soon guard and disables Recompute', () => {
+    const { getByText, getByRole } = wrap(<MeanScoresDashboard />);
+    expect(getByText('Coming soon')).toBeTruthy();
+    expect(
+      getByRole('button', { name: /Recompute/i }).hasAttribute('disabled'),
+    ).toBe(true);
+  });
 });

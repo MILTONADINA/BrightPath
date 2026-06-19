@@ -19,6 +19,7 @@ import {
 } from './sync-upsert.runners';
 import { upsertClinicVisit } from './sync-clinic.runner';
 import { upsertSecurityRound } from './sync-security-round.runner';
+import { assertSyncUpsertAuthorized } from './sync-upsert-authz';
 
 export type { SyncUpsertResult } from './sync-upsert.runners';
 
@@ -46,6 +47,11 @@ export class SyncUpsertService {
     tenantId: string,
     roles?: string[],
   ): Promise<SyncUpsertResult> {
+    // Per-table role gate mirroring the online CREATE @Roles sets — the coarse
+    // SYNC_WRITE_ROLES allowlist is not authorization for THIS table (e.g. a
+    // NURSE may push clinic visits but not forge attendance). grades is absent
+    // (self-authorized in upsertGrade). Applied on BOTH create and update.
+    assertSyncUpsertAuthorized(table, roles);
     if (table === 'attendance_records') {
       const dto = await validateSyncDto(SyncPushAttendanceDto, raw);
       return upsertAttendance(this.prisma, this.audit, dto, userId, tenantId);
@@ -66,6 +72,7 @@ export class SyncUpsertService {
         dto,
         userId,
         tenantId,
+        roles,
       );
     }
     throw new BadRequestException(

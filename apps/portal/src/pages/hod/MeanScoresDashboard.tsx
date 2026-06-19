@@ -16,6 +16,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import { useMeanScores, useComputeMeanScores, useAssessmentCoverage } from "@/hooks/useMeanScores";
 import { format } from "date-fns";
 
@@ -24,12 +26,23 @@ import Box from "@mui/material/Box";
 interface MeanScore { id: string; subject_code?: string; mean_value?: number; computed_at?: string; scope?: string }
 interface Coverage { id: string; subject_code?: string; planned_assessments?: number; completed_assessments?: number; coverage_percentage?: number }
 
+// Build-decision: the mean-scores backend (GET /grades/mean-scores,
+// GET /grades/assessment-coverage, POST /grades/mean-scores/compute) is not yet
+// built — every read/write here 404s. Gate the whole dashboard behind a flag
+// (Coming-soon) until those routes ship, mirroring the TranscriptRequests guard.
+const MEAN_SCORES_AVAILABLE = false;
+
 export default function MeanScoresDashboard() {
   const [departmentId, setDepartmentId] = useState("");
   const [termId, setTermId] = useState("");
 
-  const { data: meanScores, isLoading: scoresLoading } = useMeanScores(departmentId, termId);
-  const { data: coverage, isLoading: coverageLoading, } = useAssessmentCoverage(departmentId, termId);
+  // Hard-disable the dead reads: never feed the queries real ids while the
+  // backend is absent so the `enabled` guard keeps them from firing (no 404s).
+  const gatedDepartmentId = MEAN_SCORES_AVAILABLE ? departmentId : "";
+  const gatedTermId = MEAN_SCORES_AVAILABLE ? termId : "";
+
+  const { data: meanScores, isLoading: scoresLoading } = useMeanScores(gatedDepartmentId, gatedTermId);
+  const { data: coverage, isLoading: coverageLoading, } = useAssessmentCoverage(gatedDepartmentId, gatedTermId);
   const computeScores = useComputeMeanScores();
 
   const isLoading = scoresLoading || coverageLoading;
@@ -43,18 +56,27 @@ export default function MeanScoresDashboard() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Mean Scores Dashboard" description="View and compute department mean scores" />
 
+      {!MEAN_SCORES_AVAILABLE && (
+        <Alert severity="info">
+          <AlertTitle>Coming soon</AlertTitle>
+          Department mean-score computation and assessment coverage are not yet
+          available. This dashboard will be enabled once the grades analytics
+          service ships.
+        </Alert>
+      )}
+
       <Card>
         <CardHeader><CardTitle>Select Parameters</CardTitle></CardHeader>
         <CardContent sx={{ display: 'flex', gap: 2, alignItems: 'flex-end' }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Department ID</Label>
-            <Input placeholder="Department ID" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} sx={{ width: 256 }} />
+            <Input placeholder="Department ID" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} disabled={!MEAN_SCORES_AVAILABLE} sx={{ width: 256 }} />
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Term ID</Label>
-            <Input placeholder="Term ID" value={termId} onChange={(e) => setTermId(e.target.value)} sx={{ width: 256 }} />
+            <Input placeholder="Term ID" value={termId} onChange={(e) => setTermId(e.target.value)} disabled={!MEAN_SCORES_AVAILABLE} sx={{ width: 256 }} />
           </Box>
-          <Button onClick={() => computeScores.mutate(termId)} disabled={computeScores.isPending || !termId}>
+          <Button onClick={() => computeScores.mutate(termId)} disabled={!MEAN_SCORES_AVAILABLE || computeScores.isPending || !termId}>
             <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} /> Recompute
           </Button>
         </CardContent>

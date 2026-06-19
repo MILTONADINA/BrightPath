@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertInvigilatorRefsInTenant } from './exam-tenant-guard';
+import { STAFF_IDENTITY_SELECT } from '../timetable/staff-identity-select';
 import {
   CreateExamSessionDto,
   CreateExamTimetableEntryDto,
@@ -152,11 +153,13 @@ export class ExamsSessionsService {
     return this.prisma.invigilator_assignments.findMany({
       where: { exam_timetable_entry_id: entryId, tenant_id: tenantId },
       take: 100,
-      include: {
-        staff: {
-          include: { users: { select: { first_name: true, last_name: true } } },
-        },
-      },
+      // SECURITY: clamp the embedded staff row to the identity fields the
+      // invigilator UI renders. A bare `include` leaked the FULL staff row
+      // (salary/bank_*/national_id/tax_pin/nssf/nhif/date_of_birth/address)
+      // to TEACHER/exam-officer callers — PII the dedicated staff endpoints
+      // restrict. STAFF_IDENTITY_SELECT projects only id/staff_number/
+      // designation + profiles.full_name.
+      include: { staff: { select: STAFF_IDENTITY_SELECT } },
     });
   }
 

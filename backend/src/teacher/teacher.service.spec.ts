@@ -442,6 +442,41 @@ describe('TeacherService', () => {
       expect(result).toHaveLength(2);
     });
 
+    // SECURITY: the OUTER students row must be clamped to identity fields — a
+    // bare include leaked the full students row (PII) to TEACHER/ADMIN.
+    it('clamps the embedded students row to identity fields (no PII)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { class_section_id: 'c1' },
+      ]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+
+      await service.getTeacherStudents('user-1', 'tenant-1');
+
+      const arg =
+        mockPrismaService.student_enrollments.findMany.mock.calls[0][0];
+      const studentsEmbed = arg.include.students;
+      expect(studentsEmbed.select).toEqual({
+        id: true,
+        first_name: true,
+        last_name: true,
+        admission_number: true,
+        profiles: { select: { full_name: true } },
+      });
+      expect(studentsEmbed.include).toBeUndefined();
+      for (const col of [
+        'national_id',
+        'date_of_birth',
+        'guardian_email',
+        'guardian_phone',
+        'special_needs',
+        'notes',
+        'address',
+      ]) {
+        expect(studentsEmbed.select[col]).toBeUndefined();
+      }
+    });
+
     it('should throw NotFoundException when staff not found', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
@@ -1023,6 +1058,41 @@ describe('TeacherService', () => {
       expect(result.students[0].marks).toBe(85);
       expect(result.students[0].grade).toBe('A');
       expect(result.students[1].marks).toBeUndefined();
+    });
+
+    // SECURITY: the embedded students row must be clamped to identity fields —
+    // a bare include leaked the full students row (PII) on the roster.
+    it('clamps the embedded students row to identity fields (no PII)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        class_section_id: 'cs-1',
+      });
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await service.getAssessmentRoster('a-1', 'tenant-1');
+
+      const arg =
+        mockPrismaService.student_enrollments.findMany.mock.calls[0][0];
+      const studentsEmbed = arg.include.students;
+      expect(studentsEmbed.select).toEqual({
+        id: true,
+        first_name: true,
+        last_name: true,
+        admission_number: true,
+        profiles: { select: { full_name: true } },
+      });
+      expect(studentsEmbed.include).toBeUndefined();
+      for (const col of [
+        'national_id',
+        'date_of_birth',
+        'guardian_email',
+        'guardian_phone',
+        'special_needs',
+        'notes',
+        'address',
+      ]) {
+        expect(studentsEmbed.select[col]).toBeUndefined();
+      }
     });
   });
 

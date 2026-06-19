@@ -144,6 +144,40 @@ describe('TeacherLmsService', () => {
       expect(result).toHaveLength(1);
     });
 
+    // SECURITY: the embedded students row must be clamped to identity fields —
+    // the bare `include` leaked the full students row (PII) to TEACHER/ADMIN.
+    it('clamps the embedded students row to identity fields (no PII)', async () => {
+      mockPrismaService.assignment_submissions.findMany.mockResolvedValue([]);
+
+      await service.getRecentSubmissions('user-1', 'tenant-1');
+
+      const arg =
+        mockPrismaService.assignment_submissions.findMany.mock.calls[0][0];
+      const studentsEmbed = arg.include.students;
+      expect(studentsEmbed.select).toEqual({
+        id: true,
+        first_name: true,
+        last_name: true,
+        admission_number: true,
+        profiles: { select: { full_name: true } },
+      });
+      // a narrow `select` (not `include`) — full-row leak would use include.
+      expect(studentsEmbed.include).toBeUndefined();
+      const banned = [
+        'national_id',
+        'date_of_birth',
+        'guardian_email',
+        'guardian_phone',
+        'guardian_name',
+        'special_needs',
+        'notes',
+        'address',
+      ];
+      for (const col of banned) {
+        expect(studentsEmbed.select[col]).toBeUndefined();
+      }
+    });
+
     // R9-19: clamp an oversized caller limit to 100.
     it('should clamp an oversized submission limit down to 100', async () => {
       mockPrismaService.assignment_submissions.findMany.mockResolvedValue([]);

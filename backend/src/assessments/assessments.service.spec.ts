@@ -245,6 +245,42 @@ describe('AssessmentsService', () => {
     expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
   });
 
+  // R85: lowering max_marks below an already-recorded grade would leave those
+  // grades retroactively out-of-range (marks_obtained > max_marks) — refuse it.
+  it('update rejects lowering max_marks below an existing recorded grade', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+      max_marks: 100,
+    });
+    // A grade of e.g. 80 exists; the proposed new max of 50 would orphan it.
+    mockPrisma.grades.count.mockResolvedValue(1);
+    await expect(
+      service.update('a1', tenantId, { total_marks: 50 } as any),
+    ).rejects.toThrow(BadRequestException);
+    expect(mockPrisma.grades.count).toHaveBeenCalledWith({
+      where: {
+        deleted_at: null,
+        assessment_id: 'a1',
+        tenant_id: tenantId,
+        marks_obtained: { gt: 50 },
+      },
+    });
+    expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
+  });
+
+  it('update allows lowering max_marks when no grade exceeds the new value', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+      max_marks: 100,
+    });
+    mockPrisma.grades.count.mockResolvedValue(0);
+    mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+    await service.update('a1', tenantId, { total_marks: 50 } as any);
+    expect(mockPrisma.assessments.update).toHaveBeenCalled();
+  });
+
   // delete
   it('delete throws NotFoundException for missing assessment', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue(null);

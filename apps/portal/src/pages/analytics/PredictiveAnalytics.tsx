@@ -5,6 +5,8 @@ import WarningIcon from "@mui/icons-material/Warning";
 import PersonIcon from "@mui/icons-material/Person";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import CircularProgress from "@mui/material/CircularProgress";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -43,11 +45,17 @@ const severityVariant: Record<string, "destructive" | "warning" | "secondary"> =
   low: "secondary",
 };
 
+// Build-decision: the risk-analytics backend (GET /analytics/risk/scores,
+// GET /analytics/risk/alerts, POST /analytics/risk/calculate-bulk) is not yet
+// built — every read/write here 404s. Gate the page behind this flag so the
+// dead reads never fire and Recalculate All is disabled (Coming-soon).
+const RISK_ANALYTICS_AVAILABLE = false;
+
 export default function PredictiveAnalytics() {
   const [activeTab, setActiveTab] = useState("overview");
 
-  const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores();
-  const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts({ status: ["active", "acknowledged"] });
+  const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores(undefined, RISK_ANALYTICS_AVAILABLE);
+  const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts({ status: ["active", "acknowledged"] }, RISK_ANALYTICS_AVAILABLE);
   const bulkCalculateMutation = useBulkCalculateRiskScores();
   const acknowledgeMutation = useAcknowledgeAlert();
   const isLoading = scoresLoading || alertsLoading;
@@ -61,13 +69,8 @@ export default function PredictiveAnalytics() {
     activeAlerts: alerts?.filter((a) => a.status === "active").length || 0,
   };
 
-  const handleRecalculate = () => {
-    bulkCalculateMutation.mutate();
-  };
-
-  const handleAcknowledge = (alertId: string) => {
-    acknowledgeMutation.mutate(alertId);
-  };
+  const handleRecalculate = () => bulkCalculateMutation.mutate();
+  const handleAcknowledge = (alertId: string) => acknowledgeMutation.mutate(alertId);
 
   if (isLoading) {
     return (
@@ -79,26 +82,21 @@ export default function PredictiveAnalytics() {
 
   // Error state
   if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
-    );
+    return (<ErrorState error={error} title="Failed to load" message="Please try again or contact support." />);
   }
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <PageHeader
-          title="Predictive Analytics"
-          description="Monitor student risk scores, alerts, and performance trends"
-        />
-        <Button onClick={handleRecalculate} disabled={bulkCalculateMutation.isPending}>
+        <PageHeader title="Predictive Analytics" description="Monitor student risk scores, alerts, and performance trends" />
+        <Button onClick={handleRecalculate} disabled={!RISK_ANALYTICS_AVAILABLE || bulkCalculateMutation.isPending}>
           <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
           {bulkCalculateMutation.isPending ? "Calculating..." : "Recalculate All"}
         </Button>
       </Box>
+
+      {!RISK_ANALYTICS_AVAILABLE && (
+        <Alert severity="info"><AlertTitle>Coming soon</AlertTitle>Predictive risk scoring and bulk recalculation are not yet available. This dashboard will be enabled once the analytics risk service ships.</Alert>
+      )}
 
       {/* Risk Distribution Cards */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>

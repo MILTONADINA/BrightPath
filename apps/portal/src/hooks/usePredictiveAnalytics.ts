@@ -12,9 +12,9 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 export type { RiskLevel, AlertSeverity, AlertStatus, AlertType, StudentRiskScore, RiskAlert, GradeTrend, AttendancePattern, RiskDashboardStats, RiskScoreFilters, RiskAlertFilters } from "@/lib/api/analytics";
 
 // Risk Score Hooks
-export function useStudentRiskScores(filters?: analyticsApi.RiskScoreFilters) {
+export function useStudentRiskScores(filters?: analyticsApi.RiskScoreFilters, enabled = true) {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["student-risk-scores", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchStudentRiskScores(profile.tenant_id, filters); }, enabled: !!profile?.tenant_id });
+  return useQuery({ queryKey: ["student-risk-scores", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchStudentRiskScores(profile.tenant_id, filters); }, enabled: enabled && !!profile?.tenant_id });
 }
 
 export function useStudentRiskScore(studentId?: string) {
@@ -57,9 +57,9 @@ export function useBulkCalculateRiskScores() {
 }
 
 // Risk Alert Hooks
-export function useRiskAlerts(filters?: analyticsApi.RiskAlertFilters) {
+export function useRiskAlerts(filters?: analyticsApi.RiskAlertFilters, enabled = true) {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["risk-alerts", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchRiskAlerts(profile.tenant_id, filters); }, enabled: !!profile?.tenant_id });
+  return useQuery({ queryKey: ["risk-alerts", profile?.tenant_id, filters], queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); return analyticsApi.fetchRiskAlerts(profile.tenant_id, filters); }, enabled: enabled && !!profile?.tenant_id });
 }
 
 export function useAcknowledgeAlert() {

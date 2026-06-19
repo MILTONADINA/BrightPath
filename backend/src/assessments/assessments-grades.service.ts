@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { assertAssessmentHasNoGrades } from './assessment-delete-guard';
 import { assertAssessmentRefsInTenant } from './assessment-tenant-guard';
+import { assertMaxMarksNotBelowGrades } from './assessment-max-marks-guard';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
@@ -118,6 +119,15 @@ export class AssessmentsGradesService {
       subject_id: updateDto.subject_id,
       class_section_id: updateDto.class_section_id,
     });
+
+    // Refuse to lower max_marks below an already-recorded grade.
+    await assertMaxMarksNotBelowGrades(
+      this.prisma,
+      id,
+      tenantId,
+      assessment.max_marks,
+      updateDto.total_marks,
+    );
 
     return this.prisma.assessments.update({
       where: { id },

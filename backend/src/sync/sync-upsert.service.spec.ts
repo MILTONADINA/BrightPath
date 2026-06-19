@@ -17,6 +17,14 @@ const TENANT = 'tenant-1';
 const USER = 'user-1';
 const PAST = '2026-06-01T00:00:00.000Z';
 
+// Per-table sync-write roles mirroring each online CREATE @Roles set. Behavioral
+// tests pass the matching role so the per-table UPSERT_ROLE_MAP gate (mirrored
+// from the online POST) lets them through; the authz block below proves a
+// non-matching sync-write role is rejected.
+const TEACHER = ['teacher'];
+const NURSE = ['nurse'];
+const SECURITY = ['security'];
+
 const attRaw = () => ({
   id: U.id,
   class_id: U.class,
@@ -119,6 +127,7 @@ describe('SyncUpsertService', () => {
         { ...attRaw(), tenant_id: 'evil' },
         USER,
         TENANT,
+        TEACHER,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(tx.attendance_records.create).not.toHaveBeenCalled();
@@ -131,6 +140,7 @@ describe('SyncUpsertService', () => {
         { ...attRaw(), marked_by: 'evil' },
         USER,
         TENANT,
+        TEACHER,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
@@ -150,7 +160,7 @@ describe('SyncUpsertService', () => {
   it('blocks an attendance write when the class is not in the tenant', async () => {
     prisma.classes.findFirst.mockResolvedValue(null);
     await expect(
-      service.upsert('attendance_records', attRaw(), USER, TENANT),
+      service.upsert('attendance_records', attRaw(), USER, TENANT, TEACHER),
     ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
     expect(tx.attendance_records.create).not.toHaveBeenCalled();
   });
@@ -193,6 +203,7 @@ describe('SyncUpsertService', () => {
       attRaw(),
       USER,
       TENANT,
+      TEACHER,
     );
     expect(res.created).toBe(true);
     const data = tx.attendance_records.create.mock.calls[0][0].data;
@@ -217,6 +228,7 @@ describe('SyncUpsertService', () => {
       attRaw(),
       USER,
       TENANT,
+      TEACHER,
     );
     expect(res.created).toBe(false);
     expect(tx.attendance_records.update).toHaveBeenCalled();
@@ -235,6 +247,7 @@ describe('SyncUpsertService', () => {
       },
       USER,
       TENANT,
+      TEACHER,
     );
     expect(res.created).toBe(true);
     const created = tx.attendance_entries.createMany.mock.calls[0][0].data;
@@ -265,6 +278,7 @@ describe('SyncUpsertService', () => {
         },
         USER,
         TENANT,
+        TEACHER,
       ),
     ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
     expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
@@ -280,6 +294,7 @@ describe('SyncUpsertService', () => {
       { ...attRaw(), entries: [{ student_id: U.student, status: 'late' }] },
       USER,
       TENANT,
+      TEACHER,
     );
     expect(tx.attendance_entries.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -297,6 +312,7 @@ describe('SyncUpsertService', () => {
         { ...attRaw(), entries: [{ student_id: U.student, status: 'maybe' }] },
         USER,
         TENANT,
+        TEACHER,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
@@ -311,11 +327,17 @@ describe('SyncUpsertService', () => {
       updated_at: new Date('2026-06-03T00:00:00Z'), // newer than _base (2026-06-01)
     });
     await expect(
-      service.upsert('attendance_records', attRaw(), USER, TENANT),
+      service.upsert('attendance_records', attRaw(), USER, TENANT, TEACHER),
     ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
     // server record is returned, tenant_id stripped
     try {
-      await service.upsert('attendance_records', attRaw(), USER, TENANT);
+      await service.upsert(
+        'attendance_records',
+        attRaw(),
+        USER,
+        TENANT,
+        TEACHER,
+      );
     } catch (e) {
       expect((e as DomainException).details?.server_record).not.toHaveProperty(
         'tenant_id',
@@ -479,6 +501,7 @@ describe('SyncUpsertService', () => {
       clinicRaw(),
       USER,
       TENANT,
+      NURSE,
     );
     expect(res.created).toBe(true);
     const data = prisma.clinic_visits.create.mock.calls[0][0].data;
@@ -494,7 +517,7 @@ describe('SyncUpsertService', () => {
   it('blocks a clinic visit whose student is not in the tenant', async () => {
     prisma.students.findFirst.mockResolvedValue(null);
     await expect(
-      service.upsert('clinic_visits' as any, clinicRaw(), USER, TENANT),
+      service.upsert('clinic_visits' as any, clinicRaw(), USER, TENANT, NURSE),
     ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
     expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
   });
@@ -509,6 +532,7 @@ describe('SyncUpsertService', () => {
       clinicRaw(),
       USER,
       TENANT,
+      NURSE,
     );
     expect(res.created).toBe(false);
     expect(prisma.clinic_visits.update).toHaveBeenCalled();
@@ -521,6 +545,7 @@ describe('SyncUpsertService', () => {
         { ...clinicRaw(), attended_by: 'evil' },
         USER,
         TENANT,
+        NURSE,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
@@ -531,6 +556,7 @@ describe('SyncUpsertService', () => {
       { ...clinicRaw(), visit_date: '2026-06-09', visit_time: '14:30' },
       USER,
       TENANT,
+      NURSE,
     );
     const data = prisma.clinic_visits.create.mock.calls[0][0].data;
     expect(data.visit_date).toEqual(new Date('2026-06-09T00:00:00Z'));
@@ -538,7 +564,13 @@ describe('SyncUpsertService', () => {
   });
 
   it('omits visit date/time when absent so DB defaults apply (old clients)', async () => {
-    await service.upsert('clinic_visits' as any, clinicRaw(), USER, TENANT);
+    await service.upsert(
+      'clinic_visits' as any,
+      clinicRaw(),
+      USER,
+      TENANT,
+      NURSE,
+    );
     const data = prisma.clinic_visits.create.mock.calls[0][0].data;
     expect(data).not.toHaveProperty('visit_date');
     expect(data).not.toHaveProperty('visit_time');
@@ -551,6 +583,7 @@ describe('SyncUpsertService', () => {
         { ...clinicRaw(), status: 'treated' },
         USER,
         TENANT,
+        NURSE,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
@@ -564,6 +597,7 @@ describe('SyncUpsertService', () => {
       roundRaw(),
       USER,
       TENANT,
+      SECURITY,
     );
     expect(res.created).toBe(true);
     const data = prisma.security_rounds.create.mock.calls[0][0].data;
@@ -582,6 +616,7 @@ describe('SyncUpsertService', () => {
       { id: U.id, checkpoint: 'Gate B' },
       USER,
       TENANT,
+      SECURITY,
     );
     const data = prisma.security_rounds.create.mock.calls[0][0].data;
     expect(data.status).toBe('clear');
@@ -590,6 +625,7 @@ describe('SyncUpsertService', () => {
   it('idempotent security-round replay updates the existing round', async () => {
     prisma.security_rounds.findFirst.mockResolvedValue({
       id: U.id,
+      officer_id: USER, // caller owns the round → ownership check passes
       updated_at: new Date('2026-05-01T00:00:00Z'),
     });
     const res = await service.upsert(
@@ -597,6 +633,7 @@ describe('SyncUpsertService', () => {
       roundRaw(),
       USER,
       TENANT,
+      SECURITY,
     );
     expect(res.created).toBe(false);
     expect(prisma.security_rounds.update).toHaveBeenCalled();
@@ -608,13 +645,20 @@ describe('SyncUpsertService', () => {
       { ...roundRaw(), round_time: '2026-06-09T22:15:00.000Z' },
       USER,
       TENANT,
+      SECURITY,
     );
     const data = prisma.security_rounds.create.mock.calls[0][0].data;
     expect(data.round_time).toEqual(new Date('2026-06-09T22:15:00.000Z'));
   });
 
   it('omits round_time when absent so the DB default applies (old clients)', async () => {
-    await service.upsert('security_rounds' as any, roundRaw(), USER, TENANT);
+    await service.upsert(
+      'security_rounds' as any,
+      roundRaw(),
+      USER,
+      TENANT,
+      SECURITY,
+    );
     const data = prisma.security_rounds.create.mock.calls[0][0].data;
     expect(data).not.toHaveProperty('round_time');
   });
@@ -626,8 +670,103 @@ describe('SyncUpsertService', () => {
         { ...roundRaw(), officer_id: 'evil' },
         USER,
         TENANT,
+        SECURITY,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  // ---- per-table UPSERT authorization (mirrors the online CREATE @Roles) ----
+  // HIGH (privilege-escalation): the coarse SYNC_WRITE_ROLES allowlist on the
+  // controller is NOT per-table authorization. A sync-write role that the online
+  // POST would reject for THIS table must be rejected here too — BEFORE the DTO
+  // is validated or any row is written.
+  it('rejects an attendance upsert from a NURSE (online POST /attendance is admin/teacher)', async () => {
+    await expect(
+      service.upsert('attendance_records', attRaw(), USER, TENANT, NURSE),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.attendance_records.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a clinic-visit upsert from a SECURITY officer (CLINIC_ROLES excludes security)', async () => {
+    await expect(
+      service.upsert(
+        'clinic_visits' as any,
+        clinicRaw(),
+        USER,
+        TENANT,
+        SECURITY,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a security-round upsert from a TEACHER (POST /security-ops/rounds is security/admin/principal)', async () => {
+    await expect(
+      service.upsert('security_rounds' as any, roundRaw(), USER, TENANT, [
+        'teacher',
+      ]),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.security_rounds.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a security-round upsert from an HOD (not a security-ops role)', async () => {
+    await expect(
+      service.upsert('security_rounds' as any, roundRaw(), USER, TENANT, [
+        'hod',
+      ]),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.security_rounds.create).not.toHaveBeenCalled();
+  });
+
+  it('lets ADMIN push a clinic visit (CLINIC_ROLES includes admin)', async () => {
+    const res = await service.upsert(
+      'clinic_visits' as any,
+      clinicRaw(),
+      USER,
+      TENANT,
+      ['admin'],
+    );
+    expect(res.created).toBe(true);
+    expect(prisma.clinic_visits.create).toHaveBeenCalled();
+  });
+
+  // ---- security-round per-record ownership on UPDATE (MED) ----
+  // A non-privileged officer must not overwrite another officer's round by
+  // guessing its UUID — the runner mirrors the online security-ops ownership rule
+  // (existing.officer_id must equal the caller unless admin/principal).
+  it('rejects a security-round UPDATE by a non-owner SECURITY officer (ownership)', async () => {
+    prisma.security_rounds.findFirst.mockResolvedValue({
+      id: U.id,
+      officer_id: 'another-officer', // owned by someone else
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+    });
+    await expect(
+      service.upsert(
+        'security_rounds' as any,
+        roundRaw(),
+        USER,
+        TENANT,
+        SECURITY,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.security_rounds.update).not.toHaveBeenCalled();
+  });
+
+  it('lets a privileged role (admin) UPDATE another officer’s round', async () => {
+    prisma.security_rounds.findFirst.mockResolvedValue({
+      id: U.id,
+      officer_id: 'another-officer',
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+    });
+    const res = await service.upsert(
+      'security_rounds' as any,
+      roundRaw(),
+      USER,
+      TENANT,
+      ['admin'],
+    );
+    expect(res.created).toBe(false);
+    expect(prisma.security_rounds.update).toHaveBeenCalled();
   });
 
   // ---- read-only tables ----

@@ -15,6 +15,15 @@ export const CLASS_GRADES_INCLUDE = {
 } satisfies Prisma.gradesInclude;
 
 /**
+ * Reusable embed for student_enrollments reads (assessment roster) that clamps
+ * the OUTER students row to identity fields — re-exported so the at-limit
+ * grades service can use it without a second import line.
+ */
+export const ROSTER_STUDENT_INCLUDE = {
+  students: { select: STUDENT_IDENTITY_SELECT },
+} satisfies Prisma.student_enrollmentsInclude;
+
+/**
  * Cross-tenant FK guard for teacher grade saves. The grade rows carry
  * client-supplied student_ids and the Prisma DB role bypasses RLS, so an
  * unguarded upsert would stamp the caller's tenant onto a grade row that

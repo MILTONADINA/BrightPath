@@ -134,6 +134,17 @@ describe('PredictiveAnalytics', () => {
     expect(screen.getByText('Recalculate All')).toBeTruthy();
   });
 
+  // R85 dead-UI guard: the risk-analytics backend is not built, so the page is
+  // gated behind a Coming-soon alert with Recalculate All disabled — it must
+  // never POST /analytics/risk/calculate-bulk (404).
+  it('shows the Coming-soon guard and disables Recalculate All', () => {
+    render(<PredictiveAnalytics />, { wrapper: Wrapper });
+    expect(screen.getByText('Coming soon')).toBeTruthy();
+    expect(
+      screen.getByText('Recalculate All').closest('button')?.disabled,
+    ).toBe(true);
+  });
+
   it('shows "No active alerts" when alerts array is empty', () => {
     render(<PredictiveAnalytics />, { wrapper: Wrapper });
     expect(screen.getByText('No active alerts')).toBeTruthy();

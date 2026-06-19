@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class TeacherClassesService {
@@ -125,9 +126,8 @@ export class TeacherClassesService {
         tenant_id: tenantId,
         status: 'enrolled',
       },
-      include: {
-        students: { include: { profiles: { select: { full_name: true } } } },
-      },
+      // SECURITY: clamp embedded students to identity fields (no PII).
+      include: { students: { select: STUDENT_IDENTITY_SELECT } },
       take: 100,
     });
     return enrollments.map((e) => ({
@@ -174,9 +174,10 @@ export class TeacherClassesService {
         tenant_id: tenantId,
         status: 'enrolled',
       },
-      include: {
-        students: { include: { profiles: { select: { full_name: true } } } },
-      },
+      // SECURITY: returns raw enrollment rows on the wire — clamp embedded
+      // students to identity fields so the FULL students row (date_of_birth/
+      // national_id/guardian_*/address) does not leak to TEACHER/ADMIN.
+      include: { students: { select: STUDENT_IDENTITY_SELECT } },
       take: 100,
     });
   }

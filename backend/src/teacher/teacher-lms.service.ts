@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class TeacherLmsService {
@@ -50,7 +51,10 @@ export class TeacherLmsService {
       take: Math.min(100, Math.max(1, Math.trunc(limit) || 10)),
       include: {
         lms_assignments: { select: { title: true } },
-        students: { include: { profiles: { select: { full_name: true } } } },
+        // SECURITY: clamp the OUTER students row to identity fields. A bare
+        // include leaks the FULL students row (national_id/date_of_birth/
+        // guardian_*/special_needs/notes/address) on the submissions list.
+        students: { select: STUDENT_IDENTITY_SELECT },
       },
     });
   }

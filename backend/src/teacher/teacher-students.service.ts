@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 /**
  * TeacherStudentsService — student/course/stats methods split from TeacherClassesService.
@@ -145,7 +146,12 @@ export class TeacherStudentsService {
         status: 'enrolled',
       },
       include: {
-        students: { include: { profiles: { select: { full_name: true } } } },
+        // SECURITY: clamp the OUTER students row to identity fields. A bare
+        // `include` with only a nested profiles select still ships the FULL
+        // students row (date_of_birth/national_id/guardian_*/special_needs/
+        // notes/address) to TEACHER/ADMIN. STUDENT_IDENTITY_SELECT projects
+        // only id/first_name/last_name/admission_number + profiles.full_name.
+        students: { select: STUDENT_IDENTITY_SELECT },
         class_sections: { select: { name: true } },
       },
       take: 100,

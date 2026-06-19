@@ -4,6 +4,8 @@ import {
   ConvertToAlumniDto,
   CreateAlumniDto,
   CreateContributionDto,
+  CreateEmploymentDto,
+  CreateEventDto,
   UpdateAlumniDto,
 } from './alumni.dto';
 
@@ -246,6 +248,72 @@ describe('Alumni contact-field bounds', () => {
           errors.filter((e) => e.property === 'current_phone'),
         ).toHaveLength(0);
       });
+    });
+  });
+});
+
+/**
+ * Regression guard for the LOW input-validation finding: the persisted free-text
+ * fields on CreateEmploymentDto (job_title, industry) and CreateEventDto
+ * (description, location) were bare @IsString with no @MaxLength. Each maps to a
+ * VarChar(255) column, so an oversized value would overflow at the DB layer
+ * (Postgres 22001 / 500) instead of failing validation. Bounds now match the
+ * columns: @MaxLength(255).
+ */
+describe('Alumni employment/event @MaxLength(255) bounds', () => {
+  async function errorsFor(
+    cls: new () => object,
+    base: Record<string, unknown>,
+    field: string,
+    value: unknown,
+  ) {
+    const dto = plainToInstance(cls, { ...base, [field]: value });
+    const errors = await validate(dto);
+    return errors.filter((e) => e.property === field);
+  }
+
+  describe.each<[string, new () => object, Record<string, unknown>, string]>([
+    [
+      'CreateEmploymentDto',
+      CreateEmploymentDto,
+      { company_name: 'Safaricom PLC' },
+      'job_title',
+    ],
+    [
+      'CreateEmploymentDto',
+      CreateEmploymentDto,
+      { company_name: 'Safaricom PLC' },
+      'industry',
+    ],
+    [
+      'CreateEventDto',
+      CreateEventDto,
+      { event_name: 'Reunion', event_date: '2026-01-01' },
+      'description',
+    ],
+    [
+      'CreateEventDto',
+      CreateEventDto,
+      { event_name: 'Reunion', event_date: '2026-01-01' },
+      'location',
+    ],
+  ])('%s.%s', (_name, cls, base, field) => {
+    it('rejects an over-long string (>255 chars)', async () => {
+      expect(
+        await errorsFor(cls, base, field, 'x'.repeat(256)),
+      ).not.toHaveLength(0);
+    });
+
+    it('accepts a string at the 255 limit', async () => {
+      expect(await errorsFor(cls, base, field, 'x'.repeat(255))).toHaveLength(
+        0,
+      );
+    });
+
+    it('accepts an omitted (optional) value', async () => {
+      const dto = plainToInstance(cls, { ...base });
+      const errors = await validate(dto);
+      expect(errors.filter((e) => e.property === field)).toHaveLength(0);
     });
   });
 });

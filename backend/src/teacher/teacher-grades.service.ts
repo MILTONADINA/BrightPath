@@ -4,7 +4,7 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 // prettier-ignore
-import { assertGradeStudentsInTenant, CLASS_GRADES_INCLUDE } from './teacher-grade-refs.guard';
+import { assertGradeStudentsInTenant, CLASS_GRADES_INCLUDE, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
 
 /**
  * TeacherGradesService — grade/assessment entry operations split from TeacherAssessmentsService.
@@ -47,9 +47,9 @@ export class TeacherGradesService {
         tenant_id: tenantId,
         status: 'enrolled',
       },
-      include: {
-        students: { include: { profiles: { select: { full_name: true } } } },
-      },
+      // SECURITY: clamp OUTER students to identity fields (bare include leaks
+      // the full students row: national_id/date_of_birth/guardian_*/address).
+      include: ROSTER_STUDENT_INCLUDE,
       take: 100,
     });
 

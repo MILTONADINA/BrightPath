@@ -923,6 +923,39 @@ describe('ExamsService', () => {
         }),
       );
     });
+
+    // SECURITY: the embedded staff row must be clamped to identity fields — a
+    // bare include leaked the full staff row (salary/bank_*/national_id/tax_pin/
+    // nssf/nhif/date_of_birth/address) to TEACHER/exam-officer callers.
+    it('clamps the embedded staff row to identity fields (no PII)', async () => {
+      mockPrismaService.invigilator_assignments.findMany.mockResolvedValue([]);
+
+      await service.getInvigilatorAssignments('entry-1', 'tenant-1');
+
+      const arg =
+        mockPrismaService.invigilator_assignments.findMany.mock.calls[0][0];
+      const staffEmbed = arg.include.staff;
+      expect(staffEmbed.select).toEqual({
+        id: true,
+        user_id: true,
+        staff_number: true,
+        designation: true,
+        profiles: { select: { full_name: true } },
+      });
+      expect(staffEmbed.include).toBeUndefined();
+      for (const col of [
+        'salary',
+        'bank_account_number',
+        'national_id',
+        'tax_pin',
+        'nssf_number',
+        'nhif_number',
+        'date_of_birth',
+        'address',
+      ]) {
+        expect(staffEmbed.select[col]).toBeUndefined();
+      }
+    });
   });
 
   describe('getStaffSchedule', () => {

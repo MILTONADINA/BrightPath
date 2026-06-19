@@ -17,17 +17,22 @@ vi.mock('@/hooks/queries/useLibrary', () => ({
     ],
     isLoading: false,
   }),
+  // Real GET /library/borrowings row shape: library_borrowings columns plus the
+  // `include: { library_books: true }` relation. No borrowed_at/issued_at/
+  // returned_at columns and no student include.
   useLibraryBorrowings: () => ({
     data: [
       {
         id: 'loan1',
-        borrowed_at: '2026-04-01',
-        issued_at: '2026-04-01',
+        tenant_id: 't1',
+        book_id: 'b1',
+        borrower_type: 'student',
+        borrower_id: 'stud1',
+        borrowed_date: '2026-04-01',
         due_date: '2026-04-30',
-        returned_at: null,
-        book: { title: 'Things Fall Apart' },
-        library_books: { title: 'Things Fall Apart' },
-        student: { first_name: 'Alice', last_name: 'Kamau' },
+        returned_date: null,
+        status: 'borrowed',
+        library_books: { id: 'b1', title: 'Things Fall Apart' },
       },
     ],
   }),
@@ -41,7 +46,7 @@ vi.mock('@/pages/support/librarian/CatalogTab', () => ({
 }));
 
 vi.mock('@/pages/support/librarian/CirculationTab', () => ({
-  CirculationTab: ({ recentLoans }: any) => <div data-testid="circulation-tab">{recentLoans?.map((l: any) => <span key={l.id}>{l.book?.title}</span>)}</div>,
+  CirculationTab: ({ recentLoans }: any) => <div data-testid="circulation-tab">{recentLoans?.map((l: any) => <span key={l.id}>{l.library_books?.title}</span>)}</div>,
   OverdueTab: ({ overdueLoans }: any) => <div data-testid="overdue-tab">{overdueLoans?.length === 0 ? 'No overdue items' : null}</div>,
 }));
 

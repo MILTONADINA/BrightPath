@@ -100,7 +100,7 @@ export interface StudentAnnouncement {
  * Fetch student profile by profile ID
  */
 export async function fetchStudentProfile(profileId: string): Promise<StudentProfile | null> {
-  const { data } = await backendApi.get<StudentProfile | null>(`/students/profile/${profileId}`);
+  const { data } = await backendApi.get<StudentProfile | null>(`/students/by-profile/${profileId}`);
   return data;
 }
 
@@ -108,7 +108,8 @@ export async function fetchStudentProfile(profileId: string): Promise<StudentPro
  * Fetch student courses count
  */
 export async function fetchStudentCoursesCount(studentId: string, _tenantId?: string): Promise<number> {
-  const { data } = await backendApi.get<{ count: number }>(`/students/${studentId}/courses/count`);
+  // R62-05: backend route is `:id/courses-count` (hyphen); `/courses/count` 404'd.
+  const { data } = await backendApi.get<{ count: number }>(`/students/${studentId}/courses-count`);
   return data.count;
 }
 
@@ -148,10 +149,26 @@ export async function fetchStudentFees(studentId: string): Promise<StudentFee[]>
 
 /**
  * Fetch student payments
+ *
+ * R63: there is NO GET /finance/students/:id/payments backend route (404). Derive
+ * the list from the student/parent-accessible GET /finance/students/:id/summary
+ * (@Roles ADMIN,FINANCE,STUDENT,PARENT + ParentChildGuard), which already returns
+ * { invoices, payments, summary }. Coalesce the reference field at the boundary —
+ * the payments row carries payment_reference / receipt_number, not reference_number.
  */
 export async function fetchStudentPayments(studentId: string): Promise<StudentPayment[]> {
-  const { data } = await backendApi.get<StudentPayment[]>(`/finance/students/${studentId}/payments`);
-  return data;
+  const { data } = await backendApi.get<{
+    payments?: Array<
+      StudentPayment & {
+        payment_reference?: string | null;
+        receipt_number?: string | null;
+      }
+    >;
+  }>(`/finance/students/${studentId}/summary`);
+  return (data?.payments || []).map((p) => ({
+    ...p,
+    reference_number: p.reference_number ?? p.payment_reference ?? p.receipt_number ?? undefined,
+  }));
 }
 
 /**
@@ -180,7 +197,7 @@ export async function fetchStudentAttendance(
  * Fetch student attendance summary
  */
 export async function fetchStudentAttendanceSummary(studentId: string) {
-  const { data } = await backendApi.get(`/attendance/student/${studentId}/summary`);
+  const { data } = await backendApi.get(`/attendance/stats/student/${studentId}`);
   return data;
 }
 

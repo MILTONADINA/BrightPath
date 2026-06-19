@@ -4,11 +4,12 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  invoiceStatusForPaid,
-  OUTSTANDING_INVOICE_STATUSES,
-} from './invoice-status';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+// prettier-ignore
+import { applyPaymentAcrossInvoices, invoiceRemainingBalance } from './reconciliation-multi-apply';
+import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import { sameCurrencyWhere } from './reconciliation-currency';
+import { validateReconcileAmount } from './reconciliation-amount';
 import { Prisma } from '@prisma/client';
 
 export interface ReconciliationResult {
@@ -22,6 +23,7 @@ export interface ReconciliationResult {
 interface InvoiceCandidate {
   id: string;
   total_amount: Prisma.Decimal;
+  amount_paid: Prisma.Decimal | null;
   currency: string | null;
 }
 
@@ -52,46 +54,45 @@ export class ReconciliationMatchingService {
   }
 
   async tryMultipleInvoiceMatch(
+    tx: Prisma.TransactionClient,
     payment: { id: string; amount: Prisma.Decimal; currency: string | null },
     candidates: InvoiceCandidate[],
     tenantId: string,
-    applyFn: (
-      paymentId: string,
-      invoiceId: string,
-      amount: number,
-      tenantId: string,
-    ) => Promise<void>,
   ): Promise<ReconciliationResult | null> {
-    const remainingAmount = Number(payment.amount);
-    const matchedInvoices: string[] = [];
-
-    let tempRemaining = remainingAmount;
-    const toMatch: { invoice: InvoiceCandidate; amountToApply: number }[] = [];
+    let tempRemaining = Number(payment.amount);
+    const toMatch: { invoiceId: string; amount: number }[] = [];
 
     for (const invoice of candidates) {
       if (tempRemaining <= 0) break;
-      const invAmount = Number(invoice.total_amount);
-      const amountToApply = Math.min(tempRemaining, invAmount);
-      toMatch.push({ invoice, amountToApply });
-      tempRemaining -= amountToApply;
+      // Allocate against the REMAINING BALANCE (total - amount_paid), never the
+      // full total: a 'partial' candidate is already partly paid, so crediting
+      // its total would push amount_paid past total (R13-02 over-credit).
+      const balance = invoiceRemainingBalance(invoice);
+      if (balance <= 0) continue;
+      const amount = Math.min(tempRemaining, balance);
+      toMatch.push({ invoiceId: invoice.id, amount });
+      tempRemaining -= amount;
     }
 
-    if (Math.abs(tempRemaining) < 0.01) {
-      for (const { invoice, amountToApply } of toMatch) {
-        await applyFn(payment.id, invoice.id, amountToApply, tenantId);
-        matchedInvoices.push(invoice.id);
-      }
+    if (Math.abs(tempRemaining) >= 0.01) return null;
 
-      return {
-        payment_id: payment.id,
-        matched_invoices: matchedInvoices,
-        status: 'matched',
-        confidence: 95,
-        notes: `Payment matched across ${matchedInvoices.length} invoices`,
-      };
-    }
+    // Credit EACH matched invoice (R4-09 — the prior loop only credited the
+    // first). Report only the invoices actually credited (no overstated match).
+    const matchedInvoices = await applyPaymentAcrossInvoices(
+      tx,
+      payment.id,
+      tenantId,
+      toMatch,
+    );
+    if (matchedInvoices.length === 0) return null;
 
-    return null;
+    return {
+      payment_id: payment.id,
+      matched_invoices: matchedInvoices,
+      status: 'matched',
+      confidence: 95,
+      notes: `Payment matched across ${matchedInvoices.length} invoices`,
+    };
   }
 
   async tryPartialMatch(
@@ -146,25 +147,28 @@ export class ReconciliationMatchingService {
       if (!invoiceRecord)
         throw new NotFoundException(`Invoice ${invoiceId} not found`);
 
+      // Never trust the caller's amount: it cannot exceed what was actually
+      // paid (the tenant-scoped payment row) nor the invoice's open balance.
+      const amt = validateReconcileAmount(amount, payment, invoiceRecord);
+
       // Idempotency: claim the payment only if not yet applied → no double-credit.
       const claimed = await tx.payments.updateMany({
         where: { id: paymentId, tenant_id: tenantId, invoice_id: null },
         data: { invoice_id: invoiceId },
       });
       if (claimed.count === 0) return;
-      const amt = Math.round(Number(amount) * 100) / 100;
-      const totalPaid =
-        Math.round(((Number(invoiceRecord.amount_paid) || 0) + amt) * 100) /
-        100;
-      const totalAmount =
-        Math.round((Number(invoiceRecord.total_amount) || 0) * 100) / 100;
-      const newStatus = invoiceStatusForPaid(totalPaid, totalAmount);
 
-      // Atomic, tenant-scoped increment (no lost update).
+      // Atomic, tenant-scoped increment (no lost update), THEN derive the status
+      // from the post-increment paid total (R10-09 sibling). Computing the status
+      // from the pre-increment `invoiceRecord.amount_paid` lets two concurrent
+      // credits both write a status from a stale base → the last writer can leave
+      // a fully-paid invoice marked 'partial'. Re-reading after the increment
+      // (inside this tx) sees the serialized true total.
       await tx.invoices.updateMany({
         where: { id: invoiceId, tenant_id: tenantId },
-        data: { amount_paid: { increment: amt }, status: newStatus },
+        data: { amount_paid: { increment: amt } },
       });
+      await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
     };
 
     // Join the engine's tx when present so the whole multi-invoice

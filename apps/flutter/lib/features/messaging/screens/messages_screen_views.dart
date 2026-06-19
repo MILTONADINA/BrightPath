@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/messages_providers.dart';
 import '../../../core/auth/auth_service.dart';
 import '../widgets/conversation_list.dart';
@@ -21,15 +22,10 @@ class MobileMessagesView extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Messages'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {},
-          ),
-        ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+        tooltip: 'New conversation',
+        onPressed: () => context.push('/messages/new'),
         child: const Icon(Icons.edit),
       ),
       body: ConversationList(
@@ -124,13 +120,9 @@ class MasterHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {},
-          ),
-          IconButton(
             icon: const Icon(Icons.edit),
             tooltip: 'New conversation',
-            onPressed: () {},
+            onPressed: () => context.push('/messages/new'),
           ),
         ],
       ),

@@ -1,17 +1,27 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { LeaveController } from './leave.controller';
 import { LeaveService } from './leave.service';
+import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 
 describe('LeaveController', () => {
   let controller: LeaveController;
 
+  const mockSelfStaff = {
+    assertSelf: jest.fn(),
+    resolveSelfStaffId: jest.fn(),
+    assertManagerOrSelf: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [LeaveController],
-      providers: [{ provide: LeaveService, useValue: {} }],
+      providers: [
+        { provide: LeaveService, useValue: {} },
+        { provide: LeaveSelfStaffHelper, useValue: mockSelfStaff },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -35,7 +45,10 @@ describe('LeaveController', () => {
   beforeEach(async () => {
     const module2: TestingModule = await Test.createTestingModule({
       controllers: [LeaveController],
-      providers: [{ provide: LeaveService, useValue: mockLeaveService }],
+      providers: [
+        { provide: LeaveService, useValue: mockLeaveService },
+        { provide: LeaveSelfStaffHelper, useValue: mockSelfStaff },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -55,7 +68,7 @@ describe('LeaveController', () => {
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
 
   describe('createRequest', () => {
-    it('should create a leave request with tenant from JWT', () => {
+    it('should create a leave request with tenant from JWT and forward the caller id (R6-22)', () => {
       const dto: any = {
         staff_id: 's1',
         leave_type: 'annual',
@@ -66,6 +79,7 @@ describe('LeaveController', () => {
       controller.createRequest(dto, req);
       expect(mockLeaveService.createRequest).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 't1' }),
+        'u1',
       );
     });
 
@@ -76,6 +90,7 @@ describe('LeaveController', () => {
       expect(dto.tenant_id).toBe('t1');
       expect(mockLeaveService.createRequest).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 't1' }),
+        'u1',
       );
     });
 
@@ -83,6 +98,14 @@ describe('LeaveController', () => {
       const dto: any = { staff_id: 's1', tenant_id: 'attacker-tenant' };
       expect(() =>
         controller.createRequest(dto, { user: { sub: 'u1' } } as any),
+      ).toThrow(ForbiddenException);
+      expect(mockLeaveService.createRequest).not.toHaveBeenCalled();
+    });
+
+    it('should reject a caller with no JWT subject (R6-22 — cannot prove self)', () => {
+      const dto: any = { staff_id: 's1' };
+      expect(() =>
+        controller.createRequest(dto, { user: { tenant_id: 't1' } } as any),
       ).toThrow(ForbiddenException);
       expect(mockLeaveService.createRequest).not.toHaveBeenCalled();
     });
@@ -97,10 +120,64 @@ describe('LeaveController', () => {
   });
 
   describe('findByStaff', () => {
-    it('should return leave requests for a staff member', () => {
+    // Manager req: userRoles carries the tenant-scoped roles RolesGuard attaches.
+    const managerReq: any = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      userRoles: ['admin'],
+    };
+
+    it('returns leave requests after the object-level authz passes', async () => {
+      mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
       mockLeaveService.findByStaff.mockResolvedValue([]);
-      controller.findByStaff('s1', req);
+      await controller.findByStaff('s1', managerReq);
+      // delegates the manager-or-self decision to the helper, passing req+staffId
+      expect(mockSelfStaff.assertManagerOrSelf).toHaveBeenCalledWith(
+        managerReq,
+        's1',
+      );
       expect(mockLeaveService.findByStaff).toHaveBeenCalledWith('s1', 't1');
+    });
+
+    it('a manager may query ANY in-tenant staffId (authz resolves)', async () => {
+      mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
+      mockLeaveService.findByStaff.mockResolvedValue([]);
+      await controller.findByStaff('peer-staff', managerReq);
+      expect(mockLeaveService.findByStaff).toHaveBeenCalledWith(
+        'peer-staff',
+        't1',
+      );
+    });
+
+    it('a teacher reading their OWN staffId is allowed', async () => {
+      const teacherReq: any = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
+      mockLeaveService.findByStaff.mockResolvedValue([]);
+      await controller.findByStaff('own-staff', teacherReq);
+      expect(mockSelfStaff.assertManagerOrSelf).toHaveBeenCalledWith(
+        teacherReq,
+        'own-staff',
+      );
+      expect(mockLeaveService.findByStaff).toHaveBeenCalledWith(
+        'own-staff',
+        't1',
+      );
+    });
+
+    it('a teacher reading a PEER staffId is rejected before the service runs', async () => {
+      const teacherReq: any = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      mockSelfStaff.assertManagerOrSelf.mockRejectedValue(
+        new ForbiddenException('You can only view your own leave information'),
+      );
+      await expect(
+        controller.findByStaff('peer-staff', teacherReq),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockLeaveService.findByStaff).not.toHaveBeenCalled();
     });
   });
 
@@ -131,22 +208,128 @@ describe('LeaveController', () => {
     });
   });
 
+  describe('deny', () => {
+    it('denies with an explicit reason', () => {
+      mockLeaveService.reject.mockResolvedValue({
+        id: 'lr-1',
+        status: 'rejected',
+      });
+      controller.deny('lr-1', { reason: 'Policy' } as any, req);
+      expect(mockLeaveService.reject).toHaveBeenCalledWith(
+        'lr-1',
+        't1',
+        'u1',
+        'Policy',
+      );
+    });
+
+    it('applies a default reason when the body is empty (one-click deny)', () => {
+      mockLeaveService.reject.mockResolvedValue({
+        id: 'lr-1',
+        status: 'rejected',
+      });
+      controller.deny('lr-1', {} as any, req);
+      expect(mockLeaveService.reject).toHaveBeenCalledWith(
+        'lr-1',
+        't1',
+        'u1',
+        'Denied by approver',
+      );
+    });
+  });
+
   describe('cancel', () => {
-    it('should cancel a leave request', () => {
+    // R39-01: staff_leave_requests.staff_id is the staff PK, while req.user.sub
+    // is the auth user id. The owner cancel must resolve sub -> staff.id first,
+    // then filter ownership by THAT staff.id (else it always 404s).
+    it('resolves the caller sub to their staff PK and cancels with that PK (R39-01)', async () => {
+      mockSelfStaff.resolveSelfStaffId.mockResolvedValue('staff-pk-1');
       mockLeaveService.cancel.mockResolvedValue({
         id: 'lr-1',
         status: 'cancelled',
       });
-      controller.cancel('lr-1', req);
-      expect(mockLeaveService.cancel).toHaveBeenCalledWith('lr-1', 't1', 'u1');
+
+      const result = await controller.cancel('lr-1', req);
+
+      // sub -> staff.id resolution scoped to the caller tenant
+      expect(mockSelfStaff.resolveSelfStaffId).toHaveBeenCalledWith('u1', 't1');
+      // the RESOLVED staff PK (not the raw sub 'u1') is the ownership filter
+      expect(mockLeaveService.cancel).toHaveBeenCalledWith(
+        'lr-1',
+        't1',
+        'staff-pk-1',
+      );
+      expect(result).toEqual({ id: 'lr-1', status: 'cancelled' });
+    });
+
+    it('does NOT pass the raw JWT sub as the ownership filter (regression guard)', async () => {
+      mockSelfStaff.resolveSelfStaffId.mockResolvedValue('staff-pk-1');
+      mockLeaveService.cancel.mockResolvedValue({ id: 'lr-1' });
+
+      await controller.cancel('lr-1', req);
+
+      expect(mockLeaveService.cancel).not.toHaveBeenCalledWith(
+        'lr-1',
+        't1',
+        'u1',
+      );
+    });
+
+    it('propagates NotFound when the caller sub maps to no staff row and never cancels', async () => {
+      mockSelfStaff.resolveSelfStaffId.mockRejectedValue(
+        new NotFoundException('Staff member not found'),
+      );
+
+      await expect(controller.cancel('lr-1', req)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(mockLeaveService.cancel).not.toHaveBeenCalled();
     });
   });
 
   describe('getBalance', () => {
-    it('should return leave balance for staff', () => {
+    const managerReq: any = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      userRoles: ['admin'],
+    };
+
+    it('returns the balance after the object-level authz passes', async () => {
+      mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
       mockLeaveService.getBalance.mockResolvedValue({ annual: 15, sick: 10 });
-      controller.getBalance('s1', req);
+      await controller.getBalance('s1', managerReq);
+      expect(mockSelfStaff.assertManagerOrSelf).toHaveBeenCalledWith(
+        managerReq,
+        's1',
+      );
       expect(mockLeaveService.getBalance).toHaveBeenCalledWith('s1', 't1');
+    });
+
+    it('a teacher reading their OWN balance is allowed', async () => {
+      const teacherReq: any = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      mockSelfStaff.assertManagerOrSelf.mockResolvedValue(undefined);
+      mockLeaveService.getBalance.mockResolvedValue({ annual: 15 });
+      await controller.getBalance('own-staff', teacherReq);
+      expect(mockLeaveService.getBalance).toHaveBeenCalledWith(
+        'own-staff',
+        't1',
+      );
+    });
+
+    it('a teacher reading a PEER balance is rejected before the service runs', async () => {
+      const teacherReq: any = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      mockSelfStaff.assertManagerOrSelf.mockRejectedValue(
+        new ForbiddenException('You can only view your own leave information'),
+      );
+      await expect(
+        controller.getBalance('peer-staff', teacherReq),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockLeaveService.getBalance).not.toHaveBeenCalled();
     });
   });
 

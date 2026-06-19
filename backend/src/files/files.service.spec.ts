@@ -3,9 +3,88 @@ import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+interface FileRow {
+  id: string;
+  tenant_id: string;
+  path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: bigint;
+  category: string | null;
+  url: string | null;
+  entity_type: string | null;
+  entity_id: string | null;
+  uploaded_by: string | null;
+  deleted_at: Date | null;
+  created_at: Date;
+}
 
 describe('FilesService', () => {
   let service: FilesService;
+
+  // Stateful in-test simulation of the file_records table so confirm→get/delete
+  // round-trips still verify the real contract against persisted metadata.
+  let rows: Map<string, FileRow>;
+  let seq = 0;
+  const mockPrismaService = {
+    file_records: {
+      create: jest.fn(({ data }: { data: Partial<FileRow> }) => {
+        const row: FileRow = {
+          id: `file-${++seq}`,
+          tenant_id: data.tenant_id!,
+          path: data.path!,
+          file_name: data.file_name!,
+          mime_type: data.mime_type ?? 'application/octet-stream',
+          size_bytes: data.size_bytes ?? BigInt(0),
+          category: data.category ?? null,
+          url: data.url ?? null,
+          entity_type: data.entity_type ?? null,
+          entity_id: data.entity_id ?? null,
+          uploaded_by: data.uploaded_by ?? null,
+          deleted_at: null,
+          created_at: new Date(),
+        };
+        rows.set(row.id, row);
+        return Promise.resolve(row);
+      }),
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) => {
+        for (const row of rows.values()) {
+          if (row.deleted_at !== null) continue;
+          if (row.tenant_id !== where.tenant_id) continue;
+          // R71-04: confirmUpload now also looks up by `path` (idempotency);
+          // getFile/deleteFile look up by `id`. Match whichever key is supplied.
+          if (where.id !== undefined && row.id !== where.id) continue;
+          if (where.path !== undefined && row.path !== where.path) continue;
+          if (where.id === undefined && where.path === undefined) continue;
+          return Promise.resolve(row);
+        }
+        return Promise.resolve(null);
+      }),
+      update: jest.fn(
+        ({
+          where,
+          data,
+        }: {
+          where: { id: string };
+          data: Partial<FileRow>;
+        }) => {
+          const row = rows.get(where.id);
+          if (row) Object.assign(row, data);
+          return Promise.resolve(row);
+        },
+      ),
+    },
+    // Used by validateParentChildAccess (file IDOR ownership check).
+    // Default to null (not self / not linked) — individual tests override.
+    students: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    guardians: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+  };
 
   const mockSupabaseService = {
     getClient: jest.fn().mockReturnValue({
@@ -26,12 +105,15 @@ describe('FilesService', () => {
   };
 
   beforeEach(async () => {
+    rows = new Map();
+    seq = 0;
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FilesService,
         FilesStorageService,
         FilesUploadService,
         { provide: SupabaseService, useValue: mockSupabaseService },
+        { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();
 
@@ -170,7 +252,51 @@ describe('FilesService', () => {
       expect(result.id).toBeDefined();
       expect(result.tenantId).toBe('tenant-1');
       expect(result.filename).toBe('photo.jpg');
-      expect(result.url).toBe('https://example.com/files/photo.jpg');
+      // SEC: confirm must NOT persist a permanent public link — the private
+      // bucket is gated by a per-request signed URL on the guarded read instead.
+      expect(result.url).toBe('');
+      expect(result.signedUrl).toBeUndefined();
+    });
+
+    it('R71-04: re-confirming the same path returns the existing row (idempotent)', async () => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: [{ name: 'uuid.jpg' }],
+              error: null,
+            }),
+          }),
+        },
+      });
+      const dto = {
+        path: 'tenant-1/doc/2026/uuid.jpg',
+        category: 'document' as any,
+      };
+      const first = await service.confirmUpload(
+        dto,
+        'tenant-1',
+        'user-1',
+        'doc.pdf',
+        'application/pdf',
+        2048,
+      );
+      const callsAfterFirst =
+        mockPrismaService.file_records.create.mock.calls.length;
+      const second = await service.confirmUpload(
+        dto,
+        'tenant-1',
+        'user-1',
+        'doc.pdf',
+        'application/pdf',
+        2048,
+      );
+
+      expect(second.id).toBe(first.id);
+      // No second create — the path lookup short-circuits.
+      expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+        callsAfterFirst,
+      );
     });
 
     it('should reject path not belonging to tenant', async () => {
@@ -187,6 +313,24 @@ describe('FilesService', () => {
           1024,
         ),
       ).rejects.toThrow(/does not belong/i);
+    });
+
+    // SEC (R74): a traversal escape that STARTS WITH the tenant prefix must be
+    // rejected by the service guard even though `startsWith` alone would pass.
+    it('should reject a path-traversal escape (tenant-1/../tenant-2/x)', async () => {
+      await expect(
+        service.confirmUpload(
+          {
+            path: 'tenant-1/../tenant-2/secret.pdf',
+            category: 'document' as any,
+          },
+          'tenant-1',
+          'user-1',
+          'secret.pdf',
+          'application/pdf',
+          1024,
+        ),
+      ).rejects.toThrow(/invalid file path/i);
     });
 
     it('should throw when file not found in storage', async () => {
@@ -251,6 +395,75 @@ describe('FilesService', () => {
       expect(result.filename).toBe('report.pdf');
     });
 
+    it('mints a short-lived signed URL on the guarded read (private-bucket gate)', async () => {
+      // confirm with list/getPublicUrl, then read with createSignedUrl. The
+      // signed URL is produced ONLY after the tenant/ownership guard passes, so
+      // the private bucket bytes are gated by the same guard as the metadata.
+      const signFn = jest
+        .fn()
+        .mockResolvedValue({ data: { signedUrl: 'https://signed/dl?t=abc' } });
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest
+              .fn()
+              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://url' } }),
+            createSignedUrl: signFn,
+          }),
+        },
+      });
+
+      const confirmed = await service.confirmUpload(
+        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+        'tenant-1',
+        'user-1',
+        'report.pdf',
+        'application/pdf',
+        2048,
+      );
+
+      const result = await service.getFile(confirmed.id, 'tenant-1');
+      expect(result.signedUrl).toBe('https://signed/dl?t=abc');
+      // 1h TTL, signed against the stored path.
+      expect(signFn).toHaveBeenCalledWith('tenant-1/doc/2026/uuid.pdf', 3600);
+      // The permanent public link is never persisted.
+      expect(result.url).toBe('');
+    });
+
+    it('returns metadata without a signedUrl when signing fails', async () => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest
+              .fn()
+              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://url' } }),
+            createSignedUrl: jest
+              .fn()
+              .mockResolvedValue({ data: null, error: { message: 'gone' } }),
+          }),
+        },
+      });
+
+      const confirmed = await service.confirmUpload(
+        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+        'tenant-1',
+        'user-1',
+        'report.pdf',
+        'application/pdf',
+        2048,
+      );
+
+      const result = await service.getFile(confirmed.id, 'tenant-1');
+      expect(result.id).toBe(confirmed.id);
+      expect(result.signedUrl).toBeUndefined();
+    });
+
     it('should throw for non-existent file', async () => {
       await expect(service.getFile('non-existent', 'tenant-1')).rejects.toThrow(
         /not found/i,
@@ -283,6 +496,140 @@ describe('FilesService', () => {
       await expect(
         service.getFile(confirmed.id, 'other-tenant'),
       ).rejects.toThrow(/not found/i);
+    });
+  });
+
+  // =========================================================================
+  // getFile — within-tenant horizontal IDOR ownership scoping
+  // =========================================================================
+
+  describe('getFile — ownership scoping (IDOR)', () => {
+    const seedFile = async (
+      uploadedBy: string,
+      opts: { entityType?: string; entityId?: string } = {},
+    ) => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest
+              .fn()
+              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://url' } }),
+            createSignedUrl: jest
+              .fn()
+              .mockResolvedValue({ data: { signedUrl: 'https://signed/dl' } }),
+          }),
+        },
+      });
+      const confirmed = await service.confirmUpload(
+        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+        'tenant-1',
+        uploadedBy,
+        'report.pdf',
+        'application/pdf',
+        2048,
+      );
+      // confirmUpload does not persist entityType/entityId via the test mock's
+      // create shape unless passed in the DTO; set them directly on the row.
+      const row = rows.get(confirmed.id)!;
+      if (opts.entityType !== undefined) row.entity_type = opts.entityType;
+      if (opts.entityId !== undefined) row.entity_id = opts.entityId;
+      return confirmed;
+    };
+
+    it('lets a STAFF caller read any file (hierarchy short-circuit)', async () => {
+      const confirmed = await seedFile('uploader-1');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'teacher-9',
+        roles: ['teacher'],
+      });
+      expect(result.id).toBe(confirmed.id);
+    });
+
+    it('lets a non-staff caller read a file they uploaded', async () => {
+      const confirmed = await seedFile('parent-7');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'parent-7',
+        roles: ['parent'],
+      });
+      expect(result.uploadedBy).toBe('parent-7');
+    });
+
+    it('404s when a non-staff caller did not upload and owns no linked student', async () => {
+      const confirmed = await seedFile('other-parent', {
+        entityType: 'student',
+        entityId: 'stu-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.guardians.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'parent-7',
+          roles: ['parent'],
+        }),
+      ).rejects.toThrow(/not found/i);
+    });
+
+    it('lets a STUDENT read a file attached to their OWN student record', async () => {
+      const confirmed = await seedFile('teacher-9', {
+        entityType: 'student',
+        entityId: 'stu-1',
+      });
+      // isStudentSelf: students.findFirst resolves the self row.
+      mockPrismaService.students.findFirst.mockResolvedValueOnce({
+        id: 'stu-1',
+      });
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'student-1',
+        roles: ['student'],
+      });
+      expect(result.id).toBe(confirmed.id);
+    });
+
+    it('lets a PARENT read a file attached to their linked child', async () => {
+      const confirmed = await seedFile('teacher-9', {
+        entityType: 'student',
+        entityId: 'stu-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValueOnce(null);
+      mockPrismaService.guardians.findFirst.mockResolvedValueOnce({
+        id: 'guardian-1',
+      });
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'parent-7',
+        roles: ['parent'],
+      });
+      expect(result.id).toBe(confirmed.id);
+    });
+
+    it('404s for a non-student entity_type even when non-staff', async () => {
+      const confirmed = await seedFile('other-user', {
+        entityType: 'staff',
+        entityId: 'stf-1',
+      });
+      await expect(
+        service.getFile(confirmed.id, 'tenant-1', {
+          userId: 'parent-7',
+          roles: ['parent'],
+        }),
+      ).rejects.toThrow(/not found/i);
+    });
+
+    it('does not scope when no caller is provided (staff controller path)', async () => {
+      const confirmed = await seedFile('someone-else');
+      const result = await service.getFile(confirmed.id, 'tenant-1');
+      expect(result.id).toBe(confirmed.id);
+    });
+
+    it('does not scope when caller has no roles (empty roles array)', async () => {
+      const confirmed = await seedFile('someone-else');
+      const result = await service.getFile(confirmed.id, 'tenant-1', {
+        userId: 'x',
+        roles: [],
+      });
+      expect(result.id).toBe(confirmed.id);
     });
   });
 
@@ -516,9 +863,6 @@ describe('FilesService', () => {
           },
         };
         (service as any).supabaseService = { getClient: () => mockClient };
-        mockPrismaService.file_metadata = {
-          create: jest.fn().mockResolvedValue({ id: 'f1' }),
-        };
         await service.confirmUpload(
           { path: 'test/file.pdf' } as any,
           't1',
@@ -530,6 +874,125 @@ describe('FilesService', () => {
       } catch (_) {
         /* guard */
       }
+    });
+  });
+
+  // ====================================================================
+  // BRANCH COVERAGE: FilesStorageService real arms (files-storage.service.ts)
+  // ====================================================================
+  describe('FilesStorageService branch arms via facade', () => {
+    it('prefers storage object metadata (size + mimetype) over client-asserted values', async () => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { size: 9999, mimetype: 'application/pdf' },
+                },
+              ],
+              error: null,
+            }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://u/file' } }),
+          }),
+        },
+      });
+
+      const result = await service.confirmUpload(
+        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+        'tenant-1',
+        'user-1',
+        'report.pdf',
+        'text/plain', // client-asserted — must be overridden by metadata
+        10, // client-asserted size — must be overridden by metadata
+      );
+
+      expect(result.mimeType).toBe('application/pdf');
+      expect(result.fileSize).toBe(9999);
+    });
+
+    it('falls back to the first storage object when no name matches, and records null entity + empty user', async () => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: [{ name: 'other-file', metadata: {} }],
+              error: null,
+            }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://u/file' } }),
+          }),
+        },
+      });
+
+      // No entityType/entityId provided (?? null arms), empty userId (|| null arm).
+      const result = await service.confirmUpload(
+        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+        'tenant-1',
+        '', // empty userId → uploaded_by null → toResponse uploadedBy '' arm
+        'noext-meta.pdf',
+        'application/octet-stream',
+        2048,
+      );
+
+      expect(result.entityType).toBeUndefined();
+      expect(result.entityId).toBeUndefined();
+      expect(result.uploadedBy).toBe('');
+    });
+
+    it('toResponse applies all nullish fallbacks for a record with null optional columns', () => {
+      const storage = (service as any).storageService as {
+        toResponse: (r: any) => any;
+      };
+      const dto = storage.toResponse({
+        id: 'f-x',
+        tenant_id: 'tenant-1',
+        path: 'tenant-1/doc/x',
+        file_name: 'x.bin',
+        mime_type: 'application/octet-stream',
+        size_bytes: BigInt(5),
+        category: null, // ?? DOCUMENT
+        url: null, // ?? ''
+        entity_type: null, // ?? undefined
+        entity_id: null, // ?? undefined
+        uploaded_by: null, // ?? ''
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+        deleted_at: null, // ?. ... ?? null
+      });
+      expect(dto.category).toBe('document');
+      expect(dto.url).toBe('');
+      expect(dto.entityType).toBeUndefined();
+      expect(dto.entityId).toBeUndefined();
+      expect(dto.uploadedBy).toBe('');
+      expect(dto.deletedAt).toBeNull();
+    });
+
+    it('toResponse serialises a present deleted_at timestamp', () => {
+      const storage = (service as any).storageService as {
+        toResponse: (r: any) => any;
+      };
+      const dto = storage.toResponse({
+        id: 'f-y',
+        tenant_id: 'tenant-1',
+        path: 'tenant-1/doc/y',
+        file_name: 'y.bin',
+        mime_type: 'image/png',
+        size_bytes: 7,
+        category: 'avatar',
+        url: 'https://u/y',
+        entity_type: 'student',
+        entity_id: 'stu-1',
+        uploaded_by: 'user-9',
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+        deleted_at: new Date('2026-02-01T00:00:00.000Z'),
+      });
+      expect(dto.deletedAt).toBe('2026-02-01T00:00:00.000Z');
+      expect(dto.entityType).toBe('student');
+      expect(dto.entityId).toBe('stu-1');
     });
   });
 });

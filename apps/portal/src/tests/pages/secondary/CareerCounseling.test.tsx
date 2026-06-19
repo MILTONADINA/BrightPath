@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -19,8 +19,9 @@ vi.mock('@/lib/api/institution', () => ({
 
 }));
 
+const hb = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/lib/backend-api', () => ({
-  backendApi: vi.fn()
+  backendApi: { get: hb.get },
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -32,7 +33,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -68,14 +69,43 @@ vi.mock('@/components/secondary/CareerSessionDialog', () => ({
 
 import CareerCounseling from '@/pages/secondary/CareerCounseling';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={makeQc()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const sessionRow = {
+  id: 'sess-1',
+  student_id: 'student-0001-abcd',
+  assessment_date: '2026-01-02T00:00:00.000Z',
+  assessment_type: 'counselor_session',
+  counselor_notes: 'Discussed STEM pathway',
+  recommended_careers: ['Engineer'],
+};
+
 describe('CareerCounseling', () => {
+  beforeEach(() => {
+    hb.get.mockReset();
+    hb.get.mockImplementation((url: string) => {
+      if (url.endsWith('/stats')) {
+        return Promise.resolve({ data: { totalSessions: 1, studentsCounseled: 1, assessmentsDone: 1, pendingReviews: 0, totalForm4Students: 10 } });
+      }
+      return Promise.resolve({ data: [sessionRow] });
+    });
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<CareerCounseling />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the session row action buttons as honestly-disabled (no dead clickable affordance)', async () => {
+    const { findByText } = wrap(<CareerCounseling />);
+    const viewBtn = await findByText('View Details');
+    const followBtn = await findByText('Schedule Follow-up');
+    expect(viewBtn).toBeDisabled();
+    expect(followBtn).toBeDisabled();
+    expect(viewBtn.getAttribute('title')).toMatch(/coming soon/i);
+    expect(followBtn.getAttribute('aria-label')).toMatch(/coming soon/i);
   });
 });

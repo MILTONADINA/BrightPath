@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertStudentInTenant } from '../../counseling/counseling.helpers';
+import { assertPrefectInTenant } from './prefect-tenant.helper';
 import {
   CreateSubjectCombinationDto,
   AppointPrefectDto,
@@ -19,16 +21,40 @@ export class SecondaryPrefectService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-    return [] as unknown[];
+
+    // Form streams = tenant-scoped class_sections mapped to the portal contract.
+    const sections = await this.prisma.class_sections.findMany({
+      where: { tenant_id: profile.tenant_id, is_active: true },
+      orderBy: { name: 'asc' },
+      take: 200,
+    });
+    return sections.map((s) => ({
+      id: s.id,
+      tenant_id: s.tenant_id,
+      academic_year_id: s.academic_year_id ?? '',
+      form_level: 0,
+      stream_name: s.name,
+      class_teacher_id: s.class_teacher_id ?? undefined,
+      max_capacity: s.capacity ?? undefined,
+      is_active: s.is_active,
+      created_at: s.created_at.toISOString(),
+    }));
   }
 
-  getFormRankings(
-    _userId: string,
+  async getFormRankings(
+    userId: string,
     _form?: number,
     _stream?: string,
     _term?: number,
     _academicYearId?: string,
   ) {
+    // Resolve and validate tenant (previously missing — IDOR/scope gap).
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    // No form-ranking aggregate table exists yet — honest empty list.
     return [] as unknown[];
   }
 
@@ -90,6 +116,13 @@ export class SecondaryPrefectService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // Cross-tenant FK guard: confirm the client student_id is the caller's.
+    await assertStudentInTenant(
+      this.prisma,
+      profile.tenant_id,
+      data.student_id,
+    );
+
     const activeYear = await this.prisma.academic_years.findFirst({
       where: { tenant_id: profile.tenant_id, is_current: true },
     });
@@ -116,6 +149,12 @@ export class SecondaryPrefectService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // Tenant-scope the target before mutating (bare-id update was an IDOR; 404).
+    const prefect = await this.prisma.prefect_board.findFirst({
+      where: { id, tenant_id: profile.tenant_id },
+    });
+    if (!prefect) throw new NotFoundException('Prefect not found');
+
     return this.prisma.prefect_board.update({
       where: { id },
       data: { is_active: false, end_date: new Date() },
@@ -140,6 +179,12 @@ export class SecondaryPrefectService {
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    await assertPrefectInTenant(
+      this.prisma,
+      profile.tenant_id,
+      data.prefect_id,
+    );
 
     return this.prisma.prefect_duty_roster.create({
       data: {

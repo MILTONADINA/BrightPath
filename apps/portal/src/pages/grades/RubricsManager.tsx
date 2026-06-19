@@ -14,8 +14,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useRubrics, useUpdateRubric } from "@/hooks/useRubrics";
+import { RUBRIC_ACTIVE_TOGGLE_AVAILABLE } from "@/lib/api/rubrics";
 
 import Box from "@mui/material/Box";
+import Tooltip from "@mui/material/Tooltip";
 
 interface Rubric { id: string; name: string; description?: string; max_points: number; is_active: boolean; is_template: boolean; created_at?: string; }
 
@@ -90,7 +92,17 @@ export default function RubricsManager() {
                     <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rubric.description || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{rubric.max_points}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{rubric.is_template ? <Badge variant="outline">Template</Badge> : "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Switch checked={rubric.is_active} onCheckedChange={(checked) => updateRubric.mutate({ id: rubric.id, is_active: checked })} /></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
+                      {RUBRIC_ACTIVE_TOGGLE_AVAILABLE ? (
+                        <Switch checked={rubric.is_active} onCheckedChange={(checked) => updateRubric.mutate({ id: rubric.id, is_active: checked })} />
+                      ) : (
+                        <Tooltip title="Activating rubrics is coming soon">
+                          <Box component="span" sx={{ display: 'inline-flex' }}>
+                            <Switch checked={rubric.is_active} disabled aria-label="Toggle rubric active (coming soon)" />
+                          </Box>
+                        </Tooltip>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

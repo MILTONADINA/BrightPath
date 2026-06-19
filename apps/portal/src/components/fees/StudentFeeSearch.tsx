@@ -148,7 +148,7 @@ export function StudentFeeSearch() {
                         </CardDescription>
                       </div>
                     </Box>
-                    <Button variant="outline" onClick={() => navigate(`/students/${students[0].id}`)}>
+                    <Button variant="outline" onClick={() => navigate(`/students/${students[0].id}/details`)}>
                       View Full Profile
                     </Button>
                   </Box>

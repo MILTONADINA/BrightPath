@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchDepartmentCoursesDetailed, fetchDepartmentStaffAssignments } from "@/lib/api/hod";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
@@ -22,7 +23,12 @@ const DepartmentCourses = () => {
   const _queryClient = useQueryClient();
 
   // Get department courses
-  const { data: courses, isLoading: coursesLoading } = useQuery({
+  const {
+    data: courses,
+    isLoading: coursesLoading,
+    error: coursesError,
+    refetch: refetchCourses,
+  } = useQuery({
     queryKey: ["department-courses", department?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!department?.id || !profile?.tenant_id) return [];
@@ -46,6 +52,20 @@ const DepartmentCourses = () => {
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Skeleton sx={{ height: 32, width: 256 }} />
         <Skeleton sx={{ height: 128, width: '100%' }} />
+      </Box>
+    );
+  }
+
+  if (coursesError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Courses & Staff</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
+            Manage course assignments and department resources
+          </Box>
+        </div>
+        <ErrorState error={coursesError} retry={() => refetchCourses()} />
       </Box>
     );
   }

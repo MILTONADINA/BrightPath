@@ -5,6 +5,8 @@ import {
   IsOptional,
   IsInt,
   Min,
+  Max,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -12,11 +14,13 @@ export class CreateClassDto {
   @ApiProperty({ description: 'Class name' })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(255)
   name!: string;
 
   @ApiPropertyOptional({ description: 'Class code' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   code?: string;
 
   @ApiProperty({ description: 'Organization identifier', format: 'uuid' })
@@ -46,10 +50,12 @@ export class CreateClassDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(100000)
   capacity?: number;
 
   @ApiPropertyOptional({ description: 'Room number' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   room_number?: string;
 }

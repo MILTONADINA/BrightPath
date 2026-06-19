@@ -6,6 +6,12 @@
  */
 
 import { backendApi } from './backendApi';
+import {
+  mapConversationResponse,
+  mapMessageResponse,
+  type BackendConversationResponse,
+  type BackendMessageResponse,
+} from './conversationMappers';
 
 // ============================================
 // Types
@@ -49,12 +55,13 @@ export interface ConversationMessage {
 // ============================================
 
 export async function fetchConversations(_userId?: string) {
-  const { data } = await backendApi.get('/conversations');
+  const { data } = await backendApi.get('/messages/conversations');
   return data;
 }
 
 export async function fetchConversation(id: string) {
-  const { data } = await backendApi.get(`/conversations/${id}`);
+  // Realigned to the canonical single-conversation route on the messages module.
+  const { data } = await backendApi.get(`/messages/conversations/${id}`);
   return data;
 }
 
@@ -191,19 +198,24 @@ export async function fetchParentTeacherConversations(
 export async function fetchPTConversation(
   conversationId: string
 ): Promise<ParentTeacherConversation> {
-  const { data } = await backendApi.get<ParentTeacherConversation>(
-    `/conversations/parent-teacher/${conversationId}`
+  // Canonical single-conversation route (parent-teacher/:id was never routed →
+  // 404). Adapt the generic camelCase DTO to the shape the detail UI reads.
+  const { data } = await backendApi.get<BackendConversationResponse>(
+    `/messages/conversations/${conversationId}`
   );
-  return data;
+  return mapConversationResponse(data);
 }
 
 export async function fetchPTConversationMessages(
   conversationId: string
 ): Promise<PTConversationMessage[]> {
-  const { data } = await backendApi.get<PTConversationMessage[]>(
-    `/conversations/parent-teacher/${conversationId}/messages`
+  // Generic conversation-messages route (parent-teacher variant was never
+  // routed → 404). Adapt each MessageResponseDto to the PTConversationMessage
+  // shape the thread reads (sender_id / message / created_at).
+  const { data } = await backendApi.get<BackendMessageResponse[]>(
+    `/conversations/${conversationId}/messages`
   );
-  return data;
+  return (Array.isArray(data) ? data : []).map(mapMessageResponse);
 }
 
 export async function createPTConversation(
@@ -214,9 +226,20 @@ export async function createPTConversation(
   subjectId?: string,
   subjectLine?: string
 ): Promise<ParentTeacherConversation> {
+  // Generic POST /conversations (CreateConversationDto) — the parent-teacher
+  // create route was never routed. A PT thread is a direct conversation between
+  // the caller (auto-added server-side) and the teacher; parentId/studentId/
+  // subjectId are derived server-side, subjectLine becomes the conversation name.
+  void parentId;
+  void studentId;
+  void subjectId;
   const { data } = await backendApi.post<ParentTeacherConversation>(
-    '/conversations/parent-teacher',
-    { parentId, teacherId, studentId, subjectId, subjectLine }
+    '/conversations',
+    {
+      type: 'direct',
+      name: subjectLine,
+      participant_ids: [teacherId],
+    }
   );
   return data;
 }
@@ -228,9 +251,16 @@ export async function sendPTMessage(
   message: string,
   attachments: { name: string; url: string; type: string }[] = []
 ): Promise<PTConversationMessage> {
+  // Generic POST /conversations/:id/messages (SendConversationMessageDto) — the
+  // parent-teacher message route was never routed. The DTO carries a single
+  // optional attachment_url, so forward the first attachment's URL when present.
   const { data } = await backendApi.post<PTConversationMessage>(
-    `/conversations/parent-teacher/${conversationId}/messages`,
-    { message, attachments }
+    `/conversations/${conversationId}/messages`,
+    {
+      conversation_id: conversationId,
+      content: message,
+      ...(attachments[0]?.url ? { attachment_url: attachments[0].url } : {}),
+    }
   );
   return data;
 }

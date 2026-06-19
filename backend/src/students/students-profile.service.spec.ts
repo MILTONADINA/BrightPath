@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { StudentsProfileService } from './students-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -13,6 +13,20 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
   const tenant = 'tenant-1';
   const parentCaller = { userId: 'parent-1', roles: ['parent'] };
   const adminCaller = { userId: 'admin-1', roles: ['admin'] };
+
+  /**
+   * The service's own lookup queries `where.profile_id` (no `id`), while the
+   * self-access check inside validateParentChildAccess queries
+   * `where: { id, profile_id: userId }`. This helper returns the resolved
+   * student only for the service lookup and null for the self-check, modelling
+   * a non-self (parent) caller — so the existing parent-link behaviour holds.
+   */
+  const resolveStudentForServiceOnly = (student: { id: string } | null) =>
+    jest
+      .fn()
+      .mockImplementation(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve('id' in where ? null : student),
+      );
 
   beforeEach(async () => {
     prisma = {
@@ -32,7 +46,9 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
 
   describe('getByProfile', () => {
     it('blocks a PARENT not linked to the resolved student', async () => {
-      prisma.students.findFirst.mockResolvedValue({ id: 'student-9' });
+      prisma.students.findFirst = resolveStudentForServiceOnly({
+        id: 'student-9',
+      });
       prisma.guardians.findFirst.mockResolvedValue(null); // not linked
       await expect(
         service.getByProfile('profile-9', tenant, parentCaller),
@@ -40,7 +56,9 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
     });
 
     it('allows a PARENT linked to the resolved student', async () => {
-      prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+      prisma.students.findFirst = resolveStudentForServiceOnly({
+        id: 'student-1',
+      });
       prisma.guardians.findFirst.mockResolvedValue({ id: 'g1' }); // linked
       const result = await service.getByProfile(
         'profile-1',
@@ -48,6 +66,36 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
         parentCaller,
       );
       expect(result).toEqual({ id: 'student-1' });
+      expect(prisma.guardians.findFirst).toHaveBeenCalled();
+    });
+
+    it('allows a STUDENT reading their OWN record without a guardian link', async () => {
+      // Both the service lookup and the self-check resolve the same student row
+      // owned by this auth user (profile_id == userId) -> self access allowed.
+      prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+      const studentCaller = { userId: 'student-auth-1', roles: ['student'] };
+      const result = await service.getByProfile(
+        'student-auth-1',
+        tenant,
+        studentCaller,
+      );
+      expect(result).toEqual({ id: 'student-1' });
+      // Self-ownership short-circuits before any guardian-link lookup.
+      expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('blocks a STUDENT reading a DIFFERENT student record', async () => {
+      // Service resolves another student (profile lookup), but the self-check
+      // (where.id present) finds no row owned by this user, and the student is
+      // not a guardian -> denied.
+      prisma.students.findFirst = resolveStudentForServiceOnly({
+        id: 'other-student',
+      });
+      prisma.guardians.findFirst.mockResolvedValue(null);
+      const studentCaller = { userId: 'student-auth-1', roles: ['student'] };
+      await expect(
+        service.getByProfile('other-profile', tenant, studentCaller),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('does not check linkage for staff callers (admin)', async () => {
@@ -82,7 +130,9 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
 
   describe('getByProfileWithEnrollments', () => {
     it('blocks a PARENT not linked to the resolved student', async () => {
-      prisma.students.findFirst.mockResolvedValue({ id: 'student-9' });
+      prisma.students.findFirst = resolveStudentForServiceOnly({
+        id: 'student-9',
+      });
       prisma.guardians.findFirst.mockResolvedValue(null);
       await expect(
         service.getByProfileWithEnrollments('profile-9', tenant, parentCaller),
@@ -90,7 +140,9 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
     });
 
     it('allows a linked PARENT', async () => {
-      prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+      prisma.students.findFirst = resolveStudentForServiceOnly({
+        id: 'student-1',
+      });
       prisma.guardians.findFirst.mockResolvedValue({ id: 'g1' });
       const result = await service.getByProfileWithEnrollments(
         'profile-1',
@@ -98,6 +150,19 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
         parentCaller,
       );
       expect(result).toEqual({ id: 'student-1' });
+      expect(prisma.guardians.findFirst).toHaveBeenCalled();
+    });
+
+    it('allows a STUDENT reading their OWN record (self) without a guardian link', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+      const studentCaller = { userId: 'student-auth-1', roles: ['student'] };
+      const result = await service.getByProfileWithEnrollments(
+        'student-auth-1',
+        tenant,
+        studentCaller,
+      );
+      expect(result).toEqual({ id: 'student-1' });
+      expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
     });
 
     it('returns null without a linkage check when no student found', async () => {
@@ -114,7 +179,9 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
 
   describe('getStudentIdByProfile', () => {
     it('blocks a PARENT not linked to the resolved student', async () => {
-      prisma.students.findFirst.mockResolvedValue({ id: 'student-9' });
+      prisma.students.findFirst = resolveStudentForServiceOnly({
+        id: 'student-9',
+      });
       prisma.guardians.findFirst.mockResolvedValue(null);
       await expect(
         service.getStudentIdByProfile('profile-9', tenant, parentCaller),
@@ -122,7 +189,9 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
     });
 
     it('returns { id } for a linked PARENT', async () => {
-      prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+      prisma.students.findFirst = resolveStudentForServiceOnly({
+        id: 'student-1',
+      });
       prisma.guardians.findFirst.mockResolvedValue({ id: 'g1' });
       const result = await service.getStudentIdByProfile(
         'profile-1',
@@ -130,6 +199,7 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
         parentCaller,
       );
       expect(result).toEqual({ id: 'student-1' });
+      expect(prisma.guardians.findFirst).toHaveBeenCalled();
     });
 
     it('returns null without a linkage check when no student found', async () => {
@@ -142,5 +212,112 @@ describe('StudentsProfileService — parent-child access (audit #19)', () => {
       expect(result).toBeNull();
       expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01)', () => {
+  let service: StudentsProfileService;
+  let prisma: {
+    profiles: { findUnique: jest.Mock };
+    students: { findFirst: jest.Mock };
+    staff: { findFirst: jest.Mock };
+    counseling_sessions: { create: jest.Mock };
+  };
+
+  const baseDto = {
+    student_id: 'student-1',
+    counselor_id: 'staff-1',
+    reason: 'Academic stress',
+    session_date: '2026-04-27',
+    notes: 'follow up',
+  };
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      },
+      students: { findFirst: jest.fn() },
+      staff: { findFirst: jest.fn() },
+      counseling_sessions: {
+        create: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+      },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        StudentsProfileService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(StudentsProfileService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('writes only allowlisted columns with the caller-resolved tenant', async () => {
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+    prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    const result = await service.createCounselingSession(
+      baseDto as never,
+      'user-1',
+    );
+    expect(result).toEqual({ id: 'cs-1' });
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: 'student-1', tenant_id: 'tenant-1', deleted_at: null },
+      select: { id: true },
+    });
+    expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+      where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+      select: { id: true },
+    });
+    expect(prisma.counseling_sessions.create).toHaveBeenCalledWith({
+      data: {
+        tenant_id: 'tenant-1',
+        student_id: 'student-1',
+        counselor_id: 'staff-1',
+        session_type: null,
+        session_date: '2026-04-27',
+        session_time: null,
+        reason: 'Academic stress',
+        notes: 'follow up',
+      },
+    });
+  });
+
+  it('rejects a foreign-tenant student_id with 404 and never writes', async () => {
+    prisma.students.findFirst.mockResolvedValue(null); // not in tenant-1
+    await expect(
+      service.createCounselingSession(baseDto as never, 'user-1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a foreign-tenant counselor_id with 404 and never writes', async () => {
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+    prisma.staff.findFirst.mockResolvedValue(null); // not in tenant-1
+    await expect(
+      service.createCounselingSession(baseDto as never, 'user-1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('skips the staff guard when no counselor_id is supplied', async () => {
+    prisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+    const { counselor_id, ...noCounselor } = baseDto;
+    void counselor_id;
+    await service.createCounselingSession(noCounselor as never, 'user-1');
+    expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+    expect(prisma.counseling_sessions.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ counselor_id: null }),
+    });
+  });
+
+  it('throws TENANT_NOT_FOUND when the caller has no tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    await expect(
+      service.createCounselingSession(baseDto as never, 'orphan'),
+    ).rejects.toThrow('User tenant not found');
+    expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    expect(prisma.counseling_sessions.create).not.toHaveBeenCalled();
   });
 });

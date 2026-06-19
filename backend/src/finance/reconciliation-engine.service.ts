@@ -79,17 +79,21 @@ export class ReconciliationEngineService {
         };
       }
 
-      // Step 2: Multiple invoice match — bind the engine's tx so every apply
-      // joins this single transaction (atomic multi-invoice reconciliation).
-      const applyFn = (pid: string, iid: string, amt: number, tid: string) =>
-        this.matching.applyPaymentToInvoice(pid, iid, amt, tid, tx);
+      // Step 2: Multiple invoice match — pass the engine's tx so the whole
+      // multi-invoice apply joins this single transaction (atomic) and credits
+      // EVERY matched invoice, not just the first (R4-09).
       const multiMatch = await this.matching.tryMultipleInvoiceMatch(
+        tx,
         payment,
         candidates,
         tenantId,
-        applyFn,
       );
       if (multiMatch) return multiMatch;
+
+      // Bind the engine's tx so the single-invoice partial apply also joins
+      // this transaction (atomic reconciliation).
+      const applyFn = (pid: string, iid: string, amt: number, tid: string) =>
+        this.matching.applyPaymentToInvoice(pid, iid, amt, tid, tx);
 
       // Step 3: Partial payment match
       const partialMatch = await this.matching.tryPartialMatch(

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -39,7 +39,7 @@ export class TeacherLmsService {
     return this.prisma.lms_assignments.findMany({
       where: { created_by: userId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
-      take: limit,
+      take: Math.min(100, Math.max(1, Math.trunc(limit) || 5)),
     });
   }
 
@@ -47,7 +47,7 @@ export class TeacherLmsService {
     return this.prisma.assignment_submissions.findMany({
       where: { lms_assignments: { created_by: userId, tenant_id: tenantId } },
       orderBy: { submitted_at: 'desc' },
-      take: limit,
+      take: Math.min(100, Math.max(1, Math.trunc(limit) || 10)),
       include: {
         lms_assignments: { select: { title: true } },
         students: { include: { profiles: { select: { full_name: true } } } },
@@ -77,6 +77,24 @@ export class TeacherLmsService {
     created_by: string;
     tenant_id: string;
   }) {
+    // R12-04 sibling: class_id/subject_id are client-supplied FKs. The DB role
+    // bypasses RLS, so an unchecked FK only needs to exist in SOME tenant — a
+    // tenant-A teacher could otherwise attach the homework to tenant B's class
+    // or subject, later leaking that tenant's data via the assignment's include
+    // joins. Validate both belong to the caller tenant (404 on miss) first.
+    const [cls, subj] = await Promise.all([
+      this.prisma.classes.findFirst({
+        where: { id: data.class_id, tenant_id: data.tenant_id },
+        select: { id: true },
+      }),
+      this.prisma.subjects.findFirst({
+        where: { id: data.subject_id, tenant_id: data.tenant_id },
+        select: { id: true },
+      }),
+    ]);
+    if (!cls) throw new NotFoundException('Class not found');
+    if (!subj) throw new NotFoundException('Subject not found');
+
     return this.prisma.lms_assignments.create({
       data: {
         title: data.title,

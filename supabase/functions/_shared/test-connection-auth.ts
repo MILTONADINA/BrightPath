@@ -1,0 +1,111 @@
+// Shared authorization control point for the provider connection-test edge
+// functions (test-stripe-connection, test-mpesa-connection, test-sms-connection,
+// test-email-connection, test-whatsapp-connection).
+//
+// SECURITY (R44-01): these functions read PLATFORM-level secrets
+// (STRIPE_SECRET_KEY, MPESA_CONSUMER_KEY/SECRET, AFRICASTALKING_API_KEY,
+// RESEND_API_KEY / SENDGRID_API_KEY, WHATSAPP_ACCESS_TOKEN). A
+// header-presence-only check (`if (!authHeader) 401`) is NOT authentication —
+// the public anon/publishable key embedded in every web/Flutter bundle is a
+// structurally valid JWT that satisfies the gateway's verify_jwt=true, so any
+// anon-key holder (or any low-privilege authenticated student/parent) could
+// invoke them. test-stripe-connection discloses the platform Stripe account
+// identity (business name / email / country); the others can probe outbound
+// using the platform provider credentials.
+//
+// This mirrors the hardened pattern used by get-platform-stripe-settings
+// (getUser -> profiles.role === 'platform_admin') and _shared/send-auth.ts
+// (reject the anon key explicitly via constant-time compare). It fails CLOSED:
+// no header / the anon key / an invalid token are all rejected, and the
+// platform-credential disclosure / fallback paths additionally require
+// platform_admin.
+
+import {
+  createClient,
+  SupabaseClient,
+} from "https://esm.sh/@supabase/supabase-js@2";
+
+export type VerifyUserResult =
+  | { userId: string }
+  | { error: string; status: number };
+
+/**
+ * Verify the caller is a real authenticated user.
+ *
+ * Reads the bearer token, REJECTS the public anon/publishable key (which is a
+ * structurally valid JWT but identifies no user), and getUser-verifies the
+ * token. Returns `{ userId }` on success or `{ error, status }` to
+ * short-circuit fail-closed.
+ */
+export async function verifyUser(req: Request): Promise<VerifyUserResult> {
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) {
+    return { error: "Missing authorization header", status: 401 };
+  }
+
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token) {
+    return { error: "Missing authorization header", status: 401 };
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
+    Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
+    "";
+
+  // The anon/publishable key is itself a structurally valid JWT but does NOT
+  // identify a user. Reject it explicitly so it can never be treated as auth.
+  if (anonKey && timingSafeEqual(token, anonKey)) {
+    return { error: "Invalid or expired token", status: 401 };
+  }
+
+  const authClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  const { data: userData, error: userErr } = await authClient.auth.getUser();
+  if (userErr || !userData?.user) {
+    return { error: "Invalid or expired token", status: 401 };
+  }
+
+  return { userId: userData.user.id };
+}
+
+/**
+ * Build a SERVICE-ROLE client used only to read the caller's role from the
+ * profiles table (RLS-bypassing read for the role check). Mirrors
+ * get-platform-stripe-settings.
+ */
+export function serviceClient(): SupabaseClient {
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+}
+
+/**
+ * @returns true when the user's profile role is exactly `platform_admin`.
+ *          Any other role, a missing profile, or a query error -> false
+ *          (fail-closed).
+ */
+export async function isPlatformAdmin(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<boolean> {
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .single();
+  if (error || !profile) return false;
+  return profile.role === "platform_admin";
+}
+
+/** Constant-time string comparison to avoid leaking the anon key via timing. */
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}

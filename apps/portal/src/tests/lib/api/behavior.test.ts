@@ -41,17 +41,21 @@ describe('api/behavior', () => {
 
   // ---- House System ----
 
-  it('createHouse calls POST /activities/houses', async () => {
+  it('createHouse calls POST /activities/houses without a client organization_id', async () => {
     mockPost.mockResolvedValue({ data: { id: 'h1', name: 'Phoenix', points_total: 0 } });
     const result = await createHouse({
-      organization_id: 'org1',
       name: 'Phoenix',
       color: 'red',
+      house_master_id: 'staff-1',
     });
+    // organization_id is derived server-side from the JWT tenant; the client
+    // must never send it (the backend DTO rejects un-whitelisted fields).
     expect(mockPost).toHaveBeenCalledWith(
       '/activities/houses',
-      expect.objectContaining({ name: 'Phoenix', organization_id: 'org1' })
+      expect.objectContaining({ name: 'Phoenix', house_master_id: 'staff-1' })
     );
+    const [, body] = mockPost.mock.calls[0];
+    expect(body).not.toHaveProperty('organization_id');
     expect(result.name).toBe('Phoenix');
   });
 
@@ -113,12 +117,15 @@ describe('api/behavior', () => {
       severity: 'minor',
       incident_date: '2026-01-10',
       description: 'Talking in class',
-      reported_by: 'teacher1',
     });
     expect(mockPost).toHaveBeenCalledWith(
       '/disciplinary/incidents',
       expect.objectContaining({ student_id: 's1', incident_type: 'misconduct' })
     );
+    // reported_by is derived server-side from the JWT; the client must never
+    // send it (the CreateIncidentDto rejects un-whitelisted fields).
+    const [, body] = mockPost.mock.calls[0];
+    expect(body).not.toHaveProperty('reported_by');
     expect(result.id).toBe('inc1');
   });
 
@@ -159,10 +166,10 @@ describe('api/behavior', () => {
     expect(result.id).toBe('da1');
   });
 
-  it('completeDisciplineAction calls PATCH /disciplinary/actions/:id/complete', async () => {
-    mockPatch.mockResolvedValue({ data: {} });
+  it('completeDisciplineAction calls POST /disciplinary/actions/:id/complete', async () => {
+    mockPost.mockResolvedValue({ data: {} });
     await completeDisciplineAction('da1', 'Student completed detention');
-    expect(mockPatch).toHaveBeenCalledWith('/disciplinary/actions/da1/complete', {
+    expect(mockPost).toHaveBeenCalledWith('/disciplinary/actions/da1/complete', {
       notes: 'Student completed detention',
     });
   });

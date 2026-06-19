@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -111,6 +111,31 @@ describe('useCalendarEvents — mutation hooks', () => {
     const { result } = renderHook(() => useCreateCalendarEvent(), { wrapper });
     expect(result.current).toBeDefined();
     expect(typeof result.current.mutate).toBe('function');
+  });
+
+  it('POSTs only whitelisted CreateCalendarEventDto fields — no top-level tenantId/recurrence (R26-02)', async () => {
+    const { backendApi } = await import('@/lib/backend-api');
+    const postMock = backendApi.post as unknown as ReturnType<typeof vi.fn>;
+    postMock.mockClear();
+    const { result } = renderHook(() => useCreateCalendarEvent(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        title: 'PTA Meeting',
+        event_type: 'meeting',
+        start_date: '2026-07-01T09:00:00Z',
+        end_date: '2026-07-01T10:00:00Z',
+        recurrence_rule: JSON.stringify({ freq: 'WEEKLY' }),
+      } as never);
+    });
+
+    expect(postMock).toHaveBeenCalledWith('/calendar/events', expect.any(Object));
+    const body = postMock.mock.calls[0][1] as Record<string, unknown>;
+    // forbidNonWhitelisted 400s on any non-DTO key — tenantId (JWT-derived) and
+    // recurrence must NOT be top-level; recurrence rides inside metadata.
+    expect(body).not.toHaveProperty('tenantId');
+    expect(body).not.toHaveProperty('recurrence');
+    expect((body.metadata as Record<string, unknown>).recurrence).toEqual({ freq: 'WEEKLY' });
   });
 
   it('useUpdateCalendarEvent returns mutation', () => {

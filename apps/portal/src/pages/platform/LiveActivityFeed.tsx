@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
 import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
@@ -174,8 +175,7 @@ export default function LiveActivityFeed() {
             <Card
               key={stat.type}
               className={`cursor-pointer ${filterType === stat.type ? "ring-2 ring-primary" : ""}`}
-              onClick={() => setFilterType(stat.type)}
-            >
+              onClick={() => setFilterType(stat.type)} role="button" tabIndex={0} onKeyDown={onActivate(() => { setFilterType(stat.type) })}>
               <CardHeader sx={{ pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               </CardHeader>

@@ -4,6 +4,7 @@
  */
 
 
+import { useState } from "react";
 import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -15,8 +16,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useToast } from "@/hooks/useToast";
+import { backendApi } from "@/lib/api/backendApi";
 import {
   fetchPlanCatalog,
   fetchPlanFeatures,
@@ -25,9 +30,67 @@ import {
   type PlanFeatureItem,
 } from "@/lib/api/platform";
 
+interface PlanForm {
+  id?: string;
+  name: string;
+  tier: string;
+  monthly_price: string;
+  annual_price: string;
+}
+
+const EMPTY_PLAN: PlanForm = { name: "", tier: "", monthly_price: "", annual_price: "" };
+
 export default function SubscriptionPlans() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [planForm, setPlanForm] = useState<PlanForm>(EMPTY_PLAN);
+
+  const openCreate = () => {
+    setPlanForm(EMPTY_PLAN);
+    setDialogOpen(true);
+  };
+
+  const openEdit = (plan: PlanCatalogItem) => {
+    setPlanForm({
+      id: plan.id,
+      name: plan.display_name,
+      tier: plan.tier_name,
+      monthly_price: String(plan.monthly_price ?? ""),
+      annual_price: String(plan.annual_price ?? ""),
+    });
+    setDialogOpen(true);
+  };
+
+  // Backend POST /platform/subscription-plans upserts: omit id -> create, send id -> update.
+  const savePlan = useMutation({
+    mutationFn: async (form: PlanForm) => {
+      const { data } = await backendApi.post<{ success?: boolean; message?: string }>(
+        "/platform/subscription-plans",
+        {
+          ...(form.id ? { id: form.id } : {}),
+          name: form.name.trim(),
+          tier: form.tier.trim() || "basic",
+          monthly_price: Number(form.monthly_price) || 0,
+          yearly_price: Number(form.annual_price) || 0,
+        }
+      );
+      // The endpoint returns 200 with { success: false } when the plans table is
+      // unavailable — surface that as an error instead of a false success.
+      if (data && data.success === false) {
+        throw new Error(data.message || "Subscription plans are not available");
+      }
+    },
+    onSuccess: (_d, form) => {
+      toast({ title: "Success", description: form.id ? "Plan updated" : "Plan created" });
+      queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
+      queryClient.invalidateQueries({ queryKey: ["plan-features"] });
+      setDialogOpen(false);
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: `Failed to save plan: ${error.message}`, variant: "destructive" });
+    },
+  });
 
   const { data: plans, isLoading } = useQuery({
     queryKey: ["plan-catalog"],
@@ -71,7 +134,7 @@ export default function SubscriptionPlans() {
             Manage pricing tiers and plan features
           </Box>
         </Box>
-        <Button>
+        <Button onClick={openCreate}>
           <AddIcon sx={{ height: 16, width: 16, mr: 1.0 }} />
           Create Plan
         </Button>
@@ -150,7 +213,7 @@ export default function SubscriptionPlans() {
                 </Box>
 
                 <Box sx={{ display: 'flex', gap: 1, pt: 2, borderTop: 1, borderColor: 'divider' }}>
-                  <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                  <Button variant="outline" size="sm" sx={{ flex: 1 }} onClick={() => openEdit(plan)}>
                     <EditIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                     Edit
                   </Button>
@@ -176,13 +239,45 @@ export default function SubscriptionPlans() {
             <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
               Create your first subscription plan to start offering services
             </Box>
-            <Button>
+            <Button onClick={openCreate}>
               <AddIcon sx={{ height: 16, width: 16, mr: 1.0 }} />
               Create Plan
             </Button>
           </CardContent>
         </Card>
       )}
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{planForm.id ? "Edit Plan" : "Create Plan"}</DialogTitle>
+          </DialogHeader>
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'grid', gap: 1 }}>
+              <Label htmlFor="plan-name">Display Name</Label>
+              <Input id="plan-name" value={planForm.name} onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })} placeholder="e.g. Professional" />
+            </Box>
+            <Box sx={{ display: 'grid', gap: 1 }}>
+              <Label htmlFor="plan-tier">Tier</Label>
+              <Input id="plan-tier" value={planForm.tier} onChange={(e) => setPlanForm({ ...planForm, tier: e.target.value })} placeholder="e.g. pro" />
+            </Box>
+            <Box sx={{ display: 'grid', gap: 1 }}>
+              <Label htmlFor="plan-monthly">Monthly Price</Label>
+              <Input id="plan-monthly" type="number" min={0} value={planForm.monthly_price} onChange={(e) => setPlanForm({ ...planForm, monthly_price: e.target.value })} />
+            </Box>
+            <Box sx={{ display: 'grid', gap: 1 }}>
+              <Label htmlFor="plan-annual">Annual Price</Label>
+              <Input id="plan-annual" type="number" min={0} value={planForm.annual_price} onChange={(e) => setPlanForm({ ...planForm, annual_price: e.target.value })} />
+            </Box>
+          </Box>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button onClick={() => savePlan.mutate(planForm)} disabled={savePlan.isPending || !planForm.name.trim()}>
+              {planForm.id ? "Save Changes" : "Create Plan"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Box>
   );
 }

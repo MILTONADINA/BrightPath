@@ -65,6 +65,19 @@ export class AcademicProgramsCoursesController {
     return this.programsService.findAll(req.user!.sub);
   }
 
+  // Must be declared BEFORE `programs/:id` so the literal `enrollment-counts`
+  // segment is matched as a static route — otherwise `:id` (ParseUUIDPipe)
+  // captures it and 400s, silently zeroing the admin enrollment stats.
+  @Get('programs/enrollment-counts')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({
+    summary: 'Active student enrollment counts keyed by program id',
+  })
+  @ApiResponse({ status: 200, description: 'Map of program id -> count' })
+  getProgramEnrollmentCounts(@Request() req: Express.Request) {
+    return this.programsService.getEnrollmentCounts(req.user!.sub);
+  }
+
   @Get('programs/:id')
   @Roles(
     UserRole.ADMIN,

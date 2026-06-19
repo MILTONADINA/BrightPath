@@ -2,32 +2,15 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { SESClient, SendEmailCommand } from "npm:@aws-sdk/client-ses";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
 
 interface EmailRequest {
   to: string[];
   subject: string;
   htmlContent: string;
   textContent?: string;
-  from: string;
+  from?: string;
   cc?: string[];
   bcc?: string[];
   replyTo?: string;
@@ -41,13 +24,30 @@ serve(async (req) => {
   }
 
   try {
-    // --- Auth check: require authorization header ---
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
+    // SECURITY (R16-08, mirrors R9-24 on send-email/send-sms): verify the
+    // caller's JWT (or service-role token) instead of merely checking header
+    // presence. A bare presence check let any anon-key holder (the public anon
+    // key embedded in every web/Flutter bundle) send real email through the
+    // platform's AWS SES account — and, because `from` was caller-controlled,
+    // spoof any SES-verified sender domain for phishing, with no rate limit.
+    // Below we (a) reject unauthenticated callers via the shared gate,
+    // (b) rate-limit user callers, and (c) only honor a caller-supplied `from`
+    // for the trusted service-role caller.
+    const auth = await authorizeSendCaller(req);
+    if (auth.kind === "error") {
       return new Response(
-        JSON.stringify({ success: false, error: "Unauthorized" }),
+        JSON.stringify({ success: false, error: auth.error }),
         {
-          status: 401,
+          status: auth.status,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+    if (auth.kind === "user" && !checkRateLimit(`email-ses:${auth.userId}`)) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Too many requests. Please try again later." }),
+        {
+          status: 429,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
@@ -73,9 +73,17 @@ serve(async (req) => {
       },
     });
 
+    // SECURITY (R16-08): never let a USER caller choose the From address
+    // (sender spoofing). Only the trusted service-role caller may override the
+    // sender; every other caller is pinned to the server-configured FROM_EMAIL.
+    const fromEmail =
+      (auth.kind === "service" && body.from) ||
+      Deno.env.get("FROM_EMAIL") ||
+      "noreply@brightpath.edu";
+
     // Build email parameters
     const command = new SendEmailCommand({
-      Source: body.from,
+      Source: fromEmail,
       Destination: {
         ToAddresses: body.to,
         CcAddresses: body.cc,

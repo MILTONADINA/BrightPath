@@ -2,6 +2,7 @@ import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
+import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 
 @Injectable()
 export class EnrollmentsMutationsService {
@@ -19,6 +20,26 @@ export class EnrollmentsMutationsService {
     tenant_id: string;
     enrollment_date?: string;
   }) {
+    await assertEnrollmentTargetsInTenant(this.prisma, data.tenant_id, {
+      studentId: data.student_id,
+      classSectionId: data.class_section_id,
+      gradeLevelId: data.grade_level_id,
+      academicYearId: data.academic_year_id,
+    });
+    // R70-01: idempotency. The @@unique([student_id, academic_year_id, term_id])
+    // constraint never fires on this path because it leaves term_id NULL and
+    // Postgres treats NULLs as distinct — the exact hazard the bulk path
+    // documents (enrollments-bulk R17-03). A retry / double-click / offline-sync
+    // replay would otherwise INSERT a second active enrolment for the same
+    // student+class+year, double-counting rosters and fee generation. Return the
+    // existing active row idempotently (no duplicate, no spurious audit CREATE).
+    const existing = await this.querySvc.checkExisting(
+      data.tenant_id,
+      data.student_id,
+      data.class_section_id,
+      data.academic_year_id,
+    );
+    if (existing) return existing;
     const enrollment = await this.prisma.student_enrollments.create({
       data: {
         student_id: data.student_id,
@@ -87,6 +108,14 @@ export class EnrollmentsMutationsService {
       id,
       tenantId,
     );
+    // R9-02: the transfer target section/grade are client-supplied — validate
+    // they belong to the caller's tenant before creating the new enrollment
+    // (student_id/academic_year_id are carried over from the verified `existing`
+    // row, so they are already in-tenant).
+    await assertEnrollmentTargetsInTenant(this.prisma, tenantId, {
+      classSectionId: newClassSectionId,
+      gradeLevelId: newGradeLevelId,
+    });
     return this.prisma.$transaction(async (tx) => {
       await tx.student_enrollments.update({
         where: { id },

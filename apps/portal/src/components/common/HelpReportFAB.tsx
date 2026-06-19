@@ -15,7 +15,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { prodConsole } from "@/lib/production-logger";
+import { createITTicket } from "@/lib/api/itSupport";
 import { Box } from "@mui/material";
+
+// Map the user-facing category to a concise ticket title.
+const CATEGORY_TITLES: Record<string, string> = {
+  bug: "Bug Report",
+  feature: "Feature Request",
+  help: "Need Help",
+  billing: "Billing Question",
+  other: "Support Request",
+};
 
 export function HelpReportFAB() {
   const [open, setOpen] = useState(false);
@@ -36,41 +46,59 @@ export function HelpReportFAB() {
       return;
     }
 
+    if (!profile?.tenant_id) {
+      toast({
+        title: "Not signed in",
+        description: "You must be signed in to submit a support ticket.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
-    // Generate ticket ID
-    const randomId = crypto.randomUUID().slice(0, 8).toUpperCase();
-    const newTicketId = `TICKET-${Date.now()}-${randomId}`;
-
-    // Capture context
+    // Capture context to append to the ticket so support can triage.
     const context = {
       route: window.location.pathname,
-      tenant_id: profile?.tenant_id,
-      user_id: profile?.id,
+      tenant_id: profile.tenant_id,
+      user_id: profile.id,
       timestamp: new Date().toISOString(),
       correlation_id: crypto.randomUUID(),
       user_agent: navigator.userAgent,
     };
 
-    // Simulate ticket submission (replace with actual API call)
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    const fullDescription = `${description.trim()}\n\n---\nContext: ${JSON.stringify(context)}`;
 
-    prodConsole.log("Support Ticket:", {
-      id: newTicketId,
-      category,
-      description,
-      context,
-    });
+    try {
+      const ticket = await createITTicket(profile.tenant_id, {
+        title: CATEGORY_TITLES[category] ?? "Support Request",
+        description: fullDescription,
+        category,
+        priority: category === "billing" ? "high" : "normal",
+        requested_by: profile.id,
+      });
 
-    setTicketId(newTicketId);
-    toast({
-      title: "Ticket submitted",
-      description: `Your ticket ID is ${newTicketId}. We'll respond within 24 hours.`,
-    });
+      setTicketId(ticket.id);
+      toast({
+        title: "Ticket submitted",
+        description: `Your ticket ID is ${ticket.id}. We'll respond within 24 hours.`,
+      });
 
-    setDescription("");
-    setCategory("");
-    setIsSubmitting(false);
+      setDescription("");
+      setCategory("");
+    } catch (error) {
+      prodConsole.error("Support ticket submission failed:", error);
+      toast({
+        title: "Submission failed",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not submit your ticket. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

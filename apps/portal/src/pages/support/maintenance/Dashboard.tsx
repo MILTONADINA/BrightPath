@@ -17,6 +17,7 @@ import {
   useCreateMaintenanceRequest,
   useUpdateMaintenanceRequestStatus,
   CreateMaintenanceRequestInput,
+  MAINTENANCE_WRITE_AVAILABLE,
 } from "@/hooks/useMaintenance";
 
 import Box from "@mui/material/Box";
@@ -72,7 +73,12 @@ export default function MaintenanceDashboard() {
             <ApartmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Facilities
           </Button>
-          <Button onClick={() => setIsWorkOrderDialogOpen(true)}>
+          <Button
+            onClick={() => setIsWorkOrderDialogOpen(true)}
+            disabled={!MAINTENANCE_WRITE_AVAILABLE}
+            title={MAINTENANCE_WRITE_AVAILABLE ? undefined : "Work order creation coming soon"}
+            aria-label={MAINTENANCE_WRITE_AVAILABLE ? "New Work Order" : "New Work Order (coming soon)"}
+          >
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             New Work Order
           </Button>

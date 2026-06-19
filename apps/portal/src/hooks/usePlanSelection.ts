@@ -34,28 +34,33 @@ export function usePlanDefinitions() {
   });
 }
 
-export function useUpgradePlan(currentPlanId: string | undefined) {
+export function useUpgradePlan(_currentPlanId?: string | undefined) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   return useMutation({
-    mutationFn: async ({ planTier, billingCycle }: { planTier: string; billingCycle: "monthly" | "yearly" }) => {
+    mutationFn: async ({
+      planId,
+      planTier,
+      billingCycle,
+    }: {
+      planId: string;
+      planTier: string;
+      billingCycle: "monthly" | "yearly";
+    }) => {
       if (!profile?.tenant_id) throw new Error("No tenant found");
 
-      const newPlan = await upgradeTenantPlan(
-        profile.tenant_id,
-        currentPlanId,
-        planTier,
-        billingCycle
-      );
+      // The backend (/organization/plan/upgrade) takes the plan_catalog UUID
+      // and derives the tenant from the JWT.
+      const newPlan = await upgradeTenantPlan(planId, billingCycle);
 
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,
         action: "plan.upgraded",
         entityType: "tenant_plan",
-        entityId: newPlan.id,
+        entityId: newPlan?.id ?? planId,
         details: { planTier, billingCycle },
       });
 

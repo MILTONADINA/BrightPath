@@ -32,6 +32,25 @@ vi.mock('@/hooks/useClasses', () => ({
   }),
 }));
 
+vi.mock('@/hooks/useGradeLevels', () => ({
+  useGradeLevels: () => ({
+    gradeLevels: [{ id: 'g1', name: 'Grade 1', organization_id: 'org1' }],
+    isLoading: false,
+  }),
+}));
+vi.mock('@/hooks/useAcademicData/academic-years', () => ({
+  useAcademicYears: () => ({
+    data: [{ id: 'y1', name: '2026', school_id: 'org1', is_current: true }],
+  }),
+}));
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children }: any) => <div>{children}</div>,
+  SelectTrigger: ({ children }: any) => <div>{children}</div>,
+  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+}));
+
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ title, description }: any) => (
     <div data-testid="page-header">

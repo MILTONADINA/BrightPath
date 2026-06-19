@@ -1,6 +1,13 @@
 /**
  * Staff Assignments
  * View and manage staff teaching assignments
+ *
+ * Field-drift fix: GET /staff/:id/assignments returns `subject_assignments`
+ * rows with nested `subjects` + `classes` relations (Prisma include), NOT a
+ * flat shape. The honest columns are Subject (subjects.name), Class
+ * (classes.name) and Room (classes.room_number). There is NO periods_per_week
+ * column anywhere and no academic-year NAME on the row (only academic_year_id),
+ * so those dead columns/stats were removed rather than rendering blanks.
  */
 
 import { useState } from "react";
@@ -20,7 +27,12 @@ import { useStaffAssignments } from "@/hooks/queries/useStaff";
 
 import Box from "@mui/material/Box";
 
-interface Assignment { id: string; subject_name: string; class_name: string; academic_year?: string; periods_per_week?: number; room?: string; }
+// Real backend row shape: subject_assignments with nested subjects + classes.
+interface Assignment {
+  id: string;
+  subjects?: { name?: string | null } | null;
+  classes?: { name?: string | null; room_number?: string | null } | null;
+}
 
 export default function StaffAssignmentsPage() {
 
@@ -29,8 +41,9 @@ export default function StaffAssignmentsPage() {
   const { data: assignments, isLoading, } = useStaffAssignments(staffId);
 
   const typedAssignments = (assignments || []) as unknown as Assignment[];
-  const totalPeriods = typedAssignments.reduce((sum, a) => sum + (a.periods_per_week || 0), 0);
-  const uniqueClasses = new Set(typedAssignments.map(a => a.class_name)).size;
+  const uniqueClasses = new Set(
+    typedAssignments.map(a => a.classes?.name).filter(Boolean)
+  ).size;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -47,7 +60,7 @@ export default function StaffAssignmentsPage() {
 
       {staffId && !isLoading && (
         <>
-          <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Subjects</CardTitle>
@@ -62,13 +75,6 @@ export default function StaffAssignmentsPage() {
               </CardHeader>
               <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{uniqueClasses}</Box></CardContent>
             </Card>
-            <Card>
-              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Periods/Week</CardTitle>
-                <AssignmentIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
-              </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{totalPeriods}</Box></CardContent>
-            </Card>
           </Box>
 
           <Card>
@@ -76,15 +82,13 @@ export default function StaffAssignmentsPage() {
             <CardContent>
               {typedAssignments.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Subject</TableHead><TableHead>Class</TableHead><TableHead>Year</TableHead><TableHead sx={{ textAlign: 'center' }}>Periods/Week</TableHead><TableHead>Room</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Subject</TableHead><TableHead>Class</TableHead><TableHead>Room</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedAssignments.map((assignment) => (
                       <TableRow key={assignment.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{assignment.subject_name}</TableCell>
-                        <TableCell><Badge variant="outline">{assignment.class_name}</Badge></TableCell>
-                        <TableCell>{assignment.academic_year || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{assignment.periods_per_week || "-"}</TableCell>
-                        <TableCell>{assignment.room || "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{assignment.subjects?.name || "—"}</TableCell>
+                        <TableCell><Badge variant="outline">{assignment.classes?.name || "—"}</Badge></TableCell>
+                        <TableCell>{assignment.classes?.room_number || "—"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

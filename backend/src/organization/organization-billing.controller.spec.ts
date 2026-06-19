@@ -1,0 +1,150 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
+import { OrganizationBillingController } from './organization-billing.controller';
+import { OrganizationPlanWriteService } from './organization-plan-write.service';
+import { OrganizationTransferWriteService } from './organization-transfer-write.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('OrganizationBillingController', () => {
+  let controller: OrganizationBillingController;
+  const planWrite = { changePlan: jest.fn(), cancelPlan: jest.fn() };
+  const transferWrite = {
+    cancelTransferRequest: jest.fn(),
+    decideTransferRequest: jest.fn(),
+  };
+  const user = (tenant_id?: string) => ({ sub: 'rev-1', tenant_id }) as any;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [OrganizationBillingController],
+      providers: [
+        { provide: OrganizationPlanWriteService, useValue: planWrite },
+        { provide: OrganizationTransferWriteService, useValue: transferWrite },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(OrganizationBillingController);
+  });
+
+  it('upgrades the plan with billing cycle', async () => {
+    await controller.upgradePlan(user('t1'), {
+      planId: 'p1',
+      billingCycle: 'yearly',
+    });
+    expect(planWrite.changePlan).toHaveBeenCalledWith('t1', 'p1', 'yearly');
+  });
+
+  it('downgrades the plan', async () => {
+    await controller.downgradePlan(user('t1'), { planId: 'p2' });
+    expect(planWrite.changePlan).toHaveBeenCalledWith('t1', 'p2', undefined);
+  });
+
+  it('cancels the plan with reviewer id and reason', async () => {
+    await controller.cancelPlan(user('t1'), { reason: 'too pricey' });
+    expect(planWrite.cancelPlan).toHaveBeenCalledWith(
+      't1',
+      'rev-1',
+      'too pricey',
+    );
+  });
+
+  it('cancels a transfer request scoped to tenant', async () => {
+    await controller.cancelTransfer(user('t1'), 'req-1');
+    expect(transferWrite.cancelTransferRequest).toHaveBeenCalledWith(
+      'req-1',
+      't1',
+    );
+  });
+
+  it('decides a transfer request', async () => {
+    await controller.decideTransfer(user('t1'), 'req-2', { approved: true });
+    expect(transferWrite.decideTransferRequest).toHaveBeenCalledWith(
+      'req-2',
+      't1',
+      'rev-1',
+      true,
+    );
+  });
+
+  it('rejects every route when tenant context is missing', () => {
+    const u = user(undefined);
+    expect(() => controller.upgradePlan(u, { planId: 'p' })).toThrow(
+      BadRequestException,
+    );
+    expect(() => controller.downgradePlan(u, { planId: 'p' })).toThrow(
+      BadRequestException,
+    );
+    expect(() => controller.cancelPlan(u, {})).toThrow(BadRequestException);
+    expect(() => controller.cancelTransfer(u, 'r')).toThrow(
+      BadRequestException,
+    );
+    expect(() =>
+      controller.decideTransfer(u, 'r', { approved: false }),
+    ).toThrow(BadRequestException);
+    // none of the write services should have been reached on the reject path
+    expect(planWrite.changePlan).not.toHaveBeenCalled();
+    expect(planWrite.cancelPlan).not.toHaveBeenCalled();
+    expect(transferWrite.cancelTransferRequest).not.toHaveBeenCalled();
+    expect(transferWrite.decideTransferRequest).not.toHaveBeenCalled();
+  });
+
+  it('rejects every route when tenant context is an empty string (falsy branch)', () => {
+    const u = user('');
+    expect(() => controller.upgradePlan(u, { planId: 'p' })).toThrow(
+      BadRequestException,
+    );
+    expect(() => controller.downgradePlan(u, { planId: 'p' })).toThrow(
+      BadRequestException,
+    );
+    expect(() => controller.cancelPlan(u, {})).toThrow(BadRequestException);
+    expect(() => controller.cancelTransfer(u, 'r')).toThrow(
+      BadRequestException,
+    );
+    expect(() => controller.decideTransfer(u, 'r', { approved: true })).toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('passes the JWT tenant (never the body) into every write service on the happy path', async () => {
+    const u = user('jwt-tenant');
+    await controller.upgradePlan(u, { planId: 'pu', billingCycle: 'monthly' });
+    await controller.downgradePlan(u, { planId: 'pd' });
+    await controller.cancelPlan(u, { reason: 'r' });
+    await controller.cancelTransfer(u, 'tr-1');
+    await controller.decideTransfer(u, 'tr-2', { approved: false });
+
+    expect(planWrite.changePlan).toHaveBeenNthCalledWith(
+      1,
+      'jwt-tenant',
+      'pu',
+      'monthly',
+    );
+    expect(planWrite.changePlan).toHaveBeenNthCalledWith(
+      2,
+      'jwt-tenant',
+      'pd',
+      undefined,
+    );
+    expect(planWrite.cancelPlan).toHaveBeenCalledWith(
+      'jwt-tenant',
+      'rev-1',
+      'r',
+    );
+    expect(transferWrite.cancelTransferRequest).toHaveBeenCalledWith(
+      'tr-1',
+      'jwt-tenant',
+    );
+    expect(transferWrite.decideTransferRequest).toHaveBeenCalledWith(
+      'tr-2',
+      'jwt-tenant',
+      'rev-1',
+      false,
+    );
+  });
+});

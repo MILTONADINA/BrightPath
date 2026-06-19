@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class TeacherClassesService {
@@ -58,9 +59,14 @@ export class TeacherClassesService {
 
   async getTimetable(userId: string, tenantId: string, date?: string) {
     const staffId = await this.getStaffId(userId, tenantId);
-    const dayOfWeek = date
-      ? new Date(date).toLocaleDateString('en-US', { weekday: 'long' })
-      : new Date().toLocaleDateString('en-US', { weekday: 'long' });
+    // R70-09: derive the weekday in the TENANT timezone, not server-UTC (Vercel).
+    // Near midnight an EAT (UTC+3) teacher would otherwise be shown the previous
+    // day's timetable on the high-frequency native attendance/timetable screen.
+    const tz = await resolveTenantTimezone(this.prisma, tenantId);
+    const dayOfWeek = (date ? new Date(date) : new Date()).toLocaleDateString(
+      'en-US',
+      { weekday: 'long', timeZone: tz },
+    );
 
     return this.prisma.timetable_entries.findMany({
       where: {

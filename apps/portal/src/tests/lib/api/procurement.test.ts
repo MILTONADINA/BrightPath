@@ -44,7 +44,7 @@ describe('api/procurement', () => {
         suppliers: 8,
       },
     });
-    const result = await fetchProcurementStats();
+    const result = await fetchProcurementStats('tenant-uuid');
     expect(mockGet).toHaveBeenCalledWith('/finance/procurement/stats');
     expect(result.pendingRequisitions).toBe(5);
     expect(result.approvedRequisitions).toBe(12);
@@ -69,7 +69,7 @@ describe('api/procurement', () => {
         },
       ],
     });
-    const result = await fetchRequisitions();
+    const result = await fetchRequisitions('tenant-uuid');
     expect(mockGet).toHaveBeenCalledWith('/finance/procurement/requisitions', {
       params: { limit: 20 },
     });
@@ -77,12 +77,16 @@ describe('api/procurement', () => {
     expect(result[0].status).toBe('pending');
   });
 
-  it('fetchRequisitions respects custom limit', async () => {
+  it('fetchRequisitions respects custom limit and never leaks tenant into limit', async () => {
     mockGet.mockResolvedValue({ data: [] });
-    await fetchRequisitions(5);
+    await fetchRequisitions('tenant-uuid', 5);
     expect(mockGet).toHaveBeenCalledWith('/finance/procurement/requisitions', {
       params: { limit: 5 },
     });
+    // Regression: before the leading _tenantId param, the tenant UUID bound to
+    // `limit`, so the real limit (5) was dropped and limit became a UUID string.
+    const [, opts] = mockGet.mock.calls[0] as [string, { params: { limit: number } }];
+    expect(opts.params.limit).toBe(5);
   });
 
   // ---- createRequisition ----
@@ -100,7 +104,8 @@ describe('api/procurement', () => {
         created_at: '2026-01-15',
       },
     });
-    const result = await createRequisition({
+    // Hook signature: createRequisition(profile.tenant_id, input)
+    const result = await createRequisition('11111111-2222-3333-4444-555555555555', {
       title: 'Classroom Chairs',
       category: 'furniture',
       description: '20 plastic chairs for Grade 3',
@@ -114,6 +119,14 @@ describe('api/procurement', () => {
       estimated_cost: 8000,
       priority: 'normal',
     });
+    // Regression guard: before the leading _tenantId param, the tenant UUID was
+    // bound to `input`, so every field came out undefined (guaranteed 400).
+    const [, body] = mockPost.mock.calls[0] as [string, Record<string, unknown>];
+    expect(body.title).toBe('Classroom Chairs');
+    expect(body.estimated_cost).toBe(8000);
+    for (const v of Object.values(body)) {
+      expect(v).not.toBe('11111111-2222-3333-4444-555555555555');
+    }
     expect(result.id).toBe('new-req');
   });
 
@@ -121,7 +134,7 @@ describe('api/procurement', () => {
     mockPost.mockResolvedValue({
       data: { id: 'r2', tenant_id: 't1', title: 'Books', estimated_cost: 3000, priority: 'low', status: 'pending', created_at: '2026-01-16' },
     });
-    await createRequisition({
+    await createRequisition('tenant-uuid', {
       title: 'Books',
       category: 'stationery',
       estimatedCost: 3000,
@@ -172,7 +185,7 @@ describe('api/procurement', () => {
         },
       ],
     });
-    const result = await fetchPurchaseOrders();
+    const result = await fetchPurchaseOrders('tenant-uuid');
     expect(mockGet).toHaveBeenCalledWith('/finance/procurement/orders', {
       params: { limit: 15 },
     });
@@ -182,7 +195,7 @@ describe('api/procurement', () => {
 
   it('fetchPurchaseOrders respects custom limit', async () => {
     mockGet.mockResolvedValue({ data: [] });
-    await fetchPurchaseOrders(5);
+    await fetchPurchaseOrders('tenant-uuid', 5);
     expect(mockGet).toHaveBeenCalledWith('/finance/procurement/orders', {
       params: { limit: 5 },
     });
@@ -197,7 +210,7 @@ describe('api/procurement', () => {
         { id: 'sup2', tenant_id: 't1', name: 'XYZ Stationery', category: 'stationery', contact_email: null, is_active: true, rating: null },
       ],
     });
-    const result = await fetchSuppliers();
+    const result = await fetchSuppliers('tenant-uuid');
     expect(mockGet).toHaveBeenCalledWith('/finance/procurement/suppliers');
     expect(result).toHaveLength(2);
     expect(result[0].name).toBe('ABC Supplies');
@@ -206,7 +219,7 @@ describe('api/procurement', () => {
 
   it('fetchSuppliers returns empty array when no suppliers', async () => {
     mockGet.mockResolvedValue({ data: [] });
-    const result = await fetchSuppliers();
+    const result = await fetchSuppliers('tenant-uuid');
     expect(result).toEqual([]);
   });
 });

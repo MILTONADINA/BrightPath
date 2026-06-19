@@ -3,6 +3,7 @@ import { OnboardingController } from './onboarding.controller';
 import { OnboardingInvitationsController } from './onboarding-invitations.controller';
 import { OnboardingService } from './onboarding.service';
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
+import { InvitationsManagementService } from './invitations-management.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -31,7 +32,11 @@ describe('OnboardingController', () => {
     ),
   };
 
-  const user = { sub: 'u1', tenant_id: 't1' };
+  // Authenticated user's email matches the happy-path invitation fixtures
+  // ('test@test.com'); the email-mismatch guard (R18-12) now fails closed, so
+  // an absent email would (correctly) reject every accept. The "differs" case
+  // overrides this with a non-matching email to assert the rejection path.
+  const user = { sub: 'u1', tenant_id: 't1', email: 'test@test.com' };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -40,6 +45,14 @@ describe('OnboardingController', () => {
         { provide: OnboardingService, useValue: mockService },
         { provide: PrismaService, useValue: mockPrisma },
         OnboardingInvitationAcceptanceService,
+        {
+          provide: InvitationsManagementService,
+          useValue: {
+            createInvitationProfile: jest.fn(),
+            list: jest.fn(),
+            resend: jest.fn(),
+          },
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)

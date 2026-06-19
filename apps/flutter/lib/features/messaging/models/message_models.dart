@@ -1,5 +1,11 @@
 // Data models for the real-time messaging feature.
 // Maps to backend DTOs from messages module (Batch 10.3).
+//
+// MessageRecipient and PaginatedMessages were extracted to
+// message_extra_models.dart to honour the Flutter file-size limit; they are
+// re-exported below so existing `import '.../message_models.dart'` sites keep
+// resolving those types unchanged.
+export 'message_extra_models.dart';
 
 class Message {
   final String id;
@@ -160,24 +166,6 @@ class ConversationParticipant {
   }
 }
 
-class PaginatedMessages {
-  final List<Message> data;
-  final String? nextCursor;
-  final bool hasMore;
-
-  const PaginatedMessages({
-    required this.data,
-    this.nextCursor,
-    this.hasMore = false,
-  });
-
-  factory PaginatedMessages.fromJson(Map<String, dynamic> json) {
-    return PaginatedMessages(
-      data: (json['data'] as List<dynamic>)
-          .map((m) => Message.fromJson(m as Map<String, dynamic>))
-          .toList(),
-      nextCursor: json['nextCursor'] as String?,
-      hasMore: json['hasMore'] as bool? ?? false,
-    );
-  }
-}
+// MessageRecipient and PaginatedMessages live in message_extra_models.dart
+// (extracted for the Flutter file-size limit) and are re-exported via the
+// `export` directive at the top of this file.

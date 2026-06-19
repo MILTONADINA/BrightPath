@@ -25,6 +25,7 @@ describe('CommunicationSettingsService', () => {
       update: jest.Mock;
       create: jest.Mock;
     };
+    schools: { findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -35,6 +36,7 @@ describe('CommunicationSettingsService', () => {
         update: jest.fn().mockResolvedValue(row('sms')),
         create: jest.fn().mockResolvedValue(row('sms')),
       },
+      schools: { findFirst: jest.fn().mockResolvedValue(null) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -46,6 +48,35 @@ describe('CommunicationSettingsService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  describe('getInstitutionLevel', () => {
+    it("returns the tenant's primary-school level when set", async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        level: 'secondary',
+        type: 'k12',
+      });
+      expect(await service.getInstitutionLevel(TENANT)).toEqual({
+        institution_level: 'secondary',
+      });
+    });
+
+    it('falls back to the school type when level is null', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        level: null,
+        type: 'tertiary',
+      });
+      expect(await service.getInstitutionLevel(TENANT)).toEqual({
+        institution_level: 'tertiary',
+      });
+    });
+
+    it("defaults to 'k12' when the tenant has no school", async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce(null);
+      expect(await service.getInstitutionLevel(TENANT)).toEqual({
+        institution_level: 'k12',
+      });
+    });
+  });
 
   it('aggregates channel rows + global meta into the superset object', async () => {
     prisma.communication_settings.findMany.mockResolvedValueOnce([

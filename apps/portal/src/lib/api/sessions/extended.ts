@@ -42,14 +42,14 @@ export async function fetchImpersonationStats(): Promise<ImpersonationStats> {
 }
 
 export async function endImpersonationSession(sessionId: string): Promise<void> {
-  await backendApi.post(`/security/impersonation/${sessionId}/end`);
+  await backendApi.post(`/auth/impersonation/${sessionId}/end`);
 }
 
 export async function logImpersonationAction(
   sessionId: string,
   action: string
 ): Promise<void> {
-  await backendApi.post(`/security/impersonation/${sessionId}/log-action`, { action });
+  await backendApi.post(`/auth/impersonation/${sessionId}/log-action`, { action });
 }
 
 // ============================================================================
@@ -144,10 +144,32 @@ export async function fetchAuditLogs(
   return data;
 }
 
+/**
+ * Body accepted by the backend audit-write route POST /audit-logs
+ * (AuditController + CreateAuditLogDto). tenant_id and user_id are derived
+ * server-side from the caller's JWT and are intentionally NOT sent — the DTO
+ * does not whitelist them and the global ValidationPipe runs
+ * forbidNonWhitelisted, so any extra key (tenant_id, user_id, old_values,
+ * new_values, ip_address, user_agent, …) would deterministically 400.
+ */
+export interface CreateAuditLogInput {
+  action: string;
+  entity_type?: string;
+  /** Must be a UUID v4 when supplied (CreateAuditLogDto @IsUUID('4')). */
+  entity_id?: string;
+  metadata?: Record<string, unknown>;
+}
+
 export async function createAuditLog(
-  log: Omit<AuditLog, 'id' | 'created_at'>
+  log: CreateAuditLogInput
 ): Promise<AuditLog> {
-  const { data } = await backendApi.post<AuditLog>('/security/audit-logs', log);
+  // POST /audit-logs is the real registered write route (AuditController).
+  // The old target /security/audit-logs only has a @Get, so it 404'd.
+  const body: CreateAuditLogInput = { action: log.action };
+  if (log.entity_type) body.entity_type = log.entity_type;
+  if (log.entity_id) body.entity_id = log.entity_id;
+  if (log.metadata) body.metadata = log.metadata;
+  const { data } = await backendApi.post<AuditLog>('/audit-logs', body);
   return data;
 }
 
@@ -231,8 +253,11 @@ export async function setupMFASettings(
   userId: string,
   method: 'totp' | 'sms' | 'email'
 ): Promise<{ secret?: string; qrCode?: string }> {
+  // R62-06: the backend enrollment route is `:userId/enable` (returns the
+  // secret + QR + backup codes); there is no `/setup` route, so the old path
+  // 404'd and the routed MFA Settings page could never enroll an authenticator.
   const { data } = await backendApi.post<{ secret?: string; qrCode?: string }>(
-    `/security/mfa/${userId}/setup`,
+    `/security/mfa/${userId}/enable`,
     { method }
   );
   return data;

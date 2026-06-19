@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +12,15 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
 import { useNotifications, useUnreadNotificationsCount, useMarkNotificationAsRead, useMarkAllNotificationsAsRead } from "@/hooks/useNotifications";
 import { Box } from "@mui/material";
+
+/** Format a timestamp safely — guards against undefined/invalid created_at so
+ * `new Date(undefined)` (Invalid Date) never throws a RangeError in render. */
+function safeRelativeTime(value?: string): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return formatDistanceToNow(date, { addSuffix: true });
+}
 
 interface NotificationDisplay {
   id: string;
@@ -121,8 +131,10 @@ export const NotificationBadge = React.memo(function NotificationBadge() {
                   onClick={() => {
                     markAsRead(notification.id);
                     setOpen(false);
-                  }}
-                >
+                  }} role="button" tabIndex={0} onKeyDown={onActivate(() => { {
+                    markAsRead(notification.id);
+                    setOpen(false);
+                  } })}>
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                     <Box sx={{ color: getPriorityColor(notification.priority) }}>
                       {getTypeIcon()}
@@ -133,9 +145,7 @@ export const NotificationBadge = React.memo(function NotificationBadge() {
                         {notification.message}
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                        {formatDistanceToNow(new Date(notification.created_at), {
-                          addSuffix: true,
-                        })}
+                        {safeRelativeTime(notification.created_at)}
                       </Box>
                     </Box>
                     {!notification.read && (

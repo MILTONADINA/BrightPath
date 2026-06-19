@@ -19,7 +19,7 @@ import {
 import { GradesService } from './grades.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { CreateGradeDto } from './dto/create-grade.dto';
+import { CreateGradeDto, BulkGradesArrayPipe } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -62,7 +62,7 @@ export class GradesController {
   @ApiOperation({ summary: 'Create multiple grade entries at once' })
   @ApiResponse({ status: 201, description: 'Grades created' })
   createBulk(
-    @Body() createDtos: CreateGradeDto[],
+    @Body(BulkGradesArrayPipe) createDtos: CreateGradeDto[],
     @Req() req: AuthenticatedRequest,
   ) {
     return this.gradesService.createBulk(createDtos, req.user.sub);
@@ -81,7 +81,7 @@ export class GradesController {
   @ApiOperation({ summary: 'Bulk create or update grade entries' })
   @ApiResponse({ status: 201, description: 'Grades created/updated' })
   bulkUpsert(
-    @Body() createDtos: CreateGradeDto[],
+    @Body(BulkGradesArrayPipe) createDtos: CreateGradeDto[],
     @Req() req: AuthenticatedRequest,
   ) {
     return this.gradesService.bulkUpsert(createDtos, req.user.sub);

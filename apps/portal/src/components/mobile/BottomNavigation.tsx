@@ -40,7 +40,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
     id: "grades",
     label: "Grades",
     icon: DescriptionIcon,
-    path: "/grades",
+    path: "/grades/manager",
     roles: ["admin", "principal", "teacher", "exam_officer", "hod"],
   },
   {

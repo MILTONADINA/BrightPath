@@ -104,7 +104,7 @@ void main() {
       final queue = await makeQueue([
         makeOp(id: 'c', type: SyncOperationType.create, table: 'attendance'),
         makeOp(id: 'u', type: SyncOperationType.update, table: 'grades'),
-        makeOp(id: 'd', type: SyncOperationType.delete, table: 'messages'),
+        makeOp(id: 'd', type: SyncOperationType.delete, table: 'timetable'),
       ]);
       final service = SyncService(api: api, queue: queue);
 
@@ -121,7 +121,7 @@ void main() {
         isTrue,
       );
       expect(
-        api.calls.any((c) => c.startsWith('DELETE /sync/record/messages')),
+        api.calls.any((c) => c.startsWith('DELETE /sync/record/timetable')),
         isTrue,
       );
     });

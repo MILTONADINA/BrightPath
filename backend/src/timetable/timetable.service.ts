@@ -4,6 +4,10 @@ import { Prisma } from '@prisma/client';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { TimetableSchedulesService } from './timetable-schedules.service';
 import { TimetableStatsService } from './timetable-stats.service';
+import { TimetableActivationService } from './timetable-activation.service';
+import { assertTimetableFksInTenant } from './timetable-tenant-guard';
+import { createTimetableForTenant } from './timetable-create.helper';
+import { CreateTimetableDto } from './dto/timetable.dto';
 
 @Injectable()
 export class TimetableService {
@@ -12,15 +16,15 @@ export class TimetableService {
     private readonly entries: TimetableEntriesService,
     private readonly schedules: TimetableSchedulesService,
     private readonly statsSvc: TimetableStatsService,
+    private readonly activation: TimetableActivationService,
   ) {}
 
   // ========== TIMETABLES ==========
 
-  async create(data: Prisma.timetablesUncheckedCreateInput, tenantId: string) {
-    return this.prisma.timetables.create({
-      data: { ...data, tenant_id: tenantId },
-      include: { academic_years: true, terms: true },
-    });
+  create(dto: CreateTimetableDto, tenantId: string) {
+    // org-stamp + FK guard + explicit allowlist live in the helper to keep this
+    // service under the backend god-file line limit (R9-01-sib).
+    return createTimetableForTenant(this.prisma, dto, tenantId);
   }
 
   async findAll(
@@ -79,6 +83,7 @@ export class TimetableService {
     data: Prisma.timetablesUncheckedUpdateInput,
   ) {
     await this.findById(id, tenantId);
+    await assertTimetableFksInTenant(this.prisma, tenantId, data); // R9-01-sib
     return this.prisma.timetables.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -93,18 +98,11 @@ export class TimetableService {
   }
 
   async setActive(id: string, tenantId: string) {
-    // Verify the timetable belongs to the caller's tenant before activating it
-    // (findById throws NotFound on a cross-tenant id) — the bare update below is
-    // keyed only by id and would otherwise activate another tenant's row.
+    // findById 404s a cross-tenant id; the activation transition below is keyed
+    // only by id, so ownership must be proven here first. The atomic single-
+    // active-flag transition (R17-04-sib) lives in TimetableActivationService.
     await this.findById(id, tenantId);
-    await this.prisma.timetables.updateMany({
-      where: { tenant_id: tenantId, is_active: true },
-      data: { is_active: false },
-    });
-    return this.prisma.timetables.update({
-      where: { id },
-      data: { is_active: true, updated_at: new Date() },
-    });
+    return this.activation.setActive(id, tenantId);
   }
 
   getStats(tenantId: string) {

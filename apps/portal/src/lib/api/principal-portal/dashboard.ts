@@ -74,7 +74,9 @@ export const principalPortalService = {
     const { data } = await backendApi.get<{ count: number }>('/students/count', { params: { enrollment_status: 'active' } }); return data?.count || 0;
   },
 
-  async publishAssessments(tenantId: string, assessmentIds: string[]): Promise<void> {
-    await backendApi.patch('/grades/assessments/publish', { tenantId, assessmentIds });
+  async publishAssessments(_tenantId: string, assessmentIds: string[]): Promise<void> {
+    // tenant_id is derived server-side from the JWT. PublishAssessmentsDto whitelists
+    // ONLY `assessmentIds`; sending `tenantId` trips forbidNonWhitelisted → 400.
+    await backendApi.patch('/grades/assessments/publish', { assessmentIds });
   },
 };

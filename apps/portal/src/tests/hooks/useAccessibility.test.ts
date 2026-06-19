@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as analyticsApi from '@/lib/api/analytics';
 
 vi.mock('@/lib/api/analytics', () => ({
   fetchAccessibilityPreferences: vi.fn().mockResolvedValue(null),
@@ -62,5 +63,17 @@ describe('useAccessibility', () => {
   it('updatePreference is a function', () => {
     const { result } = renderHook(() => useAccessibility(), { wrapper });
     expect(typeof result.current.updatePreference).toBe('function');
+  });
+
+  // R41-06: AccessibilitySettings(+Page) destructures `error` and renders
+  // <ErrorState/> on it. The hook must surface the query error so a backend
+  // failure shows the error UI instead of silently degrading to defaults.
+  it('surfaces the query error when fetching preferences rejects', async () => {
+    vi.mocked(analyticsApi.fetchAccessibilityPreferences).mockRejectedValueOnce(
+      new Error('boom'),
+    );
+    const { result } = renderHook(() => useAccessibility(), { wrapper });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.error).toBeInstanceOf(Error);
   });
 });

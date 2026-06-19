@@ -1,6 +1,14 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildInvoiceUpdateData } from './invoice-update.helper';
+import {
+  buildInvoiceCreateData,
+  findExistingInvoice,
+} from './invoice-create.helper';
+import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
+import { childStudentIds } from './financial-child-scope.helper';
+import { buildFeeStructureUpdateData } from './fee-structure-update.helper';
+import { withRecomputedBalances } from './invoice-balance.helper';
 
 @Injectable()
 export class FinancialFeesService {
@@ -11,6 +19,13 @@ export class FinancialFeesService {
   // ============================================================================
 
   async createFeeStructure(tenantId: string, data: Record<string, unknown>) {
+    // R43-01: validate the client academic_year_id/grade_level_id belong to the
+    // caller's tenant before the write (the un-swept financial/ sibling of the
+    // finance/ R41-03 guard); findAllFeeStructures eager-joins them (leak).
+    await assertFeeStructureFksInTenant(this.prisma, tenantId, {
+      academic_year_id: data.academic_year_id as string | undefined,
+      grade_level_id: data.grade_level_id as string | undefined,
+    });
     return this.prisma.fee_structures.create({
       data: {
         tenant_id: tenantId,
@@ -40,9 +55,15 @@ export class FinancialFeesService {
     id: string,
     data: Record<string, unknown>,
   ) {
+    // R43-01: a PATCH re-pointing academic_year_id/grade_level_id must revalidate the FKs are in-tenant (only present fields checked).
+    await assertFeeStructureFksInTenant(this.prisma, tenantId, {
+      academic_year_id: data.academic_year_id as string | undefined,
+      grade_level_id: data.grade_level_id as string | undefined,
+    });
+    // R55-sib: explicit allowlist (no raw `{...data}` spread) — drift fails tsc.
     return this.prisma.fee_structures.updateMany({
       where: { id, tenant_id: tenantId },
-      data: { ...data, updated_at: new Date() },
+      data: buildFeeStructureUpdateData(data),
     });
   }
 
@@ -53,69 +74,36 @@ export class FinancialFeesService {
     });
   }
 
-  // ============================================================================
-  // INVOICES
-  // ============================================================================
+  // ===================== INVOICES =====================
 
+  /**
+   * R21-02: POST /financial/invoices. The body is the scalar CreateInvoiceDto
+   * (`student_id`, `amount`, …); buildInvoiceCreateData validates the student is
+   * in the caller's tenant, derives academic_year_id from the current academic
+   * year, and anchors total_amount/balance on the validated `amount` (the old
+   * code read a stripped `items[]` → total 0 and a stripped academic_year_id FK
+   * → 500). Mirrors finance/invoices.service.ts (R9-07).
+   */
   async createInvoice(
     tenantId: string,
     userId: string,
     data: Record<string, unknown>,
   ) {
-    const rawItems = (data.items as Array<Record<string, unknown>>) || [];
-    // Normalize and validate each line item up front so a non-numeric,
-    // NaN, infinite, or negative quantity/unit_price can never persist a
-    // bogus (e.g. NaN) total_amount/amount onto the invoice.
-    const items = rawItems.map((item, index) => {
-      const quantity = Number(item.quantity);
-      const unitPrice = Number(item.unit_price);
-      if (!Number.isFinite(quantity) || quantity < 0) {
-        throw new BadRequestException(
-          `Invoice item ${index}: quantity must be a non-negative number`,
-        );
-      }
-      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-        throw new BadRequestException(
-          `Invoice item ${index}: unit_price must be a non-negative number`,
-        );
-      }
-      const amount = Math.round(quantity * unitPrice * 100) / 100;
-      return {
-        description: item.description as string,
-        quantity,
-        unit_price: unitPrice,
-        amount,
-        fee_structure_id: item.fee_structure_id as string | undefined,
-      };
-    });
-    const totalAmount =
-      Math.round(items.reduce((sum, item) => sum + item.amount, 0) * 100) / 100;
+    // R71-03: idempotency BEFORE the create — buildInvoiceCreateData mints a
+    // fresh invoice_number each call so @@unique([tenant_id, invoice_number])
+    // never collides on a retry/double-click/offline-replay; without this guard
+    // a double-submit doubles the student's billed balance. Tenant-scoped on
+    // both tiers (client key, else natural key) because the DB role bypasses RLS.
+    const existing = await findExistingInvoice(this.prisma, tenantId, data);
+    if (existing) return existing;
+    const createData = await buildInvoiceCreateData(
+      this.prisma,
+      tenantId,
+      userId,
+      data,
+    );
     return this.prisma.invoices.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: data.student_id as string,
-        academic_year_id: data.academic_year_id as string,
-        term_id: data.term_id as string,
-        issue_date: new Date(),
-        due_date: new Date(data.due_date as string),
-        invoice_number: `INV-${randomUUID().split('-')[0].toUpperCase()}`,
-        // 'pending' = issued, awaiting payment (canonical). Was 'issued', which
-        // every outstanding/reconciliation query silently missed.
-        status: 'pending',
-        created_by: userId,
-        total_amount: totalAmount,
-        balance: totalAmount,
-        invoiceItems: {
-          create: items.map((item) => ({
-            tenant_id: tenantId,
-            description: item.description,
-            quantity: item.quantity,
-            unit_price: item.unit_price,
-            amount: item.amount,
-            fee_structure_id: item.fee_structure_id,
-          })),
-        },
-      },
+      data: createData,
       include: { invoiceItems: true },
     });
   }
@@ -132,7 +120,11 @@ export class FinancialFeesService {
     if (query.studentId) where.student_id = query.studentId;
     if (query.status) where.status = query.status;
     if (parentScopeUserId) {
-      const childIds = await this.childStudentIds(tenantId, parentScopeUserId);
+      const childIds = await childStudentIds(
+        this.prisma,
+        tenantId,
+        parentScopeUserId,
+      );
       // Intersect with any requested studentId; fail closed if none linked.
       if (query.studentId) {
         if (!childIds.includes(query.studentId as string)) return [];
@@ -140,7 +132,7 @@ export class FinancialFeesService {
         where.student_id = { in: childIds };
       }
     }
-    return this.prisma.invoices.findMany({
+    const rows = await this.prisma.invoices.findMany({
       where: where as {
         tenant_id: string;
         student_id?: string | { in: string[] };
@@ -153,29 +145,38 @@ export class FinancialFeesService {
         invoiceItems: true,
       },
     });
+    return withRecomputedBalances(rows); // R77: stale `balance` DEFAULT → outstanding
   }
 
-  /** student_ids linked to the given guardian user (parent → their children). */
-  private async childStudentIds(
+  async findOneInvoice(
     tenantId: string,
-    userId: string,
-  ): Promise<string[]> {
-    const links = await this.prisma.student_guardians.findMany({
-      where: { tenant_id: tenantId, guardians: { user_id: userId } },
-      select: { student_id: true },
-      take: 100,
-    });
-    return links.map((l) => l.student_id);
-  }
-
-  async findOneInvoice(tenantId: string, id: string) {
-    return this.prisma.invoices.findFirst({
+    id: string,
+    parentScopeUserId?: string,
+  ) {
+    const invoice = await this.prisma.invoices.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
         students: { include: { profiles: true } },
         invoiceItems: true,
       },
     });
+    // R49-01: a parent/student caller may only read an invoice for one of their
+    // OWN children. The list endpoint already scopes this way; the single-fetch
+    // did not, so a guessed invoice id leaked another family's financial record
+    // + guardian PII (the students.profiles join). Return the same null as
+    // not-found so this is not an existence oracle.
+    if (parentScopeUserId) {
+      if (!invoice) return null;
+      const childIds = await childStudentIds(
+        this.prisma,
+        tenantId,
+        parentScopeUserId,
+      );
+      if (!invoice.student_id || !childIds.includes(invoice.student_id)) {
+        return null;
+      }
+    }
+    return invoice;
   }
 
   async updateInvoice(
@@ -183,9 +184,17 @@ export class FinancialFeesService {
     id: string,
     data: Record<string, unknown>,
   ) {
+    // R18-03: the paid amount maps to the real `amount_paid` column (Decimal),
+    // not the non-existent `paid_amount`; the helper also recomputes status.
+    const updateData = await buildInvoiceUpdateData(
+      this.prisma,
+      tenantId,
+      id,
+      data,
+    );
     return this.prisma.invoices.updateMany({
       where: { id, tenant_id: tenantId },
-      data: { ...data, updated_at: new Date() },
+      data: updateData,
     });
   }
 }

@@ -48,8 +48,11 @@ export async function fetchChangelogEntries(): Promise<ChangelogEntry[]> {
   return data;
 }
 
-export async function saveChangelogEntries(entries: ChangelogEntry[]): Promise<void> {
-  await backendApi.put('/platform/changelog', { entries });
+export async function saveChangelogEntries(_entries: ChangelogEntry[]): Promise<void> {
+  // No changelog persistence exists: the backend has no changelog table and
+  // GET /platform/changelog intentionally returns []. Saving would 404, so this
+  // is a no-op until a changelog table + write endpoint are introduced
+  // (tracked as a BLOCKED migration in the org_billing API-drift sweep).
 }
 
 // ============================================================================
@@ -152,10 +155,46 @@ export interface PaymentIssuesData {
 export interface QuotaBreach {
   tenant_id: string;
   tenant_name: string;
-  resource: string;
-  limit: number;
-  current: number;
-  percentage: number;
+  /** Entitlement counter that breached (e.g. "students", "staff", "storage_gb", "sms"). */
+  counter_key: string;
+  current_value: number;
+  limit_value: number;
+}
+
+/**
+ * Per-plan quota limits. Persisted as a platform-settings JSON value under the
+ * `plan_quotas` key (GET/PUT /platform/settings/plan_quotas) — the same key the
+ * Usage Quotas "Save Quotas" button writes to.
+ */
+export interface PlanQuota {
+  plan_tier: string;
+  max_students: number;
+  max_staff: number;
+  max_storage_gb: number;
+  max_sms_monthly: number;
+  max_api_calls_daily: number;
+}
+
+/** One tenant's live resource consumption, as rendered by the Tenant Usage tab. */
+export interface TenantUsageRow {
+  tenant_id: string;
+  tenant_name: string;
+  plan_tier: string;
+  students_used: number;
+  students_limit: number;
+  staff_used: number;
+  staff_limit: number;
+  storage_used_gb: number;
+  storage_limit_gb: number;
+  sms_used: number;
+  sms_limit: number;
+}
+
+export interface UsageQuotasData {
+  /** Editable plan-tier limits, from the `plan_quotas` settings store. */
+  quotas: PlanQuota[];
+  /** Tenants currently over a quota, derived from real breach telemetry. */
+  usage: TenantUsageRow[];
 }
 
 export async function fetchPlatformMetrics(): Promise<PlatformMetrics> {
@@ -180,4 +219,74 @@ export async function fetchPaymentIssues(): Promise<PaymentIssuesData[]> {
 export async function fetchQuotaBreaches(): Promise<QuotaBreach[]> {
   const { data } = await backendApi.get<QuotaBreach[]>('/platform/quota-breaches');
   return data;
+}
+
+// ============================================================================
+// USAGE QUOTAS (plan limits + live tenant usage)
+// ============================================================================
+
+/** Maps an entitlement counter_key onto the TenantUsageRow used/limit fields. */
+const QUOTA_COUNTER_FIELDS: Record<
+  string,
+  { used: keyof TenantUsageRow; limit: keyof TenantUsageRow }
+> = {
+  students: { used: 'students_used', limit: 'students_limit' },
+  students_count: { used: 'students_used', limit: 'students_limit' },
+  staff: { used: 'staff_used', limit: 'staff_limit' },
+  staff_count: { used: 'staff_used', limit: 'staff_limit' },
+  storage_gb: { used: 'storage_used_gb', limit: 'storage_limit_gb' },
+  storage: { used: 'storage_used_gb', limit: 'storage_limit_gb' },
+  sms: { used: 'sms_used', limit: 'sms_limit' },
+  sms_monthly: { used: 'sms_used', limit: 'sms_limit' },
+};
+
+function emptyUsageRow(b: QuotaBreach, planTier: string): TenantUsageRow {
+  return {
+    tenant_id: b.tenant_id,
+    tenant_name: b.tenant_name,
+    plan_tier: planTier,
+    students_used: 0,
+    students_limit: 0,
+    staff_used: 0,
+    staff_limit: 0,
+    storage_used_gb: 0,
+    storage_limit_gb: 0,
+    sms_used: 0,
+    sms_limit: 0,
+  };
+}
+
+/**
+ * Real data source for the Usage Quotas admin page. Combines two live backends:
+ *  - `quotas` from the `plan_quotas` settings store (editable per-plan limits)
+ *  - `usage`  derived from `/platform/quota-breaches` — one row per tenant that
+ *             is currently over a quota, with only the breached counter's
+ *             used/limit populated (other fields stay 0; never fabricated).
+ *
+ * Returns an honest empty `quotas` array when the key was never written; the
+ * UI falls back to its default plan template so the editor is still usable.
+ */
+export async function fetchUsageQuotasData(): Promise<UsageQuotasData> {
+  const [storedQuotas, breaches] = await Promise.all([
+    backendApi
+      .get<PlanQuota[] | null>('/platform/settings/plan_quotas')
+      .then((r) => r.data),
+    fetchQuotaBreaches(),
+  ]);
+
+  const byTenant = new Map<string, TenantUsageRow>();
+  for (const b of breaches) {
+    const row = byTenant.get(b.tenant_id) ?? emptyUsageRow(b, '');
+    const fields = QUOTA_COUNTER_FIELDS[b.counter_key];
+    if (fields) {
+      (row[fields.used] as number) = b.current_value;
+      (row[fields.limit] as number) = b.limit_value;
+    }
+    byTenant.set(b.tenant_id, row);
+  }
+
+  return {
+    quotas: Array.isArray(storedQuotas) ? storedQuotas : [],
+    usage: Array.from(byTenant.values()),
+  };
 }

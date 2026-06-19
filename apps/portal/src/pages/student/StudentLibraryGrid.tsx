@@ -4,6 +4,7 @@
  */
 
 import DescriptionIcon from "@mui/icons-material/Description";
+import { onActivate } from "@/lib/a11y/activate";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
@@ -63,8 +64,7 @@ export function PhysicalBookGrid({
             <Card
               key={book.id}
               sx={{ cursor: 'pointer', transition: 'box-shadow .2s', '&:hover': { boxShadow: 3 } }}
-              onClick={() => onBookClick(book)}
-            >
+              onClick={() => onBookClick(book)} role="button" tabIndex={0} onKeyDown={onActivate(() => { onBookClick(book) })}>
               <CardHeader sx={{ pb: 1 }}>
                 {book.cover_url ? (
                   <Box sx={{ width: '100%', bgcolor: 'action.hover', borderRadius: '6px', overflow: 'hidden', mb: 1.5 }}>

@@ -104,11 +104,18 @@ export async function markAttendance(input: MarkAttendanceInput, userId: string)
  * Fetch attendance for a class and date
  */
 export async function fetchAttendance(classId: string, date: string) {
-    const { data } = await backendApi.get<AttendanceRecord[]>('/attendance/records', {
+    const { data } = await backendApi.get('/attendance/records', {
         params: { class_id: classId, date: date }
     });
-    // Backend returns array. We take first.
-    return data[0] || null;
+    // GET /attendance/records paginates: attendance-records.service returns
+    // { data, meta }. The interceptor unwraps only the outer envelope, so the
+    // records live at data.data — `data[0]` on that object is always undefined
+    // (always returns null). Unwrap (keep a bare-array branch for back-compat),
+    // then take the first record. Mirrors getClassAttendance below.
+    const rows = (Array.isArray(data)
+        ? data
+        : ((data as { data?: AttendanceRecord[] })?.data ?? [])) as AttendanceRecord[];
+    return rows[0] || null;
 }
 
 /**
@@ -154,10 +161,13 @@ export async function getClassAttendance(
     // The previous frontend code (Step 16607) fetched records in range.
     // I I will update `findAllRecords` in backend to support startDate/endDate.
     // Assuming I will do that in next step. For now I write client assuming logic.
-    const { data } = await backendApi.get<AttendanceRecord[]>('/attendance/records', {
+    const { data } = await backendApi.get('/attendance/records', {
         params: { class_id: classId, startDate, endDate }
     });
-    return data;
+    // GET /attendance/records paginates: attendance-records.service returns
+    // { data, meta }. The interceptor unwraps only the outer envelope, so unwrap
+    // the inner array here — consumers iterate the result as AttendanceRecord[].
+    return (Array.isArray(data) ? data : ((data as { data?: AttendanceRecord[] })?.data ?? [])) as AttendanceRecord[];
 }
 
 /**

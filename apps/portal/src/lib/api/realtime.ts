@@ -19,7 +19,7 @@ export function subscribeToTableChanges(
     .channel(`${table}-changes`)
     .on(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      "postgres_changes" as any,
+      "postgres_changes" as any, // justified: supabase-js .on() overloads lack a public literal type for the postgres_changes event name; cast is the only reachable path to the channel callback signature.
       {
         event: "*",
         schema: "public",

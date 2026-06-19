@@ -5,6 +5,11 @@ import { UpdateGuardianDto } from './dto/update-guardian.dto';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
 import { Prisma } from '@prisma/client';
 import { GuardiansLinksService } from './guardians-links.service';
+import {
+  GUARDIAN_DETAIL_SELECT,
+  GUARDIAN_LIST_WITH_LINKS_SELECT,
+  GUARDIAN_SAFE_SELECT,
+} from './guardians.selects';
 
 @Injectable()
 export class GuardiansService {
@@ -14,13 +19,34 @@ export class GuardiansService {
   ) {}
 
   async create(createGuardianDto: CreateGuardianDto, tenantId: string) {
-    return this.prisma.guardians.create({
-      data: {
-        ...createGuardianDto,
-        tenant_id: tenantId,
-        updated_at: new Date(),
-      },
-    });
+    // Explicit allowlist — only real guardians columns reach Prisma. No
+    // `...dto` spread, so a phantom DTO field (e.g. the old organization_id)
+    // can never 500. The DTO's tenant_id is ignored in favour of the scoped
+    // tenantId param.
+    const data: Prisma.guardiansUncheckedCreateInput = {
+      tenant_id: tenantId,
+      first_name: createGuardianDto.first_name,
+      last_name: createGuardianDto.last_name,
+      phone_primary: createGuardianDto.phone_primary,
+      user_id: createGuardianDto.user_id,
+      title: createGuardianDto.title,
+      phone_secondary: createGuardianDto.phone_secondary,
+      email: createGuardianDto.email,
+      address: createGuardianDto.address,
+      city: createGuardianDto.city,
+      postal_code: createGuardianDto.postal_code,
+      occupation: createGuardianDto.occupation,
+      employer: createGuardianDto.employer,
+      work_phone: createGuardianDto.work_phone,
+      national_id: createGuardianDto.national_id,
+      photo_url: createGuardianDto.photo_url,
+      preferred_language: createGuardianDto.preferred_language,
+      preferred_contact_method: createGuardianDto.preferred_contact_method,
+      sms_opt_in: createGuardianDto.sms_opt_in,
+      email_opt_in: createGuardianDto.email_opt_in,
+      updated_at: new Date(),
+    };
+    return this.prisma.guardians.create({ data });
   }
 
   async findAll(tenantId: string, _organizationId?: string) {
@@ -28,21 +54,8 @@ export class GuardiansService {
 
     return this.prisma.guardians.findMany({
       where,
-      include: {
-        student_guardians: {
-          include: {
-            students: {
-              select: {
-                id: true,
-                admission_number: true,
-                first_name: true,
-                last_name: true,
-              },
-            },
-          },
-        },
-        users: { select: { id: true, email: true } },
-      },
+      // R76 #7: explicit select (no national_id/employer/work_phone leak).
+      select: GUARDIAN_LIST_WITH_LINKS_SELECT,
       orderBy: { created_at: 'desc' },
       take: 100,
     });
@@ -51,12 +64,8 @@ export class GuardiansService {
   async findOne(id: string, tenantId: string) {
     const guardian = await this.prisma.guardians.findFirst({
       where: { id, tenant_id: tenantId },
-      include: {
-        student_guardians: { include: { students: true } },
-        users: {
-          select: { id: true, email: true, first_name: true, last_name: true },
-        },
-      },
+      // R76 #7: explicit select (no national_id/occupation/employer/work_phone).
+      select: GUARDIAN_DETAIL_SELECT,
     });
 
     if (!guardian) {
@@ -69,6 +78,8 @@ export class GuardiansService {
   async findByPhone(phone: string, tenantId: string) {
     return this.prisma.guardians.findFirst({
       where: { phone_primary: phone, tenant_id: tenantId },
+      // R76 #7: explicit select (no national_id/occupation/employer/work_phone).
+      select: GUARDIAN_SAFE_SELECT,
     });
   }
 
@@ -78,8 +89,19 @@ export class GuardiansService {
         tenant_id: tenantId,
         student_guardians: { some: { student_id: studentId } },
       },
-      include: {
-        student_guardians: { where: { student_id: studentId } },
+      // R76 #7: explicit select (no national_id/occupation/employer/work_phone).
+      select: {
+        ...GUARDIAN_SAFE_SELECT,
+        student_guardians: {
+          where: { student_id: studentId },
+          select: {
+            id: true,
+            relationship: true,
+            is_primary_contact: true,
+            is_emergency_contact: true,
+            student_id: true,
+          },
+        },
       },
       take: 100,
     });
@@ -99,11 +121,12 @@ export class GuardiansService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    await this.prisma.student_guardians.deleteMany({
-      where: { guardian_id: id },
-    });
-    return this.prisma.guardians.deleteMany({
-      where: { id, tenant_id: tenantId },
+    // R77 atomicity: the link delete + the guardian delete must be one unit —
+    // a failure after the first would otherwise orphan link rows or leave the
+    // guardian without its links. findOne already tenant-verified the id.
+    return this.prisma.$transaction(async (tx) => {
+      await tx.student_guardians.deleteMany({ where: { guardian_id: id } });
+      return tx.guardians.deleteMany({ where: { id, tenant_id: tenantId } });
     });
   }
 
@@ -127,5 +150,13 @@ export class GuardiansService {
       tenantId,
       updateData,
     );
+  }
+
+  findStudentsByGuardian(guardianId: string, tenantId: string) {
+    return this.linksService.findStudentsByGuardian(guardianId, tenantId);
+  }
+
+  deleteLinkById(linkId: string, tenantId: string) {
+    return this.linksService.deleteLinkById(linkId, tenantId);
   }
 }

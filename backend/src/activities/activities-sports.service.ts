@@ -39,6 +39,21 @@ export class ActivitiesSportsService {
     tenantId: string,
     data: { name: string; sport: string; category?: string; coach_id?: string },
   ) {
+    // FK-tenant guard (sibling of R11-01/R11-02): coach_id is a client-supplied
+    // optional FK into the staff table. Prisma bypasses RLS, so without this
+    // check a tenant-A caller could pass a tenant-B coach_id — the row would be
+    // stamped tenant_id=A but reference a foreign staff member, later leaking
+    // that staff id via getSportsTeams' include:{ staff: { select: { id } } }
+    // join. Confirm the referenced coach belongs to the caller's tenant (404 on
+    // miss) before the write, mirroring assertHousePointsRefsInTenant.
+    if (data.coach_id) {
+      const coach = await this.prisma.staff.findFirst({
+        where: { id: data.coach_id, tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
+      if (!coach) throw new NotFoundException('Coach not found');
+    }
+
     return this.prisma.sports_teams.create({
       data: {
         tenant_id: tenantId,
@@ -65,7 +80,7 @@ export class ActivitiesSportsService {
     return this.prisma.sports_events.findMany({
       where,
       orderBy: { event_date: options?.upcoming ? 'asc' : 'desc' },
-      take: options?.limit ?? 15,
+      take: Math.min(100, Math.max(1, Math.trunc(options?.limit ?? 15) || 15)),
     });
   }
 

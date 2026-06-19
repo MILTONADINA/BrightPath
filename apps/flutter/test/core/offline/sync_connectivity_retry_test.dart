@@ -1,0 +1,133 @@
+// Regression tests for Finding F-007:
+//   1. Pure connectivity failures (no server response) must NOT consume the
+//      op's retry budget — otherwise 5 offline drains burn a write to
+//      permanently-failed ~31 min after creation while still offline, and it
+//      never replays on reconnect.
+//   2. requeueFailed() must resurrect permanently-failed ops so the banner's
+//      "Tap to retry" actually drains them (processQueue alone only iterates
+//      `pending` and is a no-op for failed ops).
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+
+import '../../helpers/fake_secure_storage.dart';
+import 'sync_service_test_helpers.dart';
+
+/// ApiClient whose POST always fails with a chosen DioException — used to
+/// simulate "device is offline" (connectionError) vs a real server rejection.
+class _ThrowingApiClient extends ApiClient {
+  final DioException Function(String path) makeError;
+  _ThrowingApiClient(this.makeError) : super(storage: FakeSecureStorage());
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async =>
+      throw makeError(path);
+}
+
+DioException _connectionError(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      type: DioExceptionType.connectionError,
+      message: 'no network',
+    );
+
+DioException _serverError(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      response: Response(
+        statusCode: 500,
+        requestOptions: RequestOptions(path: path),
+      ),
+      message: 'boom',
+    );
+
+void main() {
+  group('F-007 — connectivity failures do not burn the retry budget', () {
+    test('5 offline drains leave the op pending (retries stay 0)', () async {
+      final api = _ThrowingApiClient(_connectionError);
+      final queue = await makeQueue([makeOp(id: 'op-1')]);
+      final service = SyncService(api: api, queue: queue);
+
+      for (var i = 0; i < 5; i++) {
+        await service.processQueue();
+        // Reset the backoff anchor so the next drain is "due" immediately
+        // (mirrors the 30s timer firing across a long offline window without
+        // making the test wait real minutes). retries must remain 0 so this is
+        // unconditionally re-attempted.
+        queue.all.single.lastAttemptAt = 0;
+      }
+
+      expect(queue.pendingCount, 1, reason: 'op must remain replayable');
+      expect(queue.failedCount, 0, reason: 'connectivity is not an op failure');
+      expect(queue.all.single.retries, 0);
+    });
+
+    test('a REAL server error (500) DOES consume the retry budget', () async {
+      final api = _ThrowingApiClient(_serverError);
+      final queue = await makeQueue([makeOp(id: 'op-1')]);
+      final service = SyncService(api: api, queue: queue);
+
+      await service.processQueue();
+      // retries incremented → now 1, still pending (< maxRetries)
+      expect(queue.all.single.retries, 1);
+      expect(queue.failedCount, 0);
+    });
+
+    test('5 real-server failures DO permanently fail the op', () async {
+      final api = _ThrowingApiClient(_serverError);
+      final queue = await makeQueue([makeOp(id: 'op-1')]);
+      final service = SyncService(api: api, queue: queue);
+
+      for (var i = 0; i < 5; i++) {
+        await service.processQueue();
+        queue.all.single.lastAttemptAt = 0; // make next attempt due
+      }
+      expect(queue.failedCount, 1);
+      expect(queue.pendingCount, 0);
+    });
+  });
+
+  group('F-007 — requeueFailed resurrects permanently-failed ops', () {
+    test('failed ops return to pending with a clean retry counter', () async {
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      await queue.init();
+      await queue.enqueue(makeOp(id: 'op-1'));
+      // Burn it to failed.
+      for (var i = 0; i < SyncQueueManager.maxRetries; i++) {
+        await queue.markFailed('op-1', 'boom');
+      }
+      expect(queue.failedCount, 1);
+      expect(queue.pendingCount, 0);
+
+      final requeued = await queue.requeueFailed();
+      expect(requeued, 1);
+      expect(queue.failedCount, 0);
+      expect(queue.pendingCount, 1);
+      expect(queue.all.single.retries, 0);
+      expect(queue.all.single.lastAttemptAt, isNull);
+    });
+
+    test('after requeue, a now-reachable server drains the op', () async {
+      final api = RecordingApiClient(); // succeeds
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      await queue.init();
+      await queue.enqueue(makeOp(id: 'op-1'));
+      for (var i = 0; i < SyncQueueManager.maxRetries; i++) {
+        await queue.markFailed('op-1', 'boom');
+      }
+      expect(queue.failedCount, 1);
+
+      // processQueue alone is a no-op for failed ops...
+      final service = SyncService(api: api, queue: queue);
+      expect(await service.processQueue(), 0);
+      expect(queue.failedCount, 1);
+
+      // ...requeue then drain succeeds.
+      await queue.requeueFailed();
+      final processed = await service.processQueue();
+      expect(processed, 1);
+      expect(queue.pendingCount, 0);
+      expect(queue.failedCount, 0);
+    });
+  });
+}

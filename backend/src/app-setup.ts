@@ -17,7 +17,7 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 
 const SWAGGER_PROD_SERVER =
   process.env.API_PUBLIC_URL?.replace(/\/+$/, '') ||
-  'https://brightpath-1-8lx7.onrender.com';
+  'https://brightpath-backend-delta.vercel.app';
 
 /** Apply every global pipe/interceptor/middleware to a created Nest app. */
 export function configureApp(
@@ -80,9 +80,9 @@ export function configureApp(
   if (!opts.skipCors) {
     const isProduction = process.env.NODE_ENV === 'production';
     const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, '');
-    app.enableCors({
-      origin: isProduction
-        ? [frontendUrl, process.env.MARKETING_URL].filter(Boolean)
+    const allowedOrigins = (
+      isProduction
+        ? [frontendUrl, process.env.MARKETING_URL]
         : [
             'http://localhost:5173',
             'http://localhost:8080',
@@ -93,7 +93,25 @@ export function configureApp(
             'http://localhost:3001',
             'http://127.0.0.1:3001',
             frontendUrl,
-          ].filter(Boolean),
+          ]
+    ).filter((o): o is string => Boolean(o));
+    app.enableCors({
+      // F-073: use the function-origin callback so a DISALLOWED origin gets
+      // NEITHER Access-Control-Allow-Origin NOR Access-Control-Allow-Credentials.
+      // The previous static-array form emitted ACAC:true even to origins it did
+      // not echo (a no-op for browsers, but sloppy and misleading). This matches
+      // the serverless entry's CORS behavior. Requests with no Origin header
+      // (same-origin, curl, server-to-server) are allowed through unchanged.
+      origin: (
+        origin: string | undefined,
+        cb: (err: Error | null, allow?: boolean) => void,
+      ) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+          cb(null, true);
+        } else {
+          cb(null, false);
+        }
+      },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: [

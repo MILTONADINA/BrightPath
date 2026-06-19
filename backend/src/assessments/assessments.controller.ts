@@ -32,7 +32,7 @@ export class AssessmentsController {
   constructor(private readonly assessmentsService: AssessmentsService) {}
 
   @Post()
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Create a new assessment' })
   @ApiResponse({ status: 201, description: 'Assessment created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
@@ -47,7 +47,7 @@ export class AssessmentsController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Update an assessment' })
   @ApiResponse({ status: 200, description: 'Assessment updated successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
@@ -64,7 +64,13 @@ export class AssessmentsController {
   }
 
   @Patch(':id/status')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.TEACHER,
+    UserRole.ADMIN,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.EXAM_OFFICER,
+  )
   @ApiOperation({ summary: 'Update assessment status' })
   @ApiResponse({
     status: 200,
@@ -90,7 +96,7 @@ export class AssessmentsController {
   }
 
   @Delete(':id')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Delete an assessment' })
   @ApiResponse({ status: 200, description: 'Assessment deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

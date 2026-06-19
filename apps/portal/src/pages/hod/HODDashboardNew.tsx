@@ -4,6 +4,7 @@
  */
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { onActivate } from "@/lib/a11y/activate";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -88,8 +89,7 @@ export default function HODDashboardNew() {
           <Card 
             key={index} 
             sx={stat.action ? { cursor: 'pointer', transition: 'border-color 150ms', '&:hover': { borderColor: 'primary.main' } } : {}}
-            onClick={stat.action}
-          >
+            onClick={stat.action} role="button" tabIndex={0} onKeyDown={onActivate(() => stat.action())}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                 {stat.label}

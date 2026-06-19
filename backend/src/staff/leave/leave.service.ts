@@ -14,8 +14,8 @@ export class LeaveService {
     private readonly balanceService: LeaveBalanceService,
   ) {}
 
-  createRequest(createDto: CreateLeaveRequestDto) {
-    return this.requestsService.createRequest(createDto);
+  createRequest(createDto: CreateLeaveRequestDto, callerUserId: string) {
+    return this.requestsService.createRequest(createDto, callerUserId);
   }
 
   findAll(tenantId: string, status?: LeaveStatus) {

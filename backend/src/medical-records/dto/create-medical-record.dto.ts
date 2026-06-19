@@ -6,6 +6,12 @@ import {
   IsOptional,
   IsArray,
   ValidateNested,
+  MaxLength,
+  ArrayMaxSize,
+  IsDateString,
+  IsInt,
+  Min,
+  Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -29,16 +35,24 @@ export enum Genotype {
 }
 
 export class ImmunizationRecord {
-  @ApiProperty({ description: 'Vaccine name', example: 'BCG' })
+  @ApiProperty({ description: 'Vaccine name', example: 'BCG', maxLength: 200 })
   @IsString()
+  @MaxLength(200)
   vaccine!: string;
 
-  @ApiProperty({ description: 'Date administered', example: '2025-01-15' })
-  @IsString()
+  @ApiProperty({
+    description: 'Date administered (ISO-8601)',
+    example: '2025-01-15',
+  })
+  @IsDateString()
   date!: string;
 
   @ApiPropertyOptional({ description: 'Number of doses', example: 2 })
   @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(20)
   doses?: number;
 }
 
@@ -78,27 +92,41 @@ export class CreateMedicalRecordDto {
   @ApiPropertyOptional({
     description: 'Known allergies',
     example: 'Peanuts, Dust',
+    maxLength: 2000,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   known_allergies?: string;
 
   @ApiPropertyOptional({
     description: 'Current medications',
     example: 'Ventolin inhaler',
+    maxLength: 2000,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   current_medications?: string;
 
-  @ApiPropertyOptional({ description: 'Medical conditions', example: 'Asthma' })
+  @ApiPropertyOptional({
+    description: 'Medical conditions',
+    example: 'Asthma',
+    maxLength: 2000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   medical_conditions?: string;
 
-  @ApiPropertyOptional({ description: 'Disabilities', example: 'None' })
+  @ApiPropertyOptional({
+    description: 'Disabilities',
+    example: 'None',
+    maxLength: 2000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   disabilities?: string;
 
   @ApiPropertyOptional({
@@ -106,6 +134,7 @@ export class CreateMedicalRecordDto {
     type: [ImmunizationRecord],
   })
   @IsArray()
+  @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => ImmunizationRecord)
   @IsOptional()
@@ -114,32 +143,40 @@ export class CreateMedicalRecordDto {
   @ApiPropertyOptional({
     description: 'Insurance provider name',
     example: 'NHIF',
+    maxLength: 255,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   insurance_provider?: string;
 
   @ApiPropertyOptional({
     description: 'Insurance policy number',
     example: 'POL-123456',
+    maxLength: 255,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   insurance_policy_number?: string;
 
   @ApiPropertyOptional({
     description: 'Emergency medical contact',
     example: '+254712345678',
+    maxLength: 255,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   emergency_medical_contact?: string;
 
   @ApiPropertyOptional({
     description: 'Special dietary requirements',
     example: 'Gluten-free',
+    maxLength: 2000,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   special_dietary_requirements?: string;
 }

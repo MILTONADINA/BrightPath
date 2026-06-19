@@ -65,15 +65,23 @@ export class LibraryService {
   }
 
   // ========== RESERVATIONS ==========
+  // R46-01: userId is threaded through so the circulation service can enforce
+  // per-student object-level ownership (the controller calls the circulation
+  // service directly; these facade pass-throughs keep the new signature).
   createReservation(data: {
     bookId: string;
     studentId: string;
     tenantId: string;
+    userId: string;
   }) {
     return this.circulationService.createReservation(data);
   }
-  cancelReservation(reservationId: string, tenantId: string) {
-    return this.circulationService.cancelReservation(reservationId, tenantId);
+  cancelReservation(reservationId: string, tenantId: string, userId: string) {
+    return this.circulationService.cancelReservation(
+      reservationId,
+      tenantId,
+      userId,
+    );
   }
   findReservations(tenantId: string, studentId?: string) {
     return this.circulationService.findReservations(tenantId, studentId);

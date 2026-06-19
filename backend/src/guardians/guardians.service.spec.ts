@@ -27,6 +27,16 @@ describe('GuardiansService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    // R9-14: linkToStudent / updateStudentGuardianLink now wrap demote + write
+    // in $transaction. The mock proxies student_guardians so existing
+    // assertions on create/update/updateMany continue to hold.
+    $transaction: jest.fn((cb: any) =>
+      cb({
+        student_guardians: mockPrismaService.student_guardians,
+        // R77: remove() now deletes links + guardian atomically inside the tx.
+        guardians: mockPrismaService.guardians,
+      }),
+    ),
   };
 
   beforeEach(async () => {
@@ -94,7 +104,7 @@ describe('GuardiansService', () => {
       expect(mockPrismaService.guardians.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1' },
-          include: expect.objectContaining({
+          select: expect.objectContaining({
             student_guardians: expect.any(Object),
           }),
         }),
@@ -111,6 +121,25 @@ describe('GuardiansService', () => {
           orderBy: { created_at: 'desc' },
         }),
       );
+    });
+
+    it('R76 #7: projects only safe fields — never national_id/employer/work_phone', async () => {
+      mockPrismaService.guardians.findMany.mockResolvedValue([]);
+
+      await service.findAll('tenant-1');
+
+      const callArg = mockPrismaService.guardians.findMany.mock.calls[0][0];
+      // No top-level `include` (which would return every column); a clamped
+      // top-level `select` instead.
+      expect(callArg.include).toBeUndefined();
+      expect(callArg.select).toBeDefined();
+      // The list view renders `occupation`, so it stays; the truly sensitive
+      // identifiers must be absent from the projection entirely.
+      expect(callArg.select.occupation).toBe(true);
+      expect(callArg.select.national_id).toBeUndefined();
+      expect(callArg.select.employer).toBeUndefined();
+      expect(callArg.select.work_phone).toBeUndefined();
+      expect(callArg.select.first_name).toBe(true);
     });
   });
 
@@ -129,6 +158,26 @@ describe('GuardiansService', () => {
 
       expect(result.id).toBe('g-1');
       expect(result.student_guardians).toHaveLength(1);
+    });
+
+    it('R76 #7: projects only safe fields — excludes national_id/occupation/employer/work_phone', async () => {
+      mockPrismaService.guardians.findFirst.mockResolvedValue({
+        id: 'g-1',
+        student_guardians: [],
+        users: null,
+      });
+
+      await service.findOne('g-1', 'tenant-1');
+
+      const callArg = mockPrismaService.guardians.findFirst.mock.calls[0][0];
+      expect(callArg.include).toBeUndefined();
+      expect(callArg.select).toBeDefined();
+      expect(callArg.select.national_id).toBeUndefined();
+      expect(callArg.select.occupation).toBeUndefined();
+      expect(callArg.select.employer).toBeUndefined();
+      expect(callArg.select.work_phone).toBeUndefined();
+      expect(callArg.select.first_name).toBe(true);
+      expect(callArg.select.student_guardians).toBeDefined();
     });
 
     it('should throw NotFoundException when guardian not found', async () => {
@@ -259,6 +308,16 @@ describe('GuardiansService', () => {
       const result = await service.linkToStudent(linkDto as any);
 
       expect(result.id).toBe('link-1');
+      // R73 #15: the student guard must exclude soft-deleted students.
+      expect(
+        (mockPrismaService as any).students.findFirst,
+      ).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          id: 's-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        }),
+      });
       expect(mockPrismaService.student_guardians.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           guardian_id: 'g-1',
@@ -266,6 +325,30 @@ describe('GuardiansService', () => {
           updated_at: expect.any(Date),
         }),
       });
+    });
+
+    it('should throw NotFoundException when the student is soft-deleted (R73 #15)', async () => {
+      const mockGuardian = {
+        id: 'g-1',
+        tenant_id: 'tenant-1',
+        student_guardians: [],
+        users: null,
+      };
+      mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
+      // findFirst applies deleted_at: null, so a soft-deleted student → no row.
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(
+        (mockPrismaService as any).students.findFirst,
+      ).toHaveBeenCalledWith({
+        where: expect.objectContaining({ deleted_at: null }),
+      });
+      expect(mockPrismaService.student_guardians.create).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when guardian does not exist', async () => {
@@ -353,6 +436,44 @@ describe('GuardiansService', () => {
         data: { is_primary_contact: false },
       });
     });
+
+    it('R9-14: demotes + creates atomically (a failed create rolls back the demote)', async () => {
+      const primaryDto = { ...linkDto, is_primary_contact: true };
+      mockPrismaService.guardians.findFirst.mockResolvedValue({
+        id: 'g-1',
+        tenant_id: 'tenant-1',
+        student_guardians: [],
+        users: null,
+      });
+      (mockPrismaService as any).students = {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 's-1', tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.student_guardians.findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
+      (mockPrismaService.student_guardians as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+      mockPrismaService.student_guardians.create = jest
+        .fn()
+        .mockRejectedValue(new Error('FK violation'));
+
+      await expect(service.linkToStudent(primaryDto as any)).rejects.toThrow(
+        'FK violation',
+      );
+
+      // Both writes ran inside the single $transaction callback so the demote
+      // is rolled back rather than committed standalone.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(
+        (mockPrismaService.student_guardians as any).updateMany,
+      ).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.student_guardians.create).toHaveBeenCalledTimes(
+        1,
+      );
+    });
   });
 
   describe('unlinkFromStudent', () => {
@@ -425,6 +546,19 @@ describe('GuardiansService', () => {
       const result = await service.findByPhone('+000000', 'tenant-1');
       expect(result).toBeNull();
     });
+
+    it('R76 #7: projects only safe fields — excludes national_id/occupation/employer/work_phone', async () => {
+      mockPrismaService.guardians.findFirst.mockResolvedValue(null);
+      await service.findByPhone('+254711', 'tenant-1');
+
+      const callArg = mockPrismaService.guardians.findFirst.mock.calls[0][0];
+      expect(callArg.select).toBeDefined();
+      expect(callArg.select.national_id).toBeUndefined();
+      expect(callArg.select.occupation).toBeUndefined();
+      expect(callArg.select.employer).toBeUndefined();
+      expect(callArg.select.work_phone).toBeUndefined();
+      expect(callArg.select.phone_primary).toBe(true);
+    });
   });
 
   describe('findByStudentId', () => {
@@ -432,6 +566,23 @@ describe('GuardiansService', () => {
       mockPrismaService.guardians.findMany.mockResolvedValue([{ id: 'g-1' }]);
       const result = await service.findByStudentId('s-1', 'tenant-1');
       expect(result).toHaveLength(1);
+    });
+
+    it('R76 #7: projects only safe fields — excludes national_id/occupation/employer/work_phone', async () => {
+      mockPrismaService.guardians.findMany.mockResolvedValue([]);
+      await service.findByStudentId('s-1', 'tenant-1');
+
+      const callArg = mockPrismaService.guardians.findMany.mock.calls[0][0];
+      expect(callArg.include).toBeUndefined();
+      expect(callArg.select).toBeDefined();
+      expect(callArg.select.national_id).toBeUndefined();
+      expect(callArg.select.occupation).toBeUndefined();
+      expect(callArg.select.employer).toBeUndefined();
+      expect(callArg.select.work_phone).toBeUndefined();
+      // The student-link filter is preserved inside the nested select.
+      expect(callArg.select.student_guardians.where).toEqual({
+        student_id: 's-1',
+      });
     });
   });
 
@@ -482,6 +633,8 @@ describe('GuardiansService', () => {
         is_primary_contact: true,
       } as any);
 
+      // R9-14: demote + update run inside one $transaction.
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
       expect(
         mockPrismaService.student_guardians.updateMany,
       ).toHaveBeenCalledWith(
@@ -506,6 +659,52 @@ describe('GuardiansService', () => {
           relationship: 'parent',
         }),
       ).rejects.toThrow();
+    });
+  });
+
+  describe('findStudentsByGuardian', () => {
+    it('queries non-deleted students linked to a guardian, tenant-scoped', async () => {
+      const rows = [{ id: 'sg-1', students: { id: 's-1' } }];
+      mockPrismaService.student_guardians.findMany.mockResolvedValue(rows);
+
+      const result = await service.findStudentsByGuardian('g-1', 't-1');
+
+      expect(mockPrismaService.student_guardians.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            guardian_id: 'g-1',
+            tenant_id: 't-1',
+            students: { deleted_at: null },
+          },
+        }),
+      );
+      expect(result).toBe(rows);
+    });
+  });
+
+  describe('deleteLinkById', () => {
+    it('deletes a link by id when found, tenant-scoped', async () => {
+      mockPrismaService.student_guardians.findFirst.mockResolvedValue({
+        id: 'link-1',
+        tenant_id: 't-1',
+      });
+      mockPrismaService.student_guardians.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      const result = await service.deleteLinkById('link-1', 't-1');
+
+      expect(
+        mockPrismaService.student_guardians.deleteMany,
+      ).toHaveBeenCalledWith({ where: { id: 'link-1', tenant_id: 't-1' } });
+      expect(result).toEqual({ count: 1 });
+    });
+
+    it('throws NotFound when the link is absent or cross-tenant', async () => {
+      mockPrismaService.student_guardians.findFirst.mockResolvedValue(null);
+      await expect(service.deleteLinkById('link-1', 't-1')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

@@ -52,15 +52,16 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
     enabled: open && !!profile?.tenant_id,
   });
 
-  // Update form when settings load
+  // Safe-view (R11-10): tokens never returned; blank-on-edit (preserve-on-empty), is_active enables.
+  const isConfigured = whatsappSettings?.is_configured ?? false;
   useEffect(() => {
     if (whatsappSettings) {
       setFormData({
         phone_number_id: whatsappSettings.phone_number_id || "",
         business_account_id: whatsappSettings.business_account_id || "",
-        access_token: whatsappSettings.access_token || "",
-        webhook_verify_token: whatsappSettings.webhook_verify_token || "",
-        is_enabled: whatsappSettings.is_enabled ?? false,
+        access_token: "",
+        webhook_verify_token: "",
+        is_enabled: whatsappSettings.is_active ?? false,
         is_sandbox: whatsappSettings.is_sandbox ?? true,
       });
     }
@@ -197,14 +198,14 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="access_token">Access Token *</Label>
+              <Label htmlFor="access_token">Access Token {isConfigured ? "(saved)" : "*"}</Label>
               <Input
                 id="access_token"
                 type="password"
                 value={formData.access_token}
                 onChange={(e) => setFormData({ ...formData, access_token: e.target.value })}
-                placeholder="Enter your WhatsApp Access Token"
-                required
+                placeholder={isConfigured ? "•••••••• (leave blank to keep)" : "Enter your WhatsApp Access Token"}
+                required={!isConfigured}
               />
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Temporary or permanent access token from Meta Business Manager
@@ -280,7 +281,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
           </Button>
           <Button
             onClick={() => saveMutation.mutate()}
-            disabled={saveMutation.isPending || !formData.phone_number_id || !formData.access_token}
+            disabled={saveMutation.isPending || !formData.phone_number_id || (!isConfigured && !formData.access_token)}
           >
             {saveMutation.isPending ? (
               <>

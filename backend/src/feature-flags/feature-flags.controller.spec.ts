@@ -1,8 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { FeatureFlagsController } from './feature-flags.controller';
 import { FeatureFlagsService } from './feature-flags.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { UserRole } from '../auth/roles.decorator';
 
 describe('FeatureFlagsController', () => {
   let controller: FeatureFlagsController;
@@ -77,14 +79,57 @@ describe('FeatureFlagsController', () => {
       });
     });
 
-    it('setOverride should use dto.tenant_id when provided', async () => {
+    // R7-06: a tenant-scoped ADMIN/OWNER (no PLATFORM_ADMIN role) must NOT be
+    // able to point an override at a foreign tenant via the body tenant_id.
+    it('setOverride should 403 when a non-platform admin targets a foreign tenant', async () => {
+      await expect(
+        ctrl.setOverride(
+          'flag1',
+          { tenant_id: 'victim-tenant', enabled: false } as any,
+          req, // req.user.tenant_id = 't1', no userRoles -> not platform admin
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockService.setTenantOverride).not.toHaveBeenCalled();
+    });
+
+    it('setOverride should force own tenant for a non-platform admin even if body matches', async () => {
       await ctrl.setOverride(
         'flag1',
-        { tenant_id: 'other', enabled: true } as any,
+        { tenant_id: 't1', enabled: true } as any,
         req,
       );
       expect(mockService.setTenantOverride).toHaveBeenCalledWith(
+        't1',
+        'flag1',
+        true,
+      );
+    });
+
+    it('setOverride should let a PLATFORM_ADMIN target an arbitrary tenant', async () => {
+      const platformReq = {
+        user: { tenant_id: 't1' },
+        userRoles: [UserRole.PLATFORM_ADMIN],
+      } as any;
+      await ctrl.setOverride(
+        'flag1',
+        { tenant_id: 'other', enabled: true } as any,
+        platformReq,
+      );
+      expect(mockService.setTenantOverride).toHaveBeenCalledWith(
         'other',
+        'flag1',
+        true,
+      );
+    });
+
+    it('setOverride should fall back to the PLATFORM_ADMIN own tenant when body omits tenant_id', async () => {
+      const platformReq = {
+        user: { tenant_id: 't1' },
+        userRoles: [UserRole.PLATFORM_ADMIN],
+      } as any;
+      await ctrl.setOverride('flag1', { enabled: true } as any, platformReq);
+      expect(mockService.setTenantOverride).toHaveBeenCalledWith(
+        't1',
         'flag1',
         true,
       );
@@ -118,6 +163,48 @@ describe('FeatureFlagsController', () => {
       const noTenantReq = { user: {} } as any;
       const result = await ctrl.removeOverride('flag1', noTenantReq);
       expect(result).toEqual({ error: 'No tenant_id available' });
+    });
+
+    it('removeOverride should return error when req.user is undefined (optional-chaining branch)', async () => {
+      const result = await ctrl.removeOverride('flag1', {} as any);
+      expect(result).toEqual({ error: 'No tenant_id available' });
+      expect(mockService.removeOverride).not.toHaveBeenCalled();
+    });
+
+    it('setOverride should return error when req.user is undefined and dto has no tenant_id', async () => {
+      const result = await ctrl.setOverride(
+        'flag1',
+        { enabled: true } as any,
+        {} as any,
+      );
+      expect(result).toEqual({ error: 'No tenant_id available' });
+      expect(mockService.setTenantOverride).not.toHaveBeenCalled();
+    });
+
+    it('setOverride should 403 on a body tenant_id when req.user is undefined (non-platform caller)', async () => {
+      // No userRoles -> not platform admin; body tenant_id !== undefined caller
+      // tenant -> cross-tenant attempt -> 403.
+      await expect(
+        ctrl.setOverride(
+          'flag1',
+          { tenant_id: 'from-body', enabled: false } as any,
+          {} as any,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockService.setTenantOverride).not.toHaveBeenCalled();
+    });
+
+    it('setOverride should let a PLATFORM_ADMIN use dto.tenant_id even when req.user is absent', async () => {
+      await ctrl.setOverride(
+        'flag1',
+        { tenant_id: 'from-body', enabled: false } as any,
+        { userRoles: [UserRole.PLATFORM_ADMIN] } as any,
+      );
+      expect(mockService.setTenantOverride).toHaveBeenCalledWith(
+        'from-body',
+        'flag1',
+        false,
+      );
     });
   });
 

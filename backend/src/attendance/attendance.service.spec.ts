@@ -13,12 +13,15 @@ describe('AttendanceService', () => {
   let service: AttendanceService;
 
   const mockPrismaService = {
+    // R75: attendance-trends weekday label resolves the tenant timezone.
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     attendance_records: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      upsert: jest.fn(),
     },
     attendance: {
       findMany: jest.fn(),
@@ -36,6 +39,14 @@ describe('AttendanceService', () => {
     },
     class_enrollments: {
       findMany: jest.fn(),
+    },
+    // R16-01: the entry-write guard resolves these to confirm the referenced
+    // record + student are in-tenant. Default to all-owned (echo the ids back).
+    students: {
+      findMany: jest.fn().mockImplementation(({ where }: any) => {
+        const ids = where.id?.in ?? [];
+        return Promise.resolve(ids.map((id: string) => ({ id })));
+      }),
     },
   };
 
@@ -67,6 +78,26 @@ describe('AttendanceService', () => {
     jest.clearAllMocks();
   });
 
+  // R16-01: the direct entry-write endpoints now FK-guard the referenced
+  // attendance_record + student against the caller tenant before writing.
+  // Helper installs all-owned defaults so a facade upsert test reaches the write
+  // (echoes the requested ids back); dedicated foreign-id coverage lives in
+  // attendance-bulk.service.spec.
+  const allowEntryRefs = () => {
+    (mockPrismaService as any).attendance_records ??= {};
+    (mockPrismaService as any).students ??= {};
+    (mockPrismaService as any).attendance_records.findMany = jest
+      .fn()
+      .mockImplementation(({ where }: any) =>
+        Promise.resolve((where.id?.in ?? []).map((id: string) => ({ id }))),
+      );
+    (mockPrismaService as any).students.findMany = jest
+      .fn()
+      .mockImplementation(({ where }: any) =>
+        Promise.resolve((where.id?.in ?? []).map((id: string) => ({ id }))),
+      );
+  };
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
@@ -85,6 +116,8 @@ describe('AttendanceService', () => {
   describe('createRecord', () => {
     it('should create an attendance record', async () => {
       mockUserProfile('tenant-1');
+      // R33-01: createRecord now tenant-validates the class_id first.
+      mockPrismaService.classes.findFirst.mockResolvedValue({ id: 'class-1' });
       mockPrismaService.attendance_records.create.mockResolvedValue({
         id: 'rec-1',
         class_id: 'class-1',
@@ -99,7 +132,28 @@ describe('AttendanceService', () => {
       });
 
       expect(result.id).toBe('rec-1');
+      expect(mockPrismaService.classes.findFirst).toHaveBeenCalledWith({
+        where: { id: 'class-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(mockPrismaService.attendance_records.create).toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant class_id before writing (R33-01)', async () => {
+      mockUserProfile('tenant-1');
+      // The caller's tenant has no such class -> the guard 404s, no record written.
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createRecord('user-1', {
+          class_id: 'class-from-tenant-B',
+          date: '2026-04-01' as any,
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow('Class not found');
+      expect(
+        mockPrismaService.attendance_records.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException when user not found', async () => {
@@ -119,6 +173,7 @@ describe('AttendanceService', () => {
 
   describe('upsertEntry', () => {
     it('should update existing entry', async () => {
+      allowEntryRefs();
       const mockTx = {
         attendance_entries: {
           findFirst: jest.fn().mockResolvedValue({ id: 'entry-1' }),
@@ -148,6 +203,7 @@ describe('AttendanceService', () => {
     });
 
     it('should create new entry when none exists', async () => {
+      allowEntryRefs();
       const mockTx = {
         attendance_entries: {
           findFirst: jest.fn().mockResolvedValue(null),
@@ -222,6 +278,10 @@ describe('AttendanceService', () => {
     });
 
     it('should partition into updates and creates', async () => {
+      allowEntryRefs();
+      // R9-11: new entries are written via per-pair upsert on the
+      // @@unique([attendance_record_id, student_id]) key (idempotent on a
+      // concurrent offline-sync replay), not a single non-idempotent createMany.
       const mockTx = {
         attendance_entries: {
           findMany: jest
@@ -235,7 +295,7 @@ describe('AttendanceService', () => {
             ])
             .mockResolvedValueOnce([{ id: 'existing-1' }, { id: 'new-1' }]),
           update: jest.fn().mockResolvedValue({}),
-          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          upsert: jest.fn().mockResolvedValue({}),
         },
       };
       (mockPrismaService as any).$transaction = jest
@@ -260,7 +320,66 @@ describe('AttendanceService', () => {
       const result = await service.bulkUpsertEntries(data as any, 'tenant-1');
 
       expect(mockTx.attendance_entries.update).toHaveBeenCalledTimes(1);
-      expect(mockTx.attendance_entries.createMany).toHaveBeenCalledTimes(1);
+      // s2 is the only new pair → exactly one upsert on the unique key.
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalledTimes(1);
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            attendance_record_id_student_id: {
+              attendance_record_id: 'rec-1',
+              student_id: 's2',
+            },
+          },
+          create: expect.objectContaining({
+            student_id: 's2',
+            tenant_id: 'tenant-1',
+          }),
+          update: expect.objectContaining({ status: 'absent' }),
+        }),
+      );
+      expect(result).toHaveLength(2);
+    });
+
+    it('upserts every new entry idempotently when all pairs are new (replay-safe)', async () => {
+      allowEntryRefs();
+      // R9-11 reject/guard branch: when a concurrent replay re-creates a pair
+      // that already exists, the unique-key upsert is a no-op update instead of
+      // a P2002 that aborts the whole $transaction. Here both pairs are "new"
+      // from this tx's read, exercising the toCreate>0 upsert arm for each.
+      const mockTx = {
+        attendance_entries: {
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]),
+          update: jest.fn(),
+          upsert: jest.fn().mockResolvedValue({}),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
+
+      const data = [
+        {
+          attendance_record_id: 'rec-1',
+          student_id: 's1',
+          status: 'present',
+          tenant_id: 't1',
+        },
+        {
+          attendance_record_id: 'rec-1',
+          student_id: 's2',
+          status: 'present',
+          tenant_id: 't1',
+        },
+      ];
+
+      const result = await service.bulkUpsertEntries(data as any, 'tenant-1');
+
+      // No existing rows → no updates, one idempotent upsert per pair.
+      expect(mockTx.attendance_entries.update).not.toHaveBeenCalled();
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalledTimes(2);
       expect(result).toHaveLength(2);
     });
   });
@@ -632,6 +751,27 @@ describe('AttendanceService', () => {
       expect(result.totalSessions).toBe(0);
       expect(result.attendanceRate).toBe(0);
     });
+
+    it('uses a UTC-midnight 30-day boundary against the @db.Date column', async () => {
+      mockUserProfile('tenant-1');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+
+      await service.getTeacherStats('user-1', 'teacher-1');
+
+      const boundary = (
+        mockPrismaService.attendance_records.findMany.mock.calls[0][0] as any
+      ).where.date.gte as Date;
+      // Zeroed in UTC so the gte boundary doesn't drift a day for non-UTC
+      // tenants comparing against the date-only column.
+      expect(boundary.getUTCHours()).toBe(0);
+      expect(boundary.getUTCMinutes()).toBe(0);
+      expect(boundary.getUTCSeconds()).toBe(0);
+      expect(boundary.getUTCMilliseconds()).toBe(0);
+      const expected = new Date();
+      expected.setUTCHours(0, 0, 0, 0);
+      expected.setUTCDate(expected.getUTCDate() - 30);
+      expect(boundary.getTime()).toBe(expected.getTime());
+    });
   });
 
   // ===== findOneRecord =====
@@ -668,23 +808,28 @@ describe('AttendanceService', () => {
   describe('markBulkAttendance', () => {
     it('should find or create record and bulk upsert entries', async () => {
       mockUserProfile('tenant-1');
+      allowEntryRefs();
       (mockPrismaService as any).student_enrollments = {
         findMany: jest
           .fn()
           .mockResolvedValue([{ student_id: 's1' }, { student_id: 's2' }]),
       };
-      mockPrismaService.attendance_records.findUnique.mockResolvedValue({
+      // R8-27: markBulkAttendance now upserts the record on the
+      // @@unique([tenant_id, class_id, date]) key (idempotent on a concurrent
+      // offline-sync replay) instead of find-then-create.
+      mockPrismaService.attendance_records.upsert.mockResolvedValue({
         id: 'rec-1',
       });
 
-      // Mock bulkUpsertEntries via $transaction
+      // Mock bulkUpsertEntries via $transaction. R9-11: new entries are written
+      // through per-pair upsert (idempotent), not createMany.
       const mockTx = {
         attendance_entries: {
           findMany: jest
             .fn()
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]),
-          createMany: jest.fn().mockResolvedValue({ count: 2 }),
+          upsert: jest.fn().mockResolvedValue({}),
           update: jest.fn(),
         },
       };
@@ -701,15 +846,20 @@ describe('AttendanceService', () => {
       );
 
       expect(result).toHaveLength(2);
+      // Two brand-new pairs → one idempotent upsert each, no createMany.
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalledTimes(2);
     });
 
-    it('should create a new record when none exists', async () => {
+    it('upserts the record on the (tenant, class, date) key', async () => {
       mockUserProfile('tenant-1');
+      allowEntryRefs();
       (mockPrismaService as any).student_enrollments = {
         findMany: jest.fn().mockResolvedValue([{ student_id: 's1' }]),
       };
-      mockPrismaService.attendance_records.findUnique.mockResolvedValue(null);
-      mockPrismaService.attendance_records.create.mockResolvedValue({
+      // R8-27: the upsert reuses an existing record on a concurrent submit and
+      // creates one only when absent — so a duplicate offline replay no longer
+      // races two create()s into a P2002 500.
+      mockPrismaService.attendance_records.upsert.mockResolvedValue({
         id: 'rec-new',
       });
 
@@ -719,7 +869,7 @@ describe('AttendanceService', () => {
             .fn()
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([{ id: 'e1' }]),
-          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          upsert: jest.fn().mockResolvedValue({}),
           update: jest.fn(),
         },
       };
@@ -735,7 +885,19 @@ describe('AttendanceService', () => {
         'present',
       );
 
-      expect(mockPrismaService.attendance_records.create).toHaveBeenCalled();
+      const call = mockPrismaService.attendance_records.upsert.mock.calls[0][0];
+      expect(call.where.tenant_id_class_id_date).toEqual({
+        tenant_id: 'tenant-1',
+        class_id: 'class-1',
+        date: new Date('2026-04-01'),
+      });
+      expect(call.create).toMatchObject({
+        tenant_id: 'tenant-1',
+        class_id: 'class-1',
+      });
+      expect(
+        mockPrismaService.attendance_records.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw when user has no tenant', async () => {
@@ -845,6 +1007,25 @@ describe('AttendanceService', () => {
       expect(result[0].attendanceRate).toBe(0);
       expect(result[0].present).toBe(0);
       expect(result[0].absent).toBe(0);
+    });
+
+    it('anchors the @db.Date window start at UTC midnight', async () => {
+      mockUserProfile('tenant-1');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+
+      await service.getTrends('user-1', 5);
+
+      const gte = (
+        mockPrismaService.attendance_records.findMany.mock.calls[0][0] as any
+      ).where.date.gte as Date;
+      expect(gte.getUTCHours()).toBe(0);
+      expect(gte.getUTCMinutes()).toBe(0);
+      expect(gte.getUTCSeconds()).toBe(0);
+      expect(gte.getUTCMilliseconds()).toBe(0);
+      const expected = new Date();
+      expected.setUTCHours(0, 0, 0, 0);
+      expected.setUTCDate(expected.getUTCDate() - 5);
+      expect(gte.getTime()).toBe(expected.getTime());
     });
   });
 

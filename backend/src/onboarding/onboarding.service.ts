@@ -9,6 +9,7 @@ import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { OnboardingOtpService } from './onboarding-otp.service';
+import { assertInviterCanGrant } from './invitation-role-ceiling';
 
 @Injectable()
 export class OnboardingService {
@@ -48,6 +49,10 @@ export class OnboardingService {
     if (!email || !role) {
       throw new BadRequestException('Missing required fields: email, role');
     }
+
+    // R18-11: enforce the role ceiling BEFORE persisting (the controller's
+    // @Roles gate only checks who may call, not which role they may grant).
+    await assertInviterCanGrant(this.prisma, tenantId, invitedByUserId, role);
 
     const lowerEmail = email.toLowerCase();
 

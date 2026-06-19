@@ -3,7 +3,7 @@ import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
-import { normalizeRoles } from "./auth-utils";
+import { fetchRolesWithRetry } from "./useProfileManager.roles";
 import type { Profile, UserRole } from "./auth-types";
 
 interface ProfileManagerCallbacks {
@@ -51,85 +51,6 @@ async function fetchProfileWithRetry(): Promise<{ data: Profile | null; error: E
   return { data: profileData, error: profileError };
 }
 
-/**
- * Fetches user roles from the backend API with retry logic and caching.
- */
-async function fetchRolesWithRetry(userId: string): Promise<{ data: UserRole[]; error: Error | null }> {
-  const cacheKey = `authContext_roles_${userId}`;
-  const cachedRoles = sessionStorage.getItem(cacheKey);
-
-  if (cachedRoles) {
-    let cached;
-    try { cached = JSON.parse(cachedRoles); } catch { cached = null; }
-    if (cached) {
-      const cacheAge = Date.now() - cached.timestamp;
-      if (cacheAge < 5 * 60 * 1000) {
-        prodConsole.log('[AuthContext] Using cached roles:', cached.roles);
-        return { data: cached.roles, error: null };
-      }
-    }
-  }
-
-  let rolesData: { role: string }[] | null = null;
-  let rolesError: Error | null = null;
-  const maxRetries = 2;
-
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
-    prodConsole.log(`[AuthContext] Fetching roles attempt ${attempt + 1}/${maxRetries} for user:`, userId);
-    const queryStartTime = Date.now();
-
-    try {
-      const result = await Promise.race([
-        backendApi.get<{ roles: string[] }>('/auth/roles'),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('[Timeout] Role query exceeded 5 seconds')), 5000)
-        )
-      ]);
-      const raw = result.data;
-      rolesData = Array.isArray(raw)
-        ? raw
-        : (raw as { roles: string[] })?.roles?.map(r => ({ role: r })) ?? [];
-      rolesError = null;
-
-      const queryDuration = Date.now() - queryStartTime;
-      prodConsole.log(`[AuthContext] Roles query completed in ${queryDuration}ms:`, {
-        success: true,
-        roleCount: rolesData?.length ?? 0,
-        roles: rolesData?.map(r => r.role) ?? []
-      });
-    } catch (err) {
-      rolesError = err instanceof Error ? err : new Error(String(err));
-      prodConsole.warn('[AuthContext] Role query failed:', rolesError.message);
-    }
-
-    if (!rolesError) break;
-
-    const errMsg = rolesError.message || '';
-    const isNetworkError =
-      errMsg.includes('name resolution') ||
-      errMsg.includes('fetch') ||
-      errMsg.includes('network') ||
-      errMsg.includes('ECONNREFUSED');
-
-    if (isNetworkError && attempt < maxRetries - 1) {
-      prodConsole.warn(`[AuthContext] Network error fetching roles (Attempt ${attempt + 1}/${maxRetries}):`, errMsg);
-      await new Promise(resolve => setTimeout(resolve, 500));
-    } else {
-      break;
-    }
-  }
-
-  if (rolesError) {
-    return { data: [], error: rolesError };
-  }
-
-  const normalized = normalizeRoles(rolesData || []);
-
-  // Cache the fetched roles
-  sessionStorage.setItem(cacheKey, JSON.stringify({ roles: normalized, timestamp: Date.now() }));
-
-  return { data: normalized, error: null };
-}
 
 /**
  * Hook that provides the fetchUserData callback for loading profile + roles.
@@ -154,7 +75,7 @@ export function useProfileManager({
   userRef.current = user;
 
   const fetchUserData = useCallback(
-    async (userId: string, userEmail?: string) => {
+    async (userId: string, userEmail?: string, accessToken?: string) => {
       const user = userRef.current;
       try {
         // Validate userId before making any API calls
@@ -223,36 +144,27 @@ export function useProfileManager({
         }
 
         // --- Fetch roles ---
-        const { data: fetchedRoles, error: rolesError } = await fetchRolesWithRetry(userId);
+        const { data: fetchedRoles, error: rolesError } = await fetchRolesWithRetry(userId, accessToken);
 
+        // SECURITY (R10-20): the backend /auth/roles endpoint is the ONLY
+        // canonical role source (CLAUDE.md Rule 10). We deliberately do NOT
+        // fall back to supabase user.user_metadata.role: unlike app_metadata,
+        // user_metadata is writable by the user themselves via
+        // supabase.auth.updateUser({ data: { role: 'admin' } }), so trusting it
+        // would let a user with no user_roles rows self-render admin/higher-tier
+        // UI. On any backend error or empty result we fail closed to no roles —
+        // the backend RolesGuard re-checks roles fresh on every request, so an
+        // empty client role set simply renders the unprivileged UI.
         if (rolesError) {
           const isNotFound = (rolesError as unknown as { response?: { status?: number } })?.response?.status === 404;
           if (!isNotFound) {
             prodConsole.warn('[AuthContext] RAW ROLES ERROR:', rolesError.message);
             prodConsole.error("Failed to fetch user roles:", rolesError.message);
           }
-          // FALLBACK: Use role from user metadata if available
-          const metadataRole = user?.user_metadata?.role;
-          if (metadataRole) {
-            prodConsole.warn('[AuthContext] No roles from backend, using fallback from user metadata:', metadataRole);
-            const fallbackRoles = [{ role: metadataRole }];
-            setRoles(fallbackRoles as UserRole[]);
-            const cacheKey = `authContext_roles_${userId}`;
-            sessionStorage.setItem(cacheKey, JSON.stringify({ roles: fallbackRoles, timestamp: Date.now() }));
-          } else {
-            setRoles([]);
-            const cacheKey = `authContext_roles_${userId}`;
-            sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [], timestamp: Date.now() }));
-          }
+          setRoles([]);
+          const cacheKey = `authContext_roles_${userId}`;
+          sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [], timestamp: Date.now() }));
         } else {
-          // If normalized roles are empty, fall back to metadata
-          if (fetchedRoles.length === 0) {
-            const metadataRole = user?.user_metadata?.role;
-            if (metadataRole) {
-              prodConsole.warn('[AuthContext] Empty roles from DB, using fallback from user metadata:', metadataRole);
-              fetchedRoles.push({ role: metadataRole });
-            }
-          }
           setRoles(fetchedRoles);
         }
       } catch (error) {

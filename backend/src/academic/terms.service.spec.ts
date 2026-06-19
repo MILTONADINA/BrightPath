@@ -5,15 +5,19 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('TermsService', () => {
   let service: TermsService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     terms: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
+    grades: { count: jest.fn() },
+    student_enrollments: { count: jest.fn() },
+    invoices: { count: jest.fn() },
     academic_years: {
       findFirst: jest.fn(),
     },
@@ -262,15 +266,40 @@ describe('TermsService', () => {
   });
 
   describe('remove', () => {
-    it('should delete term after verifying it exists', async () => {
+    it('should delete term after verifying it exists and has no dependents', async () => {
       mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
-      mockPrismaService.terms.deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.grades.count.mockResolvedValue(0);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.invoices.count.mockResolvedValue(0);
+      mockPrismaService.terms.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.remove('t-1', 'tenant-1');
 
       expect(result.count).toBe(1);
+    });
+
+    it('R9-10: should block delete when dependent grades exist (no cascade-wipe)', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
+      mockPrismaService.grades.count.mockResolvedValue(7);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.invoices.count.mockResolvedValue(0);
+
+      await expect(service.remove('t-1', 'tenant-1')).rejects.toThrow(
+        'Cannot delete term',
+      );
+      expect(mockPrismaService.terms.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('R9-10: should block delete when dependent enrollments/invoices exist', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
+      mockPrismaService.grades.count.mockResolvedValue(0);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(3);
+      mockPrismaService.invoices.count.mockResolvedValue(2);
+
+      await expect(service.remove('t-1', 'tenant-1')).rejects.toThrow(
+        'Cannot delete term',
+      );
+      expect(mockPrismaService.terms.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when term not found', async () => {

@@ -142,4 +142,35 @@ describe('CommunicationRecipientSelect', () => {
     const matches = screen.getAllByText(/Students/);
     expect(matches.length).toBeGreaterThan(0);
   });
+
+  // R32-08: the backend exposes no class/department recipient-resolution route,
+  // so the two group-add controls must be honestly disabled (they previously
+  // fired a guaranteed-404 that was silently swallowed — dead controls).
+  it('disables "Add Class Students" when a class is selected (no backend group route)', () => {
+    const handleSelectByClass = vi.fn();
+    const props = {
+      ...defaultProps,
+      classes: [{ id: 'c1', name: 'Grade 1' }] as any,
+      selectedClass: 'c1',
+      handleSelectByClass,
+    };
+    wrap(<CommunicationRecipientSelect {...props} />);
+    const btn = screen.getByText('Add Class Students').closest('button');
+    expect(btn).toBeTruthy();
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('disables "Add Department Staff" when a department is selected (no backend group route)', () => {
+    const handleSelectByDepartment = vi.fn();
+    const props = {
+      ...defaultProps,
+      departments: [{ id: 'd1', name: 'Science' }] as any,
+      selectedDepartment: 'd1',
+      handleSelectByDepartment,
+    };
+    wrap(<CommunicationRecipientSelect {...props} />);
+    const btn = screen.getByText('Add Department Staff').closest('button');
+    expect(btn).toBeTruthy();
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+  });
 });

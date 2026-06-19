@@ -125,7 +125,7 @@ export interface UploadMaterialResult {
 }
 
 export async function deleteCourseMaterial(params: DeleteMaterialParams): Promise<void> {
-  await backendApi.delete(`/teacher/materials/${params.materialId}`);
+  await backendApi.delete(`/course-materials/${params.materialId}`);
 }
 
 export async function uploadCourseMaterial(params: UploadMaterialParams): Promise<UploadMaterialResult> {

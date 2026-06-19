@@ -57,45 +57,46 @@ export interface CreateLeaveRequestInput {
 // API Functions
 // ============================================
 
+// R31-04: repointed off the non-existent /university/leave-* routes onto the
+// real backend LeaveController (@Controller('staff/leave')). The action
+// endpoints are POST on the backend (not PATCH), approve takes no body (the
+// approver is derived from the JWT), and the by-staff list is a path param.
 export async function fetchLeaveRequests(status?: LeaveRequest['status']): Promise<LeaveRequest[]> {
-  const { data } = await backendApi.get<LeaveRequest[]>('/university/leave-requests', {
+  const { data } = await backendApi.get<LeaveRequest[]>('/staff/leave/requests', {
     params: status ? { status } : undefined,
   });
   return data;
 }
 
 export async function fetchLeaveRequestsByStaff(staffId: string): Promise<LeaveRequest[]> {
-  const { data } = await backendApi.get<LeaveRequest[]>('/university/leave-requests', {
-    params: { staffId },
-  });
+  const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests/staff/${staffId}`);
   return data;
 }
 
 export async function fetchLeaveBalance(staffId: string): Promise<LeaveBalance[]> {
-  const { data } = await backendApi.get<LeaveBalance[]>(`/university/leave-balances/${staffId}`);
+  const { data } = await backendApi.get<LeaveBalance[]>(`/staff/leave/balance/${staffId}`);
   return data;
 }
 
 export async function createLeaveRequest(input: CreateLeaveRequestInput): Promise<LeaveRequest> {
-  const { data } = await backendApi.post<LeaveRequest>('/university/leave-requests', input);
+  const { data } = await backendApi.post<LeaveRequest>('/staff/leave/requests', input);
   return data;
 }
 
-export async function approveLeaveRequest(id: string, approvedBy: string): Promise<LeaveRequest> {
-  const { data } = await backendApi.patch<LeaveRequest>(`/university/leave-requests/${id}/approve`, {
-    approvedBy,
-  });
+export async function approveLeaveRequest(id: string, _approvedBy?: string): Promise<LeaveRequest> {
+  // Backend derives the approver from the JWT; no body is sent.
+  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/approve`, {});
   return data;
 }
 
 export async function rejectLeaveRequest(id: string, reason: string): Promise<LeaveRequest> {
-  const { data } = await backendApi.patch<LeaveRequest>(`/university/leave-requests/${id}/reject`, {
+  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/reject`, {
     reason,
   });
   return data;
 }
 
 export async function cancelLeaveRequest(id: string): Promise<LeaveRequest> {
-  const { data } = await backendApi.patch<LeaveRequest>(`/university/leave-requests/${id}/cancel`, {});
+  const { data } = await backendApi.post<LeaveRequest>(`/staff/leave/requests/${id}/cancel`, {});
   return data;
 }

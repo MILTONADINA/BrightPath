@@ -829,8 +829,8 @@ model attendance_entries {
   @@index([attendance_record_id], map: "idx_attendance_entries_record")
   @@index([tenant_id, student_id, status], map: "idx_attendance_entries_status")
   @@index([student_id], map: "idx_attendance_entries_student")
-  @@schema("public")
   @@index([tenant_id, created_at], map: "idx_attendance_entries_tenant_created")
+  @@schema("public")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -941,6 +941,7 @@ model behavior_incidents {
   status                 String?                  @default("reported") @db.VarChar(50)
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
+  deleted_at             DateTime?                @db.Timestamptz(6)
   users                  public_users             @relation(fields: [reported_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students               students                 @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -949,6 +950,7 @@ model behavior_incidents {
   discipline_actions     discipline_actions[]
 
   @@index([created_at(sort: Desc)], map: "idx_behavior_incidents_created_at")
+  @@index([deleted_at], map: "idx_behavior_incidents_deleted_at")
   @@index([incident_date], map: "idx_behavior_incidents_date")
   @@index([reported_by], map: "idx_behavior_incidents_reported_by_fk")
   @@index([severity], map: "idx_behavior_incidents_severity")
@@ -1360,8 +1362,8 @@ model conversation_messages {
 
   @@index([conversation_id], map: "idx_conversation_messages_conv")
   @@index([tenant_id], map: "idx_conversation_messages_tenant")
-  @@schema("public")
   @@index([conversation_id, created_at], map: "idx_conversation_messages_conv_created")
+  @@schema("public")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -2611,28 +2613,63 @@ model integration_settings {
 /// unit_of_measure, current_stock, unit_cost, is_active) are retained for
 /// backward compat but unused by the /assets/inventory endpoints.
 model inventory_items {
-  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String    @db.Uuid
-  organization_id String?   @db.Uuid
-  item_name       String    @db.VarChar
-  item_code       String?   @db.VarChar
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String?  @db.Uuid
+  item_name       String   @db.VarChar
+  item_code       String?  @db.VarChar
   description     String?
-  category        String?   @db.VarChar
-  unit_of_measure String?   @db.VarChar
-  current_stock   Decimal   @default(0) @db.Decimal
-  quantity        Int       @default(0)
+  category        String?  @db.VarChar
+  unit_of_measure String?  @db.VarChar
+  current_stock   Decimal  @default(0) @db.Decimal
+  quantity        Int      @default(0)
   unit            String?
-  unit_price      Decimal?  @db.Decimal
-  unit_cost       Decimal?  @db.Decimal
-  reorder_level   Decimal?  @db.Decimal
+  unit_price      Decimal? @db.Decimal
+  unit_cost       Decimal? @db.Decimal
+  reorder_level   Decimal? @db.Decimal
   location        String?
-  supplier        String?   @db.VarChar
-  is_active       Boolean   @default(true)
-  created_at      DateTime  @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+  supplier        String?  @db.VarChar
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([created_at(sort: Desc)], map: "idx_inventory_items_created_at")
   @@index([tenant_id], map: "idx_inventory_items_tenant")
+  @@schema("public")
+}
+
+model file_records {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  path        String
+  file_name   String
+  mime_type   String    @default("application/octet-stream")
+  size_bytes  BigInt    @default(0)
+  category    String?
+  url         String?
+  entity_type String?
+  entity_id   String?   @db.Uuid
+  uploaded_by String?   @db.Uuid
+  deleted_at  DateTime? @db.Timestamptz(6)
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id], map: "idx_file_records_tenant")
+  @@index([created_at(sort: Desc)], map: "idx_file_records_created_at")
+  @@index([entity_type, entity_id], map: "idx_file_records_entity")
+  @@schema("public")
+}
+
+model tenant_admin_settings {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String   @db.Uuid
+  key        String
+  value      Json     @default("{}")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, key], map: "tenant_admin_settings_tenant_key_uniq")
+  @@index([tenant_id], map: "idx_tenant_admin_settings_tenant")
+  @@index([tenant_id, key], map: "idx_tenant_admin_settings_tenant_key")
   @@schema("public")
 }
 
@@ -2707,8 +2744,8 @@ model invoices {
   @@index([student_id, status], map: "idx_invoices_student_status")
   @@index([tenant_id], map: "idx_invoices_tenant")
   @@index([term_id], map: "idx_invoices_term")
-  @@schema("public")
   @@index([tenant_id, created_at], map: "idx_invoices_tenant_created")
+  @@schema("public")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -3125,6 +3162,7 @@ model message_recipients {
   recipient_id String       @db.Uuid
   read_at      DateTime?    @db.Timestamptz(6)
   deleted_at   DateTime?    @db.Timestamptz(6)
+  archived_at  DateTime?    @db.Timestamptz(6)
   created_at   DateTime     @default(now()) @db.Timestamptz(6)
   updated_at   DateTime?    @default(now()) @db.Timestamptz(6)
   messages     messages     @relation(fields: [message_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3689,12 +3727,12 @@ model profiles {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model program_courses {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  program_id String   @db.Uuid
-  course_id  String   @db.Uuid
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  program_id String    @db.Uuid
+  course_id  String    @db.Uuid
   year_level Int
   semester   Int
-  is_core    Boolean  @default(true)
+  is_core    Boolean   @default(true)
   created_at DateTime  @default(now()) @db.Timestamptz(6)
   updated_at DateTime? @default(now()) @db.Timestamptz(6)
   courses    courses   @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3743,23 +3781,23 @@ model programs {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model reading_levels {
-  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id           String   @db.Uuid
-  student_id          String   @db.Uuid
-  assessment_date     DateTime @db.Date
-  reading_level       String   @db.VarChar(100)
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  student_id          String    @db.Uuid
+  assessment_date     DateTime  @db.Date
+  reading_level       String    @db.VarChar(100)
   fluency_wpm         Int?
-  accuracy_percent    Decimal? @db.Decimal(5, 2)
-  comprehension_score Decimal? @db.Decimal(5, 2)
-  assessment_type     String?  @db.VarChar(100)
+  accuracy_percent    Decimal?  @db.Decimal(5, 2)
+  comprehension_score Decimal?  @db.Decimal(5, 2)
+  assessment_type     String?   @db.VarChar(100)
   notes               String?
-  assessed_by         String?  @db.Uuid
-  next_target_level   String?  @db.VarChar(100)
-  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  assessed_by         String?   @db.Uuid
+  next_target_level   String?   @db.VarChar(100)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
   updated_at          DateTime? @default(now()) @db.Timestamptz(6)
-  staff               staff?   @relation(fields: [assessed_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  students            students @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants             tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  staff               staff?    @relation(fields: [assessed_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  students            students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants             tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([assessment_date(sort: Desc)], map: "idx_reading_levels_date")
   @@index([student_id], map: "idx_reading_levels_student")
@@ -4435,15 +4473,15 @@ model student_medical_records {
   id                           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                    String   @db.Uuid
   student_id                   String   @unique @db.Uuid
-  blood_group                  String?  @db.VarChar(5)
-  genotype                     String?  @db.VarChar(5)
+  blood_group                  String?
+  genotype                     String?
   known_allergies              String?
   current_medications          String?
   medical_conditions           String?
   disabilities                 String?
   immunization_status          Json?
   insurance_provider           String?  @db.VarChar(255)
-  insurance_policy_number      String?  @db.VarChar(100)
+  insurance_policy_number      String?
   emergency_medical_contact    String?  @db.VarChar(255)
   special_dietary_requirements String?
   created_at                   DateTime @default(now()) @db.Timestamptz(6)
@@ -5113,17 +5151,17 @@ model timetables {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model toilet_training_logs {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id   String   @db.Uuid
-  student_id  String   @db.Uuid
-  log_date    DateTime @db.Date
-  log_time    DateTime @db.Time(6)
-  type        String   @db.VarChar(50)
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  student_id  String    @db.Uuid
+  log_date    DateTime  @db.Date
+  log_time    DateTime  @db.Time(6)
+  type        String    @db.VarChar(50)
   success     Boolean
-  location    String?  @db.VarChar(50)
-  prompted    Boolean? @default(true)
+  location    String?   @db.VarChar(50)
+  prompted    Boolean?  @default(true)
   notes       String?
-  recorded_by String?  @db.Uuid
+  recorded_by String?   @db.Uuid
   created_at  DateTime  @default(now()) @db.Timestamptz(6)
   updated_at  DateTime? @default(now()) @db.Timestamptz(6)
   staff       staff?    @relation(fields: [recorded_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
@@ -6105,26 +6143,26 @@ model rate_limit {
 /// (clinic_visits_tenant_iso); the nurse UI joins student data client-side.
 /// Types mirror the live DB exactly (introspected via prisma db pull).
 model clinic_visits {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String   @db.Uuid
-  student_id      String   @db.Uuid
-  visit_date      DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date
-  visit_time      DateTime @default(dbgenerated("CURRENT_TIME")) @db.Time(6)
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  student_id      String    @db.Uuid
+  visit_date      DateTime  @default(dbgenerated("CURRENT_DATE")) @db.Date
+  visit_time      DateTime  @default(dbgenerated("CURRENT_TIME")) @db.Time(6)
   complaint       String
   diagnosis       String?
   treatment       String?
   prescription    String?
-  temperature     Decimal? @db.Decimal(4, 1)
-  blood_pressure  String?  @db.VarChar(20)
-  weight          Decimal? @db.Decimal(5, 2)
-  referred_to     String?  @db.VarChar(255)
-  return_to_class Boolean? @default(true)
-  attended_by     String?  @db.Uuid
+  temperature     Decimal?  @db.Decimal(4, 1)
+  blood_pressure  String?   @db.VarChar(20)
+  weight          Decimal?  @db.Decimal(5, 2)
+  referred_to     String?   @db.VarChar(255)
+  return_to_class Boolean?  @default(true)
+  attended_by     String?   @db.Uuid
   notes           String?
-  status          String   @default("observation") @db.VarChar(20)
+  status          String    @default("observation") @db.VarChar(20)
   deleted_at      DateTime? @db.Timestamptz(6)
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@index([attended_by], map: "idx_clinic_visits_attended_by")
   @@index([created_at(sort: Desc)], map: "idx_clinic_visits_created_at")
@@ -6563,5 +6601,859 @@ model suppliers {
   updated_at      DateTime? @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id])
+  @@schema("public")
+}
+
+// ===== Wave D models (functional-audit build-out) =====
+model assignment_reminders {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  assignment_id    String    @db.Uuid
+  reminder_type    String?
+  days_offset      Int?
+  message_template String?
+  is_enabled       Boolean   @default(true)
+  last_sent_at     DateTime? @db.Timestamptz(6)
+  deleted_at       DateTime? @db.Timestamptz(6)
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model shared_resources {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  school_id       String?   @db.Uuid
+  organization_id String?   @db.Uuid
+  resource_type   String?
+  title           String
+  description     String?
+  content         Json?
+  is_published    Boolean   @default(false)
+  published_at    DateTime? @db.Timestamptz(6)
+  download_count  Int       @default(0)
+  created_by      String?   @db.Uuid
+  deleted_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model resource_usage_logs {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  resource_id String   @db.Uuid
+  user_id     String?  @db.Uuid
+  action      String?
+  metadata    Json?
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model material_progress {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  material_id        String    @db.Uuid
+  student_id         String    @db.Uuid
+  completed          Boolean   @default(false)
+  progress_percent   Decimal?  @db.Decimal
+  time_spent_seconds Int       @default(0)
+  last_accessed_at   DateTime? @db.Timestamptz(6)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([material_id, student_id])
+  @@schema("public")
+}
+
+model tvet_unit_instructor_assignments {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  competency_unit_id String   @db.Uuid
+  instructor_id      String   @db.Uuid
+  assigned_at        DateTime @default(now()) @db.Timestamptz(6)
+  is_active          Boolean  @default(true)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model plan_upgrade_requests {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String    @db.Uuid
+  organization_id       String?   @db.Uuid
+  requested_by          String?   @db.Uuid
+  current_plan_id       String?   @db.Uuid
+  requested_template_id String?   @db.Uuid
+  reason                String?
+  status                String    @default("pending")
+  reviewed_by           String?   @db.Uuid
+  reviewed_at           DateTime? @db.Timestamptz(6)
+  created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model tenant_usage_snapshots {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  snapshot_date   DateTime @db.Date
+  active_students Int      @default(0)
+  active_staff    Int      @default(0)
+  storage_used_mb Int      @default(0)
+  api_calls       Int      @default(0)
+  sms_sent        Int      @default(0)
+  email_sent      Int      @default(0)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model tenant_payment_methods {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  type         String
+  is_default   Boolean   @default(false)
+  last_four    String?
+  brand        String?
+  expiry_month Int?
+  expiry_year  Int?
+  provider_ref String?
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime  @default(now()) @db.Timestamptz(6)
+  deleted_at   DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model plan_feature_catalog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String   @unique
+  name        String
+  description String?
+  category    String?
+  base_price  Decimal? @db.Decimal(15, 2)
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model plan_parameter_catalog {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key           String   @unique
+  name          String
+  unit          String?
+  pricing_tiers Json     @default("[]")
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model plan_addon_catalog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String   @unique
+  name        String
+  description String?
+  price       Decimal  @db.Decimal(15, 2)
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model plan_pricing_rules {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rule_type  String
+  config     Json     @default("{}")
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model owner_customer_organizations {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  name                  String
+  billing_contact_email String?
+  billing_contact_phone String?
+  currency              String   @default("KES")
+  is_active             Boolean  @default(true)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model subject_catalog {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  subject_code      String
+  name              String
+  is_core           Boolean  @default(false)
+  optional_group_id String?  @db.Uuid
+  weighting         Decimal? @db.Decimal
+  credits           Int?
+  department_id     String?  @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model student_subject_enrollments {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  student_id   String    @db.Uuid
+  subject_code String
+  enrolled_at  DateTime  @default(now()) @db.Timestamptz(6)
+  withdrawn_at DateTime? @db.Timestamptz(6)
+  locked       Boolean   @default(false)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime  @default(now()) @db.Timestamptz(6)
+  deleted_at   DateTime? @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model payment_events {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  payment_type   String
+  payment_method String
+  amount         Decimal   @db.Decimal(15, 2)
+  currency       String
+  status         String
+  transaction_id String?
+  description    String?
+  created_by     String?   @db.Uuid
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  deleted_at     DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model university_exam_venues {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String   @db.Uuid
+  venue_name String
+  capacity   Int?
+  location   String?
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model university_exam_periods {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  semester_id String?   @db.Uuid
+  name        String
+  start_date  DateTime? @db.Date
+  end_date    DateTime? @db.Date
+  status      String    @default("planned")
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model university_exam_registrations {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  exam_period_id         String?   @db.Uuid
+  student_id             String?   @db.Uuid
+  course_registration_id String?   @db.Uuid
+  status                 String    @default("registered")
+  registered_at          DateTime? @db.Timestamptz(6)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model university_exam_timetable {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  exam_period_id     String?   @db.Uuid
+  course_offering_id String?   @db.Uuid
+  exam_venue_id      String?   @db.Uuid
+  exam_date          DateTime? @db.Date
+  start_time         DateTime? @db.Time(6)
+  end_time           DateTime? @db.Time(6)
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model university_exam_invigilators {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  tertiary_exam_timetable_id String?  @db.Uuid
+  staff_id                   String?  @db.Uuid
+  exam_venue_id              String?  @db.Uuid
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model practice_test_results {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  exam_type          String
+  student_id         String?  @db.Uuid
+  module_id          String?  @db.Uuid
+  score              Decimal? @db.Decimal(5, 2)
+  time_spent_minutes Int?
+  submitted_at       DateTime @default(now()) @db.Timestamptz(6)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model exam_timetable_slots {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  term_id        String?   @db.Uuid
+  course_id      String?   @db.Uuid
+  exam_date      DateTime? @db.Date
+  start_time     DateTime? @db.Time(6)
+  end_time       DateTime? @db.Time(6)
+  venue          String?
+  invigilator_id String?   @db.Uuid
+  deleted_at     DateTime? @db.Timestamptz(6)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime  @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model kcse_results {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String   @db.Uuid
+  year       Int
+  student_id String?  @db.Uuid
+  subject_id String?  @db.Uuid
+  mean_score Decimal? @db.Decimal
+  grade      String?
+  points     Int?
+  stream     String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model signup_intents {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email      String    @unique
+  full_name  String
+  choice     String
+  token      String    @unique
+  status     String    @default("pending")
+  expires_at DateTime? @db.Timestamptz(6)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model report_card_email_log {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  student_id      String    @db.Uuid
+  term_id         String    @db.Uuid
+  recipient_email String
+  recipient_name  String
+  status          String    @default("queued")
+  error           String?
+  sent_by         String?   @db.Uuid
+  sent_at         DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model course_units {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  course_id    String    @db.Uuid
+  unit_code    String
+  unit_name    String
+  credits      Int?
+  description  String?
+  order_number Int?
+  deleted_at   DateTime? @db.Timestamptz(6)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model tvet_equipment {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  workshop_id String?  @db.Uuid
+  name        String
+  asset_code  String
+  status      String   @default("operational")
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model tvet_equipment_maintenance {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  equipment_id String   @db.Uuid
+  notes        String
+  performed_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model event_attendees {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  event_id        String    @db.Uuid
+  user_id         String?   @db.Uuid
+  attendee_type   String
+  response_status String?
+  attended        Boolean   @default(false)
+  responded_at    DateTime? @db.Timestamptz(6)
+  deleted_at      DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model event_reminders {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String    @db.Uuid
+  event_id   String    @db.Uuid
+  remind_at  DateTime  @db.Timestamptz(6)
+  channel    String
+  sent       Boolean   @default(false)
+  deleted_at DateTime? @db.Timestamptz(6)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model enrollment_history {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String    @db.Uuid
+  student_id             String    @db.Uuid
+  class_id               String    @db.Uuid
+  enrolled_at            DateTime  @db.Timestamptz(6)
+  exited_at              DateTime? @db.Timestamptz(6)
+  is_repeat              Boolean   @default(false)
+  is_transfer            Boolean   @default(false)
+  exit_reason            String?
+  transfer_from_class_id String?   @db.Uuid
+  house                  String?
+  deleted_at             DateTime? @db.Timestamptz(6)
+  created_at             DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime  @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model security_error_logs {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  user_id     String?   @db.Uuid
+  error_type  String
+  severity    String
+  message     String
+  stack_trace String?
+  context     Json      @default("{}")
+  resolved    Boolean   @default(false)
+  resolved_at DateTime? @db.Timestamptz(6)
+  resolved_by String?   @db.Uuid
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model user_phone_verifications {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String   @db.Uuid
+  user_id     String   @db.Uuid
+  phone       String
+  verified_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model household_students {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  household_id String    @db.Uuid
+  student_id   String    @db.Uuid
+  deleted_at   DateTime? @db.Timestamptz(6)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model documents {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  title               String    @db.VarChar(500)
+  description         String?
+  file_name           String    @db.VarChar(500)
+  file_url            String
+  file_size           BigInt
+  file_type           String    @db.VarChar(100)
+  category            String    @db.VarChar(50)
+  uploaded_by         String    @db.Uuid
+  access_level        String?   @default("staff_only") @db.VarChar(50)
+  related_entity_type String?   @db.VarChar(50)
+  related_entity_id   String?   @db.Uuid
+  is_archived         Boolean   @default(false)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime  @default(now()) @db.Timestamptz(6)
+  deleted_at          DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model grading_rubrics {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  name        String
+  description String?
+  max_points  Decimal   @db.Decimal(10, 2)
+  criteria    Json      @default("[]")
+  is_template Boolean?  @default(false)
+  created_by  String?   @db.Uuid
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model rubric_criteria {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  rubric_id   String    @db.Uuid
+  name        String
+  description String?
+  max_points  Decimal   @db.Decimal(6, 2)
+  weight      Decimal?  @default(100) @db.Decimal(5, 2)
+  order_index Int?      @default(0)
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model rubric_levels {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  criteria_id String    @db.Uuid
+  name        String
+  description String?
+  points      Decimal   @db.Decimal(6, 2)
+  order_index Int?      @default(0)
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model submission_rubric_scores {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  submission_id  String    @db.Uuid
+  criteria_id    String    @db.Uuid
+  level_id       String?   @db.Uuid
+  points_awarded Decimal?  @db.Decimal(6, 2)
+  feedback       String?
+  graded_by      String?   @db.Uuid
+  graded_at      DateTime? @db.Timestamptz(6)
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model assignment_files {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  assignment_id String    @db.Uuid
+  file_name     String
+  file_path     String
+  file_size     Int?
+  mime_type     String?
+  uploaded_by   String?   @db.Uuid
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model submission_files {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  submission_id String    @db.Uuid
+  file_name     String
+  file_path     String
+  file_size     Int?
+  mime_type     String?
+  uploaded_at   DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model resource_permissions {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  role_id       String?   @db.Uuid
+  user_id       String?   @db.Uuid
+  resource_type String
+  resource_id   String?   @db.Uuid
+  permission    String
+  granted_by    String?   @db.Uuid
+  expires_at    DateTime? @db.Timestamptz(6)
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model bank_transfer_requests {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  from_account_id String?   @db.Uuid
+  to_account_id   String?   @db.Uuid
+  amount          Decimal   @db.Decimal(12, 2)
+  reason          String?
+  requested_by    String?   @db.Uuid
+  approved_by     String?   @db.Uuid
+  status          String?   @default("pending")
+  transfer_date   DateTime? @db.Date
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model currency_rates {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  from_currency  String
+  to_currency    String
+  rate           Decimal   @db.Decimal(10, 6)
+  effective_date DateTime  @default(dbgenerated("CURRENT_DATE")) @db.Date
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([from_currency, to_currency, effective_date])
+  @@schema("public")
+}
+
+model automation_workflows {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  name           String
+  description    String?
+  trigger_type   String
+  trigger_config Json
+  actions        Json
+  is_active      Boolean?  @default(false)
+  last_run_at    DateTime? @db.Timestamptz(6)
+  run_count      Int?      @default(0)
+  created_by     String?   @db.Uuid
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model workflow_executions {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  workflow_id   String    @db.Uuid
+  status        String?   @default("pending")
+  trigger_data  Json?
+  started_at    DateTime? @db.Timestamptz(6)
+  completed_at  DateTime? @db.Timestamptz(6)
+  error_message String?
+  execution_log Json?     @default("[]")
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model email_whitelist {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String    @db.Uuid
+  email_pattern String
+  description   String?
+  is_active     Boolean?  @default(true)
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model contract_overrides {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  staff_id       String    @db.Uuid
+  override_type  String
+  original_value Json?
+  new_value      Json?
+  effective_date DateTime? @db.Date
+  expiry_date    DateTime? @db.Date
+  approved_by    String?   @db.Uuid
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model ip_whitelist {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  ip_address  String
+  description String?
+  is_active   Boolean?  @default(true)
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  expires_at  DateTime? @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model message_opt_ins {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  user_id      String    @db.Uuid
+  channel      String
+  is_opted_in  Boolean?  @default(true)
+  opted_in_at  DateTime? @default(now()) @db.Timestamptz(6)
+  opted_out_at DateTime? @db.Timestamptz(6)
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, user_id, channel])
+  @@schema("public")
+}
+
+model sms_templates {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String    @db.Uuid
+  name       String
+  category   String?
+  content    String
+  is_active  Boolean?  @default(true)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model report_templates {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  name             String
+  type             String
+  template_content String?
+  settings         Json?     @default("{}")
+  is_active        Boolean?  @default(true)
+  created_by       String?   @db.Uuid
+  created_at       DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model risk_alerts {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  student_id      String    @db.Uuid
+  alert_type      String
+  severity        String
+  title           String
+  description     String?
+  is_acknowledged Boolean?  @default(false)
+  acknowledged_by String?   @db.Uuid
+  acknowledged_at DateTime? @db.Timestamptz(6)
+  is_resolved     Boolean?  @default(false)
+  resolved_at     DateTime? @db.Timestamptz(6)
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+  @@index([tenant_id])
+
+  @@schema("public")
+}
+
+model batch_operations {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  operation_type    String
+  entity_type       String
+  status            String?   @default("pending")
+  total_records     Int?      @default(0)
+  processed_records Int?      @default(0)
+  failed_records    Int?      @default(0)
+  error_details     Json?     @default("[]")
+  started_by        String?   @db.Uuid
+  started_at        DateTime? @db.Timestamptz(6)
+  completed_at      DateTime? @db.Timestamptz(6)
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model parent_verifications {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String    @db.Uuid
+  parent_id         String    @db.Uuid
+  student_id        String    @db.Uuid
+  verification_code String?
+  status            String?   @default("pending")
+  verified_at       DateTime? @db.Timestamptz(6)
+  expires_at        DateTime? @db.Timestamptz(6)
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime? @default(now()) @db.Timestamptz(6)
+
   @@schema("public")
 }

@@ -62,7 +62,8 @@ describe('api/assets', () => {
   // ---- Assets ----
 
   it('fetchAssets calls GET /assets with filters', async () => {
-    mockGet.mockResolvedValue({ data: { data: [{ id: 'ast1' }], total: 1 } });
+    // F-043: backendApi interceptor unwraps the envelope → bare data array.
+    mockGet.mockResolvedValue({ data: [{ id: 'ast1' }] });
     const result = await fetchAssets({ status: 'available', limit: 10 });
     expect(mockGet).toHaveBeenCalledWith('/assets', { params: { status: 'available', limit: 10 } });
     expect(result.data).toHaveLength(1);
@@ -70,7 +71,7 @@ describe('api/assets', () => {
   });
 
   it('fetchAssets works without filters', async () => {
-    mockGet.mockResolvedValue({ data: { data: [], total: 0 } });
+    mockGet.mockResolvedValue({ data: [] });
     const result = await fetchAssets();
     expect(mockGet).toHaveBeenCalledWith('/assets', { params: undefined });
     expect(result.data).toHaveLength(0);
@@ -124,12 +125,12 @@ describe('api/assets', () => {
 
   // ---- Stats ----
 
-  it('getAssetStats calls GET /assets/stats', async () => {
+  it('getAssetStats calls GET /assets/stats/overview', async () => {
     mockGet.mockResolvedValue({
       data: { total: 100, available: 60, assigned: 30, maintenance: 8, retired: 2 },
     });
     const result = await getAssetStats();
-    expect(mockGet).toHaveBeenCalledWith('/assets/stats');
+    expect(mockGet).toHaveBeenCalledWith('/assets/stats/overview');
     expect(result.total).toBe(100);
     expect(result.available).toBe(60);
     expect(result.maintenance).toBe(8);

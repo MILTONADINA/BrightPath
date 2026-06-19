@@ -90,8 +90,12 @@ class _FakeApiClient extends ApiClient {
   Future<Response<T>> post<T>(String path, {dynamic data}) async {
     posts.add((path: path, data: data));
     if (postThrows) {
+      // R9-22: GradeSaveService now only falls back to offline on a genuine
+      // connectivity drop (a 4xx/5xx badResponse surfaces as a real failure),
+      // so model the "falls back to offline" path with a connectionError.
       throw DioException(
         requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
         message: 'network down',
       );
     }
@@ -460,12 +464,22 @@ void main() {
   // saveGrades
   // -------------------------------------------------------------------------
   group('GradeEntryNotifier.saveGrades', () {
-    Future<GradeEntryNotifier> _seedSelectionWithMarks(
+    Future<GradeEntryNotifier> seedSelectionWithMarks(
       ProviderContainer container,
       _FakeApiClient api,
     ) async {
+      // A real assessment always carries its subject/term/class_section FKs;
+      // the offline replay needs them to reconstruct the row (a payload missing
+      // them is a 400-forever poison op that GradeSaveService now rejects).
       api.getResponses['/grades/assessments'] = [
-        {'id': 'a1', 'name': 'Midterm', 'max_marks': 100},
+        {
+          'id': 'a1',
+          'name': 'Midterm',
+          'max_marks': 100,
+          'subject_id': 'subj-1',
+          'term_id': 'term-1',
+          'class_section_id': 'class-1',
+        },
       ];
       api.getResponses['/students'] = [
         {'student_id': 's1', 'student_name': 'Alice'},
@@ -512,7 +526,7 @@ void main() {
     test('online success POSTs to the bulk-upsert endpoint', () async {
       final ctx = await _makeContainer(isOnline: true);
       addTearDown(ctx.container.dispose);
-      await _seedSelectionWithMarks(ctx.container, ctx.api);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
 
       final ok = await _notifier(ctx.container).saveGrades();
 
@@ -539,7 +553,7 @@ void main() {
         () async {
       final ctx = await _makeContainer(isOnline: true);
       addTearDown(ctx.container.dispose);
-      await _seedSelectionWithMarks(ctx.container, ctx.api);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
       ctx.api.postThrows = true;
 
       final ok = await _notifier(ctx.container).saveGrades();
@@ -559,7 +573,7 @@ void main() {
     test('offline path enqueues without hitting the network', () async {
       final ctx = await _makeContainer(isOnline: false);
       addTearDown(ctx.container.dispose);
-      await _seedSelectionWithMarks(ctx.container, ctx.api);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
 
       final ok = await _notifier(ctx.container).saveGrades();
 
@@ -575,7 +589,7 @@ void main() {
         () async {
       final ctx = await _makeContainer(isOnline: false, tenantId: null);
       addTearDown(ctx.container.dispose);
-      await _seedSelectionWithMarks(ctx.container, ctx.api);
+      await seedSelectionWithMarks(ctx.container, ctx.api);
 
       final ok = await _notifier(ctx.container).saveGrades();
 

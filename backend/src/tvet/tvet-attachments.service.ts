@@ -2,19 +2,35 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import {
+  resolveAttachmentCreateData,
+  AttachmentCreateInput,
+} from './tvet-attachments.helpers';
+
+// R55-sib: the only mutable industry_attachments columns the portal PATCH sends.
+// Matches UpdateAttachmentDto exactly so the controller body flows in untyped
+// drift would fail tsc, and there is no path for a phantom column (e.g. `notes`).
+export interface AttachmentUpdateInput {
+  company_name?: string;
+  start_date?: string;
+  end_date?: string;
+  status?: string;
+}
 
 @Injectable()
 export class TvetAttachmentsService {
   constructor(private prisma: PrismaService) {}
 
-  async createAttachment(
-    data: Prisma.industry_attachmentsUncheckedCreateInput,
-  ) {
-    return this.prisma.industry_attachments.create({ data });
+  // R51-01: resolveAttachmentCreateData validates the student + the required
+  // enrollment FK in the caller's tenant (R8-21) and maps the wire fields to the
+  // real columns — the old raw spread 500'd on every call (missing enrollment_id
+  // + unknown supervisor_id/notes args).
+  async createAttachment(data: AttachmentCreateInput) {
+    const createData = await resolveAttachmentCreateData(this.prisma, data);
+    return this.prisma.industry_attachments.create({ data: createData });
   }
 
   async findAttachments(
@@ -64,12 +80,25 @@ export class TvetAttachmentsService {
   async updateAttachment(
     id: string,
     tenantId: string,
-    data: Prisma.industry_attachmentsUncheckedUpdateInput,
+    data: AttachmentUpdateInput,
   ) {
     await this.findAttachmentById(id, tenantId);
+    // R55-sib: explicit allowlist of the real industry_attachments columns — a
+    // raw `...data` spread previously passed unknown fields (e.g. the phantom
+    // `notes`) straight to Prisma and 500'd. Only set fields actually supplied.
+    const updateData: Prisma.industry_attachmentsUncheckedUpdateInput = {
+      updated_at: new Date(),
+    };
+    if (data.company_name !== undefined)
+      updateData.company_name = data.company_name;
+    if (data.start_date !== undefined)
+      updateData.start_date = new Date(data.start_date);
+    if (data.end_date !== undefined)
+      updateData.end_date = new Date(data.end_date);
+    if (data.status !== undefined) updateData.status = data.status;
     return this.prisma.industry_attachments.update({
       where: { id },
-      data: { ...data, updated_at: new Date() },
+      data: updateData,
     });
   }
 
@@ -134,46 +163,6 @@ export class TvetAttachmentsService {
         status: 'completed',
         updated_at: new Date(),
       },
-    });
-  }
-
-  async addLogbookEntry(data: Prisma.attachment_logbooksUncheckedCreateInput) {
-    return this.prisma.attachment_logbooks.create({ data });
-  }
-
-  async findLogbookEntries(attachmentId: string) {
-    return this.prisma.attachment_logbooks.findMany({
-      where: { attachment_id: attachmentId },
-      orderBy: { entry_date: 'desc' },
-      take: 100,
-    });
-  }
-
-  async updateLogbookEntry(
-    id: string,
-    data: Prisma.attachment_logbooksUncheckedUpdateInput,
-    tenantId: string,
-  ) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.attachment_logbooks.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new NotFoundException('Logbook entry not found');
-    return this.prisma.attachment_logbooks.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
-  }
-
-  async approveLogbookEntry(id: string, approverId: string, tenantId: string) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.attachment_logbooks.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new NotFoundException('Logbook entry not found');
-    return this.prisma.attachment_logbooks.update({
-      where: { id },
-      data: { supervisor_comments: `Approved by ${approverId}` },
     });
   }
 }

@@ -1,4 +1,5 @@
 import { DAYS, DAY_MAP, type TimetableSlot } from "./types";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 export async function exportTimetableToExcel(
   timetable: TimetableSlot[],
@@ -58,7 +59,7 @@ export async function exportTimetableToExcel(
       }
     });
 
-    worksheet.addRow(rowData);
+    worksheet.addRow(rowData.map(neutralizeSpreadsheetValue));
   });
 
   // Set column widths

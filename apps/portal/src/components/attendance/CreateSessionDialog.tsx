@@ -101,7 +101,12 @@ export function CreateSessionDialog({
       toast.success("Session created successfully");
       form.reset();
       onOpenChange(false);
-      navigate(`/attendance/mark/${session.id}`);
+      // POST /attendance/sessions is not yet a backend resource (see followups),
+      // so `session` may be undefined / id-less. Guard the navigate so a missing
+      // id cannot crash the dialog by routing to /attendance/mark/undefined.
+      if (session?.id) {
+        navigate(`/attendance/mark/${session.id}`);
+      }
     },
     onError: (error: unknown) => {
       toast.error(

@@ -1,13 +1,25 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+// backendApi's response interceptor ALREADY unwraps the {success,data,meta}
+// envelope (backend-api-client.ts), so a list GET resolves to { data: [<rows>] }
+// and a detail/stats GET to { data: <object> } — NOT the double-wrapped
+// { data: { data: ... } } shape. These mocks reproduce that real post-unwrap
+// shape so the value assertions below fail if any hook reverts to `data.data`.
+const SAMPLE_LIST = [{ id: 'row1', code: 'CU-1', title: 'Sample Unit' }];
+const SAMPLE_STATS = {
+  totalCompetencyUnits: 5,
+  activeAttachments: 3,
+  pendingAttachmentApprovals: 2,
+};
+
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: { data: [] } }),
-    post: vi.fn().mockResolvedValue({ data: { data: { id: 'new1' } } }),
-    patch: vi.fn().mockResolvedValue({ data: { data: { id: 'upd1' } } }),
+    get: vi.fn().mockResolvedValue({ data: [{ id: 'row1', code: 'CU-1', title: 'Sample Unit' }] }),
+    post: vi.fn().mockResolvedValue({ data: { id: 'new1' } }),
+    patch: vi.fn().mockResolvedValue({ data: { id: 'upd1' } }),
     delete: vi.fn().mockResolvedValue({}),
   },
 }));
@@ -92,6 +104,7 @@ import {
   useUpdateEquipmentStatus,
   useLogEquipmentMaintenance,
 } from '@/hooks/useTvet';
+import { backendApi } from '@/lib/backend-api';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -103,6 +116,14 @@ describe('useCompetencyUnits', () => {
     const { result } = renderHook(() => useCompetencyUnits(), { wrapper });
     expect(result.current).toHaveProperty('data');
     expect(result.current).toHaveProperty('isLoading');
+  });
+
+  // Regression guard: backendApi already unwraps the envelope, so the hook must
+  // surface the bare array. Fails if a hook reverts to `data.data` (→ undefined).
+  it('surfaces the unwrapped row array (not data.data)', async () => {
+    const { result } = renderHook(() => useCompetencyUnits(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(SAMPLE_LIST);
   });
 });
 
@@ -132,6 +153,12 @@ describe('useCompetencyAssessments', () => {
     expect(result.current).toHaveProperty('data');
     expect(result.current).toHaveProperty('isLoading');
   });
+
+  it('surfaces the unwrapped row array (not data.data)', async () => {
+    const { result } = renderHook(() => useCompetencyAssessments(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(SAMPLE_LIST);
+  });
 });
 
 describe('useCreateCompetencyAssessment', () => {
@@ -155,6 +182,12 @@ describe('useIndustryAttachments', () => {
     const { result } = renderHook(() => useIndustryAttachments(), { wrapper });
     expect(result.current).toHaveProperty('data');
     expect(result.current).toHaveProperty('isLoading');
+  });
+
+  it('surfaces the unwrapped row array (not data.data)', async () => {
+    const { result } = renderHook(() => useIndustryAttachments(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(SAMPLE_LIST);
   });
 });
 
@@ -247,6 +280,13 @@ describe('useTvetStats', () => {
     const { result } = renderHook(() => useTvetStats(), { wrapper });
     expect(result.current).toHaveProperty('data');
     expect(result.current).toHaveProperty('isLoading');
+  });
+
+  it('surfaces the unwrapped stats object (not data.data)', async () => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({ data: SAMPLE_STATS });
+    const { result } = renderHook(() => useTvetStats(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(SAMPLE_STATS);
   });
 });
 
@@ -368,6 +408,20 @@ describe('useAttachmentStats', () => {
   it('is disabled when tenantId is undefined', () => {
     const { result } = renderHook(() => useAttachmentStats(undefined), { wrapper });
     expect(result.current.fetchStatus).toBe('idle');
+  });
+
+  // Finding B: hits the real /tvet/stats route and projects its fields into the
+  // { pending, active, completed } shape the principal dashboard card consumes.
+  it('maps /tvet/stats fields into the card shape', async () => {
+    const getMock = vi.mocked(backendApi.get).mockResolvedValueOnce({ data: SAMPLE_STATS });
+    const { result } = renderHook(() => useAttachmentStats('t1'), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(getMock).toHaveBeenCalledWith('/tvet/stats');
+    expect(result.current.data).toEqual({
+      pending: SAMPLE_STATS.pendingAttachmentApprovals,
+      active: SAMPLE_STATS.activeAttachments,
+      completed: 0,
+    });
   });
 });
 

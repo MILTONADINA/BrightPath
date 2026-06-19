@@ -90,4 +90,58 @@ describe('FinanceSubscriptionCatalogService', () => {
       created_at: null,
     });
   });
+
+  it('listPlans defaults nullish numeric and limit fields', async () => {
+    prisma.subscription_plans.findMany.mockResolvedValueOnce([
+      {
+        id: 'pl2',
+        name: 'Free',
+        code: 'FREE',
+        description: 'starter',
+        tier: 'free',
+        price_monthly: null,
+        price_annually: null,
+        max_students: null,
+        max_staff: null,
+      },
+    ]);
+    const res = await service.listPlans();
+    expect(res[0]).toMatchObject({
+      description: 'starter',
+      price_monthly: 0,
+      price_annually: 0,
+    });
+    expect(res[0].max_students).toBeUndefined();
+    expect(res[0].max_staff).toBeUndefined();
+  });
+
+  it('listAddons defaults nullish description/type/price', async () => {
+    prisma.subscription_addons.findMany.mockResolvedValueOnce([
+      {
+        id: 'a2',
+        name: 'Storage',
+        description: null,
+        unit_type: null,
+        price_monthly: null,
+      },
+    ]);
+    const res = await service.listAddons();
+    expect(res[0]).toMatchObject({ name: 'Storage', price: 0 });
+    expect(res[0].description).toBeUndefined();
+    expect(res[0].addon_type).toBeUndefined();
+  });
+
+  it('listTenants leaves plan undefined when tier is null', async () => {
+    prisma.tenants.findMany.mockResolvedValueOnce([
+      {
+        id: 't2',
+        name: 'NoTier',
+        status: 'pending',
+        subscription_tier: null,
+        created_at: null,
+      },
+    ]);
+    const res = await service.listTenants();
+    expect(res[0].plan).toBeUndefined();
+  });
 });

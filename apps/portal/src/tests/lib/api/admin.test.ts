@@ -56,6 +56,7 @@ import {
   saveProgramWithDetails,
   fetchAdminRecentActivity,
   fetchCostMetrics,
+  COST_METRICS_AVAILABLE,
 } from '@/lib/api/admin';
 
 describe('admin API', () => {
@@ -162,7 +163,13 @@ describe('admin API', () => {
   it('connectIntegration posts new integration', async () => {
     mockPost.mockResolvedValue({});
     await connectIntegration('t1', 'stripe', { api_key: 'sk_test' });
-    expect(mockPost).toHaveBeenCalledWith('/integrations', expect.objectContaining({ provider: 'stripe' }));
+    // Canonical route is POST /integrations/credentials; body carries the
+    // snake_case tenant_id plus provider and config.
+    expect(mockPost).toHaveBeenCalledWith('/integrations/credentials', expect.objectContaining({
+      tenant_id: 't1',
+      provider: 'stripe',
+      config: { api_key: 'sk_test' },
+    }));
   });
 
   it('testMpesaConnection tests connection', async () => {
@@ -241,6 +248,22 @@ describe('admin API', () => {
     expect(result[0].profiles!.full_name).toBe('Dr Smith');
   });
 
+  it('fetchStaffSupervisors unwraps the paginated { data, meta } envelope before mapping', async () => {
+    // GET /staff paginates ({ data, meta }); without unwrapping, .map crashes.
+    mockGet.mockResolvedValue({
+      data: {
+        data: [
+          { id: 's1', first_name: 'Dr', last_name: 'Smith' },
+          { id: 's2', first_name: 'Prof', last_name: 'Jones' },
+        ],
+        meta: { total: 2, page: 1, limit: 25 },
+      },
+    });
+    const result = await fetchStaffSupervisors('t1');
+    expect(result).toHaveLength(2);
+    expect(result[1].profiles!.full_name).toBe('Prof Jones');
+  });
+
   it('fetchProgramEnrollments returns enrollments', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'pe1' }] });
     const result = await fetchProgramEnrollments('t1');
@@ -266,11 +289,22 @@ describe('admin API', () => {
   });
 
   // ---- Programs Management ----
-  it('fetchProgramsWithDetails maps response', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'p1', name: 'CS', code: 'CS101', is_active: true }] });
+  it('fetchProgramsWithDetails maps the backend program_* fields', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        {
+          id: 'p1',
+          program_name: 'CS',
+          program_code: 'CS101',
+          program_type: 'undergraduate',
+          is_active: true,
+        },
+      ],
+    });
     const result = await fetchProgramsWithDetails('t1');
     expect(result[0].program_name).toBe('CS');
     expect(result[0].program_code).toBe('CS101');
+    expect(result[0].program_type).toBe('undergraduate');
   });
 
   it('fetchProgramEnrollmentCounts returns counts', async () => {
@@ -279,10 +313,28 @@ describe('admin API', () => {
     expect(result.p1).toBe(50);
   });
 
-  it('saveProgramWithDetails creates new program', async () => {
+  it('saveProgramWithDetails creates new program with the DTO contract', async () => {
     mockPost.mockResolvedValue({});
-    await saveProgramWithDetails('t1', 's1', { program_code: 'CS101', program_name: 'CS' } as never);
-    expect(mockPost).toHaveBeenCalled();
+    await saveProgramWithDetails('t1', 's1', {
+      program_code: 'CS101',
+      program_name: 'CS',
+      program_type: 'undergraduate',
+      duration_years: '4',
+      credit_hours_required: '120',
+    } as never);
+    const [path, body] = mockPost.mock.calls[0];
+    expect(path).toBe('/academic/programs');
+    // Required program_* fields are sent; numeric coercion applied; no tenant_id.
+    expect(body).toMatchObject({
+      program_code: 'CS101',
+      program_name: 'CS',
+      program_type: 'undergraduate',
+      duration_years: 4,
+      credit_hours_required: 120,
+    });
+    expect(body).not.toHaveProperty('tenant_id');
+    expect(body).not.toHaveProperty('name');
+    expect(body).not.toHaveProperty('code');
   });
 
   it('saveProgramWithDetails updates existing program', async () => {
@@ -313,5 +365,12 @@ describe('admin API', () => {
     });
     const result = await fetchCostMetrics();
     expect(result.estimatedMonthlyCost).toBe(25);
+  });
+
+  it('COST_METRICS_AVAILABLE is false until GET /admin/cost-metrics is built', () => {
+    // Locks the honest-degrade flag: the Monitoring "Cost" tab must show a
+    // coming-soon empty state, not a destructive 404 alert. Flip to true only
+    // once the backend route ships (and update CostMonitoringDashboard tests).
+    expect(COST_METRICS_AVAILABLE).toBe(false);
   });
 });

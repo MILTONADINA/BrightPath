@@ -6,6 +6,7 @@ import { Separator } from "@/components/ui/separator";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { Box, CircularProgress } from "@mui/material";
 import { SocialSignupButtons } from "./SocialSignupButtons";
+import { hasOAuthProviders } from "@/lib/auth/oauthProviders";
 import { SignupSchoolFields } from "./SignupSchoolFields";
 
 // Define a flexible interface for formData to handle the optional fields logic in parent
@@ -61,20 +62,22 @@ export function SignupForm({
         </Box>
       </Box>
 
-      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
-        <SocialSignupButtons onSocialSignup={onSocialSignup} />
+      {hasOAuthProviders() && (
+        <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
+          <SocialSignupButtons onSocialSignup={onSocialSignup} />
 
-        <Box sx={{ position: 'relative' }}>
-          <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, display: 'flex', alignItems: 'center' }}>
-            <Separator sx={{ width: '100%' }} />
-          </Box>
-          <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-            <Box component="span" sx={{ bgcolor: 'background.default', px: 1, color: 'text.secondary' }}>
-              Or continue with email
+          <Box sx={{ position: 'relative' }}>
+            <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, display: 'flex', alignItems: 'center' }}>
+              <Separator sx={{ width: '100%' }} />
+            </Box>
+            <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+              <Box component="span" sx={{ bgcolor: 'background.default', px: 1, color: 'text.secondary' }}>
+                Or continue with email
+              </Box>
             </Box>
           </Box>
         </Box>
-      </Box>
+      )}
 
       <Box component="form" onSubmit={onSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }} noValidate>
         <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 2 } }}>

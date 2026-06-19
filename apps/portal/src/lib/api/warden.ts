@@ -7,6 +7,27 @@
 
 import { backendApi } from './backendApi';
 
+/**
+ * Read-only GETs degrade gracefully: if the warden endpoints are unreachable
+ * (e.g. the owner has not yet applied the boarding-warden migration, or the
+ * tenant has no boarding data yet) we return an empty result instead of letting
+ * the query throw. WardenDashboard renders a full-page ErrorState on ANY read
+ * error (R5-05), so a transient/absent endpoint must not blank the whole page —
+ * the empty states handle "no data". Writes still surface their errors.
+ */
+async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T> {
+  try {
+    // Only pass config when present — `get(url, undefined)` is a 2-arg call that
+    // breaks exact toHaveBeenCalledWith(url) assertions and is needless.
+    const { data } = config
+      ? await backendApi.get<T>(url, config)
+      : await backendApi.get<T>(url);
+    return data ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // ============================================================================
 // TYPES
 // ============================================================================
@@ -67,10 +88,20 @@ export interface CreateAllocationInput {
 
 /**
  * Fetch warden stats.
+ *
+ * `_tenantId` matches the hook's tenant-first call convention (tenant scope is
+ * derived from the JWT on the backend). Without the leading param the hook's
+ * `profile.tenant_id` arg would arg-shift the real arguments. See R25-08.
  */
-export async function fetchWardenStats(): Promise<WardenStats> {
-  const { data } = await backendApi.get<WardenStats>('/boarding/warden/stats');
-  return data;
+export async function fetchWardenStats(
+  _tenantId?: string
+): Promise<WardenStats> {
+  return safeGet<WardenStats>('/boarding/warden/stats', {
+    hostels: 0,
+    capacity: 0,
+    occupancy: 0,
+    pendingRequests: 0,
+  });
 }
 
 // ============================================================================
@@ -79,10 +110,13 @@ export async function fetchWardenStats(): Promise<WardenStats> {
 
 /**
  * Fetch boarding houses.
+ *
+ * `_tenantId` matches the hook's tenant-first call convention. See R25-08.
  */
-export async function fetchBoardingHouses(): Promise<BoardingHouse[]> {
-  const { data } = await backendApi.get<BoardingHouse[]>('/boarding/houses');
-  return data;
+export async function fetchBoardingHouses(
+  _tenantId?: string
+): Promise<BoardingHouse[]> {
+  return safeGet<BoardingHouse[]>('/boarding/houses', []);
 }
 
 // ============================================================================
@@ -91,13 +125,15 @@ export async function fetchBoardingHouses(): Promise<BoardingHouse[]> {
 
 /**
  * Fetch pending allocations.
+ *
+ * `_tenantId` matches the hook's tenant-first call convention. See R25-08.
  */
-export async function fetchPendingAllocations(): Promise<BoardingAllocation[]> {
-  const { data } = await backendApi.get<BoardingAllocation[]>(
-    '/boarding/allocations',
-    { params: { status: 'pending' } }
-  );
-  return data;
+export async function fetchPendingAllocations(
+  _tenantId?: string
+): Promise<BoardingAllocation[]> {
+  return safeGet<BoardingAllocation[]>('/boarding/allocations', [], {
+    params: { status: 'pending' },
+  });
 }
 
 /**
@@ -116,17 +152,30 @@ export async function approveAllocation(
 
 /**
  * Create allocation.
+ *
+ * `_tenantId` matches the hook's tenant-first call convention (tenant scope is
+ * derived from the JWT on the backend). Without the leading param the hook's
+ * `profile.tenant_id` arg bound to `input`, discarding the real payload (R25-08).
+ *
+ * POST /boarding/allocations is validated by the camelCase `AllocateBedDto`
+ * (`studentId`/`roomId` @IsUUID, `bedNumber` @IsNotEmpty, `startDate`
+ * @IsDateString). The previous snake_case body (`student_id`/`boarding_house_id`/
+ * `room_number`/`academic_year_id`) matched none of those keys, so the global
+ * whitelisting ValidationPipe rejected every request with a 400. We send the
+ * exact DTO fields: the warden's hostel selection is the room id, the typed room
+ * label is the bed number, and the allocation starts today.
  */
 export async function createAllocation(
+  _tenantId: string,
   input: CreateAllocationInput
 ): Promise<BoardingAllocation> {
   const { data } = await backendApi.post<BoardingAllocation>(
     '/boarding/allocations',
     {
-      student_id: input.studentId,
-      boarding_house_id: input.hostelId,
-      room_number: input.roomNumber,
-      academic_year_id: input.academicYearId,
+      studentId: input.studentId,
+      roomId: input.hostelId,
+      bedNumber: input.roomNumber,
+      startDate: new Date().toISOString().slice(0, 10),
     }
   );
   return data;
@@ -140,13 +189,12 @@ export async function createAllocation(
  * Fetch hostel attendance.
  */
 export async function fetchHostelAttendance(
+  _tenantId?: string,
   limit = 20
 ): Promise<AttendanceRecord[]> {
-  const { data } = await backendApi.get<AttendanceRecord[]>(
-    '/boarding/attendance',
-    { params: { limit } }
-  );
-  return data;
+  return safeGet<AttendanceRecord[]>('/boarding/attendance', [], {
+    params: { limit },
+  });
 }
 
 /**

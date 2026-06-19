@@ -1,9 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { InternalServerErrorException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { ConsentsController } from './consents.controller';
 import { ConsentsService } from './consents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('ConsentsController', () => {
   let controller: ConsentsController;
@@ -314,6 +317,51 @@ describe('ConsentsController', () => {
         { userIds: ['u1', 'u2'], type: 'marketing' } as any,
       );
       expect(result).toHaveLength(2);
+    });
+  });
+
+  // =========================================================================
+  // R10-01: RBAC decorator metadata — the admin gate on batch-check must NOT
+  // be defeated by a class-level @SkipRoles. RolesGuard resolves both keys via
+  // getAllAndOverride(KEY, [handler, class]); we assert the EXACT same lookup so
+  // this fails if @SkipRoles is ever moved back to the class.
+  // =========================================================================
+  describe('RBAC decorator metadata (R10-01)', () => {
+    const reflector = new Reflector();
+    const proto = ConsentsController.prototype;
+
+    const skipRolesFor = (handlerName: keyof typeof proto) =>
+      reflector.getAllAndOverride<boolean>(SKIP_ROLES_KEY, [
+        proto[handlerName] as any,
+        ConsentsController,
+      ]);
+
+    const rolesFor = (handlerName: keyof typeof proto) =>
+      reflector.getAllAndOverride(ROLES_KEY, [
+        proto[handlerName] as any,
+        ConsentsController,
+      ]);
+
+    it('class itself does NOT carry @SkipRoles (it would short-circuit every handler)', () => {
+      expect(reflector.get(SKIP_ROLES_KEY, ConsentsController)).toBeUndefined();
+    });
+
+    it.each(['checkConsent', 'grantConsent', 'revokeConsent'] as const)(
+      'self-service handler %s skips roles (any authenticated user)',
+      (handler) => {
+        expect(skipRolesFor(handler)).toBe(true);
+      },
+    );
+
+    it('batchCheckConsents does NOT skip roles — its @Roles gate is enforced', () => {
+      // The guard reads getAllAndOverride([handler, class]); since the handler
+      // has no @SkipRoles and the class no longer carries one, this resolves to
+      // undefined and the guard proceeds to evaluate @Roles.
+      expect(skipRolesFor('batchCheckConsents')).toBeUndefined();
+      expect(rolesFor('batchCheckConsents')).toEqual([
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+      ]);
     });
   });
 });

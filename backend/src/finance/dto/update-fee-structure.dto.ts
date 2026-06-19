@@ -6,6 +6,7 @@ import {
   IsUUID,
   IsBoolean,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 
@@ -16,22 +17,39 @@ export class UpdateFeeStructureDto {
   @MaxLength(255)
   name?: string;
 
-  @ApiPropertyOptional({ description: 'Description' })
+  // R55-sib: `category` IS a real fee_structures column the wired portal
+  // EditFeeStructureDialog PATCHes — without it declared, forbidNonWhitelisted
+  // 400'd every edit. `description`/`currency` were phantom (no such columns) so
+  // they are dropped; the DTO now matches the table 1:1.
+  @ApiPropertyOptional({ description: 'Fee category', maxLength: 50 })
   @IsOptional()
   @IsString()
-  description?: string;
+  @MaxLength(50)
+  category?: string;
 
-  @ApiPropertyOptional({ description: 'Total amount', minimum: 0 })
+  // F-074: mirror the CREATE counterpart — cap and constrain decimal places so
+  // an unbounded / non-finite money value cannot reach fee math.
+  @ApiPropertyOptional({
+    description: 'Total amount',
+    minimum: 0,
+    maximum: 10_000_000,
+  })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(10_000_000)
   amount?: number;
 
-  @ApiPropertyOptional({ description: 'Currency code', maxLength: 10 })
+  @ApiPropertyOptional({ description: 'Billing frequency', maxLength: 50 })
   @IsOptional()
   @IsString()
-  @MaxLength(10)
-  currency?: string;
+  @MaxLength(50)
+  billing_frequency?: string;
+
+  @ApiPropertyOptional({ description: 'Whether the fee is mandatory' })
+  @IsOptional()
+  @IsBoolean()
+  is_mandatory?: boolean;
 
   @ApiPropertyOptional({ description: 'Academic year ID', format: 'uuid' })
   @IsOptional()

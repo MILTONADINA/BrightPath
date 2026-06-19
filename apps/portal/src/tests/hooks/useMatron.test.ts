@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -40,6 +40,11 @@ import {
   useUpdateWelfareStatus,
   useCreateWelfareRecord,
 } from '@/hooks/useMatron';
+import * as matronApi from '@/lib/api/matron';
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -102,5 +107,38 @@ describe('useCreateWelfareRecord', () => {
     const { result } = renderHook(() => useCreateWelfareRecord(), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  // R25-09/R25-06: the hook MUST call createWelfareRecord(tenant_id, input) with
+  // the tenant id FIRST and inject requestedBy from the authenticated profile —
+  // not pass the tenant id where the input object is expected.
+  it('calls createWelfareRecord tenant-first and injects requestedBy', async () => {
+    const { result } = renderHook(() => useCreateWelfareRecord(), { wrapper });
+    result.current.mutate({
+      studentId: 's1',
+      type: 'health',
+      description: 'Fever',
+      priority: 'high',
+    });
+    await waitFor(() => expect(matronApi.createWelfareRecord).toHaveBeenCalled());
+    expect(matronApi.createWelfareRecord).toHaveBeenCalledWith('t1', {
+      studentId: 's1',
+      type: 'health',
+      description: 'Fever',
+      priority: 'high',
+      requestedBy: 'u1',
+    });
+  });
+});
+
+describe('useBoardingStudents call args', () => {
+  // R25-09: the hook passes (tenant_id, searchTerm, limit) — the tenant id must
+  // be the FIRST arg so the real search term is not shifted into it.
+  it('calls fetchBoardingStudents with the tenant id first', async () => {
+    renderHook(() => useBoardingStudents('John', 10), { wrapper });
+    await waitFor(() =>
+      expect(matronApi.fetchBoardingStudents).toHaveBeenCalled()
+    );
+    expect(matronApi.fetchBoardingStudents).toHaveBeenCalledWith('t1', 'John', 10);
   });
 });

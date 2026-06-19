@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ErrorIcon from "@mui/icons-material/Error";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -46,7 +46,7 @@ export function ConsentDialog({
 }: ConsentDialogProps) {
   const [consents, setConsents] = useState<Record<string, boolean>>({});
 
-  useState(() => {
+  useEffect(() => {
     if (open && studentId) {
       const initial: Record<string, boolean> = {};
       consentTypes.forEach((ct) => {
@@ -57,7 +57,7 @@ export function ConsentDialog({
       });
       setConsents(initial);
     }
-  });
+  }, [open, studentId, currentConsents, consentTypes]);
 
   const handleSubmit = () => {
     if (!studentId) return;

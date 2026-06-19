@@ -1,0 +1,72 @@
+import { validate } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import { CreateAssessmentDto, AssessmentType } from './create-assessment.dto';
+
+// Valid v4 UUIDs (version nibble 4, variant nibble 8) — @IsUUID rejects the
+// all-same-digit form because its variant nibble must be one of [89ab].
+const baseValid = {
+  tenant_id: '11111111-1111-4111-8111-111111111111',
+  name: 'Midterm',
+  type: AssessmentType.EXAM,
+  subject_id: '22222222-2222-4222-8222-222222222222',
+  class_section_id: '33333333-3333-4333-8333-333333333333',
+  term_id: '44444444-4444-4444-8444-444444444444',
+};
+
+describe('CreateAssessmentDto', () => {
+  it('passes with an integer total_marks', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      total_marks: 100,
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+
+  // R14-08 (sibling): total_marks maps to assessments.max_marks (Int column).
+  // A fractional value must be rejected by @IsInt before it reaches the Int
+  // column / the @IsInt grade-write path.
+  it('rejects a fractional total_marks (e.g. 7.5)', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      total_marks: 7.5,
+    });
+    const errors = await validate(dto);
+    const marksError = errors.find((e) => e.property === 'total_marks');
+    expect(marksError).toBeDefined();
+    expect(marksError?.constraints).toHaveProperty('isInt');
+  });
+
+  // weight is a fractional weighting (assessments.weight Decimal) and must stay
+  // @IsNumber — a fractional weight is valid and must NOT be rejected.
+  it('accepts a fractional weight', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      total_marks: 100,
+      weight: 0.25,
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'weight')).toHaveLength(0);
+  });
+
+  // name maps to assessments.name VarChar(255). Over-length input must 400 at
+  // the boundary, not 500 inside the insert (Postgres 22001 string-too-long).
+  it('accepts a name of exactly 255 chars', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      name: 'n'.repeat(255),
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'name')).toHaveLength(0);
+  });
+
+  it('rejects a name longer than 255 chars', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      name: 'n'.repeat(256),
+    });
+    const errors = await validate(dto);
+    const err = errors.find((e) => e.property === 'name');
+    expect(err?.constraints).toHaveProperty('maxLength');
+  });
+});

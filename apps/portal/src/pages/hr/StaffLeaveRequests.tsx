@@ -193,9 +193,12 @@ export default function StaffLeaveRequests() {
                 {typedRequests.map((request) => (
                   <TableRow key={request.id}>
                     <TableCell sx={{ fontWeight: 500 }}>
-                      {request.staff
-                        ? `${request.staff.first_name} ${request.staff.last_name}`
-                        : "Unknown"}
+                      {/* R58: staff has no first_name/last_name — the name lives
+                          on the nested profiles.full_name (now included). */}
+                      {request.staff?.profiles?.full_name ||
+                        request.staff?.staff_number ||
+                        request.staff_id ||
+                        "Unknown"}
                     </TableCell>
                     <TableCell sx={{ textTransform: 'capitalize' }}>{request.leave_type}</TableCell>
                     <TableCell>

@@ -8,7 +8,10 @@ import {
   IsDateString,
   IsNotEmpty,
   IsBoolean,
+  IsEmail,
   MaxLength,
+  Min,
+  Max,
 } from 'class-validator';
 
 // ============ ALUMNI ============
@@ -20,16 +23,24 @@ export class CreateAlumniDto {
 
   @ApiProperty({ description: 'Graduation year', example: 2024 })
   @IsInt()
+  @Min(1950)
+  @Max(2100)
   graduation_year!: number;
 
+  // alumni.current_email is VarChar(255); @IsEmail bounds the shape and
+  // @MaxLength bounds length to fail-fast before the DB write.
   @ApiPropertyOptional({ description: 'Current email address' })
   @IsOptional()
-  @IsString()
+  @IsEmail()
+  @MaxLength(255)
   current_email?: string;
 
+  // alumni.current_phone is VarChar(20). Use @IsString (not @Matches) so the
+  // many valid African/international formats are accepted.
   @ApiPropertyOptional({ description: 'Current phone number' })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   current_phone?: string;
 
   @ApiPropertyOptional({ description: 'Whether alumnus is contactable' })
@@ -41,17 +52,21 @@ export class CreateAlumniDto {
 export class UpdateAlumniDto {
   @ApiPropertyOptional({ description: 'Current email' })
   @IsOptional()
-  @IsString()
+  @IsEmail()
+  @MaxLength(255)
   current_email?: string;
 
   @ApiPropertyOptional({ description: 'Current phone' })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   current_phone?: string;
 
   @ApiPropertyOptional({ description: 'Graduation year' })
   @IsOptional()
   @IsInt()
+  @Min(1950)
+  @Max(2100)
   graduation_year?: number;
 
   @ApiPropertyOptional({ description: 'Whether alumnus is contactable' })
@@ -63,6 +78,8 @@ export class UpdateAlumniDto {
 export class ConvertToAlumniDto {
   @ApiProperty({ description: 'Graduation year', example: 2024 })
   @IsInt()
+  @Min(1950)
+  @Max(2100)
   graduationYear!: number;
 }
 
@@ -142,19 +159,30 @@ export class UpdateEmploymentDto {
 // ============ CONTRIBUTIONS ============
 
 export class CreateContributionDto {
-  @ApiProperty({ description: 'Contribution type', example: 'financial' })
+  @ApiProperty({
+    description: 'Contribution type',
+    example: 'financial',
+    maxLength: 50,
+  })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(50)
   contribution_type!: string;
 
-  @ApiProperty({ description: 'Description of the contribution' })
+  @ApiProperty({
+    description: 'Description of the contribution',
+    maxLength: 2000,
+  })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   description!: string;
 
   @ApiPropertyOptional({ description: 'Amount', example: 50000 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1_000_000_000)
   amount?: number;
 
   @ApiPropertyOptional({ description: 'Date of contribution' })
@@ -162,19 +190,29 @@ export class CreateContributionDto {
   @IsDateString()
   contribution_date?: string;
 
-  @ApiPropertyOptional({ description: 'Currency code', example: 'KES' })
+  @ApiPropertyOptional({
+    description: 'Currency code',
+    example: 'KES',
+    maxLength: 3,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(3)
   currency?: string;
 
-  @ApiPropertyOptional({ description: 'Purpose of contribution' })
+  @ApiPropertyOptional({
+    description: 'Purpose of contribution',
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   purpose?: string;
 
-  @ApiPropertyOptional({ description: 'Payment method' })
+  @ApiPropertyOptional({ description: 'Payment method', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   payment_method?: string;
 }
 
@@ -204,6 +242,8 @@ export class CreateEventDto {
   @ApiPropertyOptional({ description: 'Maximum attendees' })
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(100_000)
   max_attendees?: number;
 
   @ApiPropertyOptional({ description: 'Organizer user ID', format: 'uuid' })
@@ -237,6 +277,8 @@ export class UpdateEventDto {
   @ApiPropertyOptional({ description: 'Maximum attendees' })
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(100_000)
   max_attendees?: number;
 }
 

@@ -18,6 +18,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useInvoice, usePayments } from "@/hooks/useFees";
+import { generateInvoicePDFViaEdge } from "@/lib/api/financial/invoices";
+import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
 import { RecordPaymentDialog } from "@/components/fees/RecordPaymentDialog";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
@@ -30,9 +32,28 @@ import { getInvoiceStatusColor } from "./invoiceStatusUtils";
 const InvoiceDetail = () => {
   const { invoiceId } = useParams<{ invoiceId: string }>();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [isMpesaDialogOpen, setIsMpesaDialogOpen] = useState(false);
   const [isVoidDialogOpen, setIsVoidDialogOpen] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+  const handleDownloadPdf = async () => {
+    if (!invoiceId) return;
+    setIsDownloadingPdf(true);
+    try {
+      const url = await generateInvoicePDFViaEdge(invoiceId);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${invoice?.invoice_number ?? "invoice"}.pdf`;
+      link.click();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not generate the PDF.";
+      toast({ title: "Download failed", description: message, variant: "destructive" });
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   const { data: invoice, isLoading } = useInvoice(invoiceId!);
   usePayments(invoiceId);
@@ -53,7 +74,7 @@ const InvoiceDetail = () => {
     );
   }
 
-  const balance = invoice.total_amount - (invoice.paid_amount || 0);
+  const balance = invoice.total_amount - (invoice.amount_paid || 0);
   const isPaid = invoice.status === "paid";
 
   return (
@@ -65,20 +86,7 @@ const InvoiceDetail = () => {
             <Button
               variant="outline"
               size="icon"
-              onClick={() => {
-                try {
-                  navigate("/fees");
-                } catch (error) {
-                  import("@/lib/production-logger")
-                    .then(({ prodConsole }) => {
-                      prodConsole.error(
-                        "[InvoiceDetail] Navigation error:",
-                        error
-                      );
-                    })
-                    .catch(() => {});
-                }
-              }}
+              onClick={() => navigate("/finance/invoices")}
               aria-label="Go back to fees"
             >
               <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
@@ -91,16 +99,11 @@ const InvoiceDetail = () => {
           <Box sx={{ display: 'flex', gap: 1 }}>
             {!isPaid && invoice.status !== "cancelled" && (
               <>
-                <Button
-                  variant="outline"
-                  onClick={() => setIsPaymentDialogOpen(true)}
-                >
+                <Button variant="outline" onClick={() => setIsPaymentDialogOpen(true)}>
                   <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Record Payment
                 </Button>
-                <Button onClick={() => setIsMpesaDialogOpen(true)}>
-                  M-Pesa Payment
-                </Button>
+                <Button onClick={() => setIsMpesaDialogOpen(true)}>M-Pesa Payment</Button>
                 {balance > 0 && (
                   <SendInvoiceReminder
                     invoiceId={invoice.id}
@@ -121,7 +124,7 @@ const InvoiceDetail = () => {
                 Void Invoice
               </Button>
             )}
-            <Button variant="outline">
+            <Button variant="outline" onClick={handleDownloadPdf} disabled={isDownloadingPdf}>
               <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Download PDF
             </Button>
@@ -145,7 +148,9 @@ const InvoiceDetail = () => {
                 <div>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Student</Box>
                   <Box component="p" sx={{ fontWeight: 500 }}>
-                    {invoice.students?.profiles?.full_name}
+                    {[invoice.students?.first_name, invoice.students?.last_name]
+                      .filter(Boolean)
+                      .join(" ") || "N/A"}
                   </Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {invoice.students?.admission_number}
@@ -193,7 +198,7 @@ const InvoiceDetail = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {invoice.invoice_items?.map((item) => (
+                    {invoice.invoiceItems?.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>{item.description}</TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>

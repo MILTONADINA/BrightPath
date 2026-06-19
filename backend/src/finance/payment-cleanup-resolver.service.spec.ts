@@ -11,7 +11,9 @@ describe('PaymentCleanupResolverService', () => {
       update: jest.fn(),
     },
     invoices: {
+      findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -46,6 +48,14 @@ describe('PaymentCleanupResolverService', () => {
 
     mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
     mockTx.payments.update.mockResolvedValue({});
+    // creditInvoice() does an atomic {increment} (claimed → count 1) then
+    // re-reads the POST-increment total to derive status (R10-09 sibling).
+    // Default re-read = fully paid (500 of 500).
+    mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
+    mockTx.invoices.findFirst.mockResolvedValue({
+      amount_paid: 500,
+      total_amount: 500,
+    });
     mockTx.invoices.update.mockResolvedValue({});
   });
 
@@ -79,18 +89,59 @@ describe('PaymentCleanupResolverService', () => {
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
-      expect(mockTx.invoices.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'inv-1' },
-          data: { amount_paid: { increment: 500 } },
-        }),
-      );
+      // R4-19 + R10-09: the credit must recompute invoice.status from the
+      // POST-increment total, not just bump amount_paid. A 500 payment fully
+      // covers the 500 invoice → 'paid'. The increment is atomic and the status
+      // is derived from a tenant-scoped re-read AFTER it (never a stale read).
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 500 } },
+      });
+      expect(mockTx.invoices.findFirst).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        select: { amount_paid: true, total_amount: true },
+      });
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { status: 'paid' },
+      });
       // logResolution runs after the transaction
       expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ new_status: 'completed' }),
         }),
       );
+    });
+
+    it('R4-19: leaves a partly-paid invoice as partial (status recomputed, not stuck)', async () => {
+      mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
+      // invoice had 100 of 500 paid; a 200 cleanup credit → POST-increment 300/500
+      // → partial (status derived from the re-read, not the pre-increment 100).
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 300,
+        total_amount: 500,
+      });
+
+      await service.applyResolutions(
+        [
+          {
+            payment: makePayment({ amount: 200 }),
+            metadata: {},
+            retryCount: 0,
+          },
+        ],
+        [],
+        [],
+      );
+
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { amount_paid: { increment: 200 } },
+      });
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1' },
+        data: { status: 'partial' },
+      });
     });
 
     it('skips invoice increment when payment was already processed (count=0)', async () => {
@@ -102,7 +153,7 @@ describe('PaymentCleanupResolverService', () => {
         [],
       );
 
-      expect(mockTx.invoices.update).not.toHaveBeenCalled();
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('does not increment invoice when transitioned payment has no invoice_id', async () => {
@@ -120,7 +171,7 @@ describe('PaymentCleanupResolverService', () => {
         [],
       );
 
-      expect(mockTx.invoices.update).not.toHaveBeenCalled();
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('marks failed payments and logs the resolution', async () => {

@@ -8,6 +8,7 @@ import * as financialApi from '@/lib/api/financial';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { trackEvent } from '@/lib/posthog';
 
 // Queries
 export function usePaymentPlans(studentId?: string) {
@@ -39,7 +40,18 @@ export function useRecordPayment() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "payment.recorded", entityType: "payment", entityId: result?.id, details: { amount: payment.amount, studentId: payment.student_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['payments'] }); queryClient.invalidateQueries({ queryKey: ['invoices'] }); toast.success('Payment recorded'); },
+    onSuccess: (_result, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      toast.success('Payment recorded');
+      // SG-8 product funnel: a payment was recorded. RecordPaymentInput
+      // carries no currency field, so report the tenant-default placeholder.
+      trackEvent('payment_created', {
+        amount: variables.amount,
+        currency: 'tenant_default',
+        gateway: variables.payment_method,
+      });
+    },
     onError: (error: Error) => { toast.error(error.message || 'Failed to record payment'); },
   });
 }

@@ -1,0 +1,113 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { MiscEmailWhitelistService } from './misc-email-whitelist.service';
+import { MiscContractOverridesService } from './misc-contract-overrides.service';
+import {
+  ContractOverridesQueryDto,
+  CreateContractOverrideDto,
+  CreateEmailWhitelistDto,
+  UpdateContractOverrideDto,
+} from './dto/misc-admin.dto';
+
+@ApiTags('Admin')
+@ApiBearerAuth('supabase-jwt')
+@Controller('admin')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class MiscAdminController {
+  constructor(
+    private readonly whitelist: MiscEmailWhitelistService,
+    private readonly overrides: MiscContractOverridesService,
+  ) {}
+
+  // ============ EMAIL WHITELIST (tenant admin) ============
+
+  @Get('email-whitelist')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'List pre-approved institutional emails' })
+  listWhitelist(@CurrentUser() user: { sub: string }) {
+    return this.whitelist.list(user.sub);
+  }
+
+  @Post('email-whitelist')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Add a pre-approved institutional email' })
+  createWhitelist(
+    @Body() dto: CreateEmailWhitelistDto,
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.whitelist.create(user.sub, dto);
+  }
+
+  @Delete('email-whitelist/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Remove a pre-approved institutional email' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  removeWhitelist(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.whitelist.remove(user.sub, id);
+  }
+
+  // ============ CONTRACT OVERRIDES (platform admin, cross-tenant) ============
+
+  @Get('contract-overrides')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'List per-tenant contract overrides' })
+  listOverrides(@Query() query: ContractOverridesQueryDto) {
+    return this.overrides.list(query.tenantId);
+  }
+
+  @Post('contract-overrides')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Create a per-tenant contract override' })
+  createOverride(
+    @Body() dto: CreateContractOverrideDto,
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.overrides.create(user.sub, dto);
+  }
+
+  @Patch('contract-overrides/:id')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Update a per-tenant contract override' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  updateOverride(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateContractOverrideDto,
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.overrides.update(user.sub, id, dto);
+  }
+
+  @Delete('contract-overrides/:id')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Delete a per-tenant contract override' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  removeOverride(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.overrides.remove(user.sub, id);
+  }
+}

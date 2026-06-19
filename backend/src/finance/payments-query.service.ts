@@ -1,6 +1,12 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { resolveAccessibleStudentIds } from './payments-scope.util';
+import {
+  paymentsByMethod,
+  verifyReceiptUniqueness,
+} from './payments-aggregates.util';
+import { applyPaymentUpdate } from './payment-recredit';
 
 @Injectable()
 export class PaymentsQueryService {
@@ -62,7 +68,11 @@ export class PaymentsQueryService {
   }
 
   /** Payments across a set of invoice ids (reconciliation / fee summaries). */
-  async findByInvoiceIds(userId: string, invoiceIds: string[]) {
+  async findByInvoiceIds(
+    userId: string,
+    invoiceIds: string[],
+    userRoles: string[] = [],
+  ) {
     const ids = [...new Set(invoiceIds.filter(Boolean))];
     if (ids.length === 0) return [];
     const user = await this.prisma.profiles.findUnique({
@@ -70,8 +80,27 @@ export class PaymentsQueryService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) return [];
+
+    const where: Prisma.paymentsWhereInput = {
+      tenant_id: user.tenant_id,
+      invoice_id: { in: ids },
+    };
+
+    // IDOR guard: a parent/student-only caller may only see payments for
+    // their own/child students. Staff get the full tenant-scoped set.
+    const studentIds = await resolveAccessibleStudentIds(
+      this.prisma,
+      userId,
+      user.tenant_id,
+      userRoles,
+    );
+    if (studentIds !== null) {
+      if (studentIds.length === 0) return [];
+      where.student_id = { in: studentIds };
+    }
+
     return this.prisma.payments.findMany({
-      where: { tenant_id: user.tenant_id, invoice_id: { in: ids } },
+      where,
       take: 500,
       orderBy: { created_at: 'desc' },
     });
@@ -111,11 +140,12 @@ export class PaymentsQueryService {
     });
     if (!user?.tenant_id)
       throw new ForbiddenException('User does not have a tenant assigned');
+    const tenantId = user.tenant_id;
 
-    return this.prisma.payments.update({
-      where: { id, tenant_id: user.tenant_id },
-      data,
-    });
+    // R6-20: re-credit linked invoice on amount/status/invoice_id change.
+    return this.prisma.$transaction((tx) =>
+      applyPaymentUpdate(tx, tenantId, id, data),
+    );
   }
 
   async findRecent(userId: string, limit: number) {
@@ -127,7 +157,7 @@ export class PaymentsQueryService {
 
     return this.prisma.payments.findMany({
       where: { tenant_id: user.tenant_id },
-      take: limit,
+      take: Math.min(Math.max(Number(limit) || 10, 1), 100), // R9-17 clamp 1..100
       orderBy: { created_at: 'desc' },
       include: {
         students: {
@@ -157,44 +187,14 @@ export class PaymentsQueryService {
     });
   }
 
-  async getPaymentsByMethod(
-    userId: string,
-    startDate?: string,
-    endDate?: string,
-  ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-
-    const dateFilter: Prisma.DateTimeFilter = {};
-    if (startDate) dateFilter.gte = new Date(startDate);
-    if (endDate) dateFilter.lte = new Date(endDate);
-
-    const payments = await this.prisma.payments.groupBy({
-      by: ['payment_method'],
-      where: {
-        tenant_id: user.tenant_id,
-        created_at: startDate || endDate ? dateFilter : undefined,
-      },
-      _sum: { amount: true },
-    });
-
-    return payments.map((p) => ({
-      method: p.payment_method,
-      amount: Number(p._sum.amount || 0),
-    }));
+  getPaymentsByMethod(userId: string, startDate?: string, endDate?: string) {
+    return paymentsByMethod(this.prisma, userId, startDate, endDate);
   }
 
-  async verifyReceiptUniqueness(
+  verifyReceiptUniqueness(
     receiptNumber: string,
     tenantId: string,
   ): Promise<boolean> {
-    const existing = await this.prisma.payments.findFirst({
-      where: { receipt_number: receiptNumber, tenant_id: tenantId },
-      select: { id: true },
-    });
-    return !existing;
+    return verifyReceiptUniqueness(this.prisma, receiptNumber, tenantId);
   }
 }

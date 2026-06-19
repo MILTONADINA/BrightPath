@@ -41,7 +41,8 @@ void main() {
       expect(find.byType(FloatingActionButton), findsOneWidget);
     });
 
-    testWidgets('shows search icon in AppBar on mobile', (tester) async {
+    testWidgets('shows compose (edit) icon on the FAB on mobile',
+        (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -50,7 +51,9 @@ void main() {
         conversations: const AsyncValue.data([]),
       ),);
 
-      expect(find.byIcon(Icons.search), findsOneWidget);
+      // The dead search affordance was removed; compose is the live action.
+      expect(find.byIcon(Icons.edit), findsOneWidget);
+      expect(find.byIcon(Icons.search), findsNothing);
     });
 
     testWidgets('shows loading spinner on mobile while conversations load',

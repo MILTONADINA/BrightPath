@@ -39,7 +39,18 @@ describe('api/index — typed api client', () => {
   describe('resource.list', () => {
     it('calls GET on the resource path', async () => {
       await api.academicYears.list();
-      expect(mockGet).toHaveBeenCalledWith('/academics/years', { params: {} });
+      // Backend controller is @Controller('academic') (singular).
+      expect(mockGet).toHaveBeenCalledWith('/academic/years', { params: {} });
+    });
+
+    it('points classSections at the routed /classes controller', async () => {
+      await api.classSections.list();
+      expect(mockGet).toHaveBeenCalledWith('/classes', { params: {} });
+    });
+
+    it('points courses at the routed /academic/courses controller', async () => {
+      await api.courses.list();
+      expect(mockGet).toHaveBeenCalledWith('/academic/courses', { params: {} });
     });
 
     it('returns { data, error: null } on success', async () => {
@@ -61,7 +72,7 @@ describe('api/index — typed api client', () => {
     it('calls GET /resource/:id', async () => {
       mockGet.mockResolvedValue({ data: { id: 'y1' } });
       await api.terms.get('y1');
-      expect(mockGet).toHaveBeenCalledWith('/academics/terms/y1');
+      expect(mockGet).toHaveBeenCalledWith('/academic/terms/y1');
     });
 
     it('returns { data, error: null } on success', async () => {

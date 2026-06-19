@@ -61,34 +61,42 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
 
   useEffect(() => {
     if (smsSettings) {
+      // Backend safe-view (R11-10) returns only non-secret fields + is_configured.
+      // Secrets (api_key/auth_token) are never returned: leave them blank
+      // (preserve-on-empty on save). Enablement maps from is_active.
       setFormData({
         provider: smsSettings.provider || "africas_talking",
-        api_key: smsSettings.api_key || "",
-        username: smsSettings.username || "",
+        api_key: "",
+        username: "",
         sender_id: smsSettings.sender_id || "",
-        account_sid: smsSettings.account_sid || "",
-        auth_token: smsSettings.auth_token || "",
-        is_enabled: smsSettings.is_enabled ?? false,
+        account_sid: "",
+        auth_token: "",
+        is_enabled: smsSettings.is_active ?? false,
         is_sandbox: smsSettings.is_sandbox ?? true,
       });
     }
   }, [smsSettings]);
+
+  // When already configured, secrets are preserve-on-empty: the Save/Test guards
+  // must not require re-entering them.
+  const isConfigured = smsSettings?.is_configured ?? false;
 
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!profile?.tenant_id) {
         throw new Error("Tenant information not found");
       }
+      // UpsertSmsSettingsDto whitelists ONLY provider/api_key/sender_id/
+      // is_active/daily_limit (forbidNonWhitelisted rejects anything else).
+      // Send the minimal Africa's Talking payload; is_enabled maps to is_active.
+      // tenant_id is derived from the JWT. username/account_sid/auth_token/
+      // is_sandbox have no backing DTO column and are dropped (see followup re
+      // the Twilio gap).
       await upsertSmsDialogSettings({
-        tenant_id: profile.tenant_id,
         provider: formData.provider,
         api_key: formData.api_key.trim() || undefined,
-        username: formData.username.trim() || undefined,
         sender_id: formData.sender_id.trim() || undefined,
-        account_sid: formData.account_sid.trim() || undefined,
-        auth_token: formData.auth_token.trim() || undefined,
-        is_enabled: formData.is_enabled,
-        is_sandbox: formData.is_sandbox,
+        is_active: formData.is_enabled,
       });
     },
     onSuccess: () => {
@@ -247,8 +255,9 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
             onClick={() => saveMutation.mutate()}
             disabled={
               saveMutation.isPending ||
-              (formData.provider === "africas_talking" && (!formData.username || !formData.api_key)) ||
-              (formData.provider === "twilio" && (!formData.account_sid || !formData.auth_token || !formData.sender_id))
+              (!isConfigured &&
+                ((formData.provider === "africas_talking" && (!formData.username || !formData.api_key)) ||
+                  (formData.provider === "twilio" && (!formData.account_sid || !formData.auth_token || !formData.sender_id))))
             }
           >
             {saveMutation.isPending ? (

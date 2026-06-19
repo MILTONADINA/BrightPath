@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CloseIcon from "@mui/icons-material/Close";
@@ -89,8 +90,7 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
       <Box
         sx={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, bgcolor: 'background.paper', opacity: 0.8 }}
         onClick={handleSkip}
-        aria-label="Feature tour overlay"
-      />
+        aria-label="Feature tour overlay" role="button" tabIndex={0} onKeyDown={onActivate(() => handleSkip())} />
 
       {/* Tour Card */}
       <Card
@@ -189,7 +189,7 @@ export function useTeacherTour() {
       content: "Quickly mark attendance for your classes. You can mark individual students or the entire class at once.",
       action: {
         label: "Go to Attendance",
-        onClick: () => navigate('/attendance'),
+        onClick: () => navigate('/attendance/tracker'),
       },
     },
     {
@@ -197,7 +197,7 @@ export function useTeacherTour() {
       content: "Enter and submit grades for your assessments. Grades go through a verification workflow before being released to students.",
       action: {
         label: "View Grades",
-        onClick: () => navigate('/grades'),
+        onClick: () => navigate('/grades/manager'),
       },
     },
     {

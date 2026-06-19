@@ -93,6 +93,32 @@ describe('usePaymentGatewaySettings', () => {
     expect(result.current.stripeSettings.secret_key).toBe('');
   });
 
+  it('leaves loadError null on a successful load', async () => {
+    mockFetchMpesaSettings.mockResolvedValue(null);
+    mockFetchStripeSettings.mockResolvedValue(null);
+
+    const { result } = renderHook(() => usePaymentGatewaySettings());
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.loadError).toBeNull();
+  });
+
+  it('surfaces loadError when the settings fetch fails', async () => {
+    // Previously this failure was swallowed to the logger and the page showed
+    // blank fields with no feedback. The hook must now expose it via loadError
+    // so the page can render an ErrorState.
+    mockFetchMpesaSettings.mockRejectedValue(new Error('Network down'));
+    mockFetchStripeSettings.mockResolvedValue(null);
+
+    const { result } = renderHook(() => usePaymentGatewaySettings());
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.loadError).toBeInstanceOf(Error);
+    expect(result.current.loadError?.message).toBe('Network down');
+  });
+
   describe('saveMpesaSettings', () => {
     it('saves M-Pesa settings and shows success toast', async () => {
       mockFetchMpesaSettings.mockResolvedValue(null);
@@ -118,7 +144,12 @@ describe('usePaymentGatewaySettings', () => {
       });
 
       expect(saveResult?.success).toBe(true);
-      expect(mockUpsertMpesaSettings).toHaveBeenCalledWith('tenant-1', newSettings);
+      // R25-SWEEP regression: upsertMpesaSettings(settings) derives tenant from the
+      // JWT. The previous call passed (tenant_id, settings) so the UUID became the
+      // POST body and the real settings were silently never saved. The settings
+      // object MUST be the first (and only) arg — never the tenant id.
+      expect(mockUpsertMpesaSettings).toHaveBeenCalledWith(newSettings);
+      expect(mockUpsertMpesaSettings).not.toHaveBeenCalledWith('tenant-1', newSettings);
       expect(toast.success).toHaveBeenCalledWith('M-Pesa settings saved successfully');
     });
 
@@ -174,6 +205,11 @@ describe('usePaymentGatewaySettings', () => {
       });
 
       expect(saveResult?.success).toBe(true);
+      // R25-SWEEP regression: upsertStripeSettings(settings) must receive the
+      // settings as its first arg (tenant comes from the JWT). Passing tenant_id
+      // leading sent the UUID as the body, so Stripe settings were never saved.
+      expect(mockUpsertStripeSettings).toHaveBeenCalledWith(stripeSettings);
+      expect(mockUpsertStripeSettings).not.toHaveBeenCalledWith('tenant-1', stripeSettings);
       expect(toast.success).toHaveBeenCalledWith('Stripe settings saved successfully');
     });
   });

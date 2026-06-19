@@ -121,6 +121,51 @@ describe('OnboardingInvitationAcceptanceService', () => {
       });
     });
 
+    // R18-12: the email-match guard must fail CLOSED when the JWT carries no
+    // email claim and the invitation is email-bound. Previously the
+    // `userEmail &&` conjunction short-circuited and the binding was skipped.
+    it('rejects an email-bound invitation when the caller JWT has no email claim', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        email: 'invited@test.com',
+      });
+      const result = await service.acceptInvitation(
+        { sub: 'u1', tenant_id: 't1' }, // no email claim
+        { invitationToken: 'tok' },
+      );
+      expect(result).toEqual({
+        success: false,
+        error: 'This invitation was sent to a different email address',
+      });
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an email-bound invitation when the caller email is empty string', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        email: 'invited@test.com',
+      });
+      const result = await service.acceptInvitation(
+        { sub: 'u1', tenant_id: 't1', email: '' },
+        { invitationToken: 'tok' },
+      );
+      expect(result.success).toBe(false);
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('allows acceptance when the invitation carries no bound email', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        ...pendingInvitation,
+        email: null,
+      });
+      const result = await service.acceptInvitation(
+        { sub: 'u1', tenant_id: 't1' }, // no email claim either
+        { invitationToken: 'tok' },
+      );
+      expect(result).toEqual({ success: true });
+      expect(mockPrisma.user_roles.create).toHaveBeenCalled();
+    });
+
     it('handles transaction error gracefully', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(
         pendingInvitation,

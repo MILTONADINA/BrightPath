@@ -44,7 +44,14 @@ class UpdateChecker {
               'currentVersion': currentVersion,
             },
           );
-          return response.data;
+          // Backend wraps every response in the standard {success, data, meta}
+          // envelope. The version fields (currentVersion/minimumVersion/…) live
+          // under data['data'], NOT at the top level. Unwrap it here — without
+          // this, VersionCheckResult.fromJson reads `null as String` and throws,
+          // the catch in check() returns upToDate, and the forced-update
+          // kill-switch silently never fires. Tolerate a bare (unwrapped) object
+          // for backward-compat / non-enveloped responses.
+          return _unwrapEnvelope(response.data);
         }),
         _platform = _defaultPlatformLabel;
 
@@ -59,6 +66,21 @@ class UpdateChecker {
         _cache = cache,
         _fetch = fetch,
         _platform = platform;
+
+  /// Unwraps the standard backend `{success, data, meta}` envelope, returning
+  /// the inner `data` map. If [body] is already a flat object (no `data` map),
+  /// it is returned unchanged so non-enveloped / test fixtures still parse.
+  @visibleForTesting
+  static Map<String, dynamic>? unwrapEnvelope(Map<String, dynamic>? body) =>
+      _unwrapEnvelope(body);
+
+  static Map<String, dynamic>? _unwrapEnvelope(Map<String, dynamic>? body) {
+    if (body == null) return null;
+    final inner = body['data'];
+    if (inner is Map<String, dynamic>) return inner;
+    if (inner is Map) return Map<String, dynamic>.from(inner);
+    return body;
+  }
 
   static String _defaultPlatformLabel() {
     if (defaultTargetPlatform == TargetPlatform.android) return 'android';

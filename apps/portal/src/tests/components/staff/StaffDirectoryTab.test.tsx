@@ -232,6 +232,41 @@ describe('StaffDirectoryTab', () => {
     expect(screen.queryByText('Jane Smith')).toBeNull();
   });
 
+  it('re-applies the filter when initialRoleFilter prop changes after mount', () => {
+    // Regression: the prop->state sync must run on every prop change, not just
+    // on first mount (was a misused useState lazy initializer that never re-ran).
+    const { rerender } = render(
+      React.createElement(
+        MuiThemeProvider,
+        { theme: lightTheme },
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          React.createElement(StaffDirectoryTab, { initialRoleFilter: 'teacher' }),
+        ),
+      ),
+    );
+    // Teaching filter: John Doe shown, Jane Smith (Admin) hidden
+    expect(screen.getByText('John Doe')).toBeTruthy();
+    expect(screen.queryByText('Jane Smith')).toBeNull();
+
+    // Change the prop -> the effect must re-sync roleFilter to 'admin'
+    rerender(
+      React.createElement(
+        MuiThemeProvider,
+        { theme: lightTheme },
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          React.createElement(StaffDirectoryTab, { initialRoleFilter: 'admin' }),
+        ),
+      ),
+    );
+    // Admin filter: Jane Smith shown, John Doe (Teaching) hidden
+    expect(screen.getByText('Jane Smith')).toBeTruthy();
+    expect(screen.queryByText('John Doe')).toBeNull();
+  });
+
   it('shows timetable entry count', () => {
     renderTab();
     // staff1 has 5 timetable entries

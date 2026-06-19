@@ -60,6 +60,68 @@ export class UpsertAISettingsDto {
   usage_limits?: object;
 }
 
+// ========== Detailed AI Settings ==========
+
+/**
+ * Per-tenant detailed AI feature flags. Stored as a single ai_settings row
+ * (feature_key='detailed') with these flags persisted in its `settings` JSON.
+ * All fields optional so the portal can PATCH a single toggle.
+ */
+export class UpdateAISettingsDetailedDto {
+  @ApiPropertyOptional({ description: 'AI summaries feature enabled' })
+  @IsOptional()
+  @IsBoolean()
+  summaries_enabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'AI templates feature enabled' })
+  @IsOptional()
+  @IsBoolean()
+  templates_enabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'AI heuristics feature enabled' })
+  @IsOptional()
+  @IsBoolean()
+  heuristics_enabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'OCR feature enabled' })
+  @IsOptional()
+  @IsBoolean()
+  ocr_enabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'Speech (TTS/STT) feature enabled' })
+  @IsOptional()
+  @IsBoolean()
+  speech_enabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'Study-aids feature enabled' })
+  @IsOptional()
+  @IsBoolean()
+  study_aids_enabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'Student privacy mode enabled' })
+  @IsOptional()
+  @IsBoolean()
+  student_privacy_mode?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Default text-to-speech language code',
+    maxLength: 20,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  default_tts_language?: string;
+
+  @ApiPropertyOptional({
+    description: 'Default speech-to-text language code',
+    maxLength: 20,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  default_stt_language?: string;
+}
+
 // ========== Admission Number Settings ==========
 
 export class UpsertAdmissionNumberSettingsDto {

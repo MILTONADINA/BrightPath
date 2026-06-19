@@ -29,6 +29,7 @@ describe('CommunicationApprovalsService', () => {
       findMany: jest.Mock;
       findFirst: jest.Mock;
       update: jest.Mock;
+      create: jest.Mock;
     };
     communication_templates: { findMany: jest.Mock };
     profiles: { findMany: jest.Mock };
@@ -44,6 +45,7 @@ describe('CommunicationApprovalsService', () => {
           .mockResolvedValue(
             approval({ status: 'approved', reviewed_by: 'rev-1' }),
           ),
+        create: jest.fn().mockResolvedValue(approval()),
       },
       communication_templates: {
         findMany: jest
@@ -112,5 +114,29 @@ describe('CommunicationApprovalsService', () => {
         rejectionReason: 'no',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('create stamps the caller tenant + requester, status pending', async () => {
+    await service.create(TENANT, 'user-9', {
+      messageId: 'tpl-1',
+      reviewerRole: 'principal',
+      expiresAt: '2026-07-01T00:00:00.000Z',
+    });
+    const data = prisma.message_approvals.create.mock.calls[0][0].data;
+    expect(data.tenant_id).toBe(TENANT);
+    expect(data.requested_by).toBe('user-9');
+    expect(data.reviewer_role).toBe('principal');
+    expect(data.status).toBe('pending');
+    expect(data.expires_at).toBeInstanceOf(Date);
+  });
+
+  it('create defaults expires_at to null when omitted', async () => {
+    await service.create(TENANT, 'user-9', {
+      messageId: 'tpl-1',
+      reviewerRole: 'principal',
+    });
+    expect(
+      prisma.message_approvals.create.mock.calls[0][0].data.expires_at,
+    ).toBeNull();
   });
 });

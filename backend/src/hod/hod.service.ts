@@ -31,7 +31,11 @@ export class HodService {
   async findDepartmentStaff(departmentId: string, tenantId: string) {
     const department = await this.findDepartmentById(departmentId, tenantId);
     return this.prisma.staff.findMany({
-      where: { tenant_id: tenantId, department: department.name },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        department: department.name,
+      },
       include: { profiles: { select: { full_name: true, email: true } } },
       orderBy: { created_at: 'asc' },
       take: 100,
@@ -41,7 +45,11 @@ export class HodService {
   async countDepartmentStaff(departmentId: string, tenantId: string) {
     const department = await this.findDepartmentById(departmentId, tenantId);
     return this.prisma.staff.count({
-      where: { tenant_id: tenantId, department: department.name },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        department: department.name,
+      },
     });
   }
 
@@ -70,6 +78,28 @@ export class HodService {
   async createDelegation(
     data: Prisma.department_delegationsUncheckedCreateInput,
   ) {
+    // Tenant guard: department_id arrives from the URL path param and
+    // delegate_id from the request body. Prisma bypasses RLS, so each FK only
+    // needs the row to exist in SOME tenant — without this check a tenant-A HOD
+    // could create a delegation against a tenant-B department_id (and an
+    // arbitrary cross-tenant delegate), stamping tenant_id=A but referencing
+    // foreign rows and corrupting tenant-A delegation state. Confirm both
+    // referenced ids belong to the caller's tenant (404 on miss) before the
+    // create, mirroring findDepartmentById and the SameTenantUserGuard
+    // (profiles-by-tenant) user-membership pattern.
+    if (data.department_id) {
+      await this.findDepartmentById(data.department_id, data.tenant_id);
+    }
+
+    const delegate = await this.prisma.profiles.findFirst({
+      where: {
+        id: data.delegate_id,
+        tenant_id: data.tenant_id,
+      },
+      select: { id: true },
+    });
+    if (!delegate) throw new NotFoundException('Delegate not found');
+
     return this.prisma.department_delegations.create({ data });
   }
 

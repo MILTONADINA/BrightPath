@@ -73,6 +73,16 @@ export async function createTestStudents(count: number, onProgress?: (current: n
     failed: [] as { index: number; error: string }[],
   };
 
+  // Dev-only test-data generator. The `/students/create-with-profile` RPC route
+  // does not exist on the backend (404), and seeding fake students must never
+  // run against a production tenant. Gate the whole generator to non-production
+  // builds so it cannot fire in prod.
+  if (import.meta.env.PROD) {
+    throw new Error(
+      'createTestStudents is a development-only utility and is disabled in production',
+    );
+  }
+
   for (let i = 0; i < count; i++) {
     try {
       const studentData = generateTestStudent(i);
@@ -103,7 +113,7 @@ export async function createTestAssessment(
   termId: string,
   totalMarks: number = 100
 ) {
-  const { data } = await backendApi.post('/academic/assessments', {
+  const { data } = await backendApi.post('/assessments', {
     name,
     course_id: courseId,
     class_id: classId,
@@ -159,7 +169,7 @@ export async function generateTestGrades(assessmentId: string, studentIds: strin
   });
 
   // Use backend API for bulk grade insertion
-  await backendApi.post('/academic/grades/bulk', { grades });
+  await backendApi.post('/grades/bulk', { grades });
 
   return grades.length;
 }
@@ -184,7 +194,7 @@ export async function generateTestInvoices(studentIds: string[], termId: string,
         amount: totalAmount / feeProfileIds.length,
       }));
 
-      await backendApi.post('/billing/invoices', {
+      await backendApi.post('/finance/invoices', {
         invoice_number: invoiceNumber,
         student_id: studentId,
         term_id: termId,

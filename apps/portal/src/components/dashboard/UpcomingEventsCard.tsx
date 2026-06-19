@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { onActivate } from "@/lib/a11y/activate";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -107,8 +108,7 @@ export function UpcomingEventsCard() {
               <Box
                 key={event.id}
                 onClick={() => handleEventClick(event.id)}
-                sx={{ display: 'flex', alignItems: 'flex-start', gap: { md: 2 }, p: { md: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'all 150ms', cursor: 'pointer', minHeight: { lg: 'auto' }, '&:hover': { bgcolor: 'action.selected', borderColor: 'primary.light', boxShadow: 1 } }}
-              >
+                sx={{ display: 'flex', alignItems: 'flex-start', gap: { md: 2 }, p: { md: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'all 150ms', cursor: 'pointer', minHeight: { lg: 'auto' }, '&:hover': { bgcolor: 'action.selected', borderColor: 'primary.light', boxShadow: 1 } }} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleEventClick(event.id) })}>
                   <Box sx={{ display: 'flex', height: { md: 56 }, width: { md: 56 }, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 2, transition: 'all 150ms', bgcolor: 'action.selected' }}>
                     <CalendarTodayIcon sx={{ height: { md: 28 }, width: { md: 28 }, color: 'primary.main' }} />
                   </Box>

@@ -21,25 +21,46 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { useClasses, type Class, type CreateClassInput } from "@/hooks/useClasses";
+import { useGradeLevels } from "@/hooks/useGradeLevels";
+import { useAcademicYears } from "@/hooks/useAcademicData/academic-years";
 
 import Box from "@mui/material/Box";
 
+const EMPTY_CLASS: CreateClassInput = {
+  name: "", capacity: 30, room_number: "", grade_level_id: "", academic_year_id: "",
+};
+
 export default function ClassesManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [newClass, setNewClass] = useState<CreateClassInput>({
-    name: "", capacity: 30, room_number: "",
-  });
+  const [newClass, setNewClass] = useState<CreateClassInput>(EMPTY_CLASS);
 
   const { classes, isLoading, createClass, isCreating, error } = useClasses();
+  const { gradeLevels } = useGradeLevels();
+  const { data: academicYears = [] } = useAcademicYears();
 
   const handleCreate = () => {
-    createClass(newClass, {
-      onSuccess: () => {
-        setShowCreateDialog(false);
-        setNewClass({ name: "", capacity: 30, room_number: "" });
+    // Backend CreateClassDto requires organization_id, grade_level_id and
+    // academic_year_id. organization_id isn't in the JWT, so derive it from the
+    // chosen grade level (each grade level belongs to one organization), falling
+    // back to the academic year's school_id (same organizations table).
+    const grade = gradeLevels.find((g) => g.id === newClass.grade_level_id);
+    const year = academicYears.find((y) => y.id === newClass.academic_year_id);
+    const organization_id = grade?.organization_id ?? year?.school_id;
+    if (!newClass.grade_level_id || !newClass.academic_year_id || !organization_id) return;
+
+    createClass(
+      { ...newClass, organization_id },
+      {
+        onSuccess: () => {
+          setShowCreateDialog(false);
+          setNewClass(EMPTY_CLASS);
+        },
       },
-    });
+    );
   };
 
   if (isLoading) {
@@ -150,6 +171,32 @@ export default function ClassesManagement() {
               <Label htmlFor="name">Class Name</Label>
               <Input id="name" value={newClass.name} onChange={(e) => setNewClass({ ...newClass, name: e.target.value })} placeholder="e.g., Grade 1A" />
             </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="grade_level">Grade Level</Label>
+              <Select value={newClass.grade_level_id || ""} onValueChange={(v) => setNewClass({ ...newClass, grade_level_id: v })}>
+                <SelectTrigger id="grade_level" aria-label="Grade level">
+                  <SelectValue placeholder="Select grade level" />
+                </SelectTrigger>
+                <SelectContent>
+                  {gradeLevels.map((g) => (
+                    <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="academic_year">Academic Year</Label>
+              <Select value={newClass.academic_year_id || ""} onValueChange={(v) => setNewClass({ ...newClass, academic_year_id: v })}>
+                <SelectTrigger id="academic_year" aria-label="Academic year">
+                  <SelectValue placeholder="Select academic year" />
+                </SelectTrigger>
+                <SelectContent>
+                  {academicYears.map((y) => (
+                    <SelectItem key={y.id} value={y.id}>{y.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="room">Room Number</Label>
@@ -163,7 +210,7 @@ export default function ClassesManagement() {
           </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)} aria-label="Cancel creation">Cancel</Button>
-            <Button onClick={handleCreate} disabled={!newClass.name || isCreating} aria-label="Confirm add class">
+            <Button onClick={handleCreate} disabled={!newClass.name || !newClass.grade_level_id || !newClass.academic_year_id || isCreating} aria-label="Confirm add class">
               {isCreating ? "Adding..." : "Add Class"}
             </Button>
           </DialogFooter>

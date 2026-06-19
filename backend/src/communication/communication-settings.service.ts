@@ -18,6 +18,24 @@ type Row = Prisma.communication_settingsGetPayload<Record<string, never>>;
 export class CommunicationSettingsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * The tenant's institution level (pre_primary/primary/secondary/tertiary/k12),
+   * used by the communication UI to scope templates/options. Derived from the
+   * tenant's primary school's `level`, falling back to its `type`, then 'k12'.
+   */
+  async getInstitutionLevel(tenantId: string): Promise<{
+    institution_level: string;
+  }> {
+    const school = await this.prisma.schools.findFirst({
+      where: { tenant_id: tenantId },
+      select: { level: true, type: true },
+      orderBy: { created_at: 'asc' },
+    });
+    return {
+      institution_level: school?.level ?? school?.type ?? 'k12',
+    };
+  }
+
   async getSettings(tenantId: string) {
     const rows = await this.prisma.communication_settings.findMany({
       where: { tenant_id: tenantId },

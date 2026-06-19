@@ -1,0 +1,230 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { SecurityWriteService } from './security-write.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('SecurityWriteService', () => {
+  let service: SecurityWriteService;
+
+  const prisma = {
+    profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
+    gate_passes: { findFirst: jest.fn(), update: jest.fn() },
+    tenant_security_settings: { upsert: jest.fn() },
+    user_sessions: {
+      updateMany: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+    },
+    login_attempts: { create: jest.fn(), deleteMany: jest.fn() },
+    security_audit_events: {
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      create: jest.fn(),
+    },
+  };
+
+  const withTenant = () =>
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SecurityWriteService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(SecurityWriteService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('processGatePass', () => {
+    it('updates a gate pass within the caller tenant', async () => {
+      withTenant();
+      prisma.gate_passes.findFirst.mockResolvedValue({ id: 'p-1' });
+      prisma.gate_passes.update.mockResolvedValue({
+        id: 'p-1',
+        status: 'approved',
+      });
+      const res = await service.processGatePass('u-1', 'p-1', 'approved', 'ok');
+      expect(prisma.gate_passes.findFirst).toHaveBeenCalledWith({
+        where: { id: 'p-1', tenant_id: 't-1' },
+        select: { id: true },
+      });
+      expect(prisma.gate_passes.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'p-1' },
+          data: expect.objectContaining({
+            status: 'approved',
+            approved_by: 'u-1',
+            security_notes: 'ok',
+          }),
+        }),
+      );
+      expect(res.status).toBe('approved');
+    });
+
+    it('throws Forbidden when the caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      await expect(
+        service.processGatePass('u-1', 'p-1', 'approved'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.gate_passes.update).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFound for a pass outside the tenant', async () => {
+      withTenant();
+      prisma.gate_passes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.processGatePass('u-1', 'p-1', 'rejected'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('updateSettings', () => {
+    it('upserts tenant settings', async () => {
+      withTenant();
+      prisma.tenant_security_settings.upsert.mockResolvedValue({});
+      const res = await service.updateSettings('u-1', { require_mfa: true });
+      expect(prisma.tenant_security_settings.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 't-1' } }),
+      );
+      expect(res).toEqual({ success: true });
+    });
+
+    it('rejects when no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      await expect(
+        service.updateSettings('u-1', { require_mfa: true }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('session writes', () => {
+    it('deleteSessions scopes by user after tenant check', async () => {
+      withTenant();
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'target' });
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 2 });
+      await service.deleteSessions('u-1', 'target', ['s-1', 's-2']);
+      expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
+        where: {
+          user_id: 'target',
+          id: { in: ['s-1', 's-2'] },
+          is_active: true,
+        },
+        data: { is_active: false, ended_at: expect.any(Date) },
+      });
+    });
+
+    it('deleteSessions rejects a cross-tenant target', async () => {
+      withTenant();
+      prisma.profiles.findFirst.mockResolvedValue(null);
+      await expect(
+        service.deleteSessions('u-1', 'other', ['s-1']),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.user_sessions.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('signOutAll terminates all active sessions', async () => {
+      withTenant();
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'target' });
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 3 });
+      await service.signOutAll('u-1', 'target');
+      expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
+        where: { user_id: 'target', is_active: true },
+        data: { is_active: false, ended_at: expect.any(Date) },
+      });
+    });
+
+    it('touchSession only bumps a session the caller owns', async () => {
+      prisma.user_sessions.findFirst.mockResolvedValue({ id: 's-1' });
+      prisma.user_sessions.update.mockResolvedValue({ id: 's-1' });
+      await service.touchSession('u-1', 's-1');
+      expect(prisma.user_sessions.findFirst).toHaveBeenCalledWith({
+        where: { id: 's-1', user_id: 'u-1' },
+        select: { id: true },
+      });
+    });
+
+    it('touchSession throws NotFound for a foreign session', async () => {
+      prisma.user_sessions.findFirst.mockResolvedValue(null);
+      await expect(service.touchSession('u-1', 's-1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('login attempts', () => {
+    it('logs an attempt with the caller tenant', async () => {
+      withTenant();
+      prisma.login_attempts.create.mockResolvedValue({ id: 'l-1' });
+      await service.logLoginAttempt('u-1', {
+        email: 'a@b.c',
+        success: false,
+        user_id: 'who',
+        failure_reason: 'bad password',
+      });
+      expect(prisma.login_attempts.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          email: 'a@b.c',
+          success: false,
+          tenant_id: 't-1',
+          users: { connect: { id: 'who' } },
+        }),
+      });
+    });
+
+    it('clearLoginAttempts requires same-tenant target', async () => {
+      withTenant();
+      prisma.profiles.findFirst.mockResolvedValue(null);
+      await expect(
+        service.clearLoginAttempts('u-1', 'other'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('audit + sensitive action', () => {
+    it('resolveAuditEvent marks event resolved by caller', async () => {
+      withTenant();
+      prisma.security_audit_events.findFirst.mockResolvedValue({ id: 'e-1' });
+      prisma.security_audit_events.update.mockResolvedValue({ id: 'e-1' });
+      await service.resolveAuditEvent('u-1', 'e-1');
+      expect(prisma.security_audit_events.update).toHaveBeenCalledWith({
+        where: { id: 'e-1' },
+        data: {
+          resolved: true,
+          resolved_at: expect.any(Date),
+          resolved_by: 'u-1',
+        },
+      });
+    });
+
+    it('resolveAuditEvent throws NotFound cross-tenant', async () => {
+      withTenant();
+      prisma.security_audit_events.findFirst.mockResolvedValue(null);
+      await expect(
+        service.resolveAuditEvent('u-1', 'e-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('logSensitiveAction writes a low-severity audit event', async () => {
+      withTenant();
+      prisma.security_audit_events.create.mockResolvedValue({ id: 'e-2' });
+      await service.logSensitiveAction('u-1', {
+        action_type: 'modify',
+        entity_type: 'invoice',
+        entity_id: 'i-9',
+        reauth_method: 'password',
+        reauth_completed: true,
+      });
+      expect(prisma.security_audit_events.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 't-1',
+          user_id: 'u-1',
+          event_type: 'sensitive_action_modify',
+          severity: 'low',
+        }),
+      });
+    });
+  });
+});

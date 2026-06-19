@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { onActivate } from "@/lib/a11y/activate";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import ErrorIcon from "@mui/icons-material/Error";
 import NotificationsIcon from "@mui/icons-material/Notifications";
@@ -81,8 +82,7 @@ export function AlertsWidget() {
                   <Box
                     key={alert.id}
                     onClick={() => handleAlertClick()}
-                    sx={{ display: 'flex', alignItems: 'flex-start', gap: { md: 1.5 }, p: { md: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'all 150ms', cursor: 'pointer', minHeight: { md: 'auto' }, '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main', boxShadow: 2, transform: 'translateY(-2px)' } }}
-                  >
+                    sx={{ display: 'flex', alignItems: 'flex-start', gap: { md: 1.5 }, p: { md: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'all 150ms', cursor: 'pointer', minHeight: { md: 'auto' }, '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main', boxShadow: 2, transform: 'translateY(-2px)' } }} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleAlertClick() })}>
                     <ErrorIcon
                       sx={{ height: { xs: 36, sm: 28, md: 20 }, width: { xs: 36, sm: 28, md: 20 }, mt: { xs: 0.5, sm: 0.25 }, flexShrink: 0, transition: 'transform 300ms', color: alert.severity === 'high' ? 'error.main' : alert.severity === 'medium' ? 'warning.main' : 'info.main' }}
                     />

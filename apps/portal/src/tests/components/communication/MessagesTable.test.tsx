@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,10 +13,23 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+// R19-09: mock the hook with a real deleteMessage spy + a message row so the
+// confirm-delete path is exercised (the prior mock forced isLoading:true and
+// never returned deleteMessage, masking the TypeError bug).
+const deleteMessageMock = vi.fn().mockResolvedValue(undefined);
+const messagesFixture = [
+  { id: 'm1', subject: 'Hello world', status: 'unread', created_at: '2026-01-01T00:00:00Z', recipient_type: 'all', users: { first_name: 'Ada', last_name: 'Lovelace' } },
+];
 
 vi.mock('@/hooks/useMessages', () => ({
-  useMessages: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useMessages: () => ({
+    messages: messagesFixture,
+    isLoading: false,
+    sendMessage: vi.fn(),
+    isSending: false,
+    deleteMessage: deleteMessageMock,
+    isDeleting: false,
+  }),
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -24,19 +37,50 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 import MessagesTable from '@/components/communication/MessagesTable';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={makeQc()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('MessagesTable', () => {
+  beforeEach(() => {
+    deleteMessageMock.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<MessagesTable searchQuery={undefined as any} messageType={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  // R19-09 regression: confirming a delete must call the real deleteMessage
+  // mutation and NOT throw "deleteMessage is not a function".
+  it('confirm-delete calls deleteMessage with the row id and does not throw', async () => {
+    const { getByLabelText, baseElement } = wrap(
+      <MessagesTable searchQuery="" messageType="inbox" />
+    );
+
+    // Open the confirm dialog for the row's delete affordance.
+    fireEvent.click(getByLabelText('Delete message: Hello world'));
+
+    // The dialog renders into a portal (document.body), so query baseElement.
+    // Target the confirm button by variant to avoid the title/button
+    // "Delete Message" text collision.
+    const confirmBtn = await waitFor(() => {
+      const btn = baseElement.querySelector(
+        'button[variant="destructive"]',
+      ) as HTMLButtonElement | null;
+      expect(btn).toBeTruthy();
+      return btn!;
+    });
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(deleteMessageMock).toHaveBeenCalledWith('m1');
+    });
   });
 });

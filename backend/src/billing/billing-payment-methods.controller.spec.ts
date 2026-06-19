@@ -1,0 +1,45 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BillingPaymentMethodsController } from './billing-payment-methods.controller';
+import { BillingPaymentMethodsService } from './billing-payment-methods.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('BillingPaymentMethodsController', () => {
+  let controller: BillingPaymentMethodsController;
+  const svc = { remove: jest.fn(), setDefault: jest.fn() };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [BillingPaymentMethodsController],
+      providers: [{ provide: BillingPaymentMethodsService, useValue: svc }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(BillingPaymentMethodsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const req: any = { user: { sub: 'u1' } };
+
+  it('remove delegates with the caller sub and id', () => {
+    svc.remove.mockReturnValue({ success: true });
+    expect(controller.remove(req, 'pm1')).toEqual({ success: true });
+    expect(svc.remove).toHaveBeenCalledWith('u1', 'pm1');
+  });
+
+  it('setDefault delegates with the caller sub and id', () => {
+    svc.setDefault.mockReturnValue({ success: true });
+    expect(controller.setDefault(req, 'pm1')).toEqual({ success: true });
+    expect(svc.setDefault).toHaveBeenCalledWith('u1', 'pm1');
+  });
+
+  it('falls back to an empty subject when the JWT user is absent', () => {
+    svc.remove.mockReturnValue({});
+    controller.remove({} as any, 'pm1');
+    expect(svc.remove).toHaveBeenCalledWith('', 'pm1');
+  });
+});

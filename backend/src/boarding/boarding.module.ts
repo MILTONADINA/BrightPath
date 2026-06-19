@@ -4,10 +4,17 @@ import { BoardingRoomsController } from './boarding-rooms.controller';
 import { BoardingExeatMessController } from './boarding-exeat-mess.controller';
 import { BoardingMessController } from './boarding-mess.controller';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
+import { BoardingHostelsController } from './boarding-hostels.controller';
+import { BoardingCateringController } from './boarding-catering.controller';
+import { BoardingWardenController } from './boarding-warden.controller';
 import { BoardingService } from './boarding.service';
 import { BoardingRoomsService } from './boarding-rooms.service';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
+import { BoardingStatsService } from './boarding-stats.service';
+import { BoardingHostelsService } from './boarding-hostels.service';
+import { BoardingCateringService } from './boarding-catering.service';
+import { BoardingWardenService } from './boarding-warden.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -18,12 +25,19 @@ import { PrismaModule } from '../prisma/prisma.module';
     BoardingExeatMessController,
     BoardingMessController,
     BoardingAllocationsController,
+    BoardingHostelsController,
+    BoardingCateringController,
+    BoardingWardenController,
   ],
   providers: [
     BoardingService,
     BoardingRoomsService,
     BoardingAllocationsService,
     BoardingExeatService,
+    BoardingStatsService,
+    BoardingHostelsService,
+    BoardingCateringService,
+    BoardingWardenService,
   ],
   exports: [BoardingService],
 })

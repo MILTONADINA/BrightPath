@@ -44,6 +44,10 @@ export function useMessage(messageId: string | undefined) {
 
 interface UseMessagesOptions {
   type?: 'inbox' | 'sent' | 'archived';
+  // Accepted for the MessagesTable call signature. Server-side message search
+  // is not yet wired (the /messages list endpoint takes only `folder`), so this
+  // is currently a no-op filter rather than a silently-dropped excess property.
+  search?: string;
 }
 
 /**
@@ -67,14 +71,14 @@ export function useMessages(options: UseMessagesOptions = {}) {
         if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
         await requirePermission(profile.id, "create", "message");
         const result = await sendMessageAPI(input, userId!);
-        
+
         await logAuditEvent({
             userId: profile.id,
             tenantId: profile.tenant_id,
             action: "message.sent",
             entityType: "message",
             entityId: result?.id,
-            details: { recipientId: input.recipientId, subject: input.subject }
+            details: { recipientId: input.recipient_id ?? input.recipients?.[0], subject: input.subject }
         });
         return result;
     },
@@ -84,12 +88,27 @@ export function useMessages(options: UseMessagesOptions = {}) {
     },
     onError: (error) => toast.error(`Failed to send message: ${error.message}`),
   });
-  
+
+  // R19-09: MessagesTable destructures `deleteMessage` from this hook. Wire it
+  // to the real DELETE /communication/messages/:id route (tenant + sender
+  // scoped server-side) with cache invalidation — mirrors useDeleteMessage.
+  const deleteMutation = useMutation({
+    mutationFn: (messageId: string) => deleteMessage(messageId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [MESSAGES_KEY] });
+      queryClient.invalidateQueries({ queryKey: [UNREAD_COUNT_KEY] });
+      toast.success("Message deleted");
+    },
+    onError: (error) => toast.error(`Failed to delete: ${error.message}`),
+  });
+
   return {
     messages: messagesQuery.data ?? [],
     isLoading: messagesQuery.isLoading,
     sendMessage: sendMutation.mutateAsync,
     isSending: sendMutation.isPending,
+    deleteMessage: deleteMutation.mutateAsync,
+    isDeleting: deleteMutation.isPending,
   };
 }
 

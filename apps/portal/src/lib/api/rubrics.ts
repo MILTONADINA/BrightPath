@@ -28,6 +28,15 @@ export interface RubricScoreWithDetails extends SubmissionRubricScore {
 
 export type { GradingRubric, RubricCriteria, RubricLevel, SubmissionRubricScore };
 
+/**
+ * Whether the per-rubric active/inactive toggle is available. The
+ * `grading_rubrics` table has no `is_active` column yet — enabling the toggle
+ * requires an owner-gated PROD migration. Until that lands the toggle is shown
+ * disabled with a coming-soon tooltip and `is_active` is never sent to the API.
+ * Flip to `true` once the migration adds `grading_rubrics.is_active`.
+ */
+export const RUBRIC_ACTIVE_TOGGLE_AVAILABLE = false;
+
 // ============================================
 // Rubric Queries
 // ============================================
@@ -37,8 +46,11 @@ export async function fetchRubrics(
   activeOnly?: boolean
 ): Promise<GradingRubric[]> {
   try {
-    // NOTE: the backend has no /rubrics controller yet. Degrade to an empty
-    // list so the page renders its empty state instead of crashing on 404.
+    // Full rubric CRUD now lives behind /rubrics (list/detail/create/update/
+    // delete) and /rubrics/submissions/* (scoring). Only the active/inactive
+    // toggle is still owner-gated (needs a grading_rubrics.is_active column —
+    // see RUBRIC_ACTIVE_TOGGLE_AVAILABLE). We still degrade a failed list to an
+    // empty array so the page renders its empty state instead of crashing.
     const { data } = await backendApi.get<GradingRubric[] | { data: GradingRubric[] }>('/rubrics', {
       params: { activeOnly },
     });
@@ -95,7 +107,11 @@ export async function updateRubric(
     is_template?: boolean;
   }
 ): Promise<GradingRubric> {
-  const { data } = await backendApi.patch<GradingRubric>(`/rubrics/${id}`, updates);
+  // `is_active` has no backing column yet (owner-gated migration); strip it so
+  // we never send a field the backend UpdateRubricDto would reject.
+  const { is_active: _isActive, ...payload } = updates;
+  void _isActive;
+  const { data } = await backendApi.patch<GradingRubric>(`/rubrics/${id}`, payload);
   return data;
 }
 

@@ -1,6 +1,19 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateHearingDto, UpdateHearingDto } from './disciplinary.dto';
+import {
+  CreateHearingDto,
+  UpdateHearingDto,
+  CreateIncidentDto,
+  CreateActionDto,
+  CreateSanctionDto,
+} from './disciplinary.dto';
+
+const STUDENT = '11111111-1111-4111-8111-111111111111';
+const INCIDENT = '550e8400-e29b-41d4-a716-446655440000';
+
+function propsWithErrors<T extends object>(dto: T) {
+  return validate(dto).then((errors) => errors.map((e) => e.property));
+}
 
 const validBase = {
   incident_id: '550e8400-e29b-41d4-a716-446655440000',
@@ -91,5 +104,66 @@ describe('UpdateHearingDto panel_members', () => {
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'panel_members')).toBe(true);
+  });
+});
+
+// R34-01 sibling: bound the free-text fields persisted on disciplinary records.
+describe('disciplinary free-text @MaxLength bounds', () => {
+  const incidentBase = {
+    student_id: STUDENT,
+    incident_type: 'fighting',
+    description: 'A short description',
+    severity: 'major',
+    incident_date: '2026-06-14T10:00:00.000Z',
+  };
+
+  it('accepts a valid incident', async () => {
+    const dto = plainToInstance(CreateIncidentDto, incidentBase);
+    expect(await propsWithErrors(dto)).toEqual([]);
+  });
+
+  it('rejects an over-length incident description (>5000)', async () => {
+    const dto = plainToInstance(CreateIncidentDto, {
+      ...incidentBase,
+      description: 'a'.repeat(5001),
+    });
+    expect(await propsWithErrors(dto)).toContain('description');
+  });
+
+  it('rejects an over-length incident_type (>100)', async () => {
+    const dto = plainToInstance(CreateIncidentDto, {
+      ...incidentBase,
+      incident_type: 'a'.repeat(101),
+    });
+    expect(await propsWithErrors(dto)).toContain('incident_type');
+  });
+
+  it('rejects over-length witnesses (>5000)', async () => {
+    const dto = plainToInstance(CreateIncidentDto, {
+      ...incidentBase,
+      witnesses: 'a'.repeat(5001),
+    });
+    expect(await propsWithErrors(dto)).toContain('witnesses');
+  });
+
+  it('rejects over-length action notes (>5000)', async () => {
+    const dto = plainToInstance(CreateActionDto, {
+      incident_id: INCIDENT,
+      action_type: 'detention',
+      action_date: '2026-06-14',
+      notes: 'a'.repeat(5001),
+    });
+    expect(await propsWithErrors(dto)).toContain('notes');
+  });
+
+  it('rejects over-length sanction conditions (>5000)', async () => {
+    const dto = plainToInstance(CreateSanctionDto, {
+      incident_id: INCIDENT,
+      student_id: STUDENT,
+      sanction_type: 'suspension',
+      start_date: '2026-06-14',
+      conditions: 'a'.repeat(5001),
+    });
+    expect(await propsWithErrors(dto)).toContain('conditions');
   });
 });

@@ -1,4 +1,5 @@
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import { onActivate } from "@/lib/a11y/activate";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -64,8 +65,9 @@ export function GradeEntryStatusCard({
               sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, cursor: 'pointer', transition: 'background-color 0.2s' }}
               onClick={() => onNavigate(
                 `/teacher/grade-entry/${assessment.id}?class=${classId}&subject=${subjectId}`
-              )}
-            >
+              )} role="button" tabIndex={0} onKeyDown={onActivate(() => { onNavigate(
+                `/teacher/grade-entry/${assessment.id}?class=${classId}&subject=${subjectId}`
+              ) })}>
               <Box>
                 <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>

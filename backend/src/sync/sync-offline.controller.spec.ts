@@ -95,11 +95,40 @@ describe('SyncOfflineController', () => {
       );
     });
 
-    it('should return empty array when query fails for a table', async () => {
+    it('R6-23: must NOT mask a failed table as empty data + must NOT advance the cursor', async () => {
       mockHelper.queryTableSafe.mockRejectedValue(new Error('Query error'));
       const data = { tables: ['students'] };
-      const result = await controller.getOfflinePack(mockReq, data as any);
-      expect(result.data.students).toEqual([]);
+      const result: any = await controller.getOfflinePack(mockReq, data as any);
+      // Failed table is absent (not [] — that would be indistinguishable from
+      // "tenant has no students" and would silently overwrite cached rows).
+      expect(result.data).not.toHaveProperty('students');
+      // Cursor must NOT advance on partial failure.
+      expect(result).not.toHaveProperty('lastSync');
+      // The failure must be surfaced to the client.
+      expect(result.partial).toBe(true);
+      expect(result.failedTables).toEqual(['students']);
+    });
+
+    it('R6-23: a mid-batch table failure does not poison the cursor for the whole pack', async () => {
+      mockHelper.queryTableSafe
+        .mockResolvedValueOnce([{ id: 's1' }]) // students ok
+        .mockRejectedValueOnce(new Error('timeout')); // classes fails
+      const data = { tables: ['students', 'classes'] };
+      const result: any = await controller.getOfflinePack(mockReq, data as any);
+      expect(result.data.students).toEqual([{ id: 's1' }]);
+      expect(result.data).not.toHaveProperty('classes');
+      expect(result).not.toHaveProperty('lastSync');
+      expect(result.partial).toBe(true);
+      expect(result.failedTables).toEqual(['classes']);
+    });
+
+    it('R6-23: advances the cursor only when every requested table succeeds', async () => {
+      mockHelper.queryTableSafe.mockResolvedValue([{ id: '1' }]);
+      const data = { tables: ['students', 'staff'] };
+      const result: any = await controller.getOfflinePack(mockReq, data as any);
+      expect(result).toHaveProperty('lastSync');
+      expect(result).not.toHaveProperty('partial');
+      expect(result).not.toHaveProperty('failedTables');
     });
 
     it('should handle staff table', async () => {

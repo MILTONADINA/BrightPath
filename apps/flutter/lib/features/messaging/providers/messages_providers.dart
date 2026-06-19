@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
+import '../data/message_offline_queue.dart';
 import '../models/message_models.dart';
 import '../repositories/messages_repository.dart';
 import 'conversation_messages_controller.dart';
@@ -40,6 +41,15 @@ class ConversationsNotifier extends AsyncNotifier<List<Conversation>> {
   }
 }
 
+// ── Available Recipients Provider ──────────────────────────────────────
+
+/// People the current user can start a new conversation with (tenant-scoped).
+final availableRecipientsProvider =
+    FutureProvider.autoDispose<List<MessageRecipient>>((ref) async {
+  final repo = ref.read(messagesRepositoryProvider);
+  return repo.availableRecipients();
+});
+
 // ── Controller Provider (family) ──────────────────────────────────────
 
 final conversationMessagesProvider = Provider.autoDispose
@@ -52,6 +62,9 @@ final conversationMessagesProvider = Provider.autoDispose
       repo: repo,
       conversationId: conversationId,
       currentUserId: authState.user?.id ?? '',
+      // Offline sends are kept + queued for replay (DATA-LOSS fix) instead of
+      // being silently dropped on a connectivity DioException.
+      offlineEnqueue: ref.read(messageOfflineEnqueueProvider),
     );
 
     ref.onDispose(() => controller.dispose());

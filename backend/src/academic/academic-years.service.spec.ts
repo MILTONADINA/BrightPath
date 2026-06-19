@@ -5,17 +5,24 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('AcademicYearsService', () => {
   let service: AcademicYearsService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     academic_years: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
     },
+    terms: { count: jest.fn() },
+    student_enrollments: { count: jest.fn() },
+    invoices: { count: jest.fn() },
     profiles: {
       findUnique: jest.fn(),
     },
+    // Run the transaction callback against the same mock prisma client.
+    $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
   };
 
   beforeEach(async () => {
@@ -68,13 +75,130 @@ describe('AcademicYearsService', () => {
     });
   });
 
+  // R17-04: exactly one academic year per tenant may be is_current=true.
+  describe('create — single-current invariant', () => {
+    it('plain create (is_current omitted) does not run the unset transaction', async () => {
+      mockPrismaService.academic_years.create.mockResolvedValue({ id: 'ay-1' });
+
+      await service.create({
+        tenant_id: 'tenant-1',
+        name: '2025-2026',
+        start_date: new Date(),
+        end_date: new Date(),
+      } as any);
+
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.academic_years.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.academic_years.create).toHaveBeenCalled();
+    });
+
+    it('create with is_current:true unsets every other current year in the tenant first', async () => {
+      mockPrismaService.academic_years.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.academic_years.create.mockResolvedValue({ id: 'ay-2' });
+
+      await service.create({
+        tenant_id: 'tenant-1',
+        name: '2026-2027',
+        start_date: new Date(),
+        end_date: new Date(),
+        is_current: true,
+      } as any);
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.academic_years.updateMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', is_current: true },
+        data: { is_current: false },
+      });
+      expect(mockPrismaService.academic_years.create).toHaveBeenCalled();
+    });
+  });
+
+  describe('update — single-current invariant', () => {
+    it('update with is_current:true unsets the OTHER current years in the tenant atomically', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-target',
+      });
+      mockPrismaService.academic_years.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.academic_years.update.mockResolvedValue({
+        id: 'ay-target',
+      });
+
+      await service.update('ay-target', 'tenant-1', { is_current: true });
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.academic_years.updateMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          is_current: true,
+          id: { not: 'ay-target' },
+        },
+        data: { is_current: false },
+      });
+      expect(mockPrismaService.academic_years.update).toHaveBeenCalledWith({
+        where: { id: 'ay-target' },
+        data: { is_current: true },
+      });
+    });
+
+    it('update that does not set is_current:true skips the unset transaction', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-target',
+      });
+      mockPrismaService.academic_years.update.mockResolvedValue({
+        id: 'ay-target',
+      });
+
+      await service.update('ay-target', 'tenant-1', { name: 'Renamed' });
+
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.academic_years.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.academic_years.update).toHaveBeenCalled();
+    });
+  });
+
   describe('remove', () => {
     it('should throw when year not found', async () => {
-      service['prisma'].academic_years = {
-        findFirst: jest.fn().mockResolvedValue(null),
-        deleteMany: jest.fn(),
-      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
       await expect(service.remove('bad-id', 't1')).rejects.toThrow();
+    });
+
+    it('should delete year when it has no dependents', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+      });
+      mockPrismaService.terms.count.mockResolvedValue(0);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.invoices.count.mockResolvedValue(0);
+      mockPrismaService.academic_years.deleteMany.mockResolvedValue({
+        count: 1,
+      });
+
+      const result = await service.remove('ay-1', 'tenant-1');
+      expect(result.count).toBe(1);
+    });
+
+    it('R9-10: should block delete when dependent terms exist (would cascade to grades)', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+      });
+      mockPrismaService.terms.count.mockResolvedValue(2);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.invoices.count.mockResolvedValue(0);
+
+      await expect(service.remove('ay-1', 'tenant-1')).rejects.toThrow(
+        'Cannot delete academic year',
+      );
+      expect(
+        mockPrismaService.academic_years.deleteMany,
+      ).not.toHaveBeenCalled();
     });
   });
 });

@@ -2,25 +2,8 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 
 /** Escape a value for safe interpolation into the returned HTML document. */
 function escapeHtml(value: unknown): string {
@@ -82,28 +65,29 @@ serve(async (req: Request) => {
   }
 
   try {
-    // Get authorization header
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
+    // SECURITY (R6-27 sibling): the previous code only checked for the PRESENCE
+    // of an Authorization header and used the service-role key (which bypasses
+    // RLS — passing the JWT in global.headers does NOT subject service-role
+    // queries to RLS). Any caller could fetch any student's report card (name +
+    // grades) by enumerating studentId. Validate the JWT, derive the caller's
+    // tenant, and scope the student lookup to that tenant.
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
     }
+    const tenantId = caller.tenantId;
 
     // Create Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Parse request body
-    const { studentId, termId } = await req.json();
+    const { studentId, termId } = await req.json().catch(() => ({}));
 
     if (!studentId || !termId) {
       return new Response(
@@ -115,7 +99,8 @@ serve(async (req: Request) => {
       );
     }
 
-    // Fetch student data - FIXED: use correct table names
+    // Fetch student data — tenant-scoped + honor soft-delete. A cross-tenant
+    // studentId resolves to no row → 404 (never leak existence/identity).
     const { data: student, error: studentError } = await supabase
       .from("students")
       .select(
@@ -128,7 +113,9 @@ serve(async (req: Request) => {
       `
       )
       .eq("id", studentId)
-      .single();
+      .eq("tenant_id", tenantId)
+      .is("deleted_at", null)
+      .maybeSingle();
 
     if (studentError || !student) {
       return new Response(JSON.stringify({ error: "Student not found" }), {
@@ -141,15 +128,16 @@ serve(async (req: Request) => {
     const { data: organization } = await supabase
       .from("organizations")
       .select("id, name")
-      .eq("tenant_id", student.tenant_id)
+      .eq("tenant_id", tenantId)
       .single();
 
-    // Fetch term data
+    // Fetch term data — tenant-scoped so a cross-tenant termId cannot be used.
     const { data: term, error: termError } = await supabase
       .from("terms")
       .select("*, academic_years(name)")
       .eq("id", termId)
-      .single();
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
 
     if (termError || !term) {
       return new Response(JSON.stringify({ error: "Term not found" }), {
@@ -167,8 +155,10 @@ serve(async (req: Request) => {
       `
       )
       .eq("student_id", studentId)
+      .eq("tenant_id", tenantId)
       .eq("status", "enrolled")
-      .single();
+      .is("deleted_at", null)
+      .maybeSingle();
 
     // Fetch grades for this term - FIXED: use 'subjects' not 'courses', use assessment.term_id
     const { data: grades, error: gradesError } = await supabase
@@ -184,6 +174,8 @@ serve(async (req: Request) => {
       `
       )
       .eq("student_id", studentId)
+      .eq("tenant_id", tenantId)
+      .is("deleted_at", null)
       .eq("assessments.term_id", termId);
 
     if (gradesError) {
@@ -252,12 +244,11 @@ serve(async (req: Request) => {
       headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "text/html" },
     });
   } catch (error) {
+    // R76 #8 (sensitive-data exposure): log the raw error server-side only;
+    // never return internal error detail (stack/driver messages) to the client.
     console.error("Error generating report card:", error);
     return new Response(
-      JSON.stringify({
-        error: "Internal server error",
-        details: (error as Error).message,
-      }),
+      JSON.stringify({ error: "Failed to generate report card" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

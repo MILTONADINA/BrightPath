@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { Prisma } from '@prisma/client';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
+import { GradeScaleItemDto } from './dto/save-scale-settings.dto';
 import { GradesCrudService } from './grades-crud.service';
 import { scopeGradesToCaller } from './grades-tenant-guard';
 
@@ -39,22 +41,14 @@ export class GradesGradingService {
         );
       }
     }
-    const gradesWithMeta = grades.map((grade) => ({
-      tenant_id: grade.tenant_id,
-      student_id: grade.student_id,
-      subject_id: grade.subject_id,
-      assessment_id: grade.assessment_id,
-      class_section_id: grade.class_id,
-      term_id: grade.term_id,
-      marks_obtained: grade.marks_obtained,
-      max_marks: grade.max_marks,
-      letter_grade: grade.letter_grade,
-      points: grade.points,
-      remarks: grade.remarks,
-      entered_by: userId,
-      entered_at: new Date(),
-    }));
-    return this.prisma.grades.createMany({ data: gradesWithMeta });
+    // R17-02: a naive grades.createMany 500s the whole batch on any re-save
+    // (P2002 on @@unique([student_id, subject_id, assessment_id, term_id])) and
+    // collides with soft-delete tombstones. Route through the idempotent
+    // bulkUpsert, which upserts on that composite key and revives soft-deleted
+    // rows (deleted_at: null) — the same hardening the single-create and
+    // /grades/bulk-upsert paths already use. scopeGradesToCaller has forced the
+    // caller's tenant_id onto every dto, so the upsert keys are tenant-safe.
+    return this.gradesCrud.bulkUpsert(grades, userId);
   }
 
   async setupGradingSystems(
@@ -76,6 +70,39 @@ export class GradesGradingService {
       }
       return { success: true };
     });
+  }
+
+  /**
+   * Persist the tenant's letter-grade scale. The scale (grade boundaries +
+   * points) is stored as JSON on the tenant's default `letter` grading_systems
+   * row — upserted on the `(tenant_id, system_type)` unique key — so the same
+   * ranges drive `loadGradeRanges`/`calculateLetterGrade`. tenant_id always
+   * comes from the caller's JWT, never the body.
+   */
+  async saveScaleSettings(settings: GradeScaleItemDto[], tenantId: string) {
+    const gradeRanges = settings.map((s) => ({
+      grade: s.grade,
+      min_score: s.min_score,
+      max_score: s.max_score,
+      points: s.points,
+      description: s.description ?? null,
+      is_active: s.is_active ?? true,
+    })) as unknown as Prisma.InputJsonValue;
+
+    await this.prisma.grading_systems.upsert({
+      where: {
+        tenant_id_system_type: { tenant_id: tenantId, system_type: 'letter' },
+      },
+      update: { grade_ranges: gradeRanges, is_active: true, is_default: true },
+      create: {
+        tenant_id: tenantId,
+        system_type: 'letter',
+        is_active: true,
+        is_default: true,
+        grade_ranges: gradeRanges,
+      },
+    });
+    return { success: true };
   }
 
   async calculateStudentAverage(

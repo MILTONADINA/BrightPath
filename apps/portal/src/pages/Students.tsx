@@ -38,6 +38,7 @@ const Students = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [enrollDialogState, setEnrollDialogState] = useState<{
     open: boolean;
@@ -57,6 +58,7 @@ const Students = () => {
 
   // useStudents resolves to the students ARRAY directly; search filters locally
   const { students, isLoading, error } = useStudentsSearch(searchQuery);
+  const visibleStudents = statusFilter === "all" ? (students ?? []) : (students ?? []).filter((s) => s.current_status === statusFilter);
   const { data: stats } = useStudentStats();
   const updateStatusMutation = useUpdateStudentStatus();
   const { exportStudents, exportToCSV } = useExport();
@@ -87,6 +89,8 @@ const Students = () => {
               <Button
                 variant="outline"
                 size="default"
+                disabled={!students?.length}
+                sx={{ minHeight: { sm: '44px' } }}
                 onClick={async () => {
                   try {
                     // Use backend API for production-ready export
@@ -94,39 +98,25 @@ const Students = () => {
                   } catch {
                     // Fallback to client-side export if backend fails
                     const exportData = (students || []).map(s => {
-                      // Get primary guardian info
-                      const primaryGuardian = s.student_guardians?.[0]?.guardians;
+                      const g = s.student_guardians?.[0]?.guardians;
                       return {
-                        id: s.id,
-                        admission_number: s.admission_number,
-                        enrollment_date: s.enrollment_date,
-                        status: s.current_status,
-                        full_name: `${s.first_name} ${s.last_name}`,
-                        date_of_birth: s.date_of_birth,
-                        gender: s.gender,
-                        guardian_name: primaryGuardian ? `${primaryGuardian.first_name} ${primaryGuardian.last_name}` : '',
-                        guardian_phone: primaryGuardian?.phone_primary || '',
-                        guardian_email: primaryGuardian?.email || '',
-                        created_at: s.created_at,
-                        updated_at: s.updated_at,
+                        id: s.id, admission_number: s.admission_number, enrollment_date: s.enrollment_date,
+                        status: s.current_status, full_name: `${s.first_name} ${s.last_name}`,
+                        date_of_birth: s.date_of_birth, gender: s.gender,
+                        guardian_name: g ? `${g.first_name} ${g.last_name}` : '',
+                        guardian_phone: g?.phone_primary || '', guardian_email: g?.email || '',
+                        created_at: s.created_at, updated_at: s.updated_at,
                       };
                     });
                     exportToCSV(exportData, "students");
                   }
                 }}
-                disabled={!students?.length}
-                sx={{ minHeight: { sm: '44px' } }}
               >
                 <DownloadIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Export</Box>
               </Button>
             </FeatureGate>
-            <Button
-              variant="accent"
-              size="default"
-              onClick={() => setIsAddDialogOpen(true)}
-              sx={{ minHeight: { sm: '44px' } }}
-            >
+            <Button variant="accent" size="default" onClick={() => setIsAddDialogOpen(true)} sx={{ minHeight: { sm: '44px' } }}>
               <AddIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
               <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Add Student</Box>
             </Button>
@@ -160,13 +150,23 @@ const Students = () => {
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </Box>
-              <Button
-                variant="outline"
-                sx={{ width: { sm: 'auto' }, minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}
-              >
-                <FilterListIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
-                Filters
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" sx={{ width: { sm: 'auto' }, minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}>
+                    <FilterListIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+                    {statusFilter === "all" ? "Filters" : `Status: ${statusFilter}`}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Filter by status</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {["all", "active", "suspended", "graduated", "withdrawn"].map((s) => (
+                    <DropdownMenuItem key={s} onClick={() => setStatusFilter(s)}>
+                      {(statusFilter === s ? "✓ " : "") + s.charAt(0).toUpperCase() + s.slice(1)}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </Box>
           </CardHeader>
 
@@ -177,7 +177,7 @@ const Students = () => {
               <Box sx={{ textAlign: 'center', py: { xs: 8, sm: 4 } }}>
                 <Box component="p" sx={{ color: 'error.main', fontSize: { sm: '1rem' } }}>Error loading students: {error.message}</Box>
               </Box>
-            ) : !students || students.length === 0 ? (
+            ) : visibleStudents.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: { xs: 8, sm: 4 } }}>
                 <Box component="p" sx={{ color: 'text.secondary', fontSize: { sm: '1rem' } }}>No students found.</Box>
                 <Button variant="link" onClick={() => setIsAddDialogOpen(true)} sx={{ fontSize: { sm: '1rem' }, minHeight: { sm: 'unset', xs: '48px' } }}>
@@ -198,7 +198,7 @@ const Students = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                {(Array.isArray(students) ? students : []).map((student) => {
+                {visibleStudents.map((student) => {
                     // Get primary guardian info
                     const primaryGuardian = student.student_guardians?.[0]?.guardians;
                     const guardianName = primaryGuardian 
@@ -243,7 +243,7 @@ const Students = () => {
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details`)}>View Details</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/edit`)}>Edit Info</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details`)}>Edit Info</DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() =>
                                 setEnrollDialogState({
@@ -255,8 +255,8 @@ const Students = () => {
                             >
                               Enroll in Class
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/grades`)}>View Grades</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/fees`)}>Fee History</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details?tab=academics`)}>View Grades</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details?tab=finance`)}>Fee History</DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {student.current_status === "active" ? (
                               <DropdownMenuItem

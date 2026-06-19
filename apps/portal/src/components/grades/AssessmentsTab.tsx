@@ -200,7 +200,7 @@ export function AssessmentsTab() {
                         canVerifyAsHOD={canVerifyAsHOD}
                         canVerifyAsExam={canVerifyAsExam}
                         canRelease={canRelease}
-                        onViewDetails={(id) => navigate(`/grades/enter/${id}`)}
+                        onViewDetails={(id) => navigate(`/teacher/grade-entry/${id}`)}
                         onManageWorkflow={(id) => navigate(`/grades/assessment/${id}`)}
                         onEdit={handleEdit}
                         onPublish={(id) => handleStatusChange(id, "published")}

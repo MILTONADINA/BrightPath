@@ -34,14 +34,18 @@ export async function startImpersonation(
     throw new Error("Not authenticated");
   }
 
-  // Use backend API to start impersonation
+  // Use backend API to start impersonation.
+  // StartImpersonationDto whitelists ONLY { targetUserId, reason }; the admin is
+  // derived server-side from the JWT (req.user.sub). Any extra key (adminUserId,
+  // metadata) is rejected by the global forbidNonWhitelisted ValidationPipe (400),
+  // which would make the whole impersonation feature dead. The `metadata` param is
+  // kept in the signature for caller compatibility but is intentionally not sent.
+  void metadata;
   const { data } = await backendApi.post<{ session: ImpersonationSession; token: string }>(
     '/auth/impersonation/start',
     {
-      adminUserId: adminUser.id,
       targetUserId,
-      reason,
-      metadata
+      reason
     }
   );
 
@@ -64,9 +68,11 @@ export async function endImpersonation(sessionId: string): Promise<void> {
   if (!originalUserId) return;
 
   try {
-    await backendApi.post(`/auth/impersonation/${sessionId}/end`, {
-      adminUserId: originalUserId
-    });
+    // EndImpersonationDto whitelists only an optional `notes` string; the admin is
+    // derived server-side from the JWT. Sending `adminUserId` (non-whitelisted)
+    // would 400. We still gate on a stored original_user_id above to avoid a stray
+    // end call, but send an empty body.
+    await backendApi.post(`/auth/impersonation/${sessionId}/end`, {});
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error("Failed to end impersonation session:", error);
@@ -92,6 +98,30 @@ export function getImpersonationSessionId(): string | null {
   return sessionStorage.getItem("impersonation_session_id");
 }
 
+/** Max length of LogImpersonationActionDto.details (mirrors backend @MaxLength). */
+const ACTION_DETAILS_MAX_LENGTH = 2000;
+
+/**
+ * Build the whitelisted `details` string for a log-action call from the
+ * resource/resourceId/metadata context the caller supplied. Returns undefined
+ * when there is nothing to record.
+ */
+function buildActionDetails(
+  resource: string,
+  resourceId?: string,
+  metadata?: Record<string, unknown>
+): string | undefined {
+  const parts: string[] = [];
+  if (resource) {
+    parts.push(resourceId ? `${resource}:${resourceId}` : resource);
+  }
+  if (metadata && Object.keys(metadata).length > 0) {
+    parts.push(JSON.stringify(metadata));
+  }
+  if (parts.length === 0) return undefined;
+  return parts.join(' ').slice(0, ACTION_DETAILS_MAX_LENGTH);
+}
+
 /**
  * Log an action during impersonation
  */
@@ -105,11 +135,14 @@ export async function logImpersonationAction(
   if (!sessionId) return;
 
   try {
+    // LogImpersonationActionDto whitelists ONLY { action, details? }. The
+    // resource/resourceId/metadata context is folded into a single `details`
+    // string (capped at the DTO's @MaxLength(2000)) so nothing is lost while
+    // the non-whitelisted keys are dropped (otherwise forbidNonWhitelisted 400s).
+    const details = buildActionDetails(resource, resourceId, metadata);
     await backendApi.post(`/auth/impersonation/${sessionId}/log-action`, {
       action,
-      resource,
-      resourceId,
-      metadata
+      ...(details ? { details } : {})
     });
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");

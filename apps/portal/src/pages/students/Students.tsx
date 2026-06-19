@@ -88,7 +88,7 @@ const Students = () => {
 
           <StudentsEmptyState
             onAddStudent={() => setIsAddDialogOpen(true)}
-            onBulkImport={() => navigate("/csv-management")}
+            onBulkImport={() => navigate("/admin/student-import")}
             canManage={canManageStudents}
           />
 
@@ -123,7 +123,7 @@ const Students = () => {
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant="outline"
-                onClick={() => navigate("/csv-management")}
+                onClick={() => navigate("/admin/student-import")}
                 sx={{ minHeight: '44px' }}
               >
                 <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />

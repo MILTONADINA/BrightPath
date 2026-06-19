@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import EventBusyIcon from "@mui/icons-material/EventBusy";
 import Box from "@mui/material/Box";
@@ -10,6 +9,8 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useExamPeriods, useTertiaryExamTimetable } from '@/hooks/useTertiaryExams';
+import CreateExamPeriodDialog from '@/components/exams/CreateExamPeriodDialog';
+import ScheduleExamDialog from '@/components/exams/ScheduleExamDialog';
 import {
     Table,
     TableBody,
@@ -63,12 +64,7 @@ export default function ExamManagementPage() {
             <PageHeader
                 title="Exam Management"
                 description="Manage exam periods, timetables, and venues for tertiary education"
-                action={
-                    <Button>
-                        <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                        Create Exam Period
-                    </Button>
-                }
+                action={<CreateExamPeriodDialog />}
             />
 
             {/* Stats */}
@@ -164,10 +160,7 @@ export default function ExamManagementPage() {
                                     ))}
                                 </SelectContent>
                             </Select>
-                            <Button>
-                                <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                                Schedule Exam
-                            </Button>
+                            <ScheduleExamDialog examPeriodId={selectedPeriod} />
                         </Box>
                     </Box>
                     <Table>

@@ -1,7 +1,12 @@
 /**
- * Tests for usePlatformNotifications hook
- * The hook returns simulated data (no external API),
- * so tests focus on data shape and derived statistics.
+ * Tests for usePlatformNotifications hook.
+ *
+ * The hook now consumes the REAL backend endpoint GET /notifications/sent
+ * (via backendApi) and maps the SentNotificationDto rows into the
+ * PlatformNotifications view model. It no longer fabricates records — when the
+ * backend returns an empty list the hook surfaces an honest empty state
+ * (zeroed counts, a flat 7-day series). These tests mock the API module and
+ * assert the hook faithfully consumes both real rows and the empty case.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -22,7 +27,39 @@ vi.mock('date-fns', async (importOriginal) => {
   };
 });
 
+// The hook fetches GET /notifications/sent through backendApi. Mock the API so
+// we control exactly what the backend returns and can assert the mapping.
+const mockGet = vi.fn();
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: { get: (...args: unknown[]) => mockGet(...args) },
+}));
+
 import { usePlatformNotifications } from '@/hooks/usePlatformNotifications';
+
+// A representative slice of the backend SentNotificationDto shape.
+const sampleSentRows = [
+  {
+    id: 'n1',
+    title: 'Welcome email',
+    type: 'email',
+    is_read: true,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: 'n2',
+    message: 'SMS code',
+    type: 'sms',
+    is_read: false,
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: 'n3',
+    title: 'Push ping',
+    type: 'push',
+    is_read: false,
+    created_at: new Date().toISOString(),
+  },
+];
 
 describe('usePlatformNotifications', () => {
   let queryClient: QueryClient;
@@ -32,31 +69,33 @@ describe('usePlatformNotifications', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGet.mockResolvedValue({ data: sampleSentRows });
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
   });
 
-  it('resolves successfully and returns data', async () => {
+  it('calls the real GET /notifications/sent endpoint and resolves', async () => {
     const { result } = renderHook(() => usePlatformNotifications(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
+    expect(mockGet).toHaveBeenCalledWith('/notifications/sent');
     expect(result.current.isSuccess).toBe(true);
     expect(result.current.data).toBeDefined();
   });
 
-  it('returns notifications array with required fields', async () => {
+  it('maps backend rows into notifications with the required fields', async () => {
     const { result } = renderHook(() => usePlatformNotifications(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     const { notifications } = result.current.data!;
     expect(Array.isArray(notifications)).toBe(true);
-    expect(notifications.length).toBeGreaterThan(0);
+    expect(notifications).toHaveLength(sampleSentRows.length);
 
     const first = notifications[0];
-    expect(first).toHaveProperty('id');
+    expect(first).toHaveProperty('id', 'n1');
     expect(first).toHaveProperty('type');
     expect(first).toHaveProperty('subject');
     expect(first).toHaveProperty('recipient');
@@ -86,6 +125,17 @@ describe('usePlatformNotifications', () => {
     notifications.forEach((n) => {
       expect(allowedStatuses).toContain(n.status);
     });
+  });
+
+  it('maps read state to opened/delivered status', async () => {
+    const { result } = renderHook(() => usePlatformNotifications(), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    const { notifications } = result.current.data!;
+    // is_read true -> opened, false -> delivered (no fabricated 'sent'/'failed').
+    expect(notifications.find((n) => n.id === 'n1')!.status).toBe('opened');
+    expect(notifications.find((n) => n.id === 'n2')!.status).toBe('delivered');
   });
 
   it('totalSent equals the length of the notifications array', async () => {
@@ -155,14 +205,25 @@ describe('usePlatformNotifications', () => {
     });
   });
 
-  it('failed notifications include an error_message', async () => {
+  it('surfaces an honest empty state when the backend returns no rows', async () => {
+    mockGet.mockResolvedValueOnce({ data: [] });
     const { result } = renderHook(() => usePlatformNotifications(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    const { notifications } = result.current.data!;
-    const failedNotifs = notifications.filter((n) => n.status === 'failed');
-    // At least one failed notification should have an error_message
-    expect(failedNotifs.some((n) => n.error_message !== undefined)).toBe(true);
+    const { notifications, totalSent, delivered, opened, failed, dailyStats } =
+      result.current.data!;
+    // No fabricated records: empty list, zeroed counts, flat 7-day series.
+    expect(notifications).toHaveLength(0);
+    expect(totalSent).toBe(0);
+    expect(delivered).toBe(0);
+    expect(opened).toBe(0);
+    expect(failed).toBe(0);
+    expect(dailyStats).toHaveLength(7);
+    dailyStats.forEach((s) => {
+      expect(s.emails).toBe(0);
+      expect(s.sms).toBe(0);
+      expect(s.push).toBe(0);
+    });
   });
 });

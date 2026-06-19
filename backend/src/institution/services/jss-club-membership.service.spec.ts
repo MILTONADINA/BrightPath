@@ -1,0 +1,221 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import {
+  ForbiddenException,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
+import { JssClubMembershipService } from './jss-club-membership.service';
+import { PrismaService } from '../../prisma/prisma.service';
+
+describe('JssClubMembershipService', () => {
+  let service: JssClubMembershipService;
+  const tenantId = 'tenant-1';
+  const userId = 'user-1';
+  const profileWithTenant = { id: userId, tenant_id: tenantId };
+
+  const mockPrisma = {
+    profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    students: { findFirst: jest.fn() },
+    guardians: { findFirst: jest.fn() },
+    student_clubs: { findFirst: jest.fn() },
+    club_memberships: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        JssClubMembershipService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+    service = module.get<JssClubMembershipService>(JssClubMembershipService);
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('joinClub', () => {
+    it('throws ForbiddenException without a tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: userId,
+        tenant_id: null,
+      });
+      await expect(
+        service.joinClub(userId, { club_id: 'club-1' } as never),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('throws NotFoundException for a foreign-tenant club', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue(null);
+      await expect(
+        service.joinClub(userId, {
+          club_id: 'foreign',
+          student_id: 'stu-1',
+        } as never),
+      ).rejects.toThrow('Club not found');
+    });
+
+    it('creates the membership for a staff caller (guard no-ops)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      // Staff caller: resolveRestrictedRoles returns admin, IDOR guard no-ops.
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+      mockPrisma.club_memberships.create.mockResolvedValue({ id: 'mem-1' });
+
+      await service.joinClub(userId, {
+        club_id: 'club-1',
+        student_id: 'stu-1',
+      } as never);
+
+      expect(mockPrisma.club_memberships.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          club_id: 'club-1',
+          student_id: 'stu-1',
+          role: 'member',
+        }),
+      });
+    });
+
+    // Horizontal-IDOR: a STUDENT supplies a classmate's students.id.
+    it('forbids a STUDENT enrolling a non-owned in-tenant peer', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      // Not their own students row, and no guardian link.
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.joinClub(userId, {
+          club_id: 'club-1',
+          student_id: 'classmate',
+        } as never),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
+    });
+
+    it('allows a STUDENT enrolling their own student record', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      // students.findFirst by {id, profile_id} resolves -> self (and existence).
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self' });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+      mockPrisma.club_memberships.create.mockResolvedValue({ id: 'mem-self' });
+
+      await service.joinClub(userId, {
+        club_id: 'club-1',
+        student_id: 'self',
+      } as never);
+
+      expect(mockPrisma.club_memberships.create).toHaveBeenCalled();
+    });
+
+    it('throws NotFoundException when the student is not in the tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.joinClub(userId, {
+          club_id: 'club-1',
+          student_id: 'foreign-student',
+        } as never),
+      ).rejects.toThrow('Student not found');
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-student', tenant_id: tenantId },
+        select: { id: true },
+      });
+    });
+
+    it('throws ConflictException when already a member', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1' });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue({ id: 'mem-x' });
+
+      await expect(
+        service.joinClub(userId, {
+          club_id: 'club-1',
+          student_id: 'stu-1',
+        } as never),
+      ).rejects.toThrow(ConflictException);
+    });
+  });
+
+  describe('leaveClub', () => {
+    it('throws ForbiddenException without a tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        id: userId,
+        tenant_id: null,
+      });
+      await expect(
+        service.leaveClub(userId, { club_id: 'club-1' } as never),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    // Horizontal-IDOR: a STUDENT supplies a classmate's students.id to remove.
+    it('forbids a STUDENT removing a non-owned in-tenant peer', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.leaveClub(userId, {
+          club_id: 'club-1',
+          student_id: 'classmate',
+        } as never),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.club_memberships.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('deletes the membership for an owning caller, tenant-scoped', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue({
+        id: 'mem-1',
+        tenant_id: tenantId,
+      });
+      mockPrisma.club_memberships.deleteMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.leaveClub(userId, {
+        club_id: 'club-1',
+        student_id: 'stu-1',
+      } as never);
+
+      expect(result.count).toBe(1);
+      expect(mockPrisma.club_memberships.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'mem-1', tenant_id: tenantId },
+      });
+    });
+
+    it('throws NotFoundException when the membership is absent', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.leaveClub(userId, {
+          club_id: 'club-1',
+          student_id: 'stu-1',
+        } as never),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+});

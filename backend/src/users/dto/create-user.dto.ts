@@ -9,6 +9,18 @@ import {
 } from 'class-validator';
 
 export class CreateUserDto {
+  // The profiles PK is a non-defaulted FK to the auth user (auth_users.id); the
+  // caller must supply the already-created auth user's UUID. (Role assignment is
+  // NOT a profiles column — it is granted separately via /user-roles, which is
+  // role-ceiling enforced; there is no profiles.role to set here.)
+  @ApiProperty({
+    description: 'Auth user UUID (must reference an existing auth user)',
+    format: 'uuid',
+  })
+  @IsUUID()
+  @IsNotEmpty()
+  id!: string;
+
   @ApiProperty({ description: 'User email address' })
   @IsEmail()
   @IsNotEmpty()
@@ -19,12 +31,6 @@ export class CreateUserDto {
   @IsString()
   @MaxLength(255)
   full_name?: string;
-
-  @ApiPropertyOptional({ description: 'Role to assign', maxLength: 100 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  role?: string;
 
   @ApiPropertyOptional({ description: 'Tenant ID', format: 'uuid' })
   @IsOptional()
@@ -38,12 +44,6 @@ export class UpdateUserDto {
   @IsString()
   @MaxLength(255)
   full_name?: string;
-
-  @ApiPropertyOptional({ description: 'Role', maxLength: 100 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  role?: string;
 
   @ApiPropertyOptional({ description: 'Phone number', maxLength: 20 })
   @IsOptional()

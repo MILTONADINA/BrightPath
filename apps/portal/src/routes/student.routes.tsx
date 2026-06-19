@@ -20,6 +20,8 @@ const StudentStatsDashboard = lazyWithRetry(() => import("@/pages/student/Studen
 const GuardiansManager = lazyWithRetry(() => import("@/pages/student/GuardiansManager"), "GuardiansManager");
 const DisciplinaryManager = lazyWithRetry(() => import("@/pages/student/DisciplinaryManager"), "DisciplinaryManager");
 const StudentServicesPage = lazyWithRetry(() => import("@/pages/student/StudentServicesPage"), "StudentServicesPage");
+const StudentAssignments = lazyWithRetry(() => import("@/pages/student/StudentAssignments"), "StudentAssignments");
+const StudentAssignmentDetail = lazyWithRetry(() => import("@/pages/student/StudentAssignmentDetail"), "StudentAssignmentDetail");
 
 export const studentRoutes: RouteObject[] = [
   rbacRoute("/student/home", StudentHome),
@@ -34,4 +36,8 @@ export const studentRoutes: RouteObject[] = [
   rbacRoute("/student/guardians", GuardiansManager),
   rbacRoute("/student/disciplinary", DisciplinaryManager),
   rbacRoute("/student/services", StudentServicesPage),
+  // F-010: register the orphaned student-assignments page family. The list
+  // navigates to :assignmentId and the detail's back button returns to the list.
+  rbacRoute("/student/assignments", StudentAssignments),
+  rbacRoute("/student/assignments/:assignmentId", StudentAssignmentDetail),
 ];

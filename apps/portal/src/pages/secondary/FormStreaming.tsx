@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ErrorState } from '@/components/shared/ErrorState';
 import {
   fetchFormStreams,
   fetchFormRankingHistory,
@@ -32,7 +33,7 @@ const FormStreaming: React.FC = () => {
   const academicYearId = '00000000-0000-0000-0000-000000000001';
 
   // Fetch form streams using service layer
-  const { data: streams, isLoading: streamsLoading } = useQuery({
+  const { data: streams, isLoading: streamsLoading, error: streamsError, refetch: refetchStreams } = useQuery({
     queryKey: ['form-streams', tenantId, academicYearId, selectedForm],
     queryFn: () => fetchFormStreams(tenantId!, academicYearId, Number(selectedForm)),
     enabled: !!tenantId
@@ -163,6 +164,8 @@ const FormStreaming: React.FC = () => {
         <TabsContent value="streams" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {streamsLoading ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>Loading streams...</Box>
+          ) : streamsError ? (
+            <ErrorState error={streamsError} retry={() => refetchStreams()} />
           ) : streams?.length === 0 ? (
             <Card>
               <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
@@ -197,7 +200,7 @@ const FormStreaming: React.FC = () => {
                         <Box component="span" sx={{ color: 'text.secondary' }}>Capacity: </Box>
                         {stream.max_capacity || 'Unlimited'}
                       </Box>
-                      <Button variant="outline" size="sm" sx={{ width: '100%', mt: 1 }}>
+                      <Button variant="outline" size="sm" disabled title="Per-stream student roster coming soon" aria-label="View Students (coming soon)" sx={{ width: '100%', mt: 1 }}>
                         View Students
                       </Button>
                     </Box>

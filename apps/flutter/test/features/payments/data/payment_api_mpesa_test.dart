@@ -9,7 +9,7 @@ void main() {
     test('parses MpesaInitiateResponse with CheckoutRequestID key', () async {
       final fakeApi = FakeApiClient(
         postResponses: {
-          '/financial/mpesa/stk-push': {
+          '/finance/mpesa/initiate': {
             'CheckoutRequestID': 'ws_CO_abc123',
             'payment_id': 'pay-uuid-1',
           },
@@ -31,7 +31,7 @@ void main() {
     test('parses camelCase checkoutRequestId key', () async {
       final fakeApi = FakeApiClient(
         postResponses: {
-          '/financial/mpesa/stk-push': {
+          '/finance/mpesa/initiate': {
             'checkoutRequestId': 'ws_CO_camel',
             'id': 'pay-uuid-camel',
           },
@@ -55,7 +55,7 @@ void main() {
       const checkoutId = 'ws_CO_check123';
       final fakeApi = FakeApiClient(
         getResponses: {
-          '/financial/mpesa/status/$checkoutId': {
+          '/finance/mpesa/status/$checkoutId': {
             'id': 'pay-status-1',
             'status': 'completed',
             'receipt_number': 'RCP-20250415',
@@ -75,7 +75,7 @@ void main() {
       const checkoutId = 'ws_CO_fail';
       final fakeApi = FakeApiClient(
         getResponses: {
-          '/financial/mpesa/status/$checkoutId': {
+          '/finance/mpesa/status/$checkoutId': {
             'id': 'pay-status-2',
             'status': 'failed',
             'metadata': {'failed_reason': 'Insufficient funds'},
@@ -94,7 +94,7 @@ void main() {
       const checkoutId = 'ws_CO_pending';
       final fakeApi = FakeApiClient(
         getResponses: {
-          '/financial/mpesa/status/$checkoutId': {
+          '/finance/mpesa/status/$checkoutId': {
             'id': 'pay-status-3',
             'status': 'pending',
           },

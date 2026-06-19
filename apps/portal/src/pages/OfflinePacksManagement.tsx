@@ -16,6 +16,7 @@ import {
   useCoursesForPacks,
   useDepartmentsForPacks,
   useCreatePackForPage,
+  useOfflinePacks,
 } from "@/hooks/useOfflinePacks";
 
 export default function OfflinePacksManagement() {
@@ -35,6 +36,17 @@ export default function OfflinePacksManagement() {
     () => setOpen(false),
     () => setFormData({ name: "", description: "", courseId: "", departmentId: "" })
   );
+  const { downloadPack, isDownloading } = useOfflinePacks();
+
+  const handleDownload = (packId: string) => {
+    downloadPack({
+      packId,
+      deviceInfo: {
+        userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
+        platform: typeof navigator !== "undefined" ? navigator.platform : "",
+      },
+    });
+  };
 
 
   const formatBytes = (bytes: number) => {
@@ -175,7 +187,12 @@ export default function OfflinePacksManagement() {
                 Size: {formatBytes(pack.size_bytes || 0)}
               </Box>
 
-              <Button sx={{ width: '100%' }} variant="outline">
+              <Button
+                sx={{ width: '100%' }}
+                variant="outline"
+                onClick={() => handleDownload(pack.id)}
+                disabled={isDownloading}
+              >
                 <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Download
               </Button>

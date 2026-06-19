@@ -44,29 +44,49 @@ describe('Tertiary API', () => {
   // ============================================================================
 
   describe('fetchPrograms', () => {
-    it('fetches all active programs by default', async () => {
+    it('fetches all active programs from the routed /academic/programs', async () => {
+      // R63: the `programs` route lives ONLY under @Controller('academic');
+      // /university/programs 404s and hard-errored the live ProgramCatalog page.
       const programs = [
-        { id: 'p1', program_name: 'BSc Computer Science', program_code: 'BSCS', is_active: true },
+        {
+          id: 'p1',
+          program_name: 'BSc Computer Science',
+          program_code: 'BSCS',
+          program_type: 'bachelors',
+          credit_hours_required: 120,
+          is_active: true,
+        },
       ];
       mockGet.mockResolvedValue({ data: programs });
       const result = await fetchPrograms();
-      expect(mockGet).toHaveBeenCalledWith('/university/programs', {
+      expect(mockGet).toHaveBeenCalledWith('/academic/programs', {
         params: { organizationId: undefined, isActive: 'true' },
       });
       expect(result[0].program_name).toBe('BSc Computer Science');
+      // display aliases the ProgramCatalog/CourseOfferings pages read
+      expect(result[0].name).toBe('BSc Computer Science');
+      expect(result[0].code).toBe('BSCS');
+      expect(result[0].level).toBe('bachelors');
+      expect(result[0].total_credits).toBe(120);
+    });
+
+    it('returns [] when the backend payload is not an array', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const result = await fetchPrograms();
+      expect(result).toEqual([]);
     });
 
     it('passes organizationId and isActive filter', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchPrograms('org-1', false);
-      expect(mockGet).toHaveBeenCalledWith('/university/programs', {
+      expect(mockGet).toHaveBeenCalledWith('/academic/programs', {
         params: { organizationId: 'org-1', isActive: 'false' },
       });
     });
   });
 
   describe('createProgram', () => {
-    it('creates a new program', async () => {
+    it('creates a new program via the routed /academic/programs', async () => {
       const input = {
         organization_id: 'org-1',
         program_code: 'BSCS',
@@ -78,7 +98,7 @@ describe('Tertiary API', () => {
       const created = { id: 'p1', tenant_id: 't1', created_at: '', updated_at: '', ...input };
       mockPost.mockResolvedValue({ data: created });
       const result = await createProgram(input);
-      expect(mockPost).toHaveBeenCalledWith('/university/programs', input);
+      expect(mockPost).toHaveBeenCalledWith('/academic/programs', input);
       expect(result.id).toBe('p1');
     });
   });
@@ -88,22 +108,23 @@ describe('Tertiary API', () => {
   // ============================================================================
 
   describe('fetchCourses', () => {
-    it('fetches all courses without level filter', async () => {
+    it('fetches all courses without level filter from the routed /academic/courses', async () => {
+      // R63: `courses` route lives ONLY under @Controller('academic').
       mockGet.mockResolvedValue({ data: [{ id: 'co1', course_name: 'Calculus I' }] });
       const result = await fetchCourses();
-      expect(mockGet).toHaveBeenCalledWith('/university/courses', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/academic/courses', { params: undefined });
       expect(result[0].course_name).toBe('Calculus I');
     });
 
     it('fetches courses filtered by level', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchCourses(1);
-      expect(mockGet).toHaveBeenCalledWith('/university/courses', { params: { level: '1' } });
+      expect(mockGet).toHaveBeenCalledWith('/academic/courses', { params: { level: '1' } });
     });
   });
 
   describe('createCourse', () => {
-    it('creates a new course', async () => {
+    it('creates a new course via the routed /academic/courses', async () => {
       const input = {
         course_code: 'CALC101',
         course_name: 'Calculus I',
@@ -117,7 +138,7 @@ describe('Tertiary API', () => {
       const created = { id: 'co1', tenant_id: 't1', created_at: '', updated_at: '', ...input };
       mockPost.mockResolvedValue({ data: created });
       const result = await createCourse(input);
-      expect(mockPost).toHaveBeenCalledWith('/university/courses', input);
+      expect(mockPost).toHaveBeenCalledWith('/academic/courses', input);
       expect(result.course_code).toBe('CALC101');
     });
   });

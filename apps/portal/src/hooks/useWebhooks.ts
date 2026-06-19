@@ -13,11 +13,12 @@ export function useWebhooks() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: webhooks, isLoading } = useQuery({
+  const { data: webhooks, isLoading, error, isError } = useQuery({
     queryKey: ["webhooks"],
     queryFn: async () => {
       return communicationApi.fetchWebhookEndpoints();
     },
+    retry: false,
   });
 
   const createWebhook = useMutation({
@@ -142,6 +143,8 @@ export function useWebhooks() {
   return {
     webhooks,
     isLoading,
+    error,
+    isError,
     createWebhook: createWebhook.mutate,
     updateWebhook: updateWebhook.mutate,
     deleteWebhook: deleteWebhook.mutate,
@@ -149,12 +152,13 @@ export function useWebhooks() {
 }
 
 export function useWebhookDeliveries(webhookId: string) {
-  const { data: deliveries, isLoading } = useQuery({
+  const { data: deliveries, isLoading, error, isError } = useQuery({
     queryKey: ["webhook-deliveries", webhookId],
     queryFn: async () => {
       return communicationApi.fetchWebhookDeliveries(webhookId);
     },
+    retry: false,
   });
 
-  return { deliveries, isLoading };
+  return { deliveries, isLoading, error, isError };
 }

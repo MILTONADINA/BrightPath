@@ -4,6 +4,7 @@ import { InvoicesQueryService } from './invoices-query.service';
 import { InvoicesAnalyticsService } from './invoices-analytics.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
+import { NotFoundException } from '@nestjs/common';
 
 describe('InvoicesService', () => {
   let service: InvoicesService;
@@ -33,6 +34,12 @@ describe('InvoicesService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    academic_years: {
+      findFirst: jest.fn(),
+    },
+    terms: {
+      findFirst: jest.fn(),
+    },
     grade_levels: {
       findMany: jest.fn(),
     },
@@ -52,6 +59,25 @@ describe('InvoicesService', () => {
     }).compile();
 
     service = module.get<InvoicesService>(InvoicesService);
+    // R9-07: create() now validates student_id belongs to the caller tenant.
+    // Default to a same-tenant student so the unrelated create assertions pass;
+    // tests that exercise the cross-tenant guard override this to null.
+    mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+    // client-FK-on-write: create() validates academic_year_id (and term_id when
+    // present) belong to the caller tenant. Default both to a same-tenant row so
+    // the unrelated create assertions pass; the cross-tenant tests override these.
+    mockPrismaService.academic_years.findFirst.mockResolvedValue({
+      id: 'ay-1',
+    });
+    mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'term-1' });
+    // R72-13: idempotency lookup defaults to no existing row so the create
+    // assertions below are not short-circuited. Dedup tests override this.
+    // Some later tests reassign mockPrismaService.invoices wholesale, so ensure
+    // findFirst exists before stubbing it.
+    if (typeof mockPrismaService.invoices.findFirst !== 'function') {
+      (mockPrismaService.invoices as any).findFirst = jest.fn();
+    }
+    mockPrismaService.invoices.findFirst.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -112,6 +138,79 @@ describe('InvoicesService', () => {
       );
     });
 
+    // R9-07: invoice create must reject a student_id that does not belong to the
+    // caller's tenant (cross-tenant FK + PII leak via getPdfData/export joins).
+    it('rejects a student_id that does not belong to the caller tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      // No matching student in the caller tenant ⇒ guard fires before create.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-FOREIGN',
+          student_id: 'foreign-stu',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          total_amount: 15000,
+          items: [{ description: 'Tuition Fee', amount: 15000 }],
+        } as any),
+      ).rejects.toThrow(DomainException);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    // client-FK-on-write: academic_year_id (REQUIRED FK) must belong to the
+    // caller tenant. A cross-tenant id ⇒ guard returns null ⇒ NotFound, no create.
+    it('rejects an academic_year_id that does not belong to the caller tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-FOREIGN-AY',
+          student_id: 'stu-1',
+          academic_year_id: 'foreign-ay',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          total_amount: 15000,
+          items: [{ description: 'Tuition Fee', amount: 15000 }],
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('scopes the student membership check to the caller tenant and rejects soft-deleted', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-ok' });
+
+      await service.create(userId, {
+        invoice_number: 'INV-OK',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+        items: [{ description: 'Tuition Fee', amount: 15000 }],
+      } as any);
+
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'stu-1',
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
+          select: { id: true },
+        }),
+      );
+    });
+
     it('should create an invoice without items when items not provided', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
@@ -144,6 +243,176 @@ describe('InvoicesService', () => {
           due_date: '2026-03-31',
         } as any),
       ).rejects.toThrow(DomainException);
+    });
+
+    // R6-19: server must derive/validate total_amount from items + discount and
+    // reject a client total that disagrees with the line items.
+    it('derives total_amount from line items + discount, ignoring a bogus client total', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-d' });
+
+      await service.create(userId, {
+        invoice_number: 'INV-D',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        discount_amount: 5000,
+        // client omits total_amount → derived = sum(items) - discount
+        items: [
+          { description: 'Tuition', amount: 20000 },
+          { description: 'Books', amount: 10000 },
+        ],
+      } as any);
+
+      const callData = mockPrismaService.invoices.create.mock.calls[0][0].data;
+      expect(callData.subtotal).toBe(30000);
+      expect(callData.discount_amount).toBe(5000);
+      expect(callData.total_amount).toBe(25000);
+    });
+
+    it('rejects a client total_amount that is inconsistent with items - discount (under-billing)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-UB',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          total_amount: 1, // items sum to 30000 — caller under-bills
+          items: [{ description: 'Tuition', amount: 30000 }],
+        } as any),
+      ).rejects.toThrow(/inconsistent/i);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a client subtotal that contradicts the line items', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-SB',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          subtotal: 1, // items sum to 30000
+          items: [{ description: 'Tuition', amount: 30000 }],
+        } as any),
+      ).rejects.toThrow(/does not match the sum of line items/i);
+    });
+
+    it('rejects a discount greater than the subtotal', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-DG',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          discount_amount: 50000,
+          items: [{ description: 'Tuition', amount: 30000 }],
+        } as any),
+      ).rejects.toThrow(/cannot exceed subtotal/i);
+    });
+
+    // R72-13: a double-click / offline-replay must NOT double-bill. When the
+    // client supplies a stable client_request_id, the service looks up the row by
+    // that PK and returns the existing invoice instead of creating a second one.
+    it('returns the existing invoice (no second create) when client_request_id replays', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      const existing = { id: 'idem-key-1', invoiceItems: [] };
+      mockPrismaService.invoices.findFirst.mockResolvedValue(existing);
+
+      const result = await service.create(userId, {
+        invoice_number: 'INV-REPLAY',
+        client_request_id: 'idem-key-1',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+        items: [{ description: 'Tuition Fee', amount: 15000 }],
+      } as any);
+
+      expect(result).toBe(existing);
+      // The idempotency lookup was keyed by the client request id (PK) + tenant.
+      expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'idem-key-1', tenant_id: tenantId },
+        }),
+      );
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    // R72-13: when no client key is sent, a keyless double-submit still dedupes on
+    // the natural key (student + total + due date + pending + not soft-deleted).
+    it('dedupes a keyless replay on the natural key and skips the second create', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      const existing = { id: 'inv-existing', invoiceItems: [] };
+      mockPrismaService.invoices.findFirst.mockResolvedValue(existing);
+
+      const result = await service.create(userId, {
+        invoice_number: 'INV-NK',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+        items: [{ description: 'Tuition Fee', amount: 15000 }],
+      } as any);
+
+      expect(result).toBe(existing);
+      const where =
+        mockPrismaService.invoices.findFirst.mock.calls.at(-1)![0].where;
+      expect(where).toMatchObject({
+        tenant_id: tenantId,
+        student_id: 'stu-1',
+        total_amount: 15000,
+        status: 'pending',
+        deleted_at: null,
+      });
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    // R72-13: a fresh create stamps the row PK with the client_request_id so a
+    // racing replay that passes the read collides on the primary key.
+    it('stamps the row id with client_request_id on a fresh create (PK backstop)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findFirst.mockResolvedValue(null);
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'idem-key-2' });
+
+      await service.create(userId, {
+        invoice_number: 'INV-STAMP',
+        client_request_id: 'idem-key-2',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        total_amount: 15000,
+        items: [{ description: 'Tuition Fee', amount: 15000 }],
+      } as any);
+
+      const callData = mockPrismaService.invoices.create.mock.calls[0][0].data;
+      expect(callData.id).toBe('idem-key-2');
     });
   });
 
@@ -184,6 +453,26 @@ describe('InvoicesService', () => {
           where: expect.objectContaining({
             student_id: 'stu-1',
             status: 'pending',
+          }),
+        }),
+      );
+    });
+
+    // R24-01: a comma-joined status list must expand to a Prisma `IN (...)`
+    // match. The old exact-match `where.status = 'pending,partial,overdue'`
+    // could never equal a single-status row, silently returning [].
+    it('expands a comma-joined status list to an IN match', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      await service.findAll(userId, undefined, 'pending,partial,overdue');
+
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { in: ['pending', 'partial', 'overdue'] },
           }),
         }),
       );
@@ -698,6 +987,26 @@ describe('InvoicesService', () => {
     it('getReportByTerm returns the base shape without a tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
       expect((await service.getReportByTerm('u-1', 't')).totalExpected).toBe(0);
+    });
+
+    it('sumTotalForStudent delegates to the unbounded invoices aggregate (R62)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 't-1',
+      });
+      mockPrismaService.invoices.aggregate = jest
+        .fn()
+        .mockResolvedValue({ _sum: { total_amount: 250000 } });
+      const total = await service.sumTotalForStudent('u-1', 's-1');
+      expect(total).toBe(250000);
+      expect(mockPrismaService.invoices.aggregate).toHaveBeenCalledWith({
+        where: { tenant_id: 't-1', student_id: 's-1', deleted_at: null },
+        _sum: { total_amount: true },
+      });
+    });
+
+    it('sumTotalForStudent returns 0 without a tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+      expect(await service.sumTotalForStudent('u-1', 's-1')).toBe(0);
     });
   });
 });

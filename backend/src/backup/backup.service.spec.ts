@@ -235,6 +235,129 @@ describe('BackupService', () => {
       expect(mockPrismaService.academic_years.deleteMany).toHaveBeenCalled();
       expect(mockPrismaService.academic_years.createMany).toHaveBeenCalled();
     });
+
+    it('aborts (fail loud) when the backup carries a non-restorable table with rows', async () => {
+      // students/grades/etc. are NOT in RESTORABLE_TABLES — restoring would
+      // silently drop them, so restore must throw rather than report success.
+      const lossyBackup = {
+        exportedAt: new Date().toISOString(),
+        tenantId: 'tenant-1',
+        tables: {
+          departments: [{ id: 'd-1', name: 'Science' }],
+          students: [{ id: 's-1', name: 'Alice' }],
+          grades: [{ id: 'g-1', score: 80 }],
+        },
+        metadata: { version: '1.0.0', tableCount: 3, totalRecords: 3 },
+      } as any;
+
+      await expect(
+        service.restoreData('tenant-1', lossyBackup),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.restoreData('tenant-1', lossyBackup),
+      ).rejects.toThrow(/students/);
+      // No write must have happened — the abort fires before the transaction.
+      expect(mockPrismaService.departments.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('ignores empty non-restorable tables (no abort when their row arrays are empty)', async () => {
+      // An empty students array carries no data to drop → restore proceeds.
+      const result = await service.restoreData('tenant-1', {
+        exportedAt: new Date().toISOString(),
+        tenantId: 'tenant-1',
+        tables: {
+          students: [],
+          departments: [{ id: 'd-1', name: 'Science' }],
+        },
+        metadata: { version: '1.0.0', tableCount: 2, totalRecords: 1 },
+      } as any);
+      expect(result.success).toBe(true);
+      expect(result.restoredTables).toContain('departments');
+    });
+
+    // ── Mass-assignment defence (allowlist + forced tenant) ──
+
+    it('forces tenant_id to the caller — a row carrying a foreign tenant_id is overridden', async () => {
+      // Backup tenantId matches the caller (passes the cross-tenant guard), but
+      // an individual ROW smuggles a foreign tenant_id. The allowlist drops it
+      // and forces the authenticated caller's tenant onto the written row.
+      await service.restoreData('tenant-1', {
+        exportedAt: new Date().toISOString(),
+        tenantId: 'tenant-1',
+        tables: {
+          departments: [
+            { id: 'd-1', name: 'Science', tenant_id: 'attacker-tenant' },
+          ],
+        },
+        metadata: { version: '1.0.0', tableCount: 1, totalRecords: 1 },
+      } as any);
+
+      const arg = mockPrismaService.departments.createMany.mock.calls[0][0];
+      expect(arg.data[0].tenant_id).toBe('tenant-1');
+      expect(arg.data[0].tenant_id).not.toBe('attacker-tenant');
+    });
+
+    it('drops unknown / non-allowlisted columns from restored rows', async () => {
+      await service.restoreData('tenant-1', {
+        exportedAt: new Date().toISOString(),
+        tenantId: 'tenant-1',
+        tables: {
+          subjects: [
+            {
+              id: 'sub-1',
+              name: 'Math',
+              code: 'MTH',
+              // Hostile / unknown columns that must NOT reach Prisma:
+              role: 'super_admin',
+              is_platform_owner: true,
+              some_random_column: 'x',
+              tenant_id: 'attacker-tenant',
+            },
+          ],
+        },
+        metadata: { version: '1.0.0', tableCount: 1, totalRecords: 1 },
+      } as any);
+
+      const arg = mockPrismaService.subjects.createMany.mock.calls[0][0];
+      const written = arg.data[0];
+      // Allowlisted columns survive.
+      expect(written.id).toBe('sub-1');
+      expect(written.name).toBe('Math');
+      expect(written.code).toBe('MTH');
+      // tenant forced to caller.
+      expect(written.tenant_id).toBe('tenant-1');
+      // Unknown / privilege columns are stripped.
+      expect(written).not.toHaveProperty('role');
+      expect(written).not.toHaveProperty('is_platform_owner');
+      expect(written).not.toHaveProperty('some_random_column');
+    });
+
+    it('drops a smuggled foreign key not on the table allowlist (academic_years)', async () => {
+      // academic_years has no academic_year_id FK; smuggling one must be dropped.
+      await service.restoreData('tenant-1', {
+        exportedAt: new Date().toISOString(),
+        tenantId: 'tenant-1',
+        tables: {
+          academic_years: [
+            {
+              id: 'ay-1',
+              name: '2026',
+              start_date: '2026-01-01',
+              end_date: '2026-12-31',
+              status: 'active',
+              academic_year_id: 'cross-tenant-parent',
+            },
+          ],
+        },
+        metadata: { version: '1.0.0', tableCount: 1, totalRecords: 1 },
+      } as any);
+
+      const arg = mockPrismaService.academic_years.createMany.mock.calls[0][0];
+      const written = arg.data[0];
+      expect(written.tenant_id).toBe('tenant-1');
+      expect(written).not.toHaveProperty('academic_year_id');
+      expect(written.name).toBe('2026');
+    });
   });
 
   describe('formatBytes', () => {

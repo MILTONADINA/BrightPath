@@ -13,18 +13,22 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
 vi.mock('@/hooks/queries/useStudents', () => ({
-  useStudents: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudents: () => ({ data: [{ id: 'stu-1', firstName: 'Ada', lastName: 'Obi' }], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
+const createCareerAssessment = vi.fn();
 vi.mock('@/lib/api/institution', () => ({
-  createCareerAssessment: vi.fn()
+  createCareerAssessment: (...args: unknown[]) => createCareerAssessment(...args)
 }));
+
+// Capture props passed to the mocked Select / Button so the test can drive the
+// internal form-state callbacks (onValueChange) and submit handler (onClick).
+const selectProps: Record<string, any>[] = [];
+const buttonProps: Record<string, any>[] = [];
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => { buttonProps.push(props); return <div data-testid="button" {...props}>{children}</div>; }
 }));
 
 vi.mock('@/components/ui/input', () => ({
@@ -40,7 +44,7 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
+  Select: ({ children, ...props }: any) => { selectProps.push(props); return <div data-testid="select" {...props}>{children}</div>; },
   SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
   SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
   SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
@@ -56,7 +60,10 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>
 }));
 
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
 import CareerSessionDialog from '@/components/secondary/CareerSessionDialog';
+import { act } from 'react';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -65,7 +72,36 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('CareerSessionDialog', () => {
   it('renders without crashing', () => {
-    const { container } = wrap(<CareerSessionDialog />);
+    selectProps.length = 0;
+    buttonProps.length = 0;
+    const { container } = wrap(<CareerSessionDialog open onOpenChange={vi.fn()} />);
     expect(container).toBeTruthy();
+  });
+
+  it('submits without conducted_by (server derives the counselor)', async () => {
+    selectProps.length = 0;
+    buttonProps.length = 0;
+    createCareerAssessment.mockReset();
+    wrap(<CareerSessionDialog open onOpenChange={vi.fn()} />);
+
+    // First Select = student, second Select = session type.
+    act(() => {
+      selectProps[0].onValueChange('stu-1');
+      selectProps[1].onValueChange('counselor_session');
+    });
+
+    // The Save button is the last Button rendered (Cancel is first).
+    const saveBtn = buttonProps[buttonProps.length - 1];
+    await act(async () => {
+      saveBtn.onClick();
+    });
+
+    expect(createCareerAssessment).toHaveBeenCalledTimes(1);
+    const payload = createCareerAssessment.mock.calls[0][0];
+    expect(payload).not.toHaveProperty('conducted_by');
+    expect(payload).toMatchObject({
+      student_id: 'stu-1',
+      assessment_type: 'counselor_session',
+    });
   });
 });

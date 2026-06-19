@@ -51,6 +51,24 @@ vi.mock('@/components/ui/dialog', () => ({
 }));
 vi.mock('@/components/ui/input', () => ({ Input: (p: any) => <input {...p} /> }));
 vi.mock('@/components/ui/label', () => ({ Label: ({ children, ...p }: any) => <label {...p}>{children}</label> }));
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children }: any) => <div>{children}</div>,
+  SelectTrigger: ({ children }: any) => <div>{children}</div>,
+  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+}));
+vi.mock('@/hooks/useGradeLevels', () => ({
+  useGradeLevels: () => ({
+    gradeLevels: [{ id: 'g1', name: 'Grade 1', organization_id: 'org1' }],
+    isLoading: false,
+  }),
+}));
+vi.mock('@/hooks/useAcademicData/academic-years', () => ({
+  useAcademicYears: () => ({
+    data: [{ id: 'y1', name: '2026', school_id: 'org1', is_current: true }],
+  }),
+}));
 
 import ClassesManagement from '@/pages/admin/ClassesManagement';
 

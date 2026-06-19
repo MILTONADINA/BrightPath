@@ -30,7 +30,15 @@ export class LoggingInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequestShape>();
     const res = context.switchToHttp().getResponse<Response>();
-    const requestId = uuidv4();
+    // Honor an inbound X-Request-Id for end-to-end trace propagation; mint a
+    // fresh UUID only when the caller did not supply one.
+    const inboundId = req.headers['x-request-id'];
+    const requestId =
+      (typeof inboundId === 'string' && inboundId.trim() !== ''
+        ? inboundId
+        : Array.isArray(inboundId)
+          ? inboundId[0]
+          : undefined) ?? uuidv4();
     const start = Date.now();
 
     req.requestId = requestId;

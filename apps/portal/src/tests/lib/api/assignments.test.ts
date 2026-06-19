@@ -2,7 +2,7 @@
  * Tests for assignments.ts API service layer
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
@@ -47,9 +47,6 @@ import {
   submitAssignmentRPC,
   saveAssignmentDraft,
   uploadFileToStorage,
-  createAssignmentFileRecord,
-  createSubmissionFileRecord,
-  deleteFileFromStorage,
   deleteFileRecord,
   fetchParentChildAssignments,
   bulkDownloadSubmissions,
@@ -338,39 +335,88 @@ describe('assignments API', () => {
     });
   });
 
-  describe('uploadFileToStorage', () => {
-    it('should POST FormData to /storage/upload and return url', async () => {
-      const file = new File(['data'], 'doc.pdf');
-      mockPost.mockResolvedValue({ data: { url: 'https://storage.example.com/doc.pdf' } });
-      const result = await uploadFileToStorage(file, 'assignments/doc.pdf');
-      expect(result).toBe('https://storage.example.com/doc.pdf');
-    });
-  });
+  describe('uploadFileToStorage (real presigned /files flow)', () => {
+    // R28-03: the prior implementation POSTed to a non-existent /storage/upload
+    // route with a (file, path) signature and the hook called it (bucket, path, file)
+    // — dropping the real File. It now drives the REAL backend presigned flow:
+    //   POST /files/upload-url → PUT presigned URL (fetch) → POST /files/confirm.
+    let fetchSpy: ReturnType<typeof vi.spyOn>;
 
-  describe('createAssignmentFileRecord', () => {
-    it('should POST to /assignments/:id/files/record', async () => {
-      const fileData = { file_name: 'doc.pdf', file_url: 'https://example.com/doc.pdf', file_size: 1024 };
-      mockPost.mockResolvedValue({ data: { id: 'f1', ...fileData } });
-      const result = await createAssignmentFileRecord('a1', fileData);
-      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/files/record', fileData);
-      expect(result.id).toBe('f1');
+    beforeEach(() => {
+      fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(
+          new Response(null, { status: 200, statusText: 'OK' }),
+        );
     });
-  });
 
-  describe('createSubmissionFileRecord', () => {
-    it('should POST to /assignments/submissions/:id/files/record', async () => {
-      const fileData = { file_name: 'ans.pdf', file_url: 'https://example.com/ans.pdf', file_size: 512 };
-      mockPost.mockResolvedValue({ data: { id: 'f1' } });
-      await createSubmissionFileRecord('sub1', fileData);
-      expect(mockPost).toHaveBeenCalledWith('/assignments/submissions/sub1/files/record', fileData);
+    afterEach(() => {
+      fetchSpy.mockRestore();
     });
-  });
 
-  describe('deleteFileFromStorage', () => {
-    it('should DELETE /storage/delete with url in body', async () => {
-      mockDelete.mockResolvedValue({});
-      await deleteFileFromStorage('https://example.com/doc.pdf');
-      expect(mockDelete).toHaveBeenCalledWith('/storage/delete', { data: { url: 'https://example.com/doc.pdf' } });
+    it('drives upload-url → PUT → confirm for an assignment attachment (no /storage/* route)', async () => {
+      const file = new File(['data'], 'doc.pdf', { type: 'application/pdf' });
+      mockPost
+        .mockResolvedValueOnce({
+          data: { uploadUrl: 'https://signed.example.com/put', path: 't1/a/doc.pdf', expiresIn: 600 },
+        })
+        .mockResolvedValueOnce({
+          data: { id: 'f1', signedUrl: 'https://cdn.example.com/doc.pdf', fileName: 'doc.pdf', fileSize: 4 },
+        });
+
+      const result = await uploadFileToStorage(file, 'assignment', 'a1');
+
+      // Step 1: presigned-URL request — NOT /storage/upload.
+      expect(mockPost).toHaveBeenNthCalledWith(1, '/files/upload-url', {
+        filename: 'doc.pdf',
+        mimeType: 'application/pdf',
+        fileSize: file.size,
+        category: 'assignment',
+      });
+      // Step 2: raw PUT of the real File binary to the presigned URL.
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://signed.example.com/put',
+        expect.objectContaining({ method: 'PUT', body: file }),
+      );
+      // Step 3: confirm associates the file with the parent assignment.
+      expect(mockPost).toHaveBeenNthCalledWith(2, '/files/confirm', {
+        path: 't1/a/doc.pdf',
+        category: 'assignment',
+        entityType: 'assignment',
+        entityId: 'a1',
+      });
+      // Never the dead generic storage proxy.
+      expect(mockPost).not.toHaveBeenCalledWith(
+        '/storage/upload',
+        expect.anything(),
+        expect.anything(),
+      );
+      expect(result).toEqual({
+        id: 'f1',
+        url: 'https://cdn.example.com/doc.pdf',
+        fileName: 'doc.pdf',
+        fileSize: 4,
+      });
+    });
+
+    it('associates submission attachments via entityType=submission / entityId', async () => {
+      const file = new File(['x'], 'ans.pdf', { type: 'application/pdf' });
+      mockPost
+        .mockResolvedValueOnce({
+          data: { uploadUrl: 'https://signed.example.com/put2', path: 't1/s/ans.pdf', expiresIn: 600 },
+        })
+        .mockResolvedValueOnce({
+          data: { id: 'f2', signedUrl: '', fileName: 'ans.pdf', fileSize: 1 },
+        });
+
+      await uploadFileToStorage(file, 'submission', 'sub1');
+
+      expect(mockPost).toHaveBeenNthCalledWith(2, '/files/confirm', {
+        path: 't1/s/ans.pdf',
+        category: 'assignment',
+        entityType: 'submission',
+        entityId: 'sub1',
+      });
     });
   });
 
@@ -388,19 +434,32 @@ describe('assignments API', () => {
     });
   });
 
-  describe('fetchParentChildAssignments', () => {
-    it('should GET /assignments/parent/:id/children', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchParentChildAssignments('parent1');
-      expect(mockGet).toHaveBeenCalledWith('/assignments/parent/parent1/children');
+  describe('fetchParentChildAssignments (honest degrade)', () => {
+    // R28-03: the hook passed (childStudentId, tenantId) — 2 args — into a
+    // 1-arg fn, and the fn hit a non-existent /assignments/parent/:id/children
+    // route. There is no child-assignments endpoint, so it degrades to [] (empty
+    // state) and must NOT call a dead route.
+    it('returns an empty list without hitting any backend route', async () => {
+      const result = await fetchParentChildAssignments('student-1');
+      expect(result).toEqual([]);
+      expect(mockGet).not.toHaveBeenCalledWith(
+        expect.stringContaining('/assignments/parent/'),
+      );
     });
   });
 
-  describe('bulkDownloadSubmissions', () => {
-    it('should GET /assignments/:id/submissions/bulk-download and return url', async () => {
-      mockGet.mockResolvedValue({ data: { downloadUrl: 'https://example.com/bulk.zip' } });
-      const result = await bulkDownloadSubmissions('a1');
-      expect(result).toBe('https://example.com/bulk.zip');
+  describe('bulkDownloadSubmissions (honest degrade)', () => {
+    // R28-03: the fn returned a string downloadUrl while the hook treated it as a
+    // base64 blob object (atob(data.content)) → atob(undefined). There is no
+    // /assignments/:id/submissions/bulk-download backend route, so it now throws
+    // a clear message instead of crashing or hitting a dead route.
+    it('throws a clear "not available" error and calls no dead route', async () => {
+      await expect(bulkDownloadSubmissions('a1')).rejects.toThrow(
+        /not available/i,
+      );
+      expect(mockGet).not.toHaveBeenCalledWith(
+        expect.stringContaining('bulk-download'),
+      );
     });
   });
 

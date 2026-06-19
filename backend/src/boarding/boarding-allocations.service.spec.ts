@@ -1,0 +1,286 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BoardingAllocationsService } from './boarding-allocations.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('BoardingAllocationsService', () => {
+  let service: BoardingAllocationsService;
+
+  const mockPrismaService = {
+    bed_allocations: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
+    dormitory_rooms: {
+      findFirst: jest.fn(),
+    },
+    academic_years: {
+      findFirst: jest.fn(),
+    },
+    students: {
+      findFirst: jest.fn(),
+    },
+    // R7-24: allocateBed wraps the capacity recount + create in an interactive
+    // transaction. Run the callback against the same mocked delegates so the
+    // recount/create assertions still observe the calls.
+    $transaction: jest.fn((cb) => cb(mockPrismaService)),
+  };
+
+  const allocInput = {
+    studentId: 's1',
+    roomId: 'r1',
+    bedNumber: 'B1',
+    startDate: new Date('2024-01-15'),
+    tenantId: 'tenant-1',
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        BoardingAllocationsService,
+        { provide: PrismaService, useValue: mockPrismaService },
+      ],
+    }).compile();
+    service = module.get<BoardingAllocationsService>(
+      BoardingAllocationsService,
+    );
+    // R9-04: allocateBed now tenant-validates the studentId before the create.
+    // Default the guard to a tenant-owned student so the pre-existing happy-path
+    // tests still reach the capacity/create logic; the FK-tenant tests below
+    // override this per-case.
+    mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('allocateBed capacity guard (R5-08)', () => {
+    it('counts beds by the same canonical "occupied" status that create writes', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(1);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await service.allocateBed(allocInput);
+
+      // The occupancy recount and the persisted row must agree on the status
+      // value, otherwise the guard is dead and reads always report 0 occupied.
+      const countArg = mockPrismaService.bed_allocations.count.mock.calls[0][0];
+      expect(countArg.where.status).toBe('occupied');
+      expect(countArg.where.dormitory_room_id).toBe('r1');
+
+      const createArg =
+        mockPrismaService.bed_allocations.create.mock.calls[0][0];
+      expect(createArg.data.status).toBe('occupied');
+      expect(createArg.data.status).toBe(countArg.where.status);
+    });
+
+    it('rejects allocation when occupied beds already meet capacity', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 2,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(2);
+
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('allows allocation when occupied beds are below capacity', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(3);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await expect(service.allocateBed(allocInput)).resolves.toEqual({
+        id: 'a1',
+      });
+      expect(mockPrismaService.bed_allocations.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('R7-24: recounts capacity inside a serializable $transaction (TOCTOU guard)', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(2);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await service.allocateBed(allocInput);
+
+      // The capacity recount + create must run inside an interactive
+      // transaction with Serializable isolation so concurrent allocations
+      // cannot both pass the guard and over-fill the room.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      const txOpts = mockPrismaService.$transaction.mock.calls[0][1];
+      expect(txOpts.isolationLevel).toBe('Serializable');
+    });
+
+    it('R7-24: the capacity overflow check happens inside the transaction (after the recount)', async () => {
+      // Simulate a concurrent insert landing between the pre-tx room lookup and
+      // the in-tx recount: the recount now sees the room full and must abort
+      // before create — proving the guard is enforced atomically, not by the
+      // stale pre-read.
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      // Recount inside the tx returns a full room.
+      mockPrismaService.bed_allocations.count.mockResolvedValue(4);
+
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('blocks a student who already holds an occupied allocation', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
+        id: 'existing',
+      });
+
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      // The duplicate-check filter must use the canonical "occupied" status.
+      const dupArg =
+        mockPrismaService.bed_allocations.findFirst.mock.calls[0][0];
+      expect(dupArg.where.status).toBe('occupied');
+      expect(dupArg.where.tenant_id).toBe('tenant-1');
+    });
+
+    it('scopes the room lookup to the caller tenant', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(null);
+
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      const roomArg =
+        mockPrismaService.dormitory_rooms.findFirst.mock.calls[0][0];
+      expect(roomArg.where.dormitories.tenant_id).toBe('tenant-1');
+    });
+  });
+
+  describe('allocateBed student FK tenant guard (R9-04)', () => {
+    it('rejects a studentId that is not in the caller tenant (cross-tenant FK)', async () => {
+      // The student belongs to tenant-2 (or is soft-deleted): the tenant-scoped
+      // lookup returns null, so the allocation must 404 BEFORE any duplicate /
+      // room / capacity work and BEFORE the create — closing the FK-on-create
+      // cross-tenant PII leak through findBedAllocations's include:{students}.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      const studentArg = mockPrismaService.students.findFirst.mock.calls[0][0];
+      expect(studentArg.where.id).toBe('s1');
+      expect(studentArg.where.tenant_id).toBe('tenant-1');
+      expect(studentArg.where.deleted_at).toBeNull();
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+      // The guard runs before the duplicate-allocation read and the room lookup.
+      expect(
+        mockPrismaService.dormitory_rooms.findFirst,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('validates the student tenant before allocating for an owned student', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
+        id: 'r1',
+        dormitory_id: 'd1',
+        capacity: 4,
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+
+      await expect(service.allocateBed(allocInput)).resolves.toEqual({
+        id: 'a1',
+      });
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledTimes(1);
+      const createArg =
+        mockPrismaService.bed_allocations.create.mock.calls[0][0];
+      expect(createArg.data.student_id).toBe('s1');
+    });
+  });
+
+  describe('endBedAllocation', () => {
+    it('vacates a tenant-owned allocation', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
+        id: 'a1',
+      });
+      mockPrismaService.bed_allocations.update.mockResolvedValue({
+        id: 'a1',
+        status: 'vacated',
+      });
+
+      const end = new Date('2024-06-30');
+      await service.endBedAllocation('a1', 'tenant-1', end);
+
+      expect(mockPrismaService.bed_allocations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 'tenant-1' },
+      });
+      const updateArg =
+        mockPrismaService.bed_allocations.update.mock.calls[0][0];
+      expect(updateArg.data.status).toBe('vacated');
+      expect(updateArg.data.deallocation_date).toBe(end);
+    });
+
+    it('throws when the allocation is not in the caller tenant', async () => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      await expect(
+        service.endBedAllocation('a1', 'tenant-1', new Date()),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.bed_allocations.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findBedAllocations', () => {
+    it('scopes by tenant and bounds the result set', async () => {
+      mockPrismaService.bed_allocations.findMany.mockResolvedValue([]);
+      await service.findBedAllocations('tenant-1', { roomId: 'r1' });
+      const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
+      expect(arg.where.tenant_id).toBe('tenant-1');
+      expect(arg.where.dormitory_room_id).toBe('r1');
+      expect(arg.take).toBe(100);
+    });
+  });
+});

@@ -26,10 +26,16 @@ describe('IdempotencyInterceptor', () => {
     method: string,
     headers: Record<string, string> = {},
     path = '/api/v1/things',
+    tenantId?: string,
   ): ExecutionContext =>
     ({
       switchToHttp: () => ({
-        getRequest: () => ({ method, headers, path }),
+        getRequest: () => ({
+          method,
+          headers,
+          path,
+          user: tenantId ? { sub: 'u', tenant_id: tenantId } : undefined,
+        }),
       }),
     }) as unknown as ExecutionContext;
 
@@ -84,18 +90,20 @@ describe('IdempotencyInterceptor', () => {
         );
         await flush();
         expect(result).toEqual({ created: true });
-        // Reservation insert (atomic lock) with the pending sentinel.
+        // Reservation insert (atomic lock) with the pending sentinel. The stored
+        // key is namespaced; an anonymous caller uses the __none__ namespace.
         const reserveArg = create.mock.calls[0][0];
         expect(reserveArg.data).toMatchObject({
-          key: `key-${method}`,
+          key: `__none__:key-${method}`,
+          tenant_id: null,
           method,
           path: '/api/v1/things',
           response: { __idempotencyPending: true },
         });
-        // Completion update stores the real response.
+        // Completion update stores the real response under the namespaced key.
         expect(update).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: { key: `key-${method}` },
+            where: { key: `__none__:key-${method}` },
             data: expect.objectContaining({ response: { created: true } }),
           }),
         );
@@ -196,6 +204,145 @@ describe('IdempotencyInterceptor', () => {
         (c) => c[0].data?.response === Prisma.DbNull,
       );
       expect(completeCall).toBeDefined();
+    });
+  });
+
+  describe('tenant isolation (R7-01)', () => {
+    it('namespaces the stored key with the caller tenant_id from the JWT', async () => {
+      const ctx = mockExecutionContext(
+        'POST',
+        { 'x-idempotency-key': 'invoice-123' },
+        '/api/v1/invoices',
+        'tenant-a',
+      );
+      await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ id: 'inv-a' })),
+      );
+      await flush();
+      const reserveArg = create.mock.calls[0][0];
+      expect(reserveArg.data).toMatchObject({
+        key: 'tenant-a:invoice-123',
+        tenant_id: 'tenant-a',
+      });
+      // Completion update targets the same namespaced key.
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { key: 'tenant-a:invoice-123' } }),
+      );
+    });
+
+    it('does NOT leak tenant A response to tenant B for the same client key', async () => {
+      // Stateful in-memory store that ENFORCES the unique-key primary key, so a
+      // colliding (non-namespaced) key would make B see A's row — the exact
+      // cross-tenant disclosure this fix prevents. The test fails if the key is
+      // not tenant-namespaced.
+      const store = new Map<string, { response: unknown; expires_at: Date }>();
+      create.mockImplementation(({ data }) => {
+        if (store.has(data.key)) return Promise.reject(P2002);
+        store.set(data.key, {
+          response: data.response,
+          expires_at: data.expires_at,
+        });
+        return Promise.resolve({});
+      });
+      findFirst.mockImplementation(({ where }) =>
+        Promise.resolve(store.get(where.key) ?? null),
+      );
+      update.mockImplementation(({ where, data }) => {
+        const row = store.get(where.key) ?? {
+          response: null,
+          expires_at: new Date(),
+        };
+        store.set(where.key, { ...row, ...data });
+        return Promise.resolve({});
+      });
+
+      // Tenant A reserves + completes `invoice-123` with a private body.
+      const aResult = await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext(
+            'POST',
+            { 'x-idempotency-key': 'invoice-123' },
+            '/api/v1/invoices',
+            'tenant-a',
+          ),
+          mockCallHandler({ id: 'A-secret' }),
+        ),
+      );
+      await flush();
+      expect(aResult).toEqual({ id: 'A-secret' });
+
+      // Tenant B sends the SAME header value. With namespaced keys, B reserves a
+      // DIFFERENT row, runs its own handler, and never sees A's cached body.
+      const bHandler = jest.fn().mockReturnValue(of({ id: 'B-own' }));
+      const bResult = await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext(
+            'POST',
+            { 'x-idempotency-key': 'invoice-123' },
+            '/api/v1/invoices',
+            'tenant-b',
+          ),
+          { handle: bHandler },
+        ),
+      );
+      await flush();
+
+      expect(bResult).toEqual({ id: 'B-own' });
+      expect(bResult).not.toEqual({ id: 'A-secret' }); // no cross-tenant leak
+      expect(bHandler).toHaveBeenCalled(); // B's mutation was NOT silently skipped
+      // Two distinct namespaced rows exist.
+      expect([...store.keys()].sort()).toEqual([
+        'tenant-a:invoice-123',
+        'tenant-b:invoice-123',
+      ]);
+    });
+
+    it('same tenant + same key still de-dupes (cache hit, handler skipped)', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValueOnce({
+        response: { id: 'cached' },
+        expires_at: future(),
+      });
+      const handleSpy = jest.fn().mockReturnValue(of({ id: 'fresh' }));
+      const ctx = mockExecutionContext(
+        'POST',
+        { 'x-idempotency-key': 'invoice-123' },
+        '/api/v1/invoices',
+        'tenant-a',
+      );
+
+      const result = await lastValueFrom(
+        interceptor.intercept(ctx, { handle: handleSpy }),
+      );
+
+      expect(result).toEqual({ id: 'cached' });
+      expect(handleSpy).not.toHaveBeenCalled();
+      // The lookup/insert used the tenant-namespaced key, not the raw header.
+      expect(create.mock.calls[0][0].data.key).toBe('tenant-a:invoice-123');
+    });
+
+    it('persists tenant_id when taking over an expired reservation', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValueOnce({
+        response: { __idempotencyPending: true },
+        expires_at: past(),
+      });
+      const ctx = mockExecutionContext(
+        'POST',
+        { 'x-idempotency-key': 'invoice-123' },
+        '/api/v1/invoices',
+        'tenant-a',
+      );
+
+      await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ ok: 1 })),
+      );
+      await flush();
+
+      const takeover = update.mock.calls.find(
+        (c) => c[0].where.key === 'tenant-a:invoice-123' && c[0].data.tenant_id,
+      );
+      expect(takeover?.[0].data.tenant_id).toBe('tenant-a');
     });
   });
 

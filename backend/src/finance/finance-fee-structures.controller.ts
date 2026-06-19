@@ -12,7 +12,6 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
 import { FeeStructuresService } from './fee-structures.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -39,10 +38,7 @@ export class FinanceFeeStructuresController {
     @Request() req: AuthenticatedRequest,
     @Body() data: CreateFeeStructureDto,
   ) {
-    return this.feeService.create(
-      req.user.sub,
-      data as unknown as Prisma.fee_structuresUncheckedCreateInput,
-    );
+    return this.feeService.create(req.user.sub, data);
   }
 
   @Get('fee-structures')

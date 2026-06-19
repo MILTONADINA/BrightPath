@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import {
   Notification,
   NotificationPushService,
@@ -7,6 +7,7 @@ import { NotificationDeliveryService } from './notification-delivery.service';
 import { NotificationPreferencesService } from './notification-preferences.service';
 import { NotificationRecordsService } from './notification-records.service';
 import { NotificationTriggersService } from './notification-triggers.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 export type { Notification };
 
@@ -22,6 +23,7 @@ export class NotificationService implements OnModuleInit {
     private readonly preferences: NotificationPreferencesService,
     private readonly records: NotificationRecordsService,
     private readonly triggers: NotificationTriggersService,
+    private readonly prisma: PrismaService,
   ) {}
 
   // Delegates lifecycle hook to the push sub-service which owns Firebase init.
@@ -47,6 +49,48 @@ export class NotificationService implements OnModuleInit {
   ) {
     return this.delivery.sendNotification(notification);
   }
+
+  /**
+   * Create a single notification for one recipient. `channelLabel` is the
+   * sender-supplied type (email/whatsapp/sms/push) mapped to a real delivery
+   * channel; severity is always recorded as info. Tenant is the caller's JWT
+   * tenant, never the body.
+   */
+  async createSingle(input: {
+    tenantId: string;
+    userId: string;
+    title: string;
+    message: string;
+    channelLabel?: string;
+    data?: Record<string, unknown>;
+  }): Promise<{ success: boolean }> {
+    // Recipient must belong to the caller's tenant. Mirrors the bulk path's
+    // membership filter (notification-triggers) at the single-create choke
+    // point so the controller AND any other caller are covered. Prisma
+    // bypasses RLS, so this is enforced in code; a uniform 404 on miss avoids
+    // a cross-tenant existence/PII oracle for arbitrary client UUIDs (R45-01).
+    const recipient = await this.prisma.profiles.findFirst({
+      where: { id: input.userId, tenant_id: input.tenantId },
+      select: { id: true },
+    });
+    if (!recipient) throw new NotFoundException('Recipient not found');
+    const channel: 'push' | 'email' | 'sms' =
+      input.channelLabel === 'email'
+        ? 'email'
+        : input.channelLabel === 'sms' || input.channelLabel === 'whatsapp'
+          ? 'sms'
+          : 'push';
+    await this.delivery.sendNotification({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      title: input.title,
+      message: input.message,
+      type: 'info',
+      channels: [channel],
+      data: { ...input.data, channelLabel: input.channelLabel },
+    });
+    return { success: true };
+  }
   getUserNotifications(
     userId: string,
     tenantId: string,
@@ -59,6 +103,9 @@ export class NotificationService implements OnModuleInit {
   }
   markAllAsRead(userId: string, tenantId: string) {
     return this.records.markAllAsRead(userId, tenantId);
+  }
+  markManyAsRead(ids: string[], userId: string, tenantId: string) {
+    return this.records.markManyAsRead(ids, userId, tenantId);
   }
   getUnreadCount(userId: string, tenantId: string) {
     return this.records.getUnreadCount(userId, tenantId);
@@ -131,10 +178,6 @@ export class NotificationService implements OnModuleInit {
       attendance_notifications?: boolean;
       fee_notifications?: boolean;
       announcement_notifications?: boolean;
-      quiet_hours_enabled?: boolean;
-      quiet_hours_start?: string;
-      quiet_hours_end?: string;
-      timezone?: string;
     },
     tenantId?: string,
   ) {

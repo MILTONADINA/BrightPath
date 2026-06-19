@@ -23,6 +23,9 @@ describe('AdvancedAnalyticsService', () => {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    tenants: {
+      findUnique: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -193,6 +196,27 @@ describe('AdvancedAnalyticsService', () => {
 
       expect(result[0].trend).toBe('stable');
       expect(result[0].scores).toEqual([90]);
+    });
+
+    it('buckets grades.created_at (@db.Timestamptz) by tenant-local month', async () => {
+      // UTC-10 tenant: 2026-02-01T01:00:00Z is 2026-01-31 15:00 local → Jan.
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Pacific/Honolulu',
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          marks_obtained: 90,
+          created_at: new Date('2026-02-01T01:00:00Z'),
+          assessments: { course_id: 'c1', courses: { course_name: 'Science' } },
+        },
+      ]);
+
+      const result = await service.getPerformanceTrends('user-1');
+
+      expect(result[0].dates).toEqual(['2026-01']);
     });
 
     it('should return empty when user not found', async () => {
@@ -452,17 +476,19 @@ describe('AdvancedAnalyticsService', () => {
           ]),
       };
       mockPrismaService.grades.findMany.mockResolvedValue([
-        { created_at: new Date() },
-        { created_at: new Date() },
+        { marks_obtained: 80 },
+        { marks_obtained: 90 },
       ]);
 
       const result = await service.getStudentEngagement('user-1');
 
       expect(result.attendance.score).toBe(75);
       expect(result.attendance.trend).toBe('stable');
+      // submissions.score is now a REAL average of marks_obtained (80,90 -> 85),
+      // not a fabricated constant; participation has no data source -> honest 0.
       expect(result.submissions.score).toBe(85);
-      expect(result.submissions.description).toBe('2 submissions');
-      expect(result.participation.score).toBe(78);
+      expect(result.submissions.description).toBe('2 graded records (avg 85%)');
+      expect(result.participation.score).toBe(0);
     });
 
     it('should set attendance trend to up when above 85%', async () => {
@@ -500,6 +526,26 @@ describe('AdvancedAnalyticsService', () => {
       expect(result.attendance.score).toBe(0);
       expect(result.submissions.score).toBe(0);
     });
+
+    it('treats a null marks_obtained as 0 in the submission average (L174 arm)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.students.findMany.mockResolvedValue([{ id: 's1' }]);
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([{ status: 'present' }]),
+      };
+      // One null mark (→ 0) + one 80 over 2 graded records → avg 40.
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: null },
+        { marks_obtained: 80 },
+      ]);
+
+      const result = await service.getStudentEngagement('user-1');
+
+      expect(result.submissions.score).toBe(40);
+      expect(result.submissions.description).toBe('2 graded records (avg 40%)');
+    });
   });
 
   describe('getClassPerformanceComparison', () => {
@@ -507,6 +553,43 @@ describe('AdvancedAnalyticsService', () => {
       (mockPrismaService as any).class_sections = {
         findMany: jest.fn(),
       };
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+    });
+
+    it('returns [] and does not query when the caller has no tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValueOnce({
+        tenant_id: null,
+      });
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
+
+      const result = await service.getClassPerformanceComparison('u', 'ay-1');
+
+      expect(result).toEqual([]);
+      expect(
+        (mockPrismaService as any).class_sections.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('scopes both queries to the caller tenant (no cross-tenant leak)', async () => {
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await service.getClassPerformanceComparison('user-1', 'ay-9');
+
+      expect(
+        (mockPrismaService as any).class_sections.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { academic_year_id: 'ay-9', tenant_id: 'tenant-1' },
+        }),
+      );
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
+      );
     });
 
     it('should return empty array when no class sections exist', async () => {

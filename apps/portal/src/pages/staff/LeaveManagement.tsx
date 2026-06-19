@@ -24,7 +24,7 @@ import {
 
 export function StaffLeaveManagementPage() {
     const [requestDialogOpen, setRequestDialogOpen] = useState(false);
-    const [setSelectedRequest] = useState<LeaveRequest | null>(null);
+    const [selectedRequest, setSelectedRequest] = useState<LeaveRequest | null>(null);
     const { user } = useAuth();
 
     const { data: allRequests } = useLeaveRequests({});
@@ -92,6 +92,28 @@ export function StaffLeaveManagementPage() {
                         </CardContent>
                     </Card>
                 </Box>
+            )}
+
+            {/* Selected Request Details */}
+            {selectedRequest && (
+                <Card>
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <CardTitle sx={{ fontSize: '1rem', fontWeight: 600 }}>
+                            Request Details — {selectedRequest.leave_type}
+                        </CardTitle>
+                        <Button variant="ghost" size="sm" onClick={() => setSelectedRequest(null)}>Close</Button>
+                    </CardHeader>
+                    <CardContent>
+                        <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                            {selectedRequest.start_date} → {selectedRequest.end_date}
+                            {selectedRequest.days_count != null && ` (${selectedRequest.days_count} days)`}
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
+                            Status: {selectedRequest.status}
+                            {selectedRequest.reason ? ` • ${selectedRequest.reason}` : ''}
+                        </Box>
+                    </CardContent>
+                </Card>
             )}
 
             {/* Leave Requests Tabs */}

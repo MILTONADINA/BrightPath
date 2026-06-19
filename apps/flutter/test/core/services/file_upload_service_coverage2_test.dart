@@ -132,7 +132,7 @@ void main() {
       final ctx = await buildOnlineService(bodies: {
         // Present-but-incomplete payload: fileId only → source rejects it.
         '/files/upload-url': () => {'fileId': 'no-url'},
-      });
+      },);
       final file = _makeTempFile('fus_cov2_missing_url.bin');
 
       await expectLater(
@@ -159,7 +159,7 @@ void main() {
             },
         '/files/confirm': () =>
             {'fileUrl': 'https://cdn.example.com/should-not-happen.bin'},
-      });
+      },);
       final file = _makeTempFile('fus_cov2_step2_fail.bin');
 
       await expectLater(

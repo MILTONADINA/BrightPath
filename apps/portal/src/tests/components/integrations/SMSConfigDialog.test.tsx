@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -168,5 +168,45 @@ describe('SMSConfigDialog', () => {
     render(<Wrapper><SMSConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
     // While isLoading=true (initial state), LoadingSpinner is shown
     expect(screen.getByTestId('loading-spinner')).toBeDefined();
+  });
+
+  it('saves only the DTO-whitelisted Africa\'s Talking payload, mapping is_enabled→is_active', async () => {
+    const { SMSConfigDialog } = await import('@/components/integrations/SMSConfigDialog');
+    const { upsertSmsDialogSettings } = await import('@/lib/api/settings');
+    const upsertSpy = vi.mocked(upsertSmsDialogSettings);
+
+    render(<Wrapper><SMSConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+
+    // Wait out the initial isLoading state so the form (not the spinner) renders.
+    await waitFor(() => expect(screen.getByTestId('africas-talking-fields')).toBeDefined());
+
+    // Fill the credentials so Save un-disables (isConfigured=false path).
+    fireEvent.change(screen.getByTestId('at-username'), { target: { value: 'sandbox' } });
+    fireEvent.change(screen.getByTestId('at-api-key'), { target: { value: 'atsk_key' } });
+
+    // Toggle "Enable SMS" on — the second Switch checkbox (first is Sandbox).
+    const switches = screen.getAllByRole('checkbox');
+    fireEvent.click(switches[1]);
+
+    const saveBtn = screen.getByText('Save Configuration') as HTMLButtonElement;
+    await waitFor(() => expect(saveBtn.disabled).toBe(false));
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => expect(upsertSpy).toHaveBeenCalledTimes(1));
+    const body = upsertSpy.mock.calls[0][0] as Record<string, unknown>;
+    // Rejected-by-DTO keys must be absent (forbidNonWhitelisted → 400).
+    expect(body).not.toHaveProperty('tenant_id');
+    expect(body).not.toHaveProperty('username');
+    expect(body).not.toHaveProperty('account_sid');
+    expect(body).not.toHaveProperty('auth_token');
+    expect(body).not.toHaveProperty('is_enabled');
+    expect(body).not.toHaveProperty('is_sandbox');
+    // Only the whitelisted fields, with is_enabled mapped to is_active.
+    expect(body).toEqual({
+      provider: 'africas_talking',
+      api_key: 'atsk_key',
+      sender_id: undefined,
+      is_active: true,
+    });
   });
 });

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { creditInvoice } from './credit-invoice';
 
 /**
  * Shape of a stale payment that has been classified by the cleanup core and
@@ -71,10 +72,16 @@ export class PaymentCleanupResolverService {
         // Only increment invoice if the payment was actually transitioned.
         // result.count === 0 means a callback already processed it.
         if (result.count > 0 && payment.invoice_id) {
-          await tx.invoices.update({
-            where: { id: payment.invoice_id },
-            data: { amount_paid: { increment: Number(payment.amount) } },
-          });
+          // Route through the canonical helper so amount_paid AND status are
+          // recomputed together — a bare increment left a fully-paid invoice
+          // stuck in 'pending'/'partial' (R4-19). Tenant-scoped to the
+          // payment's own tenant.
+          await creditInvoice(
+            tx,
+            payment.tenant_id,
+            payment.invoice_id,
+            payment.amount,
+          );
           this.logger.log(
             `Payment ${payment.id} → COMPLETED (confirmed by provider)`,
           );

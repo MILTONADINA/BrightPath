@@ -6,6 +6,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
+import { assertAssessmentHasNoGrades } from './assessment-delete-guard';
+import { assertAssessmentRefsInTenant } from './assessment-tenant-guard';
 
 /**
  * AssessmentsGradesService — update/delete/status/grade methods split from AssessmentsService.
@@ -90,6 +92,16 @@ export class AssessmentsGradesService {
       );
     }
 
+    // R10-05: create() FK-validates subject/class_section via
+    // scopeAssessmentToCaller, but update() re-points these client-supplied FKs
+    // with no check — re-pointing at a foreign tenant's id would leak that
+    // tenant's PII through the later include:{subjects,classes} join. Validate
+    // against the already-trusted caller tenant before the write.
+    await assertAssessmentRefsInTenant(this.prisma, tenantId, {
+      subject_id: updateDto.subject_id,
+      class_section_id: updateDto.class_section_id,
+    });
+
     return this.prisma.assessments.update({
       where: { id },
       data: {
@@ -151,14 +163,9 @@ export class AssessmentsGradesService {
     if (!assessment)
       throw new NotFoundException(`Assessment with ID ${id} not found`);
 
-    const gradesCount = await this.prisma.grades.count({
-      where: { deleted_at: null, assessment_id: id },
-    });
-    if (gradesCount > 0) {
-      throw new BadRequestException(
-        `Cannot delete assessment with ${gradesCount} grades. Delete grades first.`,
-      );
-    }
+    // F-003: count ALL grades (incl. tombstoned) — the FK cascade would erase
+    // soft-deleted grade history too, bypassing the BDB-3 soft-delete control.
+    await assertAssessmentHasNoGrades(this.prisma, id, tenantId);
 
     return this.prisma.assessments.deleteMany({
       where: { id, tenant_id: tenantId },

@@ -86,6 +86,7 @@ const wrap = (props = {}) =>
 
 describe('SignupForm', () => {
   beforeEach(() => {
+    vi.stubEnv('VITE_OAUTH_PROVIDERS', 'google,azure,facebook,twitter');
     vi.clearAllMocks();
   });
 

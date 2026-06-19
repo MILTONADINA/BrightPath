@@ -10,10 +10,29 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
+// Supabase session mock — replay resolves a fresh token from here (F-037).
+const mockGetSession = vi.fn();
+const mockRefreshSession = vi.fn();
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    auth: {
+      getSession: (...a: unknown[]) => mockGetSession(...a),
+      refreshSession: (...a: unknown[]) => mockRefreshSession(...a),
+    },
+  },
+}));
+
 // ------------------------------------------------------------------ IDB mock
 function buildIDBMock() {
   const requests = new Map<string, any>();
   const cache = new Map<string, any>();
+  const deadLetter = new Map<string, any>();
+  const pick = (storeName: string) =>
+    storeName === 'requests'
+      ? requests
+      : storeName === 'deadLetter'
+        ? deadLetter
+        : cache;
 
   function makeReq<T>(result: T): any {
     const req: any = { result, error: null };
@@ -36,32 +55,28 @@ function buildIDBMock() {
 
   const mockDB: any = {
     put: vi.fn((storeName: string, item: any) => {
-      const m = storeName === 'requests' ? requests : cache;
+      const m = pick(storeName);
       m.set(item.id ?? item.key, item);
       return Promise.resolve(item.id ?? item.key);
     }),
     get: vi.fn((storeName: string, key: string) => {
-      const m = storeName === 'requests' ? requests : cache;
-      return Promise.resolve(m.get(key));
+      return Promise.resolve(pick(storeName).get(key));
     }),
     getAll: vi.fn((storeName: string) => {
-      const m = storeName === 'requests' ? requests : cache;
-      return Promise.resolve(Array.from(m.values()));
+      return Promise.resolve(Array.from(pick(storeName).values()));
     }),
     delete: vi.fn((storeName: string, key: string) => {
-      const m = storeName === 'requests' ? requests : cache;
-      m.delete(key);
+      pick(storeName).delete(key);
       return Promise.resolve();
     }),
     clear: vi.fn((storeName: string) => {
-      const m = storeName === 'requests' ? requests : cache;
-      m.clear();
+      pick(storeName).clear();
       return Promise.resolve();
     }),
     objectStoreNames: { contains: vi.fn().mockReturnValue(true) },
   };
 
-  return { mockDB, requests, cache, reqStore, cacheStore };
+  return { mockDB, requests, cache, deadLetter, reqStore, cacheStore };
 }
 
 vi.mock('idb', () => ({
@@ -78,12 +93,22 @@ describe('OfflineQueueManager', () => {
 
     idb = buildIDBMock();
 
+    // Default: a live session with a fresh token so replay attaches Authorization.
+    mockGetSession.mockResolvedValue({
+      data: { session: { access_token: 'fresh-token' } },
+    });
+    mockRefreshSession.mockResolvedValue({
+      data: { session: { access_token: 'refreshed-token' } },
+    });
+
     // Stub navigator and window
     vi.stubGlobal('navigator', { onLine: true });
     vi.stubGlobal('window', {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
     });
+    vi.stubGlobal('CustomEvent', class { constructor(public type: string, public init?: any) {} });
     vi.stubGlobal('crypto', {
       randomUUID: vi.fn().mockReturnValue('test-uuid-1234'),
     });
@@ -397,7 +422,7 @@ describe('OfflineQueueManager', () => {
       const req = { id: 'req-2', url: '/api/fail', method: 'POST', headers: {}, body: null, retryCount: 0 };
       idb.mockDB.getAll.mockResolvedValue([req]);
 
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
 
       await offlineQueue.processQueue();
 
@@ -407,7 +432,7 @@ describe('OfflineQueueManager', () => {
       );
     });
 
-    it('deletes request after max retries (3)', async () => {
+    it('dead-letters (does NOT silently delete) a request after max retries (F-037)', async () => {
       const { offlineQueue } = await import('@/lib/offline/queue-manager');
       (offlineQueue as any).db = idb.mockDB;
       (offlineQueue as any).initialized = true;
@@ -415,14 +440,121 @@ describe('OfflineQueueManager', () => {
 
       vi.stubGlobal('navigator', { onLine: true });
 
-      const req = { id: 'req-3', url: '/api/fail', method: 'POST', headers: {}, body: null, retryCount: 3 };
-      idb.mockDB.getAll.mockResolvedValue([req]);
+      // retryCount 2 -> this attempt makes it 3 -> exhausted.
+      const req = { id: 'req-3', url: '/api/fail', method: 'POST', headers: {}, body: null, retryCount: 2 };
+      idb.requests.set('req-3', { ...req });
+      idb.mockDB.getAll.mockImplementation((store: string) =>
+        Promise.resolve(Array.from(idb[store as 'requests' | 'deadLetter'].values()))
+      );
 
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
 
       await offlineQueue.processQueue();
 
-      expect(idb.mockDB.delete).toHaveBeenCalledWith('requests', 'req-3');
+      // Moved to dead-letter, removed from requests — but NOT lost.
+      expect(idb.mockDB.put).toHaveBeenCalledWith(
+        'deadLetter',
+        expect.objectContaining({ id: 'req-3' })
+      );
+      expect(idb.deadLetter.has('req-3')).toBe(true);
+      expect(idb.requests.has('req-3')).toBe(false);
+      // A 'failed to sync' signal was emitted to the UI.
+      expect((window as any).dispatchEvent).toHaveBeenCalled();
+    });
+
+    it('does NOT burn a retry when the enqueue-time token is stale: 401 then refresh replays (F-037)', async () => {
+      const { offlineQueue } = await import('@/lib/offline/queue-manager');
+      (offlineQueue as any).db = idb.mockDB;
+      (offlineQueue as any).initialized = true;
+      (offlineQueue as any).processing = false;
+
+      vi.stubGlobal('navigator', { onLine: true });
+
+      const req = {
+        id: 'req-401',
+        url: '/api/v1/attendance',
+        method: 'POST',
+        headers: { Authorization: 'Bearer STALE' },
+        body: '{}',
+        retryCount: 0,
+      };
+      idb.requests.set('req-401', { ...req });
+      idb.mockDB.getAll.mockImplementation((store: string) =>
+        Promise.resolve(Array.from(idb[store as 'requests' | 'deadLetter'].values()))
+      );
+
+      // First send (with refreshed-from-getSession token) -> 401; after
+      // refreshSession, the retried send succeeds.
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 401 })
+        .mockResolvedValueOnce({ ok: true, status: 200 });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await offlineQueue.processQueue();
+
+      // Replayed and removed cleanly; retry budget untouched (no put back).
+      expect(idb.mockDB.delete).toHaveBeenCalledWith('requests', 'req-401');
+      expect(idb.mockDB.put).not.toHaveBeenCalledWith(
+        'requests',
+        expect.objectContaining({ id: 'req-401', retryCount: 1 })
+      );
+      // The retry send carried the refreshed token, not the stale one.
+      const secondCallHeaders = fetchMock.mock.calls[1][1].headers;
+      expect(secondCallHeaders.Authorization).toBe('Bearer refreshed-token');
+    });
+
+    it('keeps an op pending (no retry burned) when still unauthorized after refresh (F-037)', async () => {
+      const { offlineQueue } = await import('@/lib/offline/queue-manager');
+      (offlineQueue as any).db = idb.mockDB;
+      (offlineQueue as any).initialized = true;
+      (offlineQueue as any).processing = false;
+
+      vi.stubGlobal('navigator', { onLine: true });
+      mockRefreshSession.mockResolvedValue({ data: { session: null } });
+
+      const req = { id: 'req-401b', url: '/api/v1/x', method: 'POST', headers: {}, body: null, retryCount: 0 };
+      idb.requests.set('req-401b', { ...req });
+      idb.mockDB.getAll.mockImplementation((store: string) =>
+        Promise.resolve(Array.from(idb[store as 'requests' | 'deadLetter'].values()))
+      );
+
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+
+      await offlineQueue.processQueue();
+
+      // Op untouched in requests, never deleted nor dead-lettered.
+      expect(idb.requests.has('req-401b')).toBe(true);
+      expect(idb.mockDB.delete).not.toHaveBeenCalledWith('requests', 'req-401b');
+      expect(idb.mockDB.put).not.toHaveBeenCalledWith('deadLetter', expect.anything());
+    });
+  });
+
+  describe('retryDeadLettered (F-037)', () => {
+    it('re-queues dead-lettered ops and drains them', async () => {
+      const { offlineQueue } = await import('@/lib/offline/queue-manager');
+      (offlineQueue as any).db = idb.mockDB;
+      (offlineQueue as any).initialized = true;
+      (offlineQueue as any).processing = false;
+
+      vi.stubGlobal('navigator', { onLine: true });
+
+      idb.deadLetter.set('dead-1', {
+        id: 'dead-1', url: '/api/v1/grade', method: 'POST', headers: {}, body: '{}',
+        timestamp: Date.now(), retryCount: 3, failedAt: Date.now(), lastError: 'HTTP 500',
+      });
+      idb.mockDB.getAll.mockImplementation((store: string) =>
+        Promise.resolve(Array.from(idb[store as 'requests' | 'deadLetter'].values()))
+      );
+
+      // This time the server accepts it.
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }));
+
+      await offlineQueue.retryDeadLettered();
+
+      // Dead-letter cleared; the resurrected op drained successfully.
+      expect(idb.deadLetter.has('dead-1')).toBe(false);
+      expect(idb.requests.has('dead-1')).toBe(false);
     });
   });
 });

@@ -22,6 +22,7 @@ describe('CommunicationConfigController', () => {
   beforeEach(async () => {
     templates = {
       setupDefaults: jest.fn().mockResolvedValue({ created: 1, skipped: 0 }),
+      create: jest.fn().mockResolvedValue({ id: 'tpl-1' }),
     } as unknown as jest.Mocked<CommunicationTemplatesService>;
     delivery = {
       getDeliveryStatus: jest.fn().mockResolvedValue({}),
@@ -60,6 +61,39 @@ describe('CommunicationConfigController', () => {
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({ resourceType: 'CommunicationTemplate' }),
     );
+  });
+
+  it('createTemplate delegates with tenant + user + audits with new id', async () => {
+    const dto = {
+      template_name: 'Fee Reminder',
+      template_type: 'reminder',
+      body_template: 'Hello',
+      default_channels: ['email'],
+    };
+    const res = await controller.createTemplate(dto, req());
+    expect(res).toEqual({ id: 'tpl-1' });
+    expect(templates.create).toHaveBeenCalledWith('t-1', 'u-1', dto);
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceType: 'CommunicationTemplate',
+        resourceId: 'tpl-1',
+      }),
+    );
+  });
+
+  it('createTemplate throws Forbidden without tenant context', async () => {
+    await expect(
+      controller.createTemplate(
+        {
+          template_name: 'x',
+          template_type: 'general',
+          body_template: 'b',
+          default_channels: ['email'],
+        },
+        req({ user: {} }),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(templates.create).not.toHaveBeenCalled();
   });
 
   it('allowedRecipients delegates to the permissions list', async () => {

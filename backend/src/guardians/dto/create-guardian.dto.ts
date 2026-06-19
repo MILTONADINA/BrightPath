@@ -36,14 +36,6 @@ export class CreateGuardianDto {
   tenant_id!: string;
 
   @ApiPropertyOptional({
-    description: 'Organization UUID',
-    example: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
-  })
-  @IsUUID()
-  @IsOptional()
-  organization_id?: string;
-
-  @ApiPropertyOptional({
     description: 'Linked user UUID',
     example: 'c3d4e5f6-a7b8-9012-cdef-123456789012',
   })
@@ -63,19 +55,19 @@ export class CreateGuardianDto {
   @ApiProperty({
     description: 'Guardian first name',
     example: 'James',
-    maxLength: 255,
+    maxLength: 100,
   })
   @IsString()
-  @MaxLength(255)
+  @MaxLength(100)
   first_name!: string;
 
   @ApiProperty({
     description: 'Guardian last name',
     example: 'Kamau',
-    maxLength: 255,
+    maxLength: 100,
   })
   @IsString()
-  @MaxLength(255)
+  @MaxLength(100)
   last_name!: string;
 
   @ApiProperty({

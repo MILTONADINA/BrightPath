@@ -1,20 +1,38 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+// Mutable search-param state so individual tests can drive ?upgrade=true.
+const setSearchParamsSpy = vi.fn();
+let currentSearch = new URLSearchParams();
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return {
+    ...actual,
+    useNavigate: () => vi.fn(),
+    useParams: () => ({}),
+    useSearchParams: () => [currentSearch, setSearchParamsSpy],
+    useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }),
+  };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mirror the REAL useSubscriptionBilling return shape: invoices/payments plus
+// a single combined isLoading flag (no subscription/error/per-query flags).
 vi.mock('@/hooks/useSubscriptionBilling', () => ({
-  useSubscriptionBilling: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSubscriptionBilling: () => ({ invoices: [], payments: [], isLoading: false })
+}));
+
+// Surface the upgrade dialog's open state so the deep-link branch is observable.
+vi.mock('@/components/settings/UpgradeRequestDialog', () => ({
+  UpgradeRequestDialog: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="upgrade-dialog">upgrade open</div> : null,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -23,6 +41,10 @@ vi.mock('@/components/shared/ErrorState', () => ({
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/ui/button', () => ({
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -61,8 +83,36 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SubscriptionBillingPage', () => {
+  beforeEach(() => {
+    setSearchParamsSpy.mockClear();
+    currentSearch = new URLSearchParams();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<SubscriptionBillingPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not auto-open the upgrade dialog without the deep-link param', () => {
+    wrap(<SubscriptionBillingPage />);
+    expect(screen.queryByTestId('upgrade-dialog')).toBeNull();
+    expect(setSearchParamsSpy).not.toHaveBeenCalled();
+  });
+
+  // R6-29 regression: the quota-block "Upgrade Plan" CTA deep-links here with
+  // ?upgrade=true. The page MUST surface the upgrade flow and strip the param.
+  it('auto-surfaces the upgrade flow when ?upgrade=true is present', () => {
+    currentSearch = new URLSearchParams('upgrade=true');
+    wrap(<SubscriptionBillingPage />);
+    expect(screen.getByTestId('upgrade-dialog')).toBeInTheDocument();
+  });
+
+  it('strips ?upgrade=true after consuming it', () => {
+    currentSearch = new URLSearchParams('upgrade=true');
+    wrap(<SubscriptionBillingPage />);
+    expect(setSearchParamsSpy).toHaveBeenCalledTimes(1);
+    const next = setSearchParamsSpy.mock.calls[0][0] as URLSearchParams;
+    expect(next.has('upgrade')).toBe(false);
+    expect(setSearchParamsSpy.mock.calls[0][1]).toEqual({ replace: true });
   });
 });

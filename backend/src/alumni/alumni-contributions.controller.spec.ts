@@ -12,6 +12,7 @@ describe('AlumniContributionsController', () => {
     addContribution: jest.fn(),
     findContributions: jest.fn().mockResolvedValue([]),
     getAlumniStats: jest.fn(),
+    markContributionAcknowledged: jest.fn().mockResolvedValue({ id: 'don-1' }),
   };
   const mockStatsService = {
     getStatistics: jest.fn().mockResolvedValue({ total: 0 }),
@@ -55,6 +56,30 @@ describe('AlumniContributionsController', () => {
     ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 
+  describe('markThankYouSent (POST donations/:id/thank-you)', () => {
+    it('acknowledges the donation using the JWT tenant', () => {
+      controller.markThankYouSent(
+        '11111111-1111-1111-1111-111111111111',
+        mockReq(),
+      );
+      expect(
+        mockAlumniService.markContributionAcknowledged,
+      ).toHaveBeenCalledWith(
+        '11111111-1111-1111-1111-111111111111',
+        'tenant-1',
+      );
+    });
+
+    it('rejects a tenant-less caller', () => {
+      expect(() =>
+        controller.markThankYouSent(
+          '11111111-1111-1111-1111-111111111111',
+          noTenantReq(),
+        ),
+      ).toThrow('Tenant ID is required');
+    });
+  });
+
   describe('statistics + donations (portal-shape endpoints)', () => {
     it('getStatistics delegates to the stats service', async () => {
       await controller.getStatistics(mockReq());
@@ -95,6 +120,47 @@ describe('AlumniContributionsController', () => {
       expect(mockStatsService.getDonationStats).toHaveBeenCalledWith(
         'tenant-1',
         undefined,
+      );
+    });
+
+    it('getDonationStats omits the year when none is supplied (year? branch false)', async () => {
+      await controller.getDonationStats(mockReq());
+      expect(mockStatsService.getDonationStats).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
+    });
+
+    // ?? '' tenant fallback on the portal-shape read endpoints.
+    it('getStatistics falls back to an empty tenant when the JWT carries none', async () => {
+      await controller.getStatistics(noTenantReq());
+      expect(mockStatsService.getStatistics).toHaveBeenCalledWith('');
+    });
+
+    it('findDonations falls back to an empty tenant when the JWT carries none', async () => {
+      await controller.findDonations(noTenantReq(), 'al-9', '2030');
+      expect(mockAlumniService.findContributions).toHaveBeenCalledWith('', {
+        alumniId: 'al-9',
+        fromDate: new Date('2030-01-01T00:00:00Z'),
+        toDate: new Date('2031-01-01T00:00:00Z'),
+      });
+    });
+
+    it('getDonationStats falls back to an empty tenant when the JWT carries none', async () => {
+      await controller.getDonationStats(noTenantReq(), '2024');
+      expect(mockStatsService.getDonationStats).toHaveBeenCalledWith('', 2024);
+    });
+
+    it('markThankYouSent uses the JWT tenant even when only req.user.sub is set', () => {
+      controller.markThankYouSent(
+        '22222222-2222-2222-2222-222222222222',
+        mockReq(),
+      );
+      expect(
+        mockAlumniService.markContributionAcknowledged,
+      ).toHaveBeenCalledWith(
+        '22222222-2222-2222-2222-222222222222',
+        'tenant-1',
       );
     });
   });

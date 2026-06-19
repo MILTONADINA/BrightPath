@@ -1,0 +1,91 @@
+import { TeacherGradesService } from './teacher-grades.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+
+describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
+  const assessment = {
+    id: 'a1',
+    tenant_id: 't1',
+    term_id: 'term1',
+    subject_id: 'subj1',
+    class_section_id: 'cls1',
+    max_marks: 100,
+  };
+
+  function makeService(txImpl: jest.Mock = jest.fn().mockResolvedValue([])) {
+    const prisma = {
+      assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
+      grades: { upsert: jest.fn() },
+      // R16-01 FK guard: saveGrades asserts every student is in-tenant first.
+      // Default: all owned (echo the requested ids back).
+      students: {
+        findMany: jest.fn().mockImplementation(({ where }: any) => {
+          const ids = where.id?.in ?? [];
+          return Promise.resolve(ids.map((id: string) => ({ id })));
+        }),
+      },
+      $transaction: txImpl,
+    } as any;
+    return { service: new TeacherGradesService(prisma), prisma };
+  }
+
+  it('rejects an entry whose marks exceed assessment.max_marks', async () => {
+    const { service, prisma } = makeService();
+    await expect(
+      service.saveGrades(
+        'a1',
+        [{ student_id: 's1', marks: 150 }],
+        'teacher1',
+        't1',
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.GRADE_OUT_OF_RANGE });
+    // Guard runs before any write is attempted.
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('throws a DomainException (HTTP 400 mapped) not a silent persist', async () => {
+    const { service } = makeService();
+    await expect(
+      service.saveGrades(
+        'a1',
+        [{ student_id: 's1', marks: 101 }],
+        'teacher1',
+        't1',
+      ),
+    ).rejects.toBeInstanceOf(DomainException);
+  });
+
+  it('persists when all marks are within max_marks', async () => {
+    const { service, prisma } = makeService();
+    const result = await service.saveGrades(
+      'a1',
+      [
+        { student_id: 's1', marks: 90 },
+        { student_id: 's2', marks: 100 },
+      ],
+      'teacher1',
+      't1',
+    );
+    expect(result).toEqual({ success: true });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  // R16-01 (sweep): a teacher must not save a grade for a foreign-tenant
+  // student_id (the assessment-grades include join would leak that PII). The
+  // guard 403s before any upsert/transaction.
+  it('R16-01: rejects a foreign-tenant student_id and never writes', async () => {
+    const { service, prisma } = makeService();
+    prisma.students.findMany.mockResolvedValue([]); // none owned
+
+    await expect(
+      service.saveGrades(
+        'a1',
+        [{ student_id: 'foreign-s', marks: 50 }],
+        'teacher1',
+        't1',
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.AUTH_TENANT_MISMATCH });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.grades.upsert).not.toHaveBeenCalled();
+  });
+});

@@ -218,7 +218,7 @@ export default function PrincipalDashboard() {
             <Button variant="outline" sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }} onClick={() => navigate("/staff?action=invite")}>
               <PersonAddIcon sx={{ height: 20, width: 20 }} /><span>Invite Staff</span>
             </Button>
-            <Button variant="outline" sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }} onClick={() => navigate("/students?action=add")}>
+            <Button variant="outline" sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }} onClick={() => navigate("/students?action=new")}>
               <AddIcon sx={{ height: 20, width: 20 }} /><span>Add Student</span>
             </Button>
             <Button variant="outline" sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }} onClick={() => navigate("/communication?action=compose")}>

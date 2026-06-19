@@ -68,7 +68,7 @@ export async function fetchStudentProfileWithEnrollments(
   profileId: string
 ): Promise<StudentWithEnrollments | null> {
   const { data } = await backendApi.get<StudentWithEnrollments | null>(
-    `/students/profile/${profileId}/enrollments`
+    `/students/by-profile/${profileId}/with-enrollments`
   );
   return data;
 }

@@ -8,7 +8,11 @@ import {
   IsDateString,
   IsNotEmpty,
   Min,
+  Max,
   MaxLength,
+  Matches,
+  ArrayMinSize,
+  ArrayMaxSize,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -25,25 +29,46 @@ export class CreateExamSessionDto {
   @MaxLength(200)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Academic year ID', format: 'uuid' })
+  // exam_sessions.organization_id is a NOT-NULL FK but is NOT trusted from the
+  // client — the service stamps it from the caller's tenant. Accepted-but-ignored
+  // only so a payload carrying organization_id passes the global whitelist.
+  @ApiPropertyOptional({
+    description: 'Organization ID (ignored; resolved from tenant server-side)',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
-  academic_year_id?: string;
+  organization_id?: string;
+
+  // exam_sessions.academic_year_id is a NOT-NULL FK with no default.
+  @ApiProperty({ description: 'Academic year ID', format: 'uuid' })
+  @IsUUID()
+  academic_year_id!: string;
 
   @ApiPropertyOptional({ description: 'Term ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
   term_id?: string;
 
-  @ApiPropertyOptional({ description: 'Start date', example: '2026-03-25' })
+  @ApiPropertyOptional({
+    description: 'Exam type',
+    example: 'midterm',
+    maxLength: 50,
+  })
   @IsOptional()
-  @IsDateString()
-  start_date?: string;
+  @IsString()
+  @MaxLength(50)
+  exam_type?: string;
 
-  @ApiPropertyOptional({ description: 'End date', example: '2026-04-05' })
-  @IsOptional()
+  // exam_sessions.start_date is a NOT-NULL Date with no default.
+  @ApiProperty({ description: 'Start date', example: '2026-03-25' })
   @IsDateString()
-  end_date?: string;
+  start_date!: string;
+
+  // exam_sessions.end_date is a NOT-NULL Date with no default.
+  @ApiProperty({ description: 'End date', example: '2026-04-05' })
+  @IsDateString()
+  end_date!: string;
 
   @ApiPropertyOptional({ description: 'Status', example: 'scheduled' })
   @IsOptional()
@@ -81,30 +106,36 @@ export class CreateExamTimetableEntryDto {
   @IsUUID()
   exam_session_id!: string;
 
-  @ApiPropertyOptional({ description: 'Subject ID', format: 'uuid' })
-  @IsOptional()
+  // The following five columns are all NOT-NULL on exam_timetable_entries with
+  // no default. They were modelled @IsOptional, so an omitted value slipped past
+  // the ValidationPipe and 500'd at the DB (PrismaClientValidationError) instead
+  // of returning a clean 400. (Finding 8)
+  @ApiProperty({ description: 'Subject ID', format: 'uuid' })
   @IsUUID()
-  subject_id?: string;
+  subject_id!: string;
 
-  @ApiPropertyOptional({ description: 'Exam date', example: '2026-03-28' })
-  @IsOptional()
+  @ApiProperty({ description: 'Exam date', example: '2026-03-28' })
   @IsDateString()
-  exam_date?: string;
+  exam_date!: string;
 
-  @ApiPropertyOptional({ description: 'Start time', example: '08:00' })
-  @IsOptional()
+  // start_time / end_time map to @db.Time(6) columns; keep them as HH:MM strings
+  // (the portal sends "08:00") and validate the shape rather than full ISO.
+  @ApiProperty({ description: 'Start time (HH:MM)', example: '08:00' })
   @IsString()
-  start_time?: string;
+  @IsNotEmpty()
+  @Matches(/^\d{2}:\d{2}$/, { message: 'Start time must be in HH:MM format' })
+  start_time!: string;
 
-  @ApiPropertyOptional({ description: 'End time', example: '10:00' })
-  @IsOptional()
+  @ApiProperty({ description: 'End time (HH:MM)', example: '10:00' })
   @IsString()
-  end_time?: string;
+  @IsNotEmpty()
+  @Matches(/^\d{2}:\d{2}$/, { message: 'End time must be in HH:MM format' })
+  end_time!: string;
 
-  @ApiPropertyOptional({ description: 'Duration in minutes' })
-  @IsOptional()
+  @ApiProperty({ description: 'Duration in minutes', example: 120 })
   @IsInt()
-  duration_minutes?: number;
+  @Min(1)
+  duration_minutes!: number;
 
   @ApiPropertyOptional({ description: 'Venue' })
   @IsOptional()
@@ -123,16 +154,19 @@ export class RoomDto {
   @ApiProperty({ description: 'Room capacity', example: 40 })
   @IsInt()
   @Min(1)
+  @Max(100_000)
   capacity!: number;
 
   @ApiProperty({ description: 'Number of rows', example: 8 })
   @IsInt()
   @Min(1)
+  @Max(1000)
   rows!: number;
 
   @ApiProperty({ description: 'Number of columns', example: 5 })
   @IsInt()
   @Min(1)
+  @Max(1000)
   columns!: number;
 }
 
@@ -141,16 +175,30 @@ export class GenerateSeatingDto {
   @IsUUID()
   exam_timetable_entry_id!: string;
 
-  @ApiProperty({ description: 'Student IDs to seat', type: [String] })
+  @ApiProperty({
+    description: 'Student IDs to seat (1–2000)',
+    type: [String],
+  })
   @IsArray()
+  // R17-05: bound the array so it cannot be fed unbounded into the Prisma
+  // `id: { in: [...] }` lookup / `take: student_ids.length` in
+  // exams-seating.service — mirrors the @ArrayMaxSize caps applied to the
+  // sibling unbounded arrays (broadcast filter_ids, calendar attendees, event
+  // attendees, transport stops) in prior rounds. 2000 covers the largest
+  // realistic single-sitting cohort.
+  @ArrayMinSize(1)
+  @ArrayMaxSize(2000)
   @IsUUID('4', { each: true })
   student_ids!: string[];
 
   @ApiProperty({
-    description: 'Rooms to allocate students to',
+    description: 'Rooms to allocate students to (1–500)',
     type: [RoomDto],
   })
   @IsArray()
+  // R17-05: bound the per-room validation/allocation fan-out as well.
+  @ArrayMinSize(1)
+  @ArrayMaxSize(500)
   @ValidateNested({ each: true })
   @Type(() => RoomDto)
   rooms!: RoomDto[];

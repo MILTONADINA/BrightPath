@@ -58,8 +58,13 @@ class RecordingPostApiClient extends ApiClient {
     final g = gate;
     if (g != null) await g.future;
     if (shouldThrow) {
+      // R9-22: the save services fall back to the offline queue ONLY on a
+      // genuine connectivity drop (a 4xx/5xx badResponse now surfaces as a real
+      // error instead of being poison-queued). Model a connectivity error so
+      // `shouldThrow` exercises the queue-offline path its consumers assert.
       throw DioException(
         requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
         message: 'network error',
       );
     }

@@ -138,6 +138,18 @@ class _ConversationDetailScreenState
     setState(() => _showAttachmentPicker = !_showAttachmentPicker);
   }
 
+  /// R74: self-describing context persisted with an OFFLINE-queued image upload
+  /// so the replayed upload can POST /messages with the resolved attachment URL
+  /// (idempotent by clientMessageId) instead of orphaning it at the local path.
+  /// A fresh stable clientMessageId is minted per pick, matching the controller's
+  /// `${userId}_${ms}` format so an online and a replayed send never collide.
+  Map<String, dynamic> _buildReconcileContext(String currentUserId) => {
+        'conversationId': widget.conversationId,
+        'clientMessageId':
+            '${currentUserId}_${DateTime.now().millisecondsSinceEpoch}',
+        'content': '',
+      };
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
@@ -171,6 +183,7 @@ class _ConversationDetailScreenState
       onSend: _sendMessage,
       onToggleAttachmentPicker: _toggleAttachmentPicker,
       onImageUploaded: _onImageUploaded,
+      buildReconcileContext: () => _buildReconcileContext(currentUserId),
       onRetry: () => ref.invalidate(
           conversationMessagesStateProvider(widget.conversationId),),
     );

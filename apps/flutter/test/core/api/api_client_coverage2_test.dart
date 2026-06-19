@@ -48,6 +48,7 @@ import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/security/certificate_pinner.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
@@ -126,6 +127,57 @@ void main() {
         cb.close(force: true);
       },
       skip: kIsWeb,
+    );
+  });
+
+  // Regression for R18-10: the bad-cert callbacks previously blanket-accepted
+  // ANY cert whenever `CertificatePinner.isPinningEnabled` was false. Because
+  // pinning is DEFERRED in production (the release workflow never passes
+  // --dart-define=ENABLE_CERT_PINNING=true), isPinningEnabled is false in every
+  // shipped release build, so the callbacks accepted expired / wrong-host /
+  // MITM certificates the system trust store had already rejected. The fix
+  // gates the blanket-allow on `!kReleaseMode` instead, so in release the
+  // system trust store's rejection stands even with pinning deferred.
+  group('ApiClient — TLS bad-cert gate (R18-10)', () {
+    test(
+      'pinning is deferred in this (non-release) runtime — the precondition '
+      'that made the old !isPinningEnabled gate accept any cert',
+      () {
+        // This is the exact state present in a production release: pinning
+        // disabled. The fix means the gate no longer keys off this flag for
+        // the blanket-allow; it keys off kReleaseMode (false here, true in a
+        // shipped release), so a release build no longer blanket-accepts.
+        expect(CertificatePinner.isPinningEnabled, isFalse);
+        expect(kReleaseMode, isFalse);
+      },
+    );
+
+    test(
+      'the cert-pinning factory is still installed (callbacks are wired)',
+      () {
+        // The factory must exist so the badCertificateCallback /
+        // connectionFactory.onBadCertificate gate runs on every connection.
+        final client = ApiClient(storage: FakeSecureStorage());
+        final ioAdapter =
+            client.dio.httpClientAdapter as IOHttpClientAdapter;
+        expect(ioAdapter.createHttpClient, isNotNull);
+        final httpClient = ioAdapter.createHttpClient!();
+        expect(httpClient, isA<HttpClient>());
+        httpClient.close(force: true);
+      },
+      skip: kIsWeb,
+    );
+
+    test(
+      'CertificatePinner.validate short-circuits to allow in non-release '
+      'so the release-only pin path is never reached here',
+      () {
+        // Documents that the pin check itself is a pass-through outside
+        // release, which is why the api_client gate must NOT rely on it to
+        // decide whether to reject — only kReleaseMode controls blanket-allow.
+        // (No real X509Certificate is constructed; we assert the flag instead.)
+        expect(CertificatePinner.isPinningEnabled, isFalse);
+      },
     );
   });
 

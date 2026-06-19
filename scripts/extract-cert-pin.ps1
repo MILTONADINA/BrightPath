@@ -3,11 +3,11 @@
 # =============================================================================
 #
 # Usage:
-#   .\scripts\extract-cert-pin.ps1 [-Domain brightpath-1-8lx7.onrender.com] [-Port 443]
+#   .\scripts\extract-cert-pin.ps1 [-Domain brightpath-backend-delta.vercel.app] [-Port 443]
 #
 # Examples:
 #   .\scripts\extract-cert-pin.ps1
-#   .\scripts\extract-cert-pin.ps1 -Domain brightpath-1-8lx7.onrender.com
+#   .\scripts\extract-cert-pin.ps1 -Domain brightpath-backend-delta.vercel.app
 #   .\scripts\extract-cert-pin.ps1 -Domain staging.example.com -Port 443
 #
 # Output:
@@ -26,7 +26,7 @@
 # =============================================================================
 
 param(
-    [string]$Domain = "brightpath-1-8lx7.onrender.com",
+    [string]$Domain = "brightpath-backend-delta.vercel.app",
     [int]$Port = 443
 )
 

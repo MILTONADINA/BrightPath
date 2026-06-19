@@ -70,28 +70,82 @@ describe('tenant API', () => {
   // PLANS
   // ============================
 
+  // R11-11: these previously hit non-existent /organization/plan,
+  // /organization/entitlements and /organization/plans (all 404), silently
+  // denying every gated feature. They must use the real @Controller(
+  // 'entitlements') contract.
   describe('fetchTenantPlan', () => {
-    it('should GET /organization/plan', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'p1', plan_tier: 'pro' } });
+    it('GETs /entitlements/subscription and maps plan_catalog.name -> plan_tier', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          id: 'sub1',
+          tenant_id: 't1',
+          plan_id: 'plan-uuid',
+          status: 'active',
+          current_period_start: '2026-01-01',
+          current_period_end: '2026-02-01',
+          plan_catalog: { name: 'pro' },
+        },
+      });
       const result = await fetchTenantPlan();
-      expect(mockGet).toHaveBeenCalledWith('/organization/plan');
+      expect(mockGet).toHaveBeenCalledWith('/entitlements/subscription');
       expect(result?.plan_tier).toBe('pro');
+      expect(result?.started_at).toBe('2026-01-01');
+      expect(result?.expires_at).toBe('2026-02-01');
+    });
+
+    it('returns null when there is no subscription row', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const result = await fetchTenantPlan();
+      expect(result).toBeNull();
     });
   });
 
   describe('fetchTenantEntitlements', () => {
-    it('should GET /organization/entitlements', async () => {
+    it('GETs the JWT-scoped /entitlements route', async () => {
       mockGet.mockResolvedValue({ data: [{ feature_key: 'sms', is_enabled: true }] });
       const result = await fetchTenantEntitlements();
+      expect(mockGet).toHaveBeenCalledWith('/entitlements');
       expect(result[0].feature_key).toBe('sms');
+    });
+
+    it('tolerates a null body', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const result = await fetchTenantEntitlements();
+      expect(result).toEqual([]);
     });
   });
 
   describe('fetchPlanDefinitions', () => {
-    it('should GET /organization/plans', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'plan1', tier: 'free' }] });
+    it('GETs /entitlements/plans and maps plan_catalog rows', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          {
+            id: 'plan1',
+            name: 'free',
+            display_name: 'Free',
+            monthly_price_cents: 0,
+            features: { reports: true },
+            is_active: true,
+          },
+          {
+            id: 'plan2',
+            name: 'pro',
+            display_name: 'Pro',
+            monthly_price_cents: 2900,
+            is_active: true,
+          },
+        ],
+      });
       const result = await fetchPlanDefinitions();
-      expect(result).toHaveLength(1);
+      expect(mockGet).toHaveBeenCalledWith('/entitlements/plans');
+      expect(result).toHaveLength(2);
+      expect(result[0].tier).toBe('free');
+      expect(result[0].name).toBe('Free');
+      expect(result[1].tier).toBe('pro');
+      // cents -> currency units, yearly derived from monthly * 12
+      expect(result[1].monthly_price).toBe(29);
+      expect(result[1].yearly_price).toBe(348);
     });
   });
 

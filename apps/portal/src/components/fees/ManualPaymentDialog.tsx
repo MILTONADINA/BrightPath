@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { verifyReceiptUniquenessViaBackend } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePayments } from "@/hooks/useFees";
+import { useRecordPayment } from "@/hooks/useFees";
 import { Box } from "@mui/material";
 
 const manualPaymentSchema = z.object({
@@ -42,6 +42,7 @@ interface ManualPaymentDialogProps {
   invoiceId: string;
   invoiceNumber: string;
   outstandingAmount: number;
+  studentId?: string;
 }
 
 export function ManualPaymentDialog({
@@ -50,6 +51,7 @@ export function ManualPaymentDialog({
   invoiceId,
   invoiceNumber,
   outstandingAmount,
+  studentId,
 }: ManualPaymentDialogProps) {
   useAuth();
   const _queryClient = useQueryClient();
@@ -80,13 +82,14 @@ export function ManualPaymentDialog({
     }
   };
 
-  /* 
-   * Refactored to use Backend API via usePayments hook.
-   * This ensures atomicity and consistency handled by the server.
+  /*
+   * Records the payment through the backend via the useRecordPayment MUTATION
+   * hook (POST /finance/payments). usePayments is a QUERY hook and exposes no
+   * recordPayment/isRecording, so destructuring those off it left the button a
+   * silent no-op (R74 #8).
    */
-  // const createPaymentMutation = useMutation({...}) // Removed local mutation
-
-  const { recordPayment, isRecording } = usePayments();
+  const recordPaymentMut = useRecordPayment();
+  const isRecording = recordPaymentMut.isPending;
 
   const onSubmit = (data: ManualPaymentForm) => {
     if (verificationStatus === 'duplicate') {
@@ -94,20 +97,23 @@ export function ManualPaymentDialog({
       return;
     }
 
-    recordPayment({
+    recordPaymentMut.mutate({
       invoice_id: invoiceId,
+      student_id: studentId ?? '',
       amount: data.amount,
-      payment_date: data.transaction_date,
-      method: data.receipt_type,
-      reference_number: data.receipt_number,
+      payment_method: data.receipt_type,
+      payment_reference: data.receipt_number,
     }, {
       onSuccess: () => {
-        // Invalidate queries handled by the hook, but we can do extra cleanup here
+        toast.success("Payment recorded successfully");
         onOpenChange(false);
         form.reset();
         setReceiptImage(null);
         setVerificationStatus(null);
-      }
+      },
+      onError: (error) => {
+        toast.error(error instanceof Error ? error.message : "Failed to record payment");
+      },
     });
   };
 

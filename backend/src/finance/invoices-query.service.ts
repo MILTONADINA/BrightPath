@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import { invoiceStatusFilter } from './invoice-status-filter.util';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -17,16 +18,15 @@ export class InvoicesQueryService {
       select: { tenant_id: true },
     });
 
-    if (!user?.tenant_id) {
-      return [];
-    }
+    if (!user?.tenant_id) return [];
 
     const where: Prisma.invoicesWhereInput = {
       tenant_id: user.tenant_id,
       deleted_at: null,
     };
     if (studentId) where.student_id = studentId;
-    if (status) where.status = status;
+    // Expand a comma-joined status list to `IN (...)`; mirrors the payments path.
+    if (status) where.status = invoiceStatusFilter(status);
 
     return this.prisma.invoices.findMany({
       where,
@@ -59,14 +59,18 @@ export class InvoicesQueryService {
     return this.prisma.invoices.findUnique({
       where: { id, tenant_id: user.tenant_id, deleted_at: null },
       include: {
+        // Detail page renders student name/admission/guardian + term label.
         students: {
           select: {
             id: true,
             first_name: true,
             last_name: true,
             admission_number: true,
+            guardian_name: true,
+            guardian_phone: true,
           },
         },
+        terms: { select: { name: true } },
         invoiceItems: true,
         payments: true,
       },
@@ -160,13 +164,8 @@ export class InvoicesQueryService {
 
     const aggregations = await this.prisma.invoices.aggregate({
       where: { tenant_id: user.tenant_id, deleted_at: null },
-      _sum: {
-        total_amount: true,
-        amount_paid: true,
-      },
-      _count: {
-        id: true,
-      },
+      _sum: { total_amount: true, amount_paid: true },
+      _count: { id: true },
     });
 
     const paidCount = await this.prisma.invoices.count({

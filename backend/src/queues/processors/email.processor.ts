@@ -80,8 +80,18 @@ export class EmailProcessor {
       text: data.text,
     });
 
+    // EmailService catches send errors internally and returns
+    // { success: false } (permanent error, exhausted transient retries, or
+    // EMAIL_NOT_CONFIGURED). Throw so JobDrainService reschedules with backoff
+    // instead of marking the durable job_queue row 'completed' (lost delivery).
+    if (!result.success) {
+      throw new Error(
+        `Email delivery failed: ${result.error ?? 'unknown error'}`,
+      );
+    }
+
     // Log to database if tenantId provided
-    if (data.tenantId && result.success) {
+    if (data.tenantId) {
       const recipientCount = Array.isArray(data.to) ? data.to.length : 1;
       await this.prisma.broadcast_logs.create({
         data: {
@@ -117,6 +127,14 @@ export class EmailProcessor {
       data.tenantId,
     );
 
+    // Throw on failure so the durable job retries with backoff rather than
+    // being silently marked 'completed' (see sendEmail above).
+    if (!result.success) {
+      throw new Error(
+        `Template email delivery failed: ${result.error ?? 'unknown error'}`,
+      );
+    }
+
     return {
       success: result.success,
       messageId: result.messageId,
@@ -127,11 +145,22 @@ export class EmailProcessor {
     sent: number;
     failed: number;
   }> {
-    return this.emailService.sendBulkEmail(
+    const result = await this.emailService.sendBulkEmail(
       data.recipients,
       data.subject,
       data.html,
       data.tenantId,
     );
+
+    // If every recipient failed (e.g. the provider is fully down), throw so the
+    // durable job retries instead of being marked 'completed'. A partial batch
+    // returns its counts (re-running would re-send to already-delivered ones).
+    if (result.sent === 0 && result.failed > 0) {
+      throw new Error(
+        `Bulk email delivery failed for all ${result.failed} recipient(s)`,
+      );
+    }
+
+    return result;
   }
 }

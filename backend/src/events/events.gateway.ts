@@ -4,6 +4,7 @@ import {
   Query,
   Sse,
   UnauthorizedException,
+  UseGuards,
   Logger,
   Req,
 } from '@nestjs/common';
@@ -17,6 +18,8 @@ import { EventsService } from './events.service';
 import { Public } from '../auth/public.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
 import {
   ApiTags,
   ApiOperation,
@@ -79,9 +82,31 @@ export class EventsGateway {
       );
     }
 
+    // R4-17: this @Public() endpoint verifies the JWT by hand, so it must
+    // mirror EVERY claim check the canonical SupabaseStrategy enforces — not
+    // just the signature. Supabase access tokens carry audience "authenticated"
+    // and issuer "<project-url>/auth/v1"; verifying both rejects tokens minted
+    // for a different audience or a DIFFERENT Supabase project that happens to
+    // share the same HS256 secret (the SEC-5 cross-project-secret hole). The
+    // issuer URL is a hard requirement — fail closed if it is missing rather
+    // than silently dropping the check on a live tenant-scoped event feed.
+    const supabaseUrl =
+      this.configService.get<string>('SUPABASE_URL') ||
+      this.configService.get<string>('VITE_SUPABASE_URL');
+    if (!supabaseUrl) {
+      throw new UnauthorizedException(
+        'Server misconfigured: missing Supabase URL (JWT issuer)',
+      );
+    }
+    const issuer = `${supabaseUrl.replace(/\/$/, '')}/auth/v1`;
+
     let payload: Record<string, unknown>;
     try {
-      payload = jwt.verify(token, secret) as Record<string, unknown>;
+      payload = jwt.verify(token, secret, {
+        algorithms: ['HS256'],
+        audience: 'authenticated',
+        issuer,
+      }) as Record<string, unknown>;
     } catch {
       throw new UnauthorizedException('Invalid or expired token');
     }
@@ -89,6 +114,14 @@ export class EventsGateway {
     const userId = payload.sub as string;
     if (!userId) {
       throw new UnauthorizedException('Token missing sub claim');
+    }
+
+    // Only fully-authenticated users may open a stream. Anonymous Supabase
+    // tokens carry role "anon" and must be rejected here, mirroring
+    // SupabaseStrategy.validate so the @Public() path cannot accept a
+    // weaker-scoped token than the rest of the API.
+    if (payload.role !== 'authenticated') {
+      throw new UnauthorizedException('Token is not authenticated');
     }
 
     // Look up tenant_id from profiles
@@ -142,7 +175,17 @@ export class EventsGateway {
   /**
    * Health/stats endpoint for the SSE service.
    * Restricted to ADMIN and PLATFORM_ADMIN roles.
+   *
+   * R5-17: SupabaseGuard + RolesGuard are NOT global on this controller
+   * (app.module only registers ThrottlerGuard + SubscriptionGuard as
+   * APP_GUARD), and the sibling `stream` route is @Public(). Without an
+   * explicit @UseGuards here, the @Roles(...) below is pure metadata that
+   * nothing reads, leaving this "admin only" route reachable with no auth and
+   * no role check (fail-open BFLA). Bind the guards at the method level so
+   * SupabaseGuard authenticates the bearer token and RolesGuard enforces the
+   * declared roles — without disturbing the @Public() SSE `stream` path above.
    */
+  @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
   @SkipSubscription()
   @Get('stats')

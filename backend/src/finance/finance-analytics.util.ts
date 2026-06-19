@@ -17,6 +17,6 @@ export type AvgRow = {
 };
 export type Breakdown = Array<{
   method: string;
-  amount: number;
+  amount: number; // justified: aggregated analytics output (already summed Decimal -> number for charting); not a stored monetary field
   count: number;
 }>;

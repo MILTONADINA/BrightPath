@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import AddIcon from "@mui/icons-material/Add";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -34,6 +35,19 @@ export default function CounselingSessions() {
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    // Deep-link support: ?action=checkin (Counselor dashboard "Student Check-in"
+    // quick action) opens the new-session dialog on mount, then clears the param.
+    useEffect(() => {
+        const action = searchParams.get("action");
+        if (action === "checkin" || action === "new" || action === "create") {
+            setIsDialogOpen(true);
+            const next = new URLSearchParams(searchParams);
+            next.delete("action");
+            setSearchParams(next, { replace: true });
+        }
+    }, [searchParams, setSearchParams]);
 
     const [newSession, setNewSession] = useState({
         studentId: "",

@@ -1,155 +1,165 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AiClient, AI_MODEL, AI_MAX_TOKENS } from './ai-client';
+import { AiSettingsStore, AISettings } from './ai-settings.store';
 
-export interface AISettings {
-  id: string;
-  tenant_id: string;
-  templates_enabled: boolean;
-  message_suggestions_enabled: boolean;
-  homework_generation_enabled: boolean;
-  translation_enabled: boolean;
-  daily_limit: number;
-  created_at: Date | null;
-  updated_at: Date | null;
-}
+export type { AISettings } from './ai-settings.store';
 
 @Injectable()
 export class AiService {
-  constructor(private prisma: PrismaService) {}
+  private readonly client = new AiClient(new Logger(AiService.name));
+  private readonly settings: AiSettingsStore;
 
-  // ============================================
-  // Settings
-  // ============================================
-
-  async getSettings(tenantId: string): Promise<AISettings | null> {
-    const record = await this.prisma.tenant_settings.findFirst({
-      where: { tenant_id: tenantId, setting_category: 'ai_settings' },
-    });
-
-    if (!record) return null;
-
-    const data = record.settings as Record<string, unknown>;
-    return {
-      id: record.id,
-      tenant_id: tenantId,
-      templates_enabled: Boolean(data?.templates_enabled ?? true),
-      message_suggestions_enabled: Boolean(
-        data?.message_suggestions_enabled ?? true,
-      ),
-      homework_generation_enabled: Boolean(
-        data?.homework_generation_enabled ?? true,
-      ),
-      translation_enabled: Boolean(data?.translation_enabled ?? true),
-      daily_limit: Number(data?.daily_limit ?? 100),
-      created_at: record.created_at,
-      updated_at: record.updated_at,
-    };
+  constructor(private prisma: PrismaService) {
+    this.settings = new AiSettingsStore(prisma);
   }
 
-  async ensureSettings(tenantId: string): Promise<AISettings> {
-    const existing = await this.getSettings(tenantId);
-    if (existing) return existing;
+  // ============================================
+  // Settings — delegated to AiSettingsStore
+  // ============================================
 
-    const defaultSettings = {
-      templates_enabled: true,
-      message_suggestions_enabled: true,
-      homework_generation_enabled: true,
-      translation_enabled: true,
-      daily_limit: 100,
-    };
-
-    const created = await this.prisma.tenant_settings.create({
-      data: {
-        tenant_id: tenantId,
-        setting_category: 'ai_settings',
-        settings: defaultSettings,
-      },
-    });
-
-    return {
-      id: created.id,
-      tenant_id: tenantId,
-      ...defaultSettings,
-      created_at: created.created_at,
-      updated_at: created.updated_at,
-    };
+  getSettings(tenantId: string): Promise<AISettings | null> {
+    return this.settings.getSettings(tenantId);
   }
 
-  async updateSettings(
+  ensureSettings(tenantId: string): Promise<AISettings> {
+    return this.settings.ensureSettings(tenantId);
+  }
+
+  updateSettings(
     tenantId: string,
     updates: Partial<AISettings>,
   ): Promise<void> {
-    const existing = await this.prisma.tenant_settings.findFirst({
-      where: { tenant_id: tenantId, setting_category: 'ai_settings' },
-    });
-
-    if (!existing) {
-      throw new NotFoundException('AI settings not found');
-    }
-
-    const currentValue = existing.settings as Record<string, unknown>;
-
-    await this.prisma.tenant_settings.update({
-      where: { id: existing.id },
-      data: {
-        settings: { ...currentValue, ...updates },
-        updated_at: new Date(),
-      },
-    });
+    return this.settings.updateSettings(tenantId, updates);
   }
 
   // ============================================
-  // AI Invocations (Stub implementations)
+  // AI Invocations — real Anthropic Claude calls
   // ============================================
 
-  suggestMessage(context: string, recipientType: string, messageType: string) {
-    // Stub: In production, integrate with OpenAI/Claude API
-    const templates: Record<string, string> = {
-      announcement: `Dear ${recipientType === 'parent' ? 'Parents/Guardians' : 'Students'},\n\nWe would like to inform you about ${context}.\n\nBest regards,\nSchool Administration`,
-      reminder: `Friendly Reminder: ${context}\n\nPlease ensure this is addressed at your earliest convenience.`,
-      notification: `Important Notice: ${context}`,
-      feedback: `We appreciate your efforts. Regarding ${context}, we have the following feedback...`,
-    };
-
-    return {
-      text: templates[messageType] ?? templates.notification,
-      confidence: 0.85,
-    };
+  /**
+   * Draft a school communication message via Claude. Throws 503
+   * AI_NOT_CONFIGURED when no provider key is set (never canned templates).
+   */
+  async suggestMessage(
+    context: string,
+    recipientType: string,
+    messageType: string,
+  ): Promise<{ text: string }> {
+    const audience =
+      recipientType === 'parent' ? 'parents/guardians' : recipientType;
+    const message = await this.client.invoke({
+      model: AI_MODEL,
+      max_tokens: AI_MAX_TOKENS,
+      system:
+        'You are a school administrator assistant. Write clear, professional, ' +
+        'concise school communications. Return only the message body — no ' +
+        'preamble, no markdown fences, no commentary.',
+      messages: [
+        {
+          role: 'user',
+          content:
+            `Write a school ${messageType} addressed to ${audience}.\n\n` +
+            `Subject/context: ${context}`,
+        },
+      ],
+    });
+    return { text: AiClient.extractText(message) };
   }
 
-  generateHomework(input: {
+  /**
+   * Generate a homework assignment as structured JSON via Claude. Throws 503
+   * AI_NOT_CONFIGURED when no provider key is set (never fabricated questions).
+   */
+  async generateHomework(input: {
     subject: string;
     topic: string;
     gradeLevel: string;
     difficulty: string;
     questionCount?: number;
-  }) {
-    // Stub: In production, integrate with AI API
+  }): Promise<{
+    title: string;
+    instructions: string;
+    questions: unknown[];
+    totalPoints: number;
+  }> {
     const count = input.questionCount ?? 5;
-    const questions = Array.from({ length: count }, (_, i) => ({
-      question: `Question ${i + 1} about ${input.topic} in ${input.subject}`,
-      type: i % 2 === 0 ? 'multiple_choice' : 'short_answer',
-      points: 10,
-      options:
-        i % 2 === 0
-          ? ['Option A', 'Option B', 'Option C', 'Option D']
-          : undefined,
-    }));
-
+    const message = await this.client.invoke({
+      model: AI_MODEL,
+      max_tokens: AI_MAX_TOKENS,
+      system:
+        'You are a teacher creating homework. Respond with ONLY valid JSON ' +
+        '(no markdown fences, no prose) matching exactly this shape: ' +
+        '{"title": string, "instructions": string, "questions": ' +
+        '[{"question": string, "type": "multiple_choice"|"short_answer", ' +
+        '"points": number, "options"?: string[]}], "totalPoints": number}.',
+      messages: [
+        {
+          role: 'user',
+          content:
+            `Create ${count} ${input.difficulty} homework questions for ` +
+            `${input.gradeLevel} on the topic "${input.topic}" in ` +
+            `${input.subject}. Multiple-choice questions must include an ` +
+            `"options" array; short-answer questions must omit it.`,
+        },
+      ],
+    });
+    const raw = AiClient.extractText(message);
+    let parsed: {
+      title?: string;
+      instructions?: string;
+      questions?: unknown[];
+      totalPoints?: number;
+    };
+    try {
+      parsed = JSON.parse(raw) as typeof parsed;
+    } catch {
+      throw new ServiceUnavailableException({
+        code: 'AI_RESPONSE_INVALID',
+        message: 'The AI provider returned an unparseable homework response.',
+      });
+    }
+    const questions = Array.isArray(parsed.questions) ? parsed.questions : [];
     return {
-      title: `${input.subject} - ${input.topic} (${input.gradeLevel})`,
-      instructions: `Complete the following ${count} questions about ${input.topic}.`,
+      title: parsed.title ?? `${input.subject} - ${input.topic}`,
+      instructions:
+        parsed.instructions ??
+        `Complete the following questions about ${input.topic}.`,
       questions,
-      totalPoints: count * 10,
+      totalPoints:
+        typeof parsed.totalPoints === 'number'
+          ? parsed.totalPoints
+          : questions.length * 10,
     };
   }
 
-  translate(text: string, from: string, to: string) {
-    // Stub: In production, integrate with translation API
-    return {
-      translatedText: `[Translated from ${from} to ${to}]: ${text}`,
-      from,
-      to,
-    };
+  /**
+   * Translate text via Claude. Throws 503 AI_NOT_CONFIGURED when no provider
+   * key is set — NEVER echoes untranslated text labelled as a translation.
+   */
+  async translate(
+    text: string,
+    from: string,
+    to: string,
+  ): Promise<{ translatedText: string; from: string; to: string }> {
+    const message = await this.client.invoke({
+      model: AI_MODEL,
+      max_tokens: AI_MAX_TOKENS,
+      system:
+        'You are a professional translator. Translate the user text from the ' +
+        'source language to the target language. Return ONLY the translated ' +
+        'text — no quotes, no labels, no notes.',
+      messages: [
+        {
+          role: 'user',
+          content: `Translate from ${from} to ${to}:\n\n${text}`,
+        },
+      ],
+    });
+    return { translatedText: AiClient.extractText(message), from, to };
   }
 }

@@ -16,8 +16,8 @@ This document covers external uptime monitoring for all BrightPath surfaces usin
 
 | Monitor Name | URL | Type | Interval | Keyword |
 |---|---|---|---|---|
-| BrightPath API Health | `https://brightpath-1-8lx7.onrender.com/api/v1/health` | HTTP(S) GET | 5 min | `"ok"` |
-| BrightPath API Detailed | `https://brightpath-1-8lx7.onrender.com/api/v1/health/detailed` | HTTP(S) GET | 5 min | `"healthy"` |
+| BrightPath API Health | `https://brightpath-backend-delta.vercel.app/api/v1/health` | HTTP(S) GET | 5 min | `"ok"` |
+| BrightPath API Detailed | `https://brightpath-backend-delta.vercel.app/api/v1/health/detailed` | HTTP(S) GET | 5 min | `"healthy"` |
 | BrightPath Portal | `https://bright-path-ten.vercel.app` | HTTP(S) | 5 min | -- |
 | BrightPath Marketing | `https://marketing-plum-sigma.vercel.app` | HTTP(S) | 5 min | -- |
 
@@ -127,11 +127,9 @@ Authenticated (requires valid JWT). Returns detailed database health including f
 
 ---
 
-## Render Spin-Down Behavior
+## Cold-Start Behavior
 
-Render free-tier services spin down after 15 minutes of inactivity. UptimeRobot's 5-minute polling interval keeps the service warm. If you see occasional slow responses (cold starts taking 10-30 seconds), this is expected behavior on the free tier.
-
-To avoid cold starts entirely, upgrade to a paid Render plan with "always on" enabled.
+The backend runs as a Vercel serverless function. The first request after a period of inactivity may incur a brief cold start. UptimeRobot's 5-minute polling interval keeps the function warm, so external monitoring should not see meaningful cold-start latency.
 
 ---
 
@@ -139,7 +137,7 @@ To avoid cold starts entirely, upgrade to a paid Render plan with "always on" en
 
 | Symptom | Likely Cause | Fix |
 |---|---|---|
-| API monitor shows DOWN but site loads in browser | Keyword mismatch or Render cold start timeout | Check that the keyword matches exactly; increase timeout to 30s |
+| API monitor shows DOWN but site loads in browser | Keyword mismatch or function cold-start timeout | Check that the keyword matches exactly; increase timeout to 30s |
 | Portal/Marketing DOWN | DNS not configured or SSL certificate issue | Verify DNS records in `docs/deployment/DOMAIN_SETUP.md` |
-| Detailed health shows "degraded" | Database or Redis connection failure | Check Render logs; verify DATABASE_URL and REDIS_URL env vars |
-| All monitors DOWN simultaneously | Render outage or DNS propagation issue | Check https://render.statuspage.io |
+| Detailed health shows "degraded" | Database or Redis connection failure | Check Vercel function logs; verify DATABASE_URL and REDIS_URL env vars |
+| All monitors DOWN simultaneously | Vercel outage or DNS propagation issue | Check https://www.vercel-status.com |

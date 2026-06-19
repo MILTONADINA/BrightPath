@@ -5,8 +5,10 @@ import { ExamsSessionsController } from './exams-sessions.controller';
 import { ExamsCompletenessController } from './exams-completeness.controller';
 import { ExamsOperationsController } from './exams-operations.controller';
 import { ExamsService } from './exams.service';
+import { ExamsSeatingService } from './exams-seating.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('ExamsController', () => {
   let controller: ExamsController;
@@ -38,6 +40,12 @@ describe('ExamsController', () => {
     generatePdfReport: jest.fn(),
   };
 
+  const mockSeatingService = {
+    generateSeating: jest.fn(),
+    getSeating: jest.fn(),
+    getStudentSeating: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
@@ -46,11 +54,16 @@ describe('ExamsController', () => {
         ExamsCompletenessController,
         ExamsOperationsController,
       ],
-      providers: [{ provide: ExamsService, useValue: mockExamsService }],
+      providers: [
+        { provide: ExamsService, useValue: mockExamsService },
+        { provide: ExamsSeatingService, useValue: mockSeatingService },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -81,21 +94,23 @@ describe('ExamsController', () => {
         { name: 'Midterm' } as any,
         mockReq,
       );
+      // createSession(dto, tenantId, userId): tenant comes from the JWT (2nd arg).
       expect(mockExamsService.createSession).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Midterm', tenant_id: 'tenant-1' }),
+        expect.objectContaining({ name: 'Midterm' }),
+        'tenant-1',
         'user-1',
       );
       return expect(result).resolves.toEqual({ id: 'es-1' });
     });
 
-    it('should overwrite a spoofed body tenant_id with the JWT tenant_id', () => {
+    it('should use the JWT tenant_id, never a body-supplied one', () => {
       mockExamsService.createSession.mockResolvedValue({ id: 'es-1' });
-      sessionsController.createSession(
-        { name: 'Midterm', tenant_id: 'attacker-tenant' } as any,
-        mockReq,
-      );
+      // organization_id / tenant_id are resolved/stamped server-side from the
+      // JWT tenant arg; any body value is ignored by the service.
+      sessionsController.createSession({ name: 'Midterm' } as any, mockReq);
       expect(mockExamsService.createSession).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 'tenant-1' }),
+        expect.any(Object),
+        'tenant-1',
         'user-1',
       );
     });
@@ -187,10 +202,31 @@ describe('ExamsController', () => {
   });
 
   describe('generateSeating', () => {
-    it('should delegate to examsService.generateSeating', () => {
-      mockExamsService.generateSeating.mockResolvedValue({ seats: [] });
-      controller.generateSeating({ exam_timetable_entry_id: 'tt-1' } as any);
-      expect(mockExamsService.generateSeating).toHaveBeenCalled();
+    it('should delegate to seatingService.generateSeating with the JWT tenant_id', () => {
+      mockSeatingService.generateSeating.mockResolvedValue({ seats: [] });
+      controller.generateSeating(
+        { exam_timetable_entry_id: 'tt-1' } as any,
+        mockReq,
+      );
+      // R4-02: the CALLER tenant from the JWT is passed, not derived from the body.
+      expect(mockSeatingService.generateSeating).toHaveBeenCalledWith(
+        { exam_timetable_entry_id: 'tt-1' },
+        'tenant-1',
+      );
+      // The unscoped facade path must no longer be used for this route.
+      expect(mockExamsService.generateSeating).not.toHaveBeenCalled();
+    });
+
+    it('passes empty tenant when the JWT carries none (service fails closed)', () => {
+      mockSeatingService.generateSeating.mockResolvedValue({ seats: [] });
+      controller.generateSeating(
+        { exam_timetable_entry_id: 'tt-1' } as any,
+        { user: { sub: 'u1' } } as any,
+      );
+      expect(mockSeatingService.generateSeating).toHaveBeenCalledWith(
+        { exam_timetable_entry_id: 'tt-1' },
+        '',
+      );
     });
   });
 
@@ -283,6 +319,18 @@ describe('ExamsController', () => {
         'es-1',
         'tenant-1',
       );
+    });
+
+    // R-IDOR: this read is role-gated to PARENT/STUDENT and returns a single
+    // student's seating by :studentId. Without ParentChildGuard a parent could
+    // pass any same-tenant student's UUID. Assert the guard is wired.
+    it('is guarded by ParentChildGuard', () => {
+      const guards =
+        (Reflect.getMetadata(
+          '__guards__',
+          ExamsController.prototype.getStudentSeating,
+        ) as unknown[] | undefined) ?? [];
+      expect(guards).toContain(ParentChildGuard);
     });
   });
 
@@ -769,7 +817,8 @@ describe('ExamsController', () => {
       mockExamsService.createSession.mockResolvedValue({});
       sessionsController.createSession({} as any, mockReq);
       expect(mockExamsService.createSession).toHaveBeenCalledWith(
-        { tenant_id: 'tenant-1' },
+        {},
+        'tenant-1',
         'user-1',
       );
     });
@@ -1255,7 +1304,12 @@ describe('ExamsController', () => {
   });
   it('generateSeating null', async () => {
     try {
-      await controller.generateSeating({} as any);
+      await controller.generateSeating({} as any, {} as any);
+    } catch {}
+  });
+  it('generateSeating user-empty', async () => {
+    try {
+      await controller.generateSeating({} as any, { user: {} } as any);
     } catch {}
   });
   it('getSeating null', async () => {

@@ -20,8 +20,13 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface StaffMember { id: string; first_name?: string; last_name?: string; email?: string; phone?: string; department?: { name?: string }; hire_date?: string; employment_status?: string }
-interface Department { id: string; name: string; code?: string; description?: string; head?: { first_name?: string; last_name?: string } }
+// GET /staff returns raw Prisma rows with include { users: true, profiles: true }.
+// The staff model has NO flat first_name/last_name/email; the display name lives on
+// the SIBLING profiles relation (staff.profiles.full_name), email on profiles.email.
+interface StaffMember { id: string; staff_number?: string; profiles?: { full_name?: string; email?: string }; phone?: string; department?: { name?: string }; hire_date?: string; employment_status?: string }
+// GET /departments findAll returns raw rows (no `head` relation included) — only
+// head_of_department_id. d.head is therefore always undefined here (guarded → "—").
+interface Department { id: string; name: string; code?: string; description?: string; head?: { profiles?: { full_name?: string } } }
 
 export default function StaffDashboard() {
   const { data: staff, isLoading: staffLoading, error: staffError } = useStaff();
@@ -104,8 +109,8 @@ export default function StaffDashboard() {
                   <TableBody>
                     {typedStaff.slice(0, 15).map((s) => (
                       <TableRow key={s.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{s.first_name} {s.last_name}</TableCell>
-                        <TableCell>{s.email || "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{s.profiles?.full_name || s.staff_number || "—"}</TableCell>
+                        <TableCell>{s.profiles?.email || "-"}</TableCell>
                         <TableCell>{s.department?.name || "-"}</TableCell>
                         <TableCell>{s.hire_date ? format(new Date(s.hire_date), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[s.employment_status || "active"] || "outline"}>{s.employment_status || "active"}</Badge></TableCell>
@@ -136,7 +141,8 @@ export default function StaffDashboard() {
                         <TableCell sx={{ fontWeight: 500 }}>{d.name}</TableCell>
                         <TableCell>{d.code || "-"}</TableCell>
                         <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.description || "-"}</TableCell>
-                        <TableCell>{d.head ? `${d.head.first_name} ${d.head.last_name}` : "-"}</TableCell>
+                        {/* /departments findAll omits the head relation (only head_of_department_id is returned), so d.head is undefined → "-". Showing the head name needs a backend include (out of scope here). */}
+                        <TableCell>{d.head?.profiles?.full_name || "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

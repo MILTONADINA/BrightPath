@@ -84,7 +84,7 @@ void main() {
       await launchExternalUrl('http://[');
 
       expect(fake.canLaunchCalls, isEmpty,
-          reason: 'null Uri should short-circuit before canLaunchUrl');
+          reason: 'null Uri should short-circuit before canLaunchUrl',);
       expect(fake.launchedUrls, isEmpty);
     });
 

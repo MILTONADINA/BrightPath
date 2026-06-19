@@ -11,6 +11,7 @@ import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { CreateStaffDto } from './dto/create-staff.dto';
+import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 
 @Injectable()
@@ -83,6 +84,12 @@ export class StaffCoreService {
         const staff = await tx.staff.create({
           data: {
             user_id: userId,
+            // The name/email/phone HR directory renders + searches the staff row
+            // via the profile_id-joined `profiles` relation (a sibling of `users`,
+            // NOT staff.users.profiles). The profiles row above is upserted keyed
+            // by `userId`, so profile_id MUST be stamped with the same id or the
+            // relation resolves null and the staff renders blank/unsearchable.
+            profile_id: userId,
             tenant_id: tenantId,
             staff_number: staffNumber,
             employee_type: createStaffDto.employeeType || 'full_time',
@@ -149,8 +156,8 @@ export class StaffCoreService {
     return this.crudService.findOne(id, tenantId);
   }
 
-  update(id: string, tenantId: string, data: Prisma.staffUpdateInput) {
-    return this.crudService.update(id, tenantId, data);
+  update(id: string, tenantId: string, dto: UpdateStaffDto) {
+    return this.crudService.update(id, tenantId, dto);
   }
 
   remove(id: string, tenantId: string) {

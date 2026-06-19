@@ -128,4 +128,35 @@ describe('CreateClinicVisitDto', () => {
     });
     expect(errs.length).toBeGreaterThan(0);
   });
+
+  // R9-22: the Flutter online POST mints a client UUID and sends it as `id` for
+  // offline idempotency (mirroring CreateSecurityRoundDto). Before the fix the
+  // DTO had no `id`, so forbidNonWhitelisted made EVERY online clinic-visit save
+  // 400, silently falling back to the offline queue ("Saved offline" while
+  // online). The id must now be an ACCEPTED, optional UUID.
+  it('accepts an optional client-supplied id (offline idempotency)', async () => {
+    expect(
+      await errorsFor({
+        id: '22222222-2222-4222-8222-222222222222',
+        student_id: STUDENT,
+        complaint: 'Headache',
+      }),
+    ).toEqual([]);
+  });
+
+  it('is valid with no id at all (id is optional)', async () => {
+    expect(
+      await errorsFor({ student_id: STUDENT, complaint: 'Headache' }),
+    ).toEqual([]);
+  });
+
+  it('rejects a non-UUID id', async () => {
+    expect(
+      await errorsFor({
+        id: 'not-a-uuid',
+        student_id: STUDENT,
+        complaint: 'x',
+      }),
+    ).toContain('id');
+  });
 });

@@ -1,8 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Mutable mock return so each test drives a distinct hook state. The
+// undefined-data case is the one the R16-09 precedence bug suppresses.
+const notifState = vi.hoisted(() => ({
+  current: { notifications: undefined as unknown, isLoading: true, markAsRead: vi.fn(), unreadCount: 0 },
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,7 +20,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useSystemNotifications', () => ({
-  useSystemNotifications: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSystemNotifications: () => notifState.current,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -41,8 +47,26 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SystemNotificationsList', () => {
+  beforeEach(() => {
+    notifState.current = { notifications: undefined, isLoading: true, markAsRead: vi.fn(), unreadCount: 0 };
+  });
+
   it('renders SystemNotificationsList without crashing', () => {
     const { container } = wrap(<SystemNotificationsList />);
     expect(container).toBeTruthy();
+  });
+
+  // R16-09 regression: empty-state must render when notifications is
+  // undefined, not only when it is an explicit empty array.
+  it('renders the empty-state when notifications is undefined (not loading)', () => {
+    notifState.current = { notifications: undefined, isLoading: false, markAsRead: vi.fn(), unreadCount: 0 };
+    wrap(<SystemNotificationsList />);
+    expect(screen.getByText('No notifications')).toBeTruthy();
+  });
+
+  it('renders the empty-state when notifications is an empty array', () => {
+    notifState.current = { notifications: [], isLoading: false, markAsRead: vi.fn(), unreadCount: 0 };
+    wrap(<SystemNotificationsList />);
+    expect(screen.getByText('No notifications')).toBeTruthy();
   });
 });

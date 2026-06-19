@@ -97,7 +97,7 @@ final attendanceProvider = FutureProvider.family<List<Attendance>, String>(
 );
 
 // Bad — Direct HTTP call with no offline handling
-final data = await http.get('https://brightpath-1-8lx7.onrender.com/attendance');
+final data = await http.get('https://brightpath-backend-delta.vercel.app/attendance');
 ```
 
 ### Marketing Site Contributions (`apps/marketing/`)

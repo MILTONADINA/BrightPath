@@ -6,38 +6,49 @@
 
 import { backendApi } from '../backendApi';
 import { studentPortalService as core } from './core';
+import {
+  mapAnnouncementRow,
+  type RawAnnouncementRow,
+  type StudentAnnouncement,
+} from './announcement-mapper';
+
+// Raw `invoices` row from the backend: money columns are `total_amount`,
+// `amount_paid`, DB-derived `balance` (Decimal -> JSON strings). NO `paid_amount`.
+interface RawChildInvoiceRow {
+  id: string;
+  invoice_number: string;
+  total_amount?: number | string | null;
+  amount_paid?: number | string | null;
+  balance?: number | string | null;
+  status: string;
+  due_date: string | null;
+  created_at: string;
+  description: string | null;
+  academic_years?: { name: string } | null;
+  terms?: { name: string } | null;
+}
+// Portal shape: backend `amount_paid` is exposed as `paid_amount`.
+type ChildInvoice = Omit<RawChildInvoiceRow, 'total_amount' | 'amount_paid' | 'balance'> &
+  { total_amount: number; paid_amount: number; balance: number };
 
 // Extend the core service object with communication methods
 Object.assign(core, {
   /**
-   * Get announcements for a tenant
+   * Get announcements for a tenant.
+   *
+   * The backend returns RAW Prisma `announcements` rows (`title`/`content`,
+   * author joined as `users.{first_name,last_name}`), NOT `subject`/`body`/
+   * `profiles`. mapAnnouncementRow translates the wire columns to the shape the
+   * StudentAnnouncements page renders — otherwise every card and the detail
+   * dialog show a blank heading + body (silent dead data).
    */
-  async getAnnouncements(_tenantId: string): Promise<{
-    id: string;
-    subject: string;
-    body: string;
-    type: string;
-    priority?: string;
-    created_at: string;
-    sent_at?: string;
-    profiles?: { full_name: string } | null;
-  }[]> {
+  async getAnnouncements(_tenantId: string): Promise<StudentAnnouncement[]> {
     // The backend paginates announcements as { data, meta } — unwrap the array.
-    const { data } = await backendApi.get<{
-      data: {
-        id: string;
-        subject: string;
-        body: string;
-        type: string;
-        priority?: string;
-        created_at: string;
-        sent_at?: string;
-        profiles?: { full_name: string } | null;
-      }[];
-    }>('/communication/announcements', {
-      params: { type: 'announcement', limit: 50 }
-    });
-    return data?.data ?? [];
+    const { data } = await backendApi.get<{ data: RawAnnouncementRow[] }>(
+      '/communication/announcements',
+      { params: { type: 'announcement', limit: 50 } },
+    );
+    return (data?.data ?? []).map(mapAnnouncementRow);
   },
 
   /**
@@ -87,33 +98,27 @@ Object.assign(core, {
   },
 
   /**
-   * Get invoices for a child (parent view)
+   * Get invoices for a child (parent view).
+   *
+   * Backend returns RAW Prisma `invoices` rows: money columns are `total_amount`,
+   * `amount_paid` and the DB-derived `balance` (Decimal -> JSON strings). There is
+   * NO `paid_amount` column. Map `amount_paid -> paid_amount` here (mirroring
+   * bursar.ts mapInvoiceRow) so ChildFees reads real Paid/Balance, not `0`.
    */
-  async getChildInvoices(studentId: string, _tenantId: string): Promise<{
-    id: string;
-    invoice_number: string;
-    total_amount: number;
-    paid_amount: number;
-    status: string;
-    due_date: string | null;
-    created_at: string;
-    description: string | null;
-    academic_years?: { name: string } | null;
-    terms?: { name: string } | null;
-  }[]> {
-    const { data } = await backendApi.get<{
-      id: string;
-      invoice_number: string;
-      total_amount: number;
-      paid_amount: number;
-      status: string;
-      due_date: string | null;
-      created_at: string;
-      description: string | null;
-      academic_years?: { name: string } | null;
-      terms?: { name: string } | null;
-    }[]>(`/finance/students/${studentId}/invoices`);
-    return data;
+  async getChildInvoices(studentId: string, _tenantId: string): Promise<ChildInvoice[]> {
+    const { data } = await backendApi.get<RawChildInvoiceRow[]>(
+      `/finance/students/${studentId}/invoices`,
+    );
+    return (data ?? []).map(({ amount_paid, ...row }) => {
+      const total = Number(row.total_amount ?? 0);
+      const paid = Number(amount_paid ?? 0);
+      return {
+        ...row,
+        total_amount: total,
+        paid_amount: paid,
+        balance: row.balance != null ? Number(row.balance) : total - paid,
+      };
+    });
   },
 
   /**
@@ -146,9 +151,10 @@ Object.assign(core, {
   },
 
   /**
-   * Get parent profile
+   * Get parent profile (self-read; backend resolves the caller from the JWT, so
+   * `_userId` is no longer sent in the path).
    */
-  async getParentProfile(userId: string): Promise<{
+  async getParentProfile(_userId: string): Promise<{
     id: string;
     full_name: string | null;
     email: string | null;
@@ -161,14 +167,14 @@ Object.assign(core, {
       email: string | null;
       phone: string | null;
       [key: string]: unknown;
-    } | null>(`/users/profile/${userId}`);
+    } | null>(`/users/me/profile`);
     return data;
   },
 
   /**
-   * Get notification preferences
+   * Get notification preferences (self-read via GET /users/me/notification-preferences).
    */
-  async getNotificationPreferences(userId: string): Promise<{
+  async getNotificationPreferences(_userId: string): Promise<{
     email_enabled?: boolean;
     sms_enabled?: boolean;
     whatsapp_enabled?: boolean;
@@ -183,18 +189,18 @@ Object.assign(core, {
       marketing_enabled?: boolean;
       photo_consent?: boolean;
       data_sharing_consent?: boolean;
-    } | null>(`/users/profile/${userId}/notification-preferences`);
+    } | null>(`/users/me/notification-preferences`);
     return data;
   },
 
   /**
    * Update parent profile
    */
-  async updateParentProfile(userId: string, profileData: {
+  async updateParentProfile(_userId: string, profileData: {
     full_name?: string;
     phone?: string;
   }): Promise<void> {
-    await backendApi.patch(`/users/profile/${userId}`, profileData);
+    await backendApi.patch(`/users/me/profile`, profileData);
   },
 
   /**
@@ -261,7 +267,7 @@ Object.assign(core, {
         subject: string;
       }[];
       className: string;
-    } | null>(`/students/${studentId}/class-info`);
+    } | null>(`/parents/student/${studentId}/class-info`);
     return data;
   },
 
@@ -277,7 +283,7 @@ Object.assign(core, {
       id: string;
       name: string;
       email: string;
-    } | null>(`/organization/schools/${schoolId}/principal`);
+    } | null>(`/parents/school/${schoolId}/principal`);
     return data;
   }
 });

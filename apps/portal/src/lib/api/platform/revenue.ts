@@ -128,11 +128,14 @@ export async function fetchTenantRegistryList(): Promise<TenantDirectoryItem[]> 
 }
 
 export async function platformSuspendTenant(tenantId: string): Promise<void> {
-  await backendApi.post(`/platform/tenants/${tenantId}/suspend`);
+  // Realigned to the canonical PATCH /platform/tenants/:id (UpdateTenantDto
+  // accepts status: 'suspended'); there is no dedicated /suspend sub-route.
+  await backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'suspended' });
 }
 
 export async function platformActivateTenant(tenantId: string): Promise<void> {
-  await backendApi.post(`/platform/tenants/${tenantId}/activate`);
+  // Realigned to PATCH /platform/tenants/:id with status: 'active'.
+  await backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'active' });
 }
 
 export async function fetchTenantPrincipalUser(tenantId: string): Promise<{ id: string; full_name: string } | null> {
@@ -247,12 +250,13 @@ export interface PlatformMaintenanceConfig {
 }
 
 export async function fetchPlatformMaintenanceMode(): Promise<PlatformMaintenanceConfig> {
-  const { data } = await backendApi.get<PlatformMaintenanceConfig>('/platform/maintenance-mode');
+  // Canonical route is /platform/maintenance (not /maintenance-mode).
+  const { data } = await backendApi.get<PlatformMaintenanceConfig>('/platform/maintenance');
   return data;
 }
 
 export async function updatePlatformMaintenanceMode(config: Partial<PlatformMaintenanceConfig>): Promise<void> {
-  await backendApi.put('/platform/maintenance-mode', config);
+  await backendApi.put('/platform/maintenance', config);
 }
 
 // ============================================================================

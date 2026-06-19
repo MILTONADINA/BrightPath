@@ -9,8 +9,8 @@ import { backendApi } from '../backendApi';
 // ============================================================================
 
 export interface House {
-  id: string; tenant_id: string; name: string; color?: string; description?: string;
-  head_id?: string; total_points?: number; is_active: boolean; created_at: string; updated_at: string;
+  id: string; tenant_id: string; organization_id: string; name: string; color?: string; motto?: string;
+  house_master_id?: string; points_total?: number; created_at: string; updated_at: string;
 }
 
 export interface HousePointsEntry {
@@ -18,7 +18,12 @@ export interface HousePointsEntry {
   points: number; reason: string; category?: string; awarded_by: string; created_at: string;
 }
 
-type CreateHouseInput = Omit<House, 'id' | 'tenant_id' | 'total_points' | 'created_at' | 'updated_at'>;
+// organization_id is derived server-side from the JWT tenant — never sent by
+// the client (it is a NOT-NULL FK). The houses FK is house_master_id (→staff).
+type CreateHouseInput = Omit<
+  House,
+  'id' | 'tenant_id' | 'organization_id' | 'points_total' | 'created_at' | 'updated_at'
+>;
 
 export async function fetchHouses(): Promise<House[]> {
   const { data } = await backendApi.get<House[]>('/activities/houses');

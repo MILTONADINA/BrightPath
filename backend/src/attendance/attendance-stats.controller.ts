@@ -76,7 +76,10 @@ export class AttendanceStatsController {
     return this.attendanceService.getClassStats(
       req.user!.sub,
       classId,
-      query.date ? new Date(query.date) : undefined,
+      // @db.Date exact-equality: pin to UTC midnight so a date-only string
+      // (no time component) matches; a server-local Date with a time part
+      // would equal ZERO rows in the date column filter.
+      query.date ? new Date(`${query.date.slice(0, 10)}T00:00:00Z`) : undefined,
     );
   }
 
@@ -87,7 +90,9 @@ export class AttendanceStatsController {
   getSchoolStats(@Req() req: Request, @Query() query: ClassStatsQueryDto) {
     return this.attendanceService.getSchoolStats(
       req.user!.sub,
-      query.date ? new Date(query.date) : undefined,
+      // @db.Date exact-equality: pin to UTC midnight so a date-only string
+      // matches the date column filter (see getClassStats).
+      query.date ? new Date(`${query.date.slice(0, 10)}T00:00:00Z`) : undefined,
     );
   }
 

@@ -2,17 +2,21 @@
  * Tests for useSessionManagement hooks
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const mocks = vi.hoisted(() => ({
+  getAuthSession: vi.fn(),
+  signOutGlobally: vi.fn(),
+  post: vi.fn(),
+}));
+
 vi.mock('@/lib/api/sessions', () => ({
-  getAuthSession: vi.fn().mockResolvedValue({
-    session: { access_token: 'tok', expires_at: Math.floor(Date.now() / 1000) + 3600 },
-  }),
+  getAuthSession: mocks.getAuthSession,
   fetchUserSessionsWithDetails: vi.fn().mockResolvedValue([
-    { id: 'sess1', user_id: 'u1', is_current: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_activity_at: '2026-01-01T00:00:00Z' },
+    { id: 'sess1', user_id: 'u1', is_current: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_active_at: '2026-01-01T00:00:00Z' },
   ]),
   fetchTenantSessionSettings: vi.fn().mockResolvedValue({
     idle_timeout_minutes: 30,
@@ -23,14 +27,14 @@ vi.mock('@/lib/api/sessions', () => ({
   }),
   terminateSession: vi.fn().mockResolvedValue(undefined),
   deleteUserSessions: vi.fn().mockResolvedValue(undefined),
-  signOutGlobally: vi.fn().mockResolvedValue(undefined),
+  signOutGlobally: mocks.signOutGlobally,
   updateSessionActivity: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: vi.fn().mockResolvedValue({ data: [] }),
-    post: vi.fn().mockResolvedValue({ data: {} }),
+    post: mocks.post,
     patch: vi.fn().mockResolvedValue({}),
     delete: vi.fn().mockResolvedValue({}),
   },
@@ -112,10 +116,53 @@ describe('useRevokeSession', () => {
 });
 
 describe('useLogoutAllDevices', () => {
+  beforeEach(() => {
+    mocks.getAuthSession.mockReset().mockResolvedValue({ id: 'sess-current' });
+    mocks.signOutGlobally.mockReset().mockResolvedValue(undefined);
+    mocks.post.mockReset().mockResolvedValue({ data: {} });
+  });
+
   it('returns a mutation object', () => {
     const { result } = renderHook(() => useLogoutAllDevices(), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  // R15-12: keepCurrent:true must terminate OTHER sessions via the self-service
+  // me/terminate-others route, passing the resolved current session id to keep.
+  it('keepCurrent:true calls me/terminate-others with the current session id', async () => {
+    const { result } = renderHook(() => useLogoutAllDevices(), { wrapper });
+    await result.current.mutateAsync({ keepCurrent: true });
+    expect(mocks.post).toHaveBeenCalledWith(
+      '/security/sessions/me/terminate-others',
+      { currentSessionId: 'sess-current' },
+    );
+    // It must NOT hit the admin-only sign-out-all route (R15-13).
+    expect(mocks.signOutGlobally).not.toHaveBeenCalled();
+  });
+
+  // R15-13: keepCurrent:false must use the self-service me/terminate-all route,
+  // never the admin-only :userId/sign-out-all (which 403s for ordinary users).
+  it('keepCurrent:false calls me/terminate-all (not admin sign-out-all)', async () => {
+    const { result } = renderHook(() => useLogoutAllDevices(), { wrapper });
+    await result.current.mutateAsync({ keepCurrent: false });
+    expect(mocks.post).toHaveBeenCalledWith('/security/sessions/me/terminate-all');
+    expect(mocks.post).not.toHaveBeenCalledWith(
+      '/security/sessions/me/terminate-others',
+      expect.anything(),
+    );
+    expect(mocks.signOutGlobally).not.toHaveBeenCalled();
+  });
+
+  // No false success: if the current session can't be resolved, fail honestly
+  // instead of toasting success while leaving every session alive (R15-12).
+  it('keepCurrent:true rejects when the current session is unresolved', async () => {
+    mocks.getAuthSession.mockResolvedValue(null);
+    const { result } = renderHook(() => useLogoutAllDevices(), { wrapper });
+    await expect(
+      result.current.mutateAsync({ keepCurrent: true }),
+    ).rejects.toThrow(/current session/i);
+    expect(mocks.post).not.toHaveBeenCalled();
   });
 });
 
@@ -137,8 +184,20 @@ describe('useSessionManagement', () => {
   });
 
   it('loads sessions data', async () => {
+    mocks.getAuthSession.mockReset().mockResolvedValue({ id: 'sess-current' });
     const { result } = renderHook(() => useSessionManagement(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(Array.isArray(result.current.sessions)).toBe(true);
+  });
+
+  // R41-06: SessionManagementPage/SessionManagementDashboard destructure `error`
+  // and render <ErrorState/> on it. The composite hook must surface the active
+  // sessions query error so a backend failure shows the error UI instead of
+  // silently degrading to an empty/loading state.
+  it('surfaces the active-sessions query error when getAuthSession rejects', async () => {
+    mocks.getAuthSession.mockReset().mockRejectedValue(new Error('boom'));
+    const { result } = renderHook(() => useSessionManagement(), { wrapper });
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.error).toBeInstanceOf(Error);
   });
 });

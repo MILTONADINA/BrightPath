@@ -130,12 +130,13 @@ describe('api/org-basics', () => {
 
   // ---- getUserProfileForOrg ----
 
-  it('getUserProfileForOrg calls GET /users/profile', async () => {
+  it('getUserProfileForOrg calls GET /users/me/profile', async () => {
     mockGet.mockResolvedValue({
       data: { tenant_id: 't1', full_name: 'Admin User', email: 'admin@school.ke' },
     });
     const result = await getUserProfileForOrg('user1');
-    expect(mockGet).toHaveBeenCalledWith('/users/profile');
+    // Real route: UsersController @Get('me/profile').
+    expect(mockGet).toHaveBeenCalledWith('/users/me/profile');
     expect(result?.full_name).toBe('Admin User');
   });
 

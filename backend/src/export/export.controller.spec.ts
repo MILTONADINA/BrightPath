@@ -162,10 +162,12 @@ describe('ExportController', () => {
 
   describe('getStaffJson', () => {
     it('should return mapped staff data', async () => {
-      // Staff query chain doesn't use .is(), it resolves after .eq()
+      // R19-04: staff query now ends with .is('deleted_at', null) so terminated
+      // staff PII never reaches the export — the chain resolves on .is().
       const staffChain: any = {
         select: jest.fn().mockReturnThis(),
-        eq: jest.fn().mockResolvedValue({ data: mockStaffData, error: null }),
+        eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockResolvedValue({ data: mockStaffData, error: null }),
       };
       mockFromFn.mockReturnValue(staffChain);
 
@@ -179,18 +181,43 @@ describe('ExportController', () => {
           role: 'teacher',
         }),
       );
+      // The soft-delete filter is mandatory on this PII export.
+      expect(staffChain.is).toHaveBeenCalledWith('deleted_at', null);
     });
 
     it('should throw when supabase returns error', async () => {
       const staffChain: any = {
         select: jest.fn().mockReturnThis(),
-        eq: jest
+        eq: jest.fn().mockReturnThis(),
+        is: jest
           .fn()
           .mockResolvedValue({ data: null, error: new Error('DB error') }),
       };
       mockFromFn.mockReturnValue(staffChain);
 
       await expect(controller.getStaffJson(mockReq)).rejects.toThrow();
+    });
+
+    it('R19-04: excludes soft-deleted (terminated) staff via the deleted_at:null filter', async () => {
+      // The server-role key bypasses RLS, so the .is('deleted_at', null) filter
+      // is the ONLY thing keeping terminated staff PII out of the export. This
+      // test fails if that filter is dropped (the query then resolves on .eq()
+      // and .is is never invoked). The mock returns only the live row to mirror
+      // PostgREST applying the filter server-side.
+      const liveStaff = [mockStaffData[0]];
+      const staffChain: any = {
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockResolvedValue({ data: liveStaff, error: null }),
+      };
+      mockFromFn.mockReturnValue(staffChain);
+
+      const result = await controller.getStaffJson(mockReq);
+
+      expect(staffChain.is).toHaveBeenCalledWith('deleted_at', null);
+      // The export feed only contains the live staff member.
+      expect(result).toHaveLength(1);
+      expect(result[0].employee_number).toBe('EMP001');
     });
   });
 
@@ -271,10 +298,12 @@ describe('ExportController', () => {
         },
       ];
 
-      // Grades query: select().eq('tenant_id')[.eq(...)], awaited at the end.
+      // Grades query: select().eq('tenant_id').is('deleted_at', null)[.eq(...)],
+      // awaited at the end.
       const gradesChain: any = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockReturnThis(),
       };
       gradesChain.then = (resolve: any) =>
         resolve({ data: gradesRaw, error: null });
@@ -310,25 +339,28 @@ describe('ExportController', () => {
       expect(mockRes.send).toHaveBeenCalled();
     });
 
-    it('should return 500 when supabase query fails', async () => {
+    it('throws a scrubbed 500 when supabase query fails (no raw leak)', async () => {
       const gradesChain: any = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockReturnThis(),
       };
       gradesChain.then = (resolve: any) =>
         resolve({ data: null, error: { message: 'Grade query failed' } });
       mockFromFn.mockReturnValue(gradesChain);
 
-      await gradesController.exportGrades(
-        'csv',
-        'student-1',
-        'term-1',
-        { user: { tenant_id: 'tenant-1' } } as any,
-        mockRes,
-      );
+      await expect(
+        gradesController.exportGrades(
+          'csv',
+          'student-1',
+          'term-1',
+          { user: { tenant_id: 'tenant-1' } } as any,
+          mockRes,
+        ),
+      ).rejects.toThrow('Failed to export grades');
 
-      expect(mockRes.status).toHaveBeenCalledWith(500);
-      expect(mockRes.json).toHaveBeenCalledWith({
+      // The raw Supabase message is never reflected to the client.
+      expect(mockRes.json).not.toHaveBeenCalledWith({
         error: 'Grade query failed',
       });
     });
@@ -483,7 +515,8 @@ describe('ExportController', () => {
     it('should fall back to empty string', async () => {
       const chain: any = {
         select: jest.fn().mockReturnThis(),
-        eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+        eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockResolvedValue({ data: [], error: null }),
       };
       chain.select.mockReturnValue(chain);
       mockFromFn.mockReturnValue(chain);
@@ -497,7 +530,8 @@ describe('ExportController', () => {
     it('should throw when supabase returns error', async () => {
       const chain: any = {
         select: jest.fn().mockReturnThis(),
-        eq: jest
+        eq: jest.fn().mockReturnThis(),
+        is: jest
           .fn()
           .mockResolvedValue({ data: null, error: new Error('DB Error') }),
       };
@@ -512,7 +546,8 @@ describe('ExportController', () => {
     it('should default role to N/A when no user_roles', async () => {
       const chain: any = {
         select: jest.fn().mockReturnThis(),
-        eq: jest.fn().mockResolvedValue({
+        eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockResolvedValue({
           data: [
             {
               employee_number: 'E001',
@@ -578,6 +613,7 @@ describe('ExportController', () => {
       const chain: any = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockReturnThis(),
       };
       chain.then = (resolve: any) => resolve({ data: [], error: null });
       mockFromFn.mockReturnValue(chain);
@@ -609,6 +645,7 @@ describe('ExportController', () => {
       const chain: any = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockReturnThis(),
       };
       chain.then = (resolve: any) => resolve({ data: [], error: null });
       mockFromFn.mockReturnValue(chain);
@@ -637,10 +674,11 @@ describe('ExportController', () => {
   });
 
   describe('branch: exportGrades with error', () => {
-    it('should return 500 on supabase error', async () => {
+    it('throws a scrubbed 500 on supabase error', async () => {
       const chain: any = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockReturnThis(),
       };
       chain.then = (resolve: any) =>
         resolve({ data: null, error: { message: 'fail' } });
@@ -651,14 +689,15 @@ describe('ExportController', () => {
         status: jest.fn().mockReturnThis(),
         json: jest.fn(),
       } as any;
-      await gradesController.exportGrades(
-        'csv',
-        '',
-        '',
-        { user: { tenant_id: 'tenant-1' } } as any,
-        res2,
-      );
-      expect(res2.status).toHaveBeenCalledWith(500);
+      await expect(
+        gradesController.exportGrades(
+          'csv',
+          '',
+          '',
+          { user: { tenant_id: 'tenant-1' } } as any,
+          res2,
+        ),
+      ).rejects.toThrow('Failed to export grades');
     });
   });
 
@@ -791,6 +830,7 @@ describe('ExportController', () => {
       const chain: any = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockReturnThis(),
       };
       // Last eq call resolves
       let callCount = 0;
@@ -814,6 +854,7 @@ describe('ExportController', () => {
       const chain: any = {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
+        is: jest.fn().mockReturnThis(),
       };
       let callCount = 0;
       chain.eq.mockImplementation(() => {

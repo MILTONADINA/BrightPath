@@ -4,6 +4,8 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import { buildCounselingSessionData } from './students-profile.helpers';
+import { ENROLLED_STATUSES } from './enrollment-status';
 
 /**
  * Caller context used to enforce parent-child linkage on profile reads.
@@ -105,18 +107,19 @@ export class StudentsProfileService {
         'User tenant not found',
       );
 
-    return this.prisma.counseling_sessions.create({
-      data: {
-        ...data,
-        tenant_id: user.tenant_id,
-      },
-    });
+    // FK-on-write tenant validation + explicit allowlist (no raw `...data`).
+    const createData = await buildCounselingSessionData(
+      this.prisma,
+      user.tenant_id,
+      data,
+    );
+    return this.prisma.counseling_sessions.create({ data: createData });
   }
 
   async getCoursesCount(studentId: string, tenantId: string) {
     const where: Prisma.student_enrollmentsWhereInput = {
       student_id: studentId,
-      status: 'active',
+      status: { in: ENROLLED_STATUSES },
       tenant_id: tenantId,
       deleted_at: null,
     };
@@ -140,7 +143,10 @@ export class StudentsProfileService {
       where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
       include: {
         student_enrollments: {
-          where: { status: 'active', deleted_at: null },
+          where: {
+            status: { in: ENROLLED_STATUSES },
+            deleted_at: null,
+          },
           include: {
             class_sections: { include: { classes: true, grade_levels: true } },
           },

@@ -117,12 +117,10 @@ export function ConnectBankAccountDialog({
       }
 
       return createBankAccountManual({
-        name: manualFormData.name,
+        account_name: manualFormData.name,
         bank_name: manualFormData.bank_name,
         account_number: manualFormData.account_number,
-        account_type: manualFormData.account_type,
         currency: manualFormData.currency,
-        balance: manualFormData.balance,
       });
     },
     onSuccess: () => {

@@ -64,7 +64,8 @@ describe('api/bursar', () => {
 
   it('fetchRecentPayments calls GET /finance/payments with limit', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'p1', amount: 1000 }] });
-    const result = await fetchRecentPayments(5);
+    // First arg is the tenant id (derived server-side, not sent); limit is 2nd.
+    const result = await fetchRecentPayments('t1', 5);
     expect(mockGet).toHaveBeenCalledWith('/finance/payments', { params: { limit: 5 } });
     expect(result).toHaveLength(1);
   });
@@ -110,13 +111,42 @@ describe('api/bursar', () => {
 
   // ---- Invoices ----
 
-  it('fetchOutstandingAccounts calls GET /finance/invoices with outstanding statuses', async () => {
+  // R24-01: outstanding accounts must hit the dedicated /unpaid endpoint (which
+  // filters status IN [pending,partial,overdue] server-side). The old
+  // ?status=pending,partial,overdue exact-match path always returned [].
+  it('fetchOutstandingAccounts calls GET /finance/invoices/unpaid', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'inv1', status: 'pending' }] });
-    const result = await fetchOutstandingAccounts(10);
-    expect(mockGet).toHaveBeenCalledWith('/finance/invoices', {
-      params: { status: 'pending,partial,overdue', limit: 10 },
-    });
+    const result = await fetchOutstandingAccounts('t1', 10);
+    expect(mockGet).toHaveBeenCalledWith('/finance/invoices/unpaid');
     expect(result).toHaveLength(1);
+  });
+
+  // R24-01: the backend returns raw `invoices` rows (total_amount / amount_paid).
+  // The api client maps them onto the portal shape (total_amount / paid_amount)
+  // so the dashboard renders a real, non-zero balance instead of 0.
+  it('fetchOutstandingAccounts maps total_amount and amount_paid onto the portal shape', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'inv1', status: 'pending', total_amount: '5000', amount_paid: '1500' },
+      ],
+    });
+    const result = await fetchOutstandingAccounts('t1');
+    expect(result[0].total_amount).toBe(5000);
+    expect(result[0].paid_amount).toBe(1500);
+    // balance the dashboard computes = total_amount - paid_amount
+    expect(result[0].total_amount - result[0].paid_amount).toBe(3500);
+  });
+
+  it('fetchOutstandingAccounts applies the client-side limit', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'a', status: 'pending' },
+        { id: 'b', status: 'partial' },
+        { id: 'c', status: 'overdue' },
+      ],
+    });
+    const result = await fetchOutstandingAccounts('t1', 2);
+    expect(result).toHaveLength(2);
   });
 
   it('fetchInvoices calls GET /finance/invoices with optional filters', async () => {
@@ -128,23 +158,21 @@ describe('api/bursar', () => {
   });
 
   it('fetchInvoiceById calls GET /finance/invoices/:id', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'inv1', amount: 5000 } });
+    mockGet.mockResolvedValue({ data: { id: 'inv1', total_amount: 5000 } });
     const result = await fetchInvoiceById('inv1');
     expect(mockGet).toHaveBeenCalledWith('/finance/invoices/inv1');
-    expect(result.amount).toBe(5000);
+    expect(result.total_amount).toBe(5000);
   });
 
   it('createInvoice calls POST /finance/invoices', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'inv2', student_id: 's1', amount: 3000 } });
+    mockPost.mockResolvedValue({ data: { id: 'inv2', student_id: 's1', total_amount: 3000 } });
     const result = await createInvoice({
       student_id: 's1',
-      amount: 3000,
-      created_at: '2026-01-01T00:00:00Z',
-      updated_at: '2026-01-01T00:00:00Z',
+      total_amount: 3000,
     });
     expect(mockPost).toHaveBeenCalledWith(
       '/finance/invoices',
-      expect.objectContaining({ student_id: 's1', amount: 3000 })
+      expect.objectContaining({ student_id: 's1', total_amount: 3000 })
     );
     expect(result.id).toBe('inv2');
   });

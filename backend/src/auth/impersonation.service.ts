@@ -1,4 +1,11 @@
-import { Injectable, Logger, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ForbiddenException,
+  NotFoundException,
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { getRoleLevel } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -66,11 +73,13 @@ export class ImpersonationService {
       };
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;
+      // SG-29/BDB-12/F-035: a failed impersonation_logs audit write is a genuine
+      // 500 — surface it like the sibling methods instead of a 200 soft-error.
       this.logger.error(
         'startImpersonation failed',
         (error as Error)?.message || error,
       );
-      return { error: 'Failed to start impersonation' };
+      throw new InternalServerErrorException('Failed to start impersonation');
     }
   }
 
@@ -81,30 +90,34 @@ export class ImpersonationService {
       >`
         SELECT expires_at, ended_at FROM impersonation_logs WHERE id = ${sessionId} AND admin_id = ${adminId} AND tenant_id = ${tenantId} LIMIT 1
       `;
+      // SG-29/BDB-12/F-035: surface these as proper 4xx, not 200+success:false.
       if (!session?.[0])
-        return {
-          success: false,
-          error: 'Impersonation session not found',
-        };
+        throw new NotFoundException('Impersonation session not found');
       if (session[0].expires_at && new Date(session[0].expires_at) < new Date())
-        return {
-          success: false,
-          error: 'Impersonation session has already expired',
-        };
+        throw new BadRequestException(
+          'Impersonation session has already expired',
+        );
       if (session[0].ended_at)
-        return {
-          success: false,
-          error: 'Impersonation session has already ended',
-        };
+        throw new BadRequestException(
+          'Impersonation session has already ended',
+        );
       await this.prisma
         .$executeRaw`UPDATE impersonation_logs SET ended_at = NOW() WHERE id = ${sessionId} AND admin_id = ${adminId} AND tenant_id = ${tenantId}`;
       return { success: true };
     } catch (error) {
+      // Preserve the 4xx guards above; only unexpected failures become 500.
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      )
+        throw error;
       this.logger.error(
         'endImpersonation failed',
         (error as Error)?.message || error,
       );
-      return { success: false };
+      throw new InternalServerErrorException(
+        'Failed to end impersonation session',
+      );
     }
   }
 
@@ -133,11 +146,14 @@ export class ImpersonationService {
       return { success: true };
     } catch (error) {
       if (error instanceof ForbiddenException) throw error;
+      // SG-29/BDB-12/F-035: a failed audit write is a genuine 500.
       this.logger.error(
         'logImpersonationAction failed',
         (error as Error)?.message || error,
       );
-      return { success: false, error: 'Failed to log impersonation action' };
+      throw new InternalServerErrorException(
+        'Failed to log impersonation action',
+      );
     }
   }
 }

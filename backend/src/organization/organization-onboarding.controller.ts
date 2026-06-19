@@ -6,7 +6,6 @@ import {
   Body,
   UseGuards,
   Logger,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -37,21 +36,10 @@ export class OrganizationOnboardingController {
 
   constructor(private readonly organizationService: OrganizationService) {}
 
-  @Get('metrics')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  @ApiOperation({ summary: 'Get organization metrics' })
-  @ApiResponse({
-    status: 200,
-    description: 'Organization metrics returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  async getOrgMetrics(@CurrentUser() user: AuthenticatedUser) {
-    if (!user.tenant_id) {
-      throw new BadRequestException('Tenant ID required');
-    }
-    return this.organizationService.getOrgMetrics(user.tenant_id);
-  }
+  // F-017 dedup: GET /organization/metrics was a byte-identical duplicate of
+  // OrganizationController.getOrgMetrics (same @Roles, same body). The canonical
+  // handler lives in OrganizationController (which owns the prefix + initialize);
+  // this onboarding controller now owns only onboarding-state routes.
 
   @Get('onboarding-status')
   @Roles(UserRole.PLATFORM_ADMIN)

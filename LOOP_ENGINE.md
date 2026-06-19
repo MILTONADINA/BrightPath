@@ -112,7 +112,7 @@ Revenue model:
   Enterprise: $5/student/year + multi-branch
 
 Infrastructure:
-  Backend:  https://brightpath-1-8lx7.onrender.com
+  Backend:  https://brightpath-backend-delta.vercel.app
   Portal:   https://bright-path-ten.vercel.app
   Supabase: goyccjlekcczyyjipcqx
   Demo tenant: 5a2275bd-7158-4cc3-a3fd-5b6822eec642

@@ -94,3 +94,66 @@ Prior verdict NOT-DONE (3 blockers). Re-verification (gatekeeper agent + orchest
 All code-side Definition-of-Done lines PASS. The BLOCKED-EXTERNAL list (owner
 secrets, guarded-zone approvals, on-device/store items) stands as recorded in
 the first walk and FINAL_AUDIT_REPORT §7.
+
+
+---
+
+## Phase C — independent gatekeeper verification (launch-final)
+
+Branch `audit/launch-final` @ **a534e8d1** (Phase-B head; c0de1682=Phase-A).
+Re-run in a CLEAN context against the local backend (localhost:3000, remote prod
+DB, READ-ONLY) + portal build. Date: **2026-06-11**. Every verdict cites the
+command + decisive raw output. Adversarial: a claim whose command does not pass
+is REJECTED.
+
+| Finding / Gate | Decisive output | Verdict |
+|---|---|---|
+| F-001 transaction_reference purged | grep supabase/functions = 0; 5 initiation fns insert from('subscription_payments') with payment_reference; webhooks reference both payments + subscription_payments | CONFIRMED |
+| F-002 IDOR mark-phone-verified | markPhoneVerified uses req.user.sub; dto.userId ignored; no body/path id for write | CONFIRMED |
+| F-072 IDOR phone-verified read | live GET .../phone-verified/<uuid> = HTTP 404; self path (no id) = 200; controller uses req.user.sub | CONFIRMED |
+| F-011 no payment simulation | grep simulation/mock (minus 'simulation: false') = 0; each fn returns PROVIDER_NOT_CONFIGURED (5/5) | CONFIRMED |
+| F-015 get-network-usage authz | verifies JWT via authClient.auth.getUser(); requires platform_admin (403 else); live Math.random = 0 (only a comment); usage fields null, no fabrication | CONFIRMED |
+| F-013 role-fetch baseURL | source fetch('/api/v1 = 0; after build grep -RFo over src+dist/assets = 0; uses backendApi.defaults.baseURL (L88) | CONFIRMED |
+| F-036 provider secrets | import.meta.env.VITE_*(API_KEY|SECRET|TOKEN) = 0; SENDGRID/RESEND/AFRICASTALKING/INFOBIP = 0; providers.ts+OTPProvider.ts deleted; ESLint ban rule eslint.config.js:53 | CONFIRMED |
+| F-005 org-init atomicity | post-RPC writes in $transaction (L98); idempotency resume guard L42-59 | CONFIRMED |
+| F-042 Wave-D @@index | every named Wave-D model declares @@index([tenant_id]); prisma validate = valid | CONFIRMED |
+| F-014 cross-tenant analytics | enrollment-stats active=19 (was 21); onboarding/funnel total=1 (was 6); service filters tenant_id (stats-metrics.service.ts:126/151/103). Leak CLOSED | CONFIRMED |
+| F-017 limit cap (live) | GET /communication/messages?limit=99999 = HTTP 400 'limit must not be greater than 100' (validated @Max(100) handler wins) | CONFIRMED |
+| F-017 dup-route scan | python verb+fullpath inventory (comment-stripped): 1371 keys, 0 duplicate verb+path | CONFIRMED |
+| F-035-auth (subset) | grep success:false backend/src/auth/ (minus spec/test) = 0 return statements (2 hits are F-035 comments); auth/ throws | CONFIRMED |
+| F-034 god-files controllers <=150 | CI step verbatim: 155 backend/src/auth/auth.controller.ts OVER LIMIT. Grew 150->155 in a534e8d1 itself (F-035-auth fix). No CI exclusion | REJECTED |
+| F-034 god-files services <=200 | empty (PASS) | CONFIRMED |
+| F-034/F-055 god-files portal <=300 / flutter <=200 | both empty w/ CI skip_list+l10n exclusion (app_localizations.dart=400 is CI-excluded) | CONFIRMED |
+| GATE B1 backend tsc | npx tsc --noEmit -p tsconfig.build.json: exit 0, no error TS | PASS |
+| GATE B3 backend jest | npx jest --silent: Test Suites 663 passed/663; Tests 11652 passed/11652; exit 0 | PASS |
+| GATE P1 portal tsc | npx tsc --noEmit: exit 0, no error TS | PASS |
+| GATE unbounded-queries | python CI step: 'OK: zero unbounded findMany queries.' exit 0 (F-016/F-032 fixed) | PASS |
+| GATE openapi.json | valid JSON, openapi 3.0.0, 1086 paths | PASS |
+| GATE S4 semgrep | 20 findings (18 no-float-money + 1 supabase-from cast userConsents.ts:64 + 1 skiproles plan-templates global). NOT 0; calibration noise per F-068 | RESIDUAL (F-068 LOW) |
+| GATE L3 unauth authz | unauthenticated curl x5 admin endpoints = all HTTP 401 | PASS |
+| F-029 RTL (residual) | stylis-plugin-rtl declared package.json:86 + DirectionProvider reactively re-themes; node_modules/stylis-plugin-rtl NOT installed -> CacheProvider wiring pending Linux npm install | RESIDUAL-honest |
+| F-030 bundle (residual) | npm run build: 3 chunks >500KB raw: recharts 539KB (lazy), exceljs 936KB (lazy), entry index 1,535KB (was 1,527 - NOT reduced). manualChunks present, budget unmet | RESIDUAL-honest (NOT fixed) |
+| F-035 full (M6 envelope) | grep success:false backend/src (minus spec/test) = 71, IDENTICAL to Phase-A baseline; 7 controllers still carry it. Backend-wide sweep NOT done | NOT FIXED (residual) |
+| Owner gate MPESA_WEBHOOK_SECRET | mpesa-webhook reads MPESA_WEBHOOK_SECRET + fail-closed (rejects all if unset, L100). Owner must supply secret + deploy fn | BLOCKED-EXTERNAL (honest) |
+
+### Phase C overall verdict: PASS WITH EXCEPTIONS
+
+All CRITICAL+HIGH targeted claims (F-001, F-002, F-005, F-011, F-013, F-014,
+F-015, F-017, F-035-auth, F-072, F-042) independently CONFIRMED. Core gates green:
+B1, B3 (663/11652), P1, unbounded-queries, openapi (1086 paths), L3.
+
+REOPEN / not-clean:
+1. F-034 (god-files controllers) REJECTED: backend/src/auth/auth.controller.ts is
+   155 lines > 150 CI limit. The Phase-B commit a534e8d1 itself introduced the
+   regression (150->155) via the F-035-auth fix. The god-files CI gate FAILS.
+2. F-035 (full M6 envelope) NOT FIXED: backend-wide success:false still 71
+   (unchanged from Phase-A). Only the auth subset was remediated.
+3. S4 semgrep (F-068): 20 findings, not 0. Improved from 54 but gate not clean.
+4. F-029, F-030 honest residuals (RTL needs Linux npm install; bundle entry chunk
+   still 1,535KB - fix code present, budget unmet).
+
+Phase B's headline "70/76 fixed + verified" does NOT fully hold: F-035 (full) and
+F-030 are not actually fixed, and the F-035-auth fix introduced a NEW god-files
+gate failure (F-034 reopened). The engagement is NOT DONE until auth.controller.ts
+is split (<150) and F-035/F-030 are either fixed or explicitly reclassified as
+residual in the register.

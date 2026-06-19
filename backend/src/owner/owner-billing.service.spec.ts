@@ -1,0 +1,368 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { OwnerBillingService } from './owner-billing.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const T = 'tenant-1';
+
+describe('OwnerBillingService', () => {
+  let service: OwnerBillingService;
+  let prisma: any;
+
+  beforeEach(async () => {
+    prisma = {
+      schools: { findFirst: jest.fn() },
+      staff: { findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
+      students: { count: jest.fn() },
+      principal_transfer_requests: { create: jest.fn() },
+      organizations: { findMany: jest.fn() },
+      tenants: { findFirst: jest.fn() },
+      subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
+      plan_instances: { findFirst: jest.fn() },
+      plan_definitions: { findUnique: jest.fn() },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        OwnerBillingService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(OwnerBillingService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('getEligiblePrincipals', () => {
+    it('requires a tenant context', async () => {
+      await expect(service.getEligiblePrincipals('s-1', '')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('404s when the school is not in the tenant', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce(null);
+      await expect(service.getEligiblePrincipals('s-x', T)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('maps principal-eligible staff, defaulting blank profile fields', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        organization_id: 'org-1',
+      });
+      prisma.staff.findMany.mockResolvedValueOnce([
+        { user_id: 'u-1', profiles: { full_name: 'Pat', email: 'p@x.io' } },
+        { user_id: 'u-2', profiles: null },
+      ]);
+      const res = await service.getEligiblePrincipals('s-1', T);
+      expect(res).toEqual([
+        { id: 'u-1', full_name: 'Pat', email: 'p@x.io' },
+        { id: 'u-2', full_name: '', email: '' },
+      ]);
+    });
+
+    it('passes undefined organization_id when the school has none (?? undefined branch)', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        organization_id: null,
+      });
+      prisma.staff.findMany.mockResolvedValueOnce([]);
+      const res = await service.getEligiblePrincipals('s-1', T);
+      expect(res).toEqual([]);
+      expect(prisma.staff.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ organization_id: undefined }),
+        }),
+      );
+    });
+  });
+
+  describe('createPrincipalTransferRequest', () => {
+    const dto = {
+      schoolId: 's-1',
+      requestedPrincipalId: 'new-1',
+    } as any;
+
+    it('requires a tenant context', async () => {
+      await expect(
+        service.createPrincipalTransferRequest(dto, ''),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('404s when the school is not in the tenant', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.createPrincipalTransferRequest(dto, T),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('resolves the FROM principal from the school via the staff table', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        principal_id: 'profile-9',
+      });
+      prisma.staff.findFirst.mockResolvedValueOnce({ user_id: 'user-9' });
+      prisma.principal_transfer_requests.create.mockResolvedValueOnce({
+        id: 'req-1',
+      });
+      await service.createPrincipalTransferRequest(dto, T);
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { profile_id: 'profile-9', tenant_id: T, deleted_at: null },
+        select: { user_id: true },
+      });
+      const data =
+        prisma.principal_transfer_requests.create.mock.calls[0][0].data;
+      expect(data).toMatchObject({
+        tenant_id: T,
+        from_principal_id: 'user-9',
+        to_principal_id: 'new-1',
+        reason: 'Owner-initiated transfer',
+        status: 'pending',
+      });
+      expect(data.effective_date).toBeInstanceOf(Date);
+    });
+
+    it('uses an explicit currentPrincipalId and supplied reason/date', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        principal_id: 'profile-9',
+      });
+      prisma.principal_transfer_requests.create.mockResolvedValueOnce({
+        id: 'req-2',
+      });
+      await service.createPrincipalTransferRequest(
+        {
+          schoolId: 's-1',
+          requestedPrincipalId: 'new-1',
+          currentPrincipalId: 'cur-explicit',
+          reason: 'Restructure',
+          effectiveDate: '2026-09-01',
+        } as any,
+        T,
+      );
+      // explicit id short-circuits the staff lookup
+      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+      const data =
+        prisma.principal_transfer_requests.create.mock.calls[0][0].data;
+      expect(data.from_principal_id).toBe('cur-explicit');
+      expect(data.reason).toBe('Restructure');
+      expect(data.effective_date).toEqual(new Date('2026-09-01'));
+    });
+
+    it('rejects when there is no principal to transfer from', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        principal_id: null,
+      });
+      await expect(
+        service.createPrincipalTransferRequest(dto, T),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects when the school principal maps to no staff user', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 's-1',
+        principal_id: 'profile-9',
+      });
+      prisma.staff.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.createPrincipalTransferRequest(dto, T),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('getUsageMetrics', () => {
+    it('requires a tenant context', async () => {
+      await expect(service.getUsageMetrics('')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('returns live student/staff counts with storage 0', async () => {
+      prisma.students.count.mockResolvedValueOnce(42);
+      prisma.staff.count.mockResolvedValueOnce(7);
+      const res = await service.getUsageMetrics(T);
+      expect(res).toEqual({
+        studentsCount: 42,
+        staffCount: 7,
+        storageUsedMb: 0,
+      });
+    });
+  });
+
+  describe('generateOverageInvoice', () => {
+    const items = [
+      { description: 'Extra seats', quantity: 10, unit_price: 2, amount: 20 },
+      {
+        description: 'SMS overage',
+        quantity: 100,
+        unit_price: 0.1,
+        amount: 10,
+      },
+    ];
+
+    it('requires a tenant context', async () => {
+      await expect(
+        service.generateOverageInvoice('', { items } as any),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('bills the owner tenant when no target tenant is given', async () => {
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-1',
+      });
+      await service.generateOverageInvoice(T, { items } as any);
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.tenant_id).toBe(T);
+      expect(data.status).toBe('draft');
+      expect(data.total_amount.toString()).toBe('30');
+      expect(data.invoice_number).toMatch(/^OVG-/);
+    });
+
+    it('bills an in-network sub-tenant', async () => {
+      prisma.organizations.findMany.mockResolvedValueOnce([{ id: 'org-1' }]);
+      prisma.tenants.findFirst.mockResolvedValueOnce({ id: 'sub-1' });
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-2',
+      });
+      await service.generateOverageInvoice(T, {
+        tenantId: 'sub-1',
+        items,
+      } as any);
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.tenant_id).toBe('sub-1');
+    });
+
+    it('404s when the target tenant is outside the owner network', async () => {
+      prisma.organizations.findMany.mockResolvedValueOnce([{ id: 'org-1' }]);
+      prisma.tenants.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.generateOverageInvoice(T, {
+          tenantId: 'foreign',
+          items,
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('generateInvoice', () => {
+    const dto = {
+      planInstanceId: 'pi-1',
+      billingPeriodStart: '2026-06-01',
+      billingPeriodEnd: '2026-06-30',
+    } as any;
+
+    it('requires a tenant context', async () => {
+      await expect(service.generateInvoice('', dto)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('404s when the plan instance is not in the caller tenant', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce(null);
+      await expect(service.generateInvoice(T, dto)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.plan_instances.findFirst).toHaveBeenCalledWith({
+        where: { id: 'pi-1', tenant_id: T },
+        select: { id: true, billing_cycle: true, plan_definition_id: true },
+      });
+      expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('creates a draft invoice priced from the plan definition (monthly)', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: 'pd-1',
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+        monthly_price: '50',
+        yearly_price: '500',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-9',
+      });
+
+      const res = await service.generateInvoice(T, dto);
+      expect(res).toEqual({ invoiceId: 'inv-9' });
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.tenant_id).toBe(T);
+      expect(data.status).toBe('draft');
+      expect(data.total_amount.toString()).toBe('50');
+      expect(data.billing_period_start).toEqual(new Date('2026-06-01'));
+      expect(data.invoice_number).toMatch(/^INV-/);
+      expect(data.line_items[0].plan_instance_id).toBe('pi-1');
+    });
+
+    it('uses the yearly price for annual billing cycles', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'annual',
+        plan_definition_id: 'pd-1',
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+        monthly_price: '50',
+        yearly_price: '500',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-y',
+      });
+
+      await service.generateInvoice(T, dto);
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.total_amount.toString()).toBe('500');
+    });
+
+    it('prices at zero when the instance has no plan definition', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: null,
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+      prisma.subscription_invoices.create.mockResolvedValueOnce({
+        id: 'inv-0',
+      });
+
+      await service.generateInvoice(T, dto);
+      expect(prisma.plan_definitions.findUnique).not.toHaveBeenCalled();
+      const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
+      expect(data.total_amount.toString()).toBe('0');
+    });
+
+    it('is idempotent: returns the existing draft without creating a duplicate', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValueOnce({
+        id: 'pi-1',
+        billing_cycle: 'monthly',
+        plan_definition_id: 'pd-1',
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValueOnce({
+        monthly_price: '50',
+        yearly_price: '500',
+      });
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce({
+        id: 'inv-existing',
+      });
+
+      const res = await service.generateInvoice(T, dto);
+      expect(res).toEqual({ invoiceId: 'inv-existing' });
+      expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
+      const where =
+        prisma.subscription_invoices.findFirst.mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        tenant_id: T,
+        status: { in: ['draft', 'pending'] },
+        line_items: { array_contains: [{ plan_instance_id: 'pi-1' }] },
+      });
+    });
+  });
+});

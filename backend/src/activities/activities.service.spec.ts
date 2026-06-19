@@ -52,6 +52,15 @@ describe('ActivitiesService', () => {
     academic_years: {
       findFirst: jest.fn(),
     },
+    students: {
+      findFirst: jest.fn(),
+    },
+    organizations: {
+      findFirst: jest.fn(),
+    },
+    staff: {
+      findFirst: jest.fn(),
+    },
     sports_teams: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -141,24 +150,61 @@ describe('ActivitiesService', () => {
   // createActivity
   // =========================================================================
   describe('createActivity', () => {
-    it('should create and return an activity', async () => {
-      const input = {
+    // R51-02: organization_id is derived from the tenant (required NOT-NULL FK);
+    // coordinator_id is validated in-tenant; max_participants maps to max_members.
+    it('derives organization_id + maps the fields then creates', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.extra_curricular_activities.create.mockResolvedValue({
+        id: 'a1',
+      });
+
+      const result = await service.createActivity({
         tenant_id: 'tenant-1',
         activity_name: 'Chess Club',
         activity_type: 'club',
+        max_participants: 30,
         status: 'active',
-      };
-      const created = { id: 'a1', ...input };
-      mockPrismaService.extra_curricular_activities.create.mockResolvedValue(
-        created,
-      );
+      });
 
-      const result = await service.createActivity(input as any);
+      expect(result).toEqual({ id: 'a1' });
+      const data =
+        mockPrismaService.extra_curricular_activities.create.mock.calls[0][0]
+          .data;
+      expect(data.organization_id).toBe('org-1');
+      expect(data.activity_name).toBe('Chess Club');
+      expect(data.max_members).toBe(30);
+      expect(data).not.toHaveProperty('max_participants');
+    });
 
-      expect(result).toEqual(created);
+    it('404s when the tenant has no organization', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createActivity({
+          tenant_id: 'tenant-1',
+          activity_name: 'X',
+          activity_type: 'club',
+        }),
+      ).rejects.toThrow(/organization/i);
       expect(
         mockPrismaService.extra_curricular_activities.create,
-      ).toHaveBeenCalledWith({ data: input });
+      ).not.toHaveBeenCalled();
+    });
+
+    it('404s when the coordinator is not in the tenant', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createActivity({
+          tenant_id: 'tenant-1',
+          activity_name: 'X',
+          activity_type: 'club',
+          coordinator_id: 'foreign-staff',
+        }),
+      ).rejects.toThrow(/coordinator/i);
     });
   });
 
@@ -378,18 +424,120 @@ describe('ActivitiesService', () => {
   // createSession
   // =========================================================================
   describe('createSession', () => {
-    it('should create and return a session', async () => {
+    it('should create and return a session after validating the activity belongs to the tenant', async () => {
       const input = {
         tenant_id: 'tenant-1',
         activity_id: 'a1',
-        session_date: new Date(),
+        session_date: '2026-03-25',
       };
       const created = { id: 's1', ...input };
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
       mockPrismaService.activity_sessions.create.mockResolvedValue(created);
 
       const result = await service.createSession(input as any);
 
       expect(result).toEqual(created);
+      // FK-tenant guard: the activity must be looked up scoped to the caller tenant
+      expect(
+        mockPrismaService.extra_curricular_activities.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+    });
+
+    it('maps the portal wire fields to real columns (no raw DTO spread)', async () => {
+      // Column-drift guard: start_time/end_time/notes/status are NOT
+      // activity_sessions columns. A raw {...dto} spread would throw a
+      // PrismaClientValidationError ("Unknown argument start_time") → 500.
+      // The service must translate them: start_time→session_time (@db.Time),
+      // start_time+end_time→duration_minutes, location→location (real),
+      // notes→description, status→outcome. session_date→@db.Date midnight.
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
+      mockPrismaService.activity_sessions.create.mockResolvedValue({
+        id: 's1',
+      });
+
+      await service.createSession({
+        tenant_id: 'tenant-1',
+        activity_id: 'a1',
+        session_date: '2026-03-25',
+        start_time: '14:00',
+        end_time: '15:30',
+        location: 'Gym',
+        notes: 'Bring water',
+        status: 'scheduled',
+      });
+
+      expect(mockPrismaService.activity_sessions.create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: 'tenant-1',
+          activity_id: 'a1',
+          session_date: new Date('2026-03-25T00:00:00Z'),
+          session_time: new Date('1970-01-01T14:00:00Z'),
+          duration_minutes: 90,
+          location: 'Gym',
+          description: 'Bring water',
+          outcome: 'scheduled',
+        },
+      });
+      // The raw drifted field names must never reach Prisma.
+      const data = mockPrismaService.activity_sessions.create.mock.calls[0][0]
+        .data as Record<string, unknown>;
+      expect(data.start_time).toBeUndefined();
+      expect(data.end_time).toBeUndefined();
+      expect(data.notes).toBeUndefined();
+      expect(data.status).toBeUndefined();
+    });
+
+    it('omits session_time and duration when no times are supplied', async () => {
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
+      mockPrismaService.activity_sessions.create.mockResolvedValue({
+        id: 's1',
+      });
+
+      await service.createSession({
+        tenant_id: 'tenant-1',
+        activity_id: 'a1',
+        session_date: '2026-03-25',
+      });
+
+      const data = mockPrismaService.activity_sessions.create.mock.calls[0][0]
+        .data as Record<string, unknown>;
+      expect(data).not.toHaveProperty('session_time');
+      expect(data.duration_minutes).toBeNull();
+      expect(data.location).toBeNull();
+      expect(data.description).toBeNull();
+      expect(data.outcome).toBeNull();
+    });
+
+    it('should 404 (and not write) when the activity belongs to another tenant', async () => {
+      // Cross-tenant FK-on-create: a foreign activityId must NOT create a
+      // session that would later leak the foreign activity via findSessions.
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.createSession({
+          tenant_id: 'tenant-1',
+          activity_id: 'foreign-activity',
+          session_date: '2026-03-25',
+        } as any),
+      ).rejects.toThrow('Activity not found');
+      expect(mockPrismaService.activity_sessions.create).not.toHaveBeenCalled();
     });
   });
 
@@ -464,12 +612,39 @@ describe('ActivitiesService', () => {
   describe('findSessions', () => {
     it('should return sessions for tenant with no filters', async () => {
       mockPrismaService.activity_sessions.findMany.mockResolvedValue([
-        { id: 's1' },
+        {
+          id: 's1',
+          tenant_id: 'tenant-1',
+          activity_id: 'a1',
+          session_date: new Date('2026-03-25T00:00:00Z'),
+          session_time: new Date('1970-01-01T14:00:00Z'),
+          duration_minutes: 90,
+          location: 'Gym',
+          description: 'Bring water',
+          outcome: 'scheduled',
+          attendance_taken: false,
+          created_at: null,
+          updated_at: null,
+          extra_curricular_activities: { id: 'a1' },
+        },
       ]);
 
       const result = await service.findSessions('tenant-1');
 
       expect(result).toHaveLength(1);
+      // Read-side normalisation: the list must emit the portal's wire
+      // vocabulary (start_time/end_time/notes/status) derived from the real
+      // columns so ExtraCurricularManager's table renders data, not blanks.
+      expect(result[0]).toMatchObject({
+        id: 's1',
+        session_date: '2026-03-25',
+        start_time: '14:00',
+        end_time: '15:30',
+        location: 'Gym',
+        notes: 'Bring water',
+        status: 'scheduled',
+        duration_minutes: 90,
+      });
       expect(mockPrismaService.activity_sessions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1' },
@@ -550,10 +725,49 @@ describe('ActivitiesService', () => {
       });
 
       const result = await service.updateSession('s1', 'tenant-1', {
-        outcome: 'good',
-      } as any);
+        status: 'good',
+      });
 
       expect(result.outcome).toBe('good');
+    });
+
+    it('maps the patched wire fields to real columns (only what was sent)', async () => {
+      // Same column drift as create: status→outcome, notes→description,
+      // start_time→session_time, start+end→duration_minutes, location→location.
+      // Only the fields actually present in the patch body are written.
+      (mockPrismaService.activity_sessions as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 's1', tenant_id: 'tenant-1' });
+      mockPrismaService.activity_sessions.update.mockResolvedValue({
+        id: 's1',
+      });
+
+      await service.updateSession('s1', 'tenant-1', {
+        start_time: '09:00',
+        end_time: '10:00',
+        notes: 'Rescheduled',
+        status: 'completed',
+        location: 'Field',
+      });
+
+      expect(mockPrismaService.activity_sessions.update).toHaveBeenCalledWith({
+        where: { id: 's1' },
+        data: {
+          updated_at: expect.any(Date),
+          session_time: new Date('1970-01-01T09:00:00Z'),
+          duration_minutes: 60,
+          location: 'Field',
+          description: 'Rescheduled',
+          outcome: 'completed',
+        },
+      });
+      const data = mockPrismaService.activity_sessions.update.mock.calls[0][0]
+        .data as Record<string, unknown>;
+      expect(data.start_time).toBeUndefined();
+      expect(data.notes).toBeUndefined();
+      expect(data.status).toBeUndefined();
+      // session_date was not in the patch → must not be touched.
+      expect(data).not.toHaveProperty('session_date');
     });
 
     it('should throw NotFoundException for missing session', async () => {
@@ -562,7 +776,7 @@ describe('ActivitiesService', () => {
         .mockResolvedValue(null);
 
       await expect(
-        service.updateSession('bad', 'tenant-1', {} as any),
+        service.updateSession('bad', 'tenant-1', {}),
       ).rejects.toThrow('Session not found');
     });
   });
@@ -652,6 +866,63 @@ describe('ActivitiesService', () => {
   // enrollStudent
   // =========================================================================
   describe('enrollStudent', () => {
+    // Default: the FK tenant guard (R8-08) resolves — both the student and the
+    // activity belong to the caller's tenant. Individual tests override these
+    // to exercise the cross-tenant rejection branches.
+    beforeEach(() => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        { id: 'a1' },
+      );
+    });
+
+    it('rejects a cross-tenant studentId before any write (R8-08)', async () => {
+      // Student not found in the caller's tenant → 404, no create.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.enrollStudent({
+          studentId: 'foreign-student',
+          activityId: 'a1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Student not found');
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'foreign-student',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.activity_participation.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant activityId before any write (R8-08)', async () => {
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.enrollStudent({
+          studentId: 's1',
+          activityId: 'foreign-activity',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('Activity not found');
+      expect(
+        mockPrismaService.extra_curricular_activities.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'foreign-activity', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.activity_participation.create,
+      ).not.toHaveBeenCalled();
+    });
+
     it('should throw if student is already enrolled', async () => {
       mockPrismaService.activity_participation.findFirst.mockResolvedValue({
         id: 'p1',
@@ -664,6 +935,35 @@ describe('ActivitiesService', () => {
           tenantId: 'tenant-1',
         }),
       ).rejects.toThrow('Student already enrolled');
+    });
+
+    it('tenant-scopes the duplicate-enrollment guard (R8-08)', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+      mockPrismaService.activity_participation.create.mockResolvedValue({
+        id: 'p1',
+      });
+
+      await service.enrollStudent({
+        studentId: 's1',
+        activityId: 'a1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(
+        mockPrismaService.activity_participation.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          student_id: 's1',
+          activity_id: 'a1',
+          tenant_id: 'tenant-1',
+          status: 'active',
+        },
+      });
     });
 
     it('should throw if no current academic year and none provided', async () => {

@@ -19,7 +19,7 @@ import { BulkReportGenerator } from "@/components/reports/BulkReportGenerator";
 import { ClassReportCard } from "@/components/reports/ClassReportCard";
 import { FinancialReportCard } from "@/components/reports/FinancialReportCard";
 import { AttendanceReportCard } from "@/components/reports/AttendanceReportCard";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchStudentsBasicList } from "@/lib/api/students";
 import { fetchAcademicYears } from "@/lib/api/settings";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,12 +28,23 @@ import Box from "@mui/material/Box";
 
 const Reports = () => {
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
   const [selectedStudent, setSelectedStudent] = useState("");
   const [selectedTerm, setSelectedTerm] = useState("");
   useState("student");
 
+  // Re-generate (refetch) the composed report card for the selected student.
+  const handleGenerateReport = () => {
+    if (!selectedStudent) return;
+    // Match the key TermReportCard registers: ["student-report", id, termId]
+    // where termId is exactly the selectedTerm prop it receives.
+    queryClient.invalidateQueries({
+      queryKey: ["student-report", selectedStudent, selectedTerm],
+    });
+  };
+
   // Fetch students
-  const { data: students } = useQuery({
+  const { data: students, isLoading: studentsLoading, isError: studentsError } = useQuery({
     queryKey: ["students-for-reports", profile?.school_id],
     queryFn: async () => {
       const list = await fetchStudentsBasicList();
@@ -47,7 +58,7 @@ const Reports = () => {
   });
 
   // Fetch academic years/terms
-  const { data: terms } = useQuery({
+  const { data: terms, isLoading: termsLoading, isError: termsError } = useQuery({
     queryKey: ["academic-years", profile?.school_id],
     queryFn: async () => {
       return fetchAcademicYears();
@@ -106,6 +117,15 @@ const Reports = () => {
                         <SelectValue placeholder="Select student" />
                       </SelectTrigger>
                       <SelectContent>
+                        {studentsLoading && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>Loading students…</Box>
+                        )}
+                        {studentsError && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'error.main' }}>Unable to load students. Please refresh.</Box>
+                        )}
+                        {!studentsLoading && !studentsError && (students?.length ?? 0) === 0 && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>No students found</Box>
+                        )}
                         {students?.map((student) => {
                           const studentWithProfile = student as StudentWithProfile;
                           return (
@@ -125,6 +145,15 @@ const Reports = () => {
                         <SelectValue placeholder="Select term" />
                       </SelectTrigger>
                       <SelectContent>
+                        {termsLoading && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>Loading terms…</Box>
+                        )}
+                        {termsError && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'error.main' }}>Unable to load terms. Please refresh.</Box>
+                        )}
+                        {!termsLoading && !termsError && (terms?.length ?? 0) === 0 && (
+                          <Box sx={{ px: 2, py: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>No terms found</Box>
+                        )}
                         {terms?.map((term) => (
                           <SelectItem key={term.id} value={term.id}>
                             {term.name}
@@ -135,7 +164,7 @@ const Reports = () => {
                   </Box>
                 </Box>
 
-                <Button disabled={!selectedStudent}>
+                <Button disabled={!selectedStudent} onClick={handleGenerateReport}>
                   <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Generate Report
                 </Button>

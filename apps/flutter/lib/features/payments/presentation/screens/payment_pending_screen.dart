@@ -78,8 +78,13 @@ class PaymentPendingScreen extends ConsumerWidget {
               if (mpesaState.status == MpesaFlowStatus.waitingForCallback)
                 OutlinedButton(
                   onPressed: () {
-                    // Force a status check
-                    ref.invalidate(mpesaFlowProvider);
+                    // Force an immediate status check WITHOUT tearing down the
+                    // in-flight flow. Invalidating the provider would dispose
+                    // the notifier (cancelling the poll timer and discarding the
+                    // checkoutRequestId), resetting state to idle and stranding a
+                    // possibly-completed payment forever. forceCheck() re-polls
+                    // using the preserved checkoutRequestId and keeps polling.
+                    ref.read(mpesaFlowProvider.notifier).forceCheck();
                   },
                   child: const Text('Check Status'),
                 ),

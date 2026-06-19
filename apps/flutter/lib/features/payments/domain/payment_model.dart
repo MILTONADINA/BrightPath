@@ -30,23 +30,39 @@ class Invoice {
     this.items = const [],
   });
 
-  factory Invoice.fromJson(Map<String, dynamic> json) => Invoice(
+  factory Invoice.fromJson(Map<String, dynamic> json) {
+    // R77 (defense-in-depth): NEVER trust the server's `balance` field. The
+    // backend `invoices.balance` column is a create-time DEFAULT
+    // (total_amount - amount_paid) that the payment paths never decrement, so a
+    // fully-paid invoice would otherwise still show its full balance due and
+    // overstate what the parent owes. Compute outstanding from the maintained
+    // ledger (total - paid), clamped at 0 for overpayment. The backend now
+    // recomputes this too; this is the client-side backstop.
+    final total = (json['total_amount'] as num?)?.toDouble() ?? 0;
+    final paid = (json['amount_paid'] as num?)?.toDouble() ?? 0;
+    final outstanding = total - paid;
+    return Invoice(
         id: json['id'] as String,
         invoiceNumber: json['invoice_number'] as String? ?? '',
         studentId: json['student_id'] as String,
-        totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0,
-        amountPaid: (json['amount_paid'] as num?)?.toDouble() ?? 0,
-        balance: (json['balance'] as num?)?.toDouble() ?? 0,
+        totalAmount: total,
+        amountPaid: paid,
+        balance: outstanding < 0 ? 0 : outstanding,
         status: json['status'] as String? ?? 'pending',
         currency: json['currency'] as String? ?? 'KES',
         dueDate: DateTime.parse(json['due_date'] as String),
         issueDate: json['issue_date'] != null ? DateTime.parse(json['issue_date'] as String) : null,
         notes: json['notes'] as String?,
-        items: (json['invoice_items'] as List?)
+        // Backend GET /financial/invoices includes the Prisma relation
+        // `invoiceItems` (model invoices: `invoiceItems invoice_items[]`), so the
+        // JSON key is camelCase `invoiceItems` — there is no snake_case response
+        // transform. Accept the legacy `invoice_items` shape too for resilience.
+        items: ((json['invoiceItems'] ?? json['invoice_items']) as List?)
                 ?.map((e) => InvoiceItem.fromJson(e as Map<String, dynamic>))
                 .toList() ??
             [],
       );
+  }
 }
 
 class InvoiceItem {
@@ -92,6 +108,6 @@ class MpesaInitiateResponse {
 
   factory MpesaInitiateResponse.fromJson(Map<String, dynamic> json) => MpesaInitiateResponse(
         checkoutRequestId: json['CheckoutRequestID'] as String? ?? json['checkoutRequestId'] as String? ?? '',
-        paymentId: json['payment_id'] as String? ?? json['id'] as String? ?? '',
+        paymentId: json['paymentId'] as String? ?? json['payment_id'] as String? ?? json['id'] as String? ?? '',
       );
 }

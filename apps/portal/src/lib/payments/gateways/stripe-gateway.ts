@@ -150,7 +150,7 @@ export class StripeGateway implements PaymentGateway {
 
         // Fallback: Mark as refund_requested for manual processing
         try {
-            await backendApi.patch(`/payments/${transactionId}`, {
+            await backendApi.patch(`/finance/payments/${transactionId}`, {
                 status: 'refund_requested',
                 metadata: {
                     ...(payment.metadata || {}),

@@ -7,8 +7,9 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { invoiceStatusForPaid } from './invoice-status';
+import { creditInvoice } from './credit-invoice';
 import { AuditService } from '../audit/audit.service';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
@@ -28,6 +29,14 @@ export class PaymentsWriteService {
 
     const tenantId = user.tenant_id;
 
+    // R17-01: student_id is a REQUIRED, client-supplied UUID (CreatePaymentDto).
+    // The Prisma DB role bypasses RLS, so the FK alone only proves the student
+    // exists in SOME tenant — a FINANCE/ADMIN in tenant A could otherwise stamp
+    // a payment with tenant B's student_id, leaking B's PII through the
+    // payments→students join on later reads. Assert tenant membership (404 on
+    // miss, uniform for missing/foreign) before the write.
+    await assertStudentInTenant(this.prisma, tenantId, data.student_id);
+
     const payment = await this.prisma.$transaction(async (tx) => {
       if (data.invoice_id) {
         const invoice = await tx.invoices.findFirst({
@@ -39,6 +48,14 @@ export class PaymentsWriteService {
         });
         if (!invoice)
           throw new NotFoundException('Invoice not found or has been deleted');
+        // When an invoice is linked, the payment's student MUST match the
+        // invoice's student — otherwise a mismatched pair pollutes the ledger
+        // and the student/invoice relations disagree.
+        if (data.student_id !== invoice.student_id) {
+          throw new BadRequestException(
+            'Payment student_id does not match the invoice student',
+          );
+        }
         const totalPaid =
           Math.round(Number(invoice.amount_paid ?? 0) * 100) / 100;
         const totalAmount =
@@ -84,7 +101,17 @@ export class PaymentsWriteService {
         }
       }
 
-      return tx.payments.create({ data: { ...data, tenant_id: tenantId } });
+      const created = await tx.payments.create({
+        data: { ...data, tenant_id: tenantId },
+      });
+
+      // A completed payment recorded against an invoice must credit it, or the
+      // invoice's amount_paid/status silently drift from the money received.
+      if (data.invoice_id && created.status === 'completed') {
+        await creditInvoice(tx, tenantId, data.invoice_id, created.amount);
+      }
+
+      return created;
     });
 
     this.auditService.log({
@@ -123,32 +150,34 @@ export class PaymentsWriteService {
       if (!payment.invoices)
         throw new BadRequestException('Payment is not linked to an invoice');
 
-      await tx.payments.update({
-        where: { id: paymentId },
+      // R9-08: the line above is a stale-read guard, not a claim. Under
+      // Read-Committed (Prisma default) two concurrent reconcile() calls for the
+      // same pending payment both read status !== 'completed' and would each call
+      // the additive creditInvoice() → double-credit. Claim the pending→completed
+      // transition with a status-guarded updateMany (compare-and-set) and only
+      // credit on the winning claim — exactly-once, mirroring
+      // reconciliation-matching.service.ts:151-155 and refunds-workflow.service.ts.
+      const claimed = await tx.payments.updateMany({
+        where: {
+          id: paymentId,
+          tenant_id: tenantId,
+          status: { not: 'completed' },
+        },
         data: {
           payment_reference: receiptNumber,
           status: 'completed',
           payment_date: new Date(),
         },
       });
+      if (claimed.count === 0)
+        return { success: true, message: 'Payment already reconciled' };
 
-      const invoice = payment.invoices;
-      const paymentAmount =
-        Math.round((Number(payment.amount) || 0) * 100) / 100;
-      const newPaidAmount =
-        Math.round(((Number(invoice.amount_paid) || 0) + paymentAmount) * 100) /
-        100;
-      const newStatus = invoiceStatusForPaid(
-        newPaidAmount,
-        Number(invoice.total_amount) || 0,
+      const newStatus = await creditInvoice(
+        tx,
+        tenantId,
+        payment.invoices.id,
+        payment.amount,
       );
-
-      // Atomic increment avoids lost updates when multiple payments reconcile
-      // to the same invoice concurrently (read-modify-write could drop one).
-      await tx.invoices.update({
-        where: { id: invoice.id },
-        data: { amount_paid: { increment: paymentAmount }, status: newStatus },
-      });
 
       this.auditService.log({
         tenantId,

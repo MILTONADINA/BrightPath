@@ -1,10 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityController } from './security.controller';
+import { SecurityEventsController } from './security-events.controller';
 import { SecurityMfaController } from './security-mfa.controller';
 import { SecurityService } from './security.service';
 import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SameTenantUserGuard } from './same-tenant-user.guard';
 
 // Mock dynamic imports used in enableMfa
 jest.mock('otplib', () => ({
@@ -21,7 +23,9 @@ jest.mock('qrcode', () => ({
 
 describe('SecurityController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
-  let controller: SecurityController & SecurityMfaController;
+  let controller: SecurityController &
+    SecurityMfaController &
+    SecurityEventsController;
 
   const mockSecurityService = {
     executeFetchUserSessions: jest.fn(),
@@ -49,7 +53,11 @@ describe('SecurityController', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [SecurityController, SecurityMfaController],
+      controllers: [
+        SecurityController,
+        SecurityMfaController,
+        SecurityEventsController,
+      ],
       providers: [
         { provide: SecurityService, useValue: mockSecurityService },
         {
@@ -62,12 +70,22 @@ describe('SecurityController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(SameTenantUserGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     const _baseCtrl = module.get<SecurityController>(SecurityController);
     const _mfaCtrl = module.get<SecurityMfaController>(SecurityMfaController);
-    controller = Object.assign(Object.create(null), _baseCtrl, _mfaCtrl) as any;
-    for (const ctrl of [_baseCtrl, _mfaCtrl]) {
+    const _eventsCtrl = module.get<SecurityEventsController>(
+      SecurityEventsController,
+    );
+    controller = Object.assign(
+      Object.create(null),
+      _baseCtrl,
+      _mfaCtrl,
+      _eventsCtrl,
+    ) as any;
+    for (const ctrl of [_baseCtrl, _mfaCtrl, _eventsCtrl]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {
@@ -154,6 +172,13 @@ describe('SecurityController', () => {
     });
   });
 
+  // NOTE: these self-service handlers are reached at runtime via the literal
+  // `sessions/me/*` routes, which MUST be declared in the controller BEFORE the
+  // parameterized `sessions/:userId/*` admin routes (Express matches in
+  // declaration order). These direct-call unit tests exercise the handler logic
+  // but do NOT catch a route-ordering regression — if a new `:userId` route is
+  // ever added above the `me/*` routes, `sessions/me/terminate-others` would be
+  // shadowed by the admin handler. Keep the literal `me/*` routes first.
   describe('terminateMyOtherSessions', () => {
     it('should terminate other sessions for current user (self-service)', async () => {
       mockSecurityService.executeTerminateAllOtherSessions.mockResolvedValue({
@@ -209,50 +234,68 @@ describe('SecurityController', () => {
   // ========== SECURITY EVENTS ==========
 
   describe('getSecurityEvents', () => {
-    it('should default to limit 50 when none is provided', async () => {
+    const req = { user: { tenant_id: 'tenant-1' } } as any;
+
+    it('should default to limit 50 and pass the caller tenant', async () => {
       const events = [{ id: 'e-1', event_type: 'login' }];
       mockSecurityService.fetchSecurityEvents.mockResolvedValue(events);
-      const result = await controller.getSecurityEvents('user-1');
+      const result = await controller.getSecurityEvents('user-1', req);
       expect(result).toEqual(events);
       expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith(
         'user-1',
+        'tenant-1',
         50,
       );
     });
 
     it('should clamp an over-large limit down to 100', async () => {
       mockSecurityService.fetchSecurityEvents.mockResolvedValue([]);
-      await controller.getSecurityEvents('user-1', 9999);
+      await controller.getSecurityEvents('user-1', req, 9999);
       expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith(
         'user-1',
+        'tenant-1',
         100,
       );
     });
 
     it('should convert and pass limit when provided', async () => {
       mockSecurityService.fetchSecurityEvents.mockResolvedValue([]);
-      await controller.getSecurityEvents('user-1', 10);
+      await controller.getSecurityEvents('user-1', req, 10);
       expect(mockSecurityService.fetchSecurityEvents).toHaveBeenCalledWith(
         'user-1',
+        'tenant-1',
+        10,
+      );
+    });
+
+    it('passes an empty tenant when the JWT has none (service fails closed)', async () => {
+      mockSecurityService.fetchSecurityEvents.mockResolvedValue([]);
+      await controller.getSecurityEvents('user-1', { user: {} } as any, 10);
+      expect(mockSecurityService.fetchSecurityEvents).toHaveBeenLastCalledWith(
+        'user-1',
+        '',
         10,
       );
     });
 
     it('should clamp 0/NaN to the default and a negative to 1', async () => {
       mockSecurityService.fetchSecurityEvents.mockResolvedValue([]);
-      await controller.getSecurityEvents('user-1', 0 as any);
+      await controller.getSecurityEvents('user-1', req, 0 as any);
       expect(mockSecurityService.fetchSecurityEvents).toHaveBeenLastCalledWith(
         'user-1',
+        'tenant-1',
         50,
       );
-      await controller.getSecurityEvents('user-1', 'abc' as any);
+      await controller.getSecurityEvents('user-1', req, 'abc' as any);
       expect(mockSecurityService.fetchSecurityEvents).toHaveBeenLastCalledWith(
         'user-1',
+        'tenant-1',
         50,
       );
-      await controller.getSecurityEvents('user-1', -5 as any);
+      await controller.getSecurityEvents('user-1', req, -5 as any);
       expect(mockSecurityService.fetchSecurityEvents).toHaveBeenLastCalledWith(
         'user-1',
+        'tenant-1',
         1,
       );
     });
@@ -475,23 +518,7 @@ describe('SecurityController', () => {
 
   // ========== DEVICES ==========
 
-  describe('getTrustedDevices', () => {
-    it('should return trusted devices for a user', async () => {
-      const devices = [{ id: 'd-1', name: 'iPhone 15' }];
-      mockSecurityService.fetchTrustedDevices.mockResolvedValue(devices);
-      const result = await controller.getTrustedDevices('user-1');
-      expect(result).toEqual(devices);
-      expect(mockSecurityService.fetchTrustedDevices).toHaveBeenCalledWith(
-        'user-1',
-      );
-    });
-
-    it('should return empty array when no trusted devices', async () => {
-      mockSecurityService.fetchTrustedDevices.mockResolvedValue([]);
-      const result = await controller.getTrustedDevices('user-1');
-      expect(result).toEqual([]);
-    });
-  });
+  // getTrustedDevices moved to SecurityDevicesController (security-devices.controller.spec.ts)
 
   // ========== AUDIT LOGS ==========
 

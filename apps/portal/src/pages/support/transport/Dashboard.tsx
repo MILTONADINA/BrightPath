@@ -19,6 +19,7 @@ import {
   useScheduleTrip,
   useUpdateTripStatus,
 } from "@/hooks/useTransport";
+import { TRANSPORT_TRIPS_AVAILABLE, TRANSPORT_FUEL_AVAILABLE } from "@/lib/api/transport";
 import Box from "@mui/material/Box";
 import { TransportTabContent } from "./TransportTabContent";
 import { ScheduleTripDialog } from "./ScheduleTripDialog";
@@ -87,10 +88,20 @@ export default function TransportOfficerDashboard() {
           <Box component="p" sx={{ color: 'text.secondary' }}>Fleet management, route planning, and trip scheduling</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button
+            variant="outline"
+            disabled={!TRANSPORT_FUEL_AVAILABLE}
+            title={TRANSPORT_FUEL_AVAILABLE ? undefined : "Fuel log recording coming soon"}
+            aria-label={TRANSPORT_FUEL_AVAILABLE ? "Fuel Log" : "Fuel Log (coming soon)"}
+          >
             <Fuel sx={{ mr: 1, height: 16, width: 16 }} />Fuel Log
           </Button>
-          <Button onClick={() => setIsTripDialogOpen(true)}>
+          <Button
+            onClick={() => setIsTripDialogOpen(true)}
+            disabled={!TRANSPORT_TRIPS_AVAILABLE}
+            title={TRANSPORT_TRIPS_AVAILABLE ? undefined : "Trip scheduling coming soon"}
+            aria-label={TRANSPORT_TRIPS_AVAILABLE ? "Schedule Trip" : "Schedule Trip (coming soon)"}
+          >
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />Schedule Trip
           </Button>
         </Box>
@@ -106,7 +117,14 @@ export default function TransportOfficerDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>View Details</Button>
+            <Button
+              size="sm"
+              variant="outline"
+              sx={{ bgcolor: 'background.paper' }}
+              onClick={() => setActiveTab("fleet")}
+            >
+              View Details
+            </Button>
           </CardContent>
         </Card>
       )}

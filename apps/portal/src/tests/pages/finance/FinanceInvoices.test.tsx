@@ -1,12 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+let mockSearchParams = new URLSearchParams();
+const mockSetSearchParams = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [mockSearchParams, mockSetSearchParams], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
@@ -28,7 +30,9 @@ vi.mock('@/components/fees/BulkInvoiceDialog', () => ({
 }));
 
 vi.mock('@/components/finance/InvoicesTable', () => ({
-  default: (props: any) => <div data-testid="InvoicesTable">{props.children}</div>,
+  default: (props: any) => (
+    <div data-testid="InvoicesTable" data-status-filter={props.statusFilter ?? ''}>{props.children}</div>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -62,6 +66,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FinanceInvoices', () => {
+  beforeEach(() => {
+    mockSearchParams = new URLSearchParams();
+    mockSetSearchParams.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<FinanceInvoices />);
     expect(container).toBeTruthy();
@@ -80,5 +89,32 @@ describe('FinanceInvoices', () => {
   it('renders New Invoice button', () => {
     const { getAllByTestId } = wrap(<FinanceInvoices />);
     expect(getAllByTestId('button').length).toBeGreaterThan(0);
+  });
+
+  // R6-17: deep-link ?action=create must auto-open the create-invoice dialog.
+  it('auto-opens the create-invoice dialog when ?action=create is present', () => {
+    mockSearchParams = new URLSearchParams('action=create');
+    const { getByTestId } = wrap(<FinanceInvoices />);
+    expect(getByTestId('CreateInvoiceDialog')).toBeTruthy();
+    // param stripped after handling
+    expect(mockSetSearchParams).toHaveBeenCalled();
+  });
+
+  it('does NOT auto-open the create dialog without a deep-link param', () => {
+    const { queryByTestId } = wrap(<FinanceInvoices />);
+    expect(queryByTestId('CreateInvoiceDialog')).toBeNull();
+  });
+
+  // R6-28: deep-link ?status=overdue must pre-filter the invoices list.
+  it('forwards ?status=overdue to InvoicesTable as statusFilter', () => {
+    mockSearchParams = new URLSearchParams('status=overdue');
+    const { getByTestId } = wrap(<FinanceInvoices />);
+    expect(getByTestId('InvoicesTable').getAttribute('data-status-filter')).toBe('overdue');
+    expect(mockSetSearchParams).toHaveBeenCalled();
+  });
+
+  it('passes no statusFilter when ?status is absent', () => {
+    const { getByTestId } = wrap(<FinanceInvoices />);
+    expect(getByTestId('InvoicesTable').getAttribute('data-status-filter')).toBe('');
   });
 });

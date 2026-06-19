@@ -82,9 +82,10 @@ describe('MedicalRecordsService', () => {
       const result = await service.create(dto);
 
       expect(result.id).toBe('med-1');
-      // Student ownership is verified tenant-scoped before create
+      // Student ownership is verified tenant-scoped (and not soft-deleted)
+      // before create
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'stu-1', tenant_id: 'tenant-1' },
+        where: { id: 'stu-1', tenant_id: 'tenant-1', deleted_at: null },
         select: { id: true },
       });
       // Duplicate check is tenant-scoped, not global
@@ -122,6 +123,36 @@ describe('MedicalRecordsService', () => {
       expect(
         (mockPrismaService as any).student_medical_records.findFirst,
       ).not.toHaveBeenCalled();
+      expect(
+        (mockPrismaService as any).student_medical_records.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a soft-deleted student (filtered out by deleted_at: null)', async () => {
+      // Soft-deleted student is excluded by the deleted_at: null where-clause,
+      // so the lookup yields no row -> NotFound, never reaching create.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+      (mockPrismaService as any).student_medical_records = {
+        findFirst: jest.fn(),
+        create: jest.fn(),
+      };
+
+      const dto = {
+        tenant_id: 'tenant-1',
+        student_id: 'stu-soft-deleted',
+      } as any;
+
+      await expect(service.create(dto)).rejects.toThrow(
+        `Student stu-soft-deleted not found in this tenant`,
+      );
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'stu-soft-deleted',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
       expect(
         (mockPrismaService as any).student_medical_records.create,
       ).not.toHaveBeenCalled();

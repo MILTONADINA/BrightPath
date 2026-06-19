@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// R25-01: backend findAll returns RAW decrypted Prisma rows — real columns are
+// blood_group / known_allergies / medical_conditions / emergency_medical_contact,
+// and the students include has first_name/last_name (NO profiles.full_name nesting).
+const recordsMock = vi.hoisted(() => ({ current: [] as unknown[] }));
 vi.mock('@/hooks/useMedicalRecords', () => ({
-  useMedicalRecords: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useMedicalRecords: () => ({ data: recordsMock.current, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -55,7 +59,44 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('MedicalRecordsManager', () => {
   it('renders without crashing', () => {
+    recordsMock.current = [];
     const { container } = wrap(<MedicalRecordsManager />);
     expect(container).toBeTruthy();
+  });
+
+  // R25-01: render the REAL Prisma columns. Before the fix the Manager read
+  // blood_type/allergies/chronic_conditions + students.profiles.full_name +
+  // emergency_contact_name/phone (none of which the backend emits), so the row
+  // showed only the student_id and "-" and every stat count was 0.
+  it('renders real student_medical_records columns and student name from first_name/last_name', () => {
+    recordsMock.current = [
+      {
+        id: 'mr1',
+        student_id: 's1',
+        blood_group: 'AB-',
+        known_allergies: 'Peanuts',
+        medical_conditions: 'Diabetes',
+        emergency_medical_contact: 'Jane Doe +254700000000',
+        students: { first_name: 'Kofi', last_name: 'Mensah' },
+      },
+    ];
+    const { getByText } = wrap(<MedicalRecordsManager />);
+
+    // Student name comes from first_name/last_name (NOT profiles.full_name).
+    expect(getByText('Kofi Mensah')).toBeTruthy();
+    // The cells render the real values, not "-".
+    expect(getByText('AB-')).toBeTruthy();
+    expect(getByText('Peanuts')).toBeTruthy();
+    expect(getByText('Diabetes')).toBeTruthy();
+    expect(getByText('Jane Doe +254700000000')).toBeTruthy();
+
+    // Stat counts read the real columns → non-zero.
+    const withAllergies = getByText('With Allergies').closest('[data-testid="card"]')!;
+    expect(within(withAllergies as HTMLElement).getByText('1')).toBeTruthy();
+    const withConditions = getByText('Chronic Conditions').closest('[data-testid="card"]')!;
+    expect(within(withConditions as HTMLElement).getByText('1')).toBeTruthy();
+    // "Complete Records" counts emergency_medical_contact, not emergency_contact_phone.
+    const complete = getByText('Complete Records').closest('[data-testid="card"]')!;
+    expect(within(complete as HTMLElement).getByText('1')).toBeTruthy();
   });
 });

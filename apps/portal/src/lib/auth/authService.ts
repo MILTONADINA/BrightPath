@@ -7,12 +7,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Provider } from '@supabase/supabase-js';
 
-// ========== SIGN OUT ==========
-export async function signOut() {
-  const { error } = await supabase.auth.signOut();
-  if (error) throw error;
-}
-
 // ========== OAUTH ==========
 export type OAuthProvider = 'google' | 'azure' | 'facebook' | 'twitter';
 

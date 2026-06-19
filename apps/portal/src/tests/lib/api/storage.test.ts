@@ -63,11 +63,13 @@ describe('api/storage', () => {
 
   // ---- deleteFile ----
 
-  it('deleteFile calls DELETE /storage/file with bucket and path params', async () => {
-    await deleteFile('documents', 'uploads/img.png');
-    expect(mockDelete).toHaveBeenCalledWith('/storage/file', {
-      params: { bucket: 'documents', path: 'uploads/img.png' },
-    });
+  it('deleteFile is a gated no-op and never calls the backend', async () => {
+    // The backend manages files via the /files module (presigned URLs keyed by
+    // UUID), not a generic bucket/path storage proxy, so the legacy
+    // /storage/file DELETE would 404. Physical cleanup is handled server-side by
+    // a GC job after soft-delete, so this best-effort client call is a no-op.
+    await expect(deleteFile('documents', 'uploads/img.png')).resolves.toBeUndefined();
+    expect(mockDelete).not.toHaveBeenCalled();
   });
 
   // ---- downloadFile ----

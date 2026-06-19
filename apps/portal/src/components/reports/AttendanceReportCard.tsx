@@ -61,7 +61,7 @@ export function AttendanceReportCard() {
     queryKey: ["class-sections", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-      const { data } = await backendApi.get("/class-sections", {
+      const { data } = await backendApi.get("/exams/completeness/class-sections", {
         params: { school_id: profile.school_id },
       });
       return (data || []) as ClassSection[];

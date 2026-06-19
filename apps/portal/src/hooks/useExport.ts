@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 export interface ExportData {
   [key: string]:
@@ -106,7 +107,7 @@ export function useExport() {
       ...data.map((row) =>
         headers
           .map((header) => {
-            const cell = row[header];
+            const cell = neutralizeSpreadsheetValue(row[header]);
             const cellStr = String(cell ?? "");
             return cellStr.includes(",") || cellStr.includes('"')
               ? `"${cellStr.replace(/"/g, '""')}"`

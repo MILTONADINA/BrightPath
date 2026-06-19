@@ -1,6 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, BadRequestException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { AuthController } from './auth.controller';
+import { AuthSessionController } from './auth-session.controller';
 import { AuthDevController } from './auth-dev.controller';
 import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
@@ -35,6 +40,7 @@ describe('AuthController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         AuthController,
+        AuthSessionController,
         AuthDevController,
         AuthIdentityController,
         AuthUsernameController,
@@ -54,6 +60,7 @@ describe('AuthController', () => {
 
     const subControllers = [
       module.get(AuthController),
+      module.get(AuthSessionController),
       module.get(AuthDevController),
       module.get(AuthIdentityController),
       module.get(AuthUsernameController),
@@ -248,15 +255,12 @@ describe('AuthController', () => {
       process.env.NODE_ENV = originalEnv;
     });
 
-    it('should reject in production environment', async () => {
+    it('should reject in production environment (F-035: 403, not 200+success:false)', async () => {
       process.env.NODE_ENV = 'production';
 
-      const result = await controller.devAssignRole(mockReq() as any, {
-        role: 'admin',
-      });
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('Not available');
+      await expect(
+        controller.devAssignRole(mockReq() as any, { role: 'admin' }),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should block platform_admin role assignment', async () => {
@@ -343,36 +347,59 @@ describe('AuthController', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should return error on unexpected failure', async () => {
+    it('should throw 500 on unexpected failure (F-035)', async () => {
       process.env.NODE_ENV = 'development';
       mockPrisma.$queryRaw.mockRejectedValue(new Error('Connection lost'));
 
-      const result = await controller.devAssignRole(mockReq() as any, {
-        role: 'admin',
-      });
-
-      expect(result.success).toBe(false);
-      expect(result.error).toBeDefined();
+      await expect(
+        controller.devAssignRole(mockReq() as any, { role: 'admin' }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
   // ============ IDENTITY ============
 
+  // R4-15: getIdentityById is now tenant-scoped — it takes (req, userId) and
+  // the helper scopes the user_identity lookup to req.user.tenant_id. Without a
+  // tenant context it fails closed (returns null, never queries).
   describe('getIdentityById', () => {
-    it('should return identity for user', async () => {
+    it('should return identity for user (scoped to the caller tenant)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
-        { id: 'id-1', username: 'alice' },
+        { id: 'id-1', username: 'alice', last_reauth_at: null },
       ]);
 
-      const result = await controller.getIdentityById('user-1');
+      const result = await controller.getIdentityById(
+        mockReq() as any,
+        'user-1',
+      );
 
-      expect(result).toEqual({ id: 'id-1', username: 'alice' });
+      expect(result).toEqual({
+        id: 'id-1',
+        username: 'alice',
+        last_reauth_at: null,
+      });
+      // The lookup must be parameterised with the caller's tenant_id.
+      const params = mockPrisma.$queryRaw.mock.calls[0].slice(1);
+      expect(params).toContain('tenant-1');
+    });
+
+    it('fails closed (no query) when the caller has no tenant', async () => {
+      const result = await controller.getIdentityById(
+        mockReq({ tenant_id: undefined }) as any,
+        'user-1',
+      );
+
+      expect(result).toBeNull();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('should return null when not found', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
 
-      const result = await controller.getIdentityById('user-1');
+      const result = await controller.getIdentityById(
+        mockReq() as any,
+        'user-1',
+      );
 
       expect(result).toBeNull();
     });
@@ -380,27 +407,61 @@ describe('AuthController', () => {
     it('should return null on error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.getIdentityById('user-1');
+      const result = await controller.getIdentityById(
+        mockReq() as any,
+        'user-1',
+      );
 
       expect(result).toBeNull();
     });
   });
 
+  // R4-15: getIdentityByUsername is now tenant-scoped — (req, username). It
+  // fails closed (returns null, no query) when there is no tenant context or
+  // when the username query param is missing/empty.
   describe('getIdentityByUsername', () => {
-    it('should return identity by username', async () => {
+    it('should return identity by username (scoped to the caller tenant)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         { id: 'id-1', user_id: 'u-1', username: 'alice' },
       ]);
 
-      const result = await controller.getIdentityByUsername('alice');
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        'alice',
+      );
 
       expect(result).toEqual({ id: 'id-1', user_id: 'u-1', username: 'alice' });
+      const params = mockPrisma.$queryRaw.mock.calls[0].slice(1);
+      expect(params).toContain('tenant-1');
+    });
+
+    it('fails closed (no query) when the caller has no tenant', async () => {
+      const result = await controller.getIdentityByUsername(
+        mockReq({ tenant_id: undefined }) as any,
+        'alice',
+      );
+
+      expect(result).toBeNull();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it('returns null without querying when username is omitted', async () => {
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        undefined as never,
+      );
+
+      expect(result).toBeNull();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('should return null on error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.getIdentityByUsername('alice');
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        'alice',
+      );
 
       expect(result).toBeNull();
     });
@@ -417,23 +478,47 @@ describe('AuthController', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should return failure on error', async () => {
+    it('should throw 500 on error (F-035: no 200+success:false)', async () => {
       mockPrisma.$executeRaw.mockRejectedValue(new Error('Conflict'));
 
-      const result = await controller.setUsername(mockReq() as any, {
-        username: 'Alice',
-      });
-
-      expect(result.success).toBe(false);
+      await expect(
+        controller.setUsername(mockReq() as any, { username: 'Alice' }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
+  // R4-25: triggerReauth now PERSISTS last_reauth_at for the authenticated
+  // caller (req.user.sub) scoped to their tenant — it is async and writes via
+  // $executeRaw so the "verified for 15 min" step-up control actually holds
+  // server-side. The path :userId is ignored (target is always the caller).
   describe('triggerReauth', () => {
-    it('should return success message', () => {
-      const result = controller.triggerReauth('user-1');
+    it('should record re-auth and return success message', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1);
+
+      const result = await controller.triggerReauth(mockReq() as any, 'user-1');
 
       expect(result.success).toBe(true);
       expect(result.message).toContain('Re-authentication');
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns failure (no write) when the caller has no tenant', async () => {
+      const result = await controller.triggerReauth(
+        mockReq({ tenant_id: undefined }) as any,
+        'user-1',
+      );
+
+      expect(result.success).toBe(false);
+      expect(result.message).toContain('Re-authentication');
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('throws 500 when the persistence write fails (F-035)', async () => {
+      mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
+
+      await expect(
+        controller.triggerReauth(mockReq() as any, 'user-1'),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -610,36 +695,35 @@ describe('AuthController', () => {
       expect(result.settings).toEqual({ session_timeout_minutes: 60 });
     });
 
-    it('should return failure when upsert fails', async () => {
+    it('should throw 500 when upsert fails (F-035: no 200+success:false)', async () => {
       (mockPrisma as any).profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
       mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.updateSessionSettings(
-        mockReq() as any,
-        {
-          session_timeout_minutes: 60,
-        } as any,
-      );
-
-      expect(result.success).toBe(false);
+      await expect(
+        controller.updateSessionSettings(
+          mockReq() as any,
+          {
+            session_timeout_minutes: 60,
+          } as any,
+        ),
+      ).rejects.toThrow(InternalServerErrorException);
     });
 
-    it('should return failure when tenant check has unexpected error', async () => {
+    it('should throw 500 when tenant check has unexpected error (F-035)', async () => {
       (mockPrisma as any).profiles.findUnique.mockRejectedValue(
         new Error('Connection lost'),
       );
 
-      const result = await controller.updateSessionSettings(
-        mockReq() as any,
-        {
-          session_timeout_minutes: 60,
-        } as any,
-      );
-
-      expect(result.success).toBe(false);
-      expect((result as any).error).toContain('Failed to validate tenant');
+      await expect(
+        controller.updateSessionSettings(
+          mockReq() as any,
+          {
+            session_timeout_minutes: 60,
+          } as any,
+        ),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -722,51 +806,41 @@ describe('AuthController', () => {
       expect((result as any).session.expires_at).toBeInstanceOf(Date);
     });
 
-    it('should return error on unexpected failure', async () => {
+    it('throws 500 on unexpected failure (R79: no soft-error swallow)', async () => {
       (mockPrisma as any).profiles.findUnique.mockRejectedValue(
         new Error('DB error'),
       );
 
-      const result = await controller.startImpersonation(mockReq() as any, {
-        targetUserId: 'target-1',
-        reason: 'debugging',
-      });
-
-      expect((result as any).error).toContain('Failed to start impersonation');
+      await expect(
+        controller.startImpersonation(mockReq() as any, {
+          targetUserId: 'target-1',
+          reason: 'debugging',
+        }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
   describe('endImpersonation', () => {
-    it('should return error when session already expired', async () => {
+    it('should throw 400 when session already expired (F-035)', async () => {
       const pastDate = new Date(Date.now() - 1000);
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: pastDate, ended_at: null },
       ]);
 
-      const result = await controller.endImpersonation(
-        mockReq() as any,
-        'session-1',
-        {},
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('expired');
+      await expect(
+        controller.endImpersonation(mockReq() as any, 'session-1', {}),
+      ).rejects.toThrow(BadRequestException);
     });
 
-    it('should return error when session already ended', async () => {
+    it('should throw 400 when session already ended (F-035)', async () => {
       const futureDate = new Date(Date.now() + 60000);
       mockPrisma.$queryRaw.mockResolvedValue([
         { expires_at: futureDate, ended_at: new Date() },
       ]);
 
-      const result = await controller.endImpersonation(
-        mockReq() as any,
-        'session-1',
-        {},
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('already ended');
+      await expect(
+        controller.endImpersonation(mockReq() as any, 'session-1', {}),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should end session successfully', async () => {
@@ -785,16 +859,12 @@ describe('AuthController', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should return failure on DB error', async () => {
+    it('should throw 500 on DB error (F-035)', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.endImpersonation(
-        mockReq() as any,
-        'session-1',
-        {},
-      );
-
-      expect(result.success).toBe(false);
+      await expect(
+        controller.endImpersonation(mockReq() as any, 'session-1', {}),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -860,7 +930,7 @@ describe('AuthController', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should return failure on DB error during logging', async () => {
+    it('should throw 500 on DB error during logging (F-035)', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         {
           expires_at: new Date(Date.now() + 60000),
@@ -869,16 +939,11 @@ describe('AuthController', () => {
       ]);
       mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
 
-      const result = await controller.logImpersonationAction(
-        mockReq() as any,
-        'session-1',
-        {
+      await expect(
+        controller.logImpersonationAction(mockReq() as any, 'session-1', {
           action: 'view.profile',
-        },
-      );
-
-      expect(result.success).toBe(false);
-      expect((result as any).error).toContain('Failed to log');
+        }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -994,13 +1059,19 @@ describe('AuthController', () => {
   describe('branch coverage — getIdentityByUsername result fallback', () => {
     it('should return null when result is empty', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
-      const result = await controller.getIdentityByUsername('nonexistent');
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        'nonexistent',
+      );
       expect(result).toBeNull();
     });
 
     it('should return null when result is null', async () => {
       mockPrisma.$queryRaw.mockResolvedValue(null);
-      const result = await controller.getIdentityByUsername('alice');
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        'alice',
+      );
       expect(result).toBeNull();
     });
   });
@@ -1011,7 +1082,10 @@ describe('AuthController', () => {
   describe('branch coverage — getIdentityById result fallback', () => {
     it('should return null when result is null', async () => {
       mockPrisma.$queryRaw.mockResolvedValue(null);
-      const result = await controller.getIdentityById('user-1');
+      const result = await controller.getIdentityById(
+        mockReq() as any,
+        'user-1',
+      );
       expect(result).toBeNull();
     });
   });
@@ -1145,29 +1219,30 @@ describe('AuthController', () => {
       expect(result.roles).toEqual([]);
     });
 
-    it('devAssignRole with non-Error rejection', async () => {
+    it('devAssignRole with non-Error rejection throws 500 (F-035)', async () => {
       const origEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'development';
       mockPrisma.$queryRaw.mockRejectedValue('string error');
-      const result = await controller.devAssignRole(mockReq() as any, {
-        role: 'admin',
-      });
-      expect(result.success).toBe(false);
+      await expect(
+        controller.devAssignRole(mockReq() as any, { role: 'admin' }),
+      ).rejects.toThrow(InternalServerErrorException);
       process.env.NODE_ENV = origEnv;
     });
 
     it('getIdentityById with non-Error rejection', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('string error');
-      const result = await controller.getIdentityById('user-1');
+      const result = await controller.getIdentityById(
+        mockReq() as any,
+        'user-1',
+      );
       expect(result).toBeNull();
     });
 
-    it('setUsername with non-Error rejection', async () => {
+    it('setUsername with non-Error rejection throws 500 (F-035)', async () => {
       mockPrisma.$executeRaw.mockRejectedValue('string error');
-      const result = await controller.setUsername(mockReq() as any, {
-        username: 'Alice',
-      });
-      expect(result.success).toBe(false);
+      await expect(
+        controller.setUsername(mockReq() as any, { username: 'Alice' }),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -1258,7 +1333,10 @@ describe('AuthController', () => {
   describe('auth controller — non-Error catch fallbacks', () => {
     it('getIdentityByUsername handles string error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue('raw string');
-      const result = await controller.getIdentityByUsername('testuser');
+      const result = await controller.getIdentityByUsername(
+        mockReq() as any,
+        'testuser',
+      );
       expect(result).toBeNull();
     });
 

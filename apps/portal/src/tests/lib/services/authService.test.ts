@@ -44,7 +44,6 @@ import {
   getCurrentUser,
   requireCurrentUser,
   getCurrentSession,
-  signOut,
   signUp,
   signUpWithPhone,
   updatePassword,
@@ -111,21 +110,9 @@ describe('authService (services)', () => {
     });
   });
 
-  // ============ signOut ============
-
-  describe('signOut', () => {
-    it('calls supabase signOut', async () => {
-      mockSignOut.mockResolvedValueOnce({ error: null });
-      await signOut();
-      expect(mockSignOut).toHaveBeenCalled();
-    });
-
-    it('throws on error', async () => {
-      const error = new Error('sign out failed');
-      mockSignOut.mockResolvedValueOnce({ error });
-      await expect(signOut()).rejects.toThrow('sign out failed');
-    });
-  });
+  // signOut removed from this module by audit F-063 (dead-code duplicate that
+  // bypassed the centralized logout flush); canonical path is signOutUser in
+  // contexts/auth-helpers.ts. No test here — the export no longer exists.
 
   // ============ signUp ============
 

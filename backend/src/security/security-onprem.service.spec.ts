@@ -1,6 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityOnpremService } from './security-onprem.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantTimezone } from '../common/tenant-timezone.util';
+
+jest.mock('../common/tenant-timezone.util', () => {
+  const actual = jest.requireActual('../common/tenant-timezone.util');
+  return { ...actual, resolveTenantTimezone: jest.fn() };
+});
+
+const mockResolveTz = resolveTenantTimezone as jest.Mock;
 
 describe('SecurityOnpremService', () => {
   let service: SecurityOnpremService;
@@ -42,6 +50,7 @@ describe('SecurityOnpremService', () => {
 
     service = module.get(SecurityOnpremService);
     prisma = module.get(PrismaService);
+    mockResolveTz.mockResolvedValue('UTC');
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -80,6 +89,25 @@ describe('SecurityOnpremService', () => {
         pendingPasses: 1,
         incidents: 4,
       });
+    });
+
+    // R75: today's check-in boundary must be the tenant-LOCAL midnight as a UTC
+    // instant. For an EAT (UTC+3) tenant just after local midnight, that is
+    // 21:00 UTC the previous day, NOT server-UTC midnight.
+    it('counts today check-ins from the tenant-local day start', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-06-15T01:00:00Z'));
+      withTenant();
+      mockResolveTz.mockResolvedValue('Africa/Nairobi'); // UTC+3
+      prisma.visitor_logs.count.mockResolvedValue(0);
+      prisma.gate_passes.count.mockResolvedValue(0);
+      prisma.security_incidents.count.mockResolvedValue(0);
+      await service.getStats('u-1');
+      const todayCheckInsArg = prisma.visitor_logs.count.mock.calls[0][0];
+      expect(todayCheckInsArg.where.check_in_time.gte.toISOString()).toBe(
+        '2026-06-14T21:00:00.000Z',
+      );
+      expect(mockResolveTz).toHaveBeenCalledWith(prisma, 't-1');
+      jest.useRealTimers();
     });
   });
 

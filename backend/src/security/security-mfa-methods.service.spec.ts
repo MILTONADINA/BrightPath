@@ -1,0 +1,173 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { SecurityMfaService } from './security-mfa.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
+
+/**
+ * Focused coverage for the by-id MFA-method operations added for the portal's
+ * security console (verify/remove a specific user_mfa row). The tenant-isolation
+ * path is the important bit: user_mfa has no tenant_id, so the method's owner
+ * must resolve into the caller's tenant.
+ */
+describe('SecurityMfaService (methods by id)', () => {
+  let service: SecurityMfaService;
+
+  const mockPrisma = {
+    profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
+    user_mfa: { findUnique: jest.fn(), update: jest.fn(), delete: jest.fn() },
+  };
+  const mockEncryption = { encrypt: jest.fn(), decrypt: jest.fn() };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SecurityMfaService,
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: EncryptionService, useValue: mockEncryption },
+      ],
+    }).compile();
+    service = module.get(SecurityMfaService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const arrangeFound = () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    mockPrisma.user_mfa.findUnique.mockResolvedValue({
+      id: 'mfa-1',
+      user_id: 'owner-1',
+    });
+    mockPrisma.profiles.findFirst.mockResolvedValue({ id: 'owner-1' });
+  };
+
+  describe('verifyMfaMethodById', () => {
+    it('marks the row verified when owner is in the caller tenant', async () => {
+      arrangeFound();
+      mockPrisma.user_mfa.update.mockResolvedValue({});
+      const out = await service.verifyMfaMethodById('caller-1', 'mfa-1');
+      expect(out).toEqual({ success: true });
+      const arg = mockPrisma.user_mfa.update.mock.calls[0][0];
+      expect(arg.where).toEqual({ id: 'mfa-1' });
+      expect(arg.data.is_enabled).toBe(true);
+      expect(arg.data.verified_at).toBeInstanceOf(Date);
+    });
+
+    it('forbids when caller has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(
+        service.verifyMfaMethodById('caller-1', 'mfa-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('404s when the method belongs to another tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrisma.user_mfa.findUnique.mockResolvedValue({
+        id: 'mfa-1',
+        user_id: 'owner-x',
+      });
+      mockPrisma.profiles.findFirst.mockResolvedValue(null);
+      await expect(
+        service.verifyMfaMethodById('caller-1', 'mfa-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('404s when the method does not exist', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrisma.user_mfa.findUnique.mockResolvedValue(null);
+      await expect(
+        service.verifyMfaMethodById('caller-1', 'mfa-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('removeMfaMethodById', () => {
+    it('deletes the row after the tenant check', async () => {
+      arrangeFound();
+      mockPrisma.user_mfa.delete.mockResolvedValue({});
+      const out = await service.removeMfaMethodById('caller-1', 'mfa-1');
+      expect(out).toEqual({ success: true });
+      expect(mockPrisma.user_mfa.delete).toHaveBeenCalledWith({
+        where: { id: 'mfa-1' },
+      });
+    });
+
+    it('does not delete when isolation check fails', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrisma.user_mfa.findUnique.mockResolvedValue({
+        id: 'mfa-1',
+        user_id: 'owner-x',
+      });
+      mockPrisma.profiles.findFirst.mockResolvedValue(null);
+      await expect(
+        service.removeMfaMethodById('caller-1', 'mfa-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.user_mfa.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findMfaInTenant guard — empty callerId (branch)', () => {
+    it('forbids when callerId is empty before any db read', async () => {
+      await expect(
+        service.verifyMfaMethodById('', 'mfa-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getMFAStatus', () => {
+    it('reports enabled with the active method', async () => {
+      (mockPrisma.user_mfa as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({ method: 'totp', is_enabled: true });
+      const out = await service.getMFAStatus('user-1');
+      expect(out).toEqual({ enabled: true, method: 'totp' });
+    });
+
+    it('reports disabled with undefined method when no row exists', async () => {
+      (mockPrisma.user_mfa as any).findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
+      const out = await service.getMFAStatus('user-1');
+      expect(out).toEqual({ enabled: false, method: undefined });
+    });
+  });
+
+  describe('getMFASecret', () => {
+    it('returns null when no enabled secret is stored', async () => {
+      (mockPrisma.user_mfa as any).findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
+      await expect(service.getMFASecret('user-1')).resolves.toBeNull();
+    });
+
+    it('returns the decrypted secret when decryption succeeds', async () => {
+      (mockPrisma.user_mfa as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({ secret_encrypted: 'cipher' });
+      mockEncryption.decrypt.mockReturnValue('plain-secret');
+      await expect(service.getMFASecret('user-1')).resolves.toBe(
+        'plain-secret',
+      );
+      expect(mockEncryption.decrypt).toHaveBeenCalledWith('cipher');
+    });
+
+    it('falls back to the stored value when decryption throws (legacy plaintext)', async () => {
+      (mockPrisma.user_mfa as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({ secret_encrypted: 'legacy-plaintext' });
+      mockEncryption.decrypt.mockImplementation(() => {
+        throw new Error('not ciphertext');
+      });
+      await expect(service.getMFASecret('user-1')).resolves.toBe(
+        'legacy-plaintext',
+      );
+    });
+  });
+});

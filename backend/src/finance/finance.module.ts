@@ -60,9 +60,12 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { CommonModule } from '../common/common.module';
 import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { FinanceGatewaysService } from './finance-gateways.service';
 import { FinanceGatewayPaymentsController } from './finance-gateway-payments.controller';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
+import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
+import { BankTransferService } from './bank-transfer.service';
 import { FinanceDocumentsController } from './finance-documents.controller';
 import { FinancePdfService } from './finance-pdf.service';
 import { FinanceEmailService } from './finance-email.service';
@@ -70,6 +73,10 @@ import { FinanceProcurementController } from './finance-procurement.controller';
 import { FinanceProcurementService } from './finance-procurement.service';
 import { FinanceOrgMgmtController } from './finance-org-mgmt.controller';
 import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
+import { FinanceInvoiceActionsController } from './finance-invoice-actions.controller';
+import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
+import { FinanceIdempotencyController } from './finance-idempotency.controller';
+import { FinanceIdempotencyService } from './finance-idempotency.service';
 
 @Module({
   imports: [PrismaModule, CommonModule],
@@ -79,6 +86,10 @@ import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
     // of the :id param routes.
     FinancePaymentsExtraController,
     FinanceInvoiceOpsController,
+    // Static sub-routes (invoices/:id/cancel|void|send-reminder, receipts/:id/
+    // verify) — registered ahead of FinanceInvoicesController's invoices/:id.
+    FinanceInvoiceActionsController,
+    FinanceIdempotencyController,
     FinanceController,
     BillingController,
     BillingRateLimitController,
@@ -128,12 +139,17 @@ import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
     FinanceInvoiceOpsService,
     FinancePlatformWritesService,
     FinanceGatewaySettingsService,
+    FinanceGatewaysService,
     FinanceGatewayPaymentsService,
+    FinanceGatewayStripeService,
     FinanceMomoService,
+    BankTransferService,
     FinancePdfService,
     FinanceEmailService,
     FinanceProcurementService,
     FinanceOrgMgmtService,
+    FinanceInvoiceActionsService,
+    FinanceIdempotencyService,
     ReconciliationService,
     ReconciliationEngineService,
     ReconciliationMatchingService,

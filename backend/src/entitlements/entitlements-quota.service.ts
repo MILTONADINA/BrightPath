@@ -83,39 +83,23 @@ export class EntitlementsQuotaService {
       59,
     );
 
-    const { data: existing } = await this.supabase
-      .getClient()
-      .from('usage_counters')
-      .select('id, count_value')
-      .eq('tenant_id', tenantId)
-      .eq('counter_key', counterKey)
-      .gte('period_start', periodStart.toISOString())
-      .lte('period_end', periodEnd.toISOString())
-      .maybeSingle();
-
-    if (existing) {
-      const existingData = existing;
-      const { error } = await this.supabase
-        .getClient()
-        .from('usage_counters')
-        .update({ count_value: (existingData.count_value || 0) + incrementBy })
-        .eq('id', existingData.id);
-
-      if (error) throw error;
-    } else {
-      const { error } = await this.supabase
-        .getClient()
-        .from('usage_counters')
-        .insert({
-          tenant_id: tenantId,
-          counter_key: counterKey,
-          period_start: periodStart.toISOString(),
-          period_end: periodEnd.toISOString(),
-          count_value: incrementBy,
-        });
-
-      if (error) throw error;
-    }
+    // R69-01: atomic upsert instead of a read-then-add-then-write. The previous
+    // select-then-update computed count_value in JS from a just-read snapshot and
+    // filtered the UPDATE only by id, so two concurrent increments for the same
+    // (tenant, counter, period) both read N and both wrote N+inc — one increment
+    // silently lost, under-counting metered usage. ON CONFLICT does the add in a
+    // single statement, race-free (mirrors finance/billing-rate-limit, which
+    // increments this same table atomically). Same column set the prior INSERT
+    // used, so NOT-NULL constraints are still satisfied; the (tenant_id,
+    // counter_key, period_start) unique key is the one billing-rate-limit relies
+    // on. NOTE: this writes count_value; billing writes current_value on the same
+    // table — a pre-existing cross-subsystem column split, left as-is here.
+    await this.prisma.$executeRaw`
+      INSERT INTO usage_counters (tenant_id, counter_key, count_value, period_start, period_end)
+      VALUES (${tenantId}, ${counterKey}, ${incrementBy}, ${periodStart.toISOString()}, ${periodEnd.toISOString()})
+      ON CONFLICT (tenant_id, counter_key, period_start)
+      DO UPDATE SET count_value = usage_counters.count_value + ${incrementBy}
+    `;
   }
 
   async getCurrentUsage(tenantId: string, counterKey: string): Promise<number> {

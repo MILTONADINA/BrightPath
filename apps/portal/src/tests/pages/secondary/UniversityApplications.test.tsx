@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,8 +17,12 @@ vi.mock('@/hooks/queries/useStudents', () => ({
   useStudents: () => ({ data: [], isLoading: false }),
 }));
 
+const { fetchUniversityApplications } = vi.hoisted(() => ({
+  fetchUniversityApplications: vi.fn(),
+}));
+
 vi.mock('@/lib/api/institution', () => ({
-  fetchUniversityApplications: vi.fn().mockResolvedValue([]),
+  fetchUniversityApplications,
   createUniversityApplication: vi.fn().mockResolvedValue({}),
 }));
 
@@ -29,6 +33,15 @@ vi.mock('@/components/secondary/ApplicationDialog', () => ({
   })),
 }));
 
+// Capture the props passed to the detail dialog so we can assert it is wired/opened.
+const detailDialogProps: Array<{ open: boolean }> = [];
+vi.mock('@/components/secondary/ApplicationDetailDialog', () => ({
+  default: (props: any) => {
+    detailDialogProps.push({ open: props.open });
+    return <div data-testid="applicationdetaildialog" data-open={String(props.open)} />;
+  },
+}));
+
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
@@ -37,7 +50,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>,
+  Button: ({ children, onClick, disabled, ...props }: any) => <button onClick={onClick} disabled={disabled} {...props}>{children}</button>,
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -85,26 +98,62 @@ vi.mock('@/components/shared/EmptyState', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock('date-fns', () => ({ format: vi.fn(() => '2025-01-01') }));
 
 import UniversityApplications from '@/pages/secondary/UniversityApplications';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
+
+const sampleApp = {
+  id: 'app1',
+  tenant_id: 't1',
+  student_id: 's1',
+  university_name: 'University of Nairobi',
+  country: 'Kenya',
+  program_applied: 'BSc Computer Science',
+  application_date: '2026-01-15',
+  status: 'submitted',
+  created_at: '2026-01-15',
+  updated_at: '2026-01-15',
+};
 
 describe('UniversityApplications', () => {
   beforeEach(() => {
-    // Source bug: `error` is used in JSX without being destructured from useQuery
-    vi.stubGlobal('error', null);
+    detailDialogProps.length = 0;
+    fetchUniversityApplications.mockReset();
   });
   afterEach(() => {
-    vi.unstubAllGlobals();
+    vi.clearAllMocks();
   });
 
   it('renders without crashing', () => {
+    fetchUniversityApplications.mockResolvedValue([]);
     const { container } = wrap(<UniversityApplications />);
     expect(container).toBeTruthy();
+  });
+
+  it('detail dialog is rendered closed by default', () => {
+    fetchUniversityApplications.mockResolvedValue([]);
+    const { getByTestId } = wrap(<UniversityApplications />);
+    expect(getByTestId('applicationdetaildialog')).toBeTruthy();
+    // last render of the detail dialog should be closed
+    expect(detailDialogProps[detailDialogProps.length - 1].open).toBe(false);
+  });
+
+  it('View application details button is wired: clicking it opens the detail dialog (R29-02 regression)', async () => {
+    fetchUniversityApplications.mockResolvedValue([sampleApp]);
+    const { findByLabelText } = wrap(<UniversityApplications />);
+
+    const viewBtn = await findByLabelText('View application details');
+    // The button must NOT be a dead control: it has an onClick that opens the dialog.
+    fireEvent.click(viewBtn);
+
+    await waitFor(() => {
+      expect(detailDialogProps.some((p) => p.open === true)).toBe(true);
+    });
   });
 });

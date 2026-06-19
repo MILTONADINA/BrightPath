@@ -39,7 +39,7 @@ export class AssetsController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List assets with filters and pagination' })
-  findAll(
+  async findAll(
     @Request() req: { user: { sub: string } },
     @Query() query: AssetsQueryDto,
   ) {
@@ -48,18 +48,24 @@ export class AssetsController {
       status,
       assigned_to,
       search,
-      page = '1',
-      limit = '20',
+      page = 1,
+      limit = 20,
     } = query;
-    return this.assetsService.findAll({
+    // page/limit are validated bounded ints by AssetsQueryDto (F-021); the
+    // @Max(100) makes the previous Math.min clamp unnecessary.
+    const result = await this.assetsService.findAll({
       userId: req.user.sub,
       categoryId: category_id,
       status,
       assignedTo: assigned_to,
       search,
-      page: parseInt(page),
-      limit: Math.min(parseInt(limit), 100),
+      page,
+      limit,
     });
+    // F-043: single envelope (bare-array data + envelope-level meta) — the
+    // ResponseInterceptor passes through `success`-bearing objects, so this
+    // avoids the data.data.data double-nesting the portal had to special-case.
+    return { success: true, data: result.data, meta: result.meta };
   }
 
   @Get(':id')

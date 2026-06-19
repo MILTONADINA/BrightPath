@@ -33,6 +33,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { SupabaseService } from '../supabase/supabase.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { FileCategory, FILE_SIZE_LIMITS } from './dto/upload-url.dto';
 
 // ── Shared mock values ─────────────────────────────────────────────────────
@@ -96,6 +97,32 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       onModuleInit: jest.fn(),
     };
 
+    // file_records is persisted via Prisma; mock the create so confirm returns
+    // a real-shaped row.
+    const mockPrismaService = {
+      file_records: {
+        create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+          Promise.resolve({
+            id: 'file-int-001',
+            tenant_id: data.tenant_id,
+            path: data.path,
+            file_name: data.file_name,
+            mime_type: data.mime_type ?? 'application/octet-stream',
+            size_bytes: data.size_bytes ?? BigInt(0),
+            category: data.category ?? null,
+            url: data.url ?? null,
+            entity_type: data.entity_type ?? null,
+            entity_id: data.entity_id ?? null,
+            uploaded_by: data.uploaded_by ?? null,
+            deleted_at: null,
+            created_at: new Date(),
+          }),
+        ),
+        findFirst: jest.fn().mockResolvedValue(null),
+        update: jest.fn().mockResolvedValue({}),
+      },
+    };
+
     // Guard stub: injects a synthetic authenticated user so guards always pass
     const authGuardStub = {
       canActivate: (context: import('@nestjs/common').ExecutionContext) => {
@@ -113,6 +140,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         FilesStorageService,
         FilesUploadService,
         { provide: SupabaseService, useValue: mockSupabaseService },
+        { provide: PrismaService, useValue: mockPrismaService },
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
         { provide: APP_FILTER, useClass: HttpExceptionFilter },
       ],

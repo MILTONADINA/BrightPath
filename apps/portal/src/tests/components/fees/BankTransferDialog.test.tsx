@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -87,6 +87,7 @@ vi.mock('@mui/icons-material/ContentCopy', () => ({ default: () => <span data-te
 vi.mock('@mui/icons-material/Error', () => ({ default: () => <span data-testid="error-icon" /> }));
 
 import { BankTransferDialog } from '@/components/fees/BankTransferDialog';
+import { backendApi } from '@/lib/backend-api';
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -155,5 +156,43 @@ describe('BankTransferDialog', () => {
       <BankTransferDialog {...defaultProps} amount={999999} />
     );
     expect(container).toBeTruthy();
+  });
+
+  // The dialog is parent-facing; it must POST the parent/student self-service
+  // /finance/bank-transfer endpoint with the matching DTO body (invoice_id,
+  // amount, payment_reference, notes, bank_account_id) — never the
+  // Roles(ADMIN,FINANCE) /finance/payments path or its CreatePaymentDto keys.
+  it('submits to /finance/bank-transfer with the BankTransferDto-shaped body', async () => {
+    wrap(<BankTransferDialog {...defaultProps} />);
+    const refInput = await screen.findByPlaceholderText(
+      'Enter the transaction reference from your bank'
+    );
+    fireEvent.change(refInput, { target: { value: 'FT26ABC1234' } });
+    fireEvent.click(screen.getByText('Submit Payment'));
+
+    await waitFor(() => {
+      const post = vi.mocked(backendApi.post);
+      const call = post.mock.calls.find(
+        ([url]) => url === '/finance/bank-transfer'
+      );
+      expect(call).toBeTruthy();
+      const body = call![1] as Record<string, unknown>;
+      expect(body).toMatchObject({
+        invoice_id: 'inv-1',
+        amount: 5000,
+        payment_reference: 'FT26ABC1234',
+        bank_account_id: 'ba1',
+      });
+      // The legacy CreatePaymentDto-shaped keys must be gone.
+      expect(body).not.toHaveProperty('method');
+      expect(body).not.toHaveProperty('provider');
+      expect(body).not.toHaveProperty('status');
+      expect(body).not.toHaveProperty('metadata');
+    });
+    // It must NOT hit the admin/finance-only payments endpoint.
+    const post = vi.mocked(backendApi.post);
+    expect(
+      post.mock.calls.some(([url]) => url === '/finance/payments')
+    ).toBe(false);
   });
 });

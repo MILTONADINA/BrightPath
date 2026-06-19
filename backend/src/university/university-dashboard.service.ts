@@ -9,10 +9,18 @@ export class UniversityDashboardService {
     const [students, staff, faculties, departments, programs, courses] =
       await Promise.all([
         this.prisma.students.count({
-          where: { tenant_id: tenantId, current_status: 'active' },
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            current_status: 'active',
+          },
         }),
         this.prisma.staff.count({
-          where: { tenant_id: tenantId, employment_status: 'active' },
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            employment_status: 'active',
+          },
         }),
         this.prisma.faculties.count({ where: { tenant_id: tenantId } }),
         this.prisma.departments.count({ where: { tenant_id: tenantId } }),
@@ -38,9 +46,15 @@ export class UniversityDashboardService {
       await Promise.all([
         this.prisma.departments.count({ where: { tenant_id: tenantId } }),
         this.prisma.staff.count({
-          where: { tenant_id: tenantId, employee_type: 'teacher' },
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            employee_type: 'teacher',
+          },
         }),
-        this.prisma.students.count({ where: { tenant_id: tenantId } }),
+        this.prisma.students.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        }),
         this.prisma.courses.count({ where: { tenant_id: tenantId } }),
       ]);
     return {

@@ -18,10 +18,10 @@ export function SubscriptionBillingView() {
   const { data: planInstance } = useQuery({
     queryKey: ["plan-instance", profile?.tenant_id],
     queryFn: async () => {
-      const { data } = await backendApi.get("/billing/plan-instance", {
-        params: { tenant_id: profile?.tenant_id },
-      });
-      return data;
+      // Realigned to the canonical tenant-scoped /finance/plan-instances list
+      // (tenant derived from JWT server-side); take the first active instance.
+      const { data } = await backendApi.get("/finance/plan-instances");
+      return Array.isArray(data) ? data[0] : data;
     },
     enabled: !!profile?.tenant_id,
   });
@@ -35,7 +35,7 @@ export function SubscriptionBillingView() {
       }
       
       try {
-        const { data } = await backendApi.get("/billing/invoices", {
+        const { data } = await backendApi.get("/finance/invoices", {
           params: { tenant_id: profile.tenant_id, limit: 100 },
         });
 
@@ -74,15 +74,9 @@ export function SubscriptionBillingView() {
 
       <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {planInstance && (
-          <SubscriptionPlanCard 
-            plan={{
-              ...planInstance,
-              annual_price: planInstance.annual_price ?? 0,
-              template_snapshot: typeof planInstance.template_snapshot === 'string'
-                ? (() => { try { return JSON.parse(planInstance.template_snapshot); } catch { return {}; } })()
-                : planInstance.template_snapshot
-            }} 
-          />
+          // R57: pass the real /finance/plan-instances row through; the card now
+          // binds to its actual fields (plan_name/start_date/end_date/status).
+          <SubscriptionPlanCard plan={planInstance} />
         )}
         <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5)} />
       </TabsContent>

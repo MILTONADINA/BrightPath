@@ -1,0 +1,1548 @@
+# Security Hardening — 2026-06-12 (post launch-final audit)
+
+Refinement pass run after PR #161 went green. Two inputs: (1) the two Codex
+review comments on PR #161, (2) a fresh 5-lens read-only security detection
+fleet (endpoint authz, secrets/bundle, headers/config, payments/webhooks,
+session/tokens) with adversarial verification. Every finding below was fixed
+and verified; nothing deferred except the owner-only deploy actions listed at
+the end.
+
+## Verification (all green)
+
+- Backend: `jest` on the 8 affected suites → **149 tests pass** (Docker node:24).
+- Edge functions: `deno check` on all modified functions → **0 errors**.
+- Portal: `vitest` on the 6 affected suites → **148 tests pass**.
+- Flutter: `flutter analyze` → **no issues**; interceptor suite → **12 pass**.
+- Supabase advisor (live, management API): **0 ERROR / 0 WARN** (was 59 WARN).
+
+## PR #161 review comments (merge blockers)
+
+| Ref | Sev | Finding | Fix | Status |
+|-----|-----|---------|-----|--------|
+| Codex-1 | P1 | `GET /auth/signup-intents?email=` (@Public) returned the intent **incl. the resume token** for any supplied email — onboarding-resume hijack + enumeration. | Deleted the lookup-by-email route end-to-end (controller, service, DTO, portal API fn, 5 tests w/ regression guards). `send-resume` (emails the link to the address owner, anti-enumerated) is the only email-keyed action. | CLOSED |
+| Codex-2 | P2 | M-Pesa status 404-on-success: the webhook rewrote `payment_reference` from CheckoutRequestID to the receipt number, so polling `/finance/mpesa/status/:checkoutRequestId` 404'd once the payment completed (also broke the webhook's own dup guard). | Webhook keeps `payment_reference`=CheckoutRequestID for life and writes the receipt to `receipt_number`; both status services use a tolerant `OR` lookup that still matches legacy swapped rows. | CLOSED |
+
+## Detection-fleet findings (16 confirmed, 0 refuted)
+
+| # | Sev | Area | Finding | Fix |
+|---|-----|------|---------|-----|
+| 0 | HIGH | authz | `POST /onboarding/invitation-profile` (@SkipRoles) upserted `profiles` by client `dto.id` with no tenant scope → overwrite/relocate ANY user's profile cross-tenant. | Reject when `id` already belongs to another tenant (preserves the fresh-UUID create path). |
+| 1 | HIGH | edge | `connect-bank-account-oauth`, `sync-bank-account`, `compute-usage-snapshot` did header-presence-only auth + trusted body `tenantId` with the service-role key → cross-tenant read/write. | New `resolveCallerTenant()` validates the JWT and derives the tenant from the caller's profile; body `tenantId` ignored. |
+| 2 | HIGH | payments | Subscription initiation trusted client `amount`; the webhook marks the invoice `paid` regardless → pay any smaller amount, invoice marked paid. | All 5 initiators (mpesa/mtn/airtel/stripe/card) derive the charge from the tenant-scoped `subscription_invoices.total_amount`; client amount ignored. |
+| 3 | MED | authz | `GET /security/events/:userId` read events with no tenant filter (sibling session route tenant-checks). | Tenant-scope the query; fail closed on empty tenant. |
+| 4 | MED | edge | `send-email-otp` rate-limit counted **all** OTPs globally (5 → everyone locked out) and the per-IP intent was dead code. | Scope the count per-recipient (`email`); parse email first. |
+| 5 | MED | headers | Prod CORS preview regex `(bright-path\|marketing)[a-z0-9-]*\.vercel\.app` matched attacker-registrable `bright-path-evil.vercel.app` with `credentials:true` (CWE-942). | Anchor on exact project slugs **plus the team scope** (un-registrable by an attacker); pin production aliases in the allowlist. |
+| 6 | MED | payments | `mpesa-webhook` still credited the invoice with a read-then-write (F-031 residual) while MTN/Airtel used the atomic RPC. | Use `credit_invoice_amount_paid` RPC (atomic, tenant-scoped); removed the racy helper. |
+| 7 | MED | session | `queryClient.clear()` ran only on the UI logout button → forced/cross-tab/server sign-outs left a prior user's tenant data cached on a shared device. | Moved the cache purge into `flushClientSessionData()` (runs on every sign-out vector). |
+| 8 | MED | flutter | Background WorkManager sync isolate can't refresh an expired JWT (`Supabase.instance` not initialized there) → a 401 burns the offline op's retry budget. | Isolate-safe raw-HTTP refresh fallback (stored refresh_token → Supabase token endpoint, bare Dio); SDK refresh still used in the foreground. |
+| 9 | MED | session | Role-poisoning guard missing on the success-but-empty fallback (the error path had it) → a session switch could cache the previous user's metadata role. | Apply the same `user?.id === userId` guard. |
+| 10 | LOW | secrets | `secure-storage` doc claimed XSS protection, but the AES key is a build-time `VITE_*` baked into the public bundle. | Corrected the threat-model doc (at-rest obfuscation only, not XSS/bundle-reader defense). |
+| 11 | LOW | headers | Marketing host still sent deprecated `X-XSS-Protection: 1; mode=block`. | Removed the header. |
+| 12 | LOW | headers | Postgres throttler failed **open** on any storage error → auth/OTP throttling silently disabled under DB pressure. | Sensitive buckets (`short`, `auth`) fail **closed**; bulk buckets stay fail-open. |
+| 13 | LOW | payments | Subscription initiation didn't verify the invoice belongs to the caller's tenant. | The tenant-scoped invoice lookup (finding #2) returns 404 for cross-tenant ids. |
+| 14 | LOW | session | Impersonation `sessionStorage` tokens survived sign-out into the next user in the same tab. | Sweep `impersonation_*` in `flushClientSessionData()`. |
+| 15 | LOW | session | Client role cache (5-min TTL) never invalidated on a role change. | TTL → 2 min; exported `clearRolesCache()` invalidation primitive (backend enforces RBAC regardless). |
+
+## Escalation found while fixing #3 — cross-tenant MFA takeover (6 routes)
+
+Tracing #3's sibling `:userId` routes surfaced that **all six** MFA/device routes
+on `SecurityMfaController` passed the path `userId` straight to the service with
+only role-gating, and the underlying tables (`user_mfa`, `trusted_devices`,
+`backup_codes`) carry no `tenant_id`:
+
+| Route | Sev | Cross-tenant impact |
+|-------|-----|---------------------|
+| `POST mfa/:userId/enable` | HIGH | Re-enroll MFA on a tenant-B user: returns a new TOTP secret + 10 plaintext backup codes (account-takeover primitive). |
+| `POST mfa/:userId/backup-codes/regenerate` | HIGH | Invalidate a tenant-B user's recovery codes + receive 10 fresh ones. |
+| `POST mfa/:userId/disable` | HIGH | Strip a tenant-B user's second factor. |
+| `GET mfa/:userId/status` | MED | Recon whether/which MFA a tenant-B user has. |
+| `POST mfa/:userId/verify` | MED | Cross-tenant backup-code brute-force oracle. |
+| `GET devices/:userId/trusted` | MED | Read a tenant-B user's device fingerprints/IPs. |
+
+**Fix:** a `SameTenantUserGuard` applied at the controller — verifies the
+`:userId` target lives in the caller's tenant via `profiles` (the established
+`assertSameTenant` pattern) and returns 404 on a miss (no existence leak). Zero
+service-signature churn. (The already-scoped session/onprem/write `:userId`
+routes were confirmed safe.)
+
+## Supabase advisor regression (closed)
+
+Live advisor WARN had drifted 40 → 59 since the 2026-05-05 baseline. Migration
+`20260611220000_advisor_rls_hardening.sql` (applied to prod, reviewed by the
+rls-migration-reviewer): wrapped `auth.uid()` in 5 policies, split FOR-ALL/merged
+duplicate permissive policies on 7 tables, **locked `signup_intents` reads to
+platform-admin** (they were readable — incl. resume tokens — by any authenticated
+user via PostgREST), and added 5 covering FK indexes. Post-apply: **0 WARN**.
+Baseline ratcheted to `WARN=0`.
+
+## Round 3 — deeper convergence sweep (commit 37afc97f5)
+
+A third detection round (10 read-only lenses + adversarial verify) plus the two
+finance/route escalations found while fixing. All fixed and verified
+(nest build EXIT 0, 146 finance tests, ClassesModule route spec, 48 changed
+portal tests, flutter analyze clean).
+
+| # | Sev | Area | Finding | Fix |
+|---|-----|------|---------|-----|
+| R3-0 | HIGH | data-integrity | Invoice crediting on reconciliation was a non-atomic read-then-write and lacked over-credit/over-refund bounds. | `creditInvoice(tx,…)` does a tenant-scoped read + `{increment}` write; `validateReconcileAmount()` rejects non-positive, amount>payment, amount>invoice-balance. |
+| R3-1 | HIGH | routing/authz | `ClassesController` `@Get(':id')` (ParseUUIDPipe) was registered before the literal `grade-levels`/`sections` routes → Express matched `:id` first and 400'd them, silently emptying the attendance / QuickActions / GradePublishing class dropdowns. | Reordered `ClassesModule.controllers` (literal controller first); added a real ClassesModule route-resolution integration spec as the regression guard. |
+| R3-2 | HIGH | authz | `validateParentAccess` read roles via an **unscoped** `user_roles` SELECT. | Use the tenant-scoped `req.userRoles` (`AppRole[]`) the guard already resolves. |
+| R3-3 | MED | payments | `mpesa-webhook` error path lost the event (no durable log) and credited without an amount-mismatch guard. | Durable `webhook_logs` on the error path + `Math.abs(details.amount − pending.amount) > 0.01` guard. |
+| R3-4 | MED | payments | `stripe-webhook` / `process-bank-transfer` had no idempotency key → a replayed provider event could double-credit. | Partial UNIQUE INDEX `(provider,event_id) WHERE event_id IS NOT NULL` (migration `20260612000000`) + state-scoped UPDATEs. |
+| R3-5 | MED | wiring | The Help/Report FAB was a dead button (no submit path). | Wired to the real `createITTicket()` with success/failure/missing-field toasts; billing → `high` priority. |
+| R3-6 | MED | data/tenant | `messages` participant lookups had an N+1 and an unscoped participant filter. | `participant-tenant-filter` helper + batched reads; null-fallback hardening. |
+| R3-7 | LOW | validation | Several DTOs (assignments/departments/institution) lacked numeric/length bounds. | Added `class-validator` bounds + DTO-bounds specs. |
+| R3-8 | LOW | flutter | `auth_interceptor` / `connectivity_monitor` / `grade_save_service` edge cases (false-offline, save-race) under flaky 3G. | Hardened with regression specs. |
+| R3-9 | LOW | observability | Logging interceptor didn't propagate a trace id. | Trace-id propagation on the request lifecycle. |
+
+> Owner-only carry-over: deploy `mpesa-webhook` / `stripe-webhook` /
+> `process-bank-transfer` / `verify-totp`; apply migration `20260612000000`
+> (after a duplicate-`event_id` dedup check on `webhook_logs`).
+
+## Round 4 — convergence sweep (10-lens + 3-skeptic adversarial)
+
+Detection round 4 surfaced **27 confirmed / 2 refuted** new findings (one,
+R4-26, was the participant-tenant-filter `take` already fixed in `d03a1b715`).
+The remaining 26 were fixed by a 17-agent file-disjoint campaign and verified
+CENTRALLY (agents could not run jest locally): backend full `nest build` EXIT 0,
+**898 jest tests pass** across the 25 changed specs, Flutter analyze clean + 48
+tests, portal tsc 0 + 25 vitest, edge CORS uses the hardened shared helper, all
+god-files within limits, and an adversarial read of every finance diff.
+
+| # | Sev | Area | Finding | Fix |
+|---|-----|------|---------|-----|
+| R4-01 | CRIT | offline | MarkAttendance passed a no-op `queueOperation` yet toasted "saved offline" — offline/network-error attendance was silently DISCARDED. | Wired the real `useOfflineSync` IndexedDB queue; success only when actually persisted. |
+| R4-02 | CRIT | x-tenant | `POST /exams/seating/generate` derived tenant from a client `exam_timetable_entry_id` (unscoped) and wrote/returned another tenant's seating. | Controller passes the JWT tenant; service resolves the entry `findFirst{id,tenant_id}`, 404 on miss, filters student_ids to the caller tenant. |
+| R4-03 | CRIT | payments | Stripe student-fee PaymentIntents were captured but no `payments` row was created at intent → the webhook had nothing to reconcile (lost payments). | Persist a pending payments row keyed by the PaymentIntent id (webhook credits pending→completed; no double-credit). Also fixed metadata `invoiceId`→`invoice_id` (webhook key). |
+| R4-04 | CRIT | x-tenant | `GET /tvet/attachments/:attachmentId/logbook` filtered only by `attachment_id` (Prisma bypasses RLS) → cross-tenant read of any tenant's logbook. | Tenant-scope the query from `req.user.tenant_id`; fail-closed (BadRequest) on empty tenant; mirror the sibling write handlers. |
+| R4-05 | HIGH | flutter | Offline file-upload queue (`_queueForLater`) was never drained by sync → queued attachments silently lost despite a retry promise. | Wired the upload queue into the sync drain. |
+| R4-06 | HIGH | authz | Suspended/archived accounts kept full API access (the only gate was the portal SPA, never reached by Flutter/direct API). | Fail-closed `suspended/archived/disabled` gate in `supabase.strategy.validate()` + audit log. |
+| R4-07 | HIGH | x-tenant | `allocateBed()` resolved `dormitory_rooms` by id with no tenant scope → student allocated into another tenant's room. | Tenant-scope the room lookup; 404 on miss. |
+| R4-08 | HIGH | dto | `POST /sms/send` recipients/message unbounded, one paid SMS per recipient, no throttle. | `@ArrayMaxSize(100)`/`@MaxLength(1600)` + `@Throttle` on the controller. |
+| R4-09 | HIGH | payments | Multi-invoice reconciliation credited only the FIRST invoice (scalar `invoice_id` claim short-circuited later applies) while reporting all matched. | New `applyPaymentAcrossInvoices` claims the payment once then credits EACH invoice via `creditInvoice`; reports only credited ids. Engine wraps it in one `$transaction`. |
+| R4-10 | HIGH | gdpr | Right-to-be-forgotten erasure ran ~8 PII writes non-transactionally → mid-flow failure left residual PII while logging "completed". | Wrap all deletions in one `prisma.$transaction`; log completed only after commit. |
+| R4-11 | HIGH | x-tenant | `assignSubject()` looked up staff by id with no tenant scope → foreign-tenant teacher bound into the caller tenant. | Tenant-scope the staff lookup; 404 on miss. |
+| R4-12 | HIGH | edge | `process-notifications` failed OPEN — HMAC skipped when secret unset OR signature header omitted → unauthenticated service-role spoofing. | Require the secret + require/verify the signature; fail closed. |
+| R4-13 | MED | wiring | Offline conflict detection called a non-existent `GET /sync/record/:table/:id` → dead conflict subsystem. | Repointed to the real endpoint. |
+| R4-14 | MED | dto | `POST /attendance/records/bulk` `studentIds` unbounded, used as a Prisma `take` (gate-evading) + fan-out write. | `@ArrayMaxSize` caps the array (and the derived take). |
+| R4-15 | MED | authz | `AuthIdentityController` username↔userId lookups had no role guard and no tenant scope (cross-tenant enumeration). | Added `RolesGuard` + tenant scoping; extracted `auth-identity.helpers.ts`. |
+| R4-16 | MED | authz | `GET /auth/roles/identity/by-username` ran an unscoped cross-tenant profile lookup (leaked email + tenant_id). | Tenant-scope the lookup; 404 cross-tenant. |
+| R4-17 | MED | authz | SSE JWT verification omitted audience/issuer/role checks → cross-project-secret / token-scope downgrade. | Verify `aud=authenticated` + issuer; reject anon; fail-closed on missing config. |
+| R4-18 | MED | payments | `verifyReceipt` accepted an arbitrary free-form status and flipped `payments.status` without crediting the invoice. | Validated status DTO; transactional; credit via `creditInvoice` only on the →completed transition (no re-credit). |
+| R4-19 | MED | payments | Stale-payment cleanup incremented `amount_paid` without recomputing `status` → paid invoices stuck pending/partial. | Route through `creditInvoice` (amount_paid + status together). |
+| R4-20 | MED | data | `returnBook` created the overdue fine OUTSIDE the return transaction → a fine-create failure silently lost revenue. | Move the fine create into the same `$transaction`. |
+| R4-21 | MED | authz | `ParentsConsentsController` admin-bypass used an unscoped `user_roles` SELECT (the sibling missed by the round-3 `parents.controller.ts` fix) → cross-tenant horizontal priv-esc on minor-consent data. | Use tenant-scoped `req.userRoles` across all 4 handlers (mirrors the reference fix). |
+| R4-22 | MED | dto | `POST /students/bulk-import` accepted an unbounded array of fully-unvalidated objects. | Typed element DTO + `@ValidateNested` + `@ArrayMaxSize`. |
+| R4-23 | MED | dto | `POST /teacher/assessments/:id/grades` marks had no `@Min/@Max` and weren't validated vs `assessment.max_marks`; array unbounded. | Bounds + max_marks validation (matching the single-create path) + `@ArrayMaxSize`. |
+| R4-24 | LOW | flutter | Conflicted sync ops accumulated forever against the 500-op cap with no clear path. | Resolution/clear path for conflicted ops (`sync_queue_conflict_ops.dart`). |
+| R4-25 | LOW | authz | Step-up re-auth was purely client-side (never persisted/enforced). | Stopped advertising a non-enforced control; documented honestly. |
+| R4-27 | LOW | edge | 56 edge functions used `startsWith()` CORS echoing look-alike origins (CWE-942). | Replaced with the hardened exact-match shared `_shared/cors.ts` helper. |
+
+## Round 5 — convergence sweep (deduped vs rounds 1-4)
+
+Detection round 5 surfaced **23 confirmed / 1 refuted**. A 16-agent file-disjoint
+campaign fixed all 23, verified CENTRALLY: backend `nest build` EXIT 0, **330 jest
+across 23 changed specs** (incl. 3 sibling specs realigned where the IDOR fixes
+legitimately changed behaviour), Flutter analyze clean, portal tsc 0 + 9 dashboard
+vitest, deno clean, adversarial review of the finance/sync/IDOR diffs.
+
+| # | Sev | Area | Finding | Fix |
+|---|-----|------|---------|-----|
+| R5-01 | CRIT | native-sync | `SYNC_WRITE_ROLES` excluded NURSE/SECURITY, so offline clinic visits + patrol rounds could NEVER replay via `/sync/record` (permanently lost). | Add NURSE + SECURITY (matches the online clinic/security controllers; STUDENT/PARENT still excluded). |
+| R5-02 | CRIT | x-tenant | `updateUniversityApplication` updated by bare `{id}` (STUDENT-reachable) → cross-tenant write. | Tenant-scoped `findFirst{id,tenant_id}` 404-on-miss before the update. |
+| R5-03/04/05 | HIGH | api-drift | Catering/Stores/Warden dashboards called endpoints the backend lacked → 404. | New tenant-scoped paginated controllers (boarding-catering, boarding-warden, assets-stores) + portal graceful empty-state; backing tables in 3 OWNER-applied migrations (`2026061201/02/03`). Until applied, endpoints return empty/zero (no crash). |
+| R5-06/07 | HIGH | x-tenant | subjects-enrollments: cross-tenant hard DELETE + read of any student's enrollments by id. | Tenant-scope the delete + read; self-scope the student read. |
+| R5-08 | HIGH | data | Boarding bed-allocation capacity guard counted `status:active` but allocations were created with another status → guard dead (over-allocation). | Align the create/count status so capacity is enforced. |
+| R5-09 | HIGH | payments | MTN/Airtel MoMo initiation trusted client amount, no invoice anchor, no pending row. | Anchor to the tenant-scoped invoice balance (reject cross-tenant/zero/overcharge) + persist a pending payment. |
+| R5-10 | HIGH | validation | `PATCH /guardians/link/:linkId` bound `Partial<DTO>` (a TS type) → ValidationPipe inert. | Real `PartialType(LinkGuardianToStudentDto)` class DTO. |
+| R5-11 | HIGH | x-tenant | `removePrefect` deactivated any tenant's prefect by bare `{id}`. | Tenant-scoped `findFirst` 404-on-miss before update. |
+| R5-12 | HIGH | data | Staff `remove` hard-deleted a soft-delete model + cascade-wiped HR/payroll. | Soft delete (`deleted_at`); reads filter `deleted_at:null`. |
+| R5-13 | MED | api-drift | Communication Templates "Create" POSTed to a non-existent endpoint. | Added tenant-scoped DTO-validated `POST /communication/templates` (table+service existed). |
+| R5-14 | MED | api-drift | Career Counseling fetched missing list/stats endpoints (career_assessments table EXISTS). | Extended institution with tenant-scoped career-list endpoints. |
+| R5-15/16 | MED | x-tenant | `checkPermission` + `POST /auth/roles/permissions/check` read `user_roles` cross-tenant. | Scope to the caller tenant; reject cross-tenant body userId. |
+| R5-17 | MED | authz | `GET /events/stats` had inert `@Roles` (no guard applied on the gateway). | Enforce the admin role. |
+| R5-18 | MED | authz | STUDENT/PARENT could read any student's university apps + career assessments. | Self/guardian ownership check (`validateParentChildAccess`). |
+| R5-19 | MED | data | Library `returnBook` read the borrowing OUTSIDE the tx → double-return double-increments stock. | Read + guard inside the `$transaction` (conditional updateMany). |
+| R5-20 | MED | data | EmailProcessor marked failed sends `completed`, defeating the durable retry. | Fail the job on a send failure so the queue retries. |
+| R5-21 | MED | edge | `process-fee-reminders` wrote `sent` logs + counts regardless of delivery. | Log/count only on a real successful delivery; record failures distinctly. |
+| R5-22 | LOW | x-tenant | `recordMilestoneProgress` upserted an unvalidated body `student_id`. | Validate the student is in the caller tenant before any write; tenant-scoped existing-row lookup. |
+| R5-23 | LOW | authz | `/security/mfa/:userId/verify` was tenant- but not self-scoped → cross-user backup-code brute-force. | Restrict verify to the caller self (or elevated admin). |
+
+## Round 6 — convergence sweep (deduped vs rounds 1-5)
+
+Detection round 6 surfaced **34 confirmed / 0 refuted** (less-audited modules +
+subtler defects). Fixed by a 15-agent campaign + a 10-agent remainder (7 agents
+re-run after a transient API rate-limit, partial edits reverted; 3 sibling-gap
+agents added). Verified CENTRALLY on macOS (Docker restored after a Windows→macOS
+host switch): backend `nest build` EXIT 0, **full backend jest 12034 pass / 699
+suites** (incl. 26 STALE sibling specs realigned — see below), Flutter analyze
+clean, portal tsc 0 + 2553 vitest, all changed edge functions `deno check` clean.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| CRIT | R6-01 WebAuthn passkey login never verified the assertion signature → authenticate as any user by email. | New `_shared/webauthn.ts` does full assertion verification (CBOR/COSE key import, ES256/RS256, DER→raw, `crypto.subtle.verify` over authData‖SHA256(clientDataJSON)) + challenge/origin/rpIdHash/UP/signCount checks; fails closed at every gate. Registration ceremony also hardened. |
+| HIGH/MED | Systemic cross-tenant IDOR in less-audited modules: transport (assignDriverToVehicle/addRouteStop/assignStudentToRoute — tenant-scoped lookups + `tenant_id` stamped + $transaction, new `transport-tenant-guards`), boarding-rooms (filter-bypass when dormitoryId supplied), billing usage mass-assignment, edge get-attendance-report/get-class-performance/generate-student-report (service-role + unscoped body ids), create-invitation (inviter-privilege + body tenant_id), alumni, exams report term, pre-primary. | Always AND the tenant predicate; resolve referenced entities `findFirst{id,tenant_id}` 404-on-miss before writes; edge fns validate the caller JWT + derive tenant from the caller. Each agent swept its whole module for siblings. |
+| HIGH | R6-14 Stripe fee webhook marked invoice paid without crediting `amount_paid` (revenue under-report). | Credit `amount_paid` idempotently on the paid transition. |
+| HIGH | R6-06 leave approval double-debit race; R6-04 disciplinary hard-delete cascade-wipe. | $transaction + compare-and-set; soft-delete (`behavior_incidents.deleted_at`, migration `20260612120000`) with `deleted_at:null` reads swept across stats/hearings. |
+| MED | Finance integrity (invoice create trusts client totals, payment PATCH ledger drift, financial UpdateInvoiceDto status unconstrained); platform health hardcoded; offline-pack sync masked failures while advancing the cursor; leave createRequest @SkipRoles; whatsapp-webhook hardcoded verify-token + non-constant-time HMAC. | Server-side recompute/`@IsIn`/`creditInvoice`; real health probes; surface errors + don't advance cursor; role-gate + validate staff_id; require secret + constant-time compare. |
+| MED/LOW | Dead-end deep-links: Communication/CounselingSessions/FinanceInvoices/PrincipalDashboard/Subscription pages ignored `?action=`/`?upgrade=` quick-action params. | Target pages read the query param on mount and open the dialog / apply the filter. |
+| HIGH | R6-02 Flutter background-sync isolate poisoned offline file-uploads to permanent `failed` (null `_uploadReplay`); app_bootstrap had 2 sibling instances. | Wire `uploadReplay` into every SyncService construction site. |
+
+### Stale-spec backlog (process gap fixed)
+
+The full backend jest suite had **26 tests in 11 suites silently failing** — older
+sibling specs asserting the PRE-refactor behavior of validateParentAccess
+(`$queryRaw`→`req.userRoles`), checkPermission, staff hard-delete→soft-delete,
+library returnBook tx, tenant-scoped enrollments/messages/exams, payment-cleanup
+`creditInvoice`. **Root cause:** `backend-deploy.yml` ran backend jest ONLY on push
+to main, so PR CI never validated backend units. Fixed: realigned all 26 stale
+tests to the current correct behavior, and **added a `pull_request` trigger to
+`backend-deploy.yml`** so backend jest now gates PRs.
+
+> Owner-only carry-over: deploy the touched edge functions (webauthn — optionally
+> set `WEBAUTHN_ORIGIN`/`WEBAUTHN_RP_ID`; whatsapp needs
+> `WHATSAPP_VERIFY_TOKEN`/`WHATSAPP_APP_SECRET`); apply migration
+> `20260612120000_behavior_incidents_soft_delete.sql`.
+
+## Round 7 — convergence sweep (deduped vs rounds 1-6)
+
+Detection round 7 surfaced **27 confirmed / 2 refuted**; a 15-agent campaign + a
+4-agent sibling pass fixed all of them. Verified CENTRALLY: nest build EXIT 0,
+**test:cov 12229 tests pass / branches 81.15% / functions 99.24%** (gate green),
+Flutter analyze clean, all changed edge functions deno-clean, lint clean.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| CRIT | R7-01 idempotency interceptor keyed mutations GLOBALLY (no tenant) → cross-tenant cached-response disclosure + lost writes. | Namespace the cache key with the caller tenant_id from the JWT (mirrors finance-idempotency). |
+| CRIT | R7-02 backend student-fee gateway initiation read secrets from the wrong source → always failed. | Resolve gateway secrets correctly, tenant-scoped. |
+| CRIT | R7-03 generate-subscription-invoice-pdf: presence-only auth + service-role read of an arbitrary invoice → cross-tenant exfiltration. | Validate the caller JWT, derive tenant, scope the lookup (404 cross-tenant). |
+| HIGH/MED | Systemic cross-tenant UPSERTS keyed on non-tenant unique constraints (activities-houses assignStudentToHouse, jss-assessments recordScore, timetable assignTeacher, portal-compat saveDailyReport + recordMilestoneProgress, grades bulk FKs). | Validate every referenced FK belongs to the caller tenant before the upsert (findFirst{id,tenant_id} 404). |
+| HIGH | feature-flags setOverride trusted body tenant_id for tenant ADMIN/OWNER; grades bulk write accepted a top-level array body bypassing ValidationPipe; PWA POST /sync/:table create was a silent no-op; edge bulk-create-users/bulk-import-execute "verify permission" only checked profile existence (vertical priv-esc) + used Math.random() passwords; Flutter logout never cleared AuthState.user/tenantId + left offline data on shared devices. | Force JWT tenant for non-platform-admin; wrap array body in a @ValidateNested DTO; implement the create path; role-gate the caller + CSPRNG passwords; clear AuthState + wipe drift DB/sync queue on logout. |
+| MED | Stripe (and sibling M-Pesa/MoMo) intent creation swallowed all errors incl. the post-create pending-payment persist failure (orphaned provider txn); notification delivery + broadcast-dispatch persisted "sent" before any send; boarding occupancy counted status 'active' (writers set 'occupied'); allocateBed capacity check was a TOCTOU race. | Two-phase (log+surface the persist failure); record sent only after success / "queued"; align the occupancy status; $transaction capacity check. |
+| LOW | role-context unvalidated role string; bulk-enroll client class_id/section; M-Pesa STK poll not student-scoped; medical-record PHI/immunization unbounded; backup truncation at 10k; GradeEntryNotifier frozen isOnline. | isValidRole; tenant-validate FKs; self/family-scope; @MaxLength/@ArrayMaxSize; paginate/flag truncation; read connectivity live. |
+
+> Owner-only carry-over: redeploy the touched edge functions; regenerate the Dart
+> SDK from the updated openapi.json.
+
+## Round 8 — convergence sweep (deduped vs rounds 1-7)
+
+Detection round 8 surfaced **34 confirmed**; a 9-agent campaign fixed all of them.
+Verified CENTRALLY: nest build EXIT 0, **test:cov 12307 tests pass / branches
+81.17% / functions 99.25% / lines 99.49%** (gate green), Flutter analyze clean,
+all changed edge functions deno-clean, **full portal vitest green**, lint clean,
+`openapi.json` regenerated (validation-bound deltas only).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Seven portal pages mis-destructured `const [setX] = useState(...)` — the setter was dropped, so the action (`setLoadError`/`setSetupChoice`/`setSelectedStudentId`/`setViewingIncidentId`/`setNetworkId`/`setIsGroup`/`setSelectedRequest`) threw "setX is not a function" and crashed the component on mount or first click. (R8-01/02/04/06/07/18 + LeaveManagement, grep-found, not in the findings) | Restore the `[value, setValue]` pair and wire the value into the JSX/handler it belongs to (dialog open, selected id, filter). Real-component regression tests added for each. |
+| HIGH | Systemic cross-tenant FK-on-create: assessments + grades-assessments (R8-03/R8-12) trusted body `tenant_id` and/or skipped FK validation; activities enrollStudent, boarding createExeatRequest/markAttendance (R8-08/09/28); disciplinary scheduleHearing/createSanction/counseling, lab create/completeMaintenance, tvet createAttachment (R8-10/11/20/21) all wrote a client `student_id`/`incident_id`/`equipment_id` with no tenant check → cross-tenant write + later `include:{}` PII leak. | Derive `tenant_id` from `req.user` (never body); `findFirst({id, tenant_id})` 404-on-miss for every client FK before the create; scope bare-id updates with `updateMany{id, tenant_id}`. Module-wide sibling sweeps. |
+| HIGH | M-Pesa fee webhook (R8-14) double-credited an invoice on a replayed/concurrent callback; bulk invoice generation (R8-19) billed from soft-deleted/inactive fee structures. | Compare-and-set / receipt-idempotent credit (once per receipt); filter `is_active=true`/`deleted_at:null` fee structures. |
+| HIGH | Edge: handle-principal-transfer (R8-13) did a privileged role transfer with no caller role check + no tenant scope; accept-invitation (R8-22) re-homed an existing user's profile into the inviter tenant (account hijack); verify-email-otp (R8-23/34) claimed but never implemented rate limiting on a 6-digit OTP; send-payment-reminder (R8-33) counted HTTP-200 `success:false` provider rejections as sent. | Role-gate + tenant-scope the caller; guard against re-homing an existing account; real per-identifier OTP attempt limiting; count only true sends. |
+| MED | bulk attendance (R8-27) was a non-atomic read-then-create that 500'd (P2002) on a concurrent offline-sync replay; DTO bounds missing — house points @Max, recipients/notifications @ArrayMaxSize, monetary @Max caps, assessment status/type @IsIn + numeric @Max + free-text @MaxLength (R8-26/29/30/31/32). | Transactional `upsert` on the `@@unique([tenant_id, class_id, date])` key (idempotent replay); add the missing class-validator bounds. |
+| MED | Flutter clinic-visit + security-round ONLINE save (R8-15/16) omitted the client-generated id, so a lost-response retry double-inserted; AuthState.copyWith (R8-24) could not CLEAR tenantId on a direct session replacement (null-coalesce retained the prior tenant after a failed role re-fetch). | Include the client id in the online save DTO so backend idempotency dedupes; add an explicit `clearTenant` so a failed post-switch fetch nulls the prior tenant. |
+| MED/LOW | Portal dead/false-signal controls: platform Networks called non-existent `/platform` endpoints (R8-05); Teams "Sync" was a dead empty-onClick (R8-25); Bursar "Send Reminder" reported success + wrote a false `payment_reminder.sent` audit even when nothing was sent (R8-17). | Point at the real endpoint or degrade gracefully; wire or remove the dead control; claim success + audit only on a real send. |
+
+> Owner-only carry-over: redeploy the touched edge functions (handle-principal-transfer,
+> accept-invitation, verify-email-otp, send-payment-reminder, mpesa-webhook); apply the
+> webhook-idempotency migration if not already applied; regenerate the Dart SDK from the
+> updated `openapi.json`.
+
+## Round 9 — convergence sweep (deduped vs rounds 1-8)
+
+Detection round 9 surfaced **33 confirmed / 0 refuted** (every candidate survived
+2-of-3 adversarial refutation). A 10-agent campaign fixed all 33; a 5-agent + 2-agent
+sibling sweep then closed ~12 cross-file siblings the ownership boundaries had blocked.
+Verified CENTRALLY: nest build EXIT 0, **test:cov 711 suites / 12391 tests / branches
+81.17% / functions 99.25%** (gate green), **full portal vitest 2234 files / 19846 tests**,
+Flutter analyze clean, all changed edge functions deno-clean, lint clean, `openapi.json`
+regenerated (clinic-visit client-id delta only).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Cross-tenant FK-on-create in un-swept modules: timetable createEntry/bulkCreateEntries (+ timetable.service create/update) wrote client class_section_id/subject_id/teacher_id/academic_year_id/term_id; enrollments create + transfer (student/class/grade/year FKs); alumni createAlumni (student_id) + alumni-events createEvent (organizer_id); boarding allocateBed (student/room); library borrowBook (borrower). Prisma bypasses RLS so a tenant-A caller could reference tenant-B rows → cross-tenant write + PII leak via the read-path include join. | `findFirst({id, tenant_id[, deleted_at:null]})` 404-on-miss before the create/upsert; whole-batch rejection on any foreign FK; new `*-tenant-guard.ts` helpers where the service hit the god-file cap. |
+| HIGH | Money correctness: per-student fee statement + getStudentFinancialSummary counted pending/failed/refunded payments as paid; owner revenue/collection dashboards (owner-dashboard + owner-aggregated-report) summed non-completed/cross-tenant payments via a capped `findMany`+JS-reduce; payment-method breakdown unfiltered; manual reconcile credited without idempotency. | Restrict every rollup to `status:'completed'` + tenant scope; replace capped findMany with `groupBy/_sum`/`date_trunc` (no silent truncation); route reconcile through an idempotent compare-and-set (`updateMany` claim) so no double-credit. |
+| HIGH | Edge: send-sms + send-email did NOT verify the caller JWT (open relay — any anon-key holder could send through the school's provider + spoof the verified sender); gdpr-delete-data reported success even when a deletion step failed. | Verify the JWT via the shared `send-auth` helper, derive tenant, role-gate + rate-limit, pin the sender for non-service callers; fail-closed on any erasure step failure. Plus 2 real type bugs the JWT change exposed: `.catch` on a PostgREST builder (no such method → runtime throw) and a non-total handler return type. |
+| HIGH | Flutter: clinic-visit ONLINE save always 400'd then silently fell back to offline (false "saved offline") — the round-8 client-id was rejected by the backend DTO whitelist; the same silent-4xx-masks-failure design existed in attendance/grades/security-round saves. | Accept the client id on `CreateClinicVisitDto` (optional `id?`); fall back offline ONLY on genuine connectivity/5xx, surface 4xx as a real error across all four save services. |
+| MED | Data integrity: enrollment assignToClass (mark-old-transferred + create-new) and guardians linkToStudent (primary-contact demotion) were non-atomic; hard-deleting an academic year/term/grade-level/subject cascade-wiped dependents (subject delete defeated the grades soft-delete invariant); bulk attendance entries used a non-idempotent read-then-createMany (P2002 500 on concurrent replay). | Wrap multi-step mutations in `$transaction`; dependent-count guard (409) before every cascading hard-delete; `upsert` on the unique key for idempotent replay. |
+| MED | Validation: user-controlled `limit` flowed straight into Prisma `take` on audit-log, recent-payments, IT-support, teacher-LMS and sports-events reads (memory-exhaustion). | Clamp `Math.min(Math.max(1, limit ?? default), 100)` + `@Min/@Max` on the query DTOs. |
+| MED/LOW | Portal dead/false-signal controls + drift: ConversationsPage New-Message recipient field, ExamSessionManagement Create-Session, OfflinePacks Download, InvoiceDetail PDF, Students Filters, platform SubscriptionPlans (create/edit); the PT conversation read/write API hit non-routed `/conversations/parent-teacher*` paths (camelCase↔snake_case shape mismatch); exam-session create sent fields rejected by `forbidNonWhitelisted`; portal TOTP MFA enroll/verify + standalone TwoFactorSetup were non-functional for enable; marketing served no CSP. | Wire each control to the real API (or disable honestly); repoint PT reads to the routed generic endpoints with a field mapper; match the exam DTO; fix the MFA verify call; add a CSP via marketing `middleware.ts`. |
+
+> Owner-only carry-over: redeploy the touched edge functions (send-sms, send-email,
+> gdpr-delete-data); regenerate the Dart SDK from the updated `openapi.json`.
+
+## Round 10 — convergence sweep (deduped vs rounds 1-9)
+
+Detection round 10 surfaced **20 confirmed / 0 refuted**. A 7-agent campaign fixed all
+20; a follow-on sibling sweep closed ~14 cross-file siblings (4 finance stale-read
+status sites + portal `/academics/*`→`/academic/*` drift + `/users/profile` +
+`useOfflinePacks` arg + a credit_invoice RPC migration). Two CI-only flakes were also
+fixed: a shared Flutter fake that threw a non-connectivity error, and an
+integrations spec that opened a real SMTP socket (both pre-existing, surfaced by the
+fuller CI runs). Verified CENTRALLY: nest build EXIT 0, **test:cov 712 suites / 12438
+tests / branches 81.19% / functions 99.25%** (gate green), **full portal vitest 2234
+files / 19861 tests**, Flutter analyze clean, all changed edge functions deno-clean,
+lint clean, `openapi.json` regenerated.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Cross-tenant FK-on-create/UPDATE in further modules: library createReservation (student_id), assessment UPDATE (subject/class re-point), assignment create+update (course/class/subject), staff subject-assignment (subject/class/year). The CREATE paths were guarded earlier but the UPDATE/sibling paths re-pointed FKs unchecked. | `findFirst({id, tenant_id})` 404-on-miss for every client FK before the write, on UPDATE paths too; new `assignment-tenant-guard` + extended `assessment-tenant-guard`. |
+| HIGH | Payments: the `credit_invoice_amount_paid` RPC wrote the non-canonical status `'partially_paid'` (violates the invoice status CHECK → the whole UPDATE aborted → silent under-crediting); invoice status was computed from a PRE-increment read across credit-invoice / reconciliation-matching / reconciliation-credit / refunds / financial recordPayment + M-Pesa poll (desync under concurrency); fee-stats counted pending invoices as collected; subscription-billing edge initiators swallowed a charged-but-unrecorded failure. | Corrective migration with the canonical `'partial'`; a shared `setInvoiceStatusFromCurrentPaid` that re-reads amount_paid AFTER the atomic increment; fee-stats counts only `status:'completed'`; two-phase edge init that surfaces the persist failure. |
+| HIGH | Data integrity: hard-deleting an alumnus cascade-wiped the alumnus record; broadcast `filter_ids` array was unbounded. | Dependent-count guard before the delete; `@ArrayMaxSize(100)` on the broadcast DTO. |
+| HIGH | RBAC: `ConsentsController` class-level `@SkipRoles()` silently defeated the method-level `@Roles(ADMIN, PRINCIPAL)` on batch-check (RolesGuard short-circuits on SkipRoles before reading requiredRoles), so any tenant user could bulk-query co-tenant consent status. | Move `@SkipRoles` off the class onto only the self-service handlers so batch-check enforces `@Roles`. |
+| HIGH | Portal: the onboarding class/student CSV import wizard could not start + its reference-data lookups, staff/courses/fees import clients, and generic `api.academicYears/terms/courses/classSections` posted to non-routed `/academics/*` / `/users/profile` paths or sent `forbidNonWhitelisted`-rejected fields; `useOfflinePacks` dropped the payload via a two-arg call; M-Pesa "Check Status" destroyed the pending state. | Repoint every client to the real routed endpoint + DTO (`/academic/*`, `/classes`, `/users/me/profile`, `/departments`); fix the single-arg call; preserve the M-Pesa pending/poll state. |
+| MED/LOW | Library createReservation (above); CSV/spreadsheet formula injection (CWE-1236) in report exports; portal trusted client-writable `user_metadata.role`; BackupSettings + OfflinePacks dead/empty controls. | `neutralizeSpreadsheetValue` on user cells; read role from the verified profile source; wire the controls to real endpoints. |
+
+> Owner-only carry-over: apply migration `20260613120000_fix_credit_invoice_status_vocab.sql`;
+> redeploy the 5 touched billing edge functions; regenerate the Dart SDK.
+
+## Round 11 — convergence sweep (deduped vs rounds 1-10)
+
+Detection round 11 surfaced **12 confirmed / 0 refuted** — convergence is bending hard
+(rounds 9/10/11 = 33 → 20 → **12**). A 5-agent campaign fixed all 12; a 2-agent sibling
+pass closed the coach_id FK and the portal mpesa/sms/whatsapp safe-view form fallout.
+Verified CENTRALLY: nest build EXIT 0, **test:cov 713 suites / 12478 tests / branches
+81.21% / functions 99.25%** (gate green, NO stale specs this round), **full portal
+vitest 2234 files / 19869 tests**, lint clean, `openapi.json` regenerated.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Cross-tenant FK-on-create in further sibling paths: activity-sessions createSession (activity_id), house-points award/deduct (house_id + student_id — student-PII leak via the history include join), HOD department delegation (department_id + delegate_id), sports-team createSportsTeam (coach_id). | `findFirst({id, tenant_id})` 404-on-miss for every client FK before the create, mirroring enrollStudent/assignStudentToHouse. |
+| HIGH | Student-fee M-Pesa STK push did not anchor the amount to the tenant-scoped invoice / tenant-validate the student FK; payment/SMS/WhatsApp provider secrets were stored AND returned in PLAINTEXT (read responses echoed consumer_secret/passkey/api_key). | STK push tenant-scopes the invoice + persists a pending payments row idempotently; provider secrets encrypted at rest (AES-GCM) + stripped from read responses via a `safe…View` (returns `is_configured` only); portal forms repointed to `is_configured` with preserve-on-empty (never wipes a stored secret). |
+| MED | Hard-delete cascades: library deleteBook + departments.remove cascade-wiped dependents; grades bulk-import accepted an unbounded/unvalidated array body; a bulk report-card job masked per-student storage-upload failures. | Dependent-count guard (409) before each delete; `@ValidateNested` + `@ArrayMaxSize`/`@ArrayMinSize` + per-row bounds on the bulk-import DTO; record + surface the per-student upload failure. |
+| MED/LOW | Portal feature-gating hooks called non-existent `/organization*` endpoints; the PlanSelection plan list + Select/Upgrade controls never populated; HOD delegation (above). | Repoint the hooks/controls to the real routed endpoints; populate the plan list + wire the upgrade action. |
+
+> Owner-only carry-over: re-encrypt any pre-existing plaintext `mpesa_settings`/`sms_settings`/
+> `whatsapp_settings` rows (re-save to apply AES-GCM); regenerate the Dart SDK.
+
+## Round 12 — convergence sweep (deduped vs rounds 1-11)
+
+Detection round 12 surfaced **6 confirmed / 0 refuted** — convergence steep (rounds
+9-12 = 33 → 20 → 12 → **6**). A 3-agent campaign fixed all 6; a sibling fix closed
+teacher-lms createHomework. Verified CENTRALLY: nest build EXIT 0, **test:cov 713
+suites / 12491 tests / branches 81.21% / functions 99.25%** (gate green), **full
+portal vitest green**, lint clean (no controller/DTO changes → no openapi regen).
+
+> **CI NOTE:** GitHub Actions quota is exhausted as of round 11 (all jobs startup-fail
+> in ~5s with 0 steps) — an EXTERNAL billing blocker, not a code regression. Rounds
+> 11-12 are verified green LOCALLY via Docker node:24 (Linux = CI parity); CI
+> re-validation is parked until the owner restores Actions billing (a re-push then
+> re-triggers it green).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Cross-tenant FK-on-create in the exams + teacher modules: exam assignInvigilator (exam_timetable_entry_id + staff_id), createTimetableEntry (exam_session_id + subject_id), createSession (academic_year_id), teacher createAssessment (class/subject/term), teacher createHomework (class_id + subject_id). Prisma bypasses RLS → cross-tenant write + staff/student PII leak via the read-path include joins. | `findFirst({id, tenant_id})` 404/403-on-miss for every client FK before the create (new exam-tenant-guard + teacher-assessment-tenant-guard, reusing scopeAssessmentToCaller semantics). |
+| MED | M-Pesa `/finance/mpesa/stk-push` persisted the pending payment AFTER the live STK charge with NO failure handling — a DB error after the charge orphaned a real payment the webhook could never reconcile (money collected, invoice never credited). | Two-phase persist (new financial-mpesa-persist.helper, mirrors finance-momo): a persist failure after a live charge surfaces a reconcilable 502 PAYMENT_GATEWAY_ERROR, never a silent loss; the row is tenant-anchored to the validated invoice. |
+| MED | Systemic dead-end action buttons across 8 live RBAC-routed support/TVET dashboards (librarian/bursar/lab/sports/alumni/procurement/matron/tvet-workshop) — no onClick/href/DialogTrigger, so clicking did nothing. | Wire each primary action to its real route/dialog, or disable honestly with a tooltip where the capability is genuinely unbuilt. |
+
+## Round 13 — convergence sweep (deduped vs rounds 1-12)
+
+Detection round 13 surfaced **8 confirmed / 0 refuted**. The dominant FK-on-create
+pattern is now exhausted, so the lenses surfaced deeper second-order defects — most
+valuably a HIGH money bug. A 4-agent campaign fixed all 8. Verified CENTRALLY: nest
+build EXIT 0, **test:cov 713 suites / 12510 tests / branches 81.22% / functions
+99.25%** (gate green), **full portal vitest 2236 files / 19889 tests**, Flutter
+analyze + offline suite clean, lint clean, `openapi.json` regenerated.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Multi-invoice reconciliation auto-match over-credited already-partially-paid invoices: it allocated against each invoice's FULL `total_amount` (not the remaining balance) and the multi-invoice apply path never capped to balance (unlike the single-invoice path), so a payment could push `amount_paid` past `total_amount`. | Two layers: the allocator sizes against `total_amount - amount_paid` (skipping zero-balance candidates), and `applyPaymentAcrossInvoices` re-reads each invoice's live balance inside the tx and clamps the credit before `creditInvoice` (defense-in-depth mirroring the single-invoice `validateReconcileAmount`). |
+| MED | Unbounded `terms` array drove an uncapped per-element DB-write loop in academic-year calendar creation (+ `CheckConflictsDto.attendees` sibling). | `@ArrayMaxSize` (+ `@ArrayMinSize`/per-element bounds) on the DTO arrays. |
+| MED | Flutter sync conflict "Keep my changes" re-enqueued the op still pinning the stale `_base_updated_at`, so the kept edit perpetually re-conflicted and never synced. | Advance the re-queued op's base version to the server's current `updated_at` from the conflict response (last-write-wins on a fresh base) while preserving the user's field values. |
+| MED | Two dead portal forms — `SubjectCombinationDialog` "Create Combination" (no handler, uncontrolled inputs) and `PrefectSystem` "Appoint Prefect" (hardcoded mock students, no handler) — plus dead action buttons on several live secondary/primary/jss academic pages. | Controlled inputs wired to the real create mutations + real roster data; remaining dead buttons wired or honestly disabled. |
+| LOW | TVET `createCompetencyAssessment` wrote a client `student_id`/`unit_id`/`enrollment_id` with no tenant check (latent — a DTO/column field-name mismatch also broke the create); `AdminTablesQueryDto.sort` passed a raw column verbatim as a Prisma `orderBy` key (unknown column → unhandled 500 leaking detail). | Add the `assertStudentInTenant` + unit/enrollment FK guards (mirror tvet-attachments) and reconcile the DTO field names so the create works; allowlist-validate the sort column (`@IsIn`) → clean 400 on an unknown column. |
+
+> Owner-only carry-over: regenerate the Dart SDK (R13-01 changes the POST /tvet/assessments contract).
+
+## Round 14 — convergence sweep (deduped vs rounds 1-13)
+
+Detection round 14 surfaced **9 confirmed / 0 refuted** — a fresh FK-on-UPDATE
+sub-class (the create-sweeps left some update paths unguarded) plus a HIGH portal
+arg-shift and assorted validation gaps. A 5-agent campaign + a 2-cluster sibling fix
+closed all of them. Verified CENTRALLY: nest build EXIT 0, **test:cov 716 suites /
+12555 tests / branches 81.23% / functions 99.26%** (gate green), **full portal vitest
+2236 files / 19895 tests**, Flutter analyze + grades/offline suites clean, lint clean,
+`openapi.json` regenerated.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `TimetableEntriesService.updateEntry` re-pointed a client `subject_id`/`teacher_id` with no tenant check (only the entry row's own tenant was verified), leaking the foreign tenant's subject + teacher-profile PII via the update's `include:{}` join. | Call the existing `assertTimetableEntryFksInTenant` guard on the FK fields present in the update body (mirrors the R10-05 assessments.update fix). |
+| HIGH | Portal `useAutomationWorkflows` passed a stale leading `tenant_id` arg to every CRUD call, shifting all real arguments by one position (the backend derives tenant from the JWT) — proven by TS2554. | Drop the stale `tenant_id` arg so the real args land correctly. |
+| MED | University department/faculty wrote a client `chair_id`/`dean_id` (FK to `users`/`staff`) with no tenant check on create AND update, leaking foreign staff/user names via the eager read-joins; `verifyReceipt` credited the invoice without an atomic compare-and-set claim (concurrent verifications double-credited); flutter accepted a fractional assessment `max_marks` that the Int column + grade-write path reject. | `findFirst({id, tenant_id})` guards on chair/dean (new `university-fk-guards`); status-guarded `updateMany` claim crediting only on the winning claim; align the marks DTOs to the Int schema column (`@IsInt`). |
+| MED/LOW | Unbounded `attendees`/`stops`/IN-list arrays drove per-row write fan-outs; inventory `quantity`/`unit_price`/`reorder_level` accepted negatives. | `@ArrayMaxSize`/`@ArrayMinSize` on the arrays; `@Min(0)`/`@IsInt` on the numerics. |
+
+## Round 15 — convergence sweep (deduped vs rounds 1-14)
+
+Detection round 15 surfaced **13 confirmed / 0 refuted**. A 4-agent campaign fixed all
+13. Verified CENTRALLY: nest build EXIT 0, **test:cov 716 suites / 12566 tests /
+branches 81.23% / functions 99.26%** (gate green, no stale specs), **full portal vitest
+green**, lint clean (no controller/DTO change → no openapi regen).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | **Subscription-paywall bypass:** the global `SubscriptionGuard` runs BEFORE the controller-scoped `SupabaseGuard`, so it resolved the tenant from a client-controlled `X-Tenant-ID`/`?tenant_id`/body — an expired/cancelled/suspended tenant could send an active tenant's UUID and defeat the 402 paywall. | Resolve the subscription-decision tenant ONLY from the authenticated principal: verify the bearer JWT in-guard (HS256 + secret + aud/iss, mirroring the SSE gateway) and read the tenant from the principal's profile; removed the header/query/body fallbacks. |
+| HIGH | **Session revocation no-ops:** "Revoke All Other Sessions" was a silent success — the untyped mutation coerced the JWT string into the `keepCurrent` boolean; self-service revocation controls hit admin-only `sign-out-all` / mis-parameterized routes so a non-admin couldn't terminate their own sessions. | Type the mutation + point at the real self-service `/security/sessions/me/terminate-others` (keepCurrent) and `/me/terminate-all` (@SkipRoles) routes. |
+| HIGH | **Portal academic-page API drift (7 pages):** JSS/Secondary/Primary pages (practical assessments, career exploration, BECE prep, subject streaming, secondary subject combinations, prefect duty-roster, primary prefect roster/appoint) called non-existent `/institution/*` routes (wrong segment `junior-secondary` vs `jss`, wrong path shape/body) → every call 404'd. | Repoint each api client to the real backend route/shape; for the two genuinely-unbuilt endpoints (JSS BECE-prep, primary prefects) degrade honestly to empty-state (owner to implement the backend later). |
+| MED/LOW | FK-on-write stragglers in un-swept modules: `principal-hod.assignHod` wrote a client `hod_id` (global `auth_users` FK) with no tenant-membership check; `departments` create/bulk/update wrote `head_of_department_id`/`school_id` (no Prisma relation, no guard). Offline grade-sync replay collided with a soft-deleted grade tombstone (`P2002` → 500, mark lost). | Tenant-membership guard on the HOD user (new `principal-hod-tenant-guard`); staff/org FK guards on departments (new `department-fk-guard`); the grade dedup lookup now sees soft-deleted rows and revives the tombstone (mirrors the clinic runner). |
+
+## Round 16 — convergence sweep + EXHAUSTIVE FK-write closure (deduped vs rounds 1-15)
+
+Detection round 16 surfaced **9 confirmed / 0 refuted**. Because the client-`student_id`
+FK-on-write class had re-surfaced every round (sampling, not enumeration), the lead fix
+agent did an **exhaustive backend sweep**: beyond the 2 reported sites it found + fixed
+**10 more** un-guarded `student_id`/FK writes — university-exams `createRegistration`,
+the direct attendance-entry endpoints (new `assertEntryRefsInTenant`), `enrollStudent`,
+primary `recordReadingAssessment`/`updateProgress` (also fixing a latent snake_case DTO
+key-mismatch that meant `student_id` was never persisted), secondary-prefect
+`appointPrefect`, secondary-university `createUniversityApplication`/`createCareerAssessment`,
+`registerSubjectCombination`, guardian-verify `createVerification`, teacher `saveGrades`,
+and parent-reachable `parents-consents.grantConsent` (cross-family IDOR). The class is now
+closed. Verified CENTRALLY: nest build EXIT 0, **test:cov 717 suites / 12607 tests /
+branches 81.26% / functions 99.26%** (gate green), **full portal vitest 2237 files /
+19917 tests**, Flutter analyze + lint clean, `openapi.json` unchanged (internal-guard only).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | **Unauthenticated `send-email-ses` edge function:** only checked header presence (open relay + caller-controlled `from` sender-spoof) — the round-9 email/SMS auth sweep missed this third (SES) variant. | Verify the caller JWT via the shared `send-auth` helper, derive tenant, role-gate + rate-limit, pin the sender for non-service callers. |
+| HIGH | **Cross-tenant FK-on-UPDATE:** `grades-assessments.updateAssessment` re-pointed `subject_id`/`class_section_id`/`term_id` with no tenant check (R10-05 was wired into the sibling `assessments/` path only); the shared guard was also extended to validate `term_id`. | Wire `assertAssessmentRefsInTenant` into the grades update path. |
+| MED | The whole client-`student_id` FK-on-write class (12 sites — see above); parent-reachable finance gateway initiators (M-Pesa/MoMo/Stripe) verified the invoice was in-tenant but not that the PARENT caller is linked to the invoice's student (cross-family payment IDOR + balance disclosure); `sendReminder` recorded `sent` before the provider delivered (false-success); flutter security-incident online create omitted the client id (lost-response double-insert); pre-primary daycare endpoints (5 methods) wrote an unvalidated `student_id`. | `assertStudentInTenant` before every write; family-link assertion on the gateway initiators; record `queued` then flip to `sent` on real delivery; include the client id in the incident create. |
+| LOW | Unbounded `records[]` on bulk enrollment; portal PostHog product-funnel events were never fired (only `$pageview`/`identify`); JSX `{!flags \|\| flags.length === 0 && <Empty/>}` operator-precedence hid the empty-state. | `@ArrayMaxSize`; wire the funnel events at their action sites; parenthesize the precedence. |
+
+## Round 17 — convergence sweep (deduped vs rounds 1-16)
+
+Detection round 17 surfaced **9 confirmed / 1 refuted**. Most valuably it caught the
+`finance/` FK-write gap that round-16's "exhaustive" sweep had **excluded** (finance was
+owned by a different agent that fixed only specific findings, not a sweep) — an honest
+flaw in the campaign design, now closed. A 3-agent campaign fixed all 9. Verified
+CENTRALLY: nest build EXIT 0, **test:cov 717 suites / 12625 tests / branches 81.27% /
+functions 99.26%** (gate green), **full portal vitest 2237 files / 19925 tests**, lint
+clean, `openapi.json` regenerated (array-bounds delta).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `POST /finance/payments` (`payments-write.create`) wrote a client `student_id` with no tenant check (the finance module the round-16 sweep skipped) → cross-tenant student-PII leak via the payment→students join. A re-sweep of ALL of `finance/` confirmed this was the only unguarded site (the gateway initiators derive `student_id` from the tenant-scoped invoice). | `assertStudentInTenant` before the create + require `student_id === invoice.student_id` when an `invoice_id` is present. |
+| HIGH | `POST /grades/bulk` used a naive `createMany` (no `skipDuplicates`/upsert) on a `@@unique` + soft-delete table → 500'd the whole batch on any teacher re-save and collided with soft-delete tombstones (the idempotent `bulkUpsert` existed but was unwired). | Route through the idempotent per-row upsert that revives `deleted_at` tombstones (mirrors the round-13/16 sync fixes). |
+| MED/LOW | Exam-seating + bulk-department arrays were unbounded; `academic_years` had no single-current invariant; `enrollments.bulkEnroll` `createMany` wasn't idempotent; push notifications recorded `sent` before the channel delivered; the Security ("Check In/Out Visitor") + Maintenance ("Create Work Order") dashboards posted to non-routed endpoints. | `@ArrayMaxSize`/`@ArrayMinSize`/`@Max`; single-current `$transaction`; `skipDuplicates`; record `queued`→`sent` on real delivery; wire the dashboards behind honest feature flags (backend visitor/maintenance write-routes are unbuilt — flip the flag when they land). |
+
+## Owner-only follow-ups (external)
+
+- `supabase functions deploy` the 9 touched edge functions (code fixed; deploy is
+  the owner's action). Their tenant/amount hardening takes effect on deploy.
+- Backend redeploy picks up the controller/guard/throttler/CORS changes.
+- Portal redeploy picks up the session-flush/role-guard changes.
+- (Optional) wire `clearRolesCache(userId)` into any future client-side role-mutation flow for instant invalidation.
+
+## Round 18 — convergence sweep (deduped vs rounds 1-17)
+
+10-lens read-only detection + 3-skeptic adversarial verify returned **12 confirmed
+/ 12 raw** (2-of-3 refutation survived). All fixed + verified GREEN LOCALLY
+(Docker = CI Linux parity): backend **722 suites / 12702 tests**, coverage
+99.52/99.39/99.24/81.3 (gate 99/99/99/81); flutter analyze clean + 84 clinic/api_client
+tests; eslint 0; `openapi.json` byte-identical (no wire-contract change). Severities
+this round trend MED/LOW — the endemic client-FK-on-write class keeps surfacing only in
+the least-audited modules. 15+ regression tests added.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `enrollments-bulk` (`bulkEnroll`/`bulkEnrollStudents`) wrote a client `student_id` with no tenant check (`assertTargetsInTenant` covered only section/grade) → cross-tenant student-PII leak via `GET /enrollments/:id`. | New `enrollment-bulk-fk-guard.ts` (`assertBulkEnrollmentTargetsInTenant`) batches a `findMany` validating student/section/grade/year in-tenant before every bulk write. |
+| HIGH | `onboarding.createInvitation` wrote the client-supplied `role` verbatim with no ceiling → an ADMIN/PRINCIPAL could mint an `owner`/`platform_admin` invitation (privilege escalation; acceptance grants exactly that role). | New `invitation-role-ceiling.ts` (`assertCanGrantRole`): unknown role → 400; governance tier {vendor,platform_admin,owner,school_owner,org_admin} grantable only by a platform_admin/owner inviter; otherwise invited level ≥ inviter's best level (no granting above self); fail-closed when inviter has no recognised role. |
+| HIGH | M-Pesa user-facing status poll (`financial-mpesa-status`) collapsed ALL non-zero Daraja `ResultCode`s to terminal `failed`, permanently blocking the authoritative async webhook from crediting a still-settling payment. | `mpesa-result-code.ts` `TERMINAL_FAILURE_CODES` set — code 0 = success, terminal codes = failed, any other non-zero stays `pending`/`processing` so the webhook can still credit. |
+| HIGH | Flutter `api_client` `badCertificateCallback`/`onBadCertificate` returned `true` (accept ANY cert) whenever pinning was disabled — but pinning is deferred in prod, so release builds accepted expired/wrong-host/MITM certs. | Gate the blanket-allow on `!kReleaseMode` only; in release `allowed = isPinningEnabled && validate(...)`, so a chain failure is rejected (system trust store authoritative). |
+| MED | `classes.service` create+update passed client `class_teacher_id`(→staff)/`academic_year_id`/`grade_level_id`/`organization_id` into Prisma with no tenant check; `findAll`/`findOne` `include:{staff:true}` then leaked the foreign staff PII. | New `class-fk-guard.ts` (`assertClassFksInTenant`) validates each present FK in-tenant before both create and update. |
+| MED | `jss-clubs` create+update wrote `patron_id`(→staff) unvalidated; `getClubs` `include:{staff:true}` leaked it (wider than sports, which selects only `id`). | New `jss-clubs-fk-guard.ts` (`assertPatronInTenant`) on both paths. |
+| MED | `PATCH /financial/invoices/:id` `UpdateInvoiceDto` whitelisted `paid_amount`, a column that exists only on `payment_installments`; the real `invoices` column is `amount_paid` → Prisma unknown-argument 500, paid amount never set. | Rename to `amount_paid`; new `invoice-update.helper.ts` persists to the real column + recomputes status via the canonical `invoiceStatusForPaid`. |
+| MED | `POST /attendance/entries/bulk` + `POST /timetables/entries/bulk` took an unvalidated top-level array body (global ValidationPipe skips Array metatypes) → no element validation, no whitelist, no size cap, mass-assignment via spread. | `BulkAttendanceEntriesArrayPipe` (cap 500) + `BulkTimetableEntriesArrayPipe` (cap 1000) — `ParseArrayPipe` with the element DTO + `forbidNonWhitelisted` + size cap (mirrors the canonical `BulkGradesArrayPipe`). |
+| MED | Flutter offline clinic-visit temperature had no client-side range guard → an out-of-range value formed a poison sync op that 400s forever and silently lost the medical record. | `clinic_visit_form_validators.dart` clamps temperature to a sane human range before the value can be queued. |
+| LOW | `enrollments-bulk`/`promotions` wrote a client `academic_year_id` unvalidated (foreign-tenant FK reference). | Folded into the same in-tenant FK assertion. |
+| LOW | Invitation-acceptance email-match guard failed OPEN when the caller's JWT carried no `email` claim (`invitationEmail && userEmail && …`). | Fail-closed: reject whenever `invitationEmail` is present and does not strictly equal `userEmail` (including when `userEmail` is absent). |
+
+## Round 19 — convergence sweep (deduped vs rounds 1-18)
+
+10-lens detection + 3-skeptic adversarial verify returned **9 confirmed / 9 raw**
+(2-of-3 refutation survived). All fixed + verified GREEN LOCALLY (Docker = CI Linux
+parity): backend **722 suites / 12705 tests** (cov 99.52/99.39/99.24/81.31); **full
+portal vitest 2237 files / 19936 tests**; flutter analyze clean + 106 security tests;
+`deno check` clean (2 edge fns); eslint 0; `openapi.json` unchanged (no controller
+signature/route change). 1 HIGH, 6 MED, 2 LOW.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | TVET `createCompetencyUnit` wrote a client `program_id` with no tenant check; `findAll`/`findById` `include:{programs:true}` then leaked the foreign program record (name/code/faculty/department/admission_requirements). Round 13 guarded the sibling `createCompetencyAssessment` but not this. | New `tvet-program-fk-guard.ts` (`assertProgramInTenant`) before the create; full tvet sweep confirmed it was the lone un-guarded client FK. |
+| MED | Grades export (`export-grades.controller`) omitted `deleted_at:null` → tombstoned grades appeared in official CSV/Excel/PDF; it also leaked the raw DB error message on failure. | Add `deleted_at:null`; scrub the 500 to a logged + generic `InternalServerErrorException` (mirrors `export-students`). |
+| MED | Staff JSON export (`export.controller.getStaffJson`) omitted `deleted_at:null` → terminated-staff PII in the feed (the `getStudentsJson` sibling already filtered). | Add `deleted_at:null`. |
+| MED | `create-bulk-invitations` edge fn swallowed each email-send failure (`.catch(()=>{})`) then incremented `emails_sent` unconditionally → reported failures as delivered. | Increment `emails_sent` only on a real `error==null && data.success`; add `emails_failed` + per-item `{email,ok,error}` (mirrors `process-fee-reminders`). |
+| MED | Flutter security-incident online create minted a fresh `uuid.v4()` inside the API method on every call → a 3G lost-response-after-commit re-tap inserted a DUPLICATE (the backend's id-keyed upsert was unreachable). The round-16 fix put the mint at the wrong layer. | Mint a stable `_incidentId` once in the form state and pass it as `id`; the API `uuid.v4()` becomes a `body['id'] ?? …` fallback (mirrors patrol-round/clinic-visit). |
+| MED | Transport Officer dashboard "Fuel Log"/"Schedule Trip" buttons had no handler, and the trip/fuel/officer-stats api-client calls hit backend routes that don't exist (no `transport_trips`/`fuel_logs` models) — presented as functional. | Honest degradation behind `TRANSPORT_TRIPS_AVAILABLE`/`TRANSPORT_FUEL_AVAILABLE` flags (disabled + "coming soon" tooltip; calls resolve to `[]`/zeroed stats on 404) — mirrors the round-15/17 flag pattern. |
+| MED | `generate-subscription-invoice` edge fn omitted the NOT-NULL `total_amount`/`billing_period_start`/`billing_period_end` columns and required `{tenantId,amount}` while its caller sends `{planInstanceId,billingPeriodStart,billingPeriodEnd}` → permanently 400/500 (fail-closed). | Rewrite to the real caller contract: resolve tenant + billed amount server-side from `planInstanceId`, normalize the `@db.Date` columns, populate every NOT-NULL column (never trust a client amount). |
+| LOW | Portal `MessagesTable` destructured `deleteMessage` from `useMessages()`, which never returned it → confirm-delete threw `TypeError` (masked by a pre-existing `isLoading:true` test). | Add a `deleteMutation` to `useMessages` wired to the real `DELETE /communication/messages/:id` + cache invalidation; return `deleteMessage`/`isDeleting`. |
+| LOW | (folded into HIGH/MED above) tvet program FK + export soft-delete were each part of a class swept across the module. | — |
+
+## Round 20 — convergence sweep (deduped vs rounds 1-19)
+
+10-lens detection + 3-skeptic adversarial verify returned **5 confirmed / 5 raw**
+(2-of-3 refutation survived) — convergence improving (12→9→5). All fixed + verified
+GREEN LOCALLY (Docker = CI Linux parity): backend **722 suites / 12733 tests**
+(cov 99.52/99.39/99.24/81.32); **full portal vitest 2237 files / 19939 tests**;
+eslint 0; `openapi.json` unchanged. 3 HIGH, 2 MED.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `POST /financial/payments` was broken on the real HTTP path: `RecordPaymentDto` omitted the NOT-NULL `student_id`/`payment_date` columns the service writes and named the ref `transaction_reference` while the service read `payment_reference` — so the whitelist stripped them → Prisma 500 for every caller, and the `@@unique` idempotency was dead code (silent double-credit). The unit spec masked it by calling the service directly. | Align the service on `transaction_reference` (persisted to `payment_reference`); DERIVE `student_id` from the tenant-scoped invoice (invoice-less payments require a DTO `student_id` validated via `assertStudentInTenant`); `payment_date` defaults to now(). Regression now exercises the real DTO+ValidationPipe path. |
+| HIGH | `GET /communications/messages/unread` did `pid = parentProfileId \|\| req.user.sub` — trusting a client query param, so any same-tenant low-priv caller read another recipient's private message subject+body (intra-tenant IDOR). | Derive `pid` from `req.user.sub` by default; honor the `parentProfileId` override only for the admin role set, tenant-scope-validated; fail closed. |
+| HIGH | The direct role-assignment endpoints (`POST/PUT /user-roles`, `POST/PATCH /auth/roles/contexts`) wrote a client role with NO ceiling → an admin/principal could grant `owner`/`platform_admin` (vertical privilege escalation — the exact gap round 18 closed only for invitations). | Reuse `assertInviterCanGrant` (round-18 `invitation-role-ceiling`) on every role write; resolve the actor's roles tenant-scoped; fail closed. |
+| MED | Deleting an LMS assignment hard-deleted and cascade-wiped all graded student submissions (no dependent-count guard, no soft-delete). | New `assignment-delete-guard.assertAssignmentHasNoSubmissions` — block (409) when submitted/graded submissions exist (mirrors round-9/10 dependent-count guards). |
+| MED | The portal "Add stop" mutation posted to a non-existent bare `POST /transport/stops` (and sent `name`/`route_id` the DTO didn't accept) — live un-gated dead-end. | Repoint to the real nested `POST /transport/routes/:routeId/stops` with the `CreateRouteStopDto` shape (`stop_name`); fix the read-side `stop_name` drift. |
+
+## Round 21 — convergence sweep (deduped vs rounds 1-20)
+
+10-lens detection + 3-skeptic adversarial verify returned **9 confirmed / 9 raw**
+(oscillated up from 5 — a 6-finding library portal-wiring cluster + a 2nd broken
+invoice path + a weak-RNG OTP). All fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **722 suites / 12740 tests** (cov 99.52/99.39/99.24/81.32);
+**full portal vitest GREEN (0 failures)**; `deno check` + a new CSPRNG `deno test`
+(4/4); eslint 0; `openapi.json` unchanged. 1 HIGH (finance) + 4 HIGH (library) + 2 MED + 2 LOW.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `POST /financial/invoices` (the parallel `financial-fees.createInvoice`, separate from the R9-07-fixed `finance/invoices`) read `data.items` (never on the DTO → `total_amount` always 0), wrote the NOT-NULL `academic_year_id` from a stripped field (Prisma 500), and never validated the client `student_id`. | New `invoice-create.helper.buildInvoiceCreateData`: `assertStudentInTenant` first; DERIVE `academic_year_id` from the tenant's current year; anchor `total_amount`/`balance` on the validated DTO `amount`. Regression exercises the real DTO+ValidationPipe path. |
+| HIGH×4 | Library portal tabs called non-existent backend routes: Book-Issues `GET /library/transactions`, Statistics `GET /library/statistics`, Overdue `GET /library/overdue`, Shared-Resources `GET/POST /library/resources` (the `library/resources` controller has zero `@Get`/bare `@Post`). | Repoint to the real routes (`/library/borrowings`, `/library/stats`, `/library/borrowings?status=overdue`) with display-shape mapping; honest-degrade Shared Resources behind `SHARED_RESOURCES_AVAILABLE=false` (empty-state, no 404). |
+| MED | The email-verification OTP was generated with non-cryptographic `Math.random()` (CWE-338 — predictable auth credential). | New co-located `otp.ts` `generateNumericOtp()` using `crypto.getRandomValues` (rejection-sampled, no modulo bias) + a `deno test`. |
+| MED | The library Overdue tab "Remind" button was a false-success no-op (`toast.success` only, no API; no reminder route exists). | Disabled with a "coming soon" tooltip; no success toast. |
+| LOW | `assets.create`/`assignAsset` wrote client `asset_category_id`/`organization_id`/`assigned_to` with no tenant check → foreign category label leaked via `include:{asset_categories}`. | New `asset-fk-guard.assertAssetFksInTenant` on create + assign. |
+| LOW | `renewBorrowing` targeted a non-existent `PATCH /library/borrowings/:id/renew`. | Honest-degrade behind `BORROWING_RENEW_AVAILABLE=false` (no PATCH; renew affordance disabled). |
+
+## Round 22 — convergence sweep (deduped vs rounds 1-21)
+
+10-lens detection + 3-skeptic adversarial verify returned **3 confirmed / 4 raw**
+(1 refuted) — convergence trending down (9→5→9→3), no HIGH this round. All fixed +
+verified GREEN LOCALLY (Docker = CI Linux parity): backend **722 suites / 12746 tests**
+(cov 99.52/99.39/99.24/81.32); **full portal vitest 2237 files / 19955 tests**;
+`deno check` + `deno fmt` clean (2 edge fns); eslint 0; `openapi.json` regenerated
+(calendar enum). 1 MED + 2 LOW + 1 sibling.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | `DocumentManager` (/admin/documents) rendered a hard "Failed to load" error screen because its read endpoints 404 (backend Document-Manager CRUD is genuinely unbuilt) — it didn't degrade like its sibling maintenance/catering dashboards. | `safeReadGet` + `is404()` discriminator: a 404/unbuilt read → honest empty-state; a real 5xx/network error still surfaces. `DOCUMENTS_WRITE_AVAILABLE` flag disables the upload control until the backend ships. |
+| LOW | `UpdateCalendarEventDto` omitted `@MaxLength(5000)` (description) / `@MaxLength(200)` (location) / `@IsEnum([...])` (type) that `CreateCalendarEventDto` enforces — unbounded strings on the update path stored verbatim + emitted into the iCal export. | Mirror the create-DTO bounds exactly on the update DTO. |
+| LOW | `send-resume-email` edge fn "authenticated" only by the public anon-key presence and relayed to a body-controlled recipient with no rate limit — open email relay (Resend cost/reputation abuse). | Verify the `(email, resume_token)` pair against a genuine pending `signup_intents` row (fail-closed) + per-recipient cooldown + HTML-escape the reflected `signup_step`. |
+| LOW (sibling) | `send-verification-email` edge fn was the identical open-relay shape (body-controlled `to` + 6-digit `code`, anon-key presence check, no rate limit) — surfaced by the round-22 sweep. | SHA-256-verify the supplied `code` against a real unexpired unused `email_otps` row for that recipient (fail-closed 404) + per-recipient 5-per-15-min rate limit + HTML-escape + 503 if the service-role key is absent. |
+
+## Round 23 — convergence sweep (deduped vs rounds 1-22)
+
+10-lens detection + 3-skeptic adversarial verify returned **1 confirmed / 1 raw** —
+convergence near zero (3→1). Fixed + verified GREEN LOCALLY (Docker = CI Linux
+parity): portal typecheck (tsc) clean, eslint 0, **full portal vitest GREEN
+(0 failures)**. Backend/edge/flutter unchanged from round 22. 1 MED.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | The Transport "Assign Students to Route" dialog called `GET /transport/routes/:routeId/assignments`, which the backend never registers (only the flat `GET /transport/assignments?routeId=` exists) → the call 404'd, so the "Current (N)" tab always showed 0 and the "Assign New" list never filtered out already-assigned students (a re-assign hazard). | Repoint `fetchRouteAssignments` to `GET /transport/assignments?routeId=` and map the backend `students` include to the `student` field the dialog reads. Closed the whole cluster: `fetchRouteStudents`/`fetchStudentTransport` (same non-existent namespace, tested against the wrong URL) repointed to the real flat route too (mapping `transport_routes → route`); added regression tests. |
+
+## Round 24 — convergence sweep (deduped vs rounds 1-23)
+
+10-lens detection + 3-skeptic adversarial verify returned **1 confirmed / 1 raw** —
+a HIGH that the route crawler is blind to (HTTP 200 + empty list, no crash/404).
+Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend **722 suites /
+12747 tests** (cov 99.52/99.39/99.24/81.33); **full portal vitest GREEN (0 failures)**;
+portal tsc clean; eslint 0; openapi unchanged. 1 HIGH (+ 2 siblings).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | The Bursar Dashboard "Outstanding Accounts" card was permanently empty: `fetchOutstandingAccounts` called `GET /finance/invoices?status=pending,partial,overdue`, but `InvoicesQueryService.findAll` did an EXACT-match `where.status = status` (no row equals the literal comma-string) → always `[]` → bursar always saw "All fees collected" and "Send Reminder" was dead. Even with rows, the portal `Invoice` type read `amount`/`paid_amount` while the backend returns `total_amount`/`amount_paid` → every balance rendered 0. | Repoint to the dedicated `GET /finance/invoices/unpaid` (filters `status IN OUTSTANDING_INVOICE_STATUSES` + joins the student); align the bursar `Invoice` type + boundary-map `total_amount`/`amount_paid` (Decimal-string coerced); Dashboard balance reads `total_amount`. |
+| HIGH (sibling) | `InvoicesQueryService.findAll` never comma-split status (the payments path already does) — a latent trap for any caller. | New `invoice-status-filter.util` expands `a,b,c` → `{ in: [...] }` (single status stays exact); backend spec proves it. |
+| (sibling) | The three bursar api-client fetchers took `(limit)` only, but the hooks call `(tenant_id, limit)` — so a tenant UUID was passed positionally as `limit`. | Added the leading `_tenantId` param to match the call-sites. |
+
+## Round 25 — convergence sweep + EXHAUSTIVE silent-dead-data closure (deduped vs rounds 1-24)
+
+The round-24 silent-dead-data lens (HTTP 200 + empty/zero/wrong data, invisible to crash/404
+crawlers) surfaced **10 confirmed / 15 raw** of the same class across the least-audited
+support/admin dashboards. (Note: the workflow's adversarial verify was partly **rate-limited**,
+so each finding was independently re-confirmed against the schema/route/signature before fixing.)
+Per the round-16 strategy, a dedicated agent then ran an **exhaustive portfolio-wide sweep** to
+close the whole class. Verified GREEN LOCALLY (Docker = CI Linux parity): **full portal vitest
+2238 files (0 failures)**, portal tsc clean, eslint 0. Backend untouched. **41+ portal files.**
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Nurse/Health medical-records pages read `blood_type`/`allergies`/`chronic_conditions` (+ `students.profiles.full_name`, `emergency_contact_*`) but the real `student_medical_records` columns are `blood_group`/`known_allergies`/`medical_conditions`/`emergency_medical_contact` (+ `students.first_name/last_name`) → a nurse saw **blank Allergies for a student with a recorded life-threatening allergy**. | Align both pages to the real columns (mirror the working `nurse/MedicalRecords.tsx`). |
+| HIGH | Parent ChildFees (and the `parent/fees.ts` + `parent/student-data.ts` siblings) read `paid_amount` off invoice rows carrying `amount_paid` → Paid=0 / full balance owed even when paid. | Boundary-map `amount_paid → paid_amount` + `total_amount` (Decimal-string coerced), derive `balance`; the raw column no longer leaks. |
+| HIGH | Procurement "Create Requisition" + Sports "Create Event" + **M-Pesa/Stripe gateway-settings save** were silently broken: the hooks call `fn(tenant_id, input)` but the fetchers took `(input)` only, so the tenant UUID was POSTed as the body (all-undefined → 400, or settings **never saved**). | Add the leading `_tenantId` param to every affected fetcher to match the call-sites (mirror the round-24 bursar fix). |
+| HIGH | `useDashboardStats` called `analyticsApi.fetchDashboardStats(...)`, which does not exist in the barrel → **runtime "is not a function" crash** in the live StatsOverview dashboard. | Repoint to the real `getDashboardStats()` (`GET /analytics/dashboard/stats`); degrade the unused recent-activities path honestly. |
+| MED×N | Endemic positional-arg arg-shift across matron/warden/lab-tech/disciplinary/offline-packs/translations/payment-plans/fee-reminders hooks (tenant UUID landing in `limit`/`search`/`studentId`/body → 0 rows / dropped filters / failed writes); plus matron/warden field-name + dead-route (`PATCH /boarding/exeats/:id`, `data.totalAllocations`, `dorm.gender`) and DTO body-name mismatches (sports/warden/fee-reminder templates). | Fixed every site to the real signature/route/field/DTO; regression tests pinned per file. |
+
+**Owner-only follow-ups (genuinely UNBUILT backend — NOT silently mis-"fixed"):** the sweep
+confirmed several portal hooks call routes the backend never registers — impersonation-audit
+(`GET /security/impersonation/logs|stats`), university course-credits/GPA/transcripts
+(`/grades/students/:id/enrollments|gpa`, `/grades/transcripts/requests`), grade-scale-snapshots,
+and predictive-analytics risk GETs (`/analytics/risk/scores|alerts`). These fail gracefully today
+(error/empty state, no crash); they need backend implementation **or** honest portal degradation
+in a follow-up. The orphaned `useAnalytics.ts` hook (functions missing from the barrel) should be
+deleted or wired.
+
+## Round 26 — convergence sweep (deduped vs rounds 1-25)
+
+10-lens detection + 3-skeptic adversarial verify returned **2 confirmed / 2 raw** —
+convergence dropped back (the round-25 silent-dead-data sweep held). Fixed + verified
+GREEN LOCALLY (Docker = CI Linux parity): backend **722 suites / 12749 tests**
+(cov 99.52/99.39/99.24/81.33); **full portal vitest GREEN (0 failures)**; portal tsc
+clean; eslint 0; openapi unchanged. 1 HIGH + 1 LOW.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Calendar "Create Event" was broken on `/admin/calendar` + `/admin/events`: `useCreateCalendarEvent` POSTed `tenantId` (JWT-derived) + `recurrence` as top-level body keys, which `CreateCalendarEventDto` does not whitelist → `forbidNonWhitelisted` **400 every time** (the event never persisted; the file's own GET path even documents this exact hazard). | Drop `tenantId` (backend derives it) and move `recurrence` inside the whitelisted free-form `metadata`; the create now sends only DTO fields. Regression asserts no top-level `tenantId`/`recurrence`. |
+| LOW | The export `:format` path param has only a TypeScript-union annotation (no runtime guard), and `exportStudents`/`exportGrades` switches have no `default` arm → an unknown format (`GET /export/students/foo`) falls through, returns `undefined`, and the controller's destructure throws → unhandled **500 instead of 400**. | Add a `default:` arm throwing `BadRequestException` to both switches; regression asserts the 400. |
+
+## Round 27 — convergence sweep (deduped vs rounds 1-26)
+
+10-lens detection + 3-skeptic adversarial verify returned **4 confirmed / 4 raw**.
+Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend **723 suites /
+12761 tests** (cov 99.52/99.39/99.25/81.33); **full portal vitest GREEN (0 failures)**;
+portal tsc clean; eslint 0; `openapi.json` regenerated (hod DTO validation). 2 MED + 2 LOW + 1 sibling.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | `POST /exams/seating/generate` was non-idempotent: `generateSeating` `createMany`'d into `exam_seating` (two `@@unique` constraints) with no prior delete → any re-generate (roster/room change) hit an unhandled Prisma **P2002 → 500**, making a seating plan immutable after first generation. | Wrap in `$transaction`: tenant-scoped `deleteMany` for the entry, then `createMany` — regenerate now replaces idempotently. |
+| MED | The Webhooks admin page destructured `error` from `useWebhooks`, which never returned it, so the honest-error branch was dead and the page showed a **fake working-but-empty manager** even though `fetchWebhookEndpoints` throws `NOT_AVAILABLE` (feature genuinely unbuilt). | `useWebhooks` now surfaces the query `error`; the page renders an honest "not available yet" state. |
+| LOW | The M-Pesa status-poll credit (the parent-reachable `GET /financial/mpesa/status/:id` flip) derived invoice status from a **pre-increment** read written in the same `updateMany` as the increment — the lone remaining stale-status site (a round-10 "migrated" note was never actually applied to the source). | Increment-only `updateMany`, then `setInvoiceStatusFromCurrentPaid` (post-increment re-read), mirroring every sibling crediting path. |
+| LOW (+ sibling) | `CreateAnnouncementDto` accepted unbounded `title`/`content` + un-allowlisted `target_audience`; the `CreateDelegationDto` sibling had unbounded `reason` + non-date-validated `start_date`/`end_date`. | `@MaxLength` + `@IsIn(['all','staff','students'])` (the real read-side allowlist); `@MaxLength`/`@IsDateString` on the delegation DTO. |
+
+## Round 28 — convergence sweep + EXHAUSTIVE cascade-delete-guard closure (deduped vs rounds 1-27)
+
+10-lens detection returned **3 confirmed / 3 raw** (two cascade-delete + one file-upload
+drift). Per the round-16 strategy a dedicated agent then ran an exhaustive backend
+parent-delete sweep. Verified GREEN LOCALLY (Docker = CI Linux parity): backend **723
+suites / 12768 tests** (cov 99.52/99.39/99.25/81.34); **full portal vitest GREEN (0
+failures)**; eslint 0; real tsc (`tsconfig.app.json`) clean on the changed files. 2 HIGH + 1 MED + 3 swept siblings.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | `DELETE /classes/grade-levels/:id` (`removeGradeLevel`) `deleteMany`'d `grade_levels` with no dependent guard — `student_enrollments`/`classes` are `onDelete:Cascade` (no `deleted_at`), so it **permanently hard-wiped every enrollment + class** on the level. This was the second delete path the round-9 academic guard missed. | Add the enrollments+classes count → `ConflictException` guard (same as `academic/grade-levels`). |
+| HIGH | Assignment + submission **file upload/delete was fully broken** on the live teacher/student routes: `files-parent.ts` called `uploadFileToStorage('assignments', path, file)` (3 args) against a `(file, path)` signature (the File was dropped), `createAssignmentFileRecord` vs the real `recordAssignmentFile`, and a non-existent `/storage/upload` route. | Rewire the hook to the real api-client signatures + the real presigned `/files` upload flow; honest-degrade the genuinely-unbuilt parent-children + bulk-download pieces. |
+| MED | `DELETE /transport/routes/:id` (`deleteRoute`) cascade-wiped every student `transport_assignments` row (no `deleted_at`) with no guard. | Add a `transport_assignments` count guard (route_stops are pure children, intentionally not blocked). |
+| (3 swept siblings) | The exhaustive backend parent-delete sweep found 3 more genuine unguarded important-data cascades. | Guards added to `tvet-competency.deleteCompetencyUnit` (`competency_assessments`), `boarding-rooms.deleteDormitory` + `deleteRoom` (`bed_allocations`). Defensible lifecycle cascades (timetable entries, vehicle assignments, club memberships, lab maintenance, etc.) documented and left as-is. |
+
+**Owner follow-ups:** (1) the portal `typecheck` script runs `tsc -p tsconfig.json` whose
+`files:[]` compiles **zero files** — switch to `tsc -b`/`tsconfig.app.json` (after triaging
+the ~7399-error pre-existing backlog) so api-drift arity errors fail CI. (2) `lib/api/storage.ts`
+is a legacy `/storage/*` client hitting the same unbuilt backend — migrate to `/files` or remove.
+(3) build the child-assignments + submissions bulk-download backend endpoints (portal degrades honestly until then).
+
+## Round 29 — convergence sweep + EXHAUSTIVE dead-control closure (deduped vs rounds 1-28)
+
+10-lens detection returned **5 confirmed / 5 raw**, all portal wiring. Per the round-16
+strategy a dedicated agent ran an exhaustive portal dead-control sweep. Verified GREEN
+LOCALLY (Docker = CI Linux parity): **full portal vitest GREEN (0 failures)**; eslint 0;
+real tsc (`tsconfig.app.json`) clean on all changed files. Backend untouched. 1 HIGH + 2 MED + 2 LOW + ~13 swept siblings.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Every new calendar-event create **400'd on the follow-up attendee POST**: `CalendarEventDialog` sent `status` (the backend `EventAttendeeItemDto` whitelists `response_status`) + non-whitelisted `department_id`/`class_id`/`role` under `forbidNonWhitelisted`, and with no try/catch the dialog was stranded open after the event was already created. | Rename `status→response_status`, drop the 3 unsupported keys (the backend persists only `user_id`/`attendee_type`/`response_status`/`attended`), align the `EventAttendee` type, and try/catch the attendee POST so a created event always closes the dialog. |
+| MED×2 + LOW | Dead per-row buttons: `UniversityApplications` "View details", librarian `CirculationTab` "Send Reminder", `SubjectCombinations` "View Students" — enabled controls with no handler. | `UniversityApplications` → new read-only detail dialog (full record already loaded); the rest → honest disabled + "coming soon" tooltip (no backend route). |
+| (≈13 swept siblings) | Exhaustive portal dead-control sweep. | Wired where a real target exists (LMS forum→route, IT/Stores→tab, liaison→`window.open`) and honest-disabled the genuinely-unbuilt ones (registrar/liaison/instructor/career/clubs/transport-stops/catering-edit/CAT-grades/homework/plan-edit). |
+| LOW | `useAuditLogs.createAuditLog` POSTed to a non-existent `/security/audit-logs` (GET-only) and passed 3 args to a 1-arg fn — client audit-write silently 404'd. | Repoint to the real `POST /audit-logs` (`AuditController`, `CreateAuditLogDto`); tenant/user derived from the JWT. |
+
+## Round 30 — convergence sweep + EXHAUSTIVE IDOR-guard + role-revoke closure (deduped vs rounds 1-29)
+
+10-lens detection returned **4 confirmed / 4 raw**. The two cross-family IDOR HIGHs
+triggered an exhaustive `ParentChildGuard` sweep (incl. a follow-up agent for siblings
+in other modules). Verified GREEN LOCALLY (Docker = CI Linux parity): backend **723
+suites / 12798 tests** (cov 99.52/99.39/99.25/81.35); **full portal vitest GREEN (0
+failures)**; eslint 0; real tsc clean; `openapi.json` regenerated. 3 HIGH + 1 MED + ~8 swept siblings.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Cross-family IDOR: a PARENT/STUDENT could read **any same-tenant child's** certificates & achievements (`students-profile`) and pre-primary feeding/activity/toilet logs — `@Roles(...,PARENT,STUDENT)` per-student reads with **no `ParentChildGuard`**, tenant-scoped only (RLS is bypassed). One read (`activity-reports`) also **leaked the whole tenant** when `studentId` was omitted. | Add `@UseGuards(ParentChildGuard)` to every genuine per-student parent read (certs/achievements + pre-primary activity/feeding/milestones/toilet-logs + secondary course-registrations + jss practical-scores/career-interests + primary kcpe-progress + exams student-seating + activities student-list); extend the guard to read snake-case `?student_id`; require a `student_id` for non-staff callers so an empty value can't return the tenant. |
+| HIGH | Role-REVOKE ceiling bypass: round-20 guarded only role **grants**; the revoke direction (`setRoles` `toRemove` `deleteMany`, `roles-contexts.deleteRoleContext`) was unguarded → a tenant ADMIN/PRINCIPAL could **strip an OWNER/platform_admin role** and lock out the incumbent. | New `revoke-role-ceiling` (`assertInviterCanGrant` per removed role): you may only revoke a role you could grant; fail closed. |
+| MED | `fetchBankAccountSettings` GET'd a non-existent `/integrations/bank-accounts/default` (404) → saved bank details never repopulated the onboarding form. | Repoint to the real `finance/bank-accounts` controller route. |
+
+## Round 31 — convergence sweep (deduped vs rounds 1-30)
+
+10-lens detection returned **6 confirmed / 6 raw**. Verified GREEN LOCALLY (Docker =
+CI Linux parity): backend **723 suites / 12801 tests** (cov 99.52/99.39/99.25/81.35);
+**full portal vitest GREEN (0 failures)**; `deno check` + a new CSPRNG-style `deno test`
+(3/3) + fmt clean; eslint 0; real tsc clean on changed files. 1 HIGH + 2 MED + 3 LOW.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| HIGH | Grade-release & absence notification fan-outs addressed `notifications.recipient_id` with `students.id`, but that FK requires a `public_users.id` → **every create silently P2003'd** (swallowed by `Promise.allSettled`) while the endpoint returned `notifiedCount = grades.length` (false success) — teachers/parents believed they were notified, nothing was delivered. | Resolve the recipient `profiles.id` from `students.profile_id` (skip null links, dedupe per recipient, count only enqueued) on both paths. |
+| MED | The `process-notifications` edge fn inserted `{ user_id: recipient_id, title, message, ... }` — omitting the NOT-NULL `recipient_id` and naming non-existent columns → **every insert failed**, yet `processed++` ran unchecked (`{success:true, processed:N, failed:0}`). | Insert the canonical columns (`recipient_id`/`subject`/`body`/`type`/`channel`/`metadata`); gate required fields; only `processed++` on a successful `{error:null}` insert; return `failed`/`errors[]` + 207 on partial. Pure mapper extracted + `deno test`. |
+| MED | Stored XSS: the client-side invoice (`usePdf`) and statement (`useStatementGeneration`) HTML generators interpolated user-controlled names/descriptions/references into HTML rendered via `Blob`+`window.open` with **no escaping**. | New `escapeHtml` helper; escaped every dynamic field in both generators (statement generator extracted to `buildStatementHTML`); regression feeds `<script>`/`<img onerror>` and asserts the escaped entity. |
+| LOW×3 | Orphaned/drifted api-clients: `leave.ts` → non-existent `/university/leave-*`; `announcements.ts` → bare `/announcements*`; `assets.ts` `getAssetStats` → `/assets/stats`. | Repointed to the real routes (`staff/leave/*`, `/communication/announcements`, `/assets/stats/overview`). |
+
+## Round 32 — convergence sweep + EXHAUSTIVE edge-notifications closure (deduped vs rounds 1-31)
+
+NOTE: the first round-32 detection run reported zero but every one of its 10 lenses had failed
+with transient API rate-limiting (a false-zero); it was rejected and re-run. The clean re-run
+returned **8 confirmed / 8 raw** (6 of them the round-31 notification-column/recipient-FK class
+repeated across 4 edge webhooks). Verified GREEN LOCALLY (Docker = CI Linux parity): backend
+**723 suites / 12809 tests** (cov 99.52/99.39/99.25/81.35); **full portal vitest GREEN (0
+failures)**; `deno check` + `deno test` (5/5) + fmt clean; eslint 0; real tsc clean. 7 MED + 1 (low sweep).
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | The MTN & Airtel payment-success webhooks inserted a notification with `recipient_id = students.id` (record PK, FK-violates `public_users`) + non-existent `title`/`message` columns → **every mobile-money fee-payment confirmation silently failed** (round-31's bug, in the payment webhooks). | Resolve the paying student's `profile_id`, insert canonical columns, error-check + try/catch — **payment/HMAC/credit logic untouched** (constrained zone). |
+| MED | `research_projects` create/update wrote a client `supervisor_id`/`co_supervisor_id` (FK to the global `staff` table) with no tenant check → a tenant-A admin could attach a tenant-B supervisor (cross-tenant FK + foreign-PII leak on any `include:{staff}`). | New `assertStaffInTenant` guard on both FKs, before create + update. |
+| MED | The portal compose "Add Class Students"/"Add Department Staff" controls + the recipients-list/phone helpers called singular `/communication/recipients/{class,department,phones}` routes the backend never registers (404, silently swallowed). | Repoint the list/phone helpers to the real `GET /communications/recipients/:type`; honest-degrade the class/department controls (backend can't resolve those audiences yet). |
+| (sweep) | `send-whatsapp` delivery-tracking + `whatsapp-webhook` inbound-message stores targeted non-existent `notifications` columns; `gdpr-export-data` read notifications via a non-existent `user_id` (a user's notifications were silently **omitted from their GDPR export**). | Move WhatsApp delivery/inbound logging to the correct `communication_logs` table (the provider/recipient_contact/status schema); fix the GDPR read to `recipient_id`. |
+
+## Round 33 — convergence sweep (deduped vs rounds 1-32)
+
+10-lens detection (clean run — all lenses executed, no rate-limiting) returned **1
+confirmed / 1 raw**. Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend
+**723 suites / 12810 tests** (cov 99.52/99.39/99.24/81.35); eslint 0. Backend-only. 1 MED.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | `POST /attendance/records` (`createRecord`) stamped the caller's `tenant_id` but wrote the client `class_id` with no tenant check — a tenant-A admin/teacher could attach a tenant-B `class_id` (FK satisfied, RLS bypassed), then `findAllRecords`' `include:{classes}` leaked tenant-B class metadata back. The sibling bulk/entry paths were already guarded; this direct path was the outlier. | New `assertClassInTenant` guard (`classes.findFirst({id, tenant_id})` → 404) before the create. |
+
+## Round 34 — convergence sweep (deduped vs rounds 1-33)
+
+10-lens detection (clean run — all lenses executed, no rate-limiting) returned **3
+confirmed / 3 raw**. Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend
+**725 suites / 12834 tests** (cov 99.52/99.39/99.24/81.35); **full portal vitest GREEN
+(0 failures)**; eslint 0; real tsc clean; openapi unchanged. 1 LOW + 2 MED + a DTO @MaxLength sweep.
+
+| Sev | Finding(s) | Fix |
+|-----|-----------|-----|
+| MED | The Teacher Messages composer "individual recipient" send was **100% broken** — it POSTed to `/users/profiles/by-ids`, a route the backend never registers (404), aborting every individual send. | The id/email/phone are already loaded in `allParents`; resolve the selected recipients locally by filtering the loaded lists; deleted the dead `fetchProfilesByIds` export. |
+| MED | The Event Attendees page (`/events/attendees`) **permanently showed "No attendees" + no stats** — `events.ts` GET `/events/:id/attendees` & `/events/:id/statistics` don't exist on the backend. | Repoint attendees to the real `GET /calendar/events/:eventId/attendees`; derive stats client-side from the attendees list (no backend statistics route exists). |
+| LOW (+ sweep) | `POST /it-support/tickets` is `@SkipRoles` (any authenticated user) and `CreateTicketDto` had no `@MaxLength` on title/description/category → unbounded strings persisted into `tenant_settings` JSONB (storage-bloat / cheap per-tenant DoS). | Add `@MaxLength` to each field; **exhaustive sweep** added `@MaxLength` to every unbounded free-text field across the it-support / lab / disciplinary module DTOs (counseling verified already bounded). |
+
+## Round 35 — convergence sweep (deduped vs rounds 1-34)
+
+10-lens detection (CLEAN run — all 10 lenses executed, agentCount 19 = 10 detect + 9
+verify, no rate-limiting) returned **3 confirmed / 3 raw**. Fixed + verified GREEN
+LOCALLY (Docker = CI Linux parity): backend **726 suites / 12844 tests** (cov
+99.52/99.39/99.25/81.37, gate RC=0); eslint 0; tsc build clean; openapi regenerated
+(leave-DTO bound deltas only). Backend-only round (the leave fix kept the `attachment_url`
+wire field stable → no portal/Dart-SDK contract change). 2 HIGH + 1 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Cross-tenant instructor email leak.** `PATCH /university/chair/sections/:id` (`updateSection`) tenant-scoped the section row but wrote the client `instructor_id` (FK → `public_users(id)`) RAW with no tenant check; the dean dashboard `GET /university/dean/sections` eager-joins `users.email` filtered only by `tenant_id`, and Prisma bypasses RLS → a chair could plant a foreign-tenant user UUID and leak that user's email. Same threat model as the R14-02 `assertDeanInTenant` guard, but the `instructor_id` sibling write path was never swept. | Added `assertInstructorInTenant` to `university-fk-guards.ts` (validate via `profiles.findFirst({id, tenant_id})` — `profiles.id == public_users.id`; null/undefined unassign allowed); called in `updateSection` before the update. |
+| HIGH | **Leave-request `attachment_url` DTO/column drift → 500 + dead feature.** `createRequest` spread `...createDto` into `staff_leave_requests.create`, but the DTO field is `attachment_url` while the real column is `supporting_document_url` → Prisma `Unknown argument 'attachment_url'` (500) on the `@SkipRoles` `POST /staff/leave/requests` (the portal `LeaveRequestDialog` + Dart SDK both send it = live end-to-end break); when omitted, the supporting-document feature was silently dead. | Extracted `leave-request-create.helper.ts` → `buildLeaveRequestCreateData` returns an EXPLICIT allowlisted column map (`supporting_document_url: dto.attachment_url ?? null`, no raw spread); wire field kept stable so no client churn. |
+| MED | **Leave-request unbounded free-text.** `CreateLeaveRequestDto.reason` and `attachment_url` had no `@MaxLength` while the approver-side reject/deny reason DTOs cap at 500 → per-row storage-bloat DoS on the `@SkipRoles` create path. (Same class round 34 closed in it-support/lab/disciplinary, never back-filled here.) | `@MaxLength(2000)` on reason, `@IsUrl()+@MaxLength(2048)` on attachment_url, `@Max(366)` on total_days. |
+
+## Round 36 — convergence sweep (deduped vs rounds 1-35)
+
+10-lens detection (CLEAN run — all 10 lenses executed, agentCount 22 = 10 detect + 12
+verify, no rate-limiting) returned **4 confirmed / 4 raw**. Fixed + verified GREEN
+LOCALLY (Docker = CI Linux parity): backend **726 suites / 12852 tests** (cov
+99.52/99.39/99.25/81.37, gate RC=0); eslint 0; openapi unchanged (@ArrayMaxSize adds no
+openapi delta in this config); full portal vitest GREEN. 1 HIGH + 1 MED + 2 LOW.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Parent `/parent/messages` total dead-end.** The portal `fetchMessages`/`sendMessage` (shared by parent + teacher-email + admin MessagesTable) hit the conversation-scoped `/messages` controller which requires `conversationId`/`content`/`clientMessageId`, so the inbox 400'd (never loaded) and every compose Send 400'd. **Also found**: the real `POST /communication/messages` itself delivered to nobody — the controller passed `recipient_id` but `CommunicationService.sendMessage` reads `recipients[]` (defaulting `[]`), so no `message_recipients` row was ever written. | Backend: map `recipient_id`→`recipients:[recipient_id]` in the POST handler. Portal: repoint `fetchMessages`→`GET /communication/messages` (paginated `{data,meta}`) and `sendMessage`→`POST /communication/messages` with a per-recipient loop (composer drives `recipients[]`+`body`; map `content`/`urgent`→`high`). |
+| MED | **Horizontal IDOR on submission attachments.** `DELETE /assignments/submissions/files/:fileId` is `@Roles(...,STUDENT)` but `removeSubmissionFile` scoped only by `tenant_id` → any STUDENT could permanently hard-delete (no `deleted_at`) any classmate's submission file by enumerated UUID. | If the caller owns a `students` row, require `submission_files.submission_id`→`assignment_submissions.student_id === caller.students.id` before delete (else 404); staff keep tenant-scope. |
+| LOW | **Unbounded `templates[]`** on `POST /communication/templates/defaults` → uncapped awaited per-element `create()` loop. | `@ArrayMaxSize(100)` on templates + `@ArrayMaxSize(20)` on inner channels/variables. |
+| LOW | **Unbounded `items[]`** on `POST /finance/invoices` → uncapped nested `invoiceItems.create`. | `@ArrayMaxSize(200)` on items. (Swept all 25 `@ValidateNested` array DTOs; only these two qualified.) |
+
+## Round 37 — convergence sweep (deduped vs rounds 1-36)
+
+10-lens detection (CLEAN run — all 10 lenses executed; 2 stalled+retried successfully;
+agentCount 19 = 10 detect + 9 verify) returned **3 confirmed / 3 raw**. Fixed + verified
+GREEN LOCALLY (Docker = CI Linux parity): backend **729 suites / 12891 tests** (cov
+99.52/99.38/99.22/81.35, gate RC=0); eslint 0; openapi regenerated (+356 lines: new
+rubrics CRUD + scoring routes); full portal vitest GREEN. 2 MED + 1 LOW.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **`POST /students/counseling-sessions` cross-tenant FK-on-write.** `createCounselingSession` spread `...data` (raw client `student_id`/`counselor_id`) into the create with only a tenant stamp; the weakly-typed DTO used bare `@IsString()` + unbounded free-text. An ADMIN/TEACHER of tenant A could attach a confidential counseling record to a tenant-B student/staff (Prisma bypasses RLS). | New `students-profile.helpers.buildCounselingSessionData` asserts `assertStudentInTenant` + (when present) `assertStaffInTenant` then builds an explicit allowlisted map; DTO tightened (`@IsUUID`, `@MaxLength`, `@IsDateString`). Mirrors the already-guarded `counseling/` sibling. |
+| MED | **Rubrics authoring dead-end / silent-empty stub.** Portal Create/Edit/Duplicate/scoring POST/PATCH'd `/rubrics` routes the backend never registered (only GET+DELETE), and `listRubrics` returned a hardcoded `[]` despite the tables existing. | **Built the real backend**: `listRubrics` (real query), `GET /rubrics/:id` (nested criteria+levels), `POST /rubrics` (nested transaction, `points/sort_order`→`max_points/order_index`), `PATCH /rubrics/:id`, and `/rubrics/submissions/*` scoring (tenant-FK-validated, server-stamped grading) — split into `rubrics-write`/`rubrics-scoring` services+controller. **Owner-gated**: `grading_rubrics` has no `is_active` column → only the active-toggle is gated behind `RUBRIC_ACTIVE_TOGGLE_AVAILABLE=false` (coming-soon tooltip; `is_active` stripped from PATCH) pending a migration. |
+| LOW | **Bulk-SMS job marks `completed` on total outage (dormant).** `sendBulkSMS` never threw on all-failed, diverging from the hardened email sibling → a durable job would be marked delivered with zero sends. | Mirror the email guard: `if (sent === 0 && failed > 0) throw`. |
+
+**Owner action (R37-03):** add a `grading_rubrics.is_active` column (PROD migration), then flip `RUBRIC_ACTIVE_TOGGLE_AVAILABLE=true`, restore `is_active` to `UpdateRubricDto`/the write allowlist, and have `listRubrics` honor `activeOnly`.
+
+## Round 38 — convergence sweep (deduped vs rounds 1-37)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 25 = 10 detect + 15
+verify) returned **5 confirmed / 5 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **729 suites / 12906 tests** (cov 99.52/99.38/99.22/81.35, gate
+RC=0); edge deno check + send-whatsapp tests 5/5; full portal vitest GREEN; eslint 0;
+openapi regenerated (leave tenant_id required->optional). 2 HIGH + 3 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`POST /disciplinary/counseling` cross-tenant FK-on-write + PII leak.** `createCounselingSession` did a raw `counseling_sessions.create({data})` with no `student_id` tenant check; the list reader eager-joins student name/admission_number → a teacher in tenant A could plant a tenant-B student and read their PII. (A round-8 ledger note *claimed* this was guarded — the current source had none.) | `assertStudentInTenant` on create AND the update reassignment path (imported from `counseling.helpers`). |
+| HIGH | **`send-whatsapp` edge fn trusts body `tenant_id`** → cross-tenant WhatsApp credential/quota toll-fraud (the lone `authorizeSendCaller` outlier vs send-sms/email/email-ses). | Route through `authorizeSendCaller`; derive tenant from the verified identity; rate-limit user callers (429); fix the stale `send-auth.ts` comment. |
+| MED | **`/counseling/sessions` writes raw client `counselor_id`** (global staff FK) on create+update with no staff-tenant check. | New `counseling.helpers.assertStaffInTenant`, called on both write paths. |
+| MED | **Admin Announcements create dead-write** — page payload (`message`/`type`/`is_published`/`priority:'medium'`) rejected by `CommCreateAnnouncementDto` (forbidNonWhitelisted + missing `content` + bad enum) → 400 every time. | `mapCreateAnnouncementToDto` in `useAnnouncements` (message→content, medium→normal, target_audience default, drop dead fields). |
+| MED | **Staff Leave submit dead-write** — portal sends `days_requested` with no `total_days`/`tenant_id`; DTO requires `total_days`+`tenant_id` and forbids `days_requested` → 400 before the controller back-fills the tenant. | DTO `tenant_id` → `@IsOptional()` (server-authoritative); portal `days_requested`→`total_days` (hook + dialog). |
+
+## Round 39 — convergence sweep (deduped vs rounds 1-38)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 22 = 10 detect + 12
+verify) returned **4 confirmed / 4 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **730 suites / 12951 tests** (cov 99.52/99.39/99.22/81.35, gate
+RC=0); full portal vitest GREEN; eslint 0; openapi regenerated. 1 HIGH + 3 LOW.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **ScheduleCreator 'Add Entry' dead-write.** The page POSTed `class_id`/`period_number` that `CreateTimetableEntryDto` rejects (forbidNonWhitelisted) → 400 every create; the DTO was also missing the NOT-NULL `period_number` and marked the NOT-NULL `class_section_id` optional, so the single `POST /timetables/entries` could never create; and the page read `entry.classes?.name` while the backend returns `class_sections` (blank class column). | DTO: add required `period_number` (@IsInt @Min 1), make `class_section_id` required. Portal: map `class_id`→`class_section_id`; read `class_sections` (ScheduleCreator + the `AdvancedScheduling` sibling). |
+| LOW | **Self-service leave cancel always 404s** — filtered `staff_leave_requests.staff_id` by `req.user.sub` (auth user id) but the column is the staff PK. | New `LeaveSelfStaffHelper.resolveSelfStaffId` (maps sub→staff.id via user_id/profile_id); cancel resolves the PK first. |
+| LOW | **`CreateAssignmentDto` unbounded free-text + untyped due_date/FKs** (TEACHER-exposed storage-bloat DoS + 500-leak). | `@MaxLength`/`@IsDateString`/`@IsUUID`. **Swept** the same class into the teacher `CreateHomeworkDto` + `CreateTeacherAssessmentDto`. |
+| LOW | **Library `CreateBook`/`UpdateBook`/`WaiveFineDto`** leave `cover_image_url`/`notes`/`reason` unbounded. | `@IsUrl()+@MaxLength(2048)` / `@MaxLength(2000)` / `@MaxLength(1000)`. |
+
+**Owner action (R39-04):** the `period_number`/`class_section_id` requirement also unblocks the single-entry POST that was previously impossible to satisfy.
+
+## Round 40 — convergence sweep (deduped vs rounds 1-39)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 13 = 10 detect + 3
+verify) returned **1 confirmed / 1 raw** (convergence tightening: r38=5, r39=4, r40=1).
+Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend **730 suites / 12963
+tests** (cov 99.52/99.39/99.22/81.34, gate RC=0); full portal vitest GREEN; eslint 0;
+openapi regenerated (calendar type enum widened to 11). 1 HIGH.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Calendar create dialog 400s by default.** The create dialog DEFAULTS to `event_type='custom'` and offers `term_start`/`term_end`/`sports`/`cultural`/`assembly`, but `CreateCalendarEventDto.type` was `@IsEnum(['academic','holiday','exam','event','meeting'])` → under `forbidNonWhitelisted` every default create 400'd (5 of 8 dropdown options deterministically failed). The DB `event_type` column is free-text (service writes it raw), so the over-restrictive DTO enum was the bug. | Introduced a single-source `CALENDAR_EVENT_TYPES` allowlist (the union of every type the UI offers) and applied it to the Create/Update/Query DTO `@IsEnum` + `@ApiProperty enum`; widened `CalendarEvent.type` to `string` (free column); removed the lying narrow cast in `useCalendarEvents`. |
+
+**Note:** the swagger CLI export does a full typecheck (unlike transpile-only ts-jest) — it caught a TS2322 where the widened DTO union flowed into the service's narrow `type` union, fixed by widening `CalendarEvent.type` to `string`.
+
+## Round 41 — convergence sweep (deduped vs rounds 1-40)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 28 = 10 detect + 18
+verify) returned **6 confirmed / 6 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **732 suites / 12982 tests** (cov 99.52/99.39/99.22/81.34, gate
+RC=0); swagger:export typecheck clean; full portal vitest GREEN; eslint 0; openapi
+regenerated. 2 HIGH + 2 MED + 2 LOW.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`POST /finance/fee-structures` 400s every create** — `CreateFeeStructureDto` omitted the NOT-NULL `billing_frequency` (+ `is_mandatory`) the wired hook always sends. | Added `billing_frequency` (required) + `is_mandatory?` to the create + update DTOs. |
+| HIGH | **Notification emails delivered EMPTY** — `PgQueueService.sendEmail` carried `template`/`context` but enqueued the `send-email` job (which drops them); the template-rendering `send-template-email` job was never enqueued → blank grade/fee/dunning emails. | Route the enqueue to `send-template-email` (payload already matches; the handler's all-failure throw guard was already present). |
+| MED | **`message_recipients` written with NULL `tenant_id` + unvalidated client `recipient_id`** (RLS-invisible orphan + cross-tenant FK ref). | Tenant-scope recipients via `profiles.findMany({id in, tenant_id})`, drop foreign ids, stamp `tenant_id: sender.tenant_id`. |
+| MED | **fee_structures write client `academic_year_id`/`grade_level_id` raw** (cross-tenant FK + include-leak). | New `assertFeeStructureFksInTenant` guard on create + update. |
+| LOW | **batch-operations `records[]` unbounded** into JSONB. | `@ArrayMaxSize(1000)`. |
+| LOW | **6 settings/admin pages have dead `if(error)` branches** — hooks never returned `error`. | Surface `error` from useLocale/useTranslations/useAccessibility/useSessionManagement/useSystemNotifications. |
+
+## Round 42 — convergence sweep (deduped vs rounds 1-41)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 19 = 10 detect + 9
+verify) returned **3 confirmed / 3 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **733 suites / 12996 tests** (cov 99.52/99.39/99.22/81.35, gate
+RC=0); swagger:export typecheck clean; full portal vitest GREEN; eslint 0; openapi
+unchanged. 3 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **`/financial/fee-structures` user-id-as-tenant-id** — the controller passed `req.user.sub` where the service writes it verbatim as `tenant_id` (FK to `tenants`) → create 500s (P2003), reads empty, update/delete no-op. (Distinct from the `/finance/` path fixed in r41.) | Pass `req.user.tenant_id ?? ''` at all 4 sites. |
+| MED | **Client `organization_id` FK written raw** (cross-tenant pollution) in transport (vehicle/driver/route), library (book), and academic/programs creates. | New shared `assertOrganizationInTenant` guard on each create; programs now validates a client-supplied org_id in-tenant. |
+| MED | **`/admin/system-notifications` hard-errors** — `GET /notifications/system` is unbuilt and `fetchSystemNotifications` had no try/catch; the r41 error-surfacing fix turned the silent-empty into a permanent ErrorState. | Honest-degrade `fetchSystemNotifications`→`[]` (+ `markSystemNotificationAsRead`→null no-op), mirroring `fetchNotificationPreferences`. The other 4 r41 hooks hit built routes (correct to surface errors). |
+
+## Round 43 — convergence sweep (deduped vs rounds 1-42)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 13 = 10 detect + 3
+verify) returned **1 confirmed / 1 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **733 suites / 12999 tests** (cov 99.52/99.39/99.22/81.35, gate
+RC=0); swagger:export typecheck clean; eslint 0; openapi unchanged. 1 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **`financial/` fee-structures create/update wrote client `academic_year_id`/`grade_level_id` raw** (cross-tenant FK + `academic_years`/`grade_levels` include-leak) — the exact class R41-03 closed in the parallel `finance/` module via `assertFeeStructureFksInTenant`, which this `financial/` sibling never imported. (Predicted by the r42 "two parallel fee modules" lesson.) | Import the existing `assertFeeStructureFksInTenant` guard and call it before both `createFeeStructure` and `updateFeeStructure` in `financial-fees.service.ts`. |
+
+## Round 44 — convergence sweep (deduped vs rounds 1-43)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 16 = 10 detect + 6
+verify) returned **2 confirmed / 2 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): edge deno check + fmt + 24 tests; full portal vitest GREEN; eslint 0; tsc
+clean. (Backend untouched this round.) 1 HIGH + 1 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Portal notifications READ path crashes/mis-renders.** Backend `GET /notifications` emits camelCase (`read`/`createdAt`/`channels`) but the portal types/consumers read snake_case (`is_read`/`created_at`/`channel`) → `NotificationBadge`/`NotificationCenter` crash via `formatDistanceToNow(new Date(undefined))`→RangeError (+ `channel[0]`→TypeError). The green api test (mocking `[{id}]`) hid it. | Added a `mapNotification` boundary mapper in `fetchNotifications` producing the snake_case superset (`is_read`/`status`/`created_at`/`subject`/`body`/`channel`); corrected the `Notification` interface; defensive date/array guards in the consumers. Fixed 3 additional page consumers via the mapper. |
+| MED | **`test-*-connection` edge functions gate only on header-presence** while reading PLATFORM secrets; `test-stripe-connection` disclosed the platform Stripe account identity to any anon-key holder. | New `_shared/test-connection-auth.ts` (`verifyUser` rejects the anon key; `isPlatformAdmin`); all 5 require a verified user, `test-stripe` requires `platform_admin`, the others gate the platform-cred env-fallback behind `platform_admin` and stop reflecting raw provider errors. **Owner: redeploy the 5 edge fns.** |
+
+## Round 45 — convergence sweep (deduped vs rounds 1-44)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 16 = 10 detect + 6
+verify) returned **2 confirmed / 2 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **733 suites / 13004 tests** (cov 99.52/99.39/99.22/81.35, gate
+RC=0); swagger:export typecheck clean; eslint 0; openapi unchanged. (Backend-only round.)
+1 HIGH + 1 MED — both un-swept siblings of already-hardened paths.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`POST /notifications` single-create cross-tenant delivery + existence oracle** — the controller passed client `dto.user_id` unvalidated; delivery did `profiles.findUnique({id})` (no tenant filter) → attacker-controlled email/SMS to a cross-tenant user. The bulk path already validates membership. | Recipient-in-tenant check (`profiles.findFirst({id,tenant_id})`→uniform 404) at the top of `createSingle`; tenant-scoped the delivery lookups (defense-in-depth). |
+| MED | **`POST /students` enrollment side-effect** wrote client `class_section_id`/`academic_year_id` raw (no in-tenant FK check) AND queried the wrong table (`classes` vs `class_sections`) → `grade_level_id` always the nil sentinel. | Call the existing `assertEnrollmentTargetsInTenant` guard before the write; derive `grade_level_id` from the validated `class_sections` row. |
+
+## Round 46 — convergence sweep (deduped vs rounds 1-45)
+
+10-lens detection (CLEAN run — all 10 lenses executed; agentCount 25 = 10 detect + 15
+verify) returned **5 confirmed / 5 raw**. Fixed + verified GREEN LOCALLY (Docker = CI
+Linux parity): backend **734 suites / 13014 tests** (cov 99.52/99.39/99.22/81.36, gate
+RC=0); swagger:export typecheck clean; edge deno check+fmt+8 tests; full portal vitest
+GREEN; eslint 0; openapi unchanged. 2 HIGH + 3 MED.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`send-invitation-email` edge fn = authenticated open email relay** (anon-key holder could relay arbitrary phishing HTML via the platform Resend/SendGrid). | `authorizeSendCaller` gate (reject anon), HTML-escape reflected fields, `isHttpUrl` validation, per-recipient rate limit. (Extracted the pure helpers to a non-serving module for testability.) |
+| HIGH | **Portal impersonation start/end/log-action 400** (non-whitelisted bodies → admin/owner support-impersonation feature completely dead). | Align the portal bodies to the backend DTOs (`{targetUserId,reason}` / `{}` / `{action,details}`). |
+| MED | **Library reservation horizontal IDOR** — a STUDENT could cancel any reservation / reserve in another student's name (no caller-ownership check). | Forward `req.user.sub`; require `reservation.student_id === caller.students.id` for student callers; pin the borrower on create. |
+| MED | **University registrar `student_enrollments.count` missing `tenant_id`** → platform-wide active-enrollment count leaked. | Add `tenant_id` to the count where-clause. |
+| MED | **Alumni 'Record Donation' dead-write** (POST `/alumni/donations` 404s). | Repoint to the real `POST /alumni/:alumniId/contributions`. |
+
+**Owner action:** redeploy the `send-invitation-email` edge function.
+
+## Round 47 — convergence sweep (deduped vs rounds 1-46)
+
+10-lens detection (CLEAN run — all 10 lenses executed, agentCount 16 = 10 detect +
+2×3 verify; logs "Detect: 2 raw candidates across 10 lenses" / "Verify: 2/2 survived",
+`<failures>` empty of `[detect:*]`) returned **2 confirmed / 2 raw — both LOW**. Fixed +
+verified GREEN LOCALLY (Docker = CI Linux parity): backend **739 suites / 13096 tests**
+(cov 99.52/99.39/99.22/81.36, gate RC=0); swagger:export typecheck clean; eslint 0;
+openapi regen (user-DTO delta only). Backend-only round.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| LOW | **GET /students/by-profile/:profileId/id skipped the parent-child linkage guard** its two sibling handlers enforce — the handler called `getStudentIdByProfile(profileId, tenantId)` with only two args, omitting the caller context, and `enforceParentChildAccess` is a no-op when `caller` is undefined. A PARENT/STUDENT could resolve any in-tenant student's record id (tenant-scoped UUID oracle, no cross-tenant leak). | Forward `{ userId: req.user.sub, roles: req.userRoles }` as the third arg, matching the two siblings. |
+| LOW | **POST /users & PATCH /users/:id (UsersAdminController) accepted a `role` field that maps to no `profiles` column, and POST never supplied the non-defaulted `id`** → every documented request 500'd (`Unknown argument role` / `Argument id is missing`). No client used these admin endpoints, so impact was a dishonest-contract + dead-create defect. | Removed the dead `role` field from both DTOs (roles are granted via `/user-roles`, ceiling-enforced — there is no `profiles.role`); made the auth-user `id` a required `@IsUUID` on create; mapped Prisma P2002/P2003/P2025 to clean 409/400 instead of a raw 500. |
+
+## Round 48 — convergence sweep (deduped vs rounds 1-47)
+
+10-lens detection (CLEAN run — all 10 lenses executed, agentCount 22 = 10 detect +
+4×3 verify; logs "Detect: 4 raw candidates across 10 lenses" / "Verify: 4/4 survived",
+`<failures>` empty of `[detect:*]`) returned **4 confirmed / 4 raw — 2 MED + 2 LOW**.
+Fixed + verified GREEN LOCALLY (Docker = CI Linux parity): backend **739 suites /
+13099 tests** (cov 99.52/99.39/99.22/81.36, gate RC=0); swagger:export typecheck clean
++ openapi regen (UpdateStudentDto delta only); eslint 0 (backend + portal); **full
+portal vitest 2242 files / 20065 tests**.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **PATCH /students/:id 500'd on the documented body** — UpdateStudentDto declared `email`/`phone`/`address`/`class_section_id`, none of which are `students` columns (contact lives on `guardian_*`; class placement is the `student_enrollments` join), and the service spread the DTO raw into `prisma.students.update` → `PrismaClientValidationError` → unhandled 500. | Removed the 4 phantom fields from the DTO (the edit form never sends them; a direct caller now gets a clean 400 via `forbidNonWhitelisted` instead of a 500). |
+| MED | **Email & SSO integration dialogs were dead UI** — Save/Test POSTed to `/settings/integrations/email[/test]` and `/sso`, which the backend never registers (only sms/mpesa/whatsapp exist), so every save hard-404'd; the Email card even advertised a fake `status: 'active'`. | Honest-degrade: `EMAIL_INTEGRATION_AVAILABLE`/`SSO_INTEGRATION_AVAILABLE` flags gate the cards (disabled + "Coming soon", no dead POST) and the write helpers fail closed; removed the fake active status. |
+| LOW | **enrollment_history transfer/repeat wrote client class FKs without tenant validation** — `assertStudent` ran but `class_id`/`to_class_id`/`from_class_id` were written raw; `enrollment_history` has no DB FK to `classes` and Prisma bypasses RLS → a placement row could reference another tenant's class. | Added a tenant-scoped `assertClass` (mirroring `assertStudent`) before the create. |
+| LOW | **M-Pesa STK push rounded the charged amount but stored the unrounded one** — on a fractional invoice balance the mpesa-webhook stored-vs-callback amount check (±0.01) rejected the genuine callback → money collected but the invoice never credited. | Persist the same `Math.round(dto.amount)` the push charges (whole-shilling consistency). |
+
+**Owner action:** none new (Email/SSO backend routes are an honest-degraded future build).
+
+## Round 49 — convergence sweep (deduped vs rounds 1-48)
+
+10-lens detection (CLEAN run — all 10 lenses executed, agentCount 16 = 10 detect +
+2×3 verify; logs "Detect: 2 raw candidates across 10 lenses" / "Verify: 2/2 survived",
+`<failures>` empty of `[detect:*]`) returned **2 confirmed / 2 raw — both MED**. Fixed +
+verified GREEN LOCALLY (Docker = CI Linux parity): backend **739 suites / 13102 tests**
+(cov 99.52/99.38/99.22/81.36, gate RC=0); swagger:export typecheck clean + openapi
+UNCHANGED (internal scoping, no contract change); eslint 0 (backend + portal); **full
+portal vitest 2242 files / 20065 tests**.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **GET /financial/invoices/:id cross-family IDOR** — the route granted the `parent` role but, unlike its sibling list endpoint (which applies `ParentChildGuard` + `parentScopeUserId`), applied no parent-child scoping, so a parent could read ANY invoice in the tenant by guessed UUID — financial record + the `students.profiles` join (other family's name/email/phone). | Extracted a shared `resolveParentScope` helper; the single-fetch now passes the scope and the service returns null (same as not-found — no oracle) for an invoice that is not one of the caller's children. |
+| MED | **Staff self-service "Request Leave" submit was a dead write** — `staff/crud.ts createLeaveRequest` POSTed camelCase keys (`staffId`/`leaveType`/…) and omitted the required `total_days`, so every submission 400'd against the snake_case `CreateLeaveRequestDto` (a distinct path from the round-38 `useLeave` fix). | Send the snake_case DTO fields + derive `total_days` from the inclusive date range (mirrors the LeaveRequestDialog formula). |
+
+**Owner action:** none new.
+
+## Round 50 — first clean round (verified GENUINE zero)
+
+10-lens detection returned **0 raw / 0 confirmed**. Empirically verified NOT a
+false-zero via the run journal: all 10 detect lenses started + returned a valid
+`{findings: []}` (0 null/died; transcripts 320–573 KB each = real exploration),
+agentCount 10, log "Detect: 0 raw candidates across 10 lenses". Per the
+two-clean-rounds-minimum discipline, did NOT declare victory — ran a confirmatory
+round 51 (below), which broke the zero.
+
+## Round 51 — CONFIRMATORY round (broke the round-50 zero → 4 confirmed)
+
+The confirmatory round's fresh agents found **4 confirmed / 4 raw — all MED**
+(CLEAN run, agentCount 22 = 10 detect + 4×3 verify; "Detect: 4 raw across 10
+lenses" / "Verify: 4/4"). **This is exactly why a single zero is not the
+masterpiece standard** — round 50 missed 4 fully-broken "Create" features. Fixed +
+verified GREEN: backend **739 suites / 13105 tests** (cov 99.52/99.38/99.22/81.37,
+RC=0); swagger typecheck clean + openapi delta scoped to the 2 rewritten DTOs;
+eslint 0; full portal vitest 2242/20065.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **POST /tvet/attachments dead write** — `CreateAttachmentDto` omitted the required NOT-NULL `enrollment_id` FK, had phantom `supervisor_id`/`notes`, and the portal sent `company_address`/`supervisor_*` the DTO rejected → 400/500 on every create. | DTO matches the portal wire; the service derives/validates the enrollment FK in-tenant + maps `supervisor_phone`/`email` to the `company_contact_*` columns (helper extraction). |
+| MED | **POST /activities dead write** — `CreateActivityDto` names (`name`/`category`/`patron_id`/`venue`/`schedule`) diverged from the schema and omitted the required NOT-NULL `organization_id`. | DTO → schema columns (`activity_name`/`activity_type`/...); the service derives `organization_id` from the tenant, validates `coordinator_id` in-tenant, maps `max_participants`→`max_members`; both portal hooks aligned. |
+| MED | **Per-tenant feature-flag override 500'd** — `setTenantOverride` wrote a nonexistent `enabled` column (the real column is `is_enabled`, per the baseline migration + read paths + the parallel write path). | Write `is_enabled`. |
+| MED | **Report-template "Create" dead write** — the portal sent `organization_id` the backend DTO omits → `forbidNonWhitelisted` 400. | Drop `organization_id` (a server-synthesized read field) from both create bodies. |
+
+**LESSON (reinforced):** two clean rounds minimum — round 50's lone zero was a
+sampling artifact; round 51 caught 4 real defects. The loop is NOT done.
+
+## Round 52 — clean round (verified GENUINE zero, again NOT reproducible)
+
+10-lens detection returned **0 raw / 0 confirmed** (journal-verified genuine: 10 lenses
+started + returned valid `{findings:[]}`, 0 died, transcripts 303–390 KB). Per the
+two-clean-rounds discipline, ran a confirmatory round 53 — which again broke the zero.
+
+## Round 53 — CONFIRMATORY round (broke the round-52 zero → 1 confirmed)
+
+The confirmatory round found **1 confirmed / 1 raw — LOW** (CLEAN run, agentCount 13 =
+10 detect + 1×3 verify). **Same pattern as round 50→51: a genuine zero is still not
+the masterpiece standard.** Fixed + verified GREEN: backend **739 suites / 13107 tests**
+(cov 99.52/99.38/99.22/81.36, RC=0); swagger typecheck clean + openapi UNCHANGED; eslint 0.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| LOW | **grade_levels create/update wrote a client `organization_id` FK with no in-tenant validation** — the un-guarded sibling of the round-42 organization-tenant-guard class, in BOTH the academic + classes create paths AND both update paths. An ADMIN could write a grade level referencing another tenant's organization (Prisma bypasses RLS; data-integrity, no PII leak → LOW). | Call the existing `assertOrganizationInTenant` before each of the 4 writes (no-op when `organization_id` is absent). |
+
+**LESSON (reinforced again):** round 52's lone genuine zero was, like round 50's, NOT
+reproducible — round 53 found 1 real defect. The loop is NOT done; two CONSECUTIVE
+clean rounds remain the bar.
+
+## Round 54 — fresh round (2 confirmed: alumni read-side field drift)
+
+After round 53's grade_levels fix, the fresh sweep found **2 confirmed / 2 raw — both
+MED** (CLEAN run, agentCount 16 = 10 detect + 2×3 verify). Both are the silent-dead-data
+read-drift class in the least-audited alumni module. Fixed + verified GREEN: backend
+**739 suites / 13107 tests** (cov 99.52/99.38/99.22/81.36, RC=0); swagger typecheck clean +
+openapi UNCHANGED; eslint 0; full portal vitest 2242/20065.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **Alumni Donations table rendered blank/garbled rows** — the portal reads `donation_type`/`donation_date`/`is_anonymous` but the `alumni_contributions` columns are `contribution_type`/`contribution_date`/`anonymous`, and the donor name read `alumni.students.*` which the service never nested → blank type/date, anonymous never masked, donor shown as "undefined undefined". (Round 46 fixed the donation CREATE, not this READ render.) | Read-side mapper in `fetchAlumniDonations` (`contribution_*`→`donation_*`) + backend `findContributions` now nests `alumni.students`. |
+| MED | **Alumni Events tab rendered blank titles + empty badge** — the portal reads `event.title`/`event_type` but the `alumni_events` column is `event_name` and there is NO `event_type` column → every event card showed a blank title + empty badge. | Map `event_name`→`title` in `fetchAlumniEvents`; default the non-existent `event_type` to `'other'`. |
+
+**LESSON:** round 46 fixed the alumni WRITE paths but not the READ renders — a fixed
+write does not imply a working read. The loop is NOT done.
+
+## Round 55 — exhaustive client-FK-on-write sweep + tvet UPDATE dead-write
+
+The fresh sweep returned **13 raw / 6 confirmed** (the VERIFY stage was heavily
+rate-limited — 6 is a floor). All 6 were the recurring classes: 4 client-FK-on-write
+siblings + 1 dup + 1 DTO-drift dead-write. Rather than fix one site per round, a
+read-only recon enumerated **every** remaining un-guarded FK-on-write site, and a
+10-agent fan-out closed the whole class + the tvet UPDATE dead-write + an adjacent IDOR.
+Fixed + verified GREEN (each agent's change independently re-verified): backend
+**740 suites / 13119 tests** (cov 99.48/99.35/99.22/81.33, gate RC=0); swagger typecheck
+clean + openapi delta scoped to UpdateCompetencyAssessmentDto; eslint 0. Backend-only.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **PATCH /tvet/assessments/:id dead write** — `UpdateCompetencyAssessmentDto` declared `result`/`score`/`notes`, none of which are `competency_assessments` columns → every PATCH 500'd (`Unknown argument result`). | Realign the DTO to `theory_result`/`practical_result`/`feedback`/`assessment_date` (mirror the create DTO); service recomputes `overall_result`. |
+| LOW | **lab `createEquipment` wrote a client `organization_id` FK** with no in-tenant guard. | `assertOrganizationInTenant`. |
+| LOW | **university-chair-sections `createSection` wrote a client `academic_year_id` FK** (NOT-NULL) unvalidated. | `academic_years.findFirst({id,tenant_id})` → 404. |
+| LOW | **finance `invoices.create` wrote client `academic_year_id` + `term_id` FKs** unvalidated. | in-tenant findFirst guards on both. |
+| LOW | **academic `course-materials.create` wrote client `course_id`/`subject_id`/`class_id` FKs** unvalidated. | per-FK in-tenant findFirst guards. |
+| LOW | **(recon-found siblings)** onboarding `createInvitationProfile` (school_id/organization_id), owner `createSchool` (organization_id), exam-timetable-slots create/update (invigilator_id), secondary-subject-combination `register` (academic_year_id/combination_id) all wrote client FKs unvalidated. | in-tenant guards on each. |
+| LOW | **misc-contract-overrides IDOR** — update/remove used `findUnique({id})` (no tenant scope) + create trusted body `tenant_id`. | tenant-scoped `findFirst({id,tenant_id})` + tenant from the JWT (threaded through the controller). |
+
+**LESSON:** when a class re-surfaces every round (FK-on-write: r42, r53, r55), do an
+EXHAUSTIVE recon-driven sweep to CLOSE it, not whack-a-mole. The recon confirmed the
+codebase is otherwise consistently guarded — only these stragglers remained.
+
+## Round 56 — genuine run after throttle clearance (6 confirmed: read-render + edge drift)
+
+⚠️ The first two round-56 attempts were FALSE-ZEROs (weekly-limit, then transient
+burst-throttle — both refused per the journal-verify discipline). The genuine re-run
+(throttle cleared) found **6 confirmed / 6 raw** (CLEAN run, agentCount 28; journal:
+10 detect + 18 verify started/returned, 0 died). Includes **3 HIGH crashes on real data**
+that green tests hid by feeding fabricated frontend-shaped fixtures. Fixed + verified
+GREEN across ALL four surfaces (each agent change independently re-verified): backend
+**740 suites / 13121 tests** (cov 99.48/99.35/99.22/81.33, RC=0); swagger typecheck clean +
+openapi UNCHANGED; edge deno check + 21 tests; flutter analyze + 14 timetable tests;
+full portal vitest **2242 files / 20073 tests**; eslint 0.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Native timetable screen crashed on real data** — `day_of_week` cast `as int` but the backend returns a lowercase day-NAME string → Dart `_TypeError`; subject/teacher read flat keys the backend nests. | Map the day-name string → 1..7; read nested `subjects.name` / `staff.profiles.full_name`; rewrote the tests to the real backend shape. |
+| HIGH | **Boarding exeat tab crashed** — read `departure_date`/`expected_return_date` (cols are `leave_start`/`leave_end`) → `format(new Date(undefined))` throws. | Read-side mapper `leave_start`→`departure_date` + defensive date guard. |
+| HIGH | **Librarian circulation tab crashed** — read `borrowed_at`/`issued_at` (col is `borrowed_date`) → `format(new Date(undefined))` throws. | Map `borrowed_date` + a `fmtDate` guard helper. |
+| MED | **Fee-reminder dispatch edge fn read non-existent rule columns** (`trigger_type`/`channel`/`min_amount_due`/`last_run_at`) + wrong invoice filter (`status:'unpaid'`/`balance_due`) → root cause of register SG-25 (reminders never send / fire on wrong invoices). | Rewrite to `days_before_due`/`days_after_due` window, `status IN [sent,partial]` + `balance>0`, `reminder_type` channel; removed the phantom `last_run_at` write. |
+| MED | **Boarding dormitory read-drift** — `dormitory_type`/`status`/`location`/`floor` read columns the backend never returns → blank Type/Status + permanently-0 active count. | Mappers: `is_active`→`status`, `gender_restriction`→`dormitory_type`, `building_number`→`location`, `floor_number`→`floor`. |
+| LOW | **Procurement PO rows showed a blank supplier name** — portal reads `po.suppliers.name` but `listOrders` returned no suppliers join. | Backend batches `suppliers.findMany` and attaches `suppliers:{name}`. |
+
+**LESSON:** "tests passing ≠ product working" — all 3 crashes shipped GREEN because the
+tests fed fabricated frontend-shaped data, not the real backend row. Every read-render
+test was rewritten to the REAL backend shape. Also: refuse false-zero rounds (weekly
+limit / transient throttle) — journal-verify all 10 lenses ran before trusting any result.
+
+## Round 57 — exhaustive date-render CRASH-vector sweep (recon-driven)
+
+Following round 55's strategy (when a class recurs, recon-sweep to CLOSE it rather than
+sample): a read-only recon enumerated the ENTIRE `format(new Date(field))` crash vector
+across portal + Flutter. It found **6 more HIGH crash sites** (date renders fed by a
+wrong/non-existent backend column name → `undefined` → `format()` throws → page crash) +
+1 MED latent guard, all hidden by tests feeding fabricated data. Flutter confirmed CLEAN
+for this vector. Fixed + verified GREEN (portal-only): eslint 0; tsc clean; full portal
+vitest **2242 files / 20068 tests**.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **3 session pages crashed** — SessionManagement (`last_active`), SessionManagementPage + SessionManagementDashboard (`last_activity_at`); backend emits `last_active_at` → undefined → `format()` throws on every render. | Normalize the hook + pages to `last_active_at` (the real backend field, also set in the synthetic fallback) + date guards. |
+| HIGH | **ScheduledJobsTable crashed on any row** — read `job.next_run_at`; the `scheduled_jobs` columns are `next_run`/`last_run`. | Read `next_run`/`last_run` + guard. |
+| HIGH | **DepartmentDelegations crashed on every row** — read `delegation.granted_at`; the columns are `start_date`/`end_date`. | Read `start_date`/`end_date` + guards. |
+| HIGH | **SubscriptionPlanCard crashed whenever a plan existed** — read `effective_date` + `template_snapshot.features` + `monthly_price`/`cadence`, NONE of which `GET /finance/plan-instances` returns (it provides `plan_name`/`start_date`/`end_date`/`status`). | Rewrote the card to the real backend shape with date guards; simplified the view's prop massaging; rewrote the test (it had fed fabricated rich data — the exact reason the crash shipped green). |
+| MED | **SubscriptionManagementDialog** had the same `effective_date` latent crash (currently unmounted — no prod caller). | Guard the date render. |
+
+**LESSON:** `new Date(undefined)` → Invalid Date → date-fns `format()` THROWS. The true
+HIGH crashers are WRONG/non-existent column names (yield undefined), not merely-nullable
+fields (`new Date(null)` = epoch, no throw). The recon-sweep closes this sub-class; every
+fix uses the correct column name + a defensive guard so a future null also can't crash.
+
+## Round 58 — convergence sweep (deduped vs rounds 1-57; FK-on-write + date-crash classes now closed)
+
+Genuine run (journal-verified: 10 detect lenses ran, 16 results / 0 died) returned
+**2 confirmed / 2 raw** (1 LOW + 1 MED) — isolated instances of the resilience +
+non-date read-render classes. Fixed + verified GREEN: backend **740 suites / 13121
+tests** (cov 99.48/99.35/99.22/81.33, RC=0); edge deno check + fmt; swagger typecheck
+clean + openapi UNCHANGED; full portal vitest **2242 files / 20069 tests**; eslint 0.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| LOW | **bulk-import-execute counted a row as created when the insert silently failed** — importStaff/importParent/importGrade/importFee did bare `await supabase.from(...).insert()` with no `{ error }` check (the Supabase client returns `{ error }`, it doesn't throw), so a failed insert AFTER the auth user was created left an orphaned loginable account + an inflated `created` count. | Check `{ error }` + throw on all 5 inserts (mirrors importStudent + gdpr-delete-data). Also fixed the pre-existing `.catch` type error on the import_logs write. |
+| MED | **HR Leave pages showed blank "Days" + "undefined undefined" staff names** — pages read `days_requested` (the Int column is `total_days`) and `staff.first_name`/`last_name` (staff has none — names are on `profiles.full_name`, which the include omitted). | Backend `findAll`/`findByStaff` now nest `staff.profiles.full_name`; the `useLeave` fetch maps `total_days`→`days_requested`; StaffLeaveRequests reads `staff.profiles.full_name`. Regression test feeds the real backend row. |
+
+**Owner action:** redeploy the bulk-import-execute edge function.
+
+## Round 59 — read-render sweep (staff-name + timetable sub-classes) + subscription mobile-money rounding
+
+Genuine run (journal-verified 25 results / 0 died) returned **5 confirmed**; a read-only
+recon then enumerated **11 more** sites in the two recurring read-render sub-classes
+(staff names nested under `profiles`; timetable `day_of_week`/nested subject-teacher). A
+7-agent fan-out fixed all 16 file-disjoint sites. Verified GREEN across ALL four surfaces:
+backend 740/13121 (unchanged — no backend source touched); edge deno check + fmt; flutter
+analyze + 5 teacher-dashboard tests; full portal vitest **2242 files / 20082 tests**; eslint 0.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **HR Staff Directory crashed on any populated tenant** — `member.first_name[0]` on a staff row whose name is nested under `profiles` → "Cannot read properties of undefined". | Read `profiles.full_name` (safe initials) + `employment_status`. |
+| MED | **Subscription MTN/Airtel mobile-money rounding** (sibling of R48-02, subscription path) — charged `Math.round(amount)` but stored the unrounded amount, so the webhook ±0.01 guard rejected a genuine fractional payment (collected-but-not-credited). | Store `Math.round(amount)` in both initiators' pending rows. |
+| MED | **Teacher dashboard schedule strip** (flutter) crashed/empty — `day_of_week as int` (it's a day-NAME string) + flat `subject_name`. | Map the day-name via the shared `weekdayFromDayOfWeek`; read nested `subjects.name`. |
+| MED | **Staff-name drift (8 sites)** — StaffDirectory, StaffAssignments, StaffDashboard, LeaveManagementComponents, ManageSlotsTab, InvigilatorSchedule, transport drivers, + the wrong-nesting `staff.users.profiles.full_name` (StaffTable, Selectors, TeacherAssignmentsTab — profiles is a SIBLING of users, so always "Unknown"). | Read the correct nested `staff.profiles.full_name` (or the invigilator's `staff.users.first_name`); resolve teacher names via the loaded staff list where the relation isn't included. |
+| MED | **Timetable drift** — ClassTimetable (`day` vs `day_of_week`; flat subject/teacher) permanently empty; ManageSlotsTab (`day_of_week` as int label; `courses` vs `subjects`). | Filter by `day_of_week`; read nested `subjects.name` / `staff.profiles.full_name`. |
+
+Every read-render test was rewritten to feed the REAL backend row shape (the fabricated
+flat/mis-nested fixtures were why these shipped green).
+
+**Honest-degradation (documented, NOT broken — do not re-report):** three list views render
+a GUARDED "-" for an optional name column because the list query omits the staff join —
+StaffDashboard dept Head (`departments.head_of_department_id` has no clean staff relation),
+ActivitiesTable coordinator, FormStreaming class-teacher. No crash, no wrong data; populating
+them needs a follow-up backend staff lookup.
+
+**Owner action:** none new (mtn/airtel initiator redeploy if not on Git CD).
+
+## Round 60 — native self-service access (student/parent 403) + dead-write + DTO bounds + route ordering
+
+Genuine run (journal-verified: 10 detect lenses ran, all returned valid; 0 died) returned
+**6 confirmed** spanning two native-workflow breaks (student/parent grades + timetable both
+hard-403'd), an exam dead-write, a session-terminate route-ordering bug, and two missing
+input-bound classes. Fixed + verified GREEN across all four surfaces: backend **736 suites /
+13062 tests** (coverage gate met, RC=0, run with `--maxWorkers=2` to avoid Docker OOM);
+swagger:export regenerated `openapi.json` cleanly (full webpack typecheck passed); backend +
+portal eslint 0; flutter analyze clean + **2043 tests**; full portal vitest re-run alone
+**~20082 tests** (the first concurrent run with the backend coverage job flaked 11 under
+memory pressure — each confirmed passing in isolation).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Student & parent grade viewing always 403'd** — the flutter `gradesProvider` (shared by GradesScreen and the parent-dashboard "recent grades" card) unconditionally called the staff-only `GET /grades/assessments`, so every student/parent got a hard 403 — a core native workflow was 100% broken. | Role-branch `gradesProvider`: staff keep the assessments feed; a student resolves their own `students.id` (`/students/by-profile/:id/id`) then reads `GET /grades/student/:id`; a parent resolves every linked child (`/parents/:id/linked-students`) and reads each child's grades. New shared `self_scope.dart` resolvers reuse already-shipped, ParentChildGuard-protected routes (ownership stays server-side). Enriched rows are flattened to the keys the screen renders. |
+| HIGH | **Student timetable always 403'd** — the flutter `timetableProvider` (also reused by the teacher dashboard) unconditionally called staff-only `GET /timetables/entries`. | Role-branch: staff keep the entries feed; a student resolves their active `class_section_id` then reads `GET /timetables/class/:id/schedule` (already `@Roles(...STUDENT)`, identical nested shape — no screen change). Parents get a calm empty schedule (route is student-scoped) rather than a 403. |
+| HIGH | **Exam AssessmentsManager Create/Edit dead-write (400 on every submit)** — the portal sent `max_marks`/`is_published` (non-whitelisted: the DTO field is `total_marks`, and `is_published` isn't on the DTO), and the DTO required `tenant_id` + `subject_id`/`class_section_id`/`term_id` that the form never sends (and that the service ignores / are nullable columns), so `forbidNonWhitelisted` + missing-required 400'd every create/edit. | Portal sends `total_marks` (drops `is_published`); DTO makes `tenant_id` (service resolves it server-side, R8-03) + the three nullable FKs + `total_marks` optional. The FK guard already skips an absent id, so no cross-tenant leak. openapi regenerated. |
+| MED | **Session-terminate route shadowing** — `@Post('sessions/:userId/terminate-others')` was declared before the literal `sessions/me/terminate-others` / `sessions/me/terminate-all`, so Express matched `me` as a `:userId` param and the self-service routes were unreachable (degrading to the admin-scoped path). | Reordered so the literal `me/*` routes precede the `:userId/*` param route. |
+| LOW | **Alumni Donations DTO unbounded** — amount had no numeric bounds and free-text fields no length caps, so an out-of-range/oversized payload reached the DB. | `@Min(0)/@Max(1e9)/@IsNumber({maxDecimalPlaces:2})` on amount; `@MaxLength` on each free-text field at the ACTUAL column width (contribution_type 50, currency 3, purpose 255, payment_method 50, description 2000). New bounds spec. |
+| LOW | **Lab Chemical DTO unbounded** — `purchase_price`/`cost`/`quantity` (Create + Update) accepted negatives. | `@Min(0)` on all three across both DTOs; spec extended. |
+
+**Self-service design note:** the fix routes student/parent reads through existing shipped,
+tenant-guarded endpoints via client-side role-branching + a shared `self_scope.dart` resolver,
+rather than new backend endpoints — lower risk (reuses the tested ParentChildGuard linkage,
+no cross-module DI / openapi surface) and it fixes the parent dashboard card in the same change.
+
+**Owner action:** none new.
+
+## Round 61 — bulk-SMS cost-amplification bound (detect run was rate-limited — partial)
+
+The round-61 detect run was **incomplete**: 9 of 10 lenses died on a transient server-side
+burst-throttle ("temporarily limiting requests · not your usage limit"), so only the
+`validation` lens swept. It surfaced **1 confirmed finding** (3/3 skeptics). Fixed + verified
+GREEN: backend jest **5 suites / 67 tests** (incl. a new bounds spec asserting the validators
+fire); eslint 0; `openapi.json` regenerated. A genuine full 10-lens sweep is re-run as round 62
+once the throttle clears (the 9 un-swept lenses are re-covered there — no coverage lost).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **`SendBulkSmsDto.message` had no `@MaxLength`** while its in-file sibling `SendSmsDto.message` caps at 1600 for exactly this reason — an authenticated TEACHER+ caller could POST an arbitrarily long body to `POST /sms/send-bulk`, fanned out across a server-resolved group (`all_parents` = the whole tenant parent list), multiplying billable Africa's Talking segment count per recipient (cost-amplification). | `@MaxLength(1600)` on `message` (mirrors the sibling + cost comment). Also bounded `filterIds` — each id triggers a per-id recipient-resolution DB query — with `@ArrayMaxSize(200)` + `@IsUUID('all', { each: true })` (the only consumers use them as class/grade UUIDs; `custom` ignores them). |
+
+**Owner action:** none new.
+
+## Round 62 — genuine full re-sweep (r61's 9 rate-limited lenses re-covered): guardians IDOR + 3 portal dead-ends + edge rounding + DTO type
+
+The genuine full 10-lens sweep (journal-verified: 28 agents = 10 detect + 18 verify, **0 rate-limit deaths** — unlike r61) returned **6 confirmed**. Fixed + verified GREEN across the touched surfaces: backend jest **43 affected suites / 678 tests** + full coverage gate; `openapi.json` regenerated (full typecheck; +3 routes); backend eslint 0; edge deno check + fmt 0; portal tsc 0 + **9 affected suites / 235 tests**; full portal vitest. Two findings had an extra **sibling source** the fix also had to close (the courses-count path in `students/dashboard.ts`; the class-info/principal calls in `parent/consent.ts`).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Cross-family PARENT IDOR in the guardians module** — `GET /guardians/student/:studentId` and `GET /guardians/:id` granted PARENT with no `ParentChildGuard`, so a parent could enumerate any in-tenant classmate's `studentId`/guardian `id` and read other families' guardian PII (phone/email/address + joined student names). A missed sibling of the round-30 ParentChildGuard sweep (which never enumerated the guardians module). | `student/:studentId` gets `@UseGuards(ParentChildGuard)` (parent reads only their own child's guardians); `:id` is a guardian id (not a studentId) and only the admin guardian-management UI uses it, so PARENT is dropped (staff-only). |
+| HIGH | **Parent→school messaging was a total dead-end** — the compose resolved its recipient via `GET /students/:id/class-info` + `GET /organization/schools/:id/principal`, neither of which the backend registered, so every Send failed. The resolution logic already existed in `ParentsProfileService` but was never routed. | New `ParentsProfileController`: `GET /parents/student/:studentId/class-info` (ParentChildGuard) + `GET /parents/school/:organizationId/principal`, wired to the existing service. Both portal consumers (`student-portal/communication.ts` + the sibling `parent/consent.ts`) repointed. |
+| MED | **Student dashboard "My Courses" always rendered 0** — the portal hit `/students/:id/courses/count` (the real route is `:id/courses-count`, hyphen) AND that route excluded STUDENT, so the stat 404'd/403'd to a silent 0. | Portal path corrected in both consumers (`student-portal/core.ts` + `students/dashboard.ts`); the backend route adds STUDENT/PARENT with `@UseGuards(ParentChildGuard)` (the dashboard passes the student's own resolved `students.id`). |
+| MED | **Routed MFA Settings "Setup" buttons were a dead-write** — the only routed self-service MFA page POSTed `/security/mfa/:userId/setup`, which the backend never registers; the real enrollment route (`/enable`, returns secret/QR/backup codes) was admin-only. | Portal repointed `setup`→`enable`; the `enable` route is made self-service (mirrors the `verify` route: low-tier `@Roles` + `assertMfaSelfOrAdmin` pins a non-admin to their own `:userId`). The unrelated trusted-devices route was extracted to a new `SecurityDevicesController` to stay under the controller god-file limit. |
+| LOW | **`initiate-mpesa-payment` stored the unrounded amount** while charging `Math.round(amount)** — the un-swept M-Pesa sibling of the round-59 MTN/Airtel fix (charged-vs-stored disagree by up to ~1 unit on a fractional subscription invoice). | Store `Math.round(amount)` in the `subscription_payments` insert. |
+| LOW | **`CreateApiKeyDto.expires_at` was `@IsString` not `@IsDateString`** — a non-date string passed validation, then `new Date(...)` wrote an Invalid Date to the `api_keys.expires_at` DateTime column → an unhandled 500 instead of a clean 400. | `@IsDateString()` on `expires_at`; `@ArrayMaxSize(50)` + per-element `@MaxLength(100)` on `permissions`. |
+
+**Owner action:** redeploy the `initiate-mpesa-payment` edge function (source fixed).
+
+## Round 63 — WIDER sweep (16 lenses, batched) + parallel fix workflow: a missed-ParentChildGuard IDOR family + portal dead-routes + 2 flutter breaks
+
+First round run as **parallel dynamic workflows**: a 16-lens batched detect→3-skeptic-verify workflow (journal-verified: 62 agents, **0 rate-limit deaths** — the batching fixed the burst-throttle that killed the first 16-at-once attempt) returned **14 confirmed** (the 6 NEW module-deep lenses surfaced the bulk), then a **parallel fix workflow** (one implementer agent per finding, batched by 3) implemented all of them. The orchestrator (me) then did the part agents can't — central verification across all surfaces + caught **4 agent slips** before commit. Verified GREEN: backend **741 suites / 13116 tests + coverage gate 99.48/99.35/99.22/81.33**; openapi regenerated (+3 routes, +1 new controller); backend+portal eslint 0; flutter analyze + 422 tests; full portal vitest. Two findings had a **sibling source** the fix also closed (courses-count `students/dashboard.ts`; class-info/principal `parent/consent.ts` already from r62).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Missed-ParentChildGuard cross-family IDOR family** — `GET /enrollments/student/:studentId(/detailed)`, `GET /tvet/students/:studentId/progress`, and `GET /institution/junior-secondary/club-memberships` all granted PARENT/STUDENT with NO `ParentChildGuard`, so a parent/student could enumerate any in-tenant `studentId` and read another family's enrollment history / TVET competency progress / club PII. The round-30 sweep claimed this class "exhaustively closed" but never enumerated these modules. | `@UseGuards(ParentChildGuard)` on each per-student read (+ `requireStudentIdForNonStaff` on the jss-clubs list), mirroring the established `subjects-enrollments`/`GradesReadController` siblings. |
+| HIGH | **Student & parent native grades rendered 0% for every assessment** — a regression in the round-60 self-service split: `flattenGrade` mapped subject/total/name but **omitted the score**, and the `/grades/student/:id` feed carries the raw `marks_obtained` (Decimal→JSON string), not the staff feed's aliased `score`. | `flattenGrade` now maps `marks_obtained → score` with a Decimal-string coercion (`_asNum`); regression test added. |
+| HIGH | **Student payments/fees flow was a 403 dead-end** — the flutter `PaymentApi` called staff-only `GET /financial/invoices` + `POST /finance/mpesa/initiate`, so a student tapping "Pay fees" hit a hard 403. The round-60 self-service-access class, not applied to payments. | Repointed the flutter provider to the self-service finance routes; granted `student` on the finance-gateway `PAY_ROLES` + `financial/invoices` reads (child-scoped via the new `financial-child-scope.helper`). |
+| HIGH | **Portal dead-routes** — Student Materials (`/timetable/by-classes` 404), Student Library borrowed-books, parent Profile (`/users/profile/:id` 404), parent "Recent Payments" (`/finance/students/:id/payments` 404). | Repointed to real routes (`/timetables/class/:id/schedule`, `/users/me/profile`, `/finance/students/:id/summary`); built a STUDENT-scoped library borrowings route + a `GET /users/me/notification-preferences` route; fixed every sibling consumer. |
+| MED | **Cross-family PARENT IDOR on `GET /financial/payments/:id/receipt`** + **cross-family PARENT write on `POST /finance/payment-plans`** — a parent could read any in-tenant payment receipt (another family's PII) / create a plan against another family's child. | Receipt read is now child-scoped (shared `financial-child-scope.helper`); payment-plan create verifies `dto.studentId` is a linked child for a non-staff caller. |
+| HIGH | **Staff create never stamped `profile_id`** — new staff rendered blank/"Unknown" + unsearchable (the write-side of the round-59 staff-name read class). | `tx.staff.create` now sets `profile_id: userId`. |
+
+**Agent slips caught in central verification (the value of independent verification):** (1) `tvet.controller.spec` missing the `ParentChildGuard` override → 312 cascading failures; (2) `financial-invoices.controller` used `resolveParentScope` but never imported it (transpile-only `swagger:export` missed it — only the real jest run caught the runtime `ReferenceError`); (3) two stale `parent.test` path assertions; (4) two unused imports. All fixed before commit.
+
+**Architecture note:** the loop now runs as parallel dynamic workflows — `.wf-round-full.js` (detect→verify→fix pipeline) / `.wf-fix.js` (parallel fix fan-out) — batched in groups of ≤5 because the server enforces a global burst-throttle (~8-10 concurrent agents; 16-at-once = 0 swept).
+
+**Owner action:** redeploy `initiate-mpesa-payment` (r62, still pending); no new edge work this round.
+
+## Round 64 — combined pipeline workflow (detect→verify→FIX in one): more missed-ParentChildGuard IDOR + dead-writes + money correctness
+
+First round run as the **single combined `.wf-round64-full.js` pipeline** (detect→verify→fix in one workflow, file-grouped fix fan-out). Journal-verified: 69 agents, **0 rate-limit deaths**; **13 confirmed → all 13 fixed in-workflow, 0 blocked**. Central verification caught 1 slip (a `toBe(-0)` Object.is mismatch). Verified GREEN: backend **746 suites / 13183 tests + coverage gate 99.48/99.35/99.22/81.37**; backend eslint 0; flutter analyze + 132 payments tests; portal tsc 0 + full vitest; no edge changes (no deno). (openapi unaffected — only @Roles metadata changed, which isn't in the spec.)
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`POST /boarding/exeats` PARENT cross-family write IDOR** — a parent could file a boarding leave/release request (with an attacker-chosen pickup person) for ANY in-tenant student; the service did only a tenant check, no guardian linkage. Another missed sibling of the ParentChildGuard family. | `validateParentChildAccess` for parent-only callers before the create. |
+| MED | **`GET /files/:id` within-tenant horizontal IDOR** — STUDENT/PARENT could read any tenant file's metadata + stored URL (incl. medical attachments) scoped only by tenant_id. | Non-staff callers are scoped to files they uploaded / whose entity resolves to their own (or their child's) record. |
+| HIGH | **Within-tenant write IDORs** — `PATCH /institution/secondary/university-applications/:id` + the TVET logbook write/edit routes let a student edit another student's record. | Self-ownership guards (`secondary-university-idor-guard`, `tvet-logbook.service` ownership assertions). |
+| MED | **`verifyReceipt` completed→non-money downgrade leaked an over-credit** — flipping a money-received receipt to rejected/failed didn't reverse the prior invoice credit. | New `receipt-status-write` helper reverses the credit exactly-once (status-guarded compare-and-set). Also: the payment-method breakdown now sums only `status:completed`. |
+| MED | **Portal/native dead-writes + dead-routes** — principal "Release Grades" + Broadcast "Send Announcement" sent an unwhitelisted `tenantId` (400); Academic Add/Edit Program form-shape drift; AssignHOD "Current HOD" + tertiary Program Catalog hit dead routes; flutter `Invoice.fromJson` read snake_case `invoice_items` not the backend's camelCase `invoiceItems`; `/analytics/dashboard/stats` excluded management roles the native home needs. | Bodies/paths/roles corrected to the real backend contract; flutter reads `invoiceItems`. |
+
+**Architecture:** this round proved the **single combined pipeline** (detect→verify→fix) end-to-end — one workflow per round, file-grouped fix fan-out (no same-file conflicts), 0 throttle deaths, all 13 fixed; the orchestrator only central-verifies + commits.
+
+**Owner action:** redeploy `initiate-mpesa-payment` (r62 carryover); none new.
+
+## Round 65 — combined pipeline: the per-student WRITE-IDOR class deepens (institution modules) + dead-writes + money correctness
+
+Combined `.wf-round65-full.js` pipeline (detect→verify→fix). Journal-verified: 85 agents, **0 rate-limit deaths**; **14 confirmed → 11 fixed + 3 already-fixed-by-sibling** (the file-grouping correctly de-conflicted overlapping cross-lens findings; 0 real blocks). Central verification caught 0 backend slips this round. Verified GREEN: backend **750 suites / 13245 tests + coverage gate 99.48/99.34/99.21/81.38**; portal tsc 0 + full vitest; flutter untouched; no edge changes.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Per-student WRITE-IDOR family across the institution modules** — `PATCH /institution/primary/kcpe-progress` (a STUDENT could overwrite any peer's KCPE score/status), `POST`/`DELETE /institution/secondary/course-registrations` (register/withdraw any peer), JSS clubs join/leave, secondary career-interests, and `createUniversityApplication` (R64 sibling) all trusted a client `student_id` with only a tenant check (the misleadingly-named `assertStudentOwned`/`assertStudentInTenant` verify membership, NOT self-ownership). The sibling GET routes already carried `ParentChildGuard`; the writes did not. | Self/guardian-ownership checks on every per-student write (`@UseGuards(ParentChildGuard)` or service-layer own-record-only guards via the new `jss-club-membership`/`secondary-career-assessment` services). |
+| MED | **`timetable.setActive` single-active-flag transition non-atomic** — a race could leave two active timetables. | Made atomic via `$transaction` (extracted `timetable-activation.service`). |
+| MED | **Per-student statement/summary `totalInvoiced` used a capped findMany** — large invoice counts under-reported the total. | Switched to an unbounded aggregate. |
+| MED | **Portal dead-writes/drift** — student-portal Announcements rendered blank title/body (backend `title`/`content`/`users` not mapped to the portal's `subject`/`body`/`sender`); Admin ProgramsManagement enrollment counts missing (built `GET /academic/programs/enrollment-counts`); `activity_sessions` create DTO/schema column-drift (start_time/end_time/notes/status); `POST /activities/houses` dead-write (NOT-NULL organization_id now derived from tenant). | Mappers + the new route + DTO-to-column alignment. |
+
+**Tracked endemic class:** the per-student authorization gap (a client `student_id` accepted with only a tenant check, never a self/guardian-ownership check) now spans **reads AND writes** across guardians (r62), enrollments/tvet/jss (r63), boarding/files/university (r64), and primary/secondary/jss-clubs/career (r65). Every round re-walks every `:studentId`/`student_id` read and write.
+
+**Central-verify caught a PROD-DEPLOY-BREAKING type error (the value of the full `nest build` gate):** chasing the slow `swagger:export`, a `nest build` (full `tsc`) revealed `receipt-status-write.ts:54` passed `receipt.status` (`string | null`) into a Prisma `where` that rejects `null` (TS2322) — `nest build` EXIT=1, i.e. the production Vercel build would FAIL. It was invisible to jest (ts-jest transpile-only) AND `swagger:export` (transpile-only ts-loader); only `tsc` caught it. Fixed (`?? undefined`, runtime no-op since the guard guarantees non-null); `nest build` now EXIT=0. **Lesson: `nest build` (tsc) is now a mandatory verification gate — the transpile-only paths miss type errors.** (openapi for the new r65 route was regenerated + committed once Docker recovered — delta is exactly that one route.)
+
+**Owner action:** none new.
+
+## Round 66 — combined pipeline: built-feature dead-routes + medical-record 500 (column-width) + edge money/tenant fixes
+
+Combined `.wf-round66-full.js` pipeline. Journal-verified: 41 agents, **0 rate-limit deaths**; **6 confirmed → all 6 fixed, 0 blocked** (findings down from 14 — the per-student IDOR family is thinning; this round is mostly portal route-drift + edge). Verified GREEN: backend **751 suites / 13252 tests + coverage gate 99.48/99.34/99.21/81.38**; **`nest build` EXIT=0** (prod); edge **deno check + fmt + 25 deno tests**; portal tsc 0 + backend/portal eslint 0; flutter untouched.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Medical-record create/update 500'd on every save** — `MedicalRecordsEncryptionService` AES-encrypts `blood_group`/`genotype`/`insurance_policy_number`, but those columns kept the plaintext `VARCHAR(5)`/`(100)` widths, so the ~48-char ciphertext raised Postgres 22001 ("value too long") on the very first save (the two most-used nurse fields). Unit tests mocked Prisma so never hit the real width. | **Migration** `20260615..._widen_student_medical_records_encrypted_columns.sql` widens the 3 encrypted columns to `TEXT` (idempotent, non-narrowing, mirrors the sibling `medical_records` table — no data loss). |
+| HIGH | **KCPE Prep page (`/primary/kcpe`) hit 4 non-existent backend routes** (modules, per-student progress, …) + a PATCH body mismatch. | Repointed the api-client to the real built routes + fixed the PATCH body. |
+| MED | **Reports page student report card hit a dead `/reports/student/:id`** (only `/reports/templates*` is registered) → permanent "No Report Available". | Repointed to the real `GET /grades/student/:id/card`; surfaced real errors. |
+| MED | **Stripe `charge.refunded` reversed the FULL payment** ignoring `charge.amount_refunded` — a partial refund wrongly zeroed the whole invoice credit. | Reverse only the refunded delta (`amount_refunded` minus already-reversed). |
+| LOW | **AI edge functions trusted a body `tenantId`** (+ `ai-suggest-message` AI-disabled gate bypassable). | Derive tenant from the verified JWT (`resolveCallerTenant`); gate on the verified tenant. |
+| LOW | **System Monitoring "Cost" tab hard-404'd** (`/admin/cost-metrics` unbuilt). | Honest-degrade behind a `COST_METRICS_AVAILABLE` flag (coming-soon), mirroring the DocumentManager precedent. |
+
+**Owner action:** **apply migration `20260615000000_widen_student_medical_records_encrypted_columns.sql`** (safe column widening — required for medical-record saves to work in prod); redeploy the 4 changed edge functions (`ai-generate-homework`/`ai-suggest-message`/`ai-translate`/`stripe-webhook`).
+
+## Round 67 — close exam practice-test IDOR + GREEN the cloud CI
+
+The exhaustive per-student-authz IDOR sweep (10 module enumerators) confirmed the class is essentially closed — only **1 straggler**: `POST /exams/practice-tests/results` trusted a body `student_id` with membership-only scoping → now `@UseGuards(ParentChildGuard)`. Then the paid cloud CI (PR #161) surfaced **4 defect classes the degrading local per-file checks had missed** across rounds 13-66, all fixed + verified green on parallel runners (commits c74a445b, cdfc5e97): (1) **form-data CVE GHSA-hmw2-7cc7-3qxx** (2 high, CRLF injection) transitive via axios + firebase-admin → pnpm+npm `overrides` bump 4.x→≥4.0.6 / firebase 2.x→≥2.5.6; (2) **unbounded `findMany`** in finance-procurement → justified `prisma-scan-allow-unbounded` marker (bounded by `id:{in:ids}` over a take:200 list); (3) **prettier drift + redundant casts** (Windows→macOS CRLF; per-round `eslint src` only flagged errors not warnings) → tree-wide `eslint --fix`; (4) **god-file regression the `eslint --fix` itself caused** — leave-requests.service 199→215 → extracted `leave-requests-query.helper.ts` (plain-function pattern). All 12 non-native CI gates green.
+
+## Round 68 — broad parallel detect→verify workflow (9 confirmed, all fixed)
+
+12-lens batched detection workflow → 3-skeptic adversarial verify. **A workflow grouping bug returned `confirmed:[]` (false zero)** — the verify stage regrouped skeptic verdicts by object identity (`x.f === f`), but `parallel()` clones results across the agent boundary so reference equality always failed. Central-verification (extracting raw findings + verdicts from the agent journals) recovered the truth: **9 confirmed real** (skeptics had voted 3/3 or 2/3 real). Lesson recorded: never regroup parallel() results by identity; always journal-verify a workflow `confirmed:[]`. All 9 fixed (4 by me, 5 by parallel agents), central-verified.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Stripe overcharged 100x for zero-decimal currencies** — `finance-gateway-stripe.service.ts:61` did `Math.round(amount*100)` unconditionally, but Stripe bills zero-decimal currencies (UGX, RWF, XOF [8 WAEMU], XAF [6 CEMAC], GNF, KMF, MGA, DJF, BIF) in the MAJOR unit → every charge across ~14 African countries was 100x. | New `toStripeMinorUnit(amount, currency)` helper (zero-decimal as-is, three-decimal ×1000-to-nearest-10, else ×100) + unit-tested. |
+| HIGH | **`PATCH /activities/:id` broken** — `UpdateActivityDto` still used `name`/`category`/`max_participants` (NOT columns); the R51 create-side column alignment (`activity_name`/`activity_type`/`max_members`) was never mirrored to update, so the controller's raw-pass threw Prisma `Unknown argument 'name'` (500) and every edit failed. | Aligned `UpdateActivityDto` to the real columns (all optional); openapi regenerated. |
+| HIGH | **Portal "AI Suggest Message" wired to a template stub** — `MessageComposer` called the canned `ai-suggest-message` edge function and presented it as AI. (Backend `/ai/suggest-message` is real Anthropic with an honest 503 when unconfigured.) | Repointed the portal to the real backend endpoint (`data.text`); deprecation-bannered the edge stub (kept for the Deno security battery). |
+| MED | **N+1: `subjectPerformance`** ran one `grades.groupBy` per subject for class position. | One groupBy keyed by (subject, class_section, student) + in-memory ranking. |
+| MED | **N+1 + uncapped fan-out: `markNotificationsRead`** looped `markAsRead` per id (2 queries each), unbounded. | Single scoped `markManyAsRead` updateMany (own-records-only, no IDOR) + `@ArrayMaxSize(500)` on the DTO + service cap. |
+| MED | **AI endpoints unthrottled** — paid Anthropic `suggest-message`/`generate-homework`/`translate` had no rate limit. | `@Throttle({ long: { ttl: 60000, limit: 20 } })` (reused the global ThrottlerModule) + 429 ApiResponse. |
+| MED | **`InvoiceDetail` read-side drift** — page read `paid_amount`/`students.profiles.full_name`/`invoice_items`/guardian/term that the backend `findOne` didn't return → blank cells. | Backend `findOne` additively includes guardian_name/phone + terms (tenant scope untouched); portal reads the correct field names. |
+| MED | **Backup restore mass-assignment** — `POST /backup/restore` spread raw rows (`...r`) into Prisma, letting a crafted backup set arbitrary columns incl. a foreign `tenant_id`. | Per-table column allowlist (`backup-restore-allowlist.ts`) + `tenant_id` forced server-side, never read from the row; DTO structural constraint. |
+| LOW | **Flutter offline file-upload silently discarded** — a queued upload whose source file was gone returned normally → drain marked it complete (silent data loss). | `replayQueued` throws `FileUploadNonRetryableException`; the drain dead-letters it (`markFailed(permanent:true)`) so it surfaces on the failed-sync banner and is recoverable via `requeueFailed`. |
+
+**Owner action:** none new beyond R66's (the AI-suggest repoint + throttle are code-only; the AI feature needs `ANTHROPIC_API_KEY` set to actually generate, else it honestly 503s).
+
+## Round 69 — broad detect→verify workflow (7 confirmed, all fixed; grouping bug fixed)
+
+Re-ran the 12-lens detect→verify workflow with the R68 grouping bug fixed (verdicts grouped by nested-parallel, not object identity) and fresh lenses (auth/session, TOCTOU, PII-in-logs, client-orderBy injection, signed-URL scoping). 7 confirmed, all fixed (5 by me + 2 by parallel agents), central-verified GREEN (backend coverage 99.35/81.40/99.21/99.48 over 753 suites/13278 tests, full lint:ci under npm ci, nest build EXIT 0, findMany + god-file gates; portal tsc 0 + vitest; openapi regenerated).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| **HIGH** | **Platform "Usage Quotas" page permanently dead** — `useUsageQuotasData` imported a non-existent barrel export `fetchUsageQuotasData`, so the page always rendered "Failed to load"; two `vi.mock`s supplied a fake export masking it (false-green suite). | Added a genuine `fetchUsageQuotasData` backed by real endpoints returning the shape the component consumes; corrected the drifted `QuotaBreach` interface; removed the fake from both mocks + added a `vi.importActual` guard test that fails if the export is ever dropped again. |
+| MED | **Entitlements quota lost-update race** — `incrementUsage` did a non-atomic PostgREST read-then-add-then-write on `usage_counters.count_value` (UPDATE filtered only by id), so concurrent increments silently lost one. | Single atomic `$executeRaw INSERT … ON CONFLICT (tenant_id, counter_key, period_start) DO UPDATE SET count_value = count_value + n` (mirrors the race-free finance/billing-rate-limit sibling). Noted the pre-existing count_value/current_value cross-subsystem column split. |
+| MED | **Teacher `getAllParents` N+1 (~200 queries/req)** — looped `getClassParents` (2 queries each) per class; `getParentsByIds` re-ran the whole sweep. Sibling of the closed BDB-7. | Extracted a shared `guardiansForStudents` resolver; `getAllParents` now does ONE enrollments query (`class_section_id IN classIds`) + ONE guardians query. |
+| MED→low | **Plan "real-time usage" meters canned to 0** — sms_sent/whatsapp_sent/storage_used_mb/api_calls returned literal 0; the Settings>Plan card always showed a healthy 0%. | New `UsageMetricsService` wires real tenant+period aggregates (broadcast_logs.sent_count by channel; file_records.size_bytes); `api_calls` honestly `null` ("Not tracked") since no faithful source; dropped "real-time" from the summary. |
+| low | **Global `/search` `@SkipRoles` leaked student PII** — the auth-only global route returned indexed student name/email/admission_number to any tenant member, while the sibling `/search/students` restricts the same data to staff. (Latent: Meilisearch unprovisioned.) | Gated the global route to the same staff roles (no client calls it). |
+| low | **`ReAuthDialog.tsx` hardcoded `123456` step-up bypass** — a shipped client-side `if (totpCode === "123456")` accept, superseded by the real `reauth.ts`. Dead (only its own test imported it). | Deleted the component + its test (dead backdoor removed). |
+| low | **Orphaned `verify-totp` edge function** — no rate-limit/replay guard, 3 simultaneously-valid codes/step; not in config.toml, not on any client path, mints nothing. | Deleted the orphaned function. |
+
+**Owner action:** remove the deployed `verify-totp` edge function from Supabase (source deleted; the deployed copy lingers until removed). For the plan-usage meters to populate, no action — they query existing tables.
+
+## Round 70 — novel-lens detect→verify workflow (11 confirmed, all fixed)
+
+Rotated heavily to novel lenses (idempotency/duplicate-writes, soft-delete bypass, export leakage, realtime authz, missing-guard, date/timezone, Flutter secrets, marketing forms). 11 confirmed (14 raw), all fixed (4 by me + 7 across two parallel agents), central-verified GREEN (backend coverage gate over 753 suites/13328 tests, full lint:ci, nest build, findMany + god-file gates; portal tsc 0 + vitest). The dominant new class was **soft-delete bypass** — `students`/`staff` soft-delete sets only `deleted_at` (status untouched), and ~26 services read them without `deleted_at: null`.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| **HIGH** | **TVET module renders empty** — every `useTvet` hook double-unwrapped (`data.data`) an already-envelope-unwrapped response, so Competency Units/Assessments/Industry Attachments + dashboard counters showed empty/0 regardless of real data; test mocks used the wrong shape (false-green). | Defensive unwrap across the whole `useTvet` module (matches the sibling activities/library pattern); masking tests rewritten to the real shape + value assertions (proven to fail on regression). |
+| **HIGH** | **POST /enrollments creates duplicate active enrollments** — the single-create path never set `term_id`, so the `@@unique([student_id, academic_year_id, term_id])` never fires (NULLs distinct), and it never called the existing `checkExisting()`. A retry/double-click/offline-replay inserted a second active row (double rosters + fee gen). | Idempotency guard: `checkExisting` before create, return the existing active row. (Owner: propose a partial unique index `WHERE status='enrolled' AND deleted_at IS NULL`.) |
+| **HIGH** | **Pre-primary nap/toilet logs stored Invalid Date** — `new Date(\`${log_date}T${start_time}\`)` concatenated a full `@IsDateString` ISO value → `…T…T…` = Invalid Date, silently nulling the safeguarding timestamp. | Use the full ISO datetimes directly (`new Date(data.start_time)`), matching the codebase UTC convention. |
+| MED×N | **Soft-delete bypass (systemic)** — ~26 services read `students`/`staff` without `deleted_at: null`, leaking tombstoned rows into: finance student lists/statements/search, the communications recipient selector, school/owner/university/platform/TVET dashboards + headcounts, the immunization-coverage denominator, the GDPR export, and the revenue-relevant usage-metrics seat count. | Added `deleted_at: null` alongside existing filters across 49 query-sites (never replacing status filters); 5 specs updated. |
+| MED | **Message send idempotency was content-keyed + racy** — the `clientMessageId` contract was implemented as a `findFirst` on message **content** + a JSON re-check, with no column/constraint. | Scoped the dedup `findFirst` to the actual `clientMessageId` (JSON-path filter). (Owner: propose a real `client_message_id` column + `@@unique(conversation_id, client_message_id)` + P2002 catch for atomic dedup.) |
+| MED | **Teacher "today" timetable/upcoming used server-UTC weekday** — `toLocaleDateString` with no `timeZone`, so near midnight an EAT (UTC+3) teacher saw the previous day's classes on the native attendance screen. | New `resolveTenantTimezone` util (reads `tenants.timezone`); weekday now computed in the tenant timezone in both teacher services. |
+| MED | **`useAttachmentStats` hit a non-existent route** — `GET /tvet/attachments/stats` collided with `attachments/:id` (ParseUUIDPipe) → 400 every call; principal TVET dashboard card dead. | Repointed to the real `GET /tvet/stats` + mapped fields. |
+
+**Owner action (DB migrations — propose, not applied this round):** (1) partial unique index on `student_enrollments(student_id, academic_year_id, COALESCE(term_id,…)) WHERE status='enrolled' AND deleted_at IS NULL` for durable enrollment idempotency; (2) `conversation_messages.client_message_id UUID` + `@@unique(conversation_id, client_message_id)` for atomic message dedup. Both code paths are hardened in the meantime.
+
+## Round 71 — sibling-sweeps + new angles (12 confirmed, all fixed)
+
+Paired sibling-sweeps of the r70 classes (soft-delete / envelope-unwrap / idempotency on OTHER tables/hooks/endpoints) with new angles (payment-callback, priv-escalation, file-storage, cron, notify-targeting, error-swallow). 12 confirmed (14 raw), all fixed (3 by me + 9 across parallel agents; one idempotency agent stalled mid-edit and I completed its cluster). Central-verified GREEN (coverage gate over 13k+ tests, full lint:ci, nest build, findMany + god-file; portal tsc 0 + houses/useExtraCurricular tests).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| **CRITICAL** | **TVET competency-units create+update fully dead** — Create/UpdateCompetencyUnitDto fields (name/code/credit_hours/is_active) were PHANTOM columns; the `as unknown as Prisma` cast hid it → 400 (portal, non-whitelisted real columns) / 500 (SDK, Unknown argument + NOT-NULL violations). | Rewrote both DTOs to the real columns (unit_code/unit_title/total_hours/level/program_id/…); removed the cast (typed object → drift now fails tsc). Portal already used the real names. |
+| HIGH | **Enrollment status drift** — students module wrote `status:'active'` but the schema default + every other reader use `'enrolled'`, so an Add-Student kid vanished from parents, bulk attendance, teacher stats, finance, and the roster count. | Shared `enrollment-status.ts` constant; 2 writers → `'enrolled'`; 8 readers → `{ in: ['active','enrolled'] }` (transitional). Owner: one-time `UPDATE … SET status='enrolled' WHERE status='active'`. |
+| HIGH | **Absence alert sent to the student, not the guardian** — "Your child was marked absent" push+SMS used the student's own profile_id. | Resolve recipients via `student_guardians` (dedup, skip null user_id); the parent-worded message goes to the guardian. |
+| HIGH | **fee-structure DTOs phantom columns** — description/currency/payment_term aren't columns (→500); update DTO omitted `category` (→ portal Edit 400). | Dropped phantom fields, added `category`, explicit allowlist maps (no raw DTO→prisma spread), removed casts. |
+| HIGH | **Tenant/PII files served via a permanent PUBLIC Supabase URL** — `getPublicUrl` bytes were world-readable, defeating the file ownership guard. | Stop persisting the public URL; mint a short-lived `createSignedUrl` per-request inside the guarded `getFile`. **Owner: flip the `uploads` bucket to private + add a storage RLS policy** (signed URLs take effect once private). |
+| HIGH | **POST /financial/invoices double-bills** — server-minted invoice_number defeats `@@unique`, no idempotency. | `client_request_id` idempotency key (stamps `id`) + natural-key fallback existence check before create. Owner: partial unique index. |
+| MED | **message_recipients soft-delete bypass** (r70 sibling) — thread/mark-read participant filter omitted `deleted_at: null`, so a delete-for-me message still resolved + leaked. | Added `deleted_at: null` to participantWhere + the two thread includes. |
+| MED | **/files/confirm + /staff/leave/requests duplicate on retry** (idempotency siblings). | Path-existence check (files); open-PENDING existence check (leave); both return the existing row idempotently. Owner: propose unique indexes. |
+| MED | **TVET attachment update phantom `notes` column** (→ latent 500). | Removed `notes`; typed allowlist update. |
+| LOW | **useExtraCurricular/houses.ts envelope double-unwrap** (r70 useTvet sibling, latent — no live consumer). | Defensive unwrap on the 4 read hooks + masking test rewritten to the real shape with value assertions. |
+| MED | **Invitation-acceptance failure swallowed** (no log/Sentry) on the role-grant onboarding path. | Injected a Logger; log the tx failure + audit-write failure before returning the unchanged `{success:false}` envelope. |
+
+**Owner action (R71):** (a) make the Supabase `uploads` bucket PRIVATE + add a service-role-only storage RLS policy (the signed-URL code is inert until then); (b) the proposed unique-index / data-fix migrations: enrollment status normalization `UPDATE student_enrollments SET status='enrolled' WHERE status='active'`, partial unique indexes for financial-invoice / file_records(path) / leave-request(pending) idempotency.
+
+## Round 72 — exhaustive recurring-class sweep (17 confirmed, all fixed)
+
+One exhaustive single-round sweep that collapsed the recurring defect classes at once instead of a few per round: **DTO↔column drift** (phantom DTO fields that 400 on the portal / 500 on the SDK, or missing whitelisted columns that 400), **envelope double-unwrap** (portal axios already strips `{success,data}`, so `data.data` is undefined), **missing idempotency on creates**, plus an **N+1** and a **dead-UI health probe**. 17 confirmed, all fixed (A/B/C/D parallel agents + 2 by me); two agents (A, B) completed their code before stalling under load — I verified their work, fixed B's notification spec, and narrowed B's two leftover facade/controller types (`nest build`/tsc catches what ts-jest's transpile-only run misses). Central-verified GREEN: `nest build` EXIT 0, 6 structural gates (services/controllers/portal/flutter line caps, unbounded-findMany, tsc build), backend lint:ci 0, jest 487+307 on all touched services, portal tsc 0 + useBackendHealth(11) + masking hooks(84) + NotificationSettings/Settings(11), openapi.json regenerated.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **subjects create/update dead-write** — Create/UpdateSubjectDto carried phantom `department_id` and omitted the real `category` → 400 (portal) / 500 (SDK). | Dropped `department_id`, added `category`; portal already used the real column. |
+| HIGH | **timetable create dead-write** — DTO drift + the NOT-NULL `organization_id` was never stamped → insert 500. | New `timetable-create.helper.ts` + shared `organization-tenant-guard.ts` (`resolveTenantOrganizationId`) stamps `organization_id` server-side from the caller's tenant. |
+| HIGH | **exams create 500** — Create/UpdateExamsDto omitted required NOT-NULL columns and never set `organization_id`. | DTO widened to the real required fields; new `exams-create.helper.ts` resolves + stamps `organization_id` server-side. |
+| HIGH | **notification preferences dead-write** — `quiet_hours_enabled/_start/_end` are phantom columns → whitelist 400, settings silently never saved. | Removed the quiet-hours fields from dto+service; spec rewritten to assert the removed fields never reach Prisma. |
+| HIGH | **attendance update phantom `session_type`** → 400/500. | Removed `session_type`; records service + facade narrowed to an explicit `{date?,status?,notes?}` allowlist (no `Prisma.Unchecked…` spread). |
+| MED | **platform update-tenant phantom `country`** → should be `country_code`. | DTO field renamed; service+facade+controller narrowed to the typed `UpdateTenantDto` allowlist (a DTO class has no index signature, so it isn't assignable to `Record<string,unknown>` — caught only by `nest build`). |
+| MED | **guardians create phantom `organization_id`** → latent insert 500. | Removed from dto+service. |
+| HIGH | **POST /finance/invoices double-bills** (D) — server-minted invoice_number defeats `@@unique`; a retried create double-billed the student. | `client_request_id` idempotency (stamps `id`) + natural-key existence short-circuit via new `invoice-idempotency.helper.ts`. Owner: partial unique index. |
+| HIGH | **POST /financial/payments double-credits the invoice** (D) — a re-submitted payment (same `transaction_reference`) inserted a second row AND credited the invoice twice. | Unconditional in-transaction idempotency: existing-payment short-circuit on `transaction_reference` before the insert + balance update. |
+| MED | **data_processing_consents double-grant** (D) — no `@@unique`, so a double-click wrote a second active row, duplicating the GDPR consent ledger. | Active-consent (`revoked_at IS NULL`) short-circuit before insert; a re-grant is an idempotent no-op success. Owner: partial unique index. |
+| MED | **rubrics N+1** — `getRubricDetails` ran a `rubric_levels.findMany` per criterion and `listScores` ran `rubric_criteria`/`rubric_levels.findFirst` per score (2N+N round-trips). | Batched to one `findMany({ …id:{ in } })` each + in-memory `Map` grouping (`prisma-scan-allow-unbounded`, bounded by the rubric's own criteria ids). |
+| MED | **portal deep-health probe permanently offline** — `checkBackendDeepHealth` hit the non-existent `GET /health/db` (404 → the app showed an offline badge even when the backend was healthy). | Repointed to the real `GET /health/database/connectivity` (200 `{connected}`; deliberately not `/health/detailed`, which 503s on any degraded dependency). |
+| LOW | **envelope double-unwrap on library / extra-curricular / boarding read hooks** (C, r70–r71 sibling, latent) — `useLibrary`, `useExtraCurricular`(houses/activities/sessions), `useBoarding`(allocations-exeats/dormitories-rooms) read `data.data` off an already-unwrapped body. | Defensive `(data?.data ?? data)` / array-guard on the read hooks; the wrong-shape masking tests rewritten to the real shape with value assertions. |
+
+**Owner action (R72):** partial unique indexes to make the new idempotency guards race-proof at the DB layer — `finance` invoices (`client_request_id`, or `invoice_number` per tenant), `payments(transaction_reference)`, and `data_processing_consents(user_id, consent_type) WHERE revoked_at IS NULL`. Carries forward all open R71 owner items (private `uploads` bucket + storage RLS; the enrollment-status data-fix; file/leave unique indexes).
+
+## Round 73 — dep-security: newly-published prod-HIGH advisory turned the CI scan red
+
+R72's cloud CI came back 13/14 green; the one red was **Security Scanning → Dependency Vulnerability Scan** (`pnpm audit --prod --audit-level=high`). R72 changed **zero** dependency files and the prior commit (e0eccff) passed the same scan minutes earlier — so this was an **upstream advisory publication**, not a code regression: GHSA-88fw-hqm2-52qc (**hono CORS reflects any Origin with credentials**, HIGH) was published against `hono@4.12.23`, which sits in the **prod** dep tree via `@prisma/client@7.8.0 > prisma@7.8.0 > @prisma/dev > @hono/node-server > hono` (`prisma` is a prod dependency in Prisma 7; hono is Prisma's dev-server tooling, never in the deployed NestJS runtime — but `pnpm audit` can't tell, and the patch is real). Empirically verified the fix path, didn't assume it.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **hono CORS prod-HIGH** (GHSA-88fw-hqm2-52qc) fails `pnpm audit --prod --audit-level=high`. | pnpm `overrides` bump `hono >=4.12.25` (same-minor patch; clears the HIGH + 5 hono moderates). Synced into BOTH `package.json` (pnpm 9) and `pnpm-workspace.yaml` (pnpm 10). Gate re-run → 0 prod-HIGH. |
+| LOW | **dompurify** prod (portal, via jspdf) had a **stale** override (`>=3.3.3`) below the patched `>=3.4.9` (GHSA-vxr8-fq34-vvx9). | Bumped override to `>=3.4.9` → resolved 3.4.10; portal `vite build` re-verified green. |
+| HIGH(dev) | **ws** memory-exhaustion DoS (GHSA-96hv-2xvq-fx4p), dev-tree, patched `>=8.21.0`. | Override `ws >=8.21.0` (same-major 8.x patch). |
+
+**Verified:** `pnpm audit --prod --audit-level=high` EXIT 0 (was 1); `pnpm install --frozen-lockfile` EXIT 0 (CI install valid); portal `vite build` green with dompurify@3.4.10; backend `npm ci && nest build` green on its own `backend/package-lock.json` (the deployed path). Lockfile delta is surgical (only hono/dompurify/ws + the incidental in-range js-yaml 4.1.1→4.2.0; **no** forced cross-major — the 3.x js-yaml consumer stays on 3.14.2). Side-finding **dismissed empirically**: a `@types/pg` `nest build` failure reproduced only under the root **pnpm** strict layout — the backend builds via its own **npm** lockfile (npm hoists `@types/pg` flat), so a fresh `npm ci && nest build` passes; not a real bug.
+
+**Residual (held, documented — not shipped):** 3 prod **MODERATE** advisories whose only patch is a breaking major of a deep-transitive dep — `joi >=18.2.1` (17→18), `protobufjs >=8.6.0` (7→8, under firebase/google-gax), `@opentelemetry/core >=2.8.0` (under Sentry). All MODERATE, excluded by the gate's deliberate `--audit-level=high` policy (documented in `security-scan.yml`: dev/deep-transitive vulns not exploitable in prod must not block deploys). Forcing those majors risks breaking the parent libs for zero gate benefit; tracked for an upstream bump.
+
+## Round 73 (cont.) — systemwide audit: 10-lens detect→verify workflow (20 confirmed, all fixed)
+
+A 30-agent parallel workflow ran 10 detection lenses (DTO-drift, envelope-unwrap, dead-UI/barrel-export, idempotency, soft-delete, IDOR, status-enum, N+1, money, error-swallow), each candidate adversarially verified against the real source. 20 confirmed (idor/status-enum/error-swallow lenses came back genuinely empty — those classes were collapsed in R60–R72). Fixed across 9 file-grouped agents + central completion of the N+1 cluster (one agent died mid-run on a socket error; I finished its #18/#19 and fixed its #17 type error). Central-verified GREEN: backend 54 suites / 1106 tests, 6 structural gates, lint:ci 0, nest build 0; portal tsc 0 + 8 affected suites / 91 tests with **zero** unhandled errors.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Route-stop create/update 500** — `pickup_time`/`dropoff_time` bare `"HH:mm"` spread raw into `route_stops.*@db.Time(6)`; Prisma rejects the non-ISO string → opaque 500 (the global filter has no Prisma branch). | Convert via a `toTime()` helper (`new Date('1970-01-01T${hh:mm:ss}Z')`, mirrors ClinicVisitsService); build the prisma data explicitly; `@Matches(HH:mm)` on the DTO so a bad format is a clean 400. |
+| HIGH | **Schedule-hearing 500** — `hearing_time` bare `"HH:mm"` into `disciplinary_hearings.hearing_time @db.Time(6)`. | Same `toHearingTime()` conversion (extracted to a 12-line helper to keep the service ≤200) + `@Matches`. |
+| CRITICAL | **`useGuardians` 100% broken** — calls `api.get/post/patch/delete` on the `@/lib/api` namespace object, which has **no** HTTP-verb methods → `api.get is not a function` at runtime; every guardian flow (list/detail/by-student/create/update/delete/link/unlink) throws. | Repointed to `backendApi` (axios instance) with correct per-shape envelope unwrap. |
+| HIGH | **`useLeave` HR flows broken** (same wrong-client class) — leave list/by-staff/balance/submit/approve/reject/cancel. | Repointed to `backendApi`; preserved the R58 mapper + R38-05 `total_days` contract. |
+| HIGH | **`useReportCards` broken** (same class) — report-card blob download + bulk. | Repointed to `backendApi`; the blob call bypasses the envelope (`responseType:'blob'`, return `response.data` Blob). |
+| HIGH | **Create-Invoice dialog dead** (`components/fees/InvoiceDialog.tsx`) — destructured `createInvoice`/`isCreating` off the `useInvoices()` **query** hook (both `undefined`) → the button called `undefined()`. | Switched to the existing `useCreateInvoice()` mutation; also aligned the hook's TS input type to the real flat `CreateInvoiceWithItemsDto` wire contract (it was a stale nested shape). |
+| HIGH | **Second Create-Invoice dialog dead** (`components/finance/CreateInvoiceDialog.tsx`, same class). | Same mutation-hook swap; R72 `client_request_id`/`academic_year_id` payload preserved verbatim. |
+| HIGH | **Create-Fee-Structure dialog dead** (`components/finance/CreateFeeStructureDialog.tsx`) — `createFeeStructure`/`isCreating` off the `useFeeStructures()` query hook. | Switched to `useCreateFeeStructure()`; resolves `academic_year_id`, maps `frequency`→`billing_frequency`. |
+| HIGH | **Fee-Structure management page dead create** (`pages/finance/FeeStructureManagement.tsx`, same class) — also a bogus `CreateFeeStructureInput` import collapsed `newFee` to `any`, masking the bug from tsc, and a `fee.frequency` render bug. | Switched create to the mutation hook; kept the list on the query hook; fixed the type import + `billing_frequency` render. |
+| MED | **POST /academic/subjects/enrollments duplicates** course enrollments on retry/double-click (no existence check). | Tenant-scoped natural-key (`student_id+course_id+tenant_id` on `student_course_enrollments`) existence short-circuit before create (extracted to a new 48-line service to keep the controller ≤150). |
+| MED | **getActiveStudents lists soft-deleted students** (`pre-primary-assessments.service.ts`, no `deleted_at: null`). | Added `deleted_at: null`. |
+| MED | **Medical record creatable for a soft-deleted student** — FK guard omits `deleted_at: null`. | Added `deleted_at: null` (→ existing NotFound). |
+| MED | **Report-card email sendable for a soft-deleted student** — FK guard omits `deleted_at: null`. | Added `deleted_at: null`. |
+| LOW | **enrollStudent / guardian-link / convertToAlumni** accept a soft-deleted student (FK guards omit `deleted_at: null`). | Added `deleted_at: null` to each student lookup. |
+| LOW | **assets `transferAssets` N+1** — two `findFirst` per transfer (≤~200 round-trips). | One tenant-scoped `findMany` per table → Maps; fail-closed order (asset then staff) preserved (new batch helper). |
+| MED | **grades `getClassPerformance` N+1** — 4 queries per (class,subject) pair (~800). | Batched to 3 `groupBy` calls (avg+total, pass-count, enrollment) + per-pair Map lookup; identical avg/passRate semantics. |
+| LOW | **users `setRoles` redundant fetch** — re-fetched the inviter's roles once per desired AND per removed role. | Resolve the inviter once (`resolveInviterRoles`) and check each role in-memory (pure `assertCanGrantRole`); fail-closed ceiling + empty-case no-op preserved. |
+| MED | **Platform outstanding-revenue overstated** — read the never-updated `invoices.balance` (a create-time DEFAULT, not `GENERATED ALWAYS`; payments only update `amount_paid`). | Compute `max(0, Decimal(total_amount) − amount_paid)` per invoice (Prisma Decimal, no float); aligns with the existing `invoices-analytics` pattern. |
+
+**No owner action required for R73** (all code-side). The R71/R72 owner backlog (private `uploads` bucket + storage RLS; the idempotency/enrollment unique-index & data-fix migrations) still stands.
+
+## Round 74 — 12-lens detect→verify + input-validation re-sweep (~30 confirmed, all fixed)
+
+A 12-lens workflow (re-sweep of productive classes on not-yet-covered modules + fresh angles: transactions, races, webhooks, file-upload, pagination, flutter-sync). Two agents hit an API-overload (`detect:pagination-unbounded`, `verify:input-validation`) so I re-ran both as dedicated agents: **pagination-unbounded = TRUE ZERO** (triangulated 3 ways — `PaginationQueryDto.@Max(100)` + `Math.min(…,100)` clamps + deliberate fixed server caps; no client-escalatable unbounded list), and **input-validation surfaced 9 more** (the verify-overload had masked them). `auth-session`/`webhook-signature` also came back GENUINELY EMPTY (collapsed earlier). Central-verified GREEN: backend 761 suites / 13,430 tests, coverage 99.39/99.24/99.18/81.28, full-tree lint:ci 0, nest build 0, 6 structural gates; portal tsc 0 + 207 affected tests; flutter analyze clean; openapi regenerated.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| CRITICAL | **Manual-payment form dead** — `ManualPaymentDialog` destructured `recordPayment`/`isRecording` off the `usePayments()` QUERY hook → undefined → the Record-Payment button silently no-ops. | Switched to the `useRecordPayment()` mutation; added+wired a `studentId` prop from both call sites (the mutation requires it). |
+| HIGH | **Staff edit + terminate broken** — `UpdateStaffDto` whitelisted profile-only fields that aren't `staff` columns AND omitted every real column the portal edits → 400 (forbidNonWhitelisted) on designation/salary/termination_date, 500 on the phantom fields. | Realigned the DTO to real `staff` columns with proper validators; new `staff-update.helper.ts` builds an explicit allowlist (no raw spread) + coerces date strings. |
+| HIGH | **Announcement publish/unpublish 500, pin 400** — `CommUpdateAnnouncementDto.is_active`/`is_pinned` aren't `announcements` columns. | `is_active`→ real `is_published` (DTO + portal + explicit-allowlist service); `pinAnnouncement` throws a clear "not yet available" instead of a phantom write (owner migration documented for a real `is_pinned`). |
+| HIGH ×5 | **`/classes` paginated-`{data,meta}` envelope read as a plain array** — `useClasses`, `useClassSections`, `fetchClasses` (`.map` crash), `fetchScheduleClasses`, `fetchAvailableClasses` returned the envelope object → empty class/section dropdowns across attendance/enrollment/fees/grades/scheduling/timetable. | Unwrap `Array.isArray(d) ? d : (d?.data ?? [])` on all 5 consumers (mirrors `student-import.ts`). |
+| HIGH | **Session-management buttons dead** — 'Logout All Others'/'Revoke' referenced wrong member names off `useSessionManagement()` (+ a nonexistent `settings`). | Use the real `revokeAllOtherSessions`/`revokeSession` mutations + `useSessionSettings()` for idle-timeout. |
+| MED | **Invoice 'Apply Fee Profile' dropdown always empty** — destructured `feeStructures` off `useFeeProfiles` (=`useFeeStructures`, returns under `data`). | Read `data`. |
+| LOW | **SubscriptionBillingPage state inert** — destructured 3 nonexistent flags + `subscription`/`error`. | Aligned to the hook's real `{ invoices, payments, isLoading }`; dropped the dead Subscription stat card. |
+| MED | **MFA backup-code regen non-atomic** — invalidate-UPDATE then insert-loop with no transaction → recovery lockout on mid-loop failure. | Single `$transaction` + one multi-row INSERT. |
+| MED | **Admission-number sequence race** — `getNextAdmissionNumber` read-modify-write → duplicate numbers under concurrency. | Single atomic `UPDATE … SET current_number = current_number+1 … RETURNING current_number-1`. |
+| LOW ×2 | **Invigilator-assign / academic-year "one current" check-then-act races** — app-guard only, no DB constraint. | Map Prisma P2002 → the same Conflict (invigilator); documented the partial-unique-index backstops as **owner-gated** (see below). |
+| MED | **File path-traversal** — `confirmUpload` tenant check was prefix-only; `tenantA/../tenantB/x` passes `startsWith` but normalizes cross-tenant. | New `path-safety.helper.ts` `assertSafeTenantPath` rejects `..`/leading-`/`/backslash/NUL before the prefix check; `@Matches` guards on the DTO. |
+| LOW | **pg-queue N+1** — `getAllQueueStatuses` ran one groupBy per queue. | One `groupBy(['queue','status'])` + in-memory projection (4→1). |
+| MED | **Flutter offline upload orphaned** — `replayQueued` discarded the server `fileUrl`; queued op had no entity context. | New `file_upload_reconciler.dart` writes the server URL back into the chat message/avatar on replay (idempotent by clientMessageId; dead-letters an unreachable target); threaded `reconcileContext` through the chat screens. |
+| HIGH/MED ×9 + LOW cluster | **Input-validation gaps** (money/score/time/int fields, sibling-DTO drift): unbounded `totalAmount` (Infinity/NaN into installment cents-math), free-string `UpdatePaymentDto.status` (flips to credited), unbounded grade-scale/`weight`/`max_marks` (corrupt grades), `arrival_time` 500, tvet `level` / alumni `graduation_year` int-overflow 500, update-fee-structure `amount`, transport `monthly_fee`; LOW: capacity quantities, durations, unbounded persisted strings (notes/stack_trace/report_type). | Added `@Min/@Max/@IsIn/@Matches/@MaxLength`/`maxDecimalPlaces` to ~25 fields across finance/grades/assessments/teacher/attendance/tvet/alumni/institution/owner/platform/transport DTOs (decorator-only). Payment-status `@IsIn` uses the union incl. `'paid'` to avoid blocking legit money-received writes. |
+
+**Owner action (R74):** two partial unique indexes to make the race guards DB-enforced (the code fails-closed with/without them) — relocated to `docs/audit/proposed-migrations/r74_race_unique_indexes.sql` (NOT in `supabase/migrations/` to avoid auto-apply): `university_exam_invigilators (tertiary_exam_timetable_id, staff_id) WHERE both NOT NULL` and `academic_years (tenant_id) WHERE is_current = true`. Plus a real `is_pinned` column on `announcements` if pinning is wanted. Carries forward the open R71/R72 owner backlog (private `uploads` bucket + storage RLS; idempotency/enrollment indexes).
+
+## Round 75 — 13-lens detect→verify (rotated fresh families) + heavy throttle re-runs (~34 confirmed, all fixed)
+
+Fresh lens families never swept before (AI-stub, cache-invalidation, error/empty-state, date-tz, sensitive-data, CSV-injection, currency-decimals, write-IDOR) + productive classes on remaining surface. SEVERE burst-throttle this round: 7 detection lenses + several verify stages died on "Server is temporarily limiting requests" → FALSE zeros; I re-ran EVERY errored lens as dedicated agents in throttle-safe batches (the re-runs surfaced 1 dto-drift + 7 dead-ui + 5 write-IDOR + 1 cache + 6 date-tz + 4 sensitive-data the throttle had masked). `error-empty-state`, `ai-stub`, `pagination`, `auth-session`, `webhook-signature` came back GENUINELY EMPTY (224 portal query-sites all guarded; AI features real). Central-verified GREEN: backend 761 suites / 13,453 tests, coverage 99.31/99.15/99.15/81.24, full-tree lint:ci 0, nest build 0, 6 structural gates; portal tsc 0 + 193 affected tests; edge deno check + deno test 10/10 (currency); openapi regenerated.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| CRITICAL | **Stripe PaymentIntent 100x overcharge for zero-decimal currencies** — `create-stripe-payment-intent` edge fn did `Math.round(amount*100)` for ALL currencies; a 50,000 UGX invoice charged 5,000,000 UGX (hits UGX/RWF/XOF/XAF/KMF/GNF/MGA/DJF/BIF — the African market). | New `_shared/stripe-amount.ts` `toStripeAmount` (16 zero-decimal + 5 three-decimal sets, mirrors R68's backend helper); deno-tested. |
+| CRITICAL | **Stripe webhook refund under-records zero-decimal currencies 100x** (read-side mirror) — `amount_refunded / 100` for all currencies. | `fromStripeAmount(minor, currency)` inverse helper; round-trip deno-tested. |
+| HIGH ×2 | **Paginated `{data,meta}` envelope read as a plain array** (R74 `/classes` class, new endpoints) — `useAnnouncements` → every announcements page shows 0; `fetchClassGrades` → Grade Entry shows "undefined entries". | Unwrap `Array.isArray(d) ? d : (d?.data ?? [])` on each consumer + the lib/api fetch fns. |
+| HIGH | **TVET logbook create/update broken** — nested-route DTO phantom `activities/challenges/hours`, missing NOT-NULL `activities_description`; `as unknown as Prisma` cast hid it → 400/500. | Realigned DTO to real columns, removed the cast, explicit service mapping (mirrors the correct flat-route sibling). |
+| HIGH ×4 | **Dead-write/-read UI** — School-Settings Communication + Privacy "Save" passed the wrong mutationFn arg key (`data` vs `settings`/`config`) → persisted `{}`; Usage-Quotas "Save" passed no arg → mutation threw; StudentFinancialSummary read snake_case off a camelCase API → all cards $0. | Correct arg keys; wire the real save handler; read the real camelCase fields. |
+| MED ×3 / LOW | **More dead UI** — Tertiary-Hostel "Add/Generate Bills" + 6 Warden roll-call/report buttons had no handler (no backend exists) → disabled + "coming soon" stub; PaymentGateway pages destructured a nonexistent `error` → dead branch → hook now returns `loadError`. | Wire real handlers where they exist; else the established disabled+coming-soon stub; surface `loadError`. |
+| MED ×5 | **Cross-tenant WRITE IDOR (FK-stamp leaks via eager include)** — `tvet-competency` update re-points `program_id`; `payment-recredit` accepts a foreign `invoice_id` for non-crediting statuses (`&& newCredits` gap); pre-primary/portal-compat `milestone_id` + primary KCPE `module_id` stamped unchecked → a tenant-A caller plants a tenant-B id and reads back its definition. | In-tenant `findFirst`/`assert*InTenant` guard before each write (Prisma DB role bypasses RLS); drop the `&& newCredits` gate. |
+| HIGH ×2 / MED / LOW | **Sensitive-data exposure** — `GET /staff/by-user/:userId` returned salary/national_id/bank to TEACHER/HOD + an IDOR (no self-check); `GET /users` returned phone+consents to TEACHER; bulk-create-users + create-invitation edge fns returned raw DB/provider error text. | `select`-clamp the PII out + self-or-privileged guard; generic client errors with detail in server `console.error`. |
+| HIGH ×5 / LOW | **Server-UTC day-boundary + `@db.Date` truncation** (bypassing R70's `resolveTenantTimezone`) — security-rounds `today`, security-onprem `todayCheckIns`, it-support `resolvedToday` computed in UTC; principal-hod + transport `start_date` (`@db.Date`, one in a `@@unique`) written as a UTC timestamp; attendance-trends weekday label. | New `tenantDayStartUtc` + `resolveTenantLocalDate` util helpers; resolve the tenant tz per caller. |
+| MED | **Alumni donation-stats stale card** — `useRecordAlumniDonation` invalidated `['alumni','donation-stats', undefined]` which doesn't react-query-match the `donationStats(2026)` key. | Invalidate the parent prefix `['alumni','donation-stats']`. |
+| MED | **notification-delivery N+1** — per-recipient `notification_preferences.findUnique` in the bulk/grade-release fan-out. | One batched `findMany({ user_id: { in } })` + Map; per-recipient delivery passes the cached pref. |
+| HIGH/MED ×4 | **Input-validation gaps** — disciplinary `duration_days` (no validation → overflow), academic `duration_years`/`credit_hours`/grade-level `level` (unbounded/negative), lab money/quantity (no upper bound/decimals). | `@IsInt/@Min/@Max/maxDecimalPlaces` (decorator-only). |
+| MED | **CSV/Excel formula injection** — `excel-utils` + ~15 export paths wrote raw user cells (a leading `=/+/-/@` becomes an executable formula). | New `spreadsheet-safe.ts` `neutralizeSpreadsheetValue` ('-prefix); routed every export through it. |
+
+**Owner action (R75):** none new required (all code-side). The R71/R72/R74 owner backlog still stands (private `uploads` bucket + storage RLS; the idempotency/enrollment/race unique-index migrations in `docs/audit/proposed-migrations/`). pagination-unbounded, auth-session, webhook-signature, ai-stub, error-empty-state all verified EMPTY this round — the empty-lens set keeps growing.
+
+## Round 76 — throttle-disciplined 6-lens sweep (13 confirmed, all fixed) — NO rate-limit failures
+
+After R75's 13-lens workflow blew past the server burst-throttle (7 false zeros), R76 ran 6 high-yield lenses with single-skeptic verify — completed with ZERO rate-limit failures. **write-idor and dto-drift came back GENUINELY EMPTY** this round (the cross-tenant-FK and DTO-cast classes are draining after R75's sweep), joining the growing empty set. Remaining yield: dead-ui 2, date-tz 4, sensitive-data 2, soft-delete 5. Central-verified GREEN: backend 761 suites / 13,461 tests, coverage 99.38/99.23/99.18/81.27, full-tree lint:ci 0, nest build 0, 6 structural gates (incl. the standalone findMany scan run proactively); portal tsc 0 + SMS suites; edge deno check. Reconciled 18 facade/sibling spec cross-effects (the date-tz `tenants.findUnique` mock + soft-delete `deleted_at:null` assertions).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH ×2 | **Both SMS pages 100% dead** — `SMSBroadcast` + `SMSMessagingCenter` called `.mutate(...)`/`.isPending` on `useSMS`, which returns a CUSTOM object `{ sendSMS, isLoading, … }` (no react-query members) → every Send threw `TypeError` (and the unit tests mocked a fake react-query shape, masking it). | Wired both to the real `sendSMS`/new `sendBulk` (the latter via the EXISTING backend `POST /sms/send-bulk` that resolves recipients server-side by `recipientType`); fixed payload shapes + test mocks to the real hook shape. |
+| MED ×4 | **`@db.Date` UTC truncation** (R75 class, more sites) — `payments.payment_date`, transport `end_date`/`assignment_date` (4 siblings R75 missed), pre-primary `observed_date`/`assessment_date`, library `borrowed_date`/`returned_date` written with `new Date()` → off-by-one near tenant-local midnight. | `resolveTenantLocalDate` (tenant-local `YYYY-MM-DD`) on every confirmed `@db.Date` write; `@db.Timestamptz` instants left as `new Date()`. |
+| HIGH | **`GET /guardians` over-exposes `national_id`** (+ employer/work_phone) wholesale to TEACHER (and the 3 sibling reads). | Explicit `select` projection (new `guardians.selects.ts`) excluding the sensitive PII; minimal `include`. |
+| LOW | **generate-report-card edge fn leaks raw `error.message`** to the client. | Generic client message; raw detail to server `console.error`. |
+| HIGH | **Counseling FK guards write against a soft-deleted student/staff** — `assertStudentInTenant`/`assertStaffInTenant` omit `deleted_at: null`. | Added `deleted_at: null` to both guards. |
+| MED/LOW ×4 | **More soft-delete bypasses** — exam-seating selects soft-deleted students; staff-assignments binds a soft-deleted staff; parents-profile surfaces former (soft-deleted) class/subject teachers in the parent view. | Added `deleted_at: null` to each students/staff lookup. |
+
+**Owner action (R76):** none new (all code-side). The standing R71/R72/R74 owner backlog persists. Empty lenses this round: write-idor, dto-drift (joining idor-read, status-enum, error-swallow, pagination, auth-session, webhook-signature, ai-stub, error-empty-state) — convergence is broadening.
+
+## Round 77 — 7-lens sweep (productive classes) + heavy network-failure re-runs (12 confirmed, all fixed)
+
+The 7-lens workflow this round was hit by transient socket/stream-idle network errors (NOT rate-limit): `idempotency`, `transaction-atomicity`, `input-validation` detect lenses died → false zeros; I re-ran them. **n-plus-1 came back GENUINELY EMPTY** (every money/enrollment/allocation/grade path already in `$transaction` per prior rounds). The network instability also killed several FIX agents mid-task — they left COMPLETE-but-unreported edits (verified + finished by hand). Central-verified GREEN: backend 757 suites / 13,393 tests, coverage 99.34/99.17/99.15/81.23, full-tree lint:ci 0, nest build 0, 6 structural gates (incl. proactive standalone findMany scan + god-file extraction of mpesa-stk-push / pending-payment-idempotency / invoice-balance / enrollment-history-idempotency / transport-assignment-idempotency helpers); portal tsc 0 + 131 affected tests; flutter analyze clean.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Parent fee balance overstated** — Flutter + `GET /financial/invoices` read the un-maintained `invoices.balance` (create-time DEFAULT, never decremented — same class as R74's platform report). | New `invoice-balance.helper.withRecomputedBalance` (`max(0, total_amount − amount_paid)`, Decimal) on the backend list; Flutter `Invoice.fromJson` computes it client-side too (defense-in-depth). |
+| HIGH | **`MED ×4` paginated `{data,meta}` envelope read as array** — `fetchStaff` (root-cause, all callers incl. `useTransportDrivers`), `fetchStaffSupervisors` (`.map` crash), `getClassAttendance`, `fetchEnrollments` returned the envelope object. | Unwrap at `fetchStaff` source + per-consumer `Array.isArray(d) ? d : (d?.data ?? [])`. |
+| HIGH ×2 / MED ×3 | **Missing create idempotency** — hostel-attendance raw INSERT (double-mark dup); payment-gateway initiate (mpesa/stripe/momo) writes a 2nd pending row + raises a 2nd live prompt on double-click (the global IdempotencyInterceptor is inert — clients send `idempotency-key`, it keys on `x-idempotency-key`); enrollment-history transfer/repeat double-opens a placement; calendar addAttendees duplicates (event,user); driver-vehicle assign churns a spurious row. | Tenant-scoped natural-key existence check before each create (short-circuit to the existing row). Owner: partial unique indexes in `docs/audit/proposed-migrations/r77_idempotency_unique_indexes.sql`. |
+| MED | **Course-materials upload stale list** — invalidated `["course-materials"]` (hyphen) but the list is keyed `["course_materials"]` (underscore) → new material invisible until reload. | Invalidate the underscore key. |
+| LOW | **guardians.remove non-atomic** — link delete then guardian delete, no `$transaction`. | Wrapped both in `$transaction`. |
+
+**Owner action (R77):** apply (after the pre-flight de-dup audit) the partial unique indexes in `docs/audit/proposed-migrations/r77_idempotency_unique_indexes.sql` (`hostel_attendance`, `event_attendees`, `payments` pending) to make the idempotency guards race-proof. **Pending re-run:** the `input-validation` detect lens died 3× on network errors (not a confirmed zero) — re-run it at the start of R78 before declaring that class clean.
+
+## Round 78 — 8-lens detect+verify workflow (23 confirmed + 5 pre-detect + 1 adjacent, all fixed)
+
+Opened by clearing R77's pending re-run: the `input-validation` lens (died 3× on R77 network errors) was re-run and **did surface real gaps** — 2 DTOs fixed pre-detection (`create-class`, `create-department`: missing `@MaxLength`/`@Max`) plus 3 idempotency gaps (immunizations create natural-key dedup, conversations direct-thread dedup via new `conversation-dedup.helper`, boarding exeat pending-request dedup). Then an **8-lens throttle-disciplined detect→single-skeptic-verify workflow** (33 agents, healthy network) returned **23 confirmed**. Hybrid fix: the 2 CRIT + 2 HIGH (correctness-critical) fixed by hand with central spec/god-file work; the mechanical/numerous fixes (6 DTOs, 4 date-tz, 1 soft-delete, 5 portal dead-UI, 3 portal envelope) by a 5-agent parallel fix workflow on disjoint files. An adjacent dead-UI (DisciplinaryManagement) surfaced during fix-agent review and was fixed; StudentWelfare's `reported_by` was verified a **false positive** (its DTO whitelists it).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| CRIT | **`GET /staff[/:id]` leaks every staff member's `password_hash` + `two_factor_secret`** — `findAll`/`findOne` did `include:{users:true}` and returned the raw `public_users` row (no projection, no ClassSerializer). | Clamped `users` to a secret-stripped `STAFF_USER_SAFE_SELECT` (never `password_hash`/`two_factor_secret`/`settings`); admin staff scalars + full `profiles` retained. Regression specs assert no secret keys. |
+| CRIT | **M-Pesa STK-push (`POST /financial/mpesa/stk-push`) had no idempotency** — a double-tap/offline replay raised a 2nd live PIN prompt + wrote a 2nd pending row (the `@@unique` keys on a fresh per-call CheckoutRequestID, so it never collided) → real over-collection on the primary African payment surface. Every sibling initiator already deduped; only this path was unguarded. | New `mpesaInFlightResponse` helper (reuses `mpesaDuplicatePendingResponse`) short-circuits a recent still-pending `(tenant,invoice,amount)` row — **placed after the fail-closed credentials gate, before any STK push** (central-verify caught a first attempt that ran it before the gate and broke fail-closed). |
+| HIGH | **Course-enrollment write IDOR** — `enroll()` validated the `studentId` FK to the caller tenant but NOT the client `courseId`; a tenant-A teacher could enroll against a tenant-B course (stamped tenant=A), leaking it via the `include:{courses:true}` read. | Tenant-scoped `courses.findFirst` guard before the dedup/create (404 on miss); regression spec. |
+| HIGH | **"Add Class" always 400'd** — the form collected only name/capacity/room, but `CreateClassDto` requires `organization_id`+`academic_year_id`+`grade_level_id` (all `@IsUUID @IsNotEmpty`). | Added Grade-Level + Academic-Year MUI selects; `organization_id` derived from the chosen grade level (fallback academic-year `school_id`); submit disabled until all required set; both page tests re-mocked. |
+| HIGH ×3 / MED ×2 | **5 dead-UI controls always 400** — BehaviorRecord (`reported_by` forbidden), CreateCourse (every field name wrong), CreateAssessment (wrong names + missing required `type`), ToiletTraining (arity bug sent tenantId as body), CreateActivity (`is_active` not on either DTO). | Each payload remapped to its DTO contract (drop server-derived/forbidden keys, supply required fields); component tests updated. |
+| HIGH ×2 / MED | **3 paginated `{data,meta}` envelopes read as array** — `AttendanceReports.forEach`, `fetchAttendance[0]` (always null; test mocked wrong shape), `ClassSelector.map`. | `Array.isArray(x) ? x : (x?.data ?? [])` unwrap mirroring the sibling pattern; tests re-mocked to the real shape. |
+| MED ×6 | **Input-validation gaps** — `create-payment` (5 VarChar fields), `assets` Create+Update (7), `create-invoice` (`invoice_number`), `create-fee-structure` (name/category), **`create-guardian` first/last name `@MaxLength(255)` EXCEEDED the VarChar(100) column** (101-255-char names passed validation then 500), `create-message` (`subject`) — over-length writes threw raw Prisma 500s. | `@MaxLength` matched to each `@db.VarChar(n)`; guardian 255→100. `@IsIn` deliberately skipped where the allowed set wasn't confirmably exhaustive (keeps `@MaxLength`, always safe). |
+| MED / LOW ×3 | **Date/tz correctness** — attendance class/school stats exact-equality on `@db.Date` from `new Date(query.date)` matched zero rows; getTeacher/trends/metrics built `setDate(-N)` boundaries in server-local time (off-by-one for non-UTC tenants); advanced-performance + financial-trends UTC-month-bucketed `@db.Timestamptz` (mis-bucketed boundary records for non-UTC tenants). | UTC-midnight slice for the equality filter; `setUTCHours/UTCDate` for boundaries; tenant-tz `Intl.DateTimeFormat('en-CA')` month buckets. `stats-dashboard`/`fetchEngagementMetrics` correctly LEFT UNCHANGED (Timestamptz mid-day gte is correct). |
+| MED | **Dashboard over-counts soft-deleted students** — `getStudentEnrollmentStats` + 2 platform metrics omitted `deleted_at:null`. | Added the filter to all `students.count` clauses. |
+| MED | **DisciplinaryManagement create+update always 400 (adjacent)** — sent server-derived `reported_by`; update also sent `student_id`/`incident_date`/`witnesses` not on `UpdateIncidentDto`. | Dropped `reported_by` (create) + `reported_by`/`student_id` (update); extended `UpdateIncidentDto` with the legitimately-editable `incident_date`+`witnesses` so edit fully persists. |
+
+**Central-verify (Node 24 Docker — authoritative):** backend **757 suites / 13,409 tests PASS, coverage 99.35/99.17/99.15/81.24** (≥ gate 99/99/99/81); 6 ci-local-gates ALL PASS (god-files, findMany, nest build); backend **lint 0/0**; portal **111 touched-suite tests PASS** + source type-clean (the portal's systemic pre-existing `sx`-on-MUI-wrapper tsc noise is not a gate — vitest + esbuild build are); openapi.json regenerated for the DTO contract changes.
+
+**ENV note:** local node is **v26.3.0** but CI runs **Node 24**; under Node 26 `jest.spyOn(global,'fetch').mockRestore()` deletes `global.fetch`, cascading "Property fetch does not exist" across fetch-spy specs (financial mpesa/momo/stripe) — each passes in isolation and the full suite is green in Node-24 Docker. **Authoritative backend verification must run in Docker node:24, not local.**
+
+**Owner action (R78):** apply (after pre-flight de-dup audit) the partial/expression unique indexes in `docs/audit/proposed-migrations/r78_idempotency_unique_indexes.sql` (`immunization_records` natural key, `exeat_requests` pending) to make the immunization + exeat dedup guards race-proof. The R74/R77 owner backlog persists.
+
+## Round 79 — 8-lens detect+verify (rotated lenses) — 18 confirmed + 1 adjacent, all fixed
+
+Rotated FRESH lens families in (read-idor, rbac-gap, error-handling, money-correctness) alongside the productive classes. **read-idor came back GENUINELY EMPTY** (the tenant-scoped-lookup class is draining). 18 confirmed; hybrid fix again — the nuanced/security-critical students RBAC + 2 student DTOs + payments-plans idempotency + secondary-prefect write-IDOR by hand, the 6 disjoint non-students clusters via a 6-agent parallel fix-workflow. One adjacent dead-control (SuspendSchoolDialog `active` inverted) surfaced during fix-agent review and was fixed.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **PATCH /students/:id + /:id/status open to any TEACHER** — `findOne` is tenant-scoped only (no teacher↔student class binding), so any subject teacher could edit any student's PII / flip any enrollment status school-wide. | Dropped TEACHER → `@Roles(ADMIN)` on both (editing student master + status are registrar/admin ops — consistent with DELETE :id and the ADMIN-only enrollment lifecycle). |
+| MED | **GET leave requests/balance by :staffId** let any TEACHER read peers' leave history/balance. | New `LeaveSelfStaffHelper.assertManagerOrSelf` — managers (ADMIN/PRINCIPAL/HOD) query any; a plain teacher is confined to their own resolved staff id (403 otherwise). |
+| LOW | **Counseling-session routes** (`@Roles(ADMIN,PRINCIPAL,TEACHER)`) exposed welfare PII to every teacher. | Swapped to the shared `COUNSELING_ROLES` ([ADMIN,COUNSELOR,PRINCIPAL,SENIOR_MASTER]) the counseling module already uses for the same table — drops blanket TEACHER. |
+| HIGH ×2 / MED | **Student input-validation** — gender/blood_group/genotype persisted as free-text (enums existed but unapplied); the CSV bulk-import DTO accepted malformed email/date as `@IsString` (bypassing CreateStudentDto). | `@IsEnum(BloodGroup/Genotype)` + gender `@IsIn`; CSV DTO `@IsEmail`/`@IsDateString` guarded by `@ValidateIf` (empty cells the service treats as absent still pass). + school email `@IsEmail`, medical-record date `@IsDateString` / doses `@IsInt @Min @Max`. |
+| MED ×2 / LOW ×2 | **Swallowed errors** — impersonation start returned a 200 soft-error when the security-audit write failed; bulkImport discarded every per-row error; import.processor students-branch counted false success without inserting; classes.getStudentCount returned 0 on DB error. | impersonation → `throw 500` (mirrors siblings); bulkImport → `errors:[{row,message}]`; processor stub → `throw NotImplementedException`; getStudentCount → rethrow (don't mask a DB failure as an empty class). |
+| HIGH ×2 | **Dead-UI 400s** — UpgradeRequestDialog sent org_id/requested_by/status; SuspendSchoolDialog PUT sent top-level `suspended_at` + the audit POST sent tenant_id/user_id — all rejected by `forbidNonWhitelisted`. | Stripped to the DTO whitelist (server derives the rest from JWT). |
+| HIGH | **SuspendSchoolDialog `active` inverted (adjacent)** — sent `active: !isSuspended`, so "Suspend" set active=true (school stayed active) and "Reactivate" set active=false. | `active: isSuspended` (the NEW active state is the opposite of the action). |
+| HIGH ×2 / MED | **Missing idempotency** — createPaymentPlan double-billed on double-submit; broadcast dispatch re-fanned-out to the whole tenant (≤5000 users); parentToSchool duplicated the message + re-notified all admins. | Recent-window natural-key existence check before each create/fan-out (short-circuit to the existing row). Owner: partial unique indexes (`r79` proposed migration). |
+| MED | **secondary-prefect assignPrefectDuty write-IDOR** — `prefect_id` stamped into the roster without tenant verification (cross-tenant FK → leak via the eager prefect_board include). | New `assertPrefectInTenant` helper (mirrors appointPrefect) — 404 on a foreign prefect before the create. |
+| LOW | **finance-momo payment_date** written as raw `new Date()` (UTC) on an `@db.Date` column → off-by-one for non-UTC tenants (sibling of the R76/R77 class; also fixed the M-Pesa gateway path). | `resolveTenantLocalDate`. |
+
+**Central-verify (Node 24 Docker — authoritative):** backend **758 suites / 13,453 tests PASS, coverage 99.33/99.16/99.11/81.22** (≥ gate); 6 ci-local-gates ALL PASS; backend **lint 0/0**; portal touched-suite vitest green + source type-clean; openapi.json regenerated for the student/medical `@ApiProperty` enum changes. **Sibling-spec lesson (recurring):** the impersonation soft-error→throw change rippled into `auth.controller.spec` (a sibling controller spec the fix-agent didn't run) — the central Node-24 Docker run caught the 1 failure (agents only run their OWN specs; the full Docker suite is the net). Convergence 13→12→23→**18**.
+
+**Owner action (R79):** apply (after pre-flight de-dup audit) the proposed partial unique indexes for `payment_plans`, broadcast/message dedup keys to make the new idempotency guards race-proof. The R74/R77/R78 owner backlog persists.
+
+## Round 80 — 8-lens detect+verify (cross-surface) — 22 confirmed; 18 fixed, 3 carried, 1 doc-only
+
+Rotated cross-surface families in (mass-assignment, file-upload, cache-correctness, flutter-offline) + the productive four. **mass-assignment came back GENUINELY EMPTY** (the explicit-allowlist discipline holds). 22 confirmed. Hybrid fix: CRIT grade-workflow + the report-card PII-leak by hand, the 6 disjoint mechanical clusters via a 6-agent parallel fix-workflow. **18 fixed + verified this round; 3 carry to R81 (each needs a substantial NEW backend/Flutter resource — see below); the report-card bucket flip is owner-gated.**
+
+| Sev | Finding | Status |
+|-----|---------|--------|
+| CRIT | **Grade approval workflow 100% dead** — GradeWorkflowActions sent `grade_status` + timestamp/comment fields to PATCH /status which whitelists only `status` (@IsIn draft/published/verified/released); every Submit/HOD-Verify/Exam-Verify/Release 400'd. | FIXED — route each transition to its dedicated endpoint (verify-hod / verify-exam-officer / release; submit→{status:'published'}); dispatch asserted in tests. |
+| HIGH | **Report-card PDFs (named student's full marks = PII) in a PUBLIC bucket via getPublicUrl** — permanent, enumerable, world-readable. | FIXED (producer) — `createSignedUrl` (7-day TTL) not getPublicUrl, so links survive a private bucket. **OWNER must flip the 'report-cards' bucket to PRIVATE + storage RLS** (r80 proposed migration B). |
+| HIGH ×5 / MED | **6 dead-UI** — UploadMaterial (server-derived keys), SMSConfig (6 non-whitelisted keys + is_enabled vs is_active), CareerSession (counselor_notes/recommended_careers/conducted_by not on DTO), BulkInvoiceGeneration (404 endpoint, swallowed), CreateSession (404 + undefined-crash), BankTransfer. | UploadMaterial/SMSConfig/CareerSession FIXED (payload→DTO; CareerAssessmentDto extended + assessed_by server-derived); CreateSession navigate GUARDED (its backend resource is unbuilt + the page unrouted — flagged). |
+| HIGH ×3 / MED | **Idempotency** — grade-release fan-out re-notifies+re-pushes the whole class; report-card email re-sends the PDF; createAssessment (2 paths) duplicates. | FIXED — tenant-scoped natural-key dedup (+ shared assessment guard helper). Owner: 3 partial unique indexes (r80 migration A). |
+| MED ×5 | **Input-validation** — update-school email/MaxLength, alumni email/phone, update-student-status @IsIn (incl 'enrolled'), create-institution/invite-principal MaxLength. | FIXED. |
+| MED ×3 | **Cache-correctness** — recording a payment never invalidates payment-history or the (mis-keyed) finance-stats; activity mutations never invalidate activities-stats. | FIXED — invalidate the correct keys. |
+| MED | **misc-guardian-verify write-IDOR** — client parent_id stamped with no tenant check. | FIXED — guardians.findFirst tenant guard (parent_id targets `guardians`, not a `parents` model). |
+| MED | **Flutter offline image-upload** skips the per-user stamp → shared-device sync fence ineffective. | FIXED — stamp op.userId before enqueue. |
+
+**CARRIED to R81 (each needs a NEW resource — honest scope, not deferred-by-laziness):**
+- **HIGH Flutter offline TEXT message silently lost** — discarded on connectivity error, never enqueued. The naive enqueue fails: the backend `ALLOWED_SYNC_TABLES` excludes `messages`, so a custom MessageReplay path (analogous to FileUploadReplay) + the backend allowlist must be built.
+- **HIGH BankTransfer always 400/403** — payload mismatch AND it's PARENT-facing while POST /finance/payments is @Roles(ADMIN,FINANCE); needs a parent-permitted self-service bank-transfer endpoint (resolve student_id from the guardian link, tenant-scope the invoice).
+- **MED BulkInvoiceGeneration 404** — needs a real POST /owner/billing/generate-invoice (OwnerBillingController + service + DTO) wired to the subscription-invoice path.
+
+**Central-verify (Node 24 Docker, the 18 fixed):** backend **762 suites / 13,508 tests PASS, coverage 99.33/99.16/99.11/81.23** (≥ gate); 6 ci-local-gates PASS; lint 0/0; portal touched-suite vitest (73+) green; openapi regenerated (input-validation + career-session DTO changes). **Owner action:** r80 proposed migration (3 idempotency indexes) + flip the report-cards bucket to PRIVATE; Twilio-SMS + attendance-sessions backend resources are build decisions. Convergence 13→12→23→18→**22** (rose on the cross-surface rotation; mass-assignment joined the empty set).
+
+### R80 carried items — COMPLETED (follow-up to 8c55d5c2b)
+
+The 3 items carried from R80 are now built + verified (each mirrors an established pattern):
+- **HIGH Flutter offline TEXT message-loss** — new `MessageReplay` sync path (`message_replay.dart` + `message_offline_queue.dart`) mirroring `FileUploadReplay`: `sync_service._executeOperation` special-cases `op.table=='messages'` → bypasses the generic `/sync/record` drain (so no `ALLOWED_SYNC_TABLES` change). The controller now KEEPS the optimistic bubble + enqueues a user-stamped op only on a genuine connectivity `DioException` (response==null + connection/timeout type); real HTTP errors still remove+rethrow. 32 message-replay tests + the full 430-test offline/messaging suite green.
+- **HIGH BankTransfer 400/403** — new `POST /finance/bank-transfer` (@Roles ...PAY_ROLES incl PARENT/STUDENT) → `BankTransferService` with the SAME security chain as the M-Pesa initiator: tenant-scoped invoice (`resolveChargeContext`), balance cap, `assertCallerLinkedToInvoiceStudent` per-charge IDOR guard, `student_id` DERIVED from the invoice, recent-window idempotency. Parent-facing `BankTransferDialog` repointed off the admin-only `POST /finance/payments`.
+- **MED BulkInvoice 404** — new `POST /owner/billing/generate-invoice` (@Roles OWNER) + `GenerateInvoiceDto` + `owner-invoice.helper`, cross-tenant `plan_instances` guard + dedup, returns `{invoiceId}` matching the portal.
+
+**Central-verify (Node 24 Docker):** 763 suites / 13,524 tests PASS, coverage 99.33/99.16/99.11/81.22 (≥ gate); ci-local-gates PASS; lint 0/0; portal vitest (BankTransfer/BulkInvoice 18) + flutter analyze clean; openapi regenerated (the 2 new routes present). **Adjacent gap flagged for R81:** `GET /owner/plan-instances` (the same BulkInvoice dialog's instance loader) also has no backend handler → 404; needs building. R80 is now fully closed except the owner-gated storage/index actions.
+
+## Round 81 — 8-lens detect+verify (rotated) — 13 confirmed; 12 fixed, 1 build-decision
+
+Rotated transaction-atomicity, secrets-exposure, realtime-auth, concurrency-race in alongside the productive four. **write-IDOR, transaction-atomicity, AND realtime-auth all came back GENUINELY EMPTY** — 3 more families joined the empty set (now ~16). 13 confirmed; the transport module surfaced heavily. Hybrid: 5-agent parallel fix-workflow on disjoint modules + my central-verify of the 2 concurrency-race atomic guards. R81-pre (the `GET /owner/plan-instances` 404) was fixed first (commit d5b0f4921).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH ×2 | **Dead-UI 400s** — HOD "Grant Permission" (sent permission/expires_at/notes, missing required permission_scope); manual "Add Bank Account" (sent `name` not `account_name` + account_type/balance not whitelisted). | Repointed both payloads to the DTO whitelist (permission_scope object, account_name); portal type aligned. |
+| HIGH | **transport assignStudentToRoute double-book (concurrency)** — findFirst-then-create with no unique constraint/transaction lets two concurrent submits put a student on two routes. | Serialised check+create in a `$transaction` (guarded helper) + P2002 catch → 400; **owner**: partial unique index `uniq_transport_active_student` (r81 proposed migration) closes the residual cross-tx race. |
+| HIGH | **alumni contributions no idempotency** — donations double-counted on a re-submit. | Recent-window natural-key dedup (tenant, alumni, type, amount, date). |
+| MED ×2 | **idempotency** — TVET competency-assessment (duplicate graded result inflates attempt count) + procurement requisition (duplicate financial requisition). | Tenant-scoped natural-key dedup (helpers extracted to keep services ≤200). |
+| MED ×2 | **Input-validation** — transport DTOs (vehicle/driver/route bare-`@IsString` → VarChar overflow 500) + InitializeOrgDto (signup over-length → 500 inside the init `$transaction`). | `@MaxLength` matched to every confirmed VarChar column (unbounded text columns left alone). |
+| LOW ×2 | create-delegation `delegate_id` (`@IsString`→`@IsUUID`); create-assessment `name` `@MaxLength(255)`. | Decorators added. |
+| MED | **Driver national_id (PII) exposed to TEACHER** on GET /transport/drivers[/:id]. | Dropped TEACHER from `@Roles` (ADMIN/PRINCIPAL only — mirrors the write-path gating). |
+| LOW | **Leave-balance over-draw (concurrency)** — create-time balance check not re-enforced at approve. | Atomic conditional decrement (`remaining_days >= days` in the WHERE) inside the approve `$transaction`; `count===0` throws → rolls back the status flip. |
+
+**Build-decision (NOT fixed, consistent with R80):** the `CreateAttendanceSession` POST → `/attendance/sessions` 404 is an entire unbuilt resource (3 missing endpoints) on an UNROUTED page; the navigate is already crash-guarded (R80). Building the `attendance_sessions` controller/service/DTO is a deliberate scope decision, deferred.
+
+**Central-verify (Node 24 Docker):** backend **764 suites / 13,549 tests PASS, coverage 99.33/99.16/99.11/81.23** (≥ gate); ci-local-gates PASS; lint 0/0; portal vitest green; openapi regenerated (transport role + the input-validation DTOs). Both concurrency fixes I read + verified (correct atomic ops + rollback). **Owner action:** r81 transport partial-unique index + the carried r78/r79/r80 idempotency indexes + report-cards bucket PRIVATE. Convergence 13→12→23→18→22→**13** — decelerating; the empty-lens set (write-idor, transaction-atomicity, realtime-auth, read-idor, mass-assignment, status-enum, error-swallow, pagination, auth-session, webhook-signature, ai-stub, n-plus-1, …) is now ~16 families.

@@ -2,25 +2,8 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import { canInviteRole } from "../_shared/invitation-roles.ts";
 
 interface CreateInvitationRequest {
   email: string;
@@ -30,7 +13,10 @@ interface CreateInvitationRequest {
   temp_password?: string;
   phone?: string;
   channel?: "email" | "sms" | "whatsapp";
-  tenant_id?: string;
+  // NOTE: tenant_id is intentionally NOT honored from the body. The target
+  // tenant is always derived from the authenticated inviter's profile to
+  // prevent cross-tenant account injection (R6-11). A body-supplied tenant_id
+  // is ignored.
   metadata?: Record<string, unknown>;
   expires_in_hours?: number;
 }
@@ -43,7 +29,7 @@ async function sendInvitationEmail(
   invitationUrl: string,
   tempPassword: string,
   expiresInHours: number
-) {
+): Promise<{ success: boolean; error?: string; data?: unknown }> {
   const resendApiKey = Deno.env.get("RESEND_API_KEY");
   if (!resendApiKey) {
     console.warn("RESEND_API_KEY not configured - skipping email");
@@ -127,7 +113,7 @@ async function sendInvitationSMS(
   displayName: string,
   invitationUrl: string,
   tempPassword: string
-) {
+): Promise<{ success: boolean; error?: string; data?: unknown }> {
   const apiKey = Deno.env.get("AFRICAS_TALKING_API_KEY");
   const username = Deno.env.get("AFRICAS_TALKING_USERNAME");
 
@@ -210,15 +196,14 @@ serve(async (req: Request) => {
       .single();
 
     const body: CreateInvitationRequest = await req.json();
-    const { 
-      email, 
-      role, 
+    const {
+      email,
+      role,
       display_name,
       temp_password,
       phone,
       channel = "email",
-      tenant_id, 
-      metadata, 
+      metadata,
       expires_in_hours = 168 // 7 days default
     } = body;
 
@@ -232,12 +217,28 @@ serve(async (req: Request) => {
       );
     }
 
-    const targetTenantId = tenant_id || inviterProfile?.tenant_id;
+    // Tenant is ALWAYS the inviter's own tenant — never trust the body (R6-11).
+    const targetTenantId = inviterProfile?.tenant_id;
     if (!targetTenantId) {
       return new Response(JSON.stringify({ error: "No tenant context" }), {
         status: 400,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
+    }
+
+    // Gate the invitable role against the inviter's role hierarchy (R6-10).
+    // Fails closed: an inviter cannot grant a role with authority higher than
+    // their own (e.g. a teacher cannot mint an owner/platform_admin), and only
+    // management-tier-or-above accounts may invite at all.
+    const inviteGate = canInviteRole(inviterProfile?.role, role);
+    if (!inviteGate.ok) {
+      return new Response(
+        JSON.stringify({ error: inviteGate.reason || "Forbidden" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
     }
 
     // Check for existing pending invitation
@@ -292,7 +293,10 @@ serve(async (req: Request) => {
     }/accept-invitation?token=${token}`;
 
     // Send invitation via selected channel
-    let sendResult = { success: false, error: "No channel selected" };
+    let sendResult: { success: boolean; error?: string; data?: unknown } = {
+      success: false,
+      error: "No channel selected",
+    };
     
     if (channel === "email") {
       sendResult = await sendInvitationEmail(
@@ -315,6 +319,16 @@ serve(async (req: Request) => {
       sendResult = { success: false, error: "WhatsApp not yet implemented" };
     }
 
+    // Do NOT leak the raw provider (Resend / Africa's Talking) response body to
+    // the client — it is already logged server-side in the sender helpers. Only
+    // surface a generic flag so the caller knows delivery failed, not why.
+    if (!sendResult.success) {
+      console.error(
+        `Invitation notification delivery failed for ${email} via ${channel}:`,
+        sendResult.error
+      );
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
@@ -322,7 +336,9 @@ serve(async (req: Request) => {
         invitation_url: invitationUrl,
         expires_at: expiresAt.toISOString(),
         notification_sent: sendResult.success,
-        notification_error: sendResult.error,
+        notification_error: sendResult.success
+          ? undefined
+          : "Notification delivery failed",
       }),
       {
         status: 200,

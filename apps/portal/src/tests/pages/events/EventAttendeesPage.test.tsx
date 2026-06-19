@@ -1,8 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const attendeesData = [
+  { id: 'a1', event_id: 'e1', user_id: 'u1', name: 'Alice', email: 'alice@x.io', rsvp_status: 'attending', attended: true, created_at: 't1' },
+  { id: 'a2', event_id: 'e1', user_id: 'u2', name: 'Bob', email: 'bob@x.io', rsvp_status: 'declined', attended: false, created_at: 't2' },
+];
+const statsData = { totalInvited: 2, attending: 1, declined: 1, checkedIn: 1 };
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,8 +20,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useEvents', () => ({
-  useEventAttendees: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useEventStatistics: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useEventAttendees: () => ({ data: attendeesData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useEventStatistics: () => ({ data: statsData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useMarkEventAttendance: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -49,7 +55,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ children, ...props }: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -67,5 +73,17 @@ describe('EventAttendeesPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<EventAttendeesPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders attendees and stats once an event id is entered (regression for the dead-endpoint empty state)', () => {
+    const { getByTestId, getByText, queryByText } = wrap(<EventAttendeesPage />);
+    // Enter an event id so the attendees view renders.
+    fireEvent.change(getByTestId('input'), { target: { value: 'e1' } });
+    // The real attendee rows render — NOT the permanent "No attendees" empty state.
+    expect(getByText('Alice')).toBeTruthy();
+    expect(getByText('Bob')).toBeTruthy();
+    expect(queryByText('No attendees')).toBeNull();
+    // The "X people" count reflects the loaded attendees.
+    expect(getByText('2 people')).toBeTruthy();
   });
 });

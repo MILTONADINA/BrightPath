@@ -4,7 +4,12 @@ import {
   IsUUID,
   IsOptional,
   IsNumber,
+  IsInt,
+  Min,
+  Max,
   IsArray,
+  ArrayMinSize,
+  ArrayMaxSize,
   IsDateString,
   IsNotEmpty,
   MaxLength,
@@ -54,24 +59,32 @@ export class CreateAssetDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Asset code', example: 'AST-001' })
+  @ApiPropertyOptional({
+    description: 'Asset code',
+    example: 'AST-001',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   asset_code?: string;
 
-  @ApiPropertyOptional({ description: 'Serial number' })
+  @ApiPropertyOptional({ description: 'Serial number', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   serial_number?: string;
 
-  @ApiPropertyOptional({ description: 'Manufacturer' })
+  @ApiPropertyOptional({ description: 'Manufacturer', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   manufacturer?: string;
 
-  @ApiPropertyOptional({ description: 'Model' })
+  @ApiPropertyOptional({ description: 'Model', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   model?: string;
 
   @ApiPropertyOptional({ description: 'Purchase date' })
@@ -79,29 +92,50 @@ export class CreateAssetDto {
   @IsDateString()
   purchase_date?: string;
 
+  // R14-07 (sweep): purchase_price/current_value are non-negative money; a
+  // negative value corrupts asset-value rollups. Bound them with @Min(0)/@Max.
   @ApiPropertyOptional({ description: 'Purchase price', example: 25000 })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   purchase_price?: number;
 
   @ApiPropertyOptional({ description: 'Current value', example: 20000 })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   current_value?: number;
 
-  @ApiPropertyOptional({ description: 'Location', example: 'Room 201' })
+  @ApiPropertyOptional({
+    description: 'Location',
+    example: 'Room 201',
+    maxLength: 255,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
-  @ApiPropertyOptional({ description: 'Status', example: 'available' })
+  @ApiPropertyOptional({
+    description: 'Status',
+    example: 'available',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Condition', example: 'good' })
+  @ApiPropertyOptional({
+    description: 'Condition',
+    example: 'good',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   condition?: string;
 
   @ApiPropertyOptional({ description: 'Asset category ID', format: 'uuid' })
@@ -127,24 +161,28 @@ export class UpdateAssetDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Asset code' })
+  @ApiPropertyOptional({ description: 'Asset code', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   asset_code?: string;
 
-  @ApiPropertyOptional({ description: 'Serial number' })
+  @ApiPropertyOptional({ description: 'Serial number', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   serial_number?: string;
 
-  @ApiPropertyOptional({ description: 'Manufacturer' })
+  @ApiPropertyOptional({ description: 'Manufacturer', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   manufacturer?: string;
 
-  @ApiPropertyOptional({ description: 'Model' })
+  @ApiPropertyOptional({ description: 'Model', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   model?: string;
 
   @ApiPropertyOptional({ description: 'Purchase date' })
@@ -152,29 +190,37 @@ export class UpdateAssetDto {
   @IsDateString()
   purchase_date?: string;
 
+  // R14-07 (sweep): mirror CreateAssetDto money bounds on update.
   @ApiPropertyOptional({ description: 'Purchase price' })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   purchase_price?: number;
 
   @ApiPropertyOptional({ description: 'Current value' })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   current_value?: number;
 
-  @ApiPropertyOptional({ description: 'Location' })
+  @ApiPropertyOptional({ description: 'Location', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
-  @ApiPropertyOptional({ description: 'Status' })
+  @ApiPropertyOptional({ description: 'Status', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Condition' })
+  @ApiPropertyOptional({ description: 'Condition', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   condition?: string;
 }
 
@@ -211,11 +257,17 @@ export class AssetTransferItemDto {
 }
 
 export class TransferAssetsDto {
+  // F-020: cap the batch so one request cannot run thousands of per-row
+  // findFirst+update queries inside a single transaction; require at least one.
   @ApiProperty({
-    description: 'Array of transfer items',
+    description: 'Array of transfer items (1..100)',
     type: [AssetTransferItemDto],
+    minItems: 1,
+    maxItems: 100,
   })
   @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100, { message: 'transfers cannot exceed 100 items' })
   @ValidateNested({ each: true })
   @Type(() => AssetTransferItemDto)
   transfers!: AssetTransferItemDto[];
@@ -242,9 +294,14 @@ export class CreateInventoryItemDto {
   @MaxLength(255)
   category?: string;
 
+  // R14-07: quantity/reorder_level are stock counts (whole, non-negative) and
+  // unit_price is non-negative money; a negative value corrupts stock-level math
+  // and unit_price*quantity rollups. Bound them with @Min(0)/@IsInt/@Max.
   @ApiPropertyOptional({ description: 'Quantity on hand', example: 50 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit of measure', example: 'reams' })
@@ -255,11 +312,15 @@ export class CreateInventoryItemDto {
   @ApiPropertyOptional({ description: 'Unit price', example: 450 })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   unit_price?: number;
 
   @ApiPropertyOptional({ description: 'Reorder level', example: 10 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
   reorder_level?: number;
 
   @ApiPropertyOptional({
@@ -296,9 +357,13 @@ export class UpdateInventoryItemDto {
   @MaxLength(255)
   category?: string;
 
+  // R14-07: mirror CreateInventoryItemDto bounds so an update cannot persist a
+  // negative quantity/unit_price/reorder_level.
   @ApiPropertyOptional({ description: 'Quantity on hand' })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit of measure' })
@@ -309,11 +374,15 @@ export class UpdateInventoryItemDto {
   @ApiPropertyOptional({ description: 'Unit price' })
   @IsOptional()
   @IsNumber()
+  @Min(0)
+  @Max(10_000_000)
   unit_price?: number;
 
   @ApiPropertyOptional({ description: 'Reorder level' })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
   reorder_level?: number;
 
   @ApiPropertyOptional({ description: 'Storage location' })
@@ -351,13 +420,27 @@ export class AssetsQueryDto {
   @IsString()
   search?: string;
 
-  @ApiPropertyOptional({ description: 'Page number', example: '1' })
+  // F-021: validate page/limit as bounded integers. `limit=abc` (NaN) and
+  // `limit=-5` (out of range) are now rejected by the ValidationPipe with a
+  // 400 instead of flowing through to Prisma as `take: NaN` (→ a 500 that
+  // leaked the raw query) or `take: -5` (→ a wrong hasNextPage).
+  @ApiPropertyOptional({ description: 'Page number', example: 1, minimum: 1 })
   @IsOptional()
-  @IsString()
-  page?: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
 
-  @ApiPropertyOptional({ description: 'Results per page', example: '20' })
+  @ApiPropertyOptional({
+    description: 'Results per page',
+    example: 20,
+    minimum: 1,
+    maximum: 100,
+  })
   @IsOptional()
-  @IsString()
-  limit?: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }

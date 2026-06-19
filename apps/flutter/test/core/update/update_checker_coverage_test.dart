@@ -101,7 +101,7 @@ void main() {
         'minimumVersion': '1.0.0',
         'updateUrl': 'https://example.com',
         'isForceUpdate': false,
-      });
+      },);
       final container = _container(api);
 
       final checker = container.read(updateCheckerProvider);
@@ -114,7 +114,7 @@ void main() {
         'minimumVersion': '1.0.0',
         'updateUrl': '',
         'isForceUpdate': false,
-      });
+      },);
       final container = _container(api);
 
       final first = container.read(updateCheckerProvider);
@@ -131,7 +131,7 @@ void main() {
         'minimumVersion': '1.0.0',
         'updateUrl': 'https://example.com',
         'isForceUpdate': false,
-      });
+      },);
       final container = _container(api);
 
       final state = await container.read(updateCheckerProvider).check();
@@ -156,7 +156,7 @@ void main() {
         'minimumVersion': '1.0.0',
         'updateUrl': 'https://example.com/dl',
         'isForceUpdate': false,
-      });
+      },);
       final container = _container(api);
 
       final state = await container.read(updateCheckerProvider).check();
@@ -178,7 +178,7 @@ void main() {
         'minimumVersion': '1.0.0',
         'updateUrl': 'https://example.com/dl',
         'isForceUpdate': true,
-      });
+      },);
       final container = _container(api);
 
       final state = await container.read(updateCheckerProvider).check();
@@ -219,7 +219,7 @@ void main() {
         'minimumVersion': '1.0.0',
         'updateUrl': '',
         'isForceUpdate': false,
-      });
+      },);
       final container = _container(api);
 
       final state = await container.read(updateCheckerProvider).check();
@@ -236,7 +236,7 @@ void main() {
         'minimumVersion': '1.0.0',
         'updateUrl': 'https://example.com',
         'isForceUpdate': false,
-      });
+      },);
       final container = _container(api);
       final checker = container.read(updateCheckerProvider);
 
@@ -259,7 +259,7 @@ void main() {
         'minimumVersion': '1.0.0',
         'updateUrl': '',
         'isForceUpdate': false,
-      });
+      },);
       final container = _container(api);
 
       final state = await container.read(updateCheckStateProvider.future);

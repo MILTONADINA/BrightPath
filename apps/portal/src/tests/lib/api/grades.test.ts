@@ -197,6 +197,27 @@ describe('grades API', () => {
       await fetchClassGrades('c1', 'sub1', 'a1');
       expect(mockGet).toHaveBeenCalledWith('/grades', { params: { classId: 'c1', subjectId: 'sub1', assessmentId: 'a1' } });
     });
+
+    it('should unwrap a paginated { data, meta } envelope to the inner array', async () => {
+      // Backend GET /grades paginates; backendApi unwraps only the outer
+      // {success,data}, so response.data is the inner { data, meta } page.
+      mockGet.mockResolvedValue({
+        data: { data: [{ id: 'g1' }, { id: 'g2' }], meta: { total: 2, page: 1, limit: 25, hasMore: false } },
+      });
+
+      const result = await fetchClassGrades('c1', 'sub1', 'a1');
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(2);
+      expect(result[0].id).toBe('g1');
+    });
+
+    it('should still return a plain array unchanged (back-compat)', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'g1' }] });
+
+      const result = await fetchClassGrades('c1', 'sub1', 'a1');
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('g1');
+    });
   });
 
   describe('fetchAssessmentGrades', () => {
@@ -736,11 +757,13 @@ describe('grades API', () => {
   // ============================
 
   describe('updateAssessmentWorkflow', () => {
-    it('should PATCH /grades/assessments/:id/workflow', async () => {
+    it('should PATCH /grades/assessments/:id/status', async () => {
       mockPatch.mockResolvedValue({});
 
+      // Realigned to the canonical status route (there is no /workflow route);
+      // the workflow state is driven through PATCH /grades/assessments/:id/status.
       await updateAssessmentWorkflow('a1', { step: 'review' });
-      expect(mockPatch).toHaveBeenCalledWith('/grades/assessments/a1/workflow', { step: 'review' });
+      expect(mockPatch).toHaveBeenCalledWith('/grades/assessments/a1/status', { step: 'review' });
     });
   });
 
@@ -796,11 +819,14 @@ describe('grades API', () => {
   // ============================
 
   describe('rejectAssessmentWithNotification', () => {
-    it('should POST to /grades/assessments/:id/reject-notify', async () => {
+    it('should POST to /grades/assessments/:id/reject', async () => {
       mockPost.mockResolvedValue({});
 
+      // Realigned from /reject-notify (no such backend route) to /reject, which
+      // performs the rejection with the same { reason } body; the teacher is
+      // notified by the rejection workflow itself.
       await rejectAssessmentWithNotification('a1', 'Incorrect entries');
-      expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/reject-notify', { reason: 'Incorrect entries' });
+      expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/reject', { reason: 'Incorrect entries' });
     });
   });
 

@@ -26,22 +26,36 @@ import { SentryService } from './common/monitoring/sentry.service';
 const expressApp = express();
 let bootstrapPromise: Promise<void> | null = null;
 
-const ALLOWED_ORIGINS = [process.env.FRONTEND_URL, process.env.MARKETING_URL]
+const ALLOWED_ORIGINS = [
+  process.env.FRONTEND_URL,
+  process.env.MARKETING_URL,
+  // Production aliases as a safety net so CORS never breaks if env is unset.
+  'https://bright-path-ten.vercel.app',
+  'https://marketing-plum-sigma.vercel.app',
+]
   .filter((o): o is string => !!o)
   .map((o) => o.replace(/\/+$/, ''));
+
+// Vercel preview deployments. Preview hostnames are
+// `<project>-<hash-or-git-branch>-<team-scope>.vercel.app`. We anchor on BOTH
+// the exact project slugs AND our team scope, so an attacker cannot register a
+// look-alike project (e.g. bright-path-evil.vercel.app — which the previous
+// `(bright-path|marketing)[a-z0-9-]*` matched) and receive credentialed CORS
+// (CWE-942). An attacker cannot deploy under our team scope. Production aliases
+// are handled by ALLOWED_ORIGINS above.
+const VERCEL_PREVIEW_SCOPE =
+  process.env.VERCEL_PREVIEW_SCOPE ?? 'miltons-projects-42574343';
+const PREVIEW_ORIGIN_RE = new RegExp(
+  `^https://(bright-path-ten|marketing-plum-sigma)-[a-z0-9-]+-${VERCEL_PREVIEW_SCOPE}\\.vercel\\.app$`,
+);
 
 /** Returns the value to echo into Access-Control-Allow-Origin, or null. */
 function resolveCorsOrigin(origin?: string): string | null {
   if (!origin) return null;
   const normalized = origin.replace(/\/+$/, '');
   if (ALLOWED_ORIGINS.includes(normalized)) return origin;
-  // Vercel preview deployments of the portal / marketing projects.
-  if (
-    /^https:\/\/(bright-path|marketing)[a-z0-9-]*\.vercel\.app$/.test(
-      normalized,
-    )
-  )
-    return origin;
+  // Vercel preview deployments of the portal / marketing projects (scoped).
+  if (PREVIEW_ORIGIN_RE.test(normalized)) return origin;
   // Local development servers — never honored in production (SEC-3): a
   // hostile page on a victim's machine is still a localhost origin, and CORS
   // here is credentialed.

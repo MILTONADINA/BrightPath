@@ -14,7 +14,7 @@ export class GdprDataService {
     // resolve this profile's student rows so portability actually returns the
     // subject's enrollments/grades/attendance/medical data (previously empty).
     const studentRecords = await this.prisma.students.findMany({
-      where: { profile_id: userId, tenant_id: tenantId },
+      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
       take: 1000, // a profile maps to at most a handful of student records
     });
@@ -60,7 +60,7 @@ export class GdprDataService {
         take: 100,
       }),
       this.prisma.notifications.findMany({
-        where: { recipient_id: userId, tenant_id: tenantId },
+        where: { recipient_id: userId, tenant_id: tenantId, deleted_at: null },
         take: 500,
       }),
       this.prisma.tenant_settings.findMany({

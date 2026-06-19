@@ -20,7 +20,6 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -51,7 +50,7 @@ export class ActivitiesController {
     return this.activitiesService.createActivity({
       ...dto,
       tenant_id: tenantId,
-    } as unknown as Prisma.extra_curricular_activitiesUncheckedCreateInput);
+    });
   }
 
   @Get()

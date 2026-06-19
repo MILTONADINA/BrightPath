@@ -1,0 +1,387 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { Logger } from '@nestjs/common';
+import axios from 'axios';
+import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
+import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+
+jest.mock('axios');
+const mockedAxios = axios as jest.Mocked<typeof axios>;
+
+const U = 'user-1';
+const T = 'tenant-1';
+
+describe('FinanceGatewayStripeService', () => {
+  let service: FinanceGatewayStripeService;
+  let prisma: any;
+  let gateways: { getForCharge: jest.Mock };
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          student_id: 's-1',
+          total_amount: 1000,
+          amount_paid: 0,
+          currency: 'KES',
+        }),
+      },
+      payments: {
+        create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
+        // R77-02 idempotency dup-check; null => no in-flight pending row.
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      // payment_date is @db.Date; resolveTenantLocalDate reads the tenant tz.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+      // R16-02: the cross-family guard derives roles from the DB and asserts the
+      // caller is linked to the invoice's student. Default = a STAFF role (admin)
+      // → validateParentChildAccess passes through, preserving legacy behaviour.
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      },
+      students: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      guardians: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    };
+    // R7-02: the initiator MUST read the DECRYPTED config via getForCharge(),
+    // not the redacted client-facing get() (which strips secret_key et al.).
+    gateways = { getForCharge: jest.fn().mockResolvedValue(null) };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        FinanceGatewayStripeService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: FinanceGatewaySettingsService, useValue: gateways },
+      ],
+    }).compile();
+    service = module.get(FinanceGatewayStripeService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('charges in the invoice currency (NOT hardcoded usd) on success', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_123', id: 'pi_123' },
+    } as any);
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: 'cs_123', paymentIntentId: 'pi_123' });
+    const body = mockedAxios.post.mock.calls[0][1] as string;
+    expect(body).toContain('amount=5000'); // cents
+    expect(body).toContain('currency=kes'); // from the invoice, not usd
+    expect(body).not.toContain('currency=usd');
+    // R4-03: the Stripe metadata invoice key the webhook reconciles on is
+    // snake_case (metadata.invoice_id), NOT camelCase, or the invoice-paid
+    // update silently no-ops.
+    expect(decodeURIComponent(body)).toContain('metadata[invoice_id]=inv-1');
+    expect(body).not.toContain('invoiceId');
+  });
+
+  it('R7-02: reads the DECRYPTED secret via getForCharge() and sends it as the Bearer token (not Bearer undefined)', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_123', id: 'pi_123' },
+    } as any);
+    await service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 });
+    // The redacted get() is never used on the charge path.
+    expect((gateways as any).get).toBeUndefined();
+    expect(gateways.getForCharge).toHaveBeenCalledWith(U, 'stripe');
+    const opts = mockedAxios.post.mock.calls[0][2] as any;
+    expect(opts.headers.Authorization).toBe('Bearer sk');
+    expect(opts.headers.Authorization).not.toContain('undefined');
+  });
+
+  it('R4-03: persists a pending payments row keyed by the PaymentIntent id (webhook has a row to credit), and does NOT credit it', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_123', id: 'pi_abc' },
+    } as any);
+    // EAT (UTC+3) at 23:30 UTC -> 02:30 local next day. payment_date is
+    // @db.Date; new Date() would truncate to the UTC day (2026-06-15) instead
+    // of the tenant-local day (2026-06-16).
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-15T23:30:00.000Z'));
+    await service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 });
+    expect(prisma.payments.create).toHaveBeenCalledTimes(1);
+    const arg = prisma.payments.create.mock.calls[0][0];
+    expect(arg.data).toMatchObject({
+      tenant_id: T,
+      invoice_id: 'inv-1',
+      student_id: 's-1',
+      amount: 50,
+      payment_method: 'stripe',
+      // payment_reference MUST be the PaymentIntent id — the key the
+      // stripe-webhook's reconcileFeePayment(.eq('payment_reference', id)) and
+      // logTenantId lookup both match on.
+      payment_reference: 'pi_abc',
+      // payment_date MUST be the tenant-LOCAL calendar date (@db.Date), not the
+      // UTC-truncated new Date().
+      payment_date: '2026-06-16',
+      // status MUST be 'pending' — the webhook transitions pending -> completed.
+      // Crediting (completed) here would let the webhook double-credit.
+      status: 'pending',
+    });
+    jest.useRealTimers();
+  });
+
+  it('R4-03: does NOT persist a payments row when Stripe returns no PaymentIntent id', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_123' },
+    } as any);
+    await service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 });
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('returns empty when not configured / on a provider error', async () => {
+    expect(
+      await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
+    ).toEqual({ clientSecret: '', paymentIntentId: '' });
+
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockRejectedValueOnce(new Error('bad key'));
+    expect(
+      await service.createStripeIntent(U, { invoiceId: 'i', amount: 1 }),
+    ).toEqual({ clientSecret: '', paymentIntentId: '' });
+  });
+
+  it('blanks missing client_secret/id fields', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({ data: {} } as any);
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+  });
+
+  it('returns empty when the gateway is disabled (no charge)', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: false,
+    });
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  it('rejects an amount over the invoice balance (no charge)', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: 100,
+      amount_paid: 80,
+      currency: 'KES',
+    });
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 500,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  // --- R16-02 regression: cross-family payment-authorization (IDOR) ---
+
+  it('R16-02: rejects a PARENT-only caller not linked to the invoice student (403) — no Stripe intent, no payments row', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).rejects.toThrow(/your own children/i);
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('R16-02: allows a PARENT linked to the invoice student (guardian) — creates the intent', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce({ id: 'g-1' });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_ok', id: 'pi_ok' },
+    } as any);
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: 'cs_ok', paymentIntentId: 'pi_ok' });
+    expect(prisma.payments.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns empty when the invoice is not in the caller tenant', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    prisma.invoices.findFirst.mockResolvedValueOnce(null);
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'foreign',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  it('returns empty when the caller has no tenant (profile lookup null)', async () => {
+    // tenant() returns null => the `!t` short-circuit fires before any charge.
+    prisma.profiles.findUnique.mockResolvedValueOnce(null);
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('returns empty when the caller profile has a null tenant_id', async () => {
+    // u exists but u.tenant_id is null => `?? null` falsy branch => tenant null.
+    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  it('R7-16: throws PAYMENT_GATEWAY_ERROR (does NOT swallow into empty) when the post-creation pending payments row fails to persist', async () => {
+    // The dangerous case: Stripe SUCCEEDS (an intent with metadata[invoice_id]
+    // now exists and can collect money) but the pending-payments INSERT throws.
+    // The old bare `catch { return empty; }` swallowed this, leaving an
+    // unreconcilable orphan. The fix must surface the failure to the caller.
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_123', id: 'pi_orphan' },
+    } as any);
+    prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PAYMENT_GATEWAY_ERROR,
+      // 502 — the gateway moved forward but we could not durably record it.
+      response: {
+        details: { paymentIntentId: 'pi_orphan', invoiceId: 'inv-1' },
+      },
+    });
+    await expect(
+      (async () => {
+        gateways.getForCharge.mockResolvedValueOnce({
+          secret_key: 'sk',
+          is_enabled: true,
+        });
+        mockedAxios.post.mockResolvedValueOnce({
+          data: { client_secret: 'cs_123', id: 'pi_orphan' },
+        } as any);
+        prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
+        return service.createStripeIntent(U, {
+          invoiceId: 'inv-1',
+          amount: 50,
+        });
+      })(),
+    ).rejects.toBeInstanceOf(DomainException);
+  });
+
+  it('R7-16: logs the orphaned PaymentIntent id at error level when the pending row fails to persist (operator can reconcile)', async () => {
+    const errSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { client_secret: 'cs_123', id: 'pi_orphan' },
+    } as any);
+    prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).rejects.toBeInstanceOf(DomainException);
+    expect(errSpy).toHaveBeenCalledTimes(1);
+    expect(errSpy.mock.calls[0][0]).toContain('pi_orphan');
+    expect(errSpy.mock.calls[0][0]).toContain('reconciliation');
+    errSpy.mockRestore();
+  });
+
+  it('R7-16: logs (does NOT silently swallow) a Stripe API failure before returning empty', async () => {
+    const errSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      is_enabled: true,
+    });
+    mockedAxios.post.mockRejectedValueOnce(new Error('stripe 500'));
+
+    const res = await service.createStripeIntent(U, {
+      invoiceId: 'inv-1',
+      amount: 50,
+    });
+    expect(res).toEqual({ clientSecret: '', paymentIntentId: '' });
+    // No DB write attempted (no intent id was returned).
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+    expect(errSpy).toHaveBeenCalledTimes(1);
+    expect(errSpy.mock.calls[0][0]).toContain(
+      'Stripe PaymentIntent creation failed',
+    );
+    expect(errSpy.mock.calls[0][0]).toContain('inv-1');
+    errSpy.mockRestore();
+  });
+});

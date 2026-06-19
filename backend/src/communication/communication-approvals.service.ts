@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ReviewApprovalDto } from './dto/comm-approval.dto';
+import { ReviewApprovalDto, CreateApprovalDto } from './dto/comm-approval.dto';
 
 /**
  * Message approval queue. Tenant-scoped on top of RLS. `message_id` references
@@ -74,6 +74,25 @@ export class CommunicationApprovalsService {
         },
       };
     });
+  }
+
+  async create(tenantId: string, requestedBy: string, dto: CreateApprovalDto) {
+    const row = await this.prisma.message_approvals.create({
+      data: {
+        tenant_id: tenantId,
+        message_id: dto.messageId,
+        requested_by: requestedBy,
+        reviewer_role: dto.reviewerRole,
+        status: 'pending',
+        expires_at: dto.expiresAt ? new Date(dto.expiresAt) : null,
+      },
+    });
+    return {
+      ...row,
+      created_at: row.created_at?.toISOString() ?? null,
+      updated_at: row.updated_at?.toISOString() ?? null,
+      expires_at: row.expires_at?.toISOString() ?? null,
+    };
   }
 
   async review(

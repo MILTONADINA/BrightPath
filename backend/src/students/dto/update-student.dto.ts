@@ -1,13 +1,16 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsString,
-  IsOptional,
-  IsDateString,
-  IsUUID,
-  IsEmail,
-  MaxLength,
-} from 'class-validator';
+import { IsString, IsOptional, IsDateString, MaxLength } from 'class-validator';
 
+// R48-03: this DTO is spread straight into prisma.students.update, so EVERY
+// field here must be a real `students` scalar column — otherwise the write
+// throws PrismaClientValidationError ("Unknown argument") -> unhandled 500.
+// email / phone / address / class_section_id were declared here but the
+// students model has NONE of them (contact lives on guardian_*; class
+// placement goes through the student_enrollments join table), so any PATCH
+// /students/:id carrying them 500'd. They are removed: with the global
+// whitelist+forbidNonWhitelisted ValidationPipe a caller that still sends them
+// now gets a clean 400, never a 500. (Re-enrolling a student into a class
+// section is a separate enrollment operation, not a students-row update.)
 export class UpdateStudentDto {
   @ApiPropertyOptional({ description: 'First name', maxLength: 100 })
   @IsOptional()
@@ -21,17 +24,6 @@ export class UpdateStudentDto {
   @MaxLength(100)
   last_name?: string;
 
-  @ApiPropertyOptional({ description: 'Email address' })
-  @IsOptional()
-  @IsEmail()
-  email?: string;
-
-  @ApiPropertyOptional({ description: 'Phone number', maxLength: 20 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  phone?: string;
-
   @ApiPropertyOptional({ description: 'Date of birth (ISO string)' })
   @IsOptional()
   @IsDateString()
@@ -42,17 +34,6 @@ export class UpdateStudentDto {
   @IsString()
   @MaxLength(20)
   gender?: string;
-
-  @ApiPropertyOptional({ description: 'Address', maxLength: 500 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  address?: string;
-
-  @ApiPropertyOptional({ description: 'Class section ID', format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  class_section_id?: string;
 
   @ApiPropertyOptional({ description: 'Admission number', maxLength: 50 })
   @IsOptional()

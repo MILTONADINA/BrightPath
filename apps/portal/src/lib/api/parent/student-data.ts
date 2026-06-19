@@ -68,13 +68,55 @@ export interface StudentPayment {
 }
 
 export async function fetchStudentInvoices(studentId: string): Promise<StudentInvoice[]> {
-  const { data } = await backendApi.get<StudentInvoice[]>(`/finance/students/${studentId}/invoices`);
-  return data;
+  // Backend returns raw `invoices` rows with total_amount / amount_paid / balance
+  // (Decimal -> JSON string); the portal reads total_amount / paid_amount. Map at
+  // the boundary so Paid/balance render real values, not 0 (R25-02 sibling).
+  const { data } = await backendApi.get<
+    Array<Omit<StudentInvoice, 'total_amount' | 'paid_amount' | 'balance'> & {
+      total_amount?: number | string | null;
+      amount_paid?: number | string | null;
+      paid_amount?: number | string | null;
+      balance?: number | string | null;
+    }>
+  >(`/finance/students/${studentId}/invoices`);
+  return (data || []).map(({ amount_paid, ...inv }) => {
+    const total = Number(inv.total_amount) || 0;
+    const paid = Number(amount_paid ?? inv.paid_amount) || 0;
+    return {
+      ...inv,
+      total_amount: total,
+      paid_amount: paid,
+      balance: inv.balance != null ? Number(inv.balance) || 0 : total - paid,
+    };
+  });
 }
 
 export async function fetchStudentPayments(studentId: string): Promise<StudentPayment[]> {
-  const { data } = await backendApi.get<StudentPayment[]>(`/finance/students/${studentId}/payments`);
-  return data;
+  // R63: there is NO GET /finance/students/:id/payments backend route (404). The
+  // parent/student-accessible source of truth is GET /finance/students/:id/summary
+  // (@Roles ADMIN,FINANCE,STUDENT,PARENT + ParentChildGuard), which already returns
+  // { invoices, payments, summary }. Derive the payment list from it so the parent
+  // "Recent Payments" card shows real data. Map the boundary: the payments row has
+  // payment_reference / receipt_number (NOT transaction_reference), so coalesce to
+  // populate the field the UI reads instead of rendering a permanent "N/A".
+  const { data } = await backendApi.get<{
+    payments?: Array<
+      Omit<StudentPayment, 'transaction_reference'> & {
+        transaction_reference?: string | null;
+        payment_reference?: string | null;
+        receipt_number?: string | null;
+      }
+    >;
+  }>(`/finance/students/${studentId}/summary`);
+  return (data?.payments || []).map((p) => ({
+    id: p.id,
+    amount: Number(p.amount) || 0,
+    payment_method: p.payment_method,
+    transaction_reference:
+      p.transaction_reference ?? p.payment_reference ?? p.receipt_number ?? null,
+    payment_date: p.payment_date,
+    status: p.status,
+  }));
 }
 
 // ============================================================================

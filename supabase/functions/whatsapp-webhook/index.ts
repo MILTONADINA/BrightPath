@@ -14,6 +14,8 @@ import {
   createClient,
   SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { verifyGetSubscription, verifyPostSignature } from "./verify.ts";
+import { buildIncomingLogRow } from "./incoming-log.ts";
 
 // Webhooks are server-to-server — no CORS headers are needed or sent.
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -64,55 +66,61 @@ serve(async (req) => {
       const token = url.searchParams.get("hub.verify_token");
       const challenge = url.searchParams.get("hub.challenge");
 
-      const verifyToken =
-        Deno.env.get("WHATSAPP_VERIFY_TOKEN") || "brightpath_verify_token";
+      // FAIL CLOSED (R6-34): the verify token is mandatory and is compared in
+      // constant time. There is no hardcoded fallback — falling back to a
+      // committed literal would let anyone reading the public repo confirm a
+      // webhook subscription against Meta if the env var were unset.
+      const result = verifyGetSubscription(
+        Deno.env.get("WHATSAPP_VERIFY_TOKEN"),
+        mode,
+        token,
+        challenge,
+      );
 
-      if (mode === "subscribe" && token === verifyToken) {
-        console.warn("Webhook verified");
-        return new Response(challenge, {
-          status: 200,
-          headers: { "Content-Type": "text/plain" },
+      if (!result.ok) {
+        if (result.status === 503) {
+          console.error(
+            "[WhatsApp Webhook] WHATSAPP_VERIFY_TOKEN not configured — rejecting verification",
+          );
+        }
+        return new Response(result.error, {
+          status: result.status,
+          headers: JSON_HEADERS,
         });
       }
 
-      return new Response("Verification failed", {
-        status: 403,
-        headers: JSON_HEADERS,
+      console.warn("Webhook verified");
+      return new Response(result.challenge, {
+        status: 200,
+        headers: { "Content-Type": "text/plain" },
       });
     }
 
     // Handle webhook events (POST request)
     if (req.method === "POST") {
       // --- X-Hub-Signature-256 verification ---
-      const WHATSAPP_APP_SECRET = Deno.env.get("WHATSAPP_APP_SECRET");
-      if (!WHATSAPP_APP_SECRET) {
-        console.error("[WhatsApp Webhook] WHATSAPP_APP_SECRET not configured — rejecting request");
-        return new Response(JSON.stringify({ error: "Webhook secret not configured" }), {
-          status: 503,
-          headers: JSON_HEADERS,
-        });
-      }
-
+      // FAIL CLOSED (R6-34): secret mandatory; signature compared in constant
+      // time to close the timing side-channel on X-Hub-Signature-256 forgery.
       const signature = req.headers.get("X-Hub-Signature-256");
       const body = await req.text();
 
-      if (!signature) {
-        return new Response("Missing signature", { status: 403, headers: JSON_HEADERS });
-      }
-
-      const key = await crypto.subtle.importKey(
-        "raw",
-        new TextEncoder().encode(WHATSAPP_APP_SECRET),
-        { name: "HMAC", hash: "SHA-256" },
-        false,
-        ["sign"]
+      const verification = await verifyPostSignature(
+        Deno.env.get("WHATSAPP_APP_SECRET"),
+        signature,
+        body,
       );
-      const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
-      const expectedSignature = "sha256=" + Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
-
-      if (signature !== expectedSignature) {
-        console.warn("[WhatsApp Webhook] REJECTED — invalid X-Hub-Signature-256");
-        return new Response("Invalid signature", { status: 403, headers: JSON_HEADERS });
+      if (!verification.ok) {
+        if (verification.status === 503) {
+          console.error(
+            "[WhatsApp Webhook] WHATSAPP_APP_SECRET not configured — rejecting request",
+          );
+        } else {
+          console.warn(`[WhatsApp Webhook] REJECTED — ${verification.error}`);
+        }
+        return new Response(verification.error, {
+          status: verification.status,
+          headers: JSON_HEADERS,
+        });
       }
 
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -150,7 +158,7 @@ serve(async (req) => {
                   p_external_message_id: status.id,
                   p_status: status.status,
                   p_error_message: errorMessage,
-                }
+                },
               );
 
               if (error) {
@@ -165,24 +173,29 @@ serve(async (req) => {
               console.warn(
                 `Incoming message from ${message.from}: ${
                   message.text?.body || message.type
-                }`
+                }`,
               );
 
-              // Store incoming message for admin review
-              // This could trigger notifications to school admins
-              const { error } = await supabase.from("notifications").insert({
-                tenant_id: await findTenantByPhone(
-                  supabase,
-                  value.metadata.display_phone_number
-                ),
-                title: "Incoming WhatsApp Message",
-                message: message.text?.body || `[${message.type} message]`,
-                type: "whatsapp_incoming",
-                channel: "whatsapp",
-                external_message_id: message.id,
-                recipient_contact: message.from,
-                delivery_status: "delivered",
-              });
+              // Store the inbound message in `communication_logs` (the table
+              // for provider messages with a recipient_contact/provider_message_id
+              // and a NULLABLE recipient_id). `notifications` is the wrong table
+              // here: its recipient_id is a NOT-NULL FK to public_users, but an
+              // inbound message arrives from an arbitrary external phone that has
+              // no user identity. R32-07.
+              const tenantId = await findTenantByPhone(
+                supabase,
+                value.metadata.display_phone_number,
+              );
+              const { error } = await supabase.from("communication_logs")
+                .insert(
+                  buildIncomingLogRow(
+                    tenantId,
+                    message.from,
+                    message.text?.body || `[${message.type} message]`,
+                    message.id,
+                    message.type,
+                  ),
+                );
 
               if (error) {
                 console.error("Failed to store incoming message:", error);
@@ -216,7 +229,7 @@ serve(async (req) => {
  */
 async function findTenantByPhone(
   supabase: SupabaseClient,
-  phoneNumber: string
+  phoneNumber: string,
 ): Promise<string | null> {
   // Try to find tenant with this WhatsApp number configured
   const { data, error } = await supabase
@@ -226,7 +239,9 @@ async function findTenantByPhone(
     .single();
 
   if (error || !data) {
-    console.warn(`[WhatsApp Webhook] No tenant found for phone: ${phoneNumber}`);
+    console.warn(
+      `[WhatsApp Webhook] No tenant found for phone: ${phoneNumber}`,
+    );
     return null;
   }
 

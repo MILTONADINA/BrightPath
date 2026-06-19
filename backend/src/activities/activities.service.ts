@@ -1,8 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ActivitiesCoreService } from './activities-core.service';
+import {
+  ActivitiesCoreService,
+  ActivityCreateInput,
+} from './activities-core.service';
 import { ActivitiesParticipationService } from './activities-participation.service';
-import { ActivitiesSessionsService } from './activities-sessions.service';
+import {
+  ActivitiesSessionsService,
+  SessionCreateInput,
+  SessionUpdateInput,
+} from './activities-sessions.service';
 
 @Injectable()
 export class ActivitiesService {
@@ -13,7 +20,7 @@ export class ActivitiesService {
   ) {}
 
   // ── Activities ───────────────────────────────────────────────────────
-  createActivity(data: Prisma.extra_curricular_activitiesUncheckedCreateInput) {
+  createActivity(data: ActivityCreateInput) {
     return this.coreService.createActivity(data);
   }
 
@@ -81,7 +88,7 @@ export class ActivitiesService {
   }
 
   // ── Sessions ─────────────────────────────────────────────────────────
-  createSession(data: Prisma.activity_sessionsUncheckedCreateInput) {
+  createSession(data: SessionCreateInput) {
     return this.sessionsService.createSession(data);
   }
 
@@ -97,11 +104,7 @@ export class ActivitiesService {
     return this.sessionsService.findSessions(tenantId, filters);
   }
 
-  updateSession(
-    id: string,
-    tenantId: string,
-    data: Prisma.activity_sessionsUncheckedUpdateInput,
-  ) {
+  updateSession(id: string, tenantId: string, data: SessionUpdateInput) {
     return this.sessionsService.updateSession(id, tenantId, data);
   }
 

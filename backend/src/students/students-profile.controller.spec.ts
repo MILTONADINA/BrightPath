@@ -3,6 +3,7 @@ import { StudentsProfileController } from './students-profile.controller';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('StudentsProfileController', () => {
   let controller: StudentsProfileController;
@@ -30,6 +31,8 @@ describe('StudentsProfileController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<StudentsProfileController>(
@@ -43,6 +46,30 @@ describe('StudentsProfileController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ========== R30-01: cross-family IDOR guard ==========
+  // GET :id/certificates and :id/achievements are role-gated to PARENT/STUDENT
+  // and return child PII (name + admission_number). Without ParentChildGuard a
+  // parent/student could pass any same-tenant student's UUID and read another
+  // family's certificates/achievements. Assert the guard is applied at the
+  // handler level so the linkage check runs.
+  describe('ParentChildGuard is applied (R30-01)', () => {
+    const guardsFor = (method: string): unknown[] =>
+      (Reflect.getMetadata(
+        '__guards__',
+        StudentsProfileController.prototype[
+          method as keyof typeof StudentsProfileController.prototype
+        ],
+      ) as unknown[]) ?? [];
+
+    it('guards getCertificates with ParentChildGuard', () => {
+      expect(guardsFor('getCertificates')).toContain(ParentChildGuard);
+    });
+
+    it('guards getAchievements with ParentChildGuard', () => {
+      expect(guardsFor('getAchievements')).toContain(ParentChildGuard);
+    });
   });
 
   // ========== CERTIFICATES ==========

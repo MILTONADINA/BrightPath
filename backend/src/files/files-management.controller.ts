@@ -21,6 +21,7 @@ import { FilesService } from './files.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AppRole } from '../auth/app-roles';
 import { FileResponseDto } from './dto';
 
 @ApiTags('Files')
@@ -66,7 +67,13 @@ export class FilesManagementController {
     @Req() req: Request,
   ): Promise<FileResponseDto> {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.filesService.getFile(id, tenantId);
+    // PARENT/STUDENT callers must own the file (uploaded it, or it is attached
+    // to their own / their child's student record) — tenant scoping alone is a
+    // within-tenant IDOR. The service short-circuits staff roles.
+    return this.filesService.getFile(id, tenantId, {
+      userId: req.user?.sub ?? '',
+      roles: (req as Request & { userRoles?: AppRole[] }).userRoles ?? [],
+    });
   }
 
   // ──────────────────────────────────────────────

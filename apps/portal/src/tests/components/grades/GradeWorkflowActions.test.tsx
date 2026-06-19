@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -34,6 +34,9 @@ vi.mock('@/hooks/useRoleHierarchy', () => ({
 
 vi.mock('@/lib/api/grades', () => ({
   updateAssessmentWorkflow: vi.fn().mockResolvedValue({}),
+  verifyAssessmentAsHOD: vi.fn().mockResolvedValue(undefined),
+  verifyAssessmentAsExamOfficer: vi.fn().mockResolvedValue(undefined),
+  releaseGrades: vi.fn().mockResolvedValue(undefined),
   rejectAssessmentWithNotification: vi.fn().mockResolvedValue({}),
 }));
 
@@ -133,6 +136,34 @@ describe('GradeWorkflowActions', () => {
     wrap(<GradeWorkflowActions assessmentId="a1" currentStatus="draft" courseId="c1" />);
     fireEvent.click(screen.getByText('Submit for Review'));
     expect(screen.getByTestId('workflow-confirm-dialog')).toBeTruthy();
+  });
+
+  it('R80: Submit for Review dispatches PATCH /status { status: published } (not the old grade_status payload)', async () => {
+    const api = await import('@/lib/api/grades');
+    wrap(<GradeWorkflowActions assessmentId="a1" currentStatus="draft" courseId="c1" />);
+    fireEvent.click(screen.getByText('Submit for Review'));
+    fireEvent.click(screen.getByText('Confirm'));
+    await waitFor(() =>
+      expect(api.updateAssessmentWorkflow).toHaveBeenCalledWith('a1', {
+        status: 'published',
+      }),
+    );
+  });
+
+  it('R80: Release Grades dispatches the dedicated release endpoint', async () => {
+    const api = await import('@/lib/api/grades');
+    wrap(
+      <GradeWorkflowActions
+        assessmentId="a1"
+        currentStatus="exam_verified"
+        courseId="c1"
+      />,
+    );
+    fireEvent.click(screen.getByText('Release Grades'));
+    fireEvent.click(screen.getByText('Confirm'));
+    await waitFor(() =>
+      expect(api.releaseGrades).toHaveBeenCalledWith('a1'),
+    );
   });
 
   it('opens rejection dialog when Reject clicked', () => {

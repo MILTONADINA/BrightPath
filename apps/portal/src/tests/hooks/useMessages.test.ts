@@ -76,6 +76,24 @@ describe('useMessages', () => {
     expect(result.current).toHaveProperty('isSending');
   });
 
+  // R19-09 regression: MessagesTable destructures `deleteMessage`/`isDeleting`
+  // from this hook. Before the fix the hook never returned them, so the
+  // confirm-delete handler invoked undefined() -> TypeError.
+  it('returns a callable deleteMessage and a boolean isDeleting', () => {
+    const { result } = renderHook(() => useMessages(), { wrapper });
+    expect(result.current).toHaveProperty('deleteMessage');
+    expect(typeof result.current.deleteMessage).toBe('function');
+    expect(result.current).toHaveProperty('isDeleting');
+    expect(typeof result.current.isDeleting).toBe('boolean');
+  });
+
+  it('deleteMessage calls the real delete API with the message id', async () => {
+    const messagesApi = await import('@/lib/api/messages');
+    const { result } = renderHook(() => useMessages(), { wrapper });
+    await result.current.deleteMessage('msg-del-1');
+    expect(messagesApi.deleteMessage).toHaveBeenCalledWith('msg-del-1');
+  });
+
   it('messages is an array', () => {
     const { result } = renderHook(() => useMessages(), { wrapper });
     expect(Array.isArray(result.current.messages)).toBe(true);

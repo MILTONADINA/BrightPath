@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { onActivate } from "@/lib/a11y/activate";
 import BoltIcon from "@mui/icons-material/Bolt";
 import CheckIcon from "@mui/icons-material/Check";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
@@ -98,8 +99,7 @@ export function SubscriptionUpgradeDialog({
               <Card
                 key={plan.id}
                 onClick={() => setSelectedPlan(plan.id)}
-                sx={{ cursor: 'pointer', outline: selectedPlan === plan.id ? '2px solid' : 'none', outlineColor: 'primary.main', borderColor: selectedPlan === plan.id ? 'primary.main' : undefined, '&:hover': { borderColor: 'primary.light' } }}
-              >
+                sx={{ cursor: 'pointer', outline: selectedPlan === plan.id ? '2px solid' : 'none', outlineColor: 'primary.main', borderColor: selectedPlan === plan.id ? 'primary.main' : undefined, '&:hover': { borderColor: 'primary.light' } }} role="button" tabIndex={0} onKeyDown={onActivate(() => { setSelectedPlan(plan.id) })}>
                 <CardContent sx={{ p: 3 }}>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {/* Header */}

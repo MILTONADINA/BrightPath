@@ -10,6 +10,10 @@ import {
   IsUUID,
   IsNumber,
   IsBoolean,
+  IsArray,
+  MaxLength,
+  Min,
+  Max,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -32,7 +36,9 @@ export class CreateActivityAssessmentDto {
   notes?: string;
 
   @ApiPropertyOptional({ description: 'Assessment score' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000)
   @IsOptional()
   score?: number;
 
@@ -205,6 +211,8 @@ export class RecordNapLogDto {
   @ApiPropertyOptional({ description: 'Duration in minutes' })
   @IsNumber()
   @IsOptional()
+  @Min(0)
+  @Max(1440)
   duration_minutes?: number;
 }
 
@@ -281,12 +289,16 @@ export class RecordReadingAssessmentDto {
   reading_level!: string;
 
   @ApiPropertyOptional({ description: 'Fluency score' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000)
   @IsOptional()
   fluency_score?: number;
 
   @ApiPropertyOptional({ description: 'Comprehension score' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000)
   @IsOptional()
   comprehension_score?: number;
 
@@ -320,7 +332,11 @@ export class CreatePracticalAssessmentDto {
   description?: string;
 
   @ApiPropertyOptional({ description: 'Maximum score' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(1, {
+    message: 'max_score must be greater than 0 (used as a score divisor)',
+  })
+  @Max(1000)
   @IsOptional()
   max_score?: number;
 
@@ -340,7 +356,9 @@ export class RecordPracticalScoreDto {
   student_id!: string;
 
   @ApiProperty({ description: 'Score achieved' })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000)
   score!: number;
 
   @ApiPropertyOptional({ description: 'Feedback for the student' })
@@ -433,6 +451,8 @@ export class CreateClubDto {
   @ApiPropertyOptional({ description: 'Maximum number of members' })
   @IsNumber()
   @IsOptional()
+  @Min(1)
+  @Max(100_000)
   max_members?: number;
 
   @ApiPropertyOptional({ description: 'Requirements for joining' })
@@ -478,6 +498,8 @@ export class UpdateClubDto {
   @ApiPropertyOptional({ description: 'Maximum number of members' })
   @IsNumber()
   @IsOptional()
+  @Min(1)
+  @Max(100_000)
   max_members?: number;
 
   @ApiPropertyOptional({ description: 'Requirements for joining' })
@@ -588,6 +610,21 @@ export class CreateCareerAssessmentDto {
   @IsOptional()
   recommendations?: string;
 
+  @ApiPropertyOptional({ description: 'Counselor session notes' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(5000)
+  counselor_notes?: string;
+
+  @ApiPropertyOptional({
+    description: 'Recommended career paths for the student',
+    type: [String],
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  recommended_careers?: string[];
+
   @ApiPropertyOptional({ description: 'Assessment date in ISO 8601 format' })
   @IsDateString()
   @IsOptional()
@@ -651,6 +688,8 @@ export class CreateSubjectCombinationDto {
   @ApiPropertyOptional({ description: 'Maximum capacity' })
   @IsNumber()
   @IsOptional()
+  @Min(1)
+  @Max(100_000)
   max_capacity?: number;
 }
 

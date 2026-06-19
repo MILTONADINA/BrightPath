@@ -8,6 +8,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  ConflictException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -52,12 +53,18 @@ export class SubjectsAdminController {
     @Request() req: AuthenticatedRequest,
     @Body() data: CreateSubjectDto,
   ) {
-    return this.prisma.subjects.create({
-      data: {
-        ...data,
-        tenant_id: req.user.tenant_id,
-      } as unknown as Prisma.subjectsUncheckedCreateInput,
-    });
+    // Explicit allowlist (no `{ ...dto } as unknown as Prisma` spread) so a DTO
+    // field that drifts from a real subjects column fails tsc instead of being
+    // silently spread into the create.
+    const create: Prisma.subjectsUncheckedCreateInput = {
+      tenant_id: req.user.tenant_id ?? '',
+      name: data.name,
+      code: data.code,
+      description: data.description,
+      category: data.category,
+      is_active: data.is_active,
+    };
+    return this.prisma.subjects.create({ data: create });
   }
 
   /**
@@ -78,9 +85,18 @@ export class SubjectsAdminController {
     @Body() data: UpdateSubjectDto,
   ) {
     const tenantId = req.user.tenant_id;
+    // Explicit allowlist mirrors the create path — keeps the write honest if the
+    // UpdateSubjectDto and the subjects columns ever drift apart.
+    const update: Prisma.subjectsUncheckedUpdateInput = {
+      name: data.name,
+      code: data.code,
+      description: data.description,
+      category: data.category,
+      is_active: data.is_active,
+    };
     return this.prisma.subjects.updateMany({
       where: { id, ...(tenantId ? { tenant_id: tenantId } : {}) },
-      data: data,
+      data: update,
     });
   }
 
@@ -100,8 +116,27 @@ export class SubjectsAdminController {
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id;
+    const tenantScope = tenantId ? { tenant_id: tenantId } : {};
+    // R9-10 sibling: subjects has no deleted_at (hard-delete only) and several
+    // child FKs (grades.subject_id, class_subjects.subject_id,
+    // subject_assignments.subject_id, timetable_entries, ...) are onDelete:
+    // Cascade. A bare deleteMany silently cascade-wipes every grade for the
+    // subject — defeating the grades soft-delete invariant — plus its class
+    // links and assignments. Block the delete when dependent records exist.
+    const dependentScope = { subject_id: id, ...tenantScope };
+    const [grades, classSubjects, subjectAssignments] = await Promise.all([
+      this.prisma.grades.count({ where: dependentScope }),
+      this.prisma.class_subjects.count({ where: dependentScope }),
+      this.prisma.subject_assignments.count({ where: dependentScope }),
+    ]);
+    const dependents = grades + classSubjects + subjectAssignments;
+    if (dependents > 0) {
+      throw new ConflictException(
+        `Cannot delete subject: ${dependents} dependent record(s) (grades, class assignments or subject assignments) reference it. Remove or reassign them first.`,
+      );
+    }
     return this.prisma.subjects.deleteMany({
-      where: { id, ...(tenantId ? { tenant_id: tenantId } : {}) },
+      where: { id, ...tenantScope },
     });
   }
 }

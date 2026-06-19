@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchDepartmentStaffMembers } from "@/lib/api/hod";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +39,12 @@ interface DepartmentStaffMember {
 export default function DepartmentStaff() {
   const { data: department, isLoading: deptLoading } = useHODDepartment();
 
-  const { data: staff, isLoading: staffLoading } = useQuery({
+  const {
+    data: staff,
+    isLoading: staffLoading,
+    error: staffError,
+    refetch: refetchStaff,
+  } = useQuery({
     queryKey: ["department-staff", department?.id],
     queryFn: async () => {
       if (!department?.id) return [];
@@ -49,6 +55,15 @@ export default function DepartmentStaff() {
 
   if (deptLoading || staffLoading) {
     return <LoadingSpinner size="lg" text="Loading staff..." />;
+  }
+
+  if (staffError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Department Staff" />
+        <ErrorState error={staffError} retry={() => refetchStaff()} />
+      </Box>
+    );
   }
 
   if (!department) {

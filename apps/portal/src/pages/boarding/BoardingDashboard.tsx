@@ -19,6 +19,15 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
+// Defensive date render: backend rows may omit/null a date — never call
+// new Date(undefined)/format() on a missing value (that throws "Invalid time
+// value"). Render an em-dash fallback instead.
+function fmtDate(value: string | undefined | null, pattern: string): string {
+  if (!value) return "—";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "—" : format(d, pattern);
+}
+
 interface Dormitory { id: string; name: string; dormitory_type: string; capacity: number; status: string; warden_id?: string; location?: string }
 interface ExeatRequest { id: string; student_id: string; departure_date: string; expected_return_date: string; actual_return_date?: string; reason: string; status: string; students?: { first_name: string; last_name: string } }
 
@@ -123,9 +132,9 @@ export default function BoardingDashboard() {
                   <TableBody>
                     {typedExeats.slice(0, 15).map((e) => (
                       <TableRow key={e.id}>
-                        <TableCell>{format(new Date(e.departure_date), "MMM d, yyyy")}</TableCell>
-                        <TableCell>{format(new Date(e.departure_date), "MMM d")}</TableCell>
-                        <TableCell>{e.expected_return_date ? format(new Date(e.expected_return_date), "MMM d") : "-"}</TableCell>
+                        <TableCell>{fmtDate(e.departure_date, "MMM d, yyyy")}</TableCell>
+                        <TableCell>{fmtDate(e.departure_date, "MMM d")}</TableCell>
+                        <TableCell>{fmtDate(e.expected_return_date, "MMM d")}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[e.status]}>{e.status}</Badge></TableCell>
                       </TableRow>
                     ))}

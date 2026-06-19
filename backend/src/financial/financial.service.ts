@@ -57,8 +57,8 @@ export class FinancialService {
     return this.feesSvc.findAllInvoices(tenantId, query, parentScopeUserId);
   }
 
-  findOneInvoice(tenantId: string, id: string) {
-    return this.feesSvc.findOneInvoice(tenantId, id);
+  findOneInvoice(tenantId: string, id: string, parentScopeUserId?: string) {
+    return this.feesSvc.findOneInvoice(tenantId, id, parentScopeUserId);
   }
 
   updateInvoice(tenantId: string, id: string, data: Record<string, unknown>) {
@@ -81,8 +81,8 @@ export class FinancialService {
     return this.paymentsSvc.findAllPayments(tenantId, query);
   }
 
-  getReceipt(tenantId: string, id: string) {
-    return this.paymentsSvc.getReceipt(tenantId, id);
+  getReceipt(tenantId: string, id: string, parentScopeUserId?: string) {
+    return this.paymentsSvc.getReceipt(tenantId, id, parentScopeUserId);
   }
 
   // ============================================================================
@@ -101,8 +101,14 @@ export class FinancialService {
     tenantId: string,
     userId: string,
     data: Record<string, unknown>,
+    userRoles: string[] = [],
   ) {
-    return this.mpesaSvc.initiateMpesaPayment(tenantId, userId, data);
+    return this.mpesaSvc.initiateMpesaPayment(
+      tenantId,
+      userId,
+      data,
+      userRoles,
+    );
   }
 
   checkMpesaStatus(tenantId: string, checkoutRequestId: string) {

@@ -128,7 +128,7 @@ export function TransportTabContent({
                         </Box>
                       )}
                     </div>
-                    <Button size="sm" variant="outline">View Stops</Button>
+                    <Button size="sm" variant="outline" disabled title="Route stops view coming soon" aria-label="View Stops (coming soon)">View Stops</Button>
                   </Box>
                 ))}
               </Box>

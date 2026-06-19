@@ -27,7 +27,11 @@ export class OwnerDashboardService {
     const [studentCounts, staffCounts] = await Promise.all([
       this.prisma.students.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId, current_status: 'active' },
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
         _count: { id: true },
       }),
       this.prisma.staff.groupBy({
@@ -73,30 +77,37 @@ export class OwnerDashboardService {
     const threeMonthsAgo = new Date();
     threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
     const recentEnrollments = await this.prisma.students.count({
-      where: { tenant_id: tenantId, enrollment_date: { gte: threeMonthsAgo } },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        enrollment_date: { gte: threeMonthsAgo },
+      },
     });
     const schools = await this.prisma.schools.findMany({
       where: { tenant_id: tenantId },
       select: { id: true, name: true, organization_id: true },
       take: 100,
     });
-    const allInvoices = await this.prisma.invoices.findMany({
+    // R9-12: sum money in the database with groupBy/_sum instead of loading a
+    // take:500-capped row set and summing in JS — a partial sum is
+    // mathematically wrong for any tenant with >500 invoices and there is no
+    // ordering that makes it correct. groupBy aggregates the WHOLE set.
+    const invoiceSums = await this.prisma.invoices.groupBy({
+      by: ['organization_id'],
       where: { tenant_id: tenantId },
-      select: { total_amount: true, amount_paid: true, organization_id: true },
-      take: 500,
+      _sum: { total_amount: true, amount_paid: true },
     });
 
     const invoicesByOrg = new Map<
       string,
       { totalInvoiced: number; totalPaid: number }
     >();
-    for (const inv of allInvoices) {
-      const orgId = inv.organization_id ?? '';
-      if (!invoicesByOrg.has(orgId))
-        invoicesByOrg.set(orgId, { totalInvoiced: 0, totalPaid: 0 });
-      const entry = invoicesByOrg.get(orgId)!;
-      entry.totalInvoiced += Number(inv.total_amount || 0);
-      entry.totalPaid += Number(inv.amount_paid || 0);
+    for (const row of invoiceSums) {
+      const orgId = row.organization_id ?? '';
+      invoicesByOrg.set(orgId, {
+        totalInvoiced: Number(row._sum.total_amount || 0),
+        totalPaid: Number(row._sum.amount_paid || 0),
+      });
     }
 
     const collectionRates = schools.map((school) => {

@@ -25,8 +25,11 @@ describe('AlumniService', () => {
     },
     alumni_contributions: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
+      update: jest.fn(),
       aggregate: jest.fn(),
+      count: jest.fn(),
     },
     alumni_events: {
       findMany: jest.fn(),
@@ -40,6 +43,9 @@ describe('AlumniService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+    },
+    public_users: {
+      findFirst: jest.fn(),
     },
     students: {
       findFirst: jest.fn(),
@@ -116,19 +122,40 @@ describe('AlumniService', () => {
   });
 
   describe('createAlumni', () => {
-    it('should create an alumni record', async () => {
+    it('should create an alumni record after validating the student in-tenant', async () => {
       const data = {
         student_id: 'stu-1',
         graduation_year: 2024,
         tenant_id: 'tenant-1',
       };
       const mockAlumni = { id: 'alumni-1', ...data };
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrismaService.alumni.create.mockResolvedValue(mockAlumni);
 
       const result = await service.createAlumni(data as any);
 
       expect(result.id).toBe('alumni-1');
+      // R9-03: the student must be looked up tenant-scoped before the write.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'stu-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
       expect(mockPrismaService.alumni.create).toHaveBeenCalledWith({ data });
+    });
+
+    // R9-03 regression: a cross-tenant student_id must 404 before the write —
+    // otherwise findAlumniById's include:{ students:true } leaks foreign PII.
+    it('rejects a foreign student_id without creating the alumni record', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createAlumni({
+          student_id: 'foreign-student',
+          graduation_year: 2024,
+          tenant_id: 'tenant-1',
+        } as any),
+      ).rejects.toThrow('Student not found');
+      expect(mockPrismaService.alumni.create).not.toHaveBeenCalled();
     });
   });
 
@@ -198,7 +225,7 @@ describe('AlumniService', () => {
   });
 
   describe('deleteAlumni', () => {
-    it('should delete alumni after verifying existence', async () => {
+    it('should delete alumni after verifying existence and no contributions', async () => {
       const mockAlumni = {
         id: 'alumni-1',
         tenant_id: 'tenant-1',
@@ -208,13 +235,50 @@ describe('AlumniService', () => {
         alumni_event_registrations: [],
       };
       mockPrismaService.alumni.findFirst.mockResolvedValue(mockAlumni);
+      // R10-08: no financial dependents -> the cascade guard lets the delete run.
+      mockPrismaService.alumni_contributions.count.mockResolvedValue(0);
       (mockPrismaService.alumni as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
 
       const result = await service.deleteAlumni('alumni-1', 'tenant-1');
 
+      expect(mockPrismaService.alumni_contributions.count).toHaveBeenCalledWith(
+        {
+          where: { alumni_id: 'alumni-1', tenant_id: 'tenant-1' },
+        },
+      );
       expect(result.count).toBe(1);
+    });
+
+    // R10-08: hard-deleting an alumnus Cascade-wipes alumni_contributions
+    // (financial donation records). Block the delete with a 409 instead of
+    // irreversibly destroying financial history — mirrors academic-delete-guard.
+    it('should throw 409 ConflictException when financial contributions exist', async () => {
+      const mockAlumni = {
+        id: 'alumni-1',
+        tenant_id: 'tenant-1',
+        students: {},
+        alumni_employment: [],
+        alumni_contributions: [{ id: 'c-1' }],
+        alumni_event_registrations: [],
+      };
+      mockPrismaService.alumni.findFirst.mockResolvedValue(mockAlumni);
+      mockPrismaService.alumni_contributions.count.mockResolvedValue(3);
+      (mockPrismaService.alumni as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await expect(
+        service.deleteAlumni('alumni-1', 'tenant-1'),
+      ).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringContaining('financial contribution'),
+      });
+      // The cascade-wipe must NOT have run.
+      expect(
+        (mockPrismaService.alumni as any).deleteMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when alumni to delete not found', async () => {
@@ -280,6 +344,46 @@ describe('AlumniService', () => {
     });
   });
 
+  describe('markContributionAcknowledged', () => {
+    it('marks the thank-you sent after verifying tenant ownership', async () => {
+      mockPrismaService.alumni_contributions.findFirst.mockResolvedValue({
+        id: 'don-1',
+      });
+      mockPrismaService.alumni_contributions.update.mockResolvedValue({
+        id: 'don-1',
+        acknowledgment_sent: true,
+      });
+
+      const result = await service.markContributionAcknowledged(
+        'don-1',
+        'tenant-1',
+      );
+
+      expect(result.acknowledgment_sent).toBe(true);
+      expect(
+        mockPrismaService.alumni_contributions.update,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'don-1' },
+          data: expect.objectContaining({
+            acknowledgment_sent: true,
+            acknowledgment_date: expect.any(Date),
+          }),
+        }),
+      );
+    });
+
+    it('throws NotFound when the donation is not in the tenant', async () => {
+      mockPrismaService.alumni_contributions.findFirst.mockResolvedValue(null);
+      await expect(
+        service.markContributionAcknowledged('bad', 'tenant-1'),
+      ).rejects.toThrow('Donation not found');
+      expect(
+        mockPrismaService.alumni_contributions.update,
+      ).not.toHaveBeenCalled();
+    });
+  });
+
   describe('createEvent', () => {
     it('should create an alumni event', async () => {
       const eventData = {
@@ -296,6 +400,49 @@ describe('AlumniService', () => {
       expect(mockPrismaService.alumni_events.create).toHaveBeenCalledWith({
         data: eventData,
       });
+    });
+
+    // R9-03-sib regression: organizer_id is an optional client-supplied FK into
+    // public_users. A foreign-tenant organizer must 404 before the create.
+    it('404s on a foreign-tenant organizer_id without creating the event', async () => {
+      mockPrismaService.public_users.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createEvent({
+          event_name: 'Reunion',
+          event_date: new Date('2025-12-01'),
+          organizer_id: 'foreign-user',
+          tenant_id: 'tenant-1',
+        } as any),
+      ).rejects.toThrow('Organizer not found');
+      expect(mockPrismaService.public_users.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'foreign-user',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.alumni_events.create).not.toHaveBeenCalled();
+    });
+
+    it('creates the event when an in-tenant organizer_id is supplied', async () => {
+      mockPrismaService.public_users.findFirst.mockResolvedValue({
+        id: 'user-1',
+      });
+      mockPrismaService.alumni_events.create.mockResolvedValue({
+        id: 'event-2',
+      });
+
+      const result = await service.createEvent({
+        event_name: 'Reunion',
+        event_date: new Date('2025-12-01'),
+        organizer_id: 'user-1',
+        tenant_id: 'tenant-1',
+      } as any);
+
+      expect(result.id).toBe('event-2');
+      expect(mockPrismaService.alumni_events.create).toHaveBeenCalled();
     });
   });
 
@@ -437,6 +584,14 @@ describe('AlumniService', () => {
       const result = await service.convertToAlumni('stu-1', 'tenant-1', 2025);
 
       expect(result.graduation_year).toBe(2025);
+      // R73 #16: the student guard must exclude soft-deleted students.
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          id: 'stu-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+        }),
+      });
     });
 
     it('should throw NotFoundException when student not found', async () => {
@@ -445,6 +600,19 @@ describe('AlumniService', () => {
       await expect(
         service.convertToAlumni('bad-stu', 'tenant-1', 2025),
       ).rejects.toThrow('Student not found');
+    });
+
+    it('should throw NotFoundException when the student is soft-deleted (R73 #16)', async () => {
+      // findFirst applies deleted_at: null, so a soft-deleted student → no row.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.convertToAlumni('stu-1', 'tenant-1', 2025),
+      ).rejects.toThrow('Student not found');
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({ deleted_at: null }),
+      });
+      expect(mockPrismaService.alumni.create).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when already converted', async () => {
@@ -485,6 +653,24 @@ describe('AlumniService', () => {
         service.updateEvent('bad-id', 'tenant-1', { title: 'X' }),
       ).rejects.toThrow('Event not found');
     });
+
+    // R9-03-sib regression: re-pointing an owned event at a foreign organizer_id
+    // must 404 even though the event row itself is in-tenant.
+    it('404s when the update re-points to a foreign organizer_id', async () => {
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        alumni_event_registrations: [],
+      });
+      mockPrismaService.public_users.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateEvent('ev-1', 'tenant-1', {
+          organizer_id: 'foreign-user',
+        } as any),
+      ).rejects.toThrow('Organizer not found');
+      expect(mockPrismaService.alumni_events.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('deleteEvent', () => {
@@ -516,7 +702,7 @@ describe('AlumniService', () => {
   // addContribution
   // =========================================================================
   describe('addContribution', () => {
-    it('should create a contribution record', async () => {
+    it('should create a contribution record after verifying alumni tenant', async () => {
       const data = {
         alumni_id: 'alumni-1',
         tenant_id: 'tenant-1',
@@ -524,6 +710,8 @@ describe('AlumniService', () => {
         contribution_type: 'donation',
         contribution_date: new Date(),
       };
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1' });
+      mockPrismaService.alumni_contributions.findFirst.mockResolvedValue(null);
       mockPrismaService.alumni_contributions.create.mockResolvedValue({
         id: 'cont-1',
         ...data,
@@ -532,9 +720,67 @@ describe('AlumniService', () => {
       const result = await service.addContribution(data as any);
 
       expect(result.id).toBe('cont-1');
+      // The referenced alumni MUST be validated against the caller's tenant
+      // before the contribution is written (R6-30 cross-tenant integrity).
+      expect(mockPrismaService.alumni.findFirst).toHaveBeenCalledWith({
+        where: { id: 'alumni-1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(
         mockPrismaService.alumni_contributions.create,
       ).toHaveBeenCalledWith({ data });
+    });
+
+    // REGRESSION (R6-30): a contribution targeting an alumni that does not
+    // belong to the caller's tenant must 404 and must NOT write a row. Before
+    // the fix addContribution created the row blindly off the path param.
+    it('should reject a contribution against a foreign/unknown alumni (no write)', async () => {
+      const data = {
+        alumni_id: 'foreign-alumni',
+        tenant_id: 'tenant-1',
+        amount: 500,
+        contribution_type: 'donation',
+        contribution_date: new Date(),
+      };
+      mockPrismaService.alumni.findFirst.mockResolvedValue(null);
+
+      await expect(service.addContribution(data as any)).rejects.toThrow(
+        'Alumni not found',
+      );
+      expect(mockPrismaService.alumni.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-alumni', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.alumni_contributions.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    // IDEMPOTENCY: a double-submit within the recent window must NOT write a
+    // second donation row — return the prior contribution on the natural key.
+    it('should return the existing contribution on a recent duplicate (no double-count)', async () => {
+      const data = {
+        alumni_id: 'alumni-1',
+        tenant_id: 'tenant-1',
+        amount: 1000,
+        contribution_type: 'donation',
+        contribution_date: new Date(),
+      };
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1' });
+      mockPrismaService.alumni_contributions.findFirst.mockResolvedValue({
+        id: 'cont-prior',
+        ...data,
+      });
+
+      const result = await service.addContribution(data as any);
+
+      expect(result.id).toBe('cont-prior');
+      expect(
+        mockPrismaService.alumni_contributions.findFirst,
+      ).toHaveBeenCalled();
+      expect(
+        mockPrismaService.alumni_contributions.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

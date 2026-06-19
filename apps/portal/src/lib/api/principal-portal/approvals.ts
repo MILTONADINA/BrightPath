@@ -18,16 +18,24 @@ Object.assign(principalPortalService, {
     try { const { data } = await backendApi.get<{ id: string; start_date: string; end_date: string; leave_type: string; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]>('/staff/leave/requests', { params: { status: 'pending' } }); return data || []; } catch { return []; }
   },
 
-  async approveAssessment(tenantId: string, assessmentId: string): Promise<void> {
-    await backendApi.patch(`/grades/assessments/${assessmentId}/publish`, { tenantId });
+  async approveAssessment(_tenantId: string, assessmentId: string): Promise<void> {
+    await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, { approved: true });
   },
 
-  async approveLeaveRequest(tenantId: string, requestId: string, approverId: string): Promise<void> {
-    await backendApi.patch(`/staff/leave-requests/${requestId}/approve`, { tenantId, approverId });
+  async approveLeaveRequest(_tenantId: string, requestId: string, _approverId: string): Promise<void> {
+    // Canonical route is POST /staff/leave/requests/:id/approve — tenant &
+    // approver are derived server-side from the JWT, not sent by the client.
+    await backendApi.post(`/staff/leave/requests/${requestId}/approve`, {});
   },
 
-  async denyLeaveRequest(tenantId: string, requestId: string, approverId: string): Promise<void> {
-    await backendApi.patch(`/staff/leave-requests/${requestId}/deny`, { tenantId, approverId });
+  async denyLeaveRequest(_tenantId: string, requestId: string, _approverId: string, reason?: string): Promise<void> {
+    // Canonical route is POST /staff/leave/requests/:id/reject (the backend
+    // models a denial as a rejection). tenant & approver come from the JWT.
+    // The reject DTO requires a non-empty reason, so fall back to a default
+    // when the UI does not collect one.
+    await backendApi.post(`/staff/leave/requests/${requestId}/reject`, {
+      reason: reason?.trim() || 'Denied by approver',
+    });
   },
 
   async getRecipientCounts(_tenantId: string): Promise<{ staff: number; students: number; parents: number }> {
@@ -40,8 +48,11 @@ Object.assign(principalPortalService, {
     const { data } = await backendApi.get<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]>('/communication/announcements', { params: { limit, sort: 'created_at:desc' } }); return data || [];
   },
 
-  async sendAnnouncement(tenantId: string, authorId: string, title: string, content: string, targetAudience: string): Promise<string> {
-    const { data } = await backendApi.post<{ id: string }>('/communication/announcements', { tenantId, authorId, title: title.trim(), content: content.trim(), targetAudience, priority: "normal" }); return data.id;
+  async sendAnnouncement(_tenantId: string, _authorId: string, title: string, content: string, targetAudience: string): Promise<string> {
+    // tenant_id and created_by (author) are derived server-side from the JWT —
+    // never sent by the client (forbidNonWhitelisted would 400). The
+    // CommCreateAnnouncementDto whitelists snake_case `target_audience`.
+    const { data } = await backendApi.post<{ id: string }>('/communication/announcements', { title: title.trim(), content: content.trim(), target_audience: targetAudience, priority: "normal" }); return data.id;
   },
 });
 

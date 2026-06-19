@@ -60,7 +60,7 @@ describe('Staff API Service', () => {
 
   describe('fetchStaff', () => {
     it('calls GET /staff with params', async () => {
-      mockGet.mockResolvedValueOnce({ data: { data: [], total: 0 } });
+      mockGet.mockResolvedValueOnce({ data: { data: [], meta: { total: 0 } } });
       const result = await fetchStaff({ page: 1, limit: 10, search: 'John' });
       expect(mockGet).toHaveBeenCalledWith('/staff', {
         params: {
@@ -73,7 +73,28 @@ describe('Staff API Service', () => {
           organizationId: undefined,
         },
       });
-      expect(result).toEqual({ data: [], total: 0 });
+      expect(result).toEqual([]);
+    });
+
+    it('unwraps the paginated { data, meta } envelope to a populated array', async () => {
+      // GET /staff paginates: staff-core-crud.service returns { data, meta }.
+      // fetchStaff must unwrap the inner array so callers (.map/.filter) work.
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 's1', staff_number: 'EMP-1' }, { id: 's2', staff_number: 'EMP-2' }],
+          meta: { total: 2, page: 1, limit: 25 },
+        },
+      });
+      const result = await fetchStaff({ page: 1, limit: 25 });
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(2);
+      expect(result[0].id).toBe('s1');
+    });
+
+    it('passes a raw array through unchanged (defensive)', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ id: 's9', staff_number: 'EMP-9' }] });
+      const result = await fetchStaff({ page: 1, limit: 25 });
+      expect(result).toEqual([{ id: 's9', staff_number: 'EMP-9' }]);
     });
 
     it('passes status as employmentStatus', async () => {
@@ -168,7 +189,10 @@ describe('Staff API Service', () => {
   // ============ Leave Management ============
 
   describe('createLeaveRequest', () => {
-    it('calls POST /staff/leave/requests with mapped fields', async () => {
+    // R49-02: the backend CreateLeaveRequestDto whitelists snake_case fields +
+    // a required total_days; the previous camelCase body 400'd. The body must
+    // be snake_case with an inclusive total_days derived from the date range.
+    it('calls POST /staff/leave/requests with the snake_case DTO + total_days', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'pending' } });
       const result = await createLeaveRequest({
         staff_id: 's1',
@@ -178,10 +202,11 @@ describe('Staff API Service', () => {
         reason: 'Vacation',
       });
       expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests', {
-        staffId: 's1',
-        leaveType: 'annual',
-        startDate: '2025-01-01',
-        endDate: '2025-01-05',
+        staff_id: 's1',
+        leave_type: 'annual',
+        start_date: '2025-01-01',
+        end_date: '2025-01-05',
+        total_days: 5,
         reason: 'Vacation',
       });
       expect(result.status).toBe('pending');
@@ -410,10 +435,10 @@ describe('Staff API Service', () => {
   });
 
   describe('deleteDepartment', () => {
-    it('calls DELETE /staff/departments/:id', async () => {
+    it('calls DELETE /departments/:id', async () => {
       mockDelete.mockResolvedValueOnce({});
       await deleteDepartment('d1');
-      expect(mockDelete).toHaveBeenCalledWith('/staff/departments/d1');
+      expect(mockDelete).toHaveBeenCalledWith('/departments/d1');
     });
   });
 

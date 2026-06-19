@@ -18,10 +18,14 @@ export class InsightsGeminiService {
   async gatherTenantData(tenantId: string) {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-    const [studentCount, attendanceRecords, grades, _payments, invoices] =
+    const [studentCount, attendanceRecords, grades, invoices] =
       await Promise.all([
         this.prisma.students.count({
-          where: { tenant_id: tenantId, current_status: 'active' },
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            current_status: 'active',
+          },
         }),
         this.prisma.attendance_entries.findMany({
           where: { tenant_id: tenantId, created_at: { gte: thirtyDaysAgo } },
@@ -35,11 +39,6 @@ export class InsightsGeminiService {
             created_at: { gte: thirtyDaysAgo },
           },
           select: { marks_obtained: true, max_marks: true },
-          take: 500,
-        }),
-        this.prisma.payments.findMany({
-          where: { tenant_id: tenantId, created_at: { gte: thirtyDaysAgo } },
-          select: { amount: true, status: true },
           take: 500,
         }),
         this.prisma.invoices.findMany({

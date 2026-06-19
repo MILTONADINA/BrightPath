@@ -140,6 +140,7 @@ export function FeesPaymentDialogs({
           onOpenChange={setManualPaymentDialogOpen}
           invoiceId={selectedInvoice.id}
           invoiceNumber={selectedInvoice.invoice_number}
+          studentId={selectedInvoice.student_id}
           outstandingAmount={selectedInvoice.balance}
         />
       )}

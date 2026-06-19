@@ -21,6 +21,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { requireStudentIdForNonStaff } from './require-student-id.util';
 import { JssService } from './services/jss.service';
 import {
   JoinClubDto,
@@ -49,23 +51,40 @@ export class InstitutionJssClubsController {
   }
 
   @Get('junior-secondary/club-memberships')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get club memberships' })
   @ApiResponse({
     status: 200,
     description: 'Club memberships returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent/student not linked to this student',
+  })
   getClubMemberships(
     @Request() req: AuthenticatedRequest,
     @Query('clubId') clubId?: string,
     @Query('studentId') studentId?: string,
   ) {
+    // Each membership row eager-joins students→profiles (classmate PII). The
+    // service drops the student filter when studentId is omitted and would
+    // return EVERY classmate's memberships tenant-wide, while ParentChildGuard
+    // only constrains a studentId that IS supplied. Require a studentId for
+    // non-staff callers so that whole-tenant PII leak is closed. Mirrors the
+    // jss/career-interests + jss/practical-scores + primary/kcpe-progress
+    // pattern (round-30 sweep).
+    requireStudentIdForNonStaff(req.userRoles, studentId);
     return this.jssService.getClubMemberships(req.user.sub, clubId, studentId);
   }
 
   @Post('junior-secondary/clubs/join')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
+  // Horizontal IDOR guard: joinClub keys the membership on body student_id and
+  // only tenant-checks it, so a STUDENT could enroll a peer. ParentChildGuard
+  // reads req.body.student_id + enforces isStudentSelf (staff pass through).
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Join a club' })
   @ApiResponse({ status: 201, description: 'Joined club successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
@@ -117,6 +136,10 @@ export class InstitutionJssClubsController {
 
   @Post('junior-secondary/clubs/leave')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
+  // Horizontal IDOR guard: leaveClub deletes the membership keyed on body
+  // student_id and only tenant-checks it, so a STUDENT could un-enroll a peer.
+  // ParentChildGuard reads req.body.student_id + enforces isStudentSelf.
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Leave a club' })
   @ApiResponse({ status: 201, description: 'Left club successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })

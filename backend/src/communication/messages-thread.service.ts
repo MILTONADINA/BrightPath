@@ -18,7 +18,15 @@ export class MessagesThreadService {
     return {
       OR: [
         { sender_id: userId },
-        { message_recipients: { some: { recipient_id: userId } } },
+        // R71-01: message_recipients is soft-deleted (delete-for-me / delete-for-
+        // all set deleted_at). Mirror messages.service.ts findAll so a message the
+        // user deleted no longer resolves them as a participant of the thread /
+        // mark-read endpoints.
+        {
+          message_recipients: {
+            some: { recipient_id: userId, deleted_at: null },
+          },
+        },
       ],
     };
   }
@@ -48,6 +56,33 @@ export class MessagesThreadService {
       success: true,
       alreadyRead: result.count === 0,
       readAt: new Date().toISOString(),
+    };
+  }
+
+  async markAsUnread(messageId: string, userId: string, tenantId: string) {
+    const message = await this.prisma.messages.findFirst({
+      where: {
+        id: messageId,
+        tenant_id: tenantId,
+        ...this.participantWhere(userId),
+      },
+    });
+    if (!message) {
+      throw new NotFoundException(`Message with ID ${messageId} not found`);
+    }
+
+    const result = await this.prisma.message_recipients.updateMany({
+      where: {
+        message_id: messageId,
+        recipient_id: userId,
+        read_at: { not: null },
+      },
+      data: { read_at: null },
+    });
+
+    return {
+      success: true,
+      alreadyUnread: result.count === 0,
     };
   }
 
@@ -101,6 +136,7 @@ export class MessagesThreadService {
       include: {
         users: { select: { first_name: true, last_name: true, email: true } },
         message_recipients: {
+          where: { deleted_at: null },
           include: {
             users: {
               select: { first_name: true, last_name: true, email: true },
@@ -121,6 +157,7 @@ export class MessagesThreadService {
       include: {
         users: { select: { first_name: true, last_name: true, email: true } },
         message_recipients: {
+          where: { deleted_at: null },
           include: {
             users: {
               select: { first_name: true, last_name: true, email: true },

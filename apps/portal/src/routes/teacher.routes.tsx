@@ -26,6 +26,10 @@ const TeacherAnalytics = lazyWithRetry(() => import("@/pages/teacher/TeacherAnal
 const CourseMaterials = lazyWithRetry(() => import("@/pages/teacher/CourseMaterials"), "CourseMaterials");
 const CoursesManagement = lazyWithRetry(() => import("@/pages/courses/CoursesManagement"), "CoursesManagement");
 const AssignmentReminderConfig = lazyWithRetry(() => import("@/pages/teacher/AssignmentReminderConfig"), "AssignmentReminderConfig");
+const TeacherAssignmentsPage = lazyWithRetry(() => import("@/pages/teacher/TeacherAssignmentsPage"), "TeacherAssignmentsPage");
+const CreateAssignment = lazyWithRetry(() => import("@/pages/teacher/CreateAssignment"), "CreateAssignment");
+const AssignmentSubmissions = lazyWithRetry(() => import("@/pages/teacher/AssignmentSubmissions"), "AssignmentSubmissions");
+const LMSDashboard = lazyWithRetry(() => import("@/pages/teacher/LMSDashboard"), "LMSDashboard");
 
 export const teacherRoutes: RouteObject[] = [
   rbacRoute("/teacher/home", TeacherHome),
@@ -54,4 +58,35 @@ export const teacherRoutes: RouteObject[] = [
   rbacRoute("/teacher/analytics", TeacherAnalytics),
   rbacRoute("/teacher/course-materials", CourseMaterials),
   rbacRoute("/teacher/assignment-reminders", AssignmentReminderConfig),
+  rbacRoute("/teacher/lms", LMSDashboard),
+  {
+    path: "/teacher/assignments",
+    element: <RoleBasedLayout />,
+    children: [
+      {
+        index: true,
+        element: createRBACRoute("/teacher/assignments", TeacherAssignmentsPage),
+      },
+      {
+        path: "new",
+        element: createRBACRoute("/teacher/assignments/new", CreateAssignment),
+      },
+      {
+        path: "create",
+        element: createRBACRoute("/teacher/assignments/create", CreateAssignment),
+      },
+      {
+        path: ":assignmentId/edit",
+        element: createRBACRoute("/teacher/assignments/:assignmentId/edit", CreateAssignment),
+      },
+      {
+        path: ":assignmentId/submissions",
+        element: createRBACRoute("/teacher/assignments/:assignmentId/submissions", AssignmentSubmissions),
+      },
+      {
+        path: ":assignmentId/submissions/:submissionId",
+        element: createRBACRoute("/teacher/assignments/:assignmentId/submissions/:submissionId", AssignmentSubmissions),
+      },
+    ],
+  },
 ];

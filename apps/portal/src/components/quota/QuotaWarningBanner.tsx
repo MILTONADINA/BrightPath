@@ -131,7 +131,7 @@ export function QuotaWarningBanner({
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => navigate("/support")}
+                onClick={() => navigate("/help")}
               >
                 Contact Sales
               </Button>

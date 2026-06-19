@@ -115,10 +115,20 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
       );
       return;
     }
+    await _queryStatus();
+  }
+
+  /// Query the backend once for the current checkout's status and resolve the
+  /// flow if it has completed/failed. Shared by the periodic poll and the
+  /// manual [forceCheck]. Never throws — a network error is swallowed so the
+  /// flow keeps waiting rather than failing spuriously.
+  Future<void> _queryStatus() async {
+    final checkoutRequestId = state.checkoutRequestId;
+    if (checkoutRequestId == null) return;
 
     try {
       final api = ref.read(paymentApiProvider);
-      final status = await api.checkPaymentStatus(state.checkoutRequestId!);
+      final status = await api.checkPaymentStatus(checkoutRequestId);
 
       if (status.status == 'completed') {
         _pollingTimer?.cancel();
@@ -137,6 +147,26 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
     } catch (_) {
       // Network error during poll — continue, don't fail the flow
     }
+  }
+
+  /// Force an immediate status check while waiting for the M-Pesa callback.
+  ///
+  /// Triggered by the pending screen's "Check Status" button. This MUST NOT
+  /// destroy the in-flight flow: it queries the backend once right now using
+  /// the preserved [MpesaFlowState.checkoutRequestId] and leaves the periodic
+  /// polling timer (and the checkoutRequestId/paymentId) intact so the flow can
+  /// still resolve on its own. Invalidating the provider instead would dispose
+  /// the notifier, cancel the timer and reset state to idle — stranding a
+  /// possibly-completed payment forever. A manual check does NOT consume the
+  /// auto-poll timeout budget (it bypasses _pollCount).
+  Future<void> forceCheck() async {
+    // Only meaningful while we have a checkout id and are still waiting for the
+    // callback; otherwise the flow has already resolved or never started.
+    if (state.status != MpesaFlowStatus.waitingForCallback ||
+        state.checkoutRequestId == null) {
+      return;
+    }
+    await _queryStatus();
   }
 
   /// Reset state for a new payment

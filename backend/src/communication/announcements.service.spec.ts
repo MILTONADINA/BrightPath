@@ -146,6 +146,43 @@ describe('AnnouncementsService', () => {
       );
       expect(result.title).toBe('Updated');
     });
+
+    it('maps is_published (publish/unpublish) onto the real column', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue({
+        id: 'ann-1',
+      });
+      mockPrismaService.announcements.update.mockResolvedValue({
+        id: 'ann-1',
+        is_published: true,
+      });
+      await service.update('ann-1', { is_published: true }, 'tenant-1');
+      expect(mockPrismaService.announcements.update).toHaveBeenCalledWith({
+        where: { id: 'ann-1' },
+        data: { is_published: true },
+      });
+    });
+
+    it('drops phantom fields via the explicit allowlist (never spreads raw data)', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue({
+        id: 'ann-1',
+      });
+      mockPrismaService.announcements.update.mockResolvedValue({ id: 'ann-1' });
+      await service.update(
+        'ann-1',
+        {
+          content: 'Body',
+          target_audience: 'parents',
+          // phantom fields that have no column — must be stripped, not 500
+          is_active: true,
+          is_pinned: true,
+        } as any,
+        'tenant-1',
+      );
+      expect(mockPrismaService.announcements.update).toHaveBeenCalledWith({
+        where: { id: 'ann-1' },
+        data: { content: 'Body', target_audience: 'parents' },
+      });
+    });
   });
 
   describe('remove', () => {

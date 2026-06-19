@@ -14,7 +14,9 @@ export interface Subject { id: string; name: string; code: string; category: str
 export interface ClassWithGrade { id: string; name: string; code: string | null; grade_levels: { name: string } | null; }
 
 export async function fetchAvailableSubjects(_tenantId?: string): Promise<Subject[]> { const { data } = await backendApi.get<Subject[]>('/academic/subjects'); return data; }
-export async function fetchAvailableClasses(_tenantId?: string): Promise<ClassWithGrade[]> { const { data } = await backendApi.get<ClassWithGrade[]>('/classes'); return data; }
+// GET /classes is paginated; unwrap the `{ data, meta }` envelope so the teacher
+// course-assignment Select receives an array, not the envelope object.
+export async function fetchAvailableClasses(_tenantId?: string): Promise<ClassWithGrade[]> { const { data } = await backendApi.get<ClassWithGrade[] | { data?: ClassWithGrade[] }>('/classes'); return Array.isArray(data) ? data : (data?.data ?? []); }
 export async function getStaffIdFromUserId(userId: string): Promise<string | undefined> { const { data } = await backendApi.get<{ id: string } | null>(`/staff/by-user/${userId}`); return data?.id; }
 // Backend exposes the caller's subjects at GET /teacher/subjects (teacher derived
 // from the JWT); there is no /timetables/teacher/:id/subjects route. userId is

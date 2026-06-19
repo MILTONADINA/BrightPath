@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -84,12 +84,16 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import { UpgradeRequestDialog } from '@/components/settings/UpgradeRequestDialog';
+import { backendApi } from '@/lib/backend-api';
+
+const postMock = backendApi.post as unknown as ReturnType<typeof vi.fn>;
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('UpgradeRequestDialog', () => {
+  beforeEach(() => { postMock.mockClear(); });
   it('does not render when open is false', () => {
     wrap(<UpgradeRequestDialog open={false} onOpenChange={vi.fn()} currentPlan={null} />);
     expect(screen.queryByTestId('dialog')).toBeNull();
@@ -174,5 +178,49 @@ describe('UpgradeRequestDialog', () => {
   it('shows plan selector', () => {
     wrap(<UpgradeRequestDialog open={true} onOpenChange={vi.fn()} currentPlan={null} />);
     expect(screen.getByTestId('select')).toBeTruthy();
+  });
+
+  it('POSTs only DTO-whitelisted fields (no organization_id/requested_by/status)', async () => {
+    wrap(<UpgradeRequestDialog open={true} onOpenChange={vi.fn()} currentPlan={null} />);
+    const textarea = screen.getByPlaceholderText(/Tell us what features/);
+    fireEvent.change(textarea, { target: { value: 'We need more storage' } });
+    fireEvent.click(screen.getByText('Submit Request').closest('button')!);
+
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    const [url, body] = postMock.mock.calls[0];
+    expect(url).toBe('/upgrade-requests');
+    expect(Object.keys(body).sort()).toEqual([
+      'current_plan_id',
+      'reason',
+      'requested_template_id',
+    ]);
+    expect(body).not.toHaveProperty('organization_id');
+    expect(body).not.toHaveProperty('requested_by');
+    expect(body).not.toHaveProperty('status');
+    expect(body.reason).toBe('We need more storage');
+  });
+
+  it('sends requested_template_id as undefined (not "custom") when Custom Plan chosen', async () => {
+    wrap(<UpgradeRequestDialog open={true} onOpenChange={vi.fn()} currentPlan={null} />);
+    fireEvent.change(screen.getByTestId('select-native'), { target: { value: 'custom' } });
+    const textarea = screen.getByPlaceholderText(/Tell us what features/);
+    fireEvent.change(textarea, { target: { value: 'Custom needs' } });
+    fireEvent.click(screen.getByText('Submit Request').closest('button')!);
+
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    const body = postMock.mock.calls[0][1];
+    expect(body.requested_template_id).toBeUndefined();
+  });
+
+  it('sends a real template UUID when a concrete plan is selected', async () => {
+    wrap(<UpgradeRequestDialog open={true} onOpenChange={vi.fn()} currentPlan={null} />);
+    fireEvent.change(screen.getByTestId('select-native'), { target: { value: 'tpl-1' } });
+    const textarea = screen.getByPlaceholderText(/Tell us what features/);
+    fireEvent.change(textarea, { target: { value: 'Upgrade me' } });
+    fireEvent.click(screen.getByText('Submit Request').closest('button')!);
+
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    const body = postMock.mock.calls[0][1];
+    expect(body.requested_template_id).toBe('tpl-1');
   });
 });

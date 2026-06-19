@@ -175,7 +175,7 @@ export async function fetchOrphanedHODsCount(): Promise<number> {
 }
 
 export async function deleteDepartment(id: string): Promise<void> {
-  await backendApi.delete(`/staff/departments/${id}`);
+  await backendApi.delete(`/departments/${id}`);
 }
 
 export async function fetchEligibleHODStaff(schoolId: string): Promise<Array<{

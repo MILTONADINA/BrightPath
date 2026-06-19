@@ -39,7 +39,7 @@ export class MPesaProvider implements PaymentProvider {
     try {
       const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
-      const { data } = await backendApi.post('/payments/mpesa/initiate', {
+      const { data } = await backendApi.post('/finance/mpesa/initiate', {
         invoice_id: request.reference,
         phone_number: request.phoneNumber || "",
         amount: request.amount,

@@ -8,12 +8,12 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { Request } from 'express';
 import { ParentsService } from './parents.service';
-import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import type { AppRole } from '../auth/app-roles';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 /** Roles that bypass the parent-owns-own-data check */
 const ADMIN_BYPASS_ROLES: readonly string[] = [
@@ -29,25 +29,25 @@ const ADMIN_BYPASS_ROLES: readonly string[] = [
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsController {
-  constructor(
-    private readonly parentsService: ParentsService,
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly parentsService: ParentsService) {}
 
   /**
    * Validates that a PARENT-role user can only access their own data.
    * Admin-level roles bypass this check.
+   *
+   * SECURITY (IDOR): the admin bypass MUST be evaluated against roles held in
+   * the CALLER'S CURRENT TENANT only. We therefore consume the tenant-scoped,
+   * normalized `req.userRoles` that RolesGuard attaches (it queries user_roles
+   * filtered by the JWT tenant) instead of re-querying user_roles with no
+   * tenant filter — the latter let an admin role held in ANOTHER tenant trip
+   * the bypass and read any parentId's children in the current tenant.
    */
-  private async validateParentAccess(
+  private validateParentAccess(
     userId: string,
     parentId: string,
-  ): Promise<void> {
-    const userRoles = await this.prisma.$queryRaw<Array<{ role: string }>>`
-      SELECT role FROM user_roles WHERE user_id = ${userId}
-    `;
-    const roles = userRoles.map((r) => r.role);
-
-    const isAdmin = roles.some((r) => ADMIN_BYPASS_ROLES.includes(r));
+    tenantRoles: readonly AppRole[],
+  ): void {
+    const isAdmin = tenantRoles.some((r) => ADMIN_BYPASS_ROLES.includes(r));
     if (isAdmin) return;
 
     // Non-admin: parentId must match the authenticated user's own ID
@@ -60,10 +60,14 @@ export class ParentsController {
   @ApiOperation({ summary: 'Get children for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
   async getChildren(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    await this.validateParentAccess(req.user?.sub ?? '', parentId);
+    this.validateParentAccess(
+      req.user?.sub ?? '',
+      parentId,
+      req.userRoles ?? [],
+    );
     const tenantId = req.user?.tenant_id ?? '';
     return this.parentsService.getParentChildren(tenantId, parentId);
   }
@@ -72,10 +76,14 @@ export class ParentsController {
   @ApiOperation({ summary: 'Get linked students for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
   async getLinkedStudents(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    await this.validateParentAccess(req.user?.sub ?? '', parentId);
+    this.validateParentAccess(
+      req.user?.sub ?? '',
+      parentId,
+      req.userRoles ?? [],
+    );
     const tenantId = req.user?.tenant_id ?? '';
     return this.parentsService.getParentLinkedStudents(tenantId, parentId);
   }
@@ -84,10 +92,14 @@ export class ParentsController {
   @ApiOperation({ summary: 'Get active children for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
   async getActiveChildren(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    await this.validateParentAccess(req.user?.sub ?? '', parentId);
+    this.validateParentAccess(
+      req.user?.sub ?? '',
+      parentId,
+      req.userRoles ?? [],
+    );
     const tenantId = req.user?.tenant_id ?? '';
     return this.parentsService.getParentChildrenActive(tenantId, parentId);
   }

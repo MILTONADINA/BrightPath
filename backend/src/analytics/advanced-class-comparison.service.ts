@@ -10,9 +10,19 @@ import { PrismaService } from '../prisma/prisma.service';
 export class AdvancedClassComparisonService {
   constructor(private prisma: PrismaService) {}
 
-  async getClassPerformanceComparison(_userId: string, academicYearId: string) {
+  async getClassPerformanceComparison(userId: string, academicYearId: string) {
+    // Resolve the caller's tenant and scope BOTH queries to it — the route
+    // takes a client-supplied academicYearId, so without this filter an admin
+    // could read another tenant's class/grade aggregates (cross-tenant leak).
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    const tenantId = profile?.tenant_id;
+    if (!tenantId) return [];
+
     const classSections = await this.prisma.class_sections.findMany({
-      where: { academic_year_id: academicYearId },
+      where: { academic_year_id: academicYearId, tenant_id: tenantId },
       select: { id: true, name: true },
       take: 100,
     });
@@ -21,6 +31,7 @@ export class AdvancedClassComparisonService {
     const allSectionGrades = await this.prisma.grades.findMany({
       where: {
         deleted_at: null,
+        tenant_id: tenantId,
         assessments: { class_section_id: { in: sectionIds } },
       },
       include: { assessments: true },

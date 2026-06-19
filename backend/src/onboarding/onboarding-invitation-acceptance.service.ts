@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AcceptInvitationDto } from './dto/accept-invitation.dto';
 
@@ -15,6 +15,10 @@ export interface AuthenticatedUser {
  */
 @Injectable()
 export class OnboardingInvitationAcceptanceService {
+  private readonly logger = new Logger(
+    OnboardingInvitationAcceptanceService.name,
+  );
+
   constructor(private readonly prisma: PrismaService) {}
 
   /** Look up a pending invitation by its token. Public — pre-auth. */
@@ -48,9 +52,14 @@ export class OnboardingInvitationAcceptanceService {
       if (invitation.expires_at < new Date())
         return { success: false, error: 'Invitation has expired' };
 
+      // R18-12: fail CLOSED. When the invitation is bound to an email, reject
+      // unless the caller's JWT carries that exact email. Previously this also
+      // required `userEmail` to be truthy, so a token-bearer whose JWT lacks an
+      // email claim (phone-only / SSO identities) bypassed the binding check
+      // entirely and acquired the invited role+tenant.
       const userEmail = user.email?.toLowerCase();
       const invitationEmail = invitation.email?.toLowerCase();
-      if (invitationEmail && userEmail && invitationEmail !== userEmail) {
+      if (invitationEmail && invitationEmail !== userEmail) {
         return {
           success: false,
           error: 'This invitation was sent to a different email address',
@@ -106,13 +115,23 @@ export class OnboardingInvitationAcceptanceService {
               tenant_id: invitation.tenant_id,
             },
           })
-          .catch(() => {
-            /* non-blocking */
+          .catch((e) => {
+            // R71-12: audit-trail gaps must be visible, not silently dropped.
+            this.logger.warn(
+              `audit_logs write failed for accepted invitation ${invitation.id}: ${String(e)}`,
+            );
           });
       });
 
       return { success: true };
     } catch (error) {
+      // R71-12: the role-grant onboarding transaction failing was swallowed with
+      // no operator observability — log it (Sentry picks up logger.error) before
+      // returning the {success:false,error} envelope the portal branches on.
+      this.logger.error(
+        `acceptInvitation failed (user=${user.sub})`,
+        error instanceof Error ? error.stack : String(error),
+      );
       return { success: false, error: String(error) };
     }
   }

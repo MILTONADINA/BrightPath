@@ -2,7 +2,11 @@ import { useState, useEffect } from "react";
 import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients } from "@/hooks/useCommunication";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/queries/useStaff";
-import { fetchClassEnrollmentIds, fetchDepartmentStaffIds } from "@/lib/api/communication";
+import {
+  fetchClassEnrollmentIds,
+  fetchDepartmentStaffIds,
+  RECIPIENT_GROUP_RESOLUTION_UNAVAILABLE,
+} from "@/lib/api/communication";
 import type {
   StudentRecipient,
   ParentRecipient,
@@ -135,6 +139,14 @@ export function useCommunicationDialog({
     }));
   };
 
+  // GATED: class/department recipient-group resolution has no backend route, so
+  // the two group-add controls are disabled in CommunicationRecipientSelect. The
+  // handlers stay defensively wired but treat the known-unavailable sentinel as a
+  // quiet no-op (never a swallowed 404, never an error toast). Users add members
+  // individually on the Individuals tab.
+  const isGroupResolutionUnavailable = (error: unknown) =>
+    error instanceof Error && error.message === RECIPIENT_GROUP_RESOLUTION_UNAVAILABLE;
+
   const handleSelectByClass = async (classId: string) => {
     try {
       const classStudentIds = await fetchClassEnrollmentIds(classId);
@@ -146,6 +158,7 @@ export function useCommunicationDialog({
         }
       }));
     } catch (error) {
+      if (isGroupResolutionUnavailable(error)) return;
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error selecting students by class:", error);
     }
@@ -162,6 +175,7 @@ export function useCommunicationDialog({
         }
       }));
     } catch (error) {
+      if (isGroupResolutionUnavailable(error)) return;
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error selecting staff by department:", error);
     }

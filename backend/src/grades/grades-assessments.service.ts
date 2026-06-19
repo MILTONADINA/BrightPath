@@ -7,6 +7,14 @@ import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesOwnershipService } from './grades-ownership.service';
+import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
+import {
+  scopeAssessmentToCaller,
+  assertAssessmentRefsInTenant,
+  dedupeOrCreateAssessment,
+} from '../assessments/assessment-tenant-guard';
+import { computeAssessmentStats } from './assessment-stats.util';
+import { upsertImportedGrade } from './grades-import.helper';
 
 @Injectable()
 export class GradesAssessmentsService {
@@ -16,22 +24,21 @@ export class GradesAssessmentsService {
     private ownership: GradesOwnershipService,
   ) {}
 
-  async createAssessment(data: CreateAssessmentDto, _userId: string) {
-    return this.prisma.assessments.create({
-      data: {
-        tenant_id: data.tenant_id,
-        name: data.name,
-        type: data.type ?? 'exam',
-        weight: data.weight,
-        max_marks: data.max_marks,
-        due_date: data.due_date ? new Date(data.due_date) : null,
-        status: data.status,
-        subject_id: data.subject_id,
-        class_section_id: data.class_section_id ?? data.class_id,
-        term_id: data.term_id,
-        updated_at: new Date(),
-      },
-    });
+  async createAssessment(data: CreateAssessmentDto, userId: string) {
+    // R8-12: ignore body tenant_id (mass-assignment); resolve + FK-validate.
+    const { tenantId, classSectionId } = await scopeAssessmentToCaller(
+      this.prisma,
+      userId,
+      data,
+    );
+    // Idempotency: dedup on the natural key before insert (returns the existing
+    // row on a double-submit). Extracted to the guard to stay under 200 lines.
+    return dedupeOrCreateAssessment(
+      this.prisma,
+      tenantId,
+      classSectionId,
+      data,
+    );
   }
 
   async findAllAssessments(
@@ -68,6 +75,15 @@ export class GradesAssessmentsService {
     data: UpdateAssessmentDto,
   ) {
     await this.findAssessmentById(id, tenantId);
+    // R16-03: the row is the caller's, but re-pointing subject/class/term at a
+    // foreign tenant's id is the same cross-tenant FK hole R10-05 closed on the
+    // assessments/ path — the list join would leak that tenant's names. Validate
+    // every incoming FK against the caller's tenant before the write (403 on miss).
+    await assertAssessmentRefsInTenant(this.prisma, tenantId, {
+      subject_id: data.subject_id,
+      class_section_id: data.class_section_id,
+      term_id: data.term_id,
+    });
     return this.prisma.assessments.update({
       where: { id },
       data: {
@@ -89,6 +105,8 @@ export class GradesAssessmentsService {
 
   async deleteAssessment(id: string, tenantId: string) {
     await this.findAssessmentById(id, tenantId);
+    // F-003: block the cascade that would destroy grades (incl. tombstones).
+    await assertAssessmentHasNoGrades(this.prisma, id, tenantId);
     return this.prisma.assessments.deleteMany({
       where: { id, tenant_id: tenantId },
     });
@@ -102,18 +120,8 @@ export class GradesAssessmentsService {
     if (!grades.length)
       return { count: 0, average: 0, highest: 0, lowest: 0, passRate: 0 };
     const marks = grades.map((g) => Number(g.marks_obtained));
-    const total = marks.reduce((a, b) => a + b, 0);
-    const average = total / marks.length;
     const assessment = await this.findAssessmentById(id, tenantId);
-    const passMark = Number(assessment.max_marks || 100) * 0.5;
-    const passed = marks.filter((m) => m >= passMark).length;
-    return {
-      count: grades.length,
-      average: Number(average.toFixed(2)),
-      highest: Math.max(...marks),
-      lowest: Math.min(...marks),
-      passRate: Number(((passed / grades.length) * 100).toFixed(2)),
-    };
+    return computeAssessmentStats(marks, Number(assessment.max_marks || 100));
   }
 
   async getAssessmentGrades(id: string, tenantId: string) {
@@ -134,7 +142,6 @@ export class GradesAssessmentsService {
     });
   }
 
-  // Bare score list for an assessment (portal grade-distribution widget).
   async getAssessmentScores(id: string, tenantId: string) {
     const rows = await this.prisma.grades.findMany({
       where: { deleted_at: null, assessment_id: id, tenant_id: tenantId },
@@ -160,29 +167,15 @@ export class GradesAssessmentsService {
       roles,
     );
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
+    const ctx = { assessment, tenantId, userId, gradeRanges };
     let imported = 0;
     let errors = 0;
     const errorList: Array<{ row: number; message: string }> = [];
 
     for (const g of grades) {
       try {
-        await this.gradesCrud.upsert(
-          {
-            tenant_id: tenantId,
-            student_id: g.student_id,
-            subject_id: assessment.subject_id ?? '',
-            assessment_id: assessment.id,
-            class_id: assessment.class_section_id ?? '',
-            term_id: assessment.term_id ?? '',
-            marks_obtained: g.score,
-            max_marks: Number(assessment.max_marks),
-            letter_grade: this.gradesCrud.calculateLetterGrade(
-              (g.score / Number(assessment.max_marks)) * 100,
-              gradeRanges,
-            ),
-          },
-          userId,
-        );
+        // R11-08: helper enforces 0 <= score <= assessment.max_marks before upsert.
+        await upsertImportedGrade(this.gradesCrud, g, ctx);
         imported++;
       } catch (e: unknown) {
         errors++;

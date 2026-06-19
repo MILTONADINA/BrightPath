@@ -36,7 +36,7 @@ export function BottomNav() {
     {
       icon: DescriptionIcon,
       label: "Grades",
-      path: "/grades",
+      path: "/grades/manager",
       roles: ['teacher', 'student', 'parent'],
     },
     {

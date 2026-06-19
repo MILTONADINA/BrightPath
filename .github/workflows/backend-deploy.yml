@@ -9,6 +9,14 @@ on:
       - "backend/**"
       - ".github/workflows/backend-deploy.yml"
 
+  # Gate PRs too: the unit tests mock Prisma (dummy DATABASE_URL), so this job is
+  # PR-safe. Previously backend jest ran ONLY on push to main, so backend unit
+  # regressions could merge undetected (the audit found 26 such stale specs).
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-deploy.yml"
+
   workflow_dispatch:
 
 jobs:

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 export type { VisitorLog, GatePass, SecurityIncident, SecurityStats, CheckInVisitorInput } from "@/lib/api/security";
+export { VISITOR_WRITE_AVAILABLE } from "@/lib/api/security";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 
 export function useSecurityStats() {

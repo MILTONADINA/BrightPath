@@ -26,7 +26,9 @@ export function useOfflinePacks(classId?: string) {
 
   const { data: packs, isLoading } = useQuery({
     queryKey: ["offline-packs", classId, profile?.tenant_id],
-    queryFn: async () => { if (!profile?.tenant_id) return []; return offlineApi.fetchOfflinePacks(profile.tenant_id, classId); },
+    // fetchOfflinePacks(classId?) derives tenant from the JWT — passing tenant_id
+    // leading pushed classId into a dropped slot (classId filter = tenant UUID).
+    queryFn: async () => { if (!profile?.tenant_id) return []; return offlineApi.fetchOfflinePacks(classId); },
     enabled: !!profile?.tenant_id,
   });
 
@@ -100,13 +102,14 @@ export function useCreatePackForPage(
   closeDialog: () => void,
   resetForm: () => void
 ) {
-  const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: PackFormData) =>
-      createPackForPage(profile!.tenant_id!, data),
+    // createOfflinePack (offlinePacks.ts) takes a SINGLE PackFormData arg and
+    // derives tenant from the JWT server-side. Passing tenant_id as a leading
+    // arg shifted `data` off the end, dropping name/description/courseId.
+    mutationFn: (data: PackFormData) => createPackForPage(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["offline-packs"] });
       toast({ title: "Offline pack created successfully" });

@@ -16,19 +16,40 @@ describe('AttendanceMarkService', () => {
     prisma = {
       student_enrollments: { findMany: jest.fn() },
       profiles: { findUnique: jest.fn() },
-      attendance_records: { findUnique: jest.fn(), create: jest.fn() },
+      attendance_records: {
+        findUnique: jest.fn(),
+        create: jest.fn(),
+        upsert: jest.fn(),
+        // R16-01: bulkUpsertEntries FK-guards the referenced record; echo the
+        // requested ids back (all owned) so the mark path reaches the write.
+        findMany: jest.fn().mockImplementation(({ where }: any) => {
+          const ids = where.id?.in ?? [];
+          return Promise.resolve(ids.map((id: string) => ({ id })));
+        }),
+      },
       attendance_entries: {
         findMany: jest.fn(),
         update: jest.fn(),
-        createMany: jest.fn(),
+        upsert: jest.fn(),
       },
-      students: { findMany: jest.fn() },
+      // R16-01: echo student ids back (all owned) for the entry FK guard.
+      students: {
+        findMany: jest.fn().mockImplementation(({ where }: any) => {
+          const ids = where.id?.in ?? [];
+          return Promise.resolve(ids.map((id: string) => ({ id })));
+        }),
+      },
+      // Absence notifications resolve recipients via guardians, NOT the student.
+      // Default to no guardian links; the notification tests override this.
+      student_guardians: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
           attendance_entries: {
             findMany: prisma.attendance_entries.findMany,
             update: prisma.attendance_entries.update,
-            createMany: prisma.attendance_entries.createMany,
+            upsert: prisma.attendance_entries.upsert,
           },
         }),
       ),
@@ -56,11 +77,13 @@ describe('AttendanceMarkService', () => {
         { student_id: 's1' },
         { student_id: 's2' },
       ]);
-      prisma.attendance_records.findUnique.mockResolvedValue({ id: 'rec-1' });
+      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-1' });
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'e1' }, { id: 'e2' }]);
-      prisma.attendance_entries.createMany.mockResolvedValue({ count: 2 });
+      // R9-11: bulkUpsertEntries now upserts each new entry on the
+      // @@unique([attendance_record_id, student_id]) key instead of createMany.
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
     };
 
     it('rejects when profile not found', async () => {
@@ -89,17 +112,16 @@ describe('AttendanceMarkService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('creates a new attendance record when none exists', async () => {
+    it('upserts the attendance record on the unique class+date key (R8-27)', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
-      prisma.attendance_records.findUnique.mockResolvedValue(null);
-      prisma.attendance_records.create.mockResolvedValue({ id: 'rec-new' });
+      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-new' });
       prisma.attendance_entries.findMany
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ id: 'e1' }]);
-      prisma.attendance_entries.createMany.mockResolvedValue({ count: 1 });
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
 
       await service.markBulkAttendance(
         'user-1',
@@ -109,15 +131,59 @@ describe('AttendanceMarkService', () => {
         'present',
       );
 
-      expect(prisma.attendance_records.create).toHaveBeenCalledWith(
+      // Race-safe: a single upsert on the @@unique key (no read-then-create),
+      // and the legacy findUnique/create pair is no longer used.
+      expect(prisma.attendance_records.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
+          where: {
+            tenant_id_class_id_date: expect.objectContaining({
+              tenant_id: 'tenant-1',
+              class_id: 'class-1',
+            }),
+          },
+          create: expect.objectContaining({
             tenant_id: 'tenant-1',
             class_id: 'class-1',
             marked_by: 'user-1',
             status: 'completed',
           }),
+          update: {},
         }),
+      );
+      expect(prisma.attendance_records.create).not.toHaveBeenCalled();
+      expect(prisma.attendance_records.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('reuses the existing record on a concurrent re-submit (upsert idempotency)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's1' },
+      ]);
+      // upsert always resolves to the same row id regardless of who wins the race
+      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-shared' });
+      prisma.attendance_entries.findMany
+        .mockResolvedValue([])
+        .mockResolvedValue([{ id: 'e1' }]);
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
+
+      const r1 = service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'present',
+      );
+      const r2 = service.markBulkAttendance(
+        'user-2',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'present',
+      );
+      await expect(Promise.all([r1, r2])).resolves.toBeDefined();
+      // Both writers resolved to the shared record id — no P2002 thrown.
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({ resourceId: 'rec-shared' }),
       );
     });
 
@@ -157,11 +223,22 @@ describe('AttendanceMarkService', () => {
       expect(notify.notifyAbsence).not.toHaveBeenCalled();
     });
 
-    it('triggers notifyAbsence for absent students with their names', async () => {
+    it('triggers notifyAbsence addressed to each GUARDIAN user_id (not the student)', async () => {
+      // The "your child was marked absent" alert is PARENT-addressed: resolve
+      // recipients via student_guardians → guardians.user_id, never the student
+      // (who would also be wrongly SMS-billed for a parent-worded message).
       setupHappyPath();
-      prisma.students.findMany.mockResolvedValue([
-        { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
-        { id: 's2', first_name: 'Grace', last_name: 'Hopper' },
+      prisma.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
+        },
+        {
+          student_id: 's2',
+          guardians: { user_id: 'guardian-user-2' },
+          students: { first_name: 'Grace', last_name: 'Hopper' },
+        },
       ]);
 
       await service.markBulkAttendance(
@@ -171,27 +248,84 @@ describe('AttendanceMarkService', () => {
         ['s1', 's2'],
         'absent',
       );
-      // The IIFE is fire-and-forget; allow the microtask queue to drain.
+      // The notify is fire-and-forget; allow the microtask queue to drain.
       await new Promise((r) => setImmediate(r));
 
+      // Query is tenant-scoped and bounded to the absent studentIds.
+      expect(prisma.student_guardians.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            student_id: { in: ['s1', 's2'] },
+          }),
+        }),
+      );
       expect(notify.notifyAbsence).toHaveBeenCalledTimes(2);
       expect(notify.notifyAbsence).toHaveBeenCalledWith(
-        's1',
+        'guardian-user-1',
         'tenant-1',
         expect.objectContaining({ studentName: 'Ada Lovelace' }),
       );
       expect(notify.notifyAbsence).toHaveBeenCalledWith(
-        's2',
+        'guardian-user-2',
         'tenant-1',
         expect.objectContaining({ studentName: 'Grace Hopper' }),
       );
+      // The student's own id/profile must never receive the parent-worded message.
+      expect(notify.notifyAbsence).not.toHaveBeenCalledWith(
+        's1',
+        expect.anything(),
+        expect.anything(),
+      );
     });
 
-    it('skips notifyAbsence for students whose names cannot be found', async () => {
+    it('dedupes a guardian linked to several absent children into one notification', async () => {
+      // One guardian for both absentees → a single notification listing both
+      // children, not one per child.
       setupHappyPath();
-      // Only s1 in the result, s2 is missing
-      prisma.students.findMany.mockResolvedValue([
-        { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
+      prisma.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
+        },
+        {
+          student_id: 's2',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Charles', last_name: 'Babbage' },
+        },
+      ]);
+
+      await service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1', 's2'],
+        'absent',
+      );
+      await new Promise((r) => setImmediate(r));
+
+      expect(notify.notifyAbsence).toHaveBeenCalledTimes(1);
+      const [, , info] = notify.notifyAbsence.mock.calls[0];
+      expect(info.studentName).toContain('Ada Lovelace');
+      expect(info.studentName).toContain('Charles Babbage');
+    });
+
+    it('skips guardians with no linked user account (user_id null)', async () => {
+      // A guardian whose user_id is null has no public_users row to receive the
+      // notification — it must be skipped, mirroring the old profile_id-null skip.
+      setupHappyPath();
+      prisma.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
+        },
+        {
+          student_id: 's2',
+          guardians: { user_id: null },
+          students: { first_name: 'Grace', last_name: 'Hopper' },
+        },
       ]);
 
       await service.markBulkAttendance(
@@ -205,7 +339,7 @@ describe('AttendanceMarkService', () => {
 
       expect(notify.notifyAbsence).toHaveBeenCalledTimes(1);
       expect(notify.notifyAbsence).toHaveBeenCalledWith(
-        's1',
+        'guardian-user-1',
         'tenant-1',
         expect.any(Object),
       );
@@ -213,8 +347,12 @@ describe('AttendanceMarkService', () => {
 
     it('survives a notifyAbsence rejection without crashing', async () => {
       setupHappyPath();
-      prisma.students.findMany.mockResolvedValue([
-        { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
+      prisma.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's1',
+          guardians: { user_id: 'guardian-user-1' },
+          students: { first_name: 'Ada', last_name: 'Lovelace' },
+        },
       ]);
       notify.notifyAbsence.mockRejectedValueOnce(
         new Error('SMS provider down'),
@@ -234,9 +372,11 @@ describe('AttendanceMarkService', () => {
       expect(notify.notifyAbsence).toHaveBeenCalled();
     });
 
-    it('survives a students.findMany rejection inside the IIFE', async () => {
+    it('survives a student_guardians.findMany rejection inside the notify path', async () => {
       setupHappyPath();
-      prisma.students.findMany.mockRejectedValueOnce(new Error('db hiccup'));
+      prisma.student_guardians.findMany.mockRejectedValueOnce(
+        new Error('db hiccup'),
+      );
 
       await expect(
         service.markBulkAttendance(
@@ -248,8 +388,80 @@ describe('AttendanceMarkService', () => {
         ),
       ).resolves.toBeDefined();
       await new Promise((r) => setImmediate(r));
-      // notifyAbsence never called because we never resolved students.
+      // notifyAbsence never called because the guardian fetch rejected.
       expect(notify.notifyAbsence).not.toHaveBeenCalled();
+    });
+
+    it('upserts each new entry on the unique (record, student) key (R9-11)', async () => {
+      setupHappyPath();
+
+      await service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1', 's2'],
+        'present',
+      );
+
+      // R9-11: createMany was not idempotent under concurrent offline replays —
+      // the losing create threw P2002 and aborted the whole $transaction.
+      // Each new entry is now upserted on the @@unique key instead.
+      expect(prisma.attendance_entries.upsert).toHaveBeenCalledTimes(2);
+      expect(prisma.attendance_entries.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            attendance_record_id_student_id: {
+              attendance_record_id: 'rec-1',
+              student_id: 's1',
+            },
+          },
+          create: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            attendance_record_id: 'rec-1',
+            student_id: 's1',
+            status: 'present',
+          }),
+          update: expect.objectContaining({ status: 'present' }),
+        }),
+      );
+      // The non-idempotent createMany path is gone.
+      expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
+    });
+
+    it('updates an existing entry on replay instead of upserting it', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's1' },
+      ]);
+      prisma.attendance_records.upsert.mockResolvedValue({ id: 'rec-1' });
+      // First read finds an existing entry for (rec-1, s1) -> toUpdate branch.
+      prisma.attendance_entries.findMany
+        .mockResolvedValueOnce([
+          {
+            id: 'existing-e1',
+            attendance_record_id: 'rec-1',
+            student_id: 's1',
+          },
+        ])
+        .mockResolvedValueOnce([{ id: 'existing-e1' }]);
+      prisma.attendance_entries.update.mockResolvedValue({ id: 'existing-e1' });
+
+      await service.markBulkAttendance(
+        'user-1',
+        'class-1',
+        new Date('2026-04-01'),
+        ['s1'],
+        'late',
+      );
+
+      // The existing entry is updated in place; no new upsert/create is issued.
+      expect(prisma.attendance_entries.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'existing-e1' },
+          data: expect.objectContaining({ status: 'late' }),
+        }),
+      );
+      expect(prisma.attendance_entries.upsert).not.toHaveBeenCalled();
     });
   });
 });

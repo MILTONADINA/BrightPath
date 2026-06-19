@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,16 +13,18 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
 
-const mockCreateFeeStructure = vi.fn();
+const mockMutateAsync = vi.fn().mockResolvedValue({ id: 'fs1' });
+let mockIsPending = false;
 vi.mock('@/hooks/useFees', async () => {
   const actual = await vi.importActual('@/hooks/useFees');
   return {
     ...actual,
-    useFeeStructures: () => ({
-      feeStructures: [],
-      isLoading: false,
-      createFeeStructure: mockCreateFeeStructure,
-      isCreating: false,
+    useCreateFeeStructure: () => ({
+      mutateAsync: mockMutateAsync,
+      get isPending() { return mockIsPending; },
+    }),
+    useAcademicYearsDirect: () => ({
+      data: [{ id: 'ay1', name: '2026', is_current: true }],
     }),
   };
 });
@@ -85,20 +87,25 @@ vi.mock('@/components/ui/checkbox', () => ({
   ),
 }));
 
-vi.mock('@/components/ui/form', () => ({
-  Form: ({ children }: any) => <div>{children}</div>,
-  FormControl: ({ children }: any) => <div>{children}</div>,
-  FormField: ({ render, control, name }: any) => {
-    const field = {
-      value: name === 'is_active' ? true : name === 'category' ? 'tuition' : name === 'frequency' ? 'per_term' : '',
-      onChange: vi.fn(),
-    };
-    return render({ field });
-  },
-  FormItem: ({ children }: any) => <div>{children}</div>,
-  FormLabel: ({ children }: any) => <label>{children}</label>,
-  FormMessage: () => null,
-}));
+// Use the REAL react-hook-form useController so fireEvent.change actually
+// drives RHF state (a no-op onChange could never produce a valid submit, which
+// left the zod resolver rejecting and leaking an unhandled error).
+vi.mock('@/components/ui/form', async () => {
+  const rhf = await vi.importActual<typeof import('react-hook-form')>(
+    'react-hook-form',
+  );
+  return {
+    Form: ({ children }: any) => <div>{children}</div>,
+    FormControl: ({ children }: any) => <div>{children}</div>,
+    FormField: ({ render, control, name }: any) => {
+      const { field } = rhf.useController({ control, name });
+      return render({ field });
+    },
+    FormItem: ({ children }: any) => <div>{children}</div>,
+    FormLabel: ({ children }: any) => <label>{children}</label>,
+    FormMessage: () => null,
+  };
+});
 
 vi.mock('@mui/material', () => ({
   Box: ({ children, component, onSubmit, ...props }: any) => {
@@ -121,6 +128,8 @@ const wrap = (ui: React.ReactElement) =>
 describe('CreateFeeStructureDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockMutateAsync.mockResolvedValue({ id: 'fs1' });
+    mockIsPending = false;
   });
 
   it('renders without crashing when open', () => {
@@ -195,5 +204,40 @@ describe('CreateFeeStructureDialog', () => {
   it('shows frequency options in select', () => {
     wrap(<CreateFeeStructureDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText('Per Term')).toBeInTheDocument();
+  });
+
+  it('disables the Create button and shows pending label while the mutation is pending', () => {
+    mockIsPending = true;
+    wrap(<CreateFeeStructureDialog open={true} onOpenChange={vi.fn()} />);
+    const submit = screen.getByText('Creating...');
+    expect(submit).toBeInTheDocument();
+    expect(submit.closest('button')).toBeDisabled();
+  });
+
+  it('triggers the create mutation when a valid form is submitted', async () => {
+    const onOpenChange = vi.fn();
+    const { container } = wrap(
+      <CreateFeeStructureDialog open={true} onOpenChange={onOpenChange} />
+    );
+    // Drive real RHF state for both required fields so zod validation passes.
+    const nameInput = container.querySelector('input[placeholder^="e.g., Term 1 Tuition"]') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'Term 1 Tuition' } });
+    const amountInput = container.querySelector('input[type="number"]') as HTMLInputElement;
+    fireEvent.change(amountInput, { target: { value: '1500' } });
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+    // The create action is wired to the real mutation hook (not the dead
+    // query-hook field), so a valid submit calls mutateAsync with the mapped
+    // payload (frequency -> billing_frequency, resolved academic_year_id).
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled());
+    expect(mockMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        academic_year_id: 'ay1',
+        name: 'Term 1 Tuition',
+        amount: 1500,
+        billing_frequency: 'per_term',
+        is_mandatory: true,
+      })
+    );
   });
 });

@@ -37,7 +37,7 @@ describe('api/sports', () => {
 
   it('fetchSportsStats calls GET /activities/sports/stats', async () => {
     mockGet.mockResolvedValue({ data: { teams: 5, athletes: 120, upcomingEvents: 3, recentWins: 2 } });
-    const result = await fetchSportsStats();
+    const result = await fetchSportsStats('tenant-uuid');
     expect(mockGet).toHaveBeenCalledWith('/activities/sports/stats');
     expect(result.teams).toBe(5);
     expect(result.athletes).toBe(120);
@@ -48,7 +48,7 @@ describe('api/sports', () => {
   it('fetchSportsTeams calls GET /activities/sports/teams', async () => {
     const teams = [{ id: 't1', name: 'Lions FC', sport: 'football', tenant_id: 'ten1' }];
     mockGet.mockResolvedValue({ data: teams });
-    const result = await fetchSportsTeams();
+    const result = await fetchSportsTeams('tenant-uuid');
     expect(mockGet).toHaveBeenCalledWith('/activities/sports/teams');
     expect(result[0].name).toBe('Lions FC');
   });
@@ -66,37 +66,72 @@ describe('api/sports', () => {
   it('fetchSportsEvents calls GET /activities/sports/events with upcoming and limit params', async () => {
     const events = [{ id: 'ev1', team_id: 't1', event_type: 'match', event_date: '2026-05-01', tenant_id: 'ten1' }];
     mockGet.mockResolvedValue({ data: events });
-    const result = await fetchSportsEvents(true, 10);
+    const result = await fetchSportsEvents('tenant-uuid', true, 10);
     expect(mockGet).toHaveBeenCalledWith('/activities/sports/events', {
       params: { upcoming: 'true', limit: 10 },
     });
     expect(result[0].id).toBe('ev1');
   });
 
-  it('fetchSportsEvents uses defaults (upcoming=true, limit=15)', async () => {
+  it('fetchSportsEvents uses defaults (upcoming=true, limit=15) and never leaks tenant into limit', async () => {
     mockGet.mockResolvedValue({ data: [] });
-    await fetchSportsEvents();
+    await fetchSportsEvents('tenant-uuid');
     expect(mockGet).toHaveBeenCalledWith('/activities/sports/events', {
       params: { upcoming: 'true', limit: 15 },
     });
+    // Regression: before the leading _tenantId param, the tenant UUID bound to
+    // `upcoming` and the real upcoming(boolean) bound to `limit`.
+    const [, opts] = mockGet.mock.calls[0] as [string, { params: { limit: number } }];
+    expect(opts.params.limit).toBe(15);
+    expect(typeof opts.params.limit).toBe('number');
   });
 
-  it('createSportsEvent calls POST /activities/sports/events with mapped fields', async () => {
-    const event = { id: 'ev1', team_id: 't1', event_type: 'match', event_date: '2026-05-01', tenant_id: 'ten1' };
+  it('createSportsEvent calls POST /activities/sports/events with the real CreateSportsEventDto fields', async () => {
+    const event = { id: 'ev1', team_id: 't1', event_type: 'football', event_date: '2026-05-01', tenant_id: 'ten1' };
     mockPost.mockResolvedValue({ data: event });
-    const result = await createSportsEvent({
+    // Hook signature: createSportsEvent(profile.tenant_id, input)
+    const result = await createSportsEvent('11111111-2222-3333-4444-555555555555', {
       teamId: 't1',
       eventType: 'match',
+      sport: 'football',
       opponent: 'Rivals FC',
       venue: 'Main Pitch',
       date: '2026-05-01',
+      notes: 'Kickoff 4pm',
     });
-    expect(mockPost).toHaveBeenCalledWith('/activities/sports/events', expect.objectContaining({
-      team_id: 't1',
-      event_type: 'match',
+    // Body must satisfy the backend DTO (name/sport required; location not venue;
+    // forbidNonWhitelisted rejects team_id/event_type/venue).
+    expect(mockPost).toHaveBeenCalledWith('/activities/sports/events', {
+      name: 'match vs Rivals FC',
+      sport: 'football',
+      opponent: 'Rivals FC',
+      location: 'Main Pitch',
       event_date: '2026-05-01',
-    }));
+      notes: 'Kickoff 4pm',
+    });
+    // Regression guard: the leading tenant UUID must NOT leak into any body field.
+    const [, body] = mockPost.mock.calls[0] as [string, Record<string, unknown>];
+    for (const v of Object.values(body)) {
+      expect(v).not.toBe('11111111-2222-3333-4444-555555555555');
+    }
+    // And the real payload must be present (not all-undefined as before the fix).
+    expect(body.event_date).toBe('2026-05-01');
+    expect(body.opponent).toBe('Rivals FC');
     expect(result.id).toBe('ev1');
+  });
+
+  it('createSportsEvent derives name from eventType when no name/opponent given', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'ev2' } });
+    await createSportsEvent('tenant-uuid', {
+      teamId: 't1',
+      eventType: 'practice',
+      sport: 'basketball',
+      date: '2026-06-01',
+    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/activities/sports/events',
+      expect.objectContaining({ name: 'practice', sport: 'basketball', event_date: '2026-06-01' })
+    );
   });
 
   // ---- Event Results ----

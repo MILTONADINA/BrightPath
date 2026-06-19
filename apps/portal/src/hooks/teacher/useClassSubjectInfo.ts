@@ -15,7 +15,7 @@ export function useClassSubjectInfo(classId: string | null, subjectId: string | 
       // Use backend API for class and subject data
       const [classResult, subjectResult] = await Promise.all([
         backendApi.get(`/classes/${classId}`),
-        backendApi.get(`/subjects/${subjectId}`),
+        backendApi.get(`/academic/subjects/${subjectId}`),
       ]);
 
       return {

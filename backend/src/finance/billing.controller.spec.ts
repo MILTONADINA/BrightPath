@@ -84,6 +84,23 @@ describe('BillingController', () => {
       expect(result).toEqual({ current_value: 0 });
     });
 
+    it('should return 0 when raw query resolves null (result?.[0] short-circuit)', async () => {
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue(null);
+      const result = await controller.getCurrentUsage(mockReq(), 'students');
+      expect(result).toEqual({ current_value: 0 });
+    });
+
+    it('should return 0 when first row lacks current_value (?? fallback)', async () => {
+      prismaRef.$queryRaw = jest.fn().mockResolvedValue([{}]);
+      const result = await controller.getCurrentUsage(mockReq(), 'students');
+      expect(result).toEqual({ current_value: 0 });
+    });
+
+    it('should return 0 when only featureKey is missing but tenant present', async () => {
+      const result = await controller.getCurrentUsage(mockReq(), '');
+      expect(result).toEqual({ current_value: 0 });
+    });
+
     it('should return 0 when raw query throws', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue(new Error('db down'));
       const result = await controller.getCurrentUsage(mockReq(), 'students');
@@ -103,14 +120,38 @@ describe('BillingController', () => {
       expect(result).toEqual({ success: false, error: 'No tenant ID' });
     });
 
-    it('should use dto.tenantId over req.user.tenant_id', async () => {
-      prismaRef.$executeRaw = jest.fn().mockResolvedValue(1);
-      await controller.incrementUsage(mockReq(), {
+    // R6-05 regression: a client-supplied tenantId MUST be ignored. The write
+    // must always use the JWT tenant, never the body override. This fails if
+    // the controller ever reintroduces `data.tenantId || req.user.tenant_id`.
+    it('ignores body tenantId and uses the JWT tenant for the upsert', async () => {
+      const sql: any[] = [];
+      prismaRef.$executeRaw = jest.fn((strings: any, ...values: any[]) => {
+        sql.push(...values);
+        return Promise.resolve(1);
+      });
+      await controller.incrementUsage(mockReq({ tenant_id: 'tenant-1' }), {
         featureKey: 'students',
         increment: 1,
-        tenantId: 'override-tenant',
+        // attacker-controlled cross-tenant override that must be discarded
+        tenantId: 'victim-tenant',
       } as any);
       expect(prismaRef.$executeRaw).toHaveBeenCalled();
+      // first interpolated value of the INSERT is tenant_id
+      expect(sql[0]).toBe('tenant-1');
+      expect(sql).not.toContain('victim-tenant');
+    });
+
+    it('falls back to JWT tenant when body has no tenantId', async () => {
+      const sql: any[] = [];
+      prismaRef.$executeRaw = jest.fn((strings: any, ...values: any[]) => {
+        sql.push(...values);
+        return Promise.resolve(1);
+      });
+      await controller.incrementUsage(mockReq({ tenant_id: 'tenant-1' }), {
+        featureKey: 'students',
+        increment: 1,
+      } as any);
+      expect(sql[0]).toBe('tenant-1');
     });
 
     it('should return success true on successful upsert', async () => {

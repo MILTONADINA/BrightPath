@@ -1,50 +1,53 @@
 // Edge Function: Test M-Pesa Connection
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import {
+  isPlatformAdmin,
+  serviceClient,
+  verifyUser,
+} from "../_shared/test-connection-auth.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
+    // AuthN: verify a real user (reject the anon key / a header-only check).
+    const auth = await verifyUser(req);
+    if ("error" in auth) {
+      return new Response(JSON.stringify({ error: auth.error }), {
+        status: auth.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
     }
 
     const body = await req.json().catch(() => ({}));
-    
-    // Prefer credentials from body (for testing new inputs), fall back to env (for status checks)
-    const consumerKey = body.consumer_key || Deno.env.get("MPESA_CONSUMER_KEY");
-    const consumerSecret = body.consumer_secret || Deno.env.get("MPESA_CONSUMER_SECRET");
-    const envParam = body.environment || (body.is_sandbox ? "sandbox" : "production");
-    const environment = envParam || Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
+
+    // Prefer credentials from body (for testing new inputs). The fallback to the
+    // PLATFORM env credentials is privileged: only a platform_admin may probe
+    // Safaricom with the platform's own M-Pesa creds. A non-admin caller MUST
+    // supply the creds-to-test in the body.
+    const hasBodyCreds = !!(body.consumer_key && body.consumer_secret);
+    let mayUsePlatformCreds = hasBodyCreds;
+    if (!hasBodyCreds) {
+      mayUsePlatformCreds = await isPlatformAdmin(serviceClient(), auth.userId);
+    }
+
+    const consumerKey = body.consumer_key ||
+      (mayUsePlatformCreds ? Deno.env.get("MPESA_CONSUMER_KEY") : undefined);
+    const consumerSecret = body.consumer_secret ||
+      (mayUsePlatformCreds ? Deno.env.get("MPESA_CONSUMER_SECRET") : undefined);
+    const envParam = body.environment ||
+      (body.is_sandbox ? "sandbox" : "production");
+    const environment = envParam || Deno.env.get("MPESA_ENVIRONMENT") ||
+      "sandbox";
 
     if (!consumerKey || !consumerSecret) {
       return new Response(
@@ -56,15 +59,17 @@ serve(async (req: Request) => {
         }),
         {
           status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
-    const baseUrl =
-      environment === "production"
-        ? "https://api.safaricom.co.ke"
-        : "https://sandbox.safaricom.co.ke";
+    const baseUrl = environment === "production"
+      ? "https://api.safaricom.co.ke"
+      : "https://sandbox.safaricom.co.ke";
 
     // Test by getting access token
     const authString = btoa(`${consumerKey}:${consumerSecret}`);
@@ -75,7 +80,7 @@ serve(async (req: Request) => {
         headers: {
           Authorization: `Basic ${authString}`,
         },
-      }
+      },
     );
 
     if (response.ok) {
@@ -90,23 +95,32 @@ serve(async (req: Request) => {
         }),
         {
           status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     } else {
-      const error = await response.text();
+      // Do NOT reflect the raw Safaricom error text back to the caller — log it
+      // server-side and return a generic failure.
+      const detail = await response.text().catch(() => "");
+      console.error("M-Pesa connection test failed:", response.status, detail);
       return new Response(
         JSON.stringify({
           success: false,
           configured: true,
           environment,
           message: "M-Pesa connection failed",
-          error,
+          error: "Connection test failed",
         }),
         {
           status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
   } catch (error) {
@@ -119,8 +133,11 @@ serve(async (req: Request) => {
       }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

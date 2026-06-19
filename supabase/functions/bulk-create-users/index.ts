@@ -3,25 +3,8 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import { canInviteRole } from "../_shared/invitation-roles.ts";
 
 interface UserRecord {
   email: string;
@@ -80,16 +63,37 @@ serve(async (req: Request) => {
       );
     }
 
-    // Get user profile to verify tenant and permissions
+    // Get user profile to verify tenant and permissions. We read the caller's
+    // own role here so the per-user role gate below (canInviteRole) can fail
+    // closed: this function runs under the service-role key (RLS bypassed), so
+    // this in-code check is the only authZ backstop. Without it any tenant
+    // member (student/parent) could mass-create users and grant arbitrary roles
+    // — a same-tenant vertical privilege escalation (R7-11).
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("tenant_id, school_id")
+      .select("tenant_id, school_id, role")
       .eq("id", userData.user.id)
       .single();
 
     if (profileError || !profile) {
       return new Response(
         JSON.stringify({ error: "User profile not found" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Gate the caller's authority before any privileged work. Only
+    // management-tier-or-above accounts may bulk-create users at all; end users
+    // (parent/student) and weaker support staff are denied outright. We probe
+    // the lowest-authority creatable role (student) against the caller — if they
+    // cannot even grant that, they cannot use this endpoint.
+    const baselineGate = canInviteRole(profile.role, "student");
+    if (!baselineGate.ok) {
+      return new Response(
+        JSON.stringify({ error: "Insufficient privilege to create users" }),
         {
           status: 403,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
@@ -128,6 +132,19 @@ serve(async (req: Request) => {
           continue;
         }
 
+        // Per-user role gate (R7-11): the caller may only mint a role whose
+        // authority is <= their own. This blocks a same-tenant vertical
+        // escalation where an admin tries to create an owner, or an unknown
+        // target role slips through. Fails closed per canInviteRole.
+        const roleGate = canInviteRole(profile.role, userRecord.role);
+        if (!roleGate.ok) {
+          results.errors.push({
+            email: userRecord.email,
+            error: roleGate.reason || "Not permitted to assign this role",
+          });
+          continue;
+        }
+
         // Generate a temporary password (user will be prompted to change on first login)
         const tempPassword = generateSecurePassword();
 
@@ -144,9 +161,13 @@ serve(async (req: Request) => {
         });
 
         if (authError) {
+          console.error(
+            `Auth user creation failed for ${userRecord.email}:`,
+            authError.message
+          );
           results.errors.push({
             email: userRecord.email,
-            error: authError.message,
+            error: "Failed to create user record",
           });
           continue;
         }
@@ -175,9 +196,13 @@ serve(async (req: Request) => {
         if (profileInsertError) {
           // Rollback: delete the auth user
           await supabase.auth.admin.deleteUser(authData.user.id);
+          console.error(
+            `Profile creation failed for ${userRecord.email}:`,
+            profileInsertError.message
+          );
           results.errors.push({
             email: userRecord.email,
-            error: `Profile creation failed: ${profileInsertError.message}`,
+            error: "Failed to create user record",
           });
           continue;
         }
@@ -195,9 +220,13 @@ serve(async (req: Request) => {
           // Rollback
           await supabase.from("profiles").delete().eq("id", authData.user.id);
           await supabase.auth.admin.deleteUser(authData.user.id);
+          console.error(
+            `Role assignment failed for ${userRecord.email}:`,
+            roleError.message
+          );
           results.errors.push({
             email: userRecord.email,
-            error: `Role assignment failed: ${roleError.message}`,
+            error: "Failed to create user record",
           });
           continue;
         }
@@ -220,9 +249,13 @@ serve(async (req: Request) => {
             await supabase.from("user_roles").delete().eq("user_id", authData.user.id);
             await supabase.from("profiles").delete().eq("id", authData.user.id);
             await supabase.auth.admin.deleteUser(authData.user.id);
+            console.error(
+              `Student record creation failed for ${userRecord.email}:`,
+              studentError.message
+            );
             results.errors.push({
               email: userRecord.email,
-              error: `Student record creation failed: ${studentError.message}`,
+              error: "Failed to create user record",
             });
             continue;
           }
@@ -243,9 +276,13 @@ serve(async (req: Request) => {
             await supabase.from("user_roles").delete().eq("user_id", authData.user.id);
             await supabase.from("profiles").delete().eq("id", authData.user.id);
             await supabase.auth.admin.deleteUser(authData.user.id);
+            console.error(
+              `Teacher record creation failed for ${userRecord.email}:`,
+              teacherError.message
+            );
             results.errors.push({
               email: userRecord.email,
-              error: `Teacher record creation failed: ${teacherError.message}`,
+              error: "Failed to create user record",
             });
             continue;
           }

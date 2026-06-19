@@ -65,22 +65,16 @@ export class TeacherParentsService {
     return results;
   }
 
-  async getClassParents(classId: string, tenantId: string) {
-    const enrollments = await this.prisma.student_enrollments.findMany({
-      where: {
-        deleted_at: null,
-        class_section_id: classId,
-        tenant_id: tenantId,
-        status: 'enrolled',
-      },
-      select: { student_id: true },
-      take: 100,
-    });
-    const studentIds = enrollments.map((e) => e.student_id);
+  // R69-06: shared guardian resolver — ONE student_guardians query for a set of
+  // student ids, deduped to unique parents. Lets getClassParents AND
+  // getAllParents avoid the per-class 2-query fan-out (sibling of the closed
+  // BDB-7 owner-dashboard N+1).
+  private async guardiansForStudents(studentIds: string[], tenantId: string) {
+    if (!studentIds.length) return [];
     const studentGuardians = await this.prisma.student_guardians.findMany({
       where: { student_id: { in: studentIds }, tenant_id: tenantId },
       include: { guardians: true },
-      take: 100,
+      take: 1000,
     });
     const parents = new Map<
       string,
@@ -107,23 +101,43 @@ export class TeacherParentsService {
     return Array.from(parents.values());
   }
 
+  async getClassParents(classId: string, tenantId: string) {
+    const enrollments = await this.prisma.student_enrollments.findMany({
+      where: {
+        deleted_at: null,
+        class_section_id: classId,
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
+      select: { student_id: true },
+      take: 100,
+    });
+    return this.guardiansForStudents(
+      enrollments.map((e) => e.student_id),
+      tenantId,
+    );
+  }
+
   async getAllParents(userId: string, tenantId: string) {
     const classes = await this.classesService.getMyClasses(userId, tenantId);
-    const allParents = new Map<
-      string,
-      {
-        id: string;
-        user_id: string | null;
-        full_name: string;
-        email: string | null;
-        phone: string;
-      }
-    >();
-    for (const c of classes) {
-      const parents = await this.getClassParents(c.class_id, tenantId);
-      for (const p of parents) allParents.set(p.id, p);
-    }
-    return Array.from(allParents.values());
+    if (classes.length === 0) return [];
+    // R69-06: ONE enrollments query across ALL the teacher's classes + ONE
+    // guardians query, instead of getClassParents (2 queries) per class.
+    const classIds = classes.map((c) => c.class_id);
+    const enrollments = await this.prisma.student_enrollments.findMany({
+      where: {
+        deleted_at: null,
+        class_section_id: { in: classIds },
+        tenant_id: tenantId,
+        status: 'enrolled',
+      },
+      select: { student_id: true },
+      take: 1000,
+    });
+    return this.guardiansForStudents(
+      enrollments.map((e) => e.student_id),
+      tenantId,
+    );
   }
 
   async getParentsByIds(ids: string[], userId: string, tenantId: string) {

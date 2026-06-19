@@ -31,7 +31,7 @@ import {
   getProgramsForSchool,
   getDepartmentsForSchool,
   getUserProfileForImport,
-  fetchTableBatchForExport,
+  exportTenantBackup,
 } from '@/lib/api/data-ops';
 
 describe('api/data-ops', () => {
@@ -41,67 +41,87 @@ describe('api/data-ops', () => {
     mockPost.mockResolvedValue({ data: {} });
   });
 
-  // ---- Ensure Exists ----
+  // ---- Ensure Exists (routed list + create, R10-18) ----
 
-  it('ensureDepartmentExists calls POST /organization/departments/ensure', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'dept1' } });
-    const result = await ensureDepartmentExists('sc1', 'Mathematics');
-    expect(mockPost).toHaveBeenCalledWith('/organization/departments/ensure', {
-      schoolId: 'sc1',
-      name: 'Mathematics',
-    });
+  it('ensureDepartmentExists reuses an existing department from GET /departments', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'dept1', name: 'Mathematics' }] });
+    const result = await ensureDepartmentExists('sc1', '  mathematics ');
+    // existing match short-circuits — no create POST
+    expect(mockGet).toHaveBeenCalledWith('/departments', { params: { schoolId: 'sc1' } });
+    expect(mockPost).not.toHaveBeenCalled();
     expect(result).toBe('dept1');
   });
 
-  it('ensureDepartmentExists returns null when data is falsy', async () => {
-    mockPost.mockResolvedValue({ data: null });
-    const result = await ensureDepartmentExists('sc1', 'Unknown');
-    expect(result).toBeNull();
+  it('ensureDepartmentExists creates via POST /departments when missing', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: { id: 'deptNew' } });
+    const result = await ensureDepartmentExists('sc1', 'Science');
+    expect(mockPost).toHaveBeenCalledWith('/departments', {
+      name: 'Science',
+      school_id: 'sc1',
+    });
+    expect(result).toBe('deptNew');
   });
 
-  it('ensureProgramExists calls POST /academic/programs/ensure', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'prog1' } });
-    const result = await ensureProgramExists('sc1', 'Science');
-    expect(mockPost).toHaveBeenCalledWith('/academic/programs/ensure', {
-      schoolId: 'sc1',
-      name: 'Science',
-    });
+  it('ensureDepartmentExists returns null for an empty name', async () => {
+    const result = await ensureDepartmentExists('sc1', '   ');
+    expect(result).toBeNull();
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it('ensureProgramExists reuses an existing program (program_name normalized)', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'prog1', program_name: 'Science' }] });
+    const result = await ensureProgramExists('sc1', 'science');
+    expect(mockGet).toHaveBeenCalledWith('/academic/programs', { params: { schoolId: 'sc1' } });
+    expect(mockPost).not.toHaveBeenCalled();
     expect(result).toBe('prog1');
   });
 
-  it('ensureProgramExists returns null when data is falsy', async () => {
-    mockPost.mockResolvedValue({ data: null });
-    const result = await ensureProgramExists('sc1', 'Unknown');
-    expect(result).toBeNull();
+  it('ensureProgramExists creates via POST /academic/programs when missing', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: { id: 'progNew' } });
+    const result = await ensureProgramExists('sc1', 'Arts');
+    expect(mockPost).toHaveBeenCalledWith(
+      '/academic/programs',
+      expect.objectContaining({ program_name: 'Arts', program_type: 'general' })
+    );
+    // a non-empty program_code must be derived (DTO requires it)
+    const body = mockPost.mock.calls[0][1] as { program_code: string };
+    expect(body.program_code.length).toBeGreaterThan(0);
+    expect(result).toBe('progNew');
   });
 
   // ---- Check / Create ----
 
-  it('checkCourseExists calls GET /academic/courses/check with code param', async () => {
-    mockGet.mockResolvedValue({ data: { exists: true } });
-    const result = await checkCourseExists('CS101');
-    expect(mockGet).toHaveBeenCalledWith('/academic/courses/check', {
-      params: { code: 'CS101' },
-    });
+  it('checkCourseExists matches a code in GET /academic/courses', async () => {
+    mockGet.mockResolvedValue({ data: [{ course_code: 'CS101' }, { course_code: 'MATH200' }] });
+    const result = await checkCourseExists('cs101');
+    expect(mockGet).toHaveBeenCalledWith('/academic/courses');
     expect(result).toBe(true);
   });
 
   it('checkCourseExists returns false when course does not exist', async () => {
-    mockGet.mockResolvedValue({ data: { exists: false } });
+    mockGet.mockResolvedValue({ data: [{ course_code: 'CS101' }] });
     const result = await checkCourseExists('NEWCODE');
     expect(result).toBe(false);
   });
 
-  it('createCourse calls POST /academic/courses', async () => {
+  it('createCourse posts the backend DTO shape (course_code/course_name/credit_hours/level)', async () => {
     mockPost.mockResolvedValue({ data: {} });
-    await createCourse({ code: 'CS101', name: 'Intro to CS', program_id: 'prog1', department_id: null, credits: 3 });
+    await createCourse({ code: 'cs101', name: 'Intro to CS', program_id: 'prog1', department_id: null, credits: 3 });
     expect(mockPost).toHaveBeenCalledWith(
       '/academic/courses',
-      expect.objectContaining({ code: 'CS101', name: 'Intro to CS' })
+      expect.objectContaining({
+        course_code: 'CS101',
+        course_name: 'Intro to CS',
+        credit_hours: 3,
+        level: 1,
+        program_id: 'prog1',
+      })
     );
   });
 
-  it('createFeeProfile calls POST /finance/fee-profiles', async () => {
+  it('createFeeProfile posts WITHOUT tenant_id (forbidNonWhitelisted)', async () => {
     mockPost.mockResolvedValue({ data: {} });
     await createFeeProfile({
       tenant_id: 't1',
@@ -112,23 +132,19 @@ describe('api/data-ops', () => {
     });
     expect(mockPost).toHaveBeenCalledWith(
       '/finance/fee-profiles',
-      expect.objectContaining({ name: 'Tuition Fee', amount: 5000 })
+      expect.objectContaining({ name: 'Tuition Fee', amount: 5000, school_id: 'sc1' })
     );
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('tenant_id');
   });
 
-  // ---- Principal Check ----
+  // ---- Principal Check (no backend route — honest no-op) ----
 
-  it('isPrincipalRoleTaken calls GET /organization/schools/:id/principal/check', async () => {
-    mockGet.mockResolvedValue({ data: { taken: true } });
+  it('isPrincipalRoleTaken returns false without hitting any endpoint', async () => {
     const result = await isPrincipalRoleTaken('t1', 'sc1');
-    expect(mockGet).toHaveBeenCalledWith('/organization/schools/sc1/principal/check');
-    expect(result).toBe(true);
-  });
-
-  it('isPrincipalRoleTaken returns false when not taken', async () => {
-    mockGet.mockResolvedValue({ data: { taken: false } });
-    const result = await isPrincipalRoleTaken('t1', 'sc2');
     expect(result).toBe(false);
+    expect(mockGet).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- Create With Profile ----
@@ -156,8 +172,8 @@ describe('api/data-ops', () => {
     expect(result).toEqual({ id: 'student1' });
   });
 
-  it('createStaffMemberAtomic calls POST /staff/create-atomic', async () => {
-    mockPost.mockResolvedValue({ data: { success: true } });
+  it('createStaffMemberAtomic posts the CreateStaffDto shape to POST /staff', async () => {
+    mockPost.mockResolvedValue({ data: { id: 'staff1' } });
     const result = await createStaffMemberAtomic({
       p_full_name: 'Teacher A',
       p_email: 'teachera@school.ac.ke',
@@ -167,10 +183,30 @@ describe('api/data-ops', () => {
       p_hire_date: '2026-01-06',
     });
     expect(mockPost).toHaveBeenCalledWith(
-      '/staff/create-atomic',
-      expect.objectContaining({ p_full_name: 'Teacher A' })
+      '/staff',
+      expect.objectContaining({
+        fullName: 'Teacher A',
+        email: 'teachera@school.ac.ke',
+        phone: '+254722222222',
+        hireDate: '2026-01-06',
+        departmentId: 'dept1',
+      })
     );
-    expect(result).toEqual({ success: true });
+    expect(result).toEqual({ success: true, id: 'staff1' });
+  });
+
+  it('createStaffMemberAtomic returns {success:false,error} when POST /staff rejects', async () => {
+    mockPost.mockRejectedValue({ response: { data: { message: 'Email exists' } } });
+    const result = await createStaffMemberAtomic({
+      p_full_name: 'Dup',
+      p_email: 'dup@school.ac.ke',
+      p_phone: '',
+      p_role: 'teacher',
+      p_department_id: null,
+      p_hire_date: '2026-01-06',
+    });
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('Email exists');
   });
 
   // ---- Import Log ----
@@ -200,31 +236,41 @@ describe('api/data-ops', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('getDepartmentsForSchool calls GET /organization/departments with schoolId param', async () => {
+  it('getDepartmentsForSchool calls GET /departments with schoolId param', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'dept1', name: 'Mathematics' }] });
     const result = await getDepartmentsForSchool('sc1');
-    expect(mockGet).toHaveBeenCalledWith('/organization/departments', {
+    expect(mockGet).toHaveBeenCalledWith('/departments', {
       params: { schoolId: 'sc1' },
     });
     expect(result).toHaveLength(1);
   });
 
-  it('getUserProfileForImport calls GET /users/profile/:id/import-context', async () => {
+  it('getUserProfileForImport resolves to GET /users/me/profile', async () => {
     mockGet.mockResolvedValue({ data: { tenant_id: 't1', school_id: 'sc1' } });
     const result = await getUserProfileForImport('u1');
-    expect(mockGet).toHaveBeenCalledWith('/users/profile/u1/import-context');
+    expect(mockGet).toHaveBeenCalledWith('/users/me/profile');
     expect(result.tenant_id).toBe('t1');
     expect(result.school_id).toBe('sc1');
   });
 
   // ---- Export ----
+  // R10-19: must POST the real /backup/export route (the previous
+  // GET /data/export/batch route was never routed on the backend).
 
-  it('fetchTableBatchForExport calls GET /data/export/batch with correct params', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 's1', name: 'John' }] });
-    const result = await fetchTableBatchForExport('students', ['id', 'name'], 0, 99);
-    expect(mockGet).toHaveBeenCalledWith('/data/export/batch', {
-      params: { table: 'students', columns: 'id,name', from: 0, to: 99 },
-    });
-    expect(result).toHaveLength(1);
+  it('exportTenantBackup calls the real POST /backup/export route', async () => {
+    const payload = {
+      exportedAt: '2026-06-13T00:00:00.000Z',
+      tenantId: 't1',
+      tables: { students: [{ id: 's1' }] },
+      metadata: { version: '1.0', tableCount: 1, totalRecords: 1, complete: true },
+    };
+    mockPost.mockResolvedValue({ data: payload });
+    const result = await exportTenantBackup();
+    expect(mockPost).toHaveBeenCalledWith('/backup/export');
+    expect(mockGet).not.toHaveBeenCalledWith(
+      '/data/export/batch',
+      expect.anything()
+    );
+    expect(result).toEqual(payload);
   });
 });

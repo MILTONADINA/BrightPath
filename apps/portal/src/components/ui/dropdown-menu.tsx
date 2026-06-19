@@ -4,6 +4,7 @@
  */
 
 import Menu from "@mui/material/Menu";
+import { onActivate } from "@/lib/a11y/activate";
 import MenuItem from "@mui/material/MenuItem";
 import Divider from "@mui/material/Divider";
 import ListSubheader from "@mui/material/ListSubheader";
@@ -50,7 +51,7 @@ export const DropdownMenuTrigger = ({ children, asChild, ...props }: { children:
   }
 
   return (
-    <Box component="span" onClick={handleClick} {...props}>
+    <Box component="span" onClick={handleClick} {...props} role="button" tabIndex={0} onKeyDown={onActivate(() => handleClick())}>
       {children}
     </Box>
   );

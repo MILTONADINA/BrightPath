@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,10 +13,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const toastSuccess = vi.fn();
+const toastError = vi.fn();
+vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: (...a: unknown[]) => toastError(...a) } }));
 
+// R10-19: BackupSettings "Export Data" must hit the real /backup/export route
+// via exportTenantBackup (the old fetchTableBatchForExport / GET /data/export/batch
+// route never existed on the backend).
+const exportTenantBackup = vi.fn();
 vi.mock('@/lib/api/data-ops', () => ({
-  fetchTableBatchForExport: vi.fn()
+  exportTenantBackup: (...a: unknown[]) => exportTenantBackup(...a),
 }));
 
 vi.mock('@/lib/api/settings', () => ({
@@ -36,7 +42,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -51,8 +57,43 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BackupSettings', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // jsdom lacks these; the export handler creates/downloads a Blob URL.
+    (URL as any).createObjectURL = vi.fn(() => 'blob:mock');
+    (URL as any).revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  });
+
   it('renders BackupSettings without crashing', () => {
     const { container } = wrap(<BackupSettings />);
     expect(container).toBeTruthy();
+  });
+
+  it('Export Data button calls the real exportTenantBackup (POST /backup/export)', async () => {
+    exportTenantBackup.mockResolvedValue({
+      exportedAt: '2026-06-13T00:00:00.000Z',
+      tenantId: 't1',
+      tables: { students: [{ id: 's1' }] },
+      metadata: { version: '1.0', tableCount: 1, totalRecords: 1, complete: true },
+    });
+
+    wrap(<BackupSettings />);
+    fireEvent.click(screen.getByText('Export Data'));
+
+    await waitFor(() => expect(exportTenantBackup).toHaveBeenCalledTimes(1));
+    expect(exportTenantBackup).toHaveBeenCalledWith();
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Data exported successfully'));
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('Export Data surfaces an error toast when the export fails', async () => {
+    exportTenantBackup.mockRejectedValue(new Error('boom'));
+
+    wrap(<BackupSettings />);
+    fireEvent.click(screen.getByText('Export Data'));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Export failed: boom'));
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 });

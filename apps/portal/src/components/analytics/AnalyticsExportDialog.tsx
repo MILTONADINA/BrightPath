@@ -25,6 +25,7 @@ import {
 import { useExport } from "@/hooks/useExport";
 import { toast } from "sonner";
 import { FeatureGate } from "@/components/ui/FeatureGate";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 interface AnalyticsExportDialogProps {
   open: boolean;
@@ -107,9 +108,11 @@ export function AnalyticsExportDialog({
             // Add headers
             const headers = Object.keys(data[0]);
             worksheet.addRow(headers);
-            // Add data rows
+            // Add data rows (neutralize formula-injection in string cells)
             data.forEach((row) => {
-              worksheet.addRow(headers.map((h) => row[h]));
+              worksheet.addRow(
+                headers.map((h) => neutralizeSpreadsheetValue(row[h]))
+              );
             });
           }
         });

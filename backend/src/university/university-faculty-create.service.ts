@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFacultyDto } from './dto/faculty.dto';
+import { assertDeanInTenant } from './university-fk-guards';
 
 // Faculty creation extracted from UniversityFacultyService for Q-10.
 // Validates the tenant's organization exists + the (tenant, org,
@@ -25,6 +26,9 @@ export class UniversityFacultyCreateService {
         'No organization found for this tenant. Please create an organization first.',
       );
     const organizationId = org.id;
+    // R14-02 (sibling): validate the client-supplied dean_id FK is in-tenant
+    // before the write so a re-pointed dean can never leak foreign staff PII.
+    await assertDeanInTenant(this.prisma, tenantId, data.dean_id);
     const existing = await this.prisma.faculties.findFirst({
       where: {
         tenant_id: tenantId,

@@ -1,8 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Mutable summary the useStudentFinancialSummary mock returns, so individual
+// tests can feed a camelCase API response (the real getStudentFinancialSummary
+// shape) and assert the cards render real numbers — R75 field-drift guard.
+const summaryState: { data: unknown } = { data: [] };
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,7 +19,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useFinancial', () => ({
-  useStudentFinancialSummary: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useStudentFinancialSummary: () => ({ data: summaryState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useStudentInvoices: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useStudentPayments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
@@ -45,7 +50,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -61,7 +66,31 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('StudentFinancialSummary', () => {
   it('renders without crashing', () => {
+    summaryState.data = [];
     const { container } = wrap(<StudentFinancialSummary />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders real card values from a camelCase API response (R75 field-drift guard)', () => {
+    // getStudentFinancialSummary returns camelCase — the page previously read
+    // snake_case keys (total_invoiced/total_paid/outstanding_balance) and so
+    // every card showed $0 / 0%. Feed the real shape and assert real numbers.
+    summaryState.data = {
+      totalInvoiced: 50000,
+      totalPaid: 30000,
+      totalBalance: 20000,
+      invoiceCount: 3,
+      paymentCount: 2,
+    };
+    const { getByTestId, getByText } = wrap(<StudentFinancialSummary />);
+
+    // Setting a student id reveals the summary cards.
+    fireEvent.change(getByTestId('input'), { target: { value: 'stu-123' } });
+
+    expect(getByText('$50,000')).toBeTruthy();
+    expect(getByText('$30,000')).toBeTruthy();
+    expect(getByText('$20,000')).toBeTruthy();
+    // Payment rate = 30000 / 50000 = 60%.
+    expect(getByText('60%')).toBeTruthy();
   });
 });

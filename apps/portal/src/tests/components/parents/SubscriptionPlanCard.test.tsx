@@ -62,32 +62,20 @@ const wrap = (ui: React.ReactElement) => (
   </QueryClientProvider>
 );
 
+// R57: the REAL shape returned by GET /finance/plan-instances
+// (listPlanInstances maps the row to these fields). The prior fixture fed a
+// fabricated rich plan (template_snapshot/monthly_price/cadence/effective_date)
+// the endpoint never returns — which is exactly why the crash shipped green.
 const activePlan = {
   id: 'plan1',
+  plan_name: 'Professional Plan',
   status: 'active',
-  cadence: 'monthly',
-  monthly_price: 15000,
-  annual_price: 150000,
-  effective_date: '2024-01-01T00:00:00Z',
+  start_date: '2024-01-01T00:00:00Z',
   end_date: null,
-  template_snapshot: {
-    name: 'Professional Plan',
-    features: {
-      analytics: true,
-      api_access: false,
-      priority_support: true,
-      max_classes: 50,
-    },
-    parameters: {
-      max_students: 500,
-      max_storage: { limit: '50GB' },
-    },
-  },
 };
 
 const trialPlan = { ...activePlan, status: 'trial', end_date: '2024-03-31T00:00:00Z' };
 const suspendedPlan = { ...activePlan, status: 'suspended' };
-const annualPlan = { ...activePlan, cadence: 'annual' };
 
 describe('SubscriptionPlanCard', () => {
   it('renders without crashing', () => {
@@ -95,9 +83,14 @@ describe('SubscriptionPlanCard', () => {
     expect(screen.getByTestId('card')).toBeTruthy();
   });
 
-  it('shows plan name from template snapshot', () => {
+  it('shows the plan name', () => {
     render(wrap(<SubscriptionPlanCard plan={activePlan} />));
     expect(screen.getByText('Professional Plan')).toBeTruthy();
+  });
+
+  it('falls back to a default name when plan_name is missing', () => {
+    render(wrap(<SubscriptionPlanCard plan={{ id: 'p', status: 'active', start_date: null, end_date: null }} />));
+    expect(screen.getByText('Subscription Plan')).toBeTruthy();
   });
 
   it('shows Current subscription plan description', () => {
@@ -122,24 +115,10 @@ describe('SubscriptionPlanCard', () => {
     expect(badge.getAttribute('data-variant')).toBe('destructive');
   });
 
-  it('shows monthly price for monthly cadence', () => {
-    render(wrap(<SubscriptionPlanCard plan={activePlan} />));
-    expect(screen.getByText(/15,000/)).toBeTruthy();
-  });
-
-  it('shows annual price for annual cadence', () => {
-    render(wrap(<SubscriptionPlanCard plan={annualPlan} />));
-    expect(screen.getByText(/150,000/)).toBeTruthy();
-  });
-
-  it('shows cadence label', () => {
-    render(wrap(<SubscriptionPlanCard plan={activePlan} />));
-    expect(screen.getByText('monthly')).toBeTruthy();
-  });
-
-  it('shows Started date label', () => {
+  it('shows Started date label + the formatted start_date', () => {
     render(wrap(<SubscriptionPlanCard plan={activePlan} />));
     expect(screen.getByText('Started:')).toBeTruthy();
+    expect(screen.getByText(/Jan 01, 2024/)).toBeTruthy();
   });
 
   it('shows end date when set', () => {
@@ -152,29 +131,16 @@ describe('SubscriptionPlanCard', () => {
     expect(screen.queryByText('Ends:')).toBeNull();
   });
 
-  it('shows Plan Features heading', () => {
-    render(wrap(<SubscriptionPlanCard plan={activePlan} />));
-    expect(screen.getByText('Plan Features')).toBeTruthy();
-  });
-
-  it('shows features from template snapshot', () => {
-    render(wrap(<SubscriptionPlanCard plan={activePlan} />));
-    expect(screen.getByText('analytics')).toBeTruthy();
-    expect(screen.getByText('priority support')).toBeTruthy();
-  });
-
-  it('shows Usage Limits heading when parameters exist', () => {
-    render(wrap(<SubscriptionPlanCard plan={activePlan} />));
-    expect(screen.getByText('Usage Limits')).toBeTruthy();
+  // R57 regression: a missing start_date must render an em-dash, NOT crash
+  // (the prior card called format(new Date(undefined)) -> "Invalid time value").
+  it('renders an em-dash and does NOT crash when start_date is missing', () => {
+    render(wrap(<SubscriptionPlanCard plan={{ id: 'p', plan_name: 'X', status: 'active', start_date: null, end_date: null }} />));
+    expect(screen.getByText('Started:')).toBeTruthy();
+    expect(screen.getByText('—')).toBeTruthy();
   });
 
   it('shows View Plan Details button', () => {
     render(wrap(<SubscriptionPlanCard plan={activePlan} />));
     expect(screen.getByText('View Plan Details')).toBeTruthy();
-  });
-
-  it('shows KES prefix', () => {
-    render(wrap(<SubscriptionPlanCard plan={activePlan} />));
-    expect(screen.getByText(/KES/)).toBeTruthy();
   });
 });

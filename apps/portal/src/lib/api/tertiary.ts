@@ -23,6 +23,28 @@ export interface Program {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  // Display aliases the catalog/offerings pages read (program_name/code/type
+  // are the canonical backend columns; these mirror them for the UI shape).
+  name?: string;
+  code?: string;
+  level?: string;
+  total_credits?: number | null;
+}
+
+/**
+ * The backend `programs` table uses program_name/program_code/program_type
+ * columns. The ProgramCatalog/CourseOfferings pages read name/code/level/
+ * total_credits, so we bridge the two shapes here (mirrors the academic-admin
+ * hook's toSimpleProgram mapper) — without this the list renders blank rows.
+ */
+function toCatalogProgram(row: Program): Program {
+  return {
+    ...row,
+    name: row.program_name ?? '',
+    code: row.program_code ?? '',
+    level: row.program_type ?? '',
+    total_credits: row.credit_hours_required ?? null,
+  };
 }
 
 export interface Course {
@@ -96,7 +118,7 @@ export interface StudentCourseRegistration {
 export async function createProgram(
   input: Omit<Program, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>
 ): Promise<Program> {
-  const { data } = await backendApi.post<Program>('/university/programs', input);
+  const { data } = await backendApi.post<Program>('/academic/programs', input);
   return data;
 }
 
@@ -107,10 +129,10 @@ export async function fetchPrograms(
   organizationId?: string,
   isActive = true
 ): Promise<Program[]> {
-  const { data } = await backendApi.get<Program[]>('/university/programs', {
+  const { data } = await backendApi.get<Program[]>('/academic/programs', {
     params: { organizationId, isActive: String(isActive) },
   });
-  return data;
+  return Array.isArray(data) ? data.map(toCatalogProgram) : [];
 }
 
 /**
@@ -119,7 +141,7 @@ export async function fetchPrograms(
 export async function createCourse(
   input: Omit<Course, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>
 ): Promise<Course> {
-  const { data } = await backendApi.post<Course>('/university/courses', input);
+  const { data } = await backendApi.post<Course>('/academic/courses', input);
   return data;
 }
 
@@ -127,7 +149,7 @@ export async function createCourse(
  * Fetch courses
  */
 export async function fetchCourses(level?: number): Promise<Course[]> {
-  const { data } = await backendApi.get<Course[]>('/university/courses', {
+  const { data } = await backendApi.get<Course[]>('/academic/courses', {
     params: level ? { level: String(level) } : undefined,
   });
   return data;

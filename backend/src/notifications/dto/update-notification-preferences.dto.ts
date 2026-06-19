@@ -41,11 +41,4 @@ export class UpdateNotificationPreferencesDto {
   @IsOptional()
   @IsBoolean()
   announcement_notifications?: boolean;
-
-  @ApiPropertyOptional({
-    description: 'Enable quiet hours (no notifications during set times)',
-  })
-  @IsOptional()
-  @IsBoolean()
-  quiet_hours_enabled?: boolean;
 }

@@ -23,6 +23,7 @@ import { ActivitiesSportsFacadeService } from './activities-sports-facade.servic
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   CreateSportsTeamDto,
   CreateSportsEventDto,
@@ -48,11 +49,11 @@ export class ActivitiesSportsController {
     UserRole.STUDENT,
     UserRole.PARENT,
   )
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get all activities for a specific student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'List of student activities' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Student not found' })
+  @ApiResponse({ status: 403, description: 'Parent not linked' })
   getStudentActivities(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,

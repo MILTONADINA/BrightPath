@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { LibraryBooksService } from './library-books.service';
+import { assertBorrowerInTenant } from './library.helpers';
 
 @Injectable()
 export class LibraryCirculationService {
@@ -14,18 +15,57 @@ export class LibraryCirculationService {
     private books: LibraryBooksService,
   ) {}
 
+  /**
+   * Resolve the caller's own `students` row, if any. STUDENT callers own a
+   * students row keyed by their profile id; staff/librarian callers do not.
+   * Returns the students.id or null. (R46-01)
+   */
+  private async resolveCallerStudentId(
+    userId: string,
+    tenantId: string,
+  ): Promise<string | null> {
+    if (!userId) return null;
+    const student = await this.prisma.students.findFirst({
+      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    return student?.id ?? null;
+  }
+
   // ========== RESERVATIONS ==========
   async createReservation(data: {
     bookId: string;
     studentId: string;
     tenantId: string;
+    userId: string;
   }) {
     await this.books.findBookById(data.bookId, data.tenantId);
+
+    // R46-01: object-level authz. The Prisma DB role bypasses RLS, so a STUDENT
+    // JWT could otherwise reserve a book in another student's name by passing a
+    // foreign studentId. When the caller owns a `students` row, pin the borrower
+    // to the caller's own id (ignore a client studentId that is not the caller).
+    // Staff/librarian callers (no student record) keep the client-supplied id.
+    const callerStudentId = await this.resolveCallerStudentId(
+      data.userId,
+      data.tenantId,
+    );
+    const studentId = callerStudentId ?? data.studentId;
+
+    // R10-02: the reservation borrower FK is client-supplied and the DB role
+    // bypasses RLS, so validate the student belongs to the caller's tenant
+    // BEFORE the write, mirroring borrowBook's R9-05 guard.
+    await assertBorrowerInTenant(
+      this.prisma,
+      studentId,
+      data.tenantId,
+      'student',
+    );
 
     const existing = await this.prisma.library_reservations.findFirst({
       where: {
         book_id: data.bookId,
-        student_id: data.studentId,
+        student_id: studentId,
         status: 'active',
         tenant_id: data.tenantId,
       },
@@ -36,7 +76,7 @@ export class LibraryCirculationService {
     return this.prisma.library_reservations.create({
       data: {
         book_id: data.bookId,
-        student_id: data.studentId,
+        student_id: studentId,
         status: 'active',
         expiry_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         tenant_id: data.tenantId,
@@ -44,11 +84,33 @@ export class LibraryCirculationService {
     });
   }
 
-  async cancelReservation(reservationId: string, tenantId: string) {
+  /**
+   * Cancel a reservation.
+   *
+   * R46-01 object-level authz: the Prisma DB role bypasses RLS, so tenant-scope
+   * alone would let a STUDENT JWT cancel ANY classmate's reservation by
+   * enumerated UUID. When the caller owns a `students` row we require
+   * reservation.student_id === that student's id before cancelling; otherwise
+   * (staff/librarian callers, who have no student record) the @Roles gate plus
+   * tenant-scope is sufficient. A mismatch throws 404 to avoid an enumeration
+   * oracle. Mirrors assignment-files removeSubmissionFile.
+   */
+  async cancelReservation(
+    reservationId: string,
+    tenantId: string,
+    userId: string,
+  ) {
     const reservation = await this.prisma.library_reservations.findFirst({
       where: { id: reservationId, tenant_id: tenantId },
+      select: { id: true, student_id: true },
     });
     if (!reservation) throw new NotFoundException('Reservation not found');
+
+    const callerStudentId = await this.resolveCallerStudentId(userId, tenantId);
+    if (callerStudentId && reservation.student_id !== callerStudentId) {
+      throw new NotFoundException('Reservation not found');
+    }
+
     return this.prisma.library_reservations.update({
       where: { id: reservationId },
       data: { status: 'cancelled' },

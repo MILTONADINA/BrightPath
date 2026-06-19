@@ -50,8 +50,10 @@ export async function fetchStudentGradesWithDetails(
   studentId: string,
   termId?: string
 ): Promise<GradeWithFullDetails[]> {
+  // Canonical route: GET /grades/student/:studentId returns the enriched
+  // shape (subjects + assessments{terms}) the Academics tab renders.
   const { data } = await backendApi.get<GradeWithFullDetails[]>(
-    `/grades/student/${studentId}/detailed`,
+    `/grades/student/${studentId}`,
     { params: { termId } }
   );
   return data;
@@ -129,7 +131,7 @@ export async function fetchStudentAttendanceRecords(
  * Fetch student timetable by class
  */
 export async function fetchStudentTimetableByClass(classId: string) {
-  const { data } = await backendApi.get(`/timetable/class/${classId}`);
+  const { data } = await backendApi.get(`/timetables/class/${classId}/schedule`);
   return data;
 }
 
@@ -150,8 +152,10 @@ export async function fetchStudentAnnouncementsWithFilters(
  * Fetch student assignments with status
  */
 export async function fetchStudentAssignmentsWithStatus(studentId: string, classId: string) {
-  const { data } = await backendApi.get(`/assignments/class/${classId}`, {
-    params: { studentId },
+  // Realigned to the canonical assignments list endpoint (GET /assignments)
+  // which supports a classId filter; studentId is passed for forward-compat.
+  const { data } = await backendApi.get('/assignments', {
+    params: { classId, studentId },
   });
   return data;
 }
@@ -178,7 +182,11 @@ export async function fetchLibraryBooksForStudent(_tenantId?: string, search?: s
  * Fetch student book loans detailed
  */
 export async function fetchStudentBookLoansDetailed(studentId: string) {
-  const { data } = await backendApi.get(`/library/borrowings/student/${studentId}`);
+  // Realigned to the canonical borrowings list endpoint (GET /library/borrowings)
+  // filtered by borrowerId; response includes joined library_books details.
+  const { data } = await backendApi.get('/library/borrowings', {
+    params: { borrowerId: studentId },
+  });
   return data;
 }
 
@@ -186,7 +194,7 @@ export async function fetchStudentBookLoansDetailed(studentId: string) {
  * Fetch student learning materials
  */
 export async function fetchStudentLearningMaterials(classId: string) {
-  const { data } = await backendApi.get('/academic/materials', {
+  const { data } = await backendApi.get('/lms/materials/detailed', {
     params: { classId },
   });
   return data;
@@ -216,15 +224,22 @@ export interface StudentMessage {
 }
 
 /**
- * Fetch messages for a recipient
+ * Fetch inbox messages for a recipient.
+ *
+ * The backend exposes no dedicated inbox route (an "inbox" suffix would be
+ * captured as the :id param) — it returns every message where the user is OR
+ * recipient from GET /communication/messages and the inbox split is done
+ * client-side. We fetch once and keep the messages addressed to this profile.
  */
 export async function fetchStudentMessages(
   profileId: string,
   _tenantId?: string,
   limit = 50
 ): Promise<StudentMessage[]> {
-  const { data } = await backendApi.get<StudentMessage[]>('/communication/messages/inbox', {
-    params: { recipientId: profileId, limit },
-  });
-  return data;
+  const { data } = await backendApi.get<StudentMessage[] | { data?: StudentMessage[] }>(
+    '/communication/messages',
+    { params: { limit } }
+  );
+  const rows = Array.isArray(data) ? data : (data?.data ?? []);
+  return rows.filter((m) => (m as { sender?: { id?: string } }).sender?.id !== profileId);
 }

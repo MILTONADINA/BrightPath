@@ -14,12 +14,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { fetchNetworks } from "@/lib/api/platform";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 
 export default function NetworkManagement() {
   const navigate = useNavigate();
 
-  const { data: networks, isLoading } = useQuery({
+  const { data: networks, isLoading, error, refetch } = useQuery({
     queryKey: ["networks"],
     queryFn: () => fetchNetworks(),
   });
@@ -31,13 +32,36 @@ export default function NetworkManagement() {
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Network Management</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Manage group networks and institutions</Box>
         </div>
-        <Button onClick={() => navigate("/platform/networks/create")}>
+        <Button
+          onClick={() => navigate("/platform/networks/create")}
+          disabled
+          title="Network creation is not available yet"
+        >
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Network
         </Button>
       </Box>
 
+      <Box
+        sx={{
+          p: 2,
+          border: 1,
+          borderColor: 'divider',
+          borderRadius: 2,
+          bgcolor: 'action.hover',
+          fontSize: '0.875rem',
+          color: 'text.secondary',
+        }}
+      >
+        Network management (grouping multiple institutions into a district or
+        federation) is coming soon. There are no networks to show yet.
+      </Box>
+
+      {error && <ErrorState error={error} retry={() => refetch()} />}
+
       {/* Networks Grid */}
+      {!error && (
+      <>
       <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
         {networks?.map((network) => (
           <Card key={network.id} sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { borderColor: 'primary.main' } }}>
@@ -84,13 +108,19 @@ export default function NetworkManagement() {
           <CardContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 6 }}>
             <BusinessIcon sx={{ height: 48, width: 48, color: 'text.secondary', mb: 2 }} />
             <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No networks yet</Box>
-            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>Create your first network to get started</Box>
-            <Button onClick={() => navigate("/platform/networks/create")}>
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>Network creation is coming soon</Box>
+            <Button
+              onClick={() => navigate("/platform/networks/create")}
+              disabled
+              title="Network creation is not available yet"
+            >
               <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Create Network
             </Button>
           </CardContent>
         </Card>
+      )}
+      </>
       )}
     </Box>
   );

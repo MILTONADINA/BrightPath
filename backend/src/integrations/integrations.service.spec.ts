@@ -6,6 +6,18 @@ import { IntegrationsMessagingTestService } from './integrations-messaging-test.
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
+import { promises as dns } from 'node:dns';
+import * as nodemailer from 'nodemailer';
+
+// Deterministic SMTP: the custom_smtp testConnection path calls
+// nodemailer.createTransport(...).verify() against the real host:port. On a
+// sandboxed CI runner the socket to :587 never completes, so verify() hangs past
+// Jest's 5s timeout and the whole suite flakes red (it passed locally only
+// because the box failed the connect faster). Mock nodemailer so each SMTP test
+// drives verify() deterministically — no real socket is ever opened. (The
+// dedicated integrations-messaging-test.service.spec.ts mocks it the same way.)
+jest.mock('nodemailer', () => ({ createTransport: jest.fn() }));
+const createTransportMock = nodemailer.createTransport as unknown as jest.Mock;
 
 describe('IntegrationsService', () => {
   let service: IntegrationsService;
@@ -505,23 +517,43 @@ describe('IntegrationsService', () => {
       });
 
       it('should return success when SMTP verify succeeds', async () => {
-        // Mock nodemailer
-        jest.mock('nodemailer', () => ({
-          createTransport: jest.fn().mockReturnValue({
-            verify: jest.fn().mockResolvedValue(true),
-          }),
-        }));
+        jest
+          .spyOn(dns, 'lookup')
+          .mockResolvedValue([
+            { address: '93.184.216.34', family: 4 },
+          ] as never);
+        createTransportMock.mockReturnValue({
+          verify: jest.fn().mockResolvedValue(true),
+        });
 
-        // Since we can't easily mock nodemailer in-place after module init,
-        // we test the error path which doesn't depend on nodemailer mock
         const result = await service.testConnection('t1', 'email', 'smtp', {
-          smtpHost: 'smtp.invalid.example',
+          smtpHost: 'smtp.example.com',
           smtpPort: 587,
           smtpUsername: 'user@test.com',
           smtpPassword: 'pass',
         });
 
-        // This will fail because it tries to actually connect
+        expect(result.success).toBe(true);
+        expect(result.message).toBe('SMTP Connection Verified');
+      });
+
+      it('should return failure when SMTP verify rejects', async () => {
+        jest
+          .spyOn(dns, 'lookup')
+          .mockResolvedValue([
+            { address: '93.184.216.34', family: 4 },
+          ] as never);
+        createTransportMock.mockReturnValue({
+          verify: jest.fn().mockRejectedValue(new Error('ECONNREFUSED')),
+        });
+
+        const result = await service.testConnection('t1', 'email', 'smtp', {
+          smtpHost: 'smtp.example.com',
+          smtpPort: 587,
+          smtpUsername: 'user@test.com',
+          smtpPassword: 'pass',
+        });
+
         expect(result.success).toBe(false);
         expect(result.error).toContain('Connection failed');
       });
@@ -644,6 +676,14 @@ describe('IntegrationsService', () => {
 
   describe('testEmail SMTP verify success (line 321)', () => {
     it('should attempt SMTP connection test', async () => {
+      // Resolve to a fixed public IP + a mocked transport so the path neither
+      // makes a real DNS query nor a real socket — fully deterministic.
+      jest
+        .spyOn(dns, 'lookup')
+        .mockResolvedValue([{ address: '93.184.216.34', family: 4 }] as never);
+      createTransportMock.mockReturnValue({
+        verify: jest.fn().mockResolvedValue(true),
+      });
       // This exercises the SMTP test path — may succeed or throw based on env
       try {
         const result = await service.testConnection(

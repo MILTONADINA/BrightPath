@@ -11,6 +11,26 @@ import 'core/offline/sync_queue.dart';
 import 'core/offline/sync_service.dart';
 import 'core/offline/background_sync.dart';
 import 'core/performance/performance_monitor.dart';
+import 'core/services/file_upload_service.dart';
+
+/// R6-02: builds the `file_uploads` replay for SyncService instances created
+/// outside the Riverpod scope (deferred startup + desktop tray). Without it,
+/// `SyncService._executeOperation` null-crashes on `_uploadReplay!` for a queued
+/// `file_uploads` op, which `processQueue` burns to permanent `failed` — silently
+/// dropping the attachment despite the "will retry when connected" promise.
+///
+/// [FileUploadService.replayQueued] runs the real 3-step presigned protocol
+/// directly and never consults `isOnline`, so a constant-online provider is
+/// correct here (mirrors `background_sync.dart`'s `_backgroundUploadReplay`).
+@visibleForTesting
+FileUploadReplay bootstrapUploadReplay(ApiClient api, SyncQueueManager queue) {
+  final service = FileUploadService(
+    apiClient: api,
+    isOnline: () => true,
+    syncQueue: queue,
+  );
+  return service.replayQueued;
+}
 
 /// Critical initialization that must complete before the first frame is
 /// rendered. Keeps main.dart small by centralising the Supabase and window
@@ -32,7 +52,9 @@ Future<void> initCritical() async {
       'SUPABASE_URL',
       defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co',
     ),
-    anonKey:
+    // F-056: anonKey is deprecated in supabase_flutter; publishableKey is the
+    // replacement (same value source — the project's publishable/anon key).
+    publishableKey:
         const String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: ''),
   );
 
@@ -65,12 +87,26 @@ Future<void> initCritical() async {
 /// [syncQueue] is the same initialised instance passed to ProviderScope so
 /// that the deferred SyncService and Riverpod consumers share one queue.
 Future<void> deferredInit(SyncQueueManager syncQueue) async {
+  // F-008: fence the foreground drain to the signed-in user. Reading the
+  // Supabase session id directly (no Riverpod container here) means the 30s
+  // timer is a no-op while signed out — a post-logout 401 cannot burn ops to
+  // failed, and a second user on a shared device cannot replay the previous
+  // user's ops under their own JWT.
+  String? currentUserId() =>
+      Supabase.instance.client.auth.currentSession?.user.id;
+
   // Sync service — start the 30-second periodic flush using the shared queue
   // instance that was already initialised and injected into ProviderScope.
   try {
+    final api = ApiClient();
     final syncService = SyncService(
-      api: ApiClient(),
+      api: api,
       queue: syncQueue,
+      currentUserId: currentUserId,
+      // R6-02: wire the upload replay so a queued `file_uploads` op replays the
+      // real presigned protocol instead of null-crashing on `_uploadReplay!`
+      // and being burned to permanent `failed` by this foreground drain.
+      uploadReplay: bootstrapUploadReplay(api, syncQueue),
     );
     syncService.startPeriodicSync();
   } catch (e) {
@@ -102,8 +138,16 @@ Future<void> deferredInit(SyncQueueManager syncQueue) async {
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     try {
       await TrayService.instance.initialize(
-        onSyncRequested: () =>
-            SyncService(api: ApiClient(), queue: syncQueue).processQueue(),
+        // R6-02: route the tray "Sync now" through runQueueFlush so the
+        // SyncService is built WITH an upload replay (runQueueFlush wires one
+        // when omitted). Constructing a bare SyncService here dropped the
+        // replay, so a queued `file_uploads` op null-crashed and was burned to
+        // permanent `failed` on every manual sync.
+        onSyncRequested: () => runQueueFlush(
+          api: ApiClient(),
+          queue: syncQueue,
+          currentUserId: currentUserId,
+        ),
       );
       windowManager.addListener(TrayWindowListener());
       await windowManager.setPreventClose(true);

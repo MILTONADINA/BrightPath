@@ -1,8 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
+import { assertAssetFksInTenant } from './asset-fk-guard';
+import {
+  loadTransferValidationMaps,
+  requireTransferAsset,
+  requireTransferStaff,
+} from './assets-transfer-batch.helper';
 
 interface FindAllOptions {
   userId: string;
@@ -65,6 +71,15 @@ export class AssetsService {
     const categoryId = assetData.asset_category_id as string | undefined;
     const orgId = assetData.organization_id as string | undefined;
 
+    // R21-01: never trust a client FK — validate the supplied asset_category_id
+    // / organization_id belong to the caller's tenant before the asset row
+    // references them (the asset_categories include-join on read would otherwise
+    // leak the foreign tenant's category label).
+    await assertAssetFksInTenant(this.prisma, tenantId, {
+      asset_category_id: categoryId,
+      organization_id: orgId,
+    });
+
     return this.prisma.assets.create({
       data: {
         asset_name: data.asset_name,
@@ -108,7 +123,14 @@ export class AssetsService {
     data: { assigned_to: string; notes?: string },
     userId: string,
   ) {
+    const tenantId = await this.categories.getUserTenant(userId);
     await this.findOne(assetId, userId);
+    // R21-01: validate the client-supplied staff id is in-tenant before the
+    // asset FK points at it (mirrors the asset-id check transferAssets already
+    // does for its rows).
+    await assertAssetFksInTenant(this.prisma, tenantId, {
+      assigned_to: data.assigned_to,
+    });
     return this.prisma.assets.update({
       where: { id: assetId },
       data: {
@@ -137,13 +159,20 @@ export class AssetsService {
   ) {
     const tenantId = await this.categories.getUserTenant(userId);
     return this.prisma.$transaction(async (tx) => {
+      // R73-17: batch the per-transfer validation lookups. The previous loop
+      // issued two findFirst per transfer (up to ~200 round trips for a 100-row
+      // batch). One tenant-scoped findMany per table builds the lookup Maps;
+      // the in-loop guards preserve identical fail-closed semantics (a missing
+      // asset / foreign-tenant staff still 404s before any write, in source
+      // order: asset then staff).
+      const maps = await loadTransferValidationMaps(tx, tenantId, transfers);
       const results: Awaited<ReturnType<typeof tx.assets.update>>[] = [];
       for (const transfer of transfers) {
-        const asset = await tx.assets.findFirst({
-          where: { id: transfer.asset_id, tenant_id: tenantId },
-        });
-        if (!asset)
-          throw new NotFoundException(`Asset ${transfer.asset_id} not found`);
+        const asset = requireTransferAsset(maps, transfer.asset_id);
+        // R21-01: validate the recipient staff id is in-tenant before the
+        // asset's assigned_to FK points at it (asset_id was already checked
+        // above; to_user was not).
+        requireTransferStaff(maps, transfer.to_user);
         const updated = await tx.assets.update({
           where: { id: transfer.asset_id },
           data: {

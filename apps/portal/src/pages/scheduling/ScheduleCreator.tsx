@@ -205,7 +205,7 @@ const ScheduleCreator = () => {
                             {entry.subjects?.code} - {entry.subjects?.name}
                           </Box>
                           <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                            {entry.classes?.name} • {entry.staff?.profiles?.full_name || "Unassigned"}
+                            {entry.class_sections?.name} • {entry.staff?.profiles?.full_name || "Unassigned"}
                           </Box>
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

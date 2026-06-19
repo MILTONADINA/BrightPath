@@ -10,6 +10,7 @@ import {
   MaxLength,
   IsNotEmpty,
   Min,
+  Max,
 } from 'class-validator';
 
 // ============ ACADEMIC YEARS ============
@@ -188,6 +189,8 @@ export class CreateGradeLevelDto {
 
   @ApiProperty({ description: 'Numeric level', example: 1 })
   @IsInt()
+  @Min(0)
+  @Max(20)
   level!: number;
 
   @ApiProperty({
@@ -230,6 +233,8 @@ export class UpdateGradeLevelDto {
   @ApiPropertyOptional({ description: 'Numeric level' })
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(20)
   level?: number;
 
   @ApiPropertyOptional({ description: 'Education level', maxLength: 50 })
@@ -295,12 +300,16 @@ export class CreateProgramDto {
   department?: string;
 
   @ApiProperty({ description: 'Duration in years', example: 4.0 })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 1 })
+  @Min(0)
+  @Max(99.9)
   duration_years!: number;
 
   @ApiPropertyOptional({ description: 'Total required credit hours' })
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(1000)
   credit_hours_required?: number;
 
   @ApiPropertyOptional({ description: 'Program description' })

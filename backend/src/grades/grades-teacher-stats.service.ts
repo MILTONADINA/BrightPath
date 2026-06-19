@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesTeacherResolverService } from './grades-teacher-resolver.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 export interface TeacherAssessmentStats {
   ungradedSubmissions: number;
@@ -66,7 +67,7 @@ export class GradesTeacherStatsService {
                 student_enrollments: {
                   some: {
                     class_section_id: { in: classIds },
-                    status: 'enrolled',
+                    status: { in: ENROLLED_STATUSES },
                     deleted_at: null,
                   },
                 },

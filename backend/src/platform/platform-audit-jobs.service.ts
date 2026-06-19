@@ -77,13 +77,75 @@ export class PlatformAuditJobsService {
 
   // ===== SYSTEM HEALTH =====
 
-  getSystemHealth() {
-    return {
-      database: 'healthy',
-      storage: 'healthy',
-      functions: 'healthy',
-      lastChecked: new Date().toISOString(),
-    };
+  /**
+   * R6-21: Real subsystem probe for the platform-admin system-health view.
+   *
+   * Previously this returned a hardcoded all-"healthy" constant, which meant the
+   * one in-app place an operator checks during an outage would actively lie
+   * (fail-open observability). We now actively probe each subsystem and report
+   * its real status:
+   *   - database:  `SELECT 1` round-trip — "healthy" | "down"
+   *   - functions: confirms a core RPC exists in pg_proc — "healthy" | "down"
+   *   - storage:   Supabase Storage env presence — "healthy" | "unconfigured"
+   * A probe failure is surfaced, never swallowed into a green status.
+   */
+  async getSystemHealth() {
+    const lastChecked = new Date().toISOString();
+
+    const database = await this.probeDatabase();
+    const functions = await this.probeFunctions();
+    const storage = this.probeStorage();
+
+    return { database, storage, functions, lastChecked };
+  }
+
+  /** DB connectivity probe — "healthy" when a trivial round-trip succeeds. */
+  private async probeDatabase(): Promise<'healthy' | 'down'> {
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+      return 'healthy';
+    } catch (error) {
+      this.logger.error(
+        'system-health database probe failed',
+        (error as Error)?.message || error,
+      );
+      return 'down';
+    }
+  }
+
+  /**
+   * Edge/RPC probe — confirms a core platform RPC is present. We check
+   * existence in pg_proc rather than invoking it (no side effects); a missing
+   * function or a failed probe both report "down".
+   */
+  private async probeFunctions(): Promise<'healthy' | 'down'> {
+    try {
+      const rows = await this.prisma.$queryRaw<Array<{ exists: boolean }>>`
+        SELECT EXISTS (
+          SELECT 1 FROM pg_proc WHERE proname = 'get_tenant_entitlements'
+        ) as exists
+      `;
+      return rows?.[0]?.exists ? 'healthy' : 'down';
+    } catch (error) {
+      this.logger.error(
+        'system-health functions probe failed',
+        (error as Error)?.message || error,
+      );
+      return 'down';
+    }
+  }
+
+  /**
+   * Storage probe — Supabase Storage is reached via the project URL + a key.
+   * Without a network call we can at least report whether storage is even
+   * configured for this deployment; "unconfigured" is an honest signal (vs the
+   * old constant "healthy" that hid a missing config entirely).
+   */
+  private probeStorage(): 'healthy' | 'unconfigured' {
+    const url = process.env.SUPABASE_URL;
+    const key =
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+    return url && key ? 'healthy' : 'unconfigured';
   }
 
   async getLiveActivityFeed(limit = 50) {

@@ -229,8 +229,10 @@ describe('useFees extended hooks', () => {
   it('useCreateInvoice creates invoice', async () => {
     const { result } = renderHook(() => useCreateInvoice(), { wrapper: createWrapper() });
 
+    // Flat payload matching the backend CreateInvoiceWithItemsDto wire contract
+    // (the hook + dialogs build this shape, not the old nested { invoice, items }).
     await result.current.mutateAsync({
-      invoice: { student_id: 's1', due_date: '2026-12-31', tenant_id: 'tenant1', school_id: 'school1', academic_year_id: 'ay1' },
+      student_id: 's1', due_date: '2026-12-31', school_id: 'school1', academic_year_id: 'ay1',
       items: [{ description: 'Tuition', amount: 5000, quantity: 1 }],
     });
     expect(financialApi.createInvoiceFromHook).toHaveBeenCalled();

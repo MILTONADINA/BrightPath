@@ -115,6 +115,7 @@ export class StaffHodService {
     const staff = await this.prisma.staff.findMany({
       where: {
         tenant_id: tenantId,
+        deleted_at: null,
         employment_status: 'active',
         ...(schoolId ? { organization_id: schoolId } : {}),
       },

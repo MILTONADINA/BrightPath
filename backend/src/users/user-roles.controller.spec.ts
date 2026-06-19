@@ -1,0 +1,63 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { UserRolesController } from './user-roles.controller';
+import { UsersRolesAdminService } from './users-roles-admin.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('UserRolesController', () => {
+  let controller: UserRolesController;
+
+  const mockService = {
+    assignRole: jest.fn(),
+    listRoles: jest.fn(),
+    setRoles: jest.fn(),
+  };
+
+  const caller = { sub: 'admin-1', tenant_id: 'tenant-1' };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [UserRolesController],
+      providers: [{ provide: UsersRolesAdminService, useValue: mockService }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(UserRolesController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('POST passes the caller tenant + actor sub (not the body) to the service', () => {
+    controller.assignRole(caller, {
+      user_id: 'u1',
+      role: 'teacher',
+      tenant_id: 'EVIL-other-tenant',
+    });
+    // R20-05: the actor's sub is threaded so the service can enforce the role
+    // ceiling against the caller's own roles.
+    expect(mockService.assignRole).toHaveBeenCalledWith(
+      'u1',
+      'teacher',
+      'tenant-1',
+      'admin-1',
+    );
+  });
+
+  it('GET lists roles scoped to the caller tenant', () => {
+    controller.listRoles(caller, 'u1');
+    expect(mockService.listRoles).toHaveBeenCalledWith('u1', 'tenant-1');
+  });
+
+  it('PUT replaces roles scoped to the caller tenant + actor sub', () => {
+    controller.setRoles(caller, 'u1', { roles: ['teacher', 'hod'] });
+    expect(mockService.setRoles).toHaveBeenCalledWith(
+      'u1',
+      ['teacher', 'hod'],
+      'tenant-1',
+      'admin-1',
+    );
+  });
+});

@@ -6,6 +6,7 @@ import { EnrollmentsMutationsController } from './enrollments-mutations.controll
 import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('EnrollmentsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -27,6 +28,8 @@ describe('EnrollmentsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -61,6 +64,33 @@ describe('EnrollmentsController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ========== Cross-family IDOR guard (R62: enrollments) ==========
+  // GET student/:studentId and student/:studentId/detailed are role-gated to
+  // PARENT/STUDENT and return enrollment history (and, on /detailed, the
+  // student's first_name/last_name/admission_number + class/grade placement).
+  // Because the Prisma DB role bypasses RLS, tenant_id alone is the only filter,
+  // so without ParentChildGuard a parent/student could pass any same-tenant
+  // student UUID and read another family's child. Assert the guard is applied at
+  // the handler level so the linkage check runs. Mirrors R30-01 on
+  // StudentsProfileController / GradesReadController.
+  describe('ParentChildGuard is applied (cross-family IDOR)', () => {
+    const guardsFor = (method: string): unknown[] =>
+      (Reflect.getMetadata(
+        '__guards__',
+        EnrollmentsController.prototype[
+          method as keyof typeof EnrollmentsController.prototype
+        ],
+      ) as unknown[]) ?? [];
+
+    it('guards findByStudent with ParentChildGuard', () => {
+      expect(guardsFor('findByStudent')).toContain(ParentChildGuard);
+    });
+
+    it('guards findByStudentDetailed with ParentChildGuard', () => {
+      expect(guardsFor('findByStudentDetailed')).toContain(ParentChildGuard);
+    });
   });
 
   // =========================================================================

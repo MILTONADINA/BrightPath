@@ -8,14 +8,18 @@ import { backendApi } from '../backendApi';
 // SMS
 // ============================================================================
 
+// READ shape of `GET /settings/integrations/sms` (backend safeApiKeyView, R11-10).
+// The secret `api_key_encrypted` is stripped from the response; a boolean
+// `is_configured` is returned in its place. The secret is sent on POST only.
 export interface SmsSettings {
   id: string;
   tenant_id: string;
   provider: string;
-  api_key_encrypted?: string | null;
   sender_id?: string | null;
   is_active?: boolean;
   daily_limit?: number | null;
+  /** True when an API key is stored server-side (secret never returned). */
+  is_configured: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -44,21 +48,27 @@ export async function upsertSmsSettings(
 // MPESA
 // ============================================================================
 
+// READ shape of `GET /settings/integrations/mpesa` (backend safeMpesaView, R11-10).
+// The secrets `consumer_secret` and `passkey` are stripped from the response; a
+// boolean `is_configured` is returned in their place. Secrets are sent on POST only.
 export interface MpesaSettings {
   id: string;
   tenant_id: string;
-  consumer_key: string;
-  consumer_secret: string;
-  passkey?: string | null;
+  consumer_key?: string | null;
   environment?: string | null;
   shortcode?: string | null;
+  /** True when credentials are stored server-side (secrets never returned). */
+  is_configured: boolean;
   created_at?: string;
   updated_at?: string;
 }
 
+// WRITE payload for `POST /settings/integrations/mpesa`. Secrets are optional:
+// omitting `consumer_secret`/`passkey` preserves the stored value server-side
+// (preserve-on-empty), so a blank secret input must not wipe stored credentials.
 export interface UpsertMpesaSettingsPayload {
   consumer_key: string;
-  consumer_secret: string;
+  consumer_secret?: string;
   passkey?: string;
   environment?: string;
   shortcode?: string;
@@ -80,14 +90,18 @@ export async function upsertMpesaSettings(
 // WHATSAPP
 // ============================================================================
 
+// READ shape of `GET /settings/integrations/whatsapp` (backend safeApiKeyView, R11-10).
+// The secret `api_key_encrypted` is stripped from the response; a boolean
+// `is_configured` is returned in its place. The secret is sent on POST only.
 export interface WhatsappSettings {
   id: string;
   tenant_id: string;
   provider?: string | null;
-  api_key_encrypted?: string | null;
   phone_number_id?: string | null;
   business_account_id?: string | null;
   is_active?: boolean;
+  /** True when an API key is stored server-side (secret never returned). */
+  is_configured: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -131,6 +145,11 @@ export interface EmailSettings {
   is_enabled: boolean;
 }
 
+// R48-04: backend exposes only /settings/integrations/{sms,mpesa,whatsapp} (no
+// email/sso routes) — gate these dead 404'ing writes behind availability flags.
+export const EMAIL_INTEGRATION_AVAILABLE = false;
+export const SSO_INTEGRATION_AVAILABLE = false;
+
 export async function fetchEmailSettings(): Promise<EmailSettings | null> {
   try {
     const { data } = await backendApi.get<EmailSettings | null>('/settings/integrations/email');
@@ -143,6 +162,7 @@ export async function fetchEmailSettings(): Promise<EmailSettings | null> {
 export async function upsertEmailSettings(
   input: Partial<EmailSettings>
 ): Promise<EmailSettings> {
+  if (!EMAIL_INTEGRATION_AVAILABLE) throw new Error('Email integration is not available yet');
   const { data } = await backendApi.post<EmailSettings>('/settings/integrations/email', input);
   return data;
 }
@@ -150,6 +170,7 @@ export async function upsertEmailSettings(
 export async function testEmailConnection(
   config: Record<string, unknown>
 ): Promise<{ success: boolean; message?: string }> {
+  if (!EMAIL_INTEGRATION_AVAILABLE) throw new Error('Email integration is not available yet');
   const { data } = await backendApi.post<{ success: boolean; message?: string }>(
     '/settings/integrations/email/test',
     config
@@ -189,6 +210,7 @@ export async function fetchSsoSettings(): Promise<SsoSettings | null> {
 export async function upsertSsoSettings(
   input: Partial<SsoSettings>
 ): Promise<SsoSettings> {
+  if (!SSO_INTEGRATION_AVAILABLE) throw new Error('SSO integration is not available yet');
   const { data } = await backendApi.post<SsoSettings>('/settings/integrations/sso', input);
   return data;
 }

@@ -5,18 +5,22 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('GradeLevelsService', () => {
   let service: GradeLevelsService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     grade_levels: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
+    student_enrollments: { count: jest.fn() },
+    classes: { count: jest.fn() },
     profiles: {
       findUnique: jest.fn(),
     },
+    organizations: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -92,6 +96,24 @@ describe('GradeLevelsService', () => {
       });
       await expect(service.create('user-1', {} as any)).rejects.toThrow();
     });
+
+    // R53-01: a client organization_id pointing at another tenant's org must be
+    // rejected BEFORE the write (Prisma bypasses RLS).
+    it('rejects a cross-tenant organization_id', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create('user-1', {
+          name: 'Grade 1',
+          level: 1,
+          organization_id: 'foreign-org',
+        } as any),
+      ).rejects.toThrow(/not found/i);
+      expect(mockPrismaService.grade_levels.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('findOne', () => {
@@ -134,13 +156,33 @@ describe('GradeLevelsService', () => {
   });
 
   describe('remove', () => {
-    it('should delete grade level', async () => {
+    it('should delete grade level when it has no dependents', async () => {
       mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl1' });
-      (mockPrismaService.grade_levels as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.classes.count.mockResolvedValue(0);
+      mockPrismaService.grade_levels.deleteMany.mockResolvedValue({ count: 1 });
       const result = await service.remove('gl1', 'tenant-1');
       expect(result).toEqual({ count: 1 });
+    });
+
+    it('R9-10: should block delete when dependent enrollments exist (no cascade-wipe)', async () => {
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl1' });
+      mockPrismaService.student_enrollments.count.mockResolvedValue(5);
+      mockPrismaService.classes.count.mockResolvedValue(0);
+      await expect(service.remove('gl1', 'tenant-1')).rejects.toThrow(
+        'Cannot delete grade level',
+      );
+      expect(mockPrismaService.grade_levels.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('R9-10: should block delete when dependent classes exist', async () => {
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl1' });
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.classes.count.mockResolvedValue(4);
+      await expect(service.remove('gl1', 'tenant-1')).rejects.toThrow(
+        'Cannot delete grade level',
+      );
+      expect(mockPrismaService.grade_levels.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should throw when not found', async () => {

@@ -43,12 +43,31 @@ export class MessagesService {
       });
 
       if (recipients && Array.isArray(recipients) && recipients.length > 0) {
-        await tx.message_recipients.createMany({
-          data: recipients.map((recipientId: string) => ({
+        // R41-01: tenant-scope the recipient FKs before writing. Prisma bypasses
+        // RLS, so an un-validated client recipient_id could link a foreign-tenant
+        // profile into this tenant's message AND land with a NULL tenant_id
+        // (RLS-invisible orphan). Mirror the communications-recipients/
+        // conversation-participants guards: keep only in-tenant ids and stamp
+        // tenant_id on every row. Foreign/non-existent ids are dropped (no 500).
+        const ids = [...new Set(recipients)];
+        const validProfiles = await tx.profiles.findMany({
+          where: { id: { in: ids }, tenant_id: sender.tenant_id },
+          select: { id: true },
+          take: ids.length,
+        });
+        const validIds = new Set(validProfiles.map((p) => p.id));
+
+        const rows = ids
+          .filter((recipientId) => validIds.has(recipientId))
+          .map((recipientId) => ({
+            tenant_id: sender.tenant_id!,
             message_id: message.id,
             recipient_id: recipientId,
-          })),
-        });
+          }));
+
+        if (rows.length > 0) {
+          await tx.message_recipients.createMany({ data: rows });
+        }
       }
 
       return message;
@@ -129,6 +148,10 @@ export class MessagesService {
 
   markAsRead(messageId: string, userId: string, tenantId: string) {
     return this.threadService.markAsRead(messageId, userId, tenantId);
+  }
+
+  markAsUnread(messageId: string, userId: string, tenantId: string) {
+    return this.threadService.markAsUnread(messageId, userId, tenantId);
   }
 
   delete(messageId: string, userId: string, tenantId: string) {

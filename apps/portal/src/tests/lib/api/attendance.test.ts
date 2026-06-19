@@ -103,8 +103,12 @@ describe('api/attendance', () => {
   // ---- Fetch Attendance ----
 
   it('fetchAttendance returns first record from GET /attendance/records', async () => {
+    // GET /attendance/records paginates: post-interceptor shape is { data, meta }.
     mockGet.mockResolvedValue({
-      data: [{ id: 'rec1', class_id: 'c1', date: '2026-01-10', status: 'submitted' }],
+      data: {
+        data: [{ id: 'rec1', class_id: 'c1', date: '2026-01-10', status: 'submitted' }],
+        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+      },
     });
     const result = await fetchAttendance('c1', '2026-01-10');
     expect(mockGet).toHaveBeenCalledWith('/attendance/records', {
@@ -114,7 +118,9 @@ describe('api/attendance', () => {
   });
 
   it('fetchAttendance returns null when no records', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } },
+    });
     const result = await fetchAttendance('c1', '2026-01-10');
     expect(result).toBeNull();
   });
@@ -148,6 +154,21 @@ describe('api/attendance', () => {
       params: { class_id: 'c1', startDate: '2026-01-01', endDate: '2026-01-31' },
     });
     expect(result).toHaveLength(2);
+  });
+
+  it('getClassAttendance unwraps the paginated { data, meta } envelope', async () => {
+    // GET /attendance/records paginates: attendance-records.service returns
+    // { data, meta }. getClassAttendance must return the inner array.
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'rec1' }, { id: 'rec2' }, { id: 'rec3' }],
+        meta: { total: 3, page: 1, limit: 25, hasMore: false },
+      },
+    });
+    const result = await getClassAttendance('c1', '2026-01-01', '2026-01-31');
+    expect(Array.isArray(result)).toBe(true);
+    expect(result).toHaveLength(3);
+    expect(result[0].id).toBe('rec1');
   });
 
   // ---- Attendance Trends ----

@@ -32,6 +32,13 @@ import {
   fetchGoogleCourses,
   fetchGoogleGrades,
 } from '@/lib/api/integrations';
+import {
+  EMAIL_INTEGRATION_AVAILABLE,
+  SSO_INTEGRATION_AVAILABLE,
+  upsertEmailSettings,
+  testEmailConnection,
+  upsertSsoSettings,
+} from '@/lib/api/settings/integrations';
 
 describe('Integrations API', () => {
   beforeEach(() => {
@@ -40,13 +47,24 @@ describe('Integrations API', () => {
 
   // ===== M-Pesa Settings =====
   describe('M-Pesa Settings', () => {
-    it('fetchMpesaSettings returns settings', async () => {
-      const settings = { id: '1', shortcode: '174379', is_enabled: true };
-      mockGet.mockResolvedValue({ data: settings });
+    it('fetchMpesaSettings consumes the backend safe-view shape (R11-10)', async () => {
+      // Backend safeMpesaView strips consumer_secret/passkey and adds is_configured.
+      const safeView = {
+        id: '1',
+        shortcode: '174379',
+        consumer_key: 'pub-key',
+        environment: 'sandbox',
+        is_configured: true,
+      };
+      mockGet.mockResolvedValue({ data: safeView });
 
       const result = await fetchMpesaSettings();
       expect(mockGet).toHaveBeenCalledWith('/settings/integrations/mpesa');
-      expect(result).toEqual(settings);
+      expect(result).toEqual(safeView);
+      // Secrets must never come back from the read endpoint.
+      expect(result).not.toHaveProperty('consumer_secret');
+      expect(result).not.toHaveProperty('passkey');
+      expect(result?.is_configured).toBe(true);
     });
 
     it('fetchMpesaSettings returns null when not configured', async () => {
@@ -100,6 +118,32 @@ describe('Integrations API', () => {
         environment: 'production',
         is_enabled: true,
       });
+    });
+
+    it('saveMpesaSettings omits blank secrets (preserve-on-empty)', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+
+      // An already-configured integration: user edits the shortcode but leaves the
+      // secret inputs blank. Blank secrets must NOT be sent (they would wipe the
+      // stored credentials server-side); non-secret fields are still saved.
+      await saveMpesaSettings('tenant-1', {
+        shortcode: '174379',
+        consumer_key: 'key',
+        consumer_secret: '',
+        passkey: '   ',
+        is_sandbox: true,
+        is_enabled: true,
+      });
+
+      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/mpesa', {
+        shortcode: '174379',
+        consumer_key: 'key',
+        environment: 'sandbox',
+        is_enabled: true,
+      });
+      const payload = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(payload).not.toHaveProperty('consumer_secret');
+      expect(payload).not.toHaveProperty('passkey');
     });
 
     it('saveMpesaSettings trims whitespace from fields', async () => {
@@ -156,16 +200,70 @@ describe('Integrations API', () => {
 
   // ===== Bank Account Settings =====
   describe('Bank Account Settings', () => {
-    it('fetchBankAccountSettings returns settings', async () => {
-      const settings = { bank_name: 'KCB', account_number: '123456789' };
-      mockGet.mockResolvedValue({ data: settings });
+    it('fetchBankAccountSettings reads the real finance list route (no 404 /integrations path)', async () => {
+      // R30-03: the read previously hit GET /integrations/bank-accounts/default,
+      // which the backend never registers (404), so saved details never
+      // repopulated the onboarding form. The canonical route is the finance
+      // list — the same module the write (POST /finance/bank-accounts) targets.
+      const rows = [
+        {
+          id: 'acc-1',
+          tenant_id: 't-1',
+          account_name: 'BrightPath School',
+          account_number: '123456789',
+          bank_name: 'KCB',
+          bank_code: 'Westlands',
+          swift_code: 'KCBLKENX',
+          is_primary: true,
+        },
+      ];
+      mockGet.mockResolvedValue({ data: rows });
 
       const result = await fetchBankAccountSettings();
-      expect(mockGet).toHaveBeenCalledWith('/integrations/bank-accounts/default');
-      expect(result).toEqual(settings);
+      expect(mockGet).toHaveBeenCalledWith('/finance/bank-accounts');
+      // Must NOT call the dead 404 route.
+      expect(mockGet).not.toHaveBeenCalledWith('/integrations/bank-accounts/default');
+      expect(result).toMatchObject({
+        id: 'acc-1',
+        bank_name: 'KCB',
+        account_name: 'BrightPath School',
+        account_number: '123456789',
+        swift_code: 'KCBLKENX',
+        branch_name: 'Westlands',
+        is_default: true,
+      });
     });
 
-    it('fetchBankAccountSettings returns null when not configured', async () => {
+    it('fetchBankAccountSettings picks the primary account when several exist', async () => {
+      const rows = [
+        { id: 'a', account_name: 'Secondary', account_number: '111', bank_name: 'Equity', is_primary: false },
+        { id: 'b', account_name: 'Primary', account_number: '222', bank_name: 'KCB', is_primary: true },
+      ];
+      mockGet.mockResolvedValue({ data: rows });
+
+      const result = await fetchBankAccountSettings();
+      expect(result?.id).toBe('b');
+      expect(result?.account_name).toBe('Primary');
+    });
+
+    it('fetchBankAccountSettings falls back to the first account when none is flagged primary', async () => {
+      const rows = [
+        { id: 'a', account_name: 'First', account_number: '111', bank_name: 'Equity' },
+        { id: 'b', account_name: 'Second', account_number: '222', bank_name: 'KCB' },
+      ];
+      mockGet.mockResolvedValue({ data: rows });
+
+      const result = await fetchBankAccountSettings();
+      expect(result?.id).toBe('a');
+    });
+
+    it('fetchBankAccountSettings returns null when no accounts are configured', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      const result = await fetchBankAccountSettings();
+      expect(result).toBeNull();
+    });
+
+    it('fetchBankAccountSettings returns null when the backend returns null', async () => {
       mockGet.mockResolvedValue({ data: null });
       const result = await fetchBankAccountSettings();
       expect(result).toBeNull();
@@ -184,7 +282,9 @@ describe('Integrations API', () => {
         is_default: true,
       });
 
-      expect(mockPost).toHaveBeenCalledWith('/integrations/bank-accounts', expect.objectContaining({
+      // Canonical write route is POST /finance/bank-accounts (the finance
+      // module owns bank-account persistence).
+      expect(mockPost).toHaveBeenCalledWith('/finance/bank-accounts', expect.objectContaining({
         bank_name: 'KCB',
         account_number: '123456789',
       }));
@@ -282,6 +382,31 @@ describe('Integrations API', () => {
     it('fetchGoogleGrades throws on API error', async () => {
       mockFetch.mockResolvedValue({ ok: false, status: 403 });
       await expect(fetchGoogleGrades('bad-token')).rejects.toThrow('Failed to fetch assignments');
+    });
+  });
+
+  // ===== Email & SSO (R48-04: no backend routes -> honest-degrade) =====
+  describe('Email & SSO honest-degrade (R48-04)', () => {
+    it('exposes both integrations as unavailable (no backend routes built)', () => {
+      expect(EMAIL_INTEGRATION_AVAILABLE).toBe(false);
+      expect(SSO_INTEGRATION_AVAILABLE).toBe(false);
+    });
+
+    it('upsertEmailSettings fails closed without firing a dead 404 POST', async () => {
+      await expect(upsertEmailSettings({})).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('testEmailConnection fails closed without firing a dead 404 POST', async () => {
+      await expect(testEmailConnection({})).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('upsertSsoSettings fails closed without firing a dead 404 POST', async () => {
+      await expect(
+        upsertSsoSettings({ tenant_id: 't1', provider_type: 'oauth', is_enabled: true }),
+      ).rejects.toThrow(/not available/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

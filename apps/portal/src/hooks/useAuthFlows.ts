@@ -116,28 +116,26 @@ export function useUpgradePlan() {
 
     return useMutation({
         mutationFn: async (params: {
-            planTier: string;
+            planId: string;
+            planTier?: string;
             billingCycle: 'monthly' | 'yearly';
-            currentPlanId?: string;
         }) => {
             if (!profile?.tenant_id || !profile?.id) throw new Error('No tenant found');
-            
+
             await requirePermission(profile.id, "update", "tenant_plan");
 
-            await upgradePlan(
-                profile.tenant_id,
-                params.planTier,
-                params.billingCycle,
-                params.currentPlanId
-            );
+            // upgradePlan -> POST /organization/plan/upgrade takes the
+            // plan_catalog UUID and the billing cycle; the tenant is derived
+            // from the JWT server-side.
+            await upgradePlan(params.planId, params.billingCycle);
 
             await logAuditEvent({
                 userId: profile.id,
                 tenantId: profile.tenant_id,
                 action: "plan.upgraded",
                 entityType: "tenant_plan",
-                entityId: params.planTier,
-                details: { cycle: params.billingCycle },
+                entityId: params.planId,
+                details: { tier: params.planTier, cycle: params.billingCycle },
             });
         },
         onSuccess: () => {

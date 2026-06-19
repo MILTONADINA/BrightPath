@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,21 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mirror the REAL useSessionManagement return shape: query-derived
+// sessions/isLoading/error plus two react-query mutation objects.
+const revokeSessionMutate = vi.fn();
+const revokeAllOtherSessionsMutate = vi.fn();
+let mockSessions: Array<Record<string, unknown>> = [];
+
 vi.mock('@/hooks/useSessionManagement', () => ({
-  useSessionManagement: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSessionManagement: () => ({
+    sessions: mockSessions,
+    isLoading: false,
+    error: null,
+    revokeSession: { mutate: revokeSessionMutate, isPending: false },
+    revokeAllOtherSessions: { mutate: revokeAllOtherSessionsMutate, isPending: false },
+  }),
+  useSessionSettings: () => ({ data: { idle_timeout_minutes: 30 } }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -58,8 +71,32 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SessionManagementDashboard', () => {
+  beforeEach(() => {
+    revokeSessionMutate.mockClear();
+    revokeAllOtherSessionsMutate.mockClear();
+    mockSessions = [];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<SessionManagementDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('"Logout All Others" calls revokeAllOtherSessions.mutate with { keepCurrent: true }', () => {
+    wrap(<SessionManagementDashboard />);
+    fireEvent.click(screen.getByText(/Logout All Others/i));
+    expect(revokeAllOtherSessionsMutate).toHaveBeenCalledWith({ keepCurrent: true });
+  });
+
+  it('per-row "Revoke" calls revokeSession.mutate with the session id (non-current only)', () => {
+    mockSessions = [
+      { id: 'sess-current', device_type: 'desktop', last_active_at: '2026-06-15T00:00:00Z', is_current: true },
+      { id: 'sess-other', device_type: 'mobile', last_active_at: '2026-06-15T00:00:00Z', is_current: false },
+    ];
+    wrap(<SessionManagementDashboard />);
+    fireEvent.click(screen.getByText('Revoke'));
+    expect(revokeSessionMutate).toHaveBeenCalledWith('sess-other');
+    // The current session must not expose a Revoke control.
+    expect(screen.getAllByText('Revoke')).toHaveLength(1);
   });
 });

@@ -92,7 +92,9 @@ export function SMSIntegrationCard() {
     }
   };
 
-  const isConfigured = settings?.sender_id && (settings?.api_key_encrypted || formData.api_key);
+  // Saved-configuration state comes from the backend safe-view `is_configured`
+  // flag (the API key secret is never returned); a freshly entered key also counts.
+  const isConfigured = !!(settings?.sender_id && (settings?.is_configured || formData.api_key));
 
   return (
     <Card>
@@ -153,11 +155,11 @@ export function SMSIntegrationCard() {
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="apiKey">API Key {settings?.api_key_encrypted ? "(saved)" : "*"}</Label>
+                <Label htmlFor="apiKey">API Key {settings?.is_configured ? "(saved)" : "*"}</Label>
                 <Input
                   id="apiKey"
                   type="password"
-                  placeholder={settings?.api_key_encrypted ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : "Enter your API key"}
+                  placeholder={settings?.is_configured ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 (leave blank to keep)" : "Enter your API key"}
                   value={formData.api_key}
                   onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
                 />

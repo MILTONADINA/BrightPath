@@ -1,10 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { backendApi } from '@/lib/api/backend-api-client';
 
-vi.mock('@/lib/api', () => ({
-  api: {
+// R73: the hooks call backendApi (axios instance, envelope auto-unwrapped),
+// NOT the resource-namespace `api` object which has no .get/.post.
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
     get: vi.fn().mockResolvedValue({ data: [] }),
     post: vi.fn().mockResolvedValue({ data: { id: 'lr1' } }),
     patch: vi.fn().mockResolvedValue({ data: {} }),
@@ -59,6 +62,34 @@ describe('useLeaveRequests', () => {
     const { result } = renderHook(() => useLeaveRequests('pending'), { wrapper });
     expect(result.current).toBeDefined();
   });
+
+  // R58: the backend returns the RAW row (Int total_days + nested
+  // staff.profiles.full_name). The mapper must surface days_requested (the field
+  // the HR pages read) and preserve the staff profile for the name column —
+  // the prior pages read days_requested/staff.first_name = undefined.
+  it('maps the real backend row (total_days -> days_requested, staff profile preserved)', async () => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({
+      data: [
+        {
+          id: 'lr1',
+          tenant_id: 't1',
+          staff_id: 'st1',
+          leave_type: 'annual',
+          start_date: '2026-01-01',
+          end_date: '2026-01-05',
+          total_days: 5,
+          reason: 'Vacation',
+          status: 'pending',
+          staff: { id: 'st1', staff_number: 'EMP-1', profiles: { full_name: 'Jane Doe' } },
+        },
+      ],
+    });
+    const { result } = renderHook(() => useLeaveRequests(), { wrapper });
+    await waitFor(() => expect(result.current.data?.length).toBe(1));
+    const row = result.current.data![0];
+    expect(row.days_requested).toBe(5);
+    expect(row.staff?.profiles?.full_name).toBe('Jane Doe');
+  });
 });
 
 describe('useLeaveRequestsByStaff', () => {
@@ -92,6 +123,33 @@ describe('useCreateLeaveRequest', () => {
     const { result } = renderHook(() => useCreateLeaveRequest(), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  // R38-05: the POST body must match the backend CreateLeaveRequestDto whitelist
+  // — carry `total_days` (>=1) and NEVER the read-only `days_requested` field
+  // (forbidNonWhitelisted would 400 on it) nor a client `tenant_id`.
+  it('R38-05: POSTs total_days (>=1) and never days_requested/tenant_id', async () => {
+    const postMock = vi.mocked(backendApi.post);
+    postMock.mockClear();
+
+    const { result } = renderHook(() => useCreateLeaveRequest(), { wrapper });
+    await result.current.mutateAsync({
+      staff_id: '11111111-1111-4111-8111-111111111111',
+      leave_type: 'annual',
+      start_date: '2025-06-01',
+      end_date: '2025-06-05',
+      total_days: 5,
+      reason: 'Family vacation request',
+    });
+
+    await waitFor(() => expect(postMock).toHaveBeenCalled());
+    const [url, body] = postMock.mock.calls[0];
+    expect(url).toBe('/staff/leave/requests');
+    const payload = body as Record<string, unknown>;
+    expect(payload.total_days).toBe(5);
+    expect(payload.total_days as number).toBeGreaterThanOrEqual(1);
+    expect(payload).not.toHaveProperty('days_requested');
+    expect(payload).not.toHaveProperty('tenant_id');
   });
 });
 

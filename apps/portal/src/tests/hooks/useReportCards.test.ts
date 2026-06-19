@@ -21,12 +21,18 @@ vi.mock('@/lib/audit/auditLogger', () => ({
   logAuditEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('@/lib/posthog', () => ({
+  trackEvent: vi.fn(),
+}));
+
 const { mockApiGet } = vi.hoisted(() => ({
   mockApiGet: vi.fn().mockResolvedValue({ data: new Blob(['pdf-content']) }),
 }));
 
-vi.mock('@/lib/api', () => ({
-  api: {
+// R73: the hook calls backendApi (axios instance), NOT the resource-namespace
+// `api` object. The blob download reads response.data (a Blob) directly.
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
     get: mockApiGet,
     post: vi.fn().mockResolvedValue({ data: {} }),
     patch: vi.fn().mockResolvedValue({}),
@@ -41,6 +47,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { trackEvent } from '@/lib/posthog';
 
 function makeWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -155,6 +162,24 @@ describe('useReportCards hooks', () => {
         expect.objectContaining({ action: 'report_card.generated' })
       );
     });
+
+    // R16-05 regression: the SG-8 report_generated funnel event must fire at
+    // the real action site, not remain a dead helper.
+    it('fires the SG-8 report_generated PostHog event on success', async () => {
+      const { result } = renderHook(() => useGenerateReportCard(), {
+        wrapper: makeWrapper(),
+      });
+
+      await act(async () => {
+        result.current.mutate({ studentId: 'stu-1', termId: 'term-1' });
+      });
+
+      await act(async () => {});
+      expect(trackEvent).toHaveBeenCalledWith('report_generated', {
+        report_type: 'report_card',
+        format: 'pdf',
+      });
+    });
   });
 
   // =========================================================================
@@ -201,6 +226,25 @@ describe('useReportCards hooks', () => {
       expect(toast.success).toHaveBeenCalledWith(
         expect.stringContaining('30')
       );
+    });
+
+    // R16-05 regression: bulk generation must also fire the SG-8 funnel event.
+    it('fires the SG-8 report_generated PostHog event on bulk success', async () => {
+      mockApiGet.mockResolvedValue({ data: { generated: 30 } });
+
+      const { result } = renderHook(() => useGenerateBulkReportCards(), {
+        wrapper: makeWrapper(),
+      });
+
+      await act(async () => {
+        result.current.mutate({ classId: 'cls-1', termId: 'term-2' });
+      });
+
+      await act(async () => {});
+      expect(trackEvent).toHaveBeenCalledWith('report_generated', {
+        report_type: 'report_card_bulk',
+        format: 'pdf',
+      });
     });
 
     it('shows error toast when not authenticated', async () => {

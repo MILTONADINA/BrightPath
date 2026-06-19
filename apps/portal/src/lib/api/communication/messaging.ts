@@ -245,11 +245,11 @@ export async function fetchNotifications(userId: string, limit = 50): Promise<No
 }
 
 export async function markNotificationRead(id: string): Promise<void> {
-  await backendApi.post(`/communication/notifications/${id}/read`);
+  await backendApi.post(`/notifications/${id}/read`);
 }
 
 export async function markAllNotificationsRead(userId: string): Promise<void> {
-  await backendApi.post('/communication/notifications/read-all', { userId });
+  await backendApi.post('/notifications/read-all', { userId });
 }
 
 export async function createNotification(

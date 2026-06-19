@@ -16,10 +16,14 @@ describe('DisciplinaryService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn(),
       groupBy: jest.fn(),
+    },
+    students: {
+      findFirst: jest.fn(),
     },
     discipline_actions: {
       findMany: jest.fn(),
@@ -88,6 +92,17 @@ describe('DisciplinaryService', () => {
       const result = await service.findAllIncidents('tenant-1');
 
       expect(result).toHaveLength(2);
+      // R6-04: list reads must exclude soft-deleted incidents.
+      expect(
+        mockPrismaService.behavior_incidents.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
     });
   });
 
@@ -127,6 +142,10 @@ describe('DisciplinaryService', () => {
           admission_number: 'ADM001',
         },
       };
+      // R6-31: the referenced student must be confirmed in-tenant first.
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+      });
       mockPrismaService.behavior_incidents.create.mockResolvedValue(
         mockCreated,
       );
@@ -135,12 +154,37 @@ describe('DisciplinaryService', () => {
 
       expect(result.id).toBe('incident-1');
       expect(result.students.first_name).toBe('Ayo');
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'student-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
       expect(mockPrismaService.behavior_incidents.create).toHaveBeenCalledWith({
         data: incidentData,
         include: expect.objectContaining({
           students: expect.any(Object),
         }),
       });
+    });
+
+    // R6-31 regression: a body student_id belonging to another tenant must be
+    // rejected (404) BEFORE any row is written — no cross-tenant data pollution.
+    it('should reject a foreign student_id and never create the incident', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createIncident({
+          tenant_id: 'tenant-1',
+          student_id: 'foreign-student',
+          incident_type: 'Fighting',
+          severity: 'major',
+          incident_date: new Date(),
+          reported_by: 'teacher-1',
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(
+        mockPrismaService.behavior_incidents.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -283,6 +327,14 @@ describe('DisciplinaryService', () => {
 
       expect(result.id).toBe('i-1');
       expect(result.disciplinary_sanctions).toEqual([]);
+      // R6-04: single-row read must also exclude soft-deleted incidents.
+      expect(
+        mockPrismaService.behavior_incidents.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'i-1', tenant_id: 'tenant-1', deleted_at: null },
+        }),
+      );
     });
 
     it('should throw NotFoundException when incident not found', async () => {
@@ -344,7 +396,10 @@ describe('DisciplinaryService', () => {
   });
 
   describe('deleteIncident', () => {
-    it('should delete incident after verifying it exists', async () => {
+    // R6-04 regression: deletion is a SOFT delete (deleted_at stamp via
+    // updateMany), NOT a hard deleteMany that would cascade-wipe the linked
+    // hearings/sanctions/discipline_actions audit trail.
+    it('should soft-delete the incident (stamp deleted_at) and never hard-delete', async () => {
       const mockIncident = {
         id: 'i-1',
         tenant_id: 'tenant-1',
@@ -356,18 +411,23 @@ describe('DisciplinaryService', () => {
       mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(
         mockIncident,
       );
-      (mockPrismaService.behavior_incidents as any).deleteMany = jest
-        .fn()
-        .mockResolvedValue({ count: 1 });
+      mockPrismaService.behavior_incidents.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.deleteIncident('i-1', 'tenant-1');
 
       expect(result.count).toBe(1);
       expect(
-        (mockPrismaService.behavior_incidents as any).deleteMany,
+        mockPrismaService.behavior_incidents.updateMany,
       ).toHaveBeenCalledWith({
-        where: { id: 'i-1', tenant_id: 'tenant-1' },
+        where: { id: 'i-1', tenant_id: 'tenant-1', deleted_at: null },
+        data: { deleted_at: expect.any(Date) },
       });
+      // A hard delete would cascade-destroy children — it must never run.
+      expect(
+        mockPrismaService.behavior_incidents.deleteMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when deleting nonexistent incident', async () => {
@@ -391,6 +451,14 @@ describe('DisciplinaryService', () => {
         imposed_by: 'principal-1',
       };
       const mockCreated = { id: 'sanction-1', ...sanctionData };
+      // R8-10 tenant guard: createSanction FK-validates the incident + student
+      // against the caller tenant before the create — both must resolve.
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'student-1',
+      });
       mockPrismaService.disciplinary_sanctions.create.mockResolvedValue(
         mockCreated,
       );
@@ -432,7 +500,11 @@ describe('DisciplinaryService', () => {
         mockPrismaService.disciplinary_sanctions.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1' },
+          // R6-04: sanctions whose parent incident was soft-deleted are dropped.
+          where: {
+            tenant_id: 'tenant-1',
+            behavior_incidents: { deleted_at: null },
+          },
         }),
       );
     });
@@ -626,13 +698,17 @@ describe('DisciplinaryService', () => {
   });
 
   describe('createAction', () => {
-    it('should create a discipline action', async () => {
+    it('should create a discipline action when the incident is in-tenant', async () => {
       const actionData = {
         tenant_id: 'tenant-1',
         incident_id: 'incident-1',
         action_type: 'detention',
         assigned_to: 'teacher-1',
       };
+      // R6-31: the parent incident is confirmed in-tenant before the child write.
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'incident-1',
+      });
       mockPrismaService.discipline_actions.create.mockResolvedValue({
         id: 'da-1',
         ...actionData,
@@ -641,6 +717,32 @@ describe('DisciplinaryService', () => {
       const result = await service.createAction(actionData as any);
 
       expect(result.id).toBe('da-1');
+      expect(
+        mockPrismaService.behavior_incidents.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'incident-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
+    });
+
+    // R6-31 regression: an incident_id belonging to another tenant (or a
+    // soft-deleted incident) must be rejected before the action is created.
+    it('should reject a foreign/soft-deleted incident_id and never create the action', async () => {
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createAction({
+          tenant_id: 'tenant-1',
+          incident_id: 'foreign-incident',
+          action_type: 'detention',
+          assigned_by: 'teacher-1',
+          action_date: new Date(),
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(
+        mockPrismaService.discipline_actions.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -716,6 +818,11 @@ describe('DisciplinaryService', () => {
         decision: 'pending',
       };
       const created = { id: 'h-1', ...data };
+      // R8-10/R8-11 tenant guard: scheduleHearing FK-validates the incident_id
+      // against the caller tenant before the create.
+      mockPrismaService.behavior_incidents.findFirst.mockResolvedValue({
+        id: 'i-1',
+      });
       mockPrismaService.disciplinary_hearings.create.mockResolvedValue(created);
 
       const result = await service.scheduleHearing(data as any);
@@ -742,7 +849,11 @@ describe('DisciplinaryService', () => {
         mockPrismaService.disciplinary_hearings.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1' },
+          // R6-04: hearings whose parent incident was soft-deleted are dropped.
+          where: {
+            tenant_id: 'tenant-1',
+            behavior_incidents: { deleted_at: null },
+          },
         }),
       );
     });

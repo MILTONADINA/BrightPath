@@ -44,7 +44,9 @@ export function useCreateFeeReminderRule() {
 
       await requirePermission(profile.id, "create", "fee_reminder_rules");
 
-      const result = await financialApi.createFeeReminderRule(profile.tenant_id, {
+      // createFeeReminderRule(rule) derives tenant from the JWT — passing tenant_id
+      // leading sent the UUID as the body and dropped the real rule payload.
+      const result = await financialApi.createFeeReminderRule({
         ...input,
         min_amount_due: input.min_amount_due || 0,
         is_active: input.is_active ?? true,

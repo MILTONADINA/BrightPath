@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ChatIcon from "@mui/icons-material/Chat";
@@ -19,8 +20,10 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
+import { getPriorityBadge } from "./studentAnnouncementsUtils";
 import { format, formatDistanceToNow } from "date-fns";
 import {
   Dialog,
@@ -70,7 +73,12 @@ const StudentAnnouncements = () => {
   });
 
   // Get announcements
-  const { data: announcements, isLoading: announcementsLoading } = useQuery({
+  const {
+    data: announcements,
+    isLoading: announcementsLoading,
+    error: announcementsError,
+    refetch: refetchAnnouncements,
+  } = useQuery({
     queryKey: ["student-announcements", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -94,19 +102,6 @@ const StudentAnnouncements = () => {
     setDetailDialogOpen(true);
   };
 
-  const getPriorityBadge = (priority?: string) => {
-    switch (priority) {
-      case "urgent":
-        return <Badge variant="destructive">Urgent</Badge>;
-      case "high":
-        return <Badge variant="default">High Priority</Badge>;
-      case "normal":
-        return <Badge variant="secondary">Normal</Badge>;
-      default:
-        return null;
-    }
-  };
-
   const isLoading = studentLoading || announcementsLoading || messagesLoading;
   const unreadCount = messages?.filter((m) => !m.read_at).length || 0;
 
@@ -119,6 +114,15 @@ const StudentAnnouncements = () => {
           <Skeleton sx={{ height: 128 }} />
           <Skeleton sx={{ height: 128 }} />
         </Box>
+      </Box>
+    );
+  }
+
+  if (announcementsError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Announcements & Messages" description="Stay up to date with school news" />
+        <ErrorState error={announcementsError} retry={() => refetchAnnouncements()} />
       </Box>
     );
   }
@@ -146,8 +150,7 @@ const StudentAnnouncements = () => {
                 <Box
                   key={announcement.id}
                   sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' }, transition: 'background-color 0.2s' }}
-                  onClick={() => openAnnouncementDetail(announcement)}
-                >
+                  onClick={() => openAnnouncementDetail(announcement)} role="button" tabIndex={0} onKeyDown={onActivate(() => { openAnnouncementDetail(announcement) })}>
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>

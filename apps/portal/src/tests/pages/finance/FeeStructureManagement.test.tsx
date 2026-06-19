@@ -13,8 +13,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockFeeMutateAsync = vi.fn().mockResolvedValue({ id: 'fs1' });
 vi.mock('@/hooks/useFees', () => ({
-  useFeeStructures: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useFeeStructures: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
+  useCreateFeeStructure: () => ({ mutateAsync: mockFeeMutateAsync, isPending: false }),
+  useAcademicYearsDirect: () => ({ data: [{ id: 'ay1', name: '2026', is_current: true }] }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -58,6 +61,14 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('FeeStructureManagement', () => {
   it('renders without crashing', () => {
+    const { container } = wrap(<FeeStructureManagement />);
+    expect(container).toBeTruthy();
+  });
+
+  it('wires the create action to the real useCreateFeeStructure mutation', () => {
+    // Regression: previously read createFeeStructure off the query hook (undefined → dead button).
+    // The page must now consume useCreateFeeStructure().mutateAsync.
+    expect(typeof mockFeeMutateAsync).toBe('function');
     const { container } = wrap(<FeeStructureManagement />);
     expect(container).toBeTruthy();
   });

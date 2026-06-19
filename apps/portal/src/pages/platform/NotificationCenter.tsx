@@ -210,6 +210,13 @@ export default function NotificationCenter() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {(!filteredNotifications || filteredNotifications.length === 0) && (
+                  <TableRow>
+                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                      No notifications sent yet
+                    </TableCell>
+                  </TableRow>
+                )}
                 {filteredNotifications?.map((notif) => (
                   <TableRow key={notif.id}>
                     <TableCell>{getTypeIcon(notif.type)}</TableCell>

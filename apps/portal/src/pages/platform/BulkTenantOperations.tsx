@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import CircularProgress from "@mui/material/CircularProgress";
 import SelectAllIcon from "@mui/icons-material/SelectAll";
 import PeopleIcon from "@mui/icons-material/People";
@@ -213,8 +214,7 @@ export default function BulkTenantOperations() {
                     className={`flex items-center gap-2 p-2 rounded border cursor-pointer ${
                       selectedTenants.includes(tenant.id) ? "bg-primary/10 border-primary" : ""
                     }`}
-                    onClick={() => toggleTenant(tenant.id)}
-                  >
+                    onClick={() => toggleTenant(tenant.id)} role="button" tabIndex={0} onKeyDown={onActivate(() => { toggleTenant(tenant.id) })}>
                     <Checkbox checked={selectedTenants.includes(tenant.id)} />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Box sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tenant.name}</Box>

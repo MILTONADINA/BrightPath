@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
+import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 
 /**
  * TeacherStudentsService — student/course/stats methods split from TeacherClassesService.
@@ -115,7 +116,12 @@ export class TeacherStudentsService {
         status: 'pending',
       },
     });
-    const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+    // R70-09: weekday in the tenant timezone, not server-UTC (see util).
+    const tz = await resolveTenantTimezone(this.prisma, tenantId);
+    const today = new Date().toLocaleDateString('en-US', {
+      weekday: 'long',
+      timeZone: tz,
+    });
     const upcomingClasses = await this.prisma.timetable_entries.count({
       where: { teacher_id: staffId, tenant_id: tenantId, day_of_week: today },
     });

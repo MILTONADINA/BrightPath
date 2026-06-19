@@ -36,6 +36,7 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+import * as procApi from '@/lib/api/procurement';
 import {
   useProcurementStats,
   useRequisitions,
@@ -84,6 +85,21 @@ describe('useCreateRequisition', () => {
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('mutateAsync');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('passes (tenant_id, input) so the requisition body is NOT all-undefined', async () => {
+    const { result } = renderHook(() => useCreateRequisition(), { wrapper });
+    const input = {
+      title: 'Classroom Chairs',
+      category: 'furniture',
+      estimatedCost: 8000,
+      priority: 'normal' as const,
+    };
+    await result.current.mutateAsync(input);
+    // Regression: the hook MUST pass tenant_id first and the real input second.
+    // Before the fix, createRequisition took a single param, so the tenant UUID
+    // bound to `input` and every DTO field came out undefined (guaranteed 400).
+    expect(procApi.createRequisition).toHaveBeenCalledWith('t1', input);
   });
 });
 

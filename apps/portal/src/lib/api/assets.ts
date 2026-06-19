@@ -79,10 +79,15 @@ export async function fetchAssets(filters?: {
   limit?: number;
   offset?: number;
 }): Promise<{ data: Asset[]; total: number }> {
-  const { data } = await backendApi.get<{ data: Asset[]; total: number }>('/assets', {
+  // F-043: backend now returns a single envelope { success, data: Asset[], meta }.
+  // The backendApi response interceptor unwraps it to the bare `data` array, so
+  // `data` here is Asset[]. Re-wrap into the { data, total } shape this
+  // function's callers (AssetInventory/AssetManagement/AssetsDashboard) read.
+  const { data } = await backendApi.get<Asset[]>('/assets', {
     params: filters,
   });
-  return data;
+  const assets = Array.isArray(data) ? data : [];
+  return { data: assets, total: assets.length };
 }
 
 export async function fetchAssetById(id: string): Promise<Asset> {
@@ -128,12 +133,15 @@ export async function getAssetStats(): Promise<{
   maintenance: number;
   retired: number;
 }> {
+  // R31-06: backend route is GET /assets/stats/overview
+  // (AssetsAssignmentsController @Get('stats/overview')); a bare /assets/stats
+  // would fall through to @Get(':id') and 400/404.
   const { data } = await backendApi.get<{
     total: number;
     available: number;
     assigned: number;
     maintenance: number;
     retired: number;
-  }>('/assets/stats');
+  }>('/assets/stats/overview');
   return data;
 }

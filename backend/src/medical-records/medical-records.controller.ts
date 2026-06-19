@@ -127,7 +127,7 @@ export class MedicalRecordsController {
   }
 
   @Delete('student/:studentId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Delete medical record for a student' })
   @ApiParam({ name: 'studentId', description: 'Student UUID' })
   @ApiResponse({ status: 200, description: 'Medical record deleted' })

@@ -124,7 +124,7 @@ export function AssessmentsTable({
                   variant="ghost"
                   size="sm"
                   aria-label={`Edit ${assessment.name}`}
-                  onClick={() => navigate(`/assessments/${assessment.id}/edit`)}
+                  onClick={() => navigate(`/grades/assessment/${assessment.id}`)}
                 >
                   <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                 </Button>

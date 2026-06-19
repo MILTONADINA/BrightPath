@@ -147,7 +147,7 @@ export async function publishAssessments(
   _tenantId: string,
   assessmentIds: string[]
 ): Promise<void> {
-  await backendApi.post('/principal/grade-release/publish', { assessmentIds });
+  await backendApi.patch('/grades/assessments/publish', { assessmentIds });
 }
 
 // ============================================================================
@@ -198,7 +198,7 @@ export async function approveAssessment(
   assessmentId: string,
   _tenantId?: string
 ): Promise<void> {
-  await backendApi.post(`/principal/approvals/assessments/${assessmentId}/approve`);
+  await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, { approved: true });
 }
 
 export async function approveLeaveRequest(
@@ -206,7 +206,7 @@ export async function approveLeaveRequest(
   _tenantId?: string,
   _approvedById?: string
 ): Promise<void> {
-  await backendApi.post(`/principal/approvals/leave-requests/${requestId}/approve`);
+  await backendApi.post(`/staff/leave/requests/${requestId}/approve`);
 }
 
 export async function denyLeaveRequest(
@@ -214,5 +214,5 @@ export async function denyLeaveRequest(
   _tenantId?: string,
   _approvedById?: string
 ): Promise<void> {
-  await backendApi.post(`/principal/approvals/leave-requests/${requestId}/deny`);
+  await backendApi.post(`/staff/leave/requests/${requestId}/deny`);
 }

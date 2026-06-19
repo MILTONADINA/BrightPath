@@ -96,13 +96,14 @@ export default function WebhooksManagement() {
     );
   }
 
-  // Error state
+  // Honest unavailable state — the webhooks backend is not implemented yet,
+  // so the read throws. Degrade honestly instead of presenting a fake,
+  // working-but-empty manager with an enabled "Add webhook" control.
   if (error) {
     return (
       <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
+        title="Webhooks are not available yet"
+        message="Webhook endpoint management has not been enabled for your account. Please check back later."
       />
     );
   }

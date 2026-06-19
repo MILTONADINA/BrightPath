@@ -6,3 +6,5 @@ export * from './core';
 export * from './dashboard';
 export * from './directory-and-reports';
 export * from './revenue';
+export * from './settings-json';
+export * from './integration-health';

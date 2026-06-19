@@ -1,12 +1,25 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  BadRequestException,
+  ParseArrayPipe,
+  type ArgumentMetadata,
+} from '@nestjs/common';
+import {
   IsString,
   IsUUID,
   IsNumber,
   IsOptional,
   Min,
   IsInt,
+  MaxLength,
 } from 'class-validator';
+
+/**
+ * Hard cap on the number of grade rows accepted by the bulk write endpoints.
+ * Mirrors the documented "max 100 per bulk op" rule so a single request cannot
+ * fan out into an unbounded createMany / per-row $transaction (DoS).
+ */
+export const MAX_BULK_GRADES = 100;
 
 export class CreateGradeDto {
   @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
@@ -53,6 +66,7 @@ export class CreateGradeDto {
   })
   @IsString()
   @IsOptional()
+  @MaxLength(16)
   letter_grade?: string;
 
   @ApiPropertyOptional({ description: 'Grade points', example: 12 })
@@ -66,5 +80,43 @@ export class CreateGradeDto {
   })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   remarks?: string;
+}
+
+/**
+ * Validation pipe for the grades bulk write endpoints.
+ *
+ * A top-level array body (`@Body() dtos: CreateGradeDto[]`) is skipped by the
+ * global ValidationPipe — NestJS treats the `Array` metatype as a built-in and
+ * never runs class-validator on the elements. This pipe restores that contract:
+ *  - validates every element against {@link CreateGradeDto}
+ *  - strips/rejects unknown fields (whitelist + forbidNonWhitelisted), closing
+ *    the mass-assignment hole on the downstream `{...dto}` spreads
+ *  - bounds the array to {@link MAX_BULK_GRADES} so the request cannot fan out
+ *    into an unbounded createMany / per-row $transaction (DoS)
+ *
+ * Kept as a top-level array (not wrapped in `{ items: [] }`) so existing portal
+ * and Flutter callers that POST a raw array stay compatible.
+ */
+export class BulkGradesArrayPipe extends ParseArrayPipe {
+  constructor() {
+    super({
+      items: CreateGradeDto,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+  }
+
+  async transform(
+    value: unknown,
+    metadata: ArgumentMetadata,
+  ): Promise<CreateGradeDto[]> {
+    if (Array.isArray(value) && value.length > MAX_BULK_GRADES) {
+      throw new BadRequestException(
+        `Bulk grade payload exceeds the ${MAX_BULK_GRADES}-row limit (received ${value.length})`,
+      );
+    }
+    return (await super.transform(value, metadata)) as CreateGradeDto[];
+  }
 }

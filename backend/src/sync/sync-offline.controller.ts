@@ -63,6 +63,7 @@ export class SyncOfflineController {
     if (!tenantId) throw new BadRequestException('Tenant context required');
 
     const result: Record<string, unknown[]> = {};
+    const failedTables: string[] = [];
     const since = data.since ? new Date(data.since) : null;
 
     for (const table of data.tables) {
@@ -76,8 +77,21 @@ export class SyncOfflineController {
           since,
         );
       } catch {
-        result[table] = [];
+        // R6-23: a transient DB error while assembling the pack must NOT be
+        // masked as an empty table. Returning [] would be indistinguishable
+        // from "tenant genuinely has no rows" and would let the client
+        // overwrite its cache with nothing. Leave the failed table absent from
+        // `data` and record it so the client can retry just that table.
+        failedTables.push(table);
       }
+    }
+
+    // R6-23: only advance the sync cursor (`lastSync`) when EVERY requested
+    // table succeeded. On a partial failure we surface `partial`/`failedTables`
+    // and withhold `lastSync` so the client does not mark the pack as current
+    // and silently lose the data it failed to fetch.
+    if (failedTables.length > 0) {
+      return { data: result, partial: true, failedTables };
     }
 
     return { data: result, lastSync: new Date().toISOString() };

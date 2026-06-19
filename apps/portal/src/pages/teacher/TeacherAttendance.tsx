@@ -5,6 +5,7 @@
  */
 
 import { useState } from "react";
+import { onActivate } from "@/lib/a11y/activate";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -170,8 +171,7 @@ const TeacherAttendance = () => {
                       '&:hover': { bgcolor: 'action.hover' },
                       ...(isMarked && { borderColor: 'success.main' }),
                     }}
-                    onClick={() => navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`)}
-                  >
+                    onClick={() => navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`)} role="button" tabIndex={0} onKeyDown={onActivate(() => { navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`) })}>
                     <CardContent sx={{ p: 2 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Box sx={{ flex: 1 }}>

@@ -6,8 +6,12 @@ const ALLOWED_ORIGINS = [
 ];
 
 export const corsHeaders = (origin?: string | null) => {
+  // Exact origin match (trailing slashes stripped) — mirrors resolveCorsOrigin
+  // in backend/src/serverless.ts. A prefix match (startsWith) would echo
+  // look-alike origins such as https://bright-path-ten.vercel.app.evil.com
+  // (CWE-942), so we compare the normalized origin against the allowlist.
   const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
+    origin && ALLOWED_ORIGINS.includes(origin.replace(/\/+$/, ''))
       ? origin
       : ALLOWED_ORIGINS[0];
   return {

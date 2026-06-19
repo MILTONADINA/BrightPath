@@ -1,0 +1,214 @@
+// test/features/grades/providers/grade_entry_provider_live_connectivity_test.dart
+//
+// R7-21 regression: GradeEntryNotifier must read connectivity LIVE at save
+// time, not capture a frozen `isOnline` snapshot at build(). Before the fix,
+// `_isOnline = ref.read(isOnlineProvider)` was captured once in build() and the
+// save service was wired with `isOnline: () => _isOnline` — so a connectivity
+// change while the grade screen was open misrouted the save (online→offline
+// queue) and showed a misleading "saved offline" banner.
+//
+// This test opens the screen OFFLINE (so the old frozen snapshot = false), then
+// brings connectivity back ONLINE before calling saveGrades(). With the fix the
+// save POSTs to the network (savedOffline=false, nothing queued); with the old
+// frozen capture it would have routed to the offline queue instead — so this
+// test FAILS without the fix.
+
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
+
+import '../../../helpers/fake_secure_storage.dart';
+
+/// Fake ApiClient: canned GETs keyed by path substring, records POSTs.
+class _FakeApiClient extends ApiClient {
+  _FakeApiClient() : super(storage: FakeSecureStorage());
+
+  final Map<String, dynamic> getResponses = {};
+  final List<({String path, dynamic data})> posts = [];
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    dynamic data;
+    for (final entry in getResponses.entries) {
+      if (path.contains(entry.key)) {
+        data = entry.value;
+        break;
+      }
+    }
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+      data: data as T?,
+    );
+  }
+
+  @override
+  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+    posts.add((path: path, data: data));
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
+  }
+}
+
+class _FakeAuthNotifier extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['teacher'],
+        tenantId: 'tenant-1',
+      );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+      'connectivity flips offline→online before save → routes ONLINE '
+      '(live read, not frozen snapshot)', () async {
+    final api = _FakeApiClient();
+    // A real assessment carries the FK ids the offline replay would need; this
+    // proves the save is NOT taking the offline branch (which would queue ops).
+    api.getResponses['/grades/assessments'] = [
+      {
+        'id': 'a1',
+        'name': 'Midterm',
+        'max_marks': 100,
+        'subject_id': 'subj-1',
+        'term_id': 'term-1',
+        'class_section_id': 'class-1',
+      },
+    ];
+    api.getResponses['/students'] = [
+      {'student_id': 's1', 'student_name': 'Alice'},
+    ];
+
+    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    await queue.init();
+
+    // Controllable connectivity stream — drives isOnlineProvider live.
+    final connectivity = StreamController<bool>.broadcast();
+
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        connectivityProvider.overrideWith((ref) => connectivity.stream),
+        syncQueueProvider.overrideWithValue(queue),
+        authProvider.overrideWith(_FakeAuthNotifier.new),
+      ],
+    );
+    addTearDown(() {
+      container.dispose();
+      connectivity.close();
+    });
+
+    // Keep the connectivity StreamProvider live so stream emissions propagate.
+    container.listen<AsyncValue<bool>>(connectivityProvider, (_, __) {});
+
+    // 1) Open the screen OFFLINE: emit false and let isOnlineProvider settle.
+    connectivity.add(false);
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(isOnlineProvider), isFalse);
+
+    // Build the notifier WHILE offline (this is where the old code froze the
+    // snapshot to false). Keep it alive across the async gaps (autoDispose).
+    final notifier = container.read(gradeEntryProvider.notifier);
+    container.listen(gradeEntryProvider, (_, __) {});
+    await notifier.loadAssessments('class-1');
+    await notifier.selectAssessment('a1');
+    notifier.updateMarks('s1', 80);
+
+    // 2) Connectivity RETURNS before the teacher hits Save.
+    connectivity.add(true);
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(isOnlineProvider), isTrue);
+
+    // 3) Save. With the live read the save goes over the network.
+    final ok = await notifier.saveGrades();
+
+    expect(ok, isTrue);
+    final state = container.read(gradeEntryProvider);
+    // The crux: NOT a misleading "saved offline".
+    expect(state.savedOffline, isFalse,
+        reason: 'live connectivity read should route the save online',);
+    // The POST actually happened and nothing was queued.
+    expect(api.posts, hasLength(1));
+    expect(api.posts.single.path, '/grades/bulk-upsert');
+    expect(queue.pendingCount, 0);
+  });
+
+  test(
+      'connectivity flips online→offline before save → routes OFFLINE '
+      '(live read)', () async {
+    final api = _FakeApiClient();
+    api.getResponses['/grades/assessments'] = [
+      {
+        'id': 'a1',
+        'name': 'Midterm',
+        'max_marks': 100,
+        'subject_id': 'subj-1',
+        'term_id': 'term-1',
+        'class_section_id': 'class-1',
+      },
+    ];
+    api.getResponses['/students'] = [
+      {'student_id': 's1', 'student_name': 'Alice'},
+    ];
+
+    final queue = SyncQueueManager(storage: FakeSecureStorage());
+    await queue.init();
+    final connectivity = StreamController<bool>.broadcast();
+
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        connectivityProvider.overrideWith((ref) => connectivity.stream),
+        syncQueueProvider.overrideWithValue(queue),
+        authProvider.overrideWith(_FakeAuthNotifier.new),
+      ],
+    );
+    addTearDown(() {
+      container.dispose();
+      connectivity.close();
+    });
+
+    container.listen<AsyncValue<bool>>(connectivityProvider, (_, __) {});
+
+    // Open ONLINE (old code would freeze true), then go OFFLINE before save.
+    connectivity.add(true);
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(isOnlineProvider), isTrue);
+
+    final notifier = container.read(gradeEntryProvider.notifier);
+    container.listen(gradeEntryProvider, (_, __) {});
+    await notifier.loadAssessments('class-1');
+    await notifier.selectAssessment('a1');
+    notifier.updateMarks('s1', 80);
+
+    connectivity.add(false);
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(isOnlineProvider), isFalse);
+
+    final ok = await notifier.saveGrades();
+
+    expect(ok, isTrue);
+    final state = container.read(gradeEntryProvider);
+    // Live read sees the device is offline now → queues, no network POST.
+    expect(state.savedOffline, isTrue);
+    expect(api.posts, isEmpty);
+    expect(queue.pendingCount, 1);
+  });
+}

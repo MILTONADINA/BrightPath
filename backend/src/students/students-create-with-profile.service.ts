@@ -1,0 +1,54 @@
+import { Injectable } from '@nestjs/common';
+import { StudentsService } from './students.service';
+import { CreateStudentDto } from './dto/create-student.dto';
+import { CreateStudentWithProfileDto } from './dto/create-student-with-profile.dto';
+
+/** Splits "First Middle Last" into first + last (last token is the surname). */
+function splitName(full: string): { first: string; last: string } {
+  const parts = full.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1)
+    return { first: parts[0] ?? full, last: parts[0] ?? '' };
+  return { first: parts[0], last: parts[parts.length - 1] };
+}
+
+/**
+ * Backs the portal's CSV bulk-import (createStudentWithProfile): creates a
+ * student from the flat RPC-style payload together with a guardian that is
+ * actually LINKED to the student.
+ *
+ * F-004 fix: the guardian fields are mapped onto the structured guardian_*
+ * fields of CreateStudentDto and handed to StudentsService.create, whose
+ * internal $transaction (StudentsCreateHelpersService.attachGuardian) creates
+ * the guardian, de-duplicates by phone/email, AND writes the student_guardians
+ * link row — atomically. A guardian write failure now rolls the student back,
+ * and no orphan (unlinked) guardian rows are produced. tenant_id is resolved
+ * from the caller's JWT inside StudentsService — never from the body.
+ */
+@Injectable()
+export class StudentsCreateWithProfileService {
+  constructor(private readonly students: StudentsService) {}
+
+  async create(dto: CreateStudentWithProfileDto, userId: string) {
+    const name = splitName(dto.p_full_name);
+    const g = splitName(dto.p_guardian_name);
+    const studentDto: CreateStudentDto = {
+      first_name: name.first,
+      last_name: name.last,
+      admission_number: dto.p_admission_number,
+      date_of_birth: dto.p_date_of_birth ?? '',
+      gender: dto.p_gender,
+      email: dto.p_email || undefined,
+      phone: dto.p_phone || undefined,
+      enrollment_date: dto.p_admission_date,
+      special_needs: dto.p_medical_info ?? undefined,
+      // Guardian → resolved + linked atomically inside students.create().
+      guardian_first_name: g.first,
+      guardian_last_name: g.last || g.first,
+      guardian_phone: dto.p_guardian_phone || undefined,
+      guardian_email: dto.p_guardian_email || undefined,
+      guardian_relationship: dto.p_guardian_relationship || 'guardian',
+    };
+
+    return this.students.create(studentDto, userId);
+  }
+}

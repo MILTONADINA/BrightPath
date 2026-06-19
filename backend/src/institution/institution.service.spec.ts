@@ -19,11 +19,21 @@ describe('PrePrimaryService', () => {
       create: jest.fn(),
       count: jest.fn(),
     },
-    students: { findMany: jest.fn() },
-    developmental_milestones: { findMany: jest.fn() },
+    students: { findMany: jest.fn(), findFirst: jest.fn() },
+    developmental_milestones: {
+      findMany: jest.fn(),
+      // R75: cross-tenant FK guard validates milestone_id in-tenant.
+      findFirst: jest.fn().mockResolvedValue({ id: 'm1', tenant_id: 't1' }),
+    },
+    // R75: kcpe progress validates module_id in-tenant; tz for date helpers.
+    kcpe_prep_modules: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'mod1', tenant_id: 't1' }),
+    },
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     child_milestone_progress: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
     },
@@ -46,6 +56,9 @@ describe('PrePrimaryService', () => {
     }).compile();
     service = module.get<PrePrimaryService>(PrePrimaryService);
     jest.clearAllMocks();
+    // R16-01: pre-primary writes now FK-guard the body student_id; default to an
+    // in-tenant student so the facade create/log tests reach the write.
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
   });
 
   it('should be defined', () => {
@@ -141,7 +154,8 @@ describe('PrePrimaryService', () => {
   it('recordMilestoneProgress creates new record when none exists', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-    mockPrisma.child_milestone_progress.findUnique.mockResolvedValue(null);
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+    mockPrisma.child_milestone_progress.findFirst.mockResolvedValue(null);
     mockPrisma.child_milestone_progress.create.mockResolvedValue({
       id: 'mp-1',
     });
@@ -163,7 +177,8 @@ describe('PrePrimaryService', () => {
   it('recordMilestoneProgress updates existing record', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-    mockPrisma.child_milestone_progress.findUnique.mockResolvedValue({
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
+    mockPrisma.child_milestone_progress.findFirst.mockResolvedValue({
       id: 'existing-1',
     });
     mockPrisma.child_milestone_progress.update.mockResolvedValue({

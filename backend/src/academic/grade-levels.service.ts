@@ -2,9 +2,11 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class GradeLevelsService {
@@ -22,11 +24,19 @@ export class GradeLevelsService {
       );
     }
 
+    // R53-01: organization_id is a client-supplied FK to the cross-tenant
+    // organizations table; the Prisma DB role bypasses RLS, so validate it
+    // belongs to the caller's tenant before the write (no-op when absent).
+    await assertOrganizationInTenant(
+      this.prisma,
+      user.tenant_id,
+      data.organization_id,
+    );
+
     return this.prisma.grade_levels.create({
       data: {
         ...data,
         tenant_id: user.tenant_id,
-        // organization_id is optional in schema, accept from data if provided
       },
     });
   }
@@ -70,11 +80,37 @@ export class GradeLevelsService {
     data: Prisma.grade_levelsUncheckedUpdateInput,
   ) {
     await this.findOne(id, tenantId);
+    // R53-01: validate a re-pointed organization_id stays in the caller's tenant.
+    await assertOrganizationInTenant(
+      this.prisma,
+      tenantId,
+      typeof data.organization_id === 'string'
+        ? data.organization_id
+        : undefined,
+    );
     return this.prisma.grade_levels.update({ where: { id }, data });
   }
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
+    // R9-10: grade_levels has no deleted_at (hard-delete only) and
+    // student_enrollments.grade_level_id is onDelete: Cascade — deleting a grade
+    // level cascade-wipes every enrollment (and class) on it. Block the delete
+    // when dependent enrollments or classes exist.
+    const [enrollments, classes] = await Promise.all([
+      this.prisma.student_enrollments.count({
+        where: { grade_level_id: id, tenant_id: tenantId },
+      }),
+      this.prisma.classes.count({
+        where: { grade_level_id: id, tenant_id: tenantId },
+      }),
+    ]);
+    const dependents = enrollments + classes;
+    if (dependents > 0) {
+      throw new ConflictException(
+        `Cannot delete grade level: ${dependents} dependent record(s) (enrollments or classes) reference it. Remove those first.`,
+      );
+    }
     return this.prisma.grade_levels.deleteMany({
       where: { id, tenant_id: tenantId },
     });

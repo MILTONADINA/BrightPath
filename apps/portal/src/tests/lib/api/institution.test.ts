@@ -226,28 +226,26 @@ describe('Institution API', () => {
       expect(result.reading_level).toBe('Grade 3');
     });
 
-    it('fetchStudentPrefects without academicYearId', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchStudentPrefects();
-      expect(mockGet).toHaveBeenCalledWith('/institution/primary/prefects', { params: undefined });
+    it('fetchStudentPrefects degrades to empty (no backend route) and fires no request', async () => {
+      // usePrefects calls fetchStudentPrefects(tenantId, academicYearId) with two args.
+      const result = await fetchStudentPrefects('tenant-1', 'year-1');
+      expect(result).toEqual([]);
+      expect(mockGet).not.toHaveBeenCalled();
     });
 
-    it('fetchStudentPrefects with academicYearId', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchStudentPrefects('year-1');
-      expect(mockGet).toHaveBeenCalledWith('/institution/primary/prefects', { params: { academicYearId: 'year-1' } });
+    it('fetchStudentPrefects returns empty even with no args', async () => {
+      const result = await fetchStudentPrefects();
+      expect(result).toEqual([]);
+      expect(mockGet).not.toHaveBeenCalled();
     });
 
-    it('appointPrefect posts prefect data', async () => {
+    it('appointPrefect throws an honest not-implemented error (no backend route)', async () => {
       const input = {
         student_id: 's1', position: 'Head Prefect', academic_year_id: 'year-1',
         appointed_date: '2026-01-01', is_active: true, appointed_by: 'principal1',
       };
-      mockPost.mockResolvedValue({ data: { id: '1', ...input } });
-
-      const result = await appointPrefect(input);
-      expect(mockPost).toHaveBeenCalledWith('/institution/primary/prefects', input);
-      expect(result.position).toBe('Head Prefect');
+      await expect(appointPrefect(input)).rejects.toThrow(/not available yet/i);
+      expect(mockPost).not.toHaveBeenCalled();
     });
 
     it('fetchExamPrepModules fetches by exam type', async () => {
@@ -263,8 +261,8 @@ describe('Institution API', () => {
       const pathways = [{ id: '1', name: 'STEM' }];
       mockGet.mockResolvedValue({ data: pathways });
 
-      const result = await fetchSubjectPathways();
-      expect(mockGet).toHaveBeenCalledWith('/institution/junior-secondary/pathways');
+      const result = await fetchSubjectPathways('tenant-1');
+      expect(mockGet).toHaveBeenCalledWith('/institution/jss/subject-pathways');
       expect(result).toEqual(pathways);
     });
 
@@ -355,13 +353,13 @@ describe('Institution API', () => {
     it('fetchSubjectCombinations without streamType', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchSubjectCombinations();
-      expect(mockGet).toHaveBeenCalledWith('/institution/secondary/combinations', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/institution/secondary/subject-combinations', { params: undefined });
     });
 
-    it('fetchSubjectCombinations with streamType', async () => {
+    it('fetchSubjectCombinations with tenantId + streamType (no off-by-one)', async () => {
       mockGet.mockResolvedValue({ data: [] });
-      await fetchSubjectCombinations('science');
-      expect(mockGet).toHaveBeenCalledWith('/institution/secondary/combinations', { params: { streamType: 'science' } });
+      await fetchSubjectCombinations('tenant-1', 'science');
+      expect(mockGet).toHaveBeenCalledWith('/institution/secondary/subject-combinations', { params: { streamType: 'science' } });
     });
 
     it('fetchFormStreams with params', async () => {

@@ -22,7 +22,10 @@ export interface Session {
   user_id: string;
   created_at: string;
   updated_at: string;
-  last_activity_at: string;
+  // R57: the backend (GET /security/sessions/:id/details) emits last_active_at;
+  // the prior last_activity_at was never populated for real sessions, so the
+  // session pages read undefined -> format(new Date(undefined)) crashed.
+  last_active_at: string;
   ip_address?: string;
   user_agent?: string;
   device_type?: "desktop" | "mobile" | "tablet" | "unknown";
@@ -52,31 +55,20 @@ const DEFAULT_SETTINGS: SessionSettings = {
 // Device Detection Utilities
 // ============================================
 
-function parseUserAgent(userAgent?: string): {
-  device: string;
-  browser: string;
-  os: string;
-} {
-  if (!userAgent)
-    return { device: "unknown", browser: "Unknown", os: "Unknown" };
-
-  let device = "desktop";
-  if (/mobile/i.test(userAgent)) device = "mobile";
-  else if (/tablet|ipad/i.test(userAgent)) device = "tablet";
-
-  let browser = "Unknown";
-  if (/chrome/i.test(userAgent)) browser = "Chrome";
-  else if (/firefox/i.test(userAgent)) browser = "Firefox";
-  else if (/safari/i.test(userAgent)) browser = "Safari";
-  else if (/edge/i.test(userAgent)) browser = "Edge";
-
-  let os = "Unknown";
-  if (/windows/i.test(userAgent)) os = "Windows";
-  else if (/macintosh|mac os/i.test(userAgent)) os = "macOS";
-  else if (/linux/i.test(userAgent)) os = "Linux";
-  else if (/android/i.test(userAgent)) os = "Android";
-  else if (/iphone|ipad/i.test(userAgent)) os = "iOS";
-
+function parseUserAgent(ua?: string): { device: string; browser: string; os: string } {
+  if (!ua) return { device: "unknown", browser: "Unknown", os: "Unknown" };
+  const match = (pairs: [RegExp, string][], fallback: string) =>
+    pairs.find(([re]) => re.test(ua))?.[1] ?? fallback;
+  const device = match([[/mobile/i, "mobile"], [/tablet|ipad/i, "tablet"]], "desktop");
+  // Edge/iOS UAs also contain "Chrome"/"Safari"; check the more specific token first.
+  const browser = match(
+    [[/edge/i, "Edge"], [/chrome/i, "Chrome"], [/firefox/i, "Firefox"], [/safari/i, "Safari"]],
+    "Unknown",
+  );
+  const os = match(
+    [[/windows/i, "Windows"], [/macintosh|mac os/i, "macOS"], [/android/i, "Android"], [/iphone|ipad/i, "iOS"], [/linux/i, "Linux"]],
+    "Unknown",
+  );
   return { device, browser, os };
 }
 
@@ -129,7 +121,7 @@ export function useActiveSessions() {
             user_id: user.id,
             created_at: currentSession.created_at || new Date().toISOString(),
             updated_at: new Date().toISOString(),
-            last_activity_at: new Date().toISOString(),
+            last_active_at: new Date().toISOString(),
             user_agent: navigator.userAgent,
             device_type: parsed.device as Session["device_type"],
             browser: parsed.browser,
@@ -232,21 +224,31 @@ export function useRevokeSession() {
   });
 }
 
+/** Typed payload — an untyped JWT string was being coerced into a truthy
+ *  `keepCurrent`, silently skipping the only logout call (R15-12). */
+export interface LogoutAllDevicesPayload {
+  keepCurrent: boolean;
+}
+
 export function useLogoutAllDevices() {
   const { user, profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (keepCurrent = false) => {
+    mutationFn: async ({ keepCurrent }: LogoutAllDevicesPayload) => {
       if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // Sign out from Supabase Auth (this invalidates all refresh tokens).
-      // signOutGlobally clears all of the user's sessions server-side.
-      if (!keepCurrent) {
-        await sessionsApi.signOutGlobally(user.id);
+      // Self-service routes (@SkipRoles, JWT-derived user) — NOT the admin-only
+      // :userId/sign-out-all that 403s for ordinary users (R15-13).
+      if (keepCurrent) {
+        const current = await sessionsApi.getAuthSession();
+        if (!current?.id) throw new Error("Could not identify current session.");
+        await backendApi.post("/security/sessions/me/terminate-others", {
+          currentSessionId: current.id,
+        });
+      } else {
+        await backendApi.post("/security/sessions/me/terminate-all");
       }
-
-      // Audit log - security action
       await logAuditEvent({
         userId: user.id,
         tenantId: profile.tenant_id,
@@ -255,11 +257,11 @@ export function useLogoutAllDevices() {
         details: { keepCurrent },
       });
     },
-    onSuccess: (_, keepCurrent) => {
+    onSuccess: (_, { keepCurrent }) => {
       queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
-      if (keepCurrent) {
-        toast.success("All other devices logged out");
-      }
+      toast.success(
+        keepCurrent ? "All other devices logged out" : "Logged out of all devices",
+      );
     },
     onError: (error: Error) => {
       toast.error(`Failed to logout devices: ${error.message}`);
@@ -284,13 +286,14 @@ export function useRecordActivity() {
 }
 
 export function useSessionManagement() {
-  const { data: sessions, isLoading } = useActiveSessions();
+  const { data: sessions, isLoading, error } = useActiveSessions();
   const revokeSession = useRevokeSession();
   const revokeAllOtherSessions = useLogoutAllDevices();
 
   return {
     sessions,
     isLoading,
+    error,
     revokeSession,
     revokeAllOtherSessions,
   };

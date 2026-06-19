@@ -47,6 +47,34 @@ describe('CreateInvoiceWithItemsDto', () => {
   it('plain instantiation does not throw', () => {
     expect(() => new CreateInvoiceWithItemsDto()).not.toThrow();
   });
+
+  // R36-03: InvoicesService.create maps items into invoiceItems:{ create: items
+  // .map(...) } (one DB row per element). items must be capped at 200.
+  const baseInvoice = {
+    invoice_number: 'INV-CAP',
+    student_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    academic_year_id: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+    issue_date: '2026-03-01',
+    due_date: '2026-03-31',
+  };
+  const validItem = () => ({ description: 'Tuition', amount: 5000 });
+
+  it('accepts exactly 200 items (boundary)', async () => {
+    const dto = plainToInstance(CreateInvoiceWithItemsDto, {
+      ...baseInvoice,
+      items: Array.from({ length: 200 }, validItem),
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects more than 200 items (@ArrayMaxSize)', async () => {
+    const dto = plainToInstance(CreateInvoiceWithItemsDto, {
+      ...baseInvoice,
+      items: Array.from({ length: 201 }, validItem),
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'items')).toBeDefined();
+  });
 });
 
 describe('InvoiceItemDto', () => {

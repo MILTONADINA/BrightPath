@@ -39,7 +39,7 @@ void main() {
     test('evicts the OLDEST terminal failed op to admit a new write', () async {
       // 500 terminal (retry-exhausted) failed ops, ascending timestamps.
       await fill(SyncQueueManager.maxQueueSize,
-          status: SyncStatus.failed, retries: SyncQueueManager.maxRetries);
+          status: SyncStatus.failed, retries: SyncQueueManager.maxRetries,);
       expect(manager.failedCount, SyncQueueManager.maxQueueSize);
 
       await manager.enqueue(makeOp(
@@ -73,14 +73,29 @@ void main() {
       expect(manager.pendingCount, SyncQueueManager.maxQueueSize);
     });
 
-    test('does not drop conflicted ops to make room', () async {
-      await fill(SyncQueueManager.maxQueueSize, status: SyncStatus.conflicted);
+    test('R4-24: evicts the OLDEST conflicted op to admit a new write',
+        () async {
+      // A conflicted op is server-wins-resolved (the server already holds the
+      // newer value), so it is terminal and evictable — it must NOT starve the
+      // cap and block a NEW legitimate offline write.
+      await fill(SyncQueueManager.maxQueueSize,
+          status: SyncStatus.conflicted, retries: 0,);
 
+      await manager.enqueue(makeOp(
+        id: 'overflow',
+        entityId: 'overflow',
+        timestamp: 999999,
+      ),);
+
+      // New op admitted, queue still capped, oldest conflicted (op-0) evicted.
+      expect(manager.pendingCount, 1);
+      expect(manager.pending.single.id, 'overflow');
+      expect(manager.conflictedCount, SyncQueueManager.maxQueueSize - 1);
       expect(
-        () => manager.enqueue(makeOp(id: 'overflow', entityId: 'overflow')),
-        throwsA(isA<StateError>()),
+        manager.all.any((o) => o.id == 'op-0-conflicted'),
+        isFalse,
+        reason: 'oldest conflicted op should have been evicted first',
       );
-      expect(manager.conflictedCount, SyncQueueManager.maxQueueSize);
     });
 
     test('in-place dedup update is allowed even when the queue is full',

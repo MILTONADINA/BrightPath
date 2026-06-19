@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import 'attendance_base_version.dart';
 import 'attendance_header.dart';
 import 'attendance_models.dart';
 import 'attendance_save_bar.dart';
@@ -42,6 +43,11 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   String _searchQuery = '';
   List<AttendanceStudent> _students = [];
 
+  /// F-023: server `updated_at` of today's existing attendance record (if one
+  /// exists), captured at load so an offline edit can carry a base version for
+  /// 409 stale-write detection. Null when no record exists yet.
+  String? _baseUpdatedAt;
+
   @override
   void initState() {
     super.initState();
@@ -67,7 +73,13 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
       final response =
           await api.get<dynamic>('/enrollments/class/${widget.classId}');
       final data = response.data;
-      final list = data is List ? data : <dynamic>[];
+      // Unwrap the backend {success,data,meta} envelope; without this the
+      // roster was always empty (data is the wrapper Map, never a List).
+      final list = data is List
+          ? data
+          : (data is Map && data['data'] is List
+              ? data['data'] as List
+              : <dynamic>[]);
       _students = list.map((e) {
         final m = e as Map<String, dynamic>;
         final s = m['students'] as Map<String, dynamic>? ?? {};
@@ -78,6 +90,9 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
         );
       }).toList();
       _attendance = {for (final s in _students) s.id: true};
+      // F-023: capture today's record's server updated_at (if any) so an
+      // offline edit carries a base version for 409 stale-write detection.
+      _baseUpdatedAt = await fetchAttendanceBaseVersion(api, widget.classId);
       if (mounted) setState(() => _isLoadingStudents = false);
     } catch (e) {
       debugPrint('[Attendance] Failed to load students: $e');
@@ -95,6 +110,7 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
         classId: widget.classId,
         students: _students,
         attendance: _attendance,
+        baseUpdatedAt: _baseUpdatedAt,
       );
       if (mounted) {
         showAttendanceSaveSnackBar(

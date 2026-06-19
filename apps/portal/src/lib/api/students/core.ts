@@ -84,7 +84,10 @@ export async function fetchStudents(params: StudentsListParams = {}): Promise<{
   total: number;
 }> {
   const page = params.offset && params.limit ? Math.floor(params.offset / params.limit) + 1 : 1;
-  const { data } = await backendApi.get<{ data: Student[]; meta: { total: number } }>('/students', {
+  // F-043: backend now returns a single envelope { success, data: Student[], meta }.
+  // The backendApi response interceptor unwraps the envelope and returns the
+  // bare `data` array, so `data` here is Student[] (not the old { data, meta }).
+  const { data } = await backendApi.get<Student[]>('/students', {
     params: {
       page,
       limit: params.limit,
@@ -94,9 +97,10 @@ export async function fetchStudents(params: StudentsListParams = {}): Promise<{
     },
   });
 
+  const students = Array.isArray(data) ? data : [];
   return {
-    students: data.data,
-    total: data.meta.total,
+    students,
+    total: students.length,
   };
 }
 
@@ -231,7 +235,7 @@ export async function fetchStudentAchievements(studentId?: string) {
  * Fetch counseling sessions for a student or counselor
  */
 export async function fetchCounselingSessions(studentId?: string, counselorId?: string) {
-  const { data } = await backendApi.get('/students/counseling/sessions', {
+  const { data } = await backendApi.get('/students/counseling-sessions', {
     params: { studentId, counselorId },
   });
   return data;
@@ -241,7 +245,7 @@ export async function fetchCounselingSessions(studentId?: string, counselorId?: 
  * Create a counseling session
  */
 export async function createCounselingSession(session: CounselingSessionInput) {
-  const { data } = await backendApi.post('/students/counseling/sessions', session);
+  const { data } = await backendApi.post('/students/counseling-sessions', session);
   return data;
 }
 

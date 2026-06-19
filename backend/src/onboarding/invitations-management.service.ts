@@ -1,0 +1,169 @@
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'crypto';
+import { PrismaService } from '../prisma/prisma.service';
+import { EmailService } from '../communication/email/email.service';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+
+/**
+ * Tenant-scoped invitation listing + resend for the staff-management UI.
+ *
+ * Backed by public.user_invitations_v2. The caller's JWT tenant is the only
+ * tenant ever read or written, so an admin can never list or resend another
+ * tenant's invitations by guessing an id.
+ */
+@Injectable()
+export class InvitationsManagementService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emailService: EmailService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  private assertTenant(tenantId?: string): string {
+    if (!tenantId) {
+      throw new ForbiddenException('User not associated with a tenant');
+    }
+    return tenantId;
+  }
+
+  /**
+   * Create (or upsert) a profile row during invitation acceptance.
+   *
+   * The portal posts the new user's profile fields after they sign up via the
+   * invitation link, always with a freshly generated id (create path).
+   * tenant_id is forced to the caller's JWT tenant.
+   *
+   * SECURITY: the upsert is keyed by a client-supplied `id`. Without a tenant
+   * guard, an attacker could post a *victim's* existing profile id and have the
+   * update branch overwrite that profile's fields — including relocating it into
+   * the attacker's tenant (cross-tenant takeover, since the request tenant is
+   * derived from profiles.tenant_id). So we reject up front if `id` already
+   * belongs to a different tenant; new ids (the legitimate flow) and the
+   * caller's own-tenant ids proceed.
+   */
+  async createInvitationProfile(
+    tenantId: string | undefined,
+    data: {
+      id: string;
+      school_id?: string;
+      full_name: string;
+      email: string;
+      phone?: string | null;
+      gender?: string | null;
+    },
+  ) {
+    const tenant = this.assertTenant(tenantId);
+    const existing = await this.prisma.profiles.findUnique({
+      where: { id: data.id },
+      select: { tenant_id: true },
+    });
+    if (existing && existing.tenant_id !== tenant) {
+      throw new ForbiddenException('Profile belongs to another tenant');
+    }
+    // school_id and organization_id both derive from the client-supplied
+    // data.school_id (a cross-tenant FK to organizations); reject a foreign org.
+    await assertOrganizationInTenant(this.prisma, tenant, data.school_id);
+    const profileData = {
+      tenant_id: tenant,
+      school_id: data.school_id ?? null,
+      organization_id: data.school_id ?? null,
+      full_name: data.full_name,
+      email: data.email,
+      phone: data.phone ?? null,
+      gender: data.gender ?? null,
+    };
+    return this.prisma.profiles.upsert({
+      where: { id: data.id },
+      update: profileData,
+      create: { id: data.id, ...profileData },
+    });
+  }
+
+  /** List invitations for the caller's tenant, optionally filtered by status. */
+  async list(tenantId: string | undefined, status?: string) {
+    const tenant = this.assertTenant(tenantId);
+    return this.prisma.user_invitations_v2.findMany({
+      where: { tenant_id: tenant, ...(status ? { status } : {}) },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  }
+
+  /**
+   * Resend an invitation: rotate the token, extend the expiry to 7 days, and
+   * re-send the invitation email. Only invitations in the caller's tenant can
+   * be resent.
+   */
+  async resend(id: string, tenantId: string | undefined) {
+    const tenant = this.assertTenant(tenantId);
+    const invitation = await this.prisma.user_invitations_v2.findFirst({
+      where: { id, tenant_id: tenant },
+    });
+    if (!invitation) {
+      throw new NotFoundException('Invitation not found');
+    }
+
+    const token =
+      randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '');
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+    const updated = await this.prisma.user_invitations_v2.update({
+      where: { id: invitation.id },
+      data: {
+        invitation_token: token,
+        expires_at: expiresAt,
+        status: 'pending',
+        accepted_at: null,
+        updated_at: new Date(),
+      },
+    });
+
+    const result = await this.sendResendEmail(
+      updated.email,
+      updated.display_name,
+      updated.role,
+      token,
+    );
+
+    return {
+      success: true,
+      invitation_id: updated.id,
+      expires_at: expiresAt,
+      notification_sent: result.success,
+      notification_error: result.error ?? null,
+    };
+  }
+
+  private sendResendEmail(
+    email: string,
+    displayName: string,
+    role: string,
+    token: string,
+  ) {
+    const frontendUrl =
+      this.configService.get<string>('FRONTEND_URL') ||
+      'https://bright-path-ten.vercel.app';
+    const schoolName =
+      this.configService.get<string>('SCHOOL_NAME') || 'BrightPath';
+    const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
+
+    const html = `
+      <p>Hello ${displayName},</p>
+      <p>Your invitation to join <strong>${schoolName}</strong> as a
+      <strong>${role}</strong> has been resent.</p>
+      <p><a href="${invitationUrl}">Accept your invitation</a></p>
+      <p>This invitation expires in 7 days.</p>
+    `;
+
+    return this.emailService.sendEmail({
+      to: email,
+      subject: `Your ${schoolName} invitation (resent)`,
+      html,
+    });
+  }
+}

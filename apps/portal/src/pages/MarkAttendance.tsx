@@ -15,6 +15,7 @@ import { useAttendance } from "@/hooks/useAttendance";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { ConflictResolutionDialog } from "@/components/attendance/ConflictResolutionDialog";
 import { useAttendanceConflicts } from "@/hooks/useAttendanceConflicts";
+import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { AttendanceTable, AttendanceStatsCards } from "./MarkAttendanceTable";
@@ -40,6 +41,12 @@ const MarkAttendance = () => {
     Record<string, { status: string; remarks: string }>
   >({});
 
+  // Wire the SHARED offline queue (same hook useGradeEntry uses) so offline /
+  // network-error attendance is actually persisted to IndexedDB and synced when
+  // back online. A no-op stub here silently DISCARDED every offline save while
+  // still showing a green "saved offline" toast (R4-01).
+  const { isOnline, queueOperation, pendingCount } = useOfflineSync();
+
   const {
     sessionId,
     setSessionId,
@@ -58,9 +65,17 @@ const MarkAttendance = () => {
     existingSessions,
     createAttendanceSession,
     bulkUpsertAttendance,
-    isOnline: typeof navigator !== "undefined" ? navigator.onLine : true,
-    queueOperation: (op) => { void op; },
-    pendingCount: 0,
+    isOnline,
+    queueOperation: (op) => {
+      // useOfflineSync.queueOperation is async (persists to IndexedDB); the
+      // conflict hook fires it fire-and-forget, so swallow the promise here
+      // while still surfacing failures to the production logger.
+      void Promise.resolve(queueOperation(op)).catch(async (err) => {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Failed to queue offline attendance op:", err);
+      });
+    },
+    pendingCount,
   });
 
   useEffect(() => {
@@ -123,9 +138,6 @@ const MarkAttendance = () => {
     setAttendance(newAttendance);
   };
 
-  const isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
-  const pendingCount = 0;
-
   if (enrollmentsLoading) {
     return (
       <DashboardLayout>
@@ -145,7 +157,7 @@ const MarkAttendance = () => {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Button variant="outline" onClick={() => navigate("/attendance")}>
+          <Button variant="outline" onClick={() => navigate("/attendance/tracker")}>
             <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Back
           </Button>
@@ -174,7 +186,7 @@ const MarkAttendance = () => {
         {/* Header */}
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Button variant="outline" size="icon" onClick={() => navigate("/attendance")} aria-label="Go back to attendance">
+            <Button variant="outline" size="icon" onClick={() => navigate("/attendance/tracker")} aria-label="Go back to attendance">
               <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
             </Button>
             <div>

@@ -205,7 +205,7 @@ export default function InstructorDashboard() {
                         </Box>
                       </div>
                     </Box>
-                    <Button>Review Now</Button>
+                    <Button disabled title="Logbook review coming soon" aria-label="Review Now (coming soon)">Review Now</Button>
                   </Box>
                 </Box>
               ) : (

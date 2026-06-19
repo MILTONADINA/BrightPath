@@ -1,6 +1,27 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/clinic/screens/clinic_visit_save_service.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+
+/// A pure connectivity drop (no server response) — the ONLY error class that
+/// legitimately falls back to the offline queue.
+DioException _connectionError() => DioException(
+      requestOptions: RequestOptions(path: '/clinic-visits'),
+      type: DioExceptionType.connectionError,
+      message: 'no network',
+    );
+
+/// A server HTTP rejection (e.g. the validation pipe's 400) — must SURFACE as a
+/// real failure, never become a silent "saved offline" poison op.
+DioException _badResponse(int status) => DioException(
+      requestOptions: RequestOptions(path: '/clinic-visits'),
+      type: DioExceptionType.badResponse,
+      response: Response(
+        statusCode: status,
+        requestOptions: RequestOptions(path: '/clinic-visits'),
+      ),
+      message: 'property id should not exist',
+    );
 
 /// Captures every enqueue call and lets the test inject failure behaviour.
 /// A plain object — no inheritance, no platform channels.
@@ -103,6 +124,10 @@ void main() {
       expect(api.calls, hasLength(1));
       expect(api.calls.single.path, '/clinic-visits');
       final body = api.calls.single.body;
+      // R8-15: the online POST carries a client id so a lost-response retry
+      // dedupes on the backend instead of double-inserting a medical record.
+      expect(body['id'], isNotNull);
+      expect(body['id'], isNotEmpty);
       expect(body['student_id'], 'stu-1');
       expect(body['complaint'], 'Headache');
       expect(body['diagnosis'], 'Migraine');
@@ -198,11 +223,13 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // save() — online failure → offline fallback
+  // save() — connectivity drop → offline fallback (ONLY a true network error)
   // ---------------------------------------------------------------------------
-  group('ClinicVisitSaveService.save — online failure → offline fallback', () {
-    test('falls back to queue when the API call rejects', () async {
-      final api = _ApiPostRecorder()..throwOnCall = StateError('5xx');
+  group('ClinicVisitSaveService.save — connectivity drop → offline fallback',
+      () {
+    test('falls back to queue when the API call is a connectivity error',
+        () async {
+      final api = _ApiPostRecorder()..throwOnCall = _connectionError();
       final queue = _RecordingQueue();
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
@@ -217,8 +244,33 @@ void main() {
       expect(queue.calls.single.data['complaint'], 'Headache');
     });
 
-    test('returns failure when both API and queue fail', () async {
-      final api = _ApiPostRecorder()..throwOnCall = StateError('5xx');
+    test('R8-15: re-queued op reuses the SAME id as the failed online POST',
+        () async {
+      // A server-COMMITTED but response-LOST write (a connectivity timeout)
+      // must dedupe on replay: the online body id and the offline op id MUST be
+      // identical, otherwise the /sync/record replay inserts a SECOND clinic
+      // visit for one real visit.
+      final api = _ApiPostRecorder()..throwOnCall = _connectionError();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      await service.save(studentId: 'stu-1', complaint: 'Headache');
+
+      final postedId = api.calls.single.body['id'];
+      final queuedId = queue.calls.single.data['id'];
+      expect(postedId, isNotNull);
+      expect(queuedId, isNotNull);
+      expect(
+        queuedId,
+        postedId,
+        reason: 'a committed-but-lost POST must replay under the same id',
+      );
+      expect(queue.calls.single.entityId, postedId);
+    });
+
+    test('returns failure when both the connectivity drop and the queue fail',
+        () async {
+      final api = _ApiPostRecorder()..throwOnCall = _connectionError();
       final queue = _RecordingQueue()..throwOnEnqueue = Exception('disk full');
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
@@ -227,14 +279,14 @@ void main() {
 
       expect(result.success, isFalse);
       // A non-StateError enqueue failure surfaces the original online error.
-      expect(result.errorMessage, contains('5xx'));
+      expect(result.errorMessage, contains('no network'));
     });
 
-    test('surfaces the queue-full guidance instead of the online error',
+    test('surfaces the queue-full guidance instead of the connectivity error',
         () async {
       // FLT-7: the queue-full StateError carries the only actionable
-      // guidance — it must win over the swallowed online '5xx'.
-      final api = _ApiPostRecorder()..throwOnCall = StateError('5xx');
+      // guidance — it must win over the swallowed connectivity error.
+      final api = _ApiPostRecorder()..throwOnCall = _connectionError();
       final queue = _RecordingQueue()..throwOnEnqueue = _queueFullError;
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
@@ -246,7 +298,70 @@ void main() {
         result.errorMessage,
         contains('Reconnect to sync before saving more'),
       );
-      expect(result.errorMessage, isNot(contains('5xx')));
+      expect(result.errorMessage, isNot(contains('no network')));
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // save() — server rejection (4xx/5xx) → surface a REAL error, never queue.
+  // R9-22: the old code unconditionally fell back to offline on ANY error, so a
+  // backend 400 (e.g. the validation pipe rejecting the id, or temperature out
+  // of @Min/@Max) showed "Saved offline" while the row was REJECTED — a poison
+  // op that 400s forever and silently loses clinic data. A server HTTP response
+  // must surface as a real failure so the nurse can correct the form.
+  // ---------------------------------------------------------------------------
+  group('ClinicVisitSaveService.save — server rejection surfaces, never queues',
+      () {
+    test('a 400 badResponse surfaces a failure and does NOT enqueue', () async {
+      final api = _ApiPostRecorder()..throwOnCall = _badResponse(400);
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result =
+          await service.save(studentId: 'stu-1', complaint: 'Headache');
+
+      expect(
+        result.success,
+        isFalse,
+        reason: 'a rejected visit must not report success',
+      );
+      expect(
+        result.savedOffline,
+        isFalse,
+        reason: 'a 400 is NOT "saved offline" — it was rejected',
+      );
+      expect(result.errorMessage, isNotNull);
+      expect(
+        queue.calls,
+        isEmpty,
+        reason: 'a 400 must never become a poison op in the sync queue',
+      );
+    });
+
+    test('a 422 badResponse also surfaces and does NOT enqueue', () async {
+      final api = _ApiPostRecorder()..throwOnCall = _badResponse(422);
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result =
+          await service.save(studentId: 'stu-1', complaint: 'x');
+
+      expect(result.success, isFalse);
+      expect(result.savedOffline, isFalse);
+      expect(queue.calls, isEmpty);
+    });
+
+    test('a non-Dio error also surfaces and does NOT enqueue', () async {
+      final api = _ApiPostRecorder()..throwOnCall = StateError('boom');
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result =
+          await service.save(studentId: 'stu-1', complaint: 'x');
+
+      expect(result.success, isFalse);
+      expect(result.savedOffline, isFalse);
+      expect(queue.calls, isEmpty);
     });
   });
 }

@@ -7,6 +7,7 @@ import {
   Req,
   UseGuards,
   ParseUUIDPipe,
+  Optional,
 } from '@nestjs/common';
 import { Request } from 'express';
 import {
@@ -19,7 +20,10 @@ import { SecurityService } from './security.service';
 import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+import { assertMfaSelfOrAdmin } from './security-mfa-self-scope';
 import {
   EnableMfaDto,
   VerifyMfaDto,
@@ -31,11 +35,14 @@ import {
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
-@UseGuards(SupabaseGuard, RolesGuard)
+// SameTenantUserGuard blocks cross-tenant MFA takeover: every route is keyed by
+// :userId and the MFA/device tables have no tenant_id (see the guard).
+@UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
 export class SecurityMfaController {
   constructor(
     private readonly securityService: SecurityService,
     private readonly backupCodes: SecurityMfaBackupCodesService,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
 
   // MFA
@@ -47,16 +54,23 @@ export class SecurityMfaController {
   }
 
   @Post('mfa/:userId/enable')
-  @ApiOperation({
-    summary: 'Enable MFA for a user — returns QR code and backup codes',
-  })
+  @ApiOperation({ summary: 'Enable MFA — returns QR code and backup codes' })
   @ApiOkResponse({ type: EnableMfaResponseDto })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  // R62-06: self-service enrollment (assertMfaSelfOrAdmin pins a non-admin to self).
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.OWNER,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+  )
   async enableMfa(
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: EnableMfaDto,
     @Req() req: Request,
   ): Promise<EnableMfaResponseDto> {
+    await assertMfaSelfOrAdmin(this.prisma, req, userId);
     const method = dto.method;
     // Real TOTP implementation using otplib v13 API
     const otplib = await import('otplib');
@@ -88,11 +102,9 @@ export class SecurityMfaController {
   }
 
   @Post('mfa/:userId/verify')
-  @ApiOperation({
-    summary:
-      'Verify an MFA code — accepts a TOTP code or a backup recovery code',
-  })
+  @ApiOperation({ summary: 'Verify an MFA code (TOTP or recovery code)' })
   @ApiOkResponse({ type: VerifyMfaResponseDto })
+  // Low-tier roles self-service their OWN MFA only (assertMfaSelfOrAdmin).
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
@@ -104,16 +116,14 @@ export class SecurityMfaController {
   async verifyMfa(
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: VerifyMfaDto,
+    @Req() req?: Request,
   ): Promise<VerifyMfaResponseDto> {
+    await assertMfaSelfOrAdmin(this.prisma, req, userId);
     return this.backupCodes.verifyMfa(userId, dto.code);
   }
 
   @Post('mfa/:userId/backup-codes/regenerate')
-  @ApiOperation({
-    summary:
-      'Regenerate MFA backup codes — invalidates all existing codes and ' +
-      'returns a fresh single-use set (shown once)',
-  })
+  @ApiOperation({ summary: 'Regenerate MFA backup codes (single-use)' })
   @ApiOkResponse({ type: RegenerateBackupCodesResponseDto })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async regenerateBackupCodes(
@@ -135,13 +145,5 @@ export class SecurityMfaController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async disableMfa(@Param('userId', ParseUUIDPipe) userId: string) {
     return this.securityService.disableMFA(userId);
-  }
-
-  // Devices
-  @Get('devices/:userId/trusted')
-  @ApiOperation({ summary: 'Get trusted devices for a user' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async getTrustedDevices(@Param('userId', ParseUUIDPipe) userId: string) {
-    return this.securityService.fetchTrustedDevices(userId);
   }
 }

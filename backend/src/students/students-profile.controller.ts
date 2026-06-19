@@ -15,18 +15,14 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { IsArray } from 'class-validator';
 import { CreateCounselingSessionDto } from './dto/create-counseling-session.dto';
+import { BulkImportStudentsDto } from './dto/bulk-import-students.dto';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-
-class BulkImportStudentsDto {
-  @IsArray()
-  students!: unknown[];
-}
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -37,7 +33,12 @@ export class StudentsProfileController {
 
   @Get(':id/certificates')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get certificates for a student' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent/student not linked to this student',
+  })
   getCertificates(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
@@ -47,7 +48,12 @@ export class StudentsProfileController {
 
   @Get(':id/achievements')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get achievements for a student' })
+  @ApiResponse({
+    status: 403,
+    description: 'Parent/student not linked to this student',
+  })
   getAchievements(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
@@ -71,7 +77,19 @@ export class StudentsProfileController {
   }
 
   @Get(':id/courses-count')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  // R62-05: a STUDENT may read their OWN courses count and a PARENT their
+  // child's — the student dashboard's "My Courses" stat reads this. ParentChildGuard
+  // (reads the :id param as the studentId) verifies student-self / guardian link;
+  // staff (hierarchy < 80) short-circuit. Without STUDENT/PARENT here the stat
+  // 403'd and silently rendered 0 for every student.
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.PRINCIPAL,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get number of courses a student is enrolled in' })
   getCoursesCount(
     @Param('id', ParseUUIDPipe) id: string,

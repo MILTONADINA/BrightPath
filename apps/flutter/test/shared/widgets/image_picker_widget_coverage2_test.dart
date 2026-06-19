@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -86,6 +85,7 @@ class _FakeFileUploadService extends FileUploadService {
     File file, {
     void Function(UploadProgress)? onProgress,
     String? context,
+    Map<String, dynamic>? reconcileContext,
   }) async {
     switch (outcome) {
       case _UploadOutcome.offline:
@@ -360,6 +360,7 @@ class _HangingFileUploadService extends FileUploadService {
     File file, {
     void Function(UploadProgress)? onProgress,
     String? context,
+    Map<String, dynamic>? reconcileContext,
   }) {
     onProgress?.call(
       const UploadProgress(fraction: 0.1, sent: 10, total: 100),

@@ -111,3 +111,7 @@ key.properties
 # rotated key drop (never commit)
 service role key.txt
 *service*role*key*.txt
+.audit_*.json
+.cov.txt
+.cov*.txt
+.pnpm-store/

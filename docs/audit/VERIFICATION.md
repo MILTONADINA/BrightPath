@@ -10,7 +10,7 @@
 > commands need `FLUTTER_SUPPRESS_ANALYTICS=true` on this machine. Heavy suites
 > are marked ⏱.
 
-Last calibrated: 2026-06-10 (measured on `feat/native-launch-readiness` @ bf5b8d02)
+Last calibrated: 2026-06-11 (measured on `audit/launch-final` @ c0de1682; supersedes the 2026-06-10 `feat/native-launch-readiness` @ bf5b8d02 calibration, which predated Waves B/C/D and 0f5b3297)
 
 ---
 
@@ -20,12 +20,12 @@ Last calibrated: 2026-06-10 (measured on `feat/native-launch-readiness` @ bf5b8d
 |---|-------|---------|----------|
 | B1 | Typecheck | `cd backend && npx tsc --noEmit -p tsconfig.build.json` | exit 0, no `error TS` |
 | B2 | Lint (zero-warning) | `cd backend && npm run lint:ci` | exit 0 |
-| B3 | Full test suite ⏱ | `cd backend && npx jest --silent` | all suites pass (baseline 504 suites / 10,515 tests) |
+| B3 | Full test suite ⏱ | `cd backend && npx jest --silent` | all suites pass (baseline **660 suites / 11,595 tests** — measured on `audit/launch-final` @ c0de1682, 2026-06-11; `find backend/src -name '*.spec.ts' \| wc -l` = 660) |
 | B4 | Coverage gate ⏱ | `cd backend && npx jest --coverage --silent` | no "does not meet threshold"; gate ≥ 99/99/99/80 (baseline 99.56/81.35/99.54/99.66) |
 | B5 | Local CI gates (6) | `bash scripts/ci-local-gates.sh` | `GATES: ALL PASS` |
 | B6 | Build | `cd backend && npm run build` | exit 0, `dist/main.js` exists |
 | B7 | Prisma schema valid | `cd backend && npx prisma validate` | "schema … is valid" |
-| B8 | OpenAPI freshness | `cd backend && npm run swagger && git diff --stat backend/openapi.json` | no unexpected drift after regen |
+| B8 | OpenAPI freshness | `cd backend && npm run swagger:export && git diff --stat backend/openapi.json` | no unexpected drift after regen |
 
 ## 2. Portal (React/Vite)
 
@@ -41,7 +41,7 @@ Last calibrated: 2026-06-10 (measured on `feat/native-launch-readiness` @ bf5b8d
 
 | # | Check | Command | Expected |
 |---|-------|---------|----------|
-| F1 | Analyze | `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter analyze` | 0 errors, 0 warnings (info-lint baseline tracked in GROUND_TRUTH) |
+| F1 | Analyze | `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter analyze` | "No issues found!" — 0 errors, 0 warnings, 0 info (F-070 baseline recorded in GROUND_TRUTH §3; never regress above 0) |
 | F2 | Full test suite ⏱ | `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test` | all pass (baseline 1,709; known isolation-flake: `image_picker_widget_test.dart` under full-suite concurrency — passes alone; failure of any OTHER file is a regression) |
 | F3 | Coverage ⏱ | `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test --coverage` then the lcov summary script in §10 | record %; ratchet gate (baseline 66.68% lines) |
 | F4 | Integration flows | `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test test/integration/` | all pass (baseline 18) |
@@ -92,22 +92,40 @@ grep -rEn 'TODO|FIXME' backend/src apps/portal/src apps/flutter/lib \
   | grep -vE 'spec|test' | wc -l                                               # target 0 (baseline 3)
 
 # Z4 — unjustified `as any` (non-test)
-grep -rE 'as any' backend/src apps/portal/src --include='*.ts' --include='*.tsx' \
-  | grep -vE '\.spec\.|\.test\.' | grep -v 'justified:' | wc -l                # target 0 (baseline 12)
+# F-069: word-boundary `\bas any\b` excludes prose like "has any"; also exclude
+# the tests/ tree. The prior bare `as any` grep was 92% comment false-positives
+# and missed the one real production cast (realtime.ts), now `// justified:`-marked.
+grep -rE '\bas any\b' backend/src apps/portal/src --include='*.ts' --include='*.tsx' \
+  | grep -vE '\.spec\.|\.test\.|tests/' | grep -v 'justified:' | wc -l          # target 0 (baseline 0 after F-069)
 
 # Z5 — unguarded console.log in portal source
 grep -rE 'console\.log' apps/portal/src | grep -vE '\.test\.|tests/' | wc -l   # target 0 (baseline 18)
 
-# Z6 — God files (run the CI gate verbatim — same steps as code-quality-gates.yml)
-#   backend services ≤200, controllers ≤150, portal ≤300 (exemptions per workflow), flutter ≤200
-#   Use: the python extractor in scripts/ or push and observe the gate.        # expect: 4/4 steps pass
+# Z6 — God files (run the CI gate verbatim — the `god-files` job in
+#   .github/workflows/code-quality-gates.yml, steps at L40/L46/L52/L64).
+#   backend services ≤200, controllers ≤150, portal ≤300 (skip_list per the
+#   workflow), flutter lib ≤200. There is NO python extractor in scripts/ —
+#   run the four awk/grep steps below (mirrors the workflow) or push and
+#   observe the gate.                                                          # expect: 4/4 steps pass (empty output)
+#   Backend services ≤200:
+#     find backend/src -name '*.service.ts' -not -name '*.spec.ts' -exec wc -l {} \; | awk '$1 > 200 {print}'
+#   Backend controllers ≤150:
+#     find backend/src -name '*.controller.ts' -not -name '*.spec.ts' -exec wc -l {} \; | awk '$1 > 150 {print}'
+#   Portal ≤300 (skip_list = generated types / constants / role maps — see workflow L55):
+#     find apps/portal/src -name '*.ts' -o -name '*.tsx' | grep -vE 'test|spec' | xargs wc -l \
+#       | awk '$1 > 300 {print $2}' | grep -Ev "$skip_list"
+#   Flutter lib ≤200:
+#     find apps/flutter/lib -name '*.dart' -not -name '*.g.dart' -not -name '*.freezed.dart' -exec wc -l {} \; | awk '$1 > 200 {print}'
 
 # Z7 — secrets in tree
 gitleaks detect --source . --no-banner 2>&1 | tail -2                          # expect "no leaks found"
 
 # Z8 — direct fetch/axios in portal bypassing the API client (ARCH-1)
+# F-069: drop comment/annotation lines (content after `path:line:` starting with
+# `//` or `*`) so the count reflects real call sites, not prose mentioning fetch.
 grep -rEn '\bfetch\(|axios\.' apps/portal/src --include='*.ts' --include='*.tsx' \
-  | grep -vE 'tests/|\.test\.|apiFetch|createFetch' | wc -l                    # target 0 (baseline 44 — triage in Phase 1)
+  | grep -vE 'tests/|\.test\.|apiFetch|createFetch' \
+  | grep -vE ':[0-9]+:\s*(//|\*)' | wc -l                                      # target 0 (real call sites only; baseline measured 2026-06-11 @ c0de1682 — TECH_DEBT ARCH-1; triage in Phase 1)
 ```
 
 ## 6. Security
@@ -126,7 +144,7 @@ grep -rEn '\bfetch\(|axios\.' apps/portal/src --include='*.ts' --include='*.tsx'
 | # | Check | Command | Expected |
 |---|-------|---------|----------|
 | L1 | Health | `curl -s localhost:3000/api/v1/health` | `{"success":true,...status":"ok"}` |
-| L2 | Full-route crawl ⏱ | `cd apps/portal && node scripts/crawl-v2.mjs --load-only` (backend + portal running; creds in script) | `CRASH:0 PAGE404:0 JS_ERR:0 CLICK_CRASH:0` across 360 routes. **Expected API_FAILs: exactly 5** — the owner/platform routes (`/org`, `/org/dashboard`, `/org/network-analytics`, `/platform/principal-transfer`, `/platform/tenants`) 403 because the crawl user is school-admin; that is the fail-closed RBAC working (verified 2026-06-10). Any OTHER API_FAIL is a regression |
+| L2 | Full-route crawl ⏱ | `cd apps/portal && node scripts/crawl-v2.mjs --load-only` (backend + portal running; creds in script) | `CRASH:0 PAGE404:0 JS_ERR:0 CLICK_CRASH:0` across **370 routes** (`wc -l apps/portal/.crawl-routes.txt` = 370 on `audit/launch-final` @ c0de1682 — 0f5b3297 registered 14 new routes). **Expected API_FAILs: the owner/platform routes** (`/org`, `/org/dashboard`, `/org/network-analytics`, `/platform/principal-transfer`, `/platform/tenants`) 403 because the crawl user is school-admin; that is the fail-closed RBAC working (verified 2026-06-10). Re-derive the exact expected-fail set on a fresh crawl after the post-0f5b3297 RBAC re-scoping; any API_FAIL outside the owner/platform set is a regression |
 | L3 | AuthZ probe | unauthenticated `curl` against 5 admin endpoints | all 401 |
 | L4 | Cross-tenant IDOR probe | tenant-B JWT reading tenant-A object by id (seeded staging) | 403 / empty |
 

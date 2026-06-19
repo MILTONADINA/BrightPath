@@ -144,8 +144,13 @@ export async function getClassSchedule(
 // ============================================================================
 
 export async function fetchScheduleClasses(): Promise<ScheduleClass[]> {
-  const { data } = await backendApi.get<ScheduleClass[]>('/classes');
-  return data;
+  // GET /classes is paginated, so unwrap the `{ data, meta }` envelope. Returning
+  // it raw made the ScheduleEntryDialog treat the envelope object as an array and
+  // crash/empty the class Select.
+  const { data } = await backendApi.get<
+    ScheduleClass[] | { data?: ScheduleClass[] }
+  >('/classes');
+  return Array.isArray(data) ? data : (data?.data ?? []);
 }
 
 export async function fetchScheduleCreatorClasses(): Promise<ScheduleClass[]> {
@@ -231,7 +236,7 @@ export async function fetchActiveTimetableInfo(): Promise<ActiveTimetableInfo | 
 
 export interface ScheduleCreatorEntry {
   id: string;
-  class_id?: string;
+  class_section_id?: string;
   subject_id?: string;
   teacher_id?: string | null;
   day_of_week: string;
@@ -239,6 +244,16 @@ export interface ScheduleCreatorEntry {
   start_time: string;
   end_time: string;
   room?: string | null;
+  // The backend create/list include join returns `class_sections` (the related
+  // class_sections row), NOT `classes` — reading `classes` left the class
+  // column permanently blank. (R39-04)
+  class_sections?: { name?: string | null } | null;
+  /**
+   * @deprecated The backend never returns `classes` for timetable entries; the
+   * include join is keyed `class_sections`. Retained only so the legacy
+   * AdvancedScheduling read still type-checks — new reads must use
+   * `class_sections`. (R39-04)
+   */
   classes?: { name?: string | null } | null;
   subjects?: { code?: string | null; name?: string | null } | null;
   staff?: { id?: string; profiles?: { full_name?: string | null } | null } | null;
@@ -264,7 +279,13 @@ export interface CreateScheduleEntryInput {
 }
 
 export async function createScheduleEntry(input: CreateScheduleEntryInput): Promise<ScheduleCreatorEntry> {
-  const { data } = await backendApi.post<ScheduleCreatorEntry>('/timetables/entries', input);
+  // The backend CreateTimetableEntryDto whitelists `class_section_id` (NOT
+  // `class_id`) under forbidNonWhitelisted — posting the raw `class_id` 400'd
+  // every create. Map it to the contract field and keep the required
+  // period_number. (R39-04)
+  const { class_id, ...rest } = input;
+  const payload = { ...rest, class_section_id: class_id };
+  const { data } = await backendApi.post<ScheduleCreatorEntry>('/timetables/entries', payload);
   return data;
 }
 

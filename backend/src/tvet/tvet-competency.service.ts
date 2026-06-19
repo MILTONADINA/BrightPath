@@ -1,6 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertProgramInTenant } from './tvet-program-fk-guard';
 
 @Injectable()
 export class TvetCompetencyService {
@@ -9,6 +14,13 @@ export class TvetCompetencyService {
   async createCompetencyUnit(
     data: Prisma.competency_unitsUncheckedCreateInput,
   ) {
+    // R19-01: `program_id` is a client-supplied FK. The DB role bypasses RLS,
+    // so the FK only requires the program to exist in SOME tenant — without
+    // this guard a tenant-A caller could plant a tenant-B program_id and then
+    // leak that program's full record via the `include: { programs: true }`
+    // reads below. Validate it belongs to the caller's tenant first (404 on
+    // a missing/foreign id).
+    await assertProgramInTenant(this.prisma, data.tenant_id, data.program_id);
     return this.prisma.competency_units.create({ data });
   }
 
@@ -55,6 +67,15 @@ export class TvetCompetencyService {
     data: Prisma.competency_unitsUncheckedUpdateInput,
   ) {
     await this.findCompetencyUnitById(id, tenantId);
+    // R75-01: `program_id` is a client-supplied, mutable FK on this PATCH. The
+    // unit's own tenant is validated above, but re-pointing `program_id` is not
+    // — and the DB role bypasses RLS, so without this guard a tenant-A caller
+    // could re-point a unit it owns at a tenant-B program_id and leak that
+    // program's full record via the `include: { programs: true }` reads above.
+    // Mirror the create path: validate any provided program_id in-tenant first.
+    if (typeof data.program_id === 'string') {
+      await assertProgramInTenant(this.prisma, tenantId, data.program_id);
+    }
     return this.prisma.competency_units.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -63,6 +84,19 @@ export class TvetCompetencyService {
 
   async deleteCompetencyUnit(id: string, tenantId: string) {
     await this.findCompetencyUnitById(id, tenantId);
+    // R28-sib: competency_assessments.unit_id is onDelete: Cascade and
+    // competency_assessments has no deleted_at — it carries real student
+    // results (theory_result, practical_result, overall_result, assessor).
+    // A bare deleteMany on the unit would permanently hard-wipe every student's
+    // competency assessment for it, so block the delete when any exist.
+    const assessments = await this.prisma.competency_assessments.count({
+      where: { unit_id: id, tenant_id: tenantId },
+    });
+    if (assessments > 0) {
+      throw new ConflictException(
+        `Cannot delete competency unit: ${assessments} student assessment(s) reference it. Remove those first.`,
+      );
+    }
     return this.prisma.competency_units.deleteMany({
       where: { id, tenant_id: tenantId },
     });

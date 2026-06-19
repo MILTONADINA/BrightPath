@@ -41,7 +41,7 @@ export function TertiaryHostelTab() {
             <Card sx={{ p: 3 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                     <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>University Hostels</Box>
-                    <Button>
+                    <Button disabled title="Hostel creation coming soon" aria-label="Add Hostel (coming soon)">
                         <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Add Hostel
                     </Button>
@@ -80,7 +80,7 @@ export function TertiaryHostelTab() {
             <Card sx={{ p: 3 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                     <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Recent Mess Bills</Box>
-                    <Button variant="outline">Generate Bills</Button>
+                    <Button variant="outline" disabled title="Mess bill generation coming soon" aria-label="Generate Bills (coming soon)">Generate Bills</Button>
                 </Box>
                 <Table>
                     <TableHeader>

@@ -1,4 +1,5 @@
 ﻿import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
@@ -24,6 +25,7 @@ import Box from "@mui/material/Box";
 
 export default function VCDashboard() {
 
+  const navigate = useNavigate();
   const { user, profile, } = useAuth();
   const tenantId = profile?.tenant_id || "";
   const [activeTab, setActiveTab] = useState("overview");
@@ -53,11 +55,11 @@ export default function VCDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => navigate("/academic/calendar")}>
             <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Academic Calendar
           </Button>
-          <Button>
+          <Button onClick={() => navigate("/communication/announcements")}>
             <NotificationsIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Send Announcement
           </Button>
@@ -124,7 +126,7 @@ export default function VCDashboard() {
                   <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                     <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                     <p>No faculties configured yet</p>
-                    <Button variant="link" sx={{ mt: 1 }}>
+                    <Button variant="link" sx={{ mt: 1 }} onClick={() => setActiveTab("faculties")}>
                       Add Faculty
                     </Button>
                   </Box>
@@ -186,19 +188,19 @@ export default function VCDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }}>
+                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/admin/users-roles")}>
                   <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Manage DVCs
                 </Button>
-                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }}>
+                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => setActiveTab("faculties")}>
                   <BusinessIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Faculty Management
                 </Button>
-                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }}>
+                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/finance/reports")}>
                   <AttachMoneyIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Financial Reports
                 </Button>
-                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }}>
+                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/reports")}>
                   <TrendingUpIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Academic Reports
                 </Button>
@@ -237,9 +239,19 @@ export default function VCDashboard() {
               <CardTitle>Financial Overview</CardTitle>
               <CardDescription>University financial status and reports</CardDescription>
             </CardHeader>
-              {/* Features coming soon placeholder removed for production 
-              <Box component="p" sx={{ color: 'text.secondary' }}>Financial dashboard features coming soon...</Box>
-              */}
+            <CardContent>
+              <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
+                <AttachMoneyIcon sx={{ height: 48, width: 48, opacity: 0.5 }} />
+                <Box component="p">Financial dashboards, revenue and fee analytics for the institution.</Box>
+                <Button onClick={() => navigate("/finance/dashboard")}>
+                  <AttachMoneyIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Open Finance Dashboard
+                </Button>
+                <Button variant="outline" onClick={() => navigate("/finance/reports")}>
+                  View Financial Reports
+                </Button>
+              </Box>
+            </CardContent>
           </Card>
         </TabsContent>
 
@@ -249,9 +261,19 @@ export default function VCDashboard() {
               <CardTitle>Reports & Analytics</CardTitle>
               <CardDescription>Generate and view institutional reports</CardDescription>
             </CardHeader>
-              {/* Features coming soon placeholder removed for production 
-              <Box component="p" sx={{ color: 'text.secondary' }}>Reporting features coming soon...</Box>
-              */}
+            <CardContent>
+              <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
+                <DescriptionIcon sx={{ height: 48, width: 48, opacity: 0.5 }} />
+                <Box component="p">Generate academic, enrolment and performance reports across the institution.</Box>
+                <Button onClick={() => navigate("/reports")}>
+                  <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                  Open Reports
+                </Button>
+                <Button variant="outline" onClick={() => navigate("/analytics/advanced")}>
+                  Advanced Analytics
+                </Button>
+              </Box>
+            </CardContent>
           </Card>
         </TabsContent>
       </Tabs>

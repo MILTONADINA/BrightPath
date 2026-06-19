@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ExamsService } from './exams.service';
 import { ExamsSessionsService } from './exams-sessions.service';
 import { ExamsSeatingService } from './exams-seating.service';
@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('ExamsService', () => {
   let service: ExamsService;
+  let seatingService: ExamsSeatingService;
 
   const mockPrismaService = {
     exam_sessions: {
@@ -22,11 +23,28 @@ describe('ExamsService', () => {
       create: jest.fn(),
       findMany: jest.fn(),
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
     },
     exam_seating: {
       findMany: jest.fn(),
       createMany: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
+    },
+    // R27-02: generateSeating now wraps the seating replace (deleteMany +
+    // createMany) in a single $transaction for idempotent regeneration. The
+    // mock passes the SAME exam_seating jest fns through to the tx client so
+    // existing call-count/argument assertions remain valid.
+    $transaction: jest.fn((cb: any) =>
+      cb({
+        exam_seating: {
+          deleteMany: mockPrismaService.exam_seating.deleteMany,
+          createMany: mockPrismaService.exam_seating.createMany,
+        },
+      }),
+    ),
+    students: {
+      findMany: jest.fn(),
     },
     invigilator_assignments: {
       create: jest.fn(),
@@ -35,12 +53,24 @@ describe('ExamsService', () => {
     },
     terms: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
+    },
+    academic_years: {
+      findFirst: jest.fn(),
+    },
+    // exam_sessions.organization_id is stamped from the tenant on createSession.
+    organizations: {
+      findFirst: jest.fn(),
+    },
+    staff: {
+      findFirst: jest.fn(),
     },
     classes: {
       findMany: jest.fn(),
     },
     subjects: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     class_sections: {
       findMany: jest.fn(),
@@ -73,8 +103,26 @@ describe('ExamsService', () => {
     }).compile();
 
     service = module.get<ExamsService>(ExamsService);
+    seatingService = module.get<ExamsSeatingService>(ExamsSeatingService);
     // Expose prisma on the facade for branch-coverage tests that access (service as any).prisma
     (service as any).prisma = mockPrismaService;
+
+    // R12-01/02/03: the create paths now FK-validate every client-supplied ref
+    // against the caller tenant via exam-tenant-guard. Default each ownership
+    // lookup to "owned" so the existing happy-path tests stay green; the
+    // regression tests below override individual lookups to null to assert the
+    // cross-tenant 404.
+    mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.terms.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.organizations.findFirst.mockResolvedValue({
+      id: 'org-1',
+    });
+    mockPrismaService.exam_sessions.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'ok' });
+    mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
+      id: 'ok',
+    });
+    mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'ok' });
   });
 
   afterEach(() => {
@@ -87,33 +135,178 @@ describe('ExamsService', () => {
 
   describe('createSession', () => {
     it('should create an exam session with draft status', async () => {
-      const sessionData = {
+      // createSession(dto, tenantId, userId): tenant_id is no longer taken from
+      // the body — it is the 2nd arg, and organization_id is stamped from it.
+      const dto = {
         name: 'End of Term 1',
-        tenant_id: 'tenant-1',
         academic_year_id: 'year-1',
-        start_date: new Date('2025-03-01'),
-        end_date: new Date('2025-03-15'),
+        start_date: '2025-03-01',
+        end_date: '2025-03-15',
       };
       const mockSession = {
         id: 'session-1',
-        ...sessionData,
+        ...dto,
+        tenant_id: 'tenant-1',
         status: 'draft',
         created_by: 'user-1',
       };
       mockPrismaService.exam_sessions.create.mockResolvedValue(mockSession);
 
-      const result = await service.createSession(sessionData as any, 'user-1');
+      const result = await service.createSession(
+        dto as any,
+        'tenant-1',
+        'user-1',
+      );
 
       expect(result.status).toBe('draft');
       expect(result.created_by).toBe('user-1');
+      // organization_id is resolved from the tenant (NOT-NULL FK), not the body.
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
       expect(mockPrismaService.exam_sessions.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            organization_id: 'org-1',
             status: 'draft',
             created_by: 'user-1',
           }),
         }),
       );
+    });
+  });
+
+  // =========================================================================
+  // R12-01/02/03 regression: cross-tenant FK-on-create IDOR in the session-
+  // scoped exam write paths. Each create now validates every client-supplied
+  // FK against the CALLER tenant via exam-tenant-guard and 404s on a foreign
+  // id BEFORE the write, so no cross-tenant row is persisted (and no later
+  // include-join leaks the foreign tenant's subject names / staff PII).
+  // =========================================================================
+  describe('exam FK-on-create tenant guard (R12)', () => {
+    it('R12-03: rejects a foreign-tenant academic_year_id on createSession (no write)', async () => {
+      // academic_year_id resolves to null when scoped to the caller tenant.
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createSession(
+          {
+            name: 'Mid-Term',
+            academic_year_id: 'victim-year',
+          } as any,
+          'attacker-tenant',
+          'user-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: 'victim-year', tenant_id: 'attacker-tenant' },
+        select: { id: true },
+      });
+      expect(mockPrismaService.exam_sessions.create).not.toHaveBeenCalled();
+    });
+
+    it('R12-03: rejects a foreign-tenant term_id on createSession (no write)', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createSession(
+          {
+            name: 'Mid-Term',
+            academic_year_id: 'own-year',
+            term_id: 'victim-term',
+          } as any,
+          'attacker-tenant',
+          'user-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.exam_sessions.create).not.toHaveBeenCalled();
+    });
+
+    it('R12-02: rejects a foreign-tenant exam_session_id on createTimetableEntry (no write)', async () => {
+      mockPrismaService.exam_sessions.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createTimetableEntry(
+          { exam_session_id: 'victim-session', subject_id: 'own-subj' } as any,
+          'attacker-tenant',
+        ),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.exam_sessions.findFirst).toHaveBeenCalledWith({
+        where: { id: 'victim-session', tenant_id: 'attacker-tenant' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.exam_timetable_entries.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R12-02: rejects a foreign-tenant subject_id on createTimetableEntry (no write)', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createTimetableEntry(
+          { exam_session_id: 'own-session', subject_id: 'victim-subj' } as any,
+          'attacker-tenant',
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.exam_timetable_entries.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R12-01: rejects a foreign-tenant exam_timetable_entry_id on assignInvigilator (no write)', async () => {
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue(
+        null,
+      );
+
+      await expect(
+        service.assignInvigilator({
+          exam_timetable_entry_id: 'victim-entry',
+          staff_id: 'own-staff',
+          room: 'Room A',
+          tenant_id: 'attacker-tenant',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(
+        mockPrismaService.exam_timetable_entries.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'victim-entry', tenant_id: 'attacker-tenant' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.invigilator_assignments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R12-01: rejects a foreign-tenant staff_id on assignInvigilator (no write)', async () => {
+      // staff is soft-deletable, so the guard also filters deleted_at: null.
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.assignInvigilator({
+          exam_timetable_entry_id: 'own-entry',
+          staff_id: 'victim-staff',
+          room: 'Room A',
+          tenant_id: 'attacker-tenant',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'victim-staff',
+          tenant_id: 'attacker-tenant',
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.invigilator_assignments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -253,10 +446,15 @@ describe('ExamsService', () => {
 
   describe('createTimetableEntry', () => {
     it('should create a timetable entry with tenant_id', async () => {
+      // All NOT-NULL columns are now required on the DTO; start/end times are
+      // HH:MM strings the service coerces to @db.Time(6) Date values.
       const data = {
         exam_session_id: 'session-1',
         subject_id: 'subj-1',
-        exam_date: new Date(),
+        exam_date: '2026-03-28',
+        start_time: '08:00',
+        end_time: '10:00',
+        duration_minutes: 120,
       };
       const mockEntry = { id: 'entry-1', ...data, tenant_id: 'tenant-1' };
       mockPrismaService.exam_timetable_entries.create.mockResolvedValue(
@@ -273,7 +471,15 @@ describe('ExamsService', () => {
         mockPrismaService.exam_timetable_entries.create,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            exam_session_id: 'session-1',
+            subject_id: 'subj-1',
+            duration_minutes: 120,
+            // HH:MM coerced to a fixed-epoch UTC Date for the Time column.
+            start_time: new Date('1970-01-01T08:00:00Z'),
+            end_time: new Date('1970-01-01T10:00:00Z'),
+          }),
         }),
       );
     });
@@ -330,36 +536,136 @@ describe('ExamsService', () => {
   });
 
   describe('generateSeating', () => {
-    it('should throw BadRequestException when entry not found', async () => {
-      mockPrismaService.exam_timetable_entries.findUnique.mockResolvedValue(
+    // Helper: by default students all belong to the caller tenant so the
+    // happy-path tests below are unaffected by the new tenant scoping filter.
+    const mockAllStudentsOwned = (ids: string[]) =>
+      mockPrismaService.students.findMany.mockResolvedValue(
+        ids.map((id) => ({ id })),
+      );
+
+    it('should throw NotFoundException when entry not found for tenant', async () => {
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue(
+        null,
+      );
+      mockAllStudentsOwned(['s1']);
+
+      await expect(
+        seatingService.generateSeating(
+          {
+            exam_timetable_entry_id: 'entry-1',
+            student_ids: ['s1'],
+            rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
+          },
+          'tenant-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    // R4-02 regression: a caller from tenant-A must NOT be able to write/read
+    // seating for tenant-B's timetable entry. The entry lookup is tenant-scoped
+    // (findFirst with tenant_id), so a foreign entry yields null -> 404, and no
+    // exam_seating rows are written.
+    it('R4-02: rejects a foreign-tenant exam_timetable_entry_id (no cross-tenant write)', async () => {
+      // findFirst is filtered by tenant_id; a foreign entry returns null even
+      // though it exists in the victim tenant.
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue(
         null,
       );
 
+      await expect(
+        seatingService.generateSeating(
+          {
+            exam_timetable_entry_id: 'victim-entry',
+            student_ids: ['victim-student'],
+            rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
+          },
+          'attacker-tenant',
+        ),
+      ).rejects.toThrow(NotFoundException);
+
+      // The lookup was scoped to the CALLER tenant, not the entry's tenant.
+      expect(
+        mockPrismaService.exam_timetable_entries.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { id: 'victim-entry', tenant_id: 'attacker-tenant' },
+      });
+      // No cross-tenant write occurred.
+      expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
+    });
+
+    // R4-02 regression: even with a valid own-tenant entry, student_ids that do
+    // not belong to the caller tenant are filtered out before any write.
+    it('R4-02: drops student_ids that belong to another tenant', async () => {
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+      });
+      // Only 'mine' belongs to tenant-1; 'foreign' is rejected by the scoped query.
+      mockPrismaService.students.findMany.mockResolvedValue([{ id: 'mine' }]);
+      mockPrismaService.exam_seating.createMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.exam_seating.findMany.mockResolvedValue([]);
+
+      await seatingService.generateSeating(
+        {
+          exam_timetable_entry_id: 'entry-1',
+          student_ids: ['mine', 'foreign'],
+          rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
+        },
+        'tenant-1',
+      );
+
+      expect(mockPrismaService.students.findMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['mine', 'foreign'] },
+          tenant_id: 'tenant-1',
+          // R76: soft-deleted students must not be seated.
+          deleted_at: null,
+        },
+        select: { id: true },
+        // Bounded by the request's student_ids length to satisfy the
+        // unbounded-findMany CI guard (R4-02 hardening).
+        take: 2,
+      });
+      const createData =
+        mockPrismaService.exam_seating.createMany.mock.calls[0][0].data;
+      expect(createData).toHaveLength(1);
+      expect(createData[0].student_id).toBe('mine');
+    });
+
+    // Fail closed: missing caller tenant must refuse (the facade passes no tenant).
+    it('R4-02: rejects when caller tenant is absent (fail-closed)', async () => {
       await expect(
         service.generateSeating({
           exam_timetable_entry_id: 'entry-1',
           student_ids: ['s1'],
           rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrismaService.exam_timetable_entries.findFirst,
+      ).not.toHaveBeenCalled();
     });
 
     it('should generate seating plan and return seating', async () => {
-      mockPrismaService.exam_timetable_entries.findUnique.mockResolvedValue({
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
         id: 'entry-1',
         tenant_id: 'tenant-1',
       });
+      mockAllStudentsOwned(['student-1', 'student-2']);
       mockPrismaService.exam_seating.createMany.mockResolvedValue({ count: 2 });
       mockPrismaService.exam_seating.findMany.mockResolvedValue([
         { id: 's-1', room: 'Room A', seat_number: '1' },
         { id: 's-2', room: 'Room A', seat_number: '2' },
       ]);
 
-      const result = await service.generateSeating({
-        exam_timetable_entry_id: 'entry-1',
-        student_ids: ['student-1', 'student-2'],
-        rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
-      });
+      const result = await seatingService.generateSeating(
+        {
+          exam_timetable_entry_id: 'entry-1',
+          student_ids: ['student-1', 'student-2'],
+          rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
+        },
+        'tenant-1',
+      );
 
       expect(mockPrismaService.exam_seating.createMany).toHaveBeenCalledWith({
         data: expect.arrayContaining([
@@ -382,22 +688,79 @@ describe('ExamsService', () => {
       expect(result).toHaveLength(2);
     });
 
-    it('should distribute students across multiple rooms', async () => {
-      mockPrismaService.exam_timetable_entries.findUnique.mockResolvedValue({
+    // R27-02 regression: exam_seating carries @@unique([entry, student]) AND
+    // @@unique([entry, room, seat_number]). A bare createMany with no prior
+    // delete throws an unhandled Prisma P2002 on any re-generate for the same
+    // entry, so the plan was effectively immutable after first generation.
+    // generateSeating must now wrap a tenant-scoped deleteMany + createMany in
+    // one $transaction so a second call REPLACES the rows idempotently instead
+    // of appending/500-ing. Without the fix there is no deleteMany call and the
+    // duplicate insert would violate the unique constraints.
+    it('R27-02: regenerate replaces existing seating idempotently (deleteMany before createMany, no throw)', async () => {
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
         id: 'entry-1',
         tenant_id: 'tenant-1',
       });
+      mockAllStudentsOwned(['student-1', 'student-2']);
+      mockPrismaService.exam_seating.deleteMany.mockResolvedValue({ count: 2 });
+      mockPrismaService.exam_seating.createMany.mockResolvedValue({ count: 2 });
+      mockPrismaService.exam_seating.findMany.mockResolvedValue([
+        { id: 's-1', room: 'Room A', seat_number: '1' },
+        { id: 's-2', room: 'Room A', seat_number: '2' },
+      ]);
+
+      const input = {
+        exam_timetable_entry_id: 'entry-1',
+        student_ids: ['student-1', 'student-2'],
+        rooms: [{ name: 'Room A', capacity: 30, rows: 5, columns: 6 }],
+      };
+
+      // First generation succeeds.
+      await seatingService.generateSeating(input, 'tenant-1');
+
+      // A second generation (e.g. roster/room change) must NOT throw a P2002 —
+      // it replaces the existing rows for this entry.
+      await expect(
+        seatingService.generateSeating(input, 'tenant-1'),
+      ).resolves.toHaveLength(2);
+
+      // The replace happened inside a $transaction, clearing the entry's rows
+      // (scoped to the caller tenant) before re-inserting.
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.exam_seating.deleteMany).toHaveBeenCalledWith({
+        where: {
+          exam_timetable_entry_id: 'entry-1',
+          tenant_id: 'tenant-1',
+        },
+      });
+      // deleteMany ran before createMany on each generate (replace, not append).
+      const deleteOrder =
+        mockPrismaService.exam_seating.deleteMany.mock.invocationCallOrder[0];
+      const createOrder =
+        mockPrismaService.exam_seating.createMany.mock.invocationCallOrder[0];
+      expect(deleteOrder).toBeLessThan(createOrder);
+    });
+
+    it('should distribute students across multiple rooms', async () => {
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+      });
+      mockAllStudentsOwned(['s1', 's2', 's3']);
       mockPrismaService.exam_seating.createMany.mockResolvedValue({ count: 3 });
       mockPrismaService.exam_seating.findMany.mockResolvedValue([]);
 
-      await service.generateSeating({
-        exam_timetable_entry_id: 'entry-1',
-        student_ids: ['s1', 's2', 's3'],
-        rooms: [
-          { name: 'Room A', capacity: 4, rows: 1, columns: 2 },
-          { name: 'Room B', capacity: 4, rows: 1, columns: 2 },
-        ],
-      });
+      await seatingService.generateSeating(
+        {
+          exam_timetable_entry_id: 'entry-1',
+          student_ids: ['s1', 's2', 's3'],
+          rooms: [
+            { name: 'Room A', capacity: 4, rows: 1, columns: 2 },
+            { name: 'Room B', capacity: 4, rows: 1, columns: 2 },
+          ],
+        },
+        'tenant-1',
+      );
 
       const createData =
         mockPrismaService.exam_seating.createMany.mock.calls[0][0].data;
@@ -408,18 +771,22 @@ describe('ExamsService', () => {
     });
 
     it('should stop when all students are seated even if room capacity remains', async () => {
-      mockPrismaService.exam_timetable_entries.findUnique.mockResolvedValue({
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
         id: 'entry-1',
         tenant_id: 'tenant-1',
       });
+      mockAllStudentsOwned(['s1']);
       mockPrismaService.exam_seating.createMany.mockResolvedValue({ count: 1 });
       mockPrismaService.exam_seating.findMany.mockResolvedValue([]);
 
-      await service.generateSeating({
-        exam_timetable_entry_id: 'entry-1',
-        student_ids: ['s1'],
-        rooms: [{ name: 'Room A', capacity: 100, rows: 10, columns: 10 }],
-      });
+      await seatingService.generateSeating(
+        {
+          exam_timetable_entry_id: 'entry-1',
+          student_ids: ['s1'],
+          rooms: [{ name: 'Room A', capacity: 100, rows: 10, columns: 10 }],
+        },
+        'tenant-1',
+      );
 
       const createData =
         mockPrismaService.exam_seating.createMany.mock.calls[0][0].data;
@@ -883,15 +1250,30 @@ describe('ExamsService', () => {
   });
 
   describe('generatePdfReport', () => {
-    const mockTermsFindUnique = jest.fn();
+    // R6-32: the term header lookup must be tenant-scoped (findFirst), so the
+    // mock exposes findFirst (not the old bare-id findUnique).
+    const mockTermsFindFirst = jest.fn();
 
     beforeEach(() => {
-      // Add terms.findUnique to mock since generatePdfReport uses it
-      (mockPrismaService as any).terms.findUnique = mockTermsFindUnique;
+      (mockPrismaService as any).terms.findFirst = mockTermsFindFirst;
+    });
+
+    // REGRESSION (R6-32): the term name must be read with a tenant_id filter so
+    // a foreign termId cannot leak another tenant's term label into the report.
+    it('scopes the term-header lookup by tenant_id (no cross-tenant leak)', async () => {
+      mockTermsFindFirst.mockResolvedValue(null);
+      mockPrismaService.assessments.findMany.mockResolvedValue([]);
+
+      await service.generatePdfReport('tenant-1', 'foreign-term');
+
+      expect(mockTermsFindFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-term', tenant_id: 'tenant-1' },
+        select: { id: true, name: true },
+      });
     });
 
     it('should return null data when no assessments found', async () => {
-      mockTermsFindUnique.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
+      mockTermsFindFirst.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([]);
 
       const result = await service.generatePdfReport('tenant-1', 'term-1');
@@ -901,7 +1283,7 @@ describe('ExamsService', () => {
     });
 
     it('should generate a PDF report with statistics', async () => {
-      mockTermsFindUnique.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
+      mockTermsFindFirst.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Final Exam', type: 'exam', max_marks: 100 },
       ]);
@@ -929,7 +1311,7 @@ describe('ExamsService', () => {
     });
 
     it('should handle missing term gracefully in PDF report', async () => {
-      mockTermsFindUnique.mockResolvedValue(null);
+      mockTermsFindFirst.mockResolvedValue(null);
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Test', type: 'exam', max_marks: 100 },
       ]);
@@ -943,7 +1325,7 @@ describe('ExamsService', () => {
     });
 
     it('should filter by classId and courseId when provided', async () => {
-      mockTermsFindUnique.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
+      mockTermsFindFirst.mockResolvedValue({ id: 'term-1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([]);
 
       await service.generatePdfReport(
@@ -974,7 +1356,7 @@ describe('ExamsService', () => {
     it('should generate PDF with many grades triggering page overflow', async () => {
       // Setup data that exercises generatePdfReport -> createExamPdf
       // with enough grades to trigger page overflow at line 753-755
-      (mockPrismaService.terms as any).findUnique = jest
+      (mockPrismaService.terms as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 'term-1', name: 'Term 1' });
       const manyGrades = Array.from({ length: 60 }, (_, i) => ({
@@ -1017,7 +1399,7 @@ describe('ExamsService', () => {
       };
 
       // Need to get past the assessments.length === 0 early return
-      (mockPrismaService.terms as any).findUnique = jest
+      (mockPrismaService.terms as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 't1', name: 'T1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([
@@ -1505,7 +1887,7 @@ describe('ExamsService', () => {
       mockPrismaService.terms.findMany.mockResolvedValue([
         { id: 'term1', name: 'Term 1' },
       ]);
-      (mockPrismaService.terms as any).findUnique = jest
+      (mockPrismaService.terms as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 'term1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([
@@ -1538,7 +1920,7 @@ describe('ExamsService', () => {
   // L615 arm=1 — total is 0 in generatePdfReport scores calculation
   describe('generatePdfReport branch: total is 0 in score calc', () => {
     it('should return 0 percentage when total is 0', async () => {
-      (mockPrismaService.terms as any).findUnique = jest
+      (mockPrismaService.terms as any).findFirst = jest
         .fn()
         .mockResolvedValue({ id: 'term1', name: 'Term 1' });
       mockPrismaService.assessments.findMany.mockResolvedValue([
@@ -1599,7 +1981,7 @@ describe('ExamsService', () => {
   describe('generatePdfReport — total=0 branch', () => {
     it('should handle zero max_marks assessments in PDF report', async () => {
       try {
-        mockPrismaService.terms.findUnique = jest
+        mockPrismaService.terms.findFirst = jest
           .fn()
           .mockResolvedValue({ id: 'term1', name: 'Term 1' });
         mockPrismaService.assessments.findMany.mockResolvedValue([
@@ -1649,11 +2031,11 @@ describe('ExamsService', () => {
   describe('generatePdfReport — reject with non-Error throw', () => {
     it('should wrap non-Error throws in new Error(String(error))', async () => {
       try {
-        mockPrismaService.terms.findUnique = jest.fn().mockResolvedValue(null);
+        mockPrismaService.terms.findFirst = jest.fn().mockResolvedValue(null);
         mockPrismaService.assessments.findMany.mockResolvedValue([]);
         mockPrismaService.grades.findMany.mockResolvedValue([]);
         mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-        // terms.findUnique returning null should cause an error in PDF generation
+        // terms.findFirst returning null should cause an error in PDF generation
         await service.generatePdfReport('t1', 'term-missing');
       } catch (err) {
         expect(err).toBeInstanceOf(Error);

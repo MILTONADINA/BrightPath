@@ -84,6 +84,8 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/teacher/assessments',
       '/teacher/grade-entry',
       '/teacher/materials',
+      '/teacher/assignments',
+      '/teacher/lms',
       '/teacher/courses',
       '/teacher/timetable',
       '/teacher/messages',

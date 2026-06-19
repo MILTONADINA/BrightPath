@@ -1,12 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { UsageMetricsService } from './usage-metrics.service';
 
 @Injectable()
 export class StatsDashboardService {
   private readonly logger = new Logger(StatsDashboardService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly usageMetrics: UsageMetricsService,
+  ) {}
 
   async getTenantId(userId: string) {
     const profile = await this.prisma.profiles.findUnique({
@@ -168,21 +172,6 @@ export class StatsDashboardService {
 
   async calculateRealTimeUsage(userId: string) {
     const tenantId = await this.getTenantId(userId);
-    // BDB-16: a second, tenant-UNSCOPED user_roles.count ran here and was
-    // discarded (destructured away) — dead query removed.
-    const seats = await this.prisma.students.count({
-      where: { tenant_id: tenantId, current_status: 'active' },
-    });
-    const staffCount = await this.prisma.profiles.count({
-      where: { tenant_id: tenantId, status: 'active' },
-    });
-    return {
-      seats_used: seats,
-      staff_count: staffCount,
-      sms_sent: 0,
-      whatsapp_sent: 0,
-      storage_used_mb: 0,
-      api_calls: 0,
-    };
+    return this.usageMetrics.calculateRealTimeUsage(tenantId);
   }
 }

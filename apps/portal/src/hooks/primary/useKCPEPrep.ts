@@ -46,10 +46,11 @@ export function useKCPEPrep(
 
   const updateProgressMutation = useMutation({
     mutationFn: ({ moduleId, status }: { moduleId: string; status: "in_progress" | "completed" }) =>
+      // Backend UpdateKCPEProgressDto whitelists only progress_percentage &
+      // is_complete (forbidNonWhitelisted); map the toggle status onto those.
       updateKCPEStudentProgress(tenantId!, selectedStudent, moduleId, {
-        status,
-        attempts: 1,
-        time_spent_minutes: 0,
+        is_complete: status === "completed",
+        progress_percentage: status === "completed" ? 100 : 50,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["kcpe-progress"] });

@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
 import { Textarea } from "@/components/ui/textarea";
-import { useInvoices } from "@/hooks/useFees";
+import { useCreateInvoice } from "@/hooks/useFees";
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
 
@@ -47,8 +47,16 @@ type InvoiceFormData = z.infer<typeof invoiceSchema>;
 
 export default function CreateInvoiceDialog() {
   const [open, setOpen] = useState(false);
+  // R72-13: a STABLE idempotency key minted once per logical create. A double-
+  // click / offline-replay re-submits with the SAME key, so the backend returns
+  // the existing invoice instead of double-billing the student (the old
+  // `INV-${Date.now()}` invoice_number minted a fresh value each submit, so the
+  // tenant+invoice_number unique never collided on a retry). Regenerated only
+  // after a successful create or when the dialog is reopened for a new invoice.
+  const [clientRequestId, setClientRequestId] = useState(() => crypto.randomUUID());
   const { toast } = useToast();
-  const { createInvoice, isCreating } = useInvoices();
+  const createInvoiceMut = useCreateInvoice();
+  const isCreating = createInvoiceMut.isPending;
   const { profile } = useAuth();
 
   const form = useForm<InvoiceFormData>({
@@ -82,21 +90,26 @@ export default function CreateInvoiceDialog() {
       return;
     }
 
-    const invoiceNumber = `INV-${Date.now()}`;
-    createInvoice({
+    // Derive invoice_number from the STABLE idempotency key (not Date.now()) so a
+    // replay carries the same number AND the same client_request_id; the backend
+    // dedups on the key first, the number second.
+    const invoiceNumber = `INV-${clientRequestId.split("-")[0].toUpperCase()}`;
+    createInvoiceMut.mutate({
       student_id: values.student_id,
       invoice_number: invoiceNumber,
+      client_request_id: clientRequestId,
       total_amount: parseFloat(values.total_amount),
       due_date: values.due_date,
       description: values.description,
       status: "pending",
       school_id: profile.school_id,
-      term_id: values.academic_year_id // Mapping academic_year_id to term_id as per schema if appropriate, or check if term_id is required. 
-      // NOTE: The previous code mapped academic_year_id to term_id.
+      academic_year_id: values.academic_year_id,
     }, {
       onSuccess: () => {
         setOpen(false);
         form.reset();
+        // Mint a fresh key so the NEXT invoice is a distinct logical create.
+        setClientRequestId(crypto.randomUUID());
       }
     });
   };

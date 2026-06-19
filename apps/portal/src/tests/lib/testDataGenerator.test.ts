@@ -123,7 +123,7 @@ describe('testDataGenerator', () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'a1' } });
       const result = await createTestAssessment('Midterm', 'c1', 'cl1', 't1', 100);
       expect(result).toEqual({ id: 'a1' });
-      expect(mockPost).toHaveBeenCalledWith('/academic/assessments', expect.objectContaining({
+      expect(mockPost).toHaveBeenCalledWith('/assessments', expect.objectContaining({
         name: 'Midterm',
         course_id: 'c1',
         class_id: 'cl1',
@@ -147,7 +147,7 @@ describe('testDataGenerator', () => {
       mockPost.mockResolvedValueOnce({ data: {} });
       const count = await generateTestGrades('a1', ['s1', 's2', 's3']);
       expect(count).toBe(3);
-      expect(mockPost).toHaveBeenCalledWith('/academic/grades/bulk', {
+      expect(mockPost).toHaveBeenCalledWith('/grades/bulk', {
         grades: expect.arrayContaining([
           expect.objectContaining({
             assessment_id: 'a1',

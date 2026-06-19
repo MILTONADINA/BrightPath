@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { exportToExcel } from "./excelCore";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 /**
  * Export grades to Excel
@@ -99,7 +100,9 @@ export async function exportAssessmentGrades(
 
   if (gradesData.length > 0) {
     gradesSheet.addRow(Object.keys(gradesData[0]));
-    gradesData.forEach((row) => gradesSheet.addRow(Object.values(row)));
+    gradesData.forEach((row) =>
+      gradesSheet.addRow(Object.values(row).map(neutralizeSpreadsheetValue))
+    );
   }
 
   // Add summary sheet if stats provided
@@ -128,7 +131,9 @@ export async function exportAssessmentGrades(
       ["Failed", stats.failed],
       ["Pass Rate", `${((stats.passed / grades.length) * 100).toFixed(1)}%`],
     ];
-    summaryData.forEach((row) => summarySheet.addRow(row));
+    summaryData.forEach((row) =>
+      summarySheet.addRow(row.map(neutralizeSpreadsheetValue))
+    );
   }
 
   // Generate file

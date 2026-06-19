@@ -10,88 +10,135 @@ import {
   IsDateString,
   IsNotEmpty,
   Min,
+  Max,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
+// Upper bound for a single house-points award/deduct. The @Min(1) author
+// clearly intended a paired cap; without it a teacher can award 1e308 points
+// and corrupt the leaderboard groupBy/sum. 10,000 per award is generous for a
+// single academic/sports/discipline event.
+const HOUSE_POINTS_MAX = 10_000;
+
 // ============ ACTIVITIES ============
 
+// R51-02: fields mirror the real extra_curricular_activities columns + the
+// portal create forms. organization_id is derived server-side (required NOT-NULL
+// FK); max_participants maps to the max_members column. The old name/category/
+// patron_id/schedule/venue names diverged from the schema and 400'd/500'd every
+// create.
 export class CreateActivityDto {
   @ApiProperty({ description: 'Activity name', example: 'Chess Club' })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(200)
-  name!: string;
+  @MaxLength(255)
+  activity_name!: string;
+
+  @ApiProperty({ description: 'Activity type/category', example: 'clubs' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  activity_type!: string;
 
   @ApiPropertyOptional({ description: 'Activity description' })
   @IsOptional()
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Category', example: 'clubs' })
-  @IsOptional()
-  @IsString()
-  category?: string;
-
   @ApiPropertyOptional({
-    description: 'Status',
-    enum: ['active', 'inactive', 'suspended'],
+    description: 'Coordinator (staff) ID',
+    format: 'uuid',
   })
-  @IsOptional()
-  @IsEnum(['active', 'inactive', 'suspended'])
-  status?: string;
-
-  @ApiPropertyOptional({ description: 'Max participants' })
-  @IsOptional()
-  @IsNumber()
-  max_participants?: number;
-
-  @ApiPropertyOptional({ description: 'Patron/Supervisor ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
-  patron_id?: string;
+  coordinator_id?: string;
 
   @ApiPropertyOptional({
-    description: 'Schedule description',
-    example: 'Tuesdays 4-5pm',
+    description: 'Meeting schedule',
+    example: 'Tue 4-5pm',
   })
   @IsOptional()
   @IsString()
-  schedule?: string;
+  @MaxLength(255)
+  meeting_schedule?: string;
 
-  @ApiPropertyOptional({ description: 'Venue/location' })
+  @ApiPropertyOptional({ description: 'Location/venue', maxLength: 255 })
   @IsOptional()
   @IsString()
-  venue?: string;
+  @MaxLength(255)
+  location?: string;
+
+  @ApiPropertyOptional({ description: 'Max members', minimum: 1 })
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(100_000, { message: 'max_participants cannot exceed 100,000' })
+  max_participants?: number;
+
+  @ApiPropertyOptional({ description: 'Status', maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  status?: string;
 }
 
+// R68-02: the PATCH update DTO must use the SAME real extra_curricular_activities
+// column names as CreateActivityDto (fixed in R51). The old name/category/
+// max_participants names were NOT columns, so the controller's raw-pass to
+// Prisma.update threw `Unknown argument 'name'` (500) and every activity edit
+// was broken — the R51 create-side fix was never mirrored to update.
 export class UpdateActivityDto {
   @ApiPropertyOptional({ description: 'Activity name' })
   @IsOptional()
   @IsString()
-  @MaxLength(200)
-  name?: string;
+  @MaxLength(255)
+  activity_name?: string;
+
+  @ApiPropertyOptional({ description: 'Activity type/category' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  activity_type?: string;
 
   @ApiPropertyOptional({ description: 'Description' })
   @IsOptional()
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Category' })
+  @ApiPropertyOptional({
+    description: 'Coordinator (staff) ID',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  coordinator_id?: string;
+
+  @ApiPropertyOptional({ description: 'Meeting schedule' })
   @IsOptional()
   @IsString()
-  category?: string;
+  @MaxLength(255)
+  meeting_schedule?: string;
+
+  @ApiPropertyOptional({ description: 'Location/venue' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string;
 
   @ApiPropertyOptional({ description: 'Status' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Max participants' })
+  @ApiPropertyOptional({ description: 'Max members', minimum: 1 })
   @IsOptional()
   @IsNumber()
-  max_participants?: number;
+  @Min(1)
+  @Max(100_000, { message: 'max_members cannot exceed 100,000' })
+  max_members?: number;
 }
 
 export class ActivitiesQueryDto {
@@ -158,28 +205,49 @@ export class ParticipationQueryDto {
 
 // ============ SESSIONS ============
 
+// The portal speaks a friendlier session vocabulary (start_time/end_time/notes/
+// status) that does NOT match the activity_sessions columns (session_time,
+// duration_minutes, description, outcome, location). These DTOs keep the wire
+// names so forbidNonWhitelisted does not 400 the portal payload, and the
+// sessions service maps them to real columns (mirroring the R51 createActivity
+// realignment): start_time→session_time (@db.Time), end_time+start_time→
+// duration_minutes, notes→description, status→outcome, location→location. A raw
+// `{...dto}` spread into prisma.activity_sessions.create previously threw
+// PrismaClientValidationError ("Unknown argument start_time") → unhandled 500.
 export class CreateSessionDto {
   @ApiProperty({ description: 'Session date', example: '2026-03-25' })
   @IsDateString()
   session_date!: string;
 
-  @ApiPropertyOptional({ description: 'Start time', example: '14:00' })
+  @ApiPropertyOptional({
+    description: 'Start time (HH:mm) → session_time column',
+    example: '14:00',
+  })
   @IsOptional()
   @IsString()
   start_time?: string;
 
-  @ApiPropertyOptional({ description: 'End time', example: '15:30' })
+  @ApiPropertyOptional({
+    description: 'End time (HH:mm) → folded into duration_minutes',
+    example: '15:30',
+  })
   @IsOptional()
   @IsString()
   end_time?: string;
 
-  @ApiPropertyOptional({ description: 'Session notes' })
+  @ApiPropertyOptional({ description: 'Location/venue', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string;
+
+  @ApiPropertyOptional({ description: 'Session notes → description column' })
   @IsOptional()
   @IsString()
   notes?: string;
 
   @ApiPropertyOptional({
-    description: 'Status',
+    description: 'Status → outcome column',
     enum: ['scheduled', 'completed', 'cancelled'],
   })
   @IsOptional()
@@ -193,22 +261,28 @@ export class UpdateSessionDto {
   @IsDateString()
   session_date?: string;
 
-  @ApiPropertyOptional({ description: 'Start time' })
+  @ApiPropertyOptional({ description: 'Start time (HH:mm) → session_time' })
   @IsOptional()
   @IsString()
   start_time?: string;
 
-  @ApiPropertyOptional({ description: 'End time' })
+  @ApiPropertyOptional({ description: 'End time (HH:mm) → duration_minutes' })
   @IsOptional()
   @IsString()
   end_time?: string;
 
-  @ApiPropertyOptional({ description: 'Notes' })
+  @ApiPropertyOptional({ description: 'Location/venue', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  location?: string;
+
+  @ApiPropertyOptional({ description: 'Notes → description column' })
   @IsOptional()
   @IsString()
   notes?: string;
 
-  @ApiPropertyOptional({ description: 'Status' })
+  @ApiPropertyOptional({ description: 'Status → outcome column' })
   @IsOptional()
   @IsString()
   status?: string;
@@ -283,10 +357,13 @@ export class CreateHouseDto {
   @IsString()
   motto?: string;
 
-  @ApiPropertyOptional({ description: 'House patron ID', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'House master (staff) ID',
+    format: 'uuid',
+  })
   @IsOptional()
   @IsUUID()
-  patron_id?: string;
+  house_master_id?: string;
 }
 
 export class UpdateHouseDto {
@@ -331,9 +408,17 @@ export class AwardHousePointsDto {
   @IsUUID()
   studentId?: string;
 
-  @ApiProperty({ description: 'Points to award', example: 10, minimum: 1 })
+  @ApiProperty({
+    description: 'Points to award',
+    example: 10,
+    minimum: 1,
+    maximum: HOUSE_POINTS_MAX,
+  })
   @IsNumber()
   @Min(1)
+  @Max(HOUSE_POINTS_MAX, {
+    message: `points cannot exceed ${HOUSE_POINTS_MAX}`,
+  })
   points!: number;
 
   @ApiProperty({ description: 'Reason for awarding points' })

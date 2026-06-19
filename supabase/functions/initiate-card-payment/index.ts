@@ -2,25 +2,8 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = [
-  "https://bright-path-ten.vercel.app",
-  "https://marketing-plum-sigma.vercel.app",
-  "http://localhost:8080",
-  "http://localhost:3000",
-];
-
-const corsHeaders = (origin?: string | null) => {
-  const allowed =
-    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin
-      : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers":
-      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
-  };
-};
+import { corsHeaders } from "../_shared/cors.ts";
+import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 
 interface CardPaymentRequest {
   amount: number;
@@ -75,19 +58,13 @@ serve(async (req: Request) => {
     const userTenantId = userProfile?.tenant_id;
 
     const body: CardPaymentRequest = await req.json();
-    const {
-      amount,
-      currency = "KES",
-      invoice_id,
-      email,
-      name,
-      redirect_url,
-    } = body;
+    // A client-supplied `amount` is deliberately ignored — derived below.
+    const { currency = "KES", invoice_id, email, name, redirect_url } = body;
 
-    if (!amount || !invoice_id || !email) {
+    if (!invoice_id || !email) {
       return new Response(
         JSON.stringify({
-          error: "Missing required fields: amount, invoice_id, email",
+          error: "Missing required fields: invoice_id, email",
         }),
         {
           status: 400,
@@ -101,31 +78,34 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    if (!flutterwaveSecretKey) {
-      // Simulation mode
-      const mockTxRef = `card_sim_${Date.now()}`;
-      const mockPaymentLink = `https://checkout.flutterwave.com/simulated/${mockTxRef}`;
-
-      await supabase.from("payments").insert({
-        invoice_id,
-        amount,
-        payment_method: "card",
-        transaction_reference: mockTxRef,
-        status: "pending",
-        tenant_id: userTenantId,
-        metadata: { simulation: true, email },
+    // Derive the amount from the tenant-scoped invoice — never trust the
+    // client-supplied amount (a tenant could otherwise mark a subscription
+    // invoice paid for any smaller amount), and reject cross-tenant ids (404).
+    const { data: invoice } = await supabase
+      .from("subscription_invoices")
+      .select("total_amount")
+      .eq("id", invoice_id)
+      .eq("tenant_id", userTenantId ?? "")
+      .maybeSingle();
+    if (!invoice) {
+      return new Response(JSON.stringify({ error: "Invoice not found" }), {
+        status: 404,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
+    }
+    const amount = Number(invoice.total_amount);
 
+    if (!flutterwaveSecretKey) {
+      // Fail-closed when the provider is not configured. Never fabricate a
+      // success or insert a fabricated payment row.
+      console.error("[initiate-card-payment] Flutterwave credentials not configured — failing closed");
       return new Response(
         JSON.stringify({
-          success: true,
-          simulation: true,
-          transaction_reference: mockTxRef,
-          payment_link: mockPaymentLink,
-          message: "Card payment simulated",
+          error: "Card payment provider is not configured.",
+          code: "PROVIDER_NOT_CONFIGURED",
         }),
         {
-          status: 200,
+          status: 503,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
@@ -166,20 +146,50 @@ serve(async (req: Request) => {
       throw new Error(data.message || "Payment initialization failed");
     }
 
-    await supabase.from("payments").insert({
-      invoice_id,
-      amount,
-      payment_method: "card",
-      transaction_reference: txRef,
-      status: "pending",
-      tenant_id: userTenantId,
-      metadata: { email, flutterwave_link: data.data.link },
+    // R10-11: the Flutterwave payment link is now LIVE. supabase-js .insert()
+    // RESOLVES with { error } on a DB/RLS failure (it does NOT throw), so a
+    // bare unchecked insert would silently lose the pending row while still
+    // returning success — the payer completes the link, money is collected,
+    // and the webhook has no row to reconcile against. Mirror the round-7
+    // finance-momo two-phase guard: capture the error, log the orphaned
+    // reference, and surface a failure instead of a false success.
+    const pendingInsert = await supabase
+      .from("subscription_payments")
+      .insert({
+        invoice_id,
+        amount,
+        currency,
+        payment_method: "card",
+        payment_reference: txRef,
+        status: "pending",
+        tenant_id: userTenantId,
+      });
+
+    const pendingDecision = interpretPendingInsert(pendingInsert, {
+      provider: "Flutterwave payment link",
+      invoiceId: invoice_id,
+      tenantId: userTenantId,
+      reference: txRef,
     });
+    if (!pendingDecision.persisted) {
+      console.error(pendingDecision.logMessage);
+      return new Response(
+        JSON.stringify({
+          error:
+            "Payment was initiated but could not be recorded. Please contact support before retrying.",
+          reference: txRef,
+        }),
+        {
+          status: 502,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
 
     return new Response(
       JSON.stringify({
         success: true,
-        transaction_reference: txRef,
+        payment_reference: txRef,
         payment_link: data.data.link,
       }),
       {

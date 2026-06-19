@@ -65,19 +65,24 @@ export class CommunicationsComposeService {
 
   async send(tenantId: string, id: string) {
     await this.ensureExists(tenantId, id);
-    await this.prisma.communications.update({
-      where: { id },
-      data: { status: 'sent', sent_at: new Date(), updated_at: new Date() },
-    });
-    // Best-effort: mark any pending recipients as sent.
-    await this.prisma.communication_recipients.updateMany({
-      where: {
-        tenant_id: tenantId,
-        communication_id: id,
-        delivery_status: 'pending',
-      },
-      data: { delivery_status: 'sent', updated_at: new Date() },
-    });
+    const now = new Date();
+    // F-040: the communication status flip and the recipient fan-out must be
+    // atomic — otherwise a failure between them leaves a 'sent' communication
+    // whose recipients are still 'pending' (or vice-versa).
+    await this.prisma.$transaction([
+      this.prisma.communications.update({
+        where: { id },
+        data: { status: 'sent', sent_at: now, updated_at: now },
+      }),
+      this.prisma.communication_recipients.updateMany({
+        where: {
+          tenant_id: tenantId,
+          communication_id: id,
+          delivery_status: 'pending',
+        },
+        data: { delivery_status: 'sent', updated_at: now },
+      }),
+    ]);
     return { id };
   }
 

@@ -10,6 +10,7 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import { useNavigate } from "react-router-dom";
+import { onActivate } from "@/lib/a11y/activate";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -120,7 +121,7 @@ export function TimetableCard({ currentClass, currentPeriod, nextPeriod, todaySl
         <Button
           variant="outline"
           sx={{ width: '100%', mt: 2 }}
-          onClick={() => navigate("/timetable")}
+          onClick={() => navigate("/student/timetable")}
         >
           View Full Timetable <ArrowForwardIcon sx={{ ml: 1, fontSize: 16 }} />
         </Button>
@@ -141,7 +142,7 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
 
   return (
     <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
-      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/student/grades")}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/student/grades")} onKeyDown={onActivate(() => navigate("/student/grades"))}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>My Courses</CardTitle>
           <MenuBookIcon sx={{ fontSize: 20, color: 'primary.main' }} />
@@ -163,7 +164,7 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
         </CardContent>
       </Card>
 
-      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/student/grades")}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/student/grades")} onKeyDown={onActivate(() => navigate("/student/grades"))}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Recent Grades</CardTitle>
           <DescriptionIcon sx={{ fontSize: 20, color: 'success.main' }} />
@@ -174,7 +175,7 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
         </CardContent>
       </Card>
 
-      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/student/fees")}>
+      <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} role="button" tabIndex={0} onClick={() => navigate("/student/fees")} onKeyDown={onActivate(() => navigate("/student/fees"))}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Outstanding Fees</CardTitle>
           <AttachMoneyIcon sx={{ fontSize: 20, color: 'warning.main' }} />

@@ -361,21 +361,23 @@ describe('AttendanceController', () => {
   });
 
   describe('branch: getClassStats with date filter', () => {
-    it('should parse date when provided', async () => {
+    it('should pin the date to UTC midnight when provided', async () => {
       getSvc().getClassStats = jest.fn().mockResolvedValue({});
       await controller.getClassStats({ user: { sub: 'u1' } } as any, 'c1', {
         date: '2024-01-15',
       } as any);
+      // @db.Date exact-equality needs UTC midnight (no time component) so the
+      // date-only column filter matches rather than returning zero rows.
       expect(getSvc().getClassStats).toHaveBeenCalledWith(
         'u1',
         'c1',
-        expect.any(Date),
+        new Date('2024-01-15T00:00:00Z'),
       );
     });
   });
 
   describe('branch: getSchoolStats with date filter', () => {
-    it('should parse date when provided', async () => {
+    it('should pin the date to UTC midnight when provided', async () => {
       getSvc().getSchoolStats = jest.fn().mockResolvedValue({});
       await controller.getSchoolStats(
         { user: { sub: 'u1' } } as any,
@@ -383,7 +385,7 @@ describe('AttendanceController', () => {
       );
       expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
         'u1',
-        expect.any(Date),
+        new Date('2024-01-15T00:00:00Z'),
       );
     });
 
@@ -570,7 +572,7 @@ describe('AttendanceController', () => {
   });
 
   describe('branch coverage — getClassStats date ternary', () => {
-    it('should parse date when provided', () => {
+    it('should parse date to UTC midnight when provided', () => {
       getSvc().getClassStats = jest.fn().mockResolvedValue({});
       controller.getClassStats({ user: { sub: 'u1' } } as any, 'c1', {
         date: '2024-01-01',
@@ -578,7 +580,7 @@ describe('AttendanceController', () => {
       expect(getSvc().getClassStats).toHaveBeenCalledWith(
         'u1',
         'c1',
-        expect.any(Date),
+        new Date('2024-01-01T00:00:00Z'),
       );
     });
 
@@ -594,7 +596,7 @@ describe('AttendanceController', () => {
   });
 
   describe('branch coverage — getSchoolStats date ternary', () => {
-    it('should parse date when provided', () => {
+    it('should parse date to UTC midnight when provided', () => {
       getSvc().getSchoolStats = jest.fn().mockResolvedValue({});
       controller.getSchoolStats(
         { user: { sub: 'u1' } } as any,
@@ -602,7 +604,7 @@ describe('AttendanceController', () => {
       );
       expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
         'u1',
-        expect.any(Date),
+        new Date('2024-01-01T00:00:00Z'),
       );
     });
 

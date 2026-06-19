@@ -21,7 +21,7 @@ export class CommunicationsRecipientsService {
 
   private async students(tenantId: string) {
     const rows = await this.prisma.students.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, deleted_at: null },
       select: {
         id: true,
         profile_id: true,
@@ -69,7 +69,7 @@ export class CommunicationsRecipientsService {
 
   private async staff(tenantId: string) {
     const rows = await this.prisma.staff.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, deleted_at: null },
       select: { id: true, user_id: true, profile_id: true, staff_number: true },
       take: 1000,
     });

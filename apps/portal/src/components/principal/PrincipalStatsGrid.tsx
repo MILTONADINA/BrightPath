@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { onActivate } from "@/lib/a11y/activate";
 
 interface PrincipalStatsGridProps {
   totalStudents: number;
@@ -43,7 +44,7 @@ export function PrincipalStatsGrid({
 
   return (
     <Box sx={{ gridTemplateColumns: { lg: 'repeat(5, 1fr)' }, display: 'grid', gap: 2 }}>
-      <Card sx={cardSx} onClick={() => onNavigate("/students")}>
+      <Card sx={cardSx} role="button" tabIndex={0} onClick={() => onNavigate("/students")} onKeyDown={onActivate(() => onNavigate("/students"))}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Students</CardTitle>
           <PeopleIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
@@ -54,7 +55,7 @@ export function PrincipalStatsGrid({
         </CardContent>
       </Card>
 
-      <Card sx={cardSx} onClick={() => onNavigate("/staff")}>
+      <Card sx={cardSx} role="button" tabIndex={0} onClick={() => onNavigate("/staff")} onKeyDown={onActivate(() => onNavigate("/staff"))}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Staff</CardTitle>
           <SchoolIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
@@ -65,7 +66,7 @@ export function PrincipalStatsGrid({
         </CardContent>
       </Card>
 
-      <Card sx={cardSx} onClick={() => onNavigate("/finance/dashboard")}>
+      <Card sx={cardSx} role="button" tabIndex={0} onClick={() => onNavigate("/finance/dashboard")} onKeyDown={onActivate(() => onNavigate("/finance/dashboard"))}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Fee Collection</CardTitle>
           <AttachMoneyIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
@@ -77,7 +78,7 @@ export function PrincipalStatsGrid({
         </CardContent>
       </Card>
 
-      <Card sx={cardSx} onClick={() => onNavigate("/attendance-management")}>
+      <Card sx={cardSx} role="button" tabIndex={0} onClick={() => onNavigate("/attendance/tracker")} onKeyDown={onActivate(() => onNavigate("/attendance/tracker"))}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Today's Attendance</CardTitle>
           <TrendingUpIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
@@ -90,7 +91,7 @@ export function PrincipalStatsGrid({
         </CardContent>
       </Card>
 
-      <Card sx={cardSx} onClick={() => onNavigate("/principal/approvals")}>
+      <Card sx={cardSx} role="button" tabIndex={0} onClick={() => onNavigate("/principal/approvals")} onKeyDown={onActivate(() => onNavigate("/principal/approvals"))}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Pending Actions</CardTitle>
           <ErrorIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />

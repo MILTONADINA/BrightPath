@@ -99,7 +99,7 @@ export default function AdvancedScheduling() {
                                   {schedule.subjects?.code}
                                 </Box>
                                 <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                  {schedule.classes?.name}
+                                  {schedule.class_sections?.name ?? schedule.classes?.name}
                                 </Box>
                                 {schedule.room && (
                                   <Badge variant="secondary" sx={{ mt: 0.5, fontSize: '0.75rem' }}>

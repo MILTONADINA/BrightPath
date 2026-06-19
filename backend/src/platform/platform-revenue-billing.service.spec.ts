@@ -127,7 +127,6 @@ describe('PlatformRevenueBillingService', () => {
       prisma.invoices.findMany.mockResolvedValue([
         {
           tenant_id: 't1',
-          balance: 100,
           total_amount: 100,
           amount_paid: 0,
           due_date: due,
@@ -135,7 +134,6 @@ describe('PlatformRevenueBillingService', () => {
         },
         {
           tenant_id: 't1',
-          balance: 50,
           total_amount: 50,
           amount_paid: 0,
           due_date: olderDue,
@@ -155,11 +153,10 @@ describe('PlatformRevenueBillingService', () => {
       expect(result[0].days_overdue).toBeGreaterThanOrEqual(10);
     });
 
-    it('computes outstanding from total minus paid when balance is null', async () => {
+    it('computes outstanding from total_amount minus amount_paid', async () => {
       prisma.invoices.findMany.mockResolvedValue([
         {
           tenant_id: 't1',
-          balance: null,
           total_amount: 200,
           amount_paid: 120,
           due_date: new Date(),
@@ -167,8 +164,29 @@ describe('PlatformRevenueBillingService', () => {
         },
       ]);
       const result = await service.getOutstanding();
+      // 200 - 120 = 80, NOT the full 200.
       expect(result[0].amount).toBe(80);
       expect(result[0].tenant_name).toBe('');
+    });
+
+    it('reduces outstanding by payments even when a stale balance column exists', async () => {
+      // The `balance` column is a create-time DEFAULT that payment paths never
+      // decrement: here it is stale at the full 500 while amount_paid is 300.
+      // Outstanding must reflect the maintained amount_paid (500 - 300 = 200),
+      // NOT the overstated stale balance of 500.
+      prisma.invoices.findMany.mockResolvedValue([
+        {
+          tenant_id: 't1',
+          balance: 500,
+          total_amount: 500,
+          amount_paid: 300,
+          due_date: new Date(),
+          tenants: { name: 'Partly Paid' },
+        },
+      ]);
+      const result = await service.getOutstanding();
+      expect(result).toHaveLength(1);
+      expect(result[0].amount).toBe(200);
     });
 
     it('skips fully-paid invoices and clamps overdue to 0 for future dates', async () => {
@@ -176,7 +194,6 @@ describe('PlatformRevenueBillingService', () => {
       prisma.invoices.findMany.mockResolvedValue([
         {
           tenant_id: 't1',
-          balance: 0,
           total_amount: 100,
           amount_paid: 100,
           due_date: future,
@@ -184,7 +201,6 @@ describe('PlatformRevenueBillingService', () => {
         },
         {
           tenant_id: 't2',
-          balance: 40,
           total_amount: 40,
           amount_paid: 0,
           due_date: future,
@@ -195,6 +211,19 @@ describe('PlatformRevenueBillingService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].tenant_id).toBe('t2');
       expect(result[0].days_overdue).toBe(0);
+    });
+
+    it('clamps overpaid invoices (amount_paid > total) to zero outstanding', async () => {
+      prisma.invoices.findMany.mockResolvedValue([
+        {
+          tenant_id: 't1',
+          total_amount: 100,
+          amount_paid: 150,
+          due_date: new Date(),
+          tenants: { name: 'Overpaid' },
+        },
+      ]);
+      expect(await service.getOutstanding()).toEqual([]);
     });
 
     it('returns empty when no unpaid invoices', async () => {

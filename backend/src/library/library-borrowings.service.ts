@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertBorrowerInTenant } from './library.helpers';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class LibraryBorrowingsService {
@@ -19,6 +21,13 @@ export class LibraryBorrowingsService {
     dueDate: Date;
     issuedBy: string;
   }) {
+    // borrowed_date is @db.Date — store the tenant-local calendar date so a
+    // `new Date()` instant near tenant-local midnight is not truncated to the
+    // previous/next UTC calendar date.
+    const borrowedDate = await resolveTenantLocalDate(
+      this.prisma,
+      data.tenantId,
+    );
     return this.prisma.$transaction(async (tx) => {
       const book = await tx.library_books.findFirst({
         where: { id: data.bookId, tenant_id: data.tenantId },
@@ -28,6 +37,15 @@ export class LibraryBorrowingsService {
       if ((book.available_copies ?? 0) <= 0) {
         throw new BadRequestException('No copies available for borrowing');
       }
+
+      // R9-05: validate the client-supplied borrowerId belongs to the caller's
+      // tenant before stamping a borrowing row against it (see library.helpers).
+      await assertBorrowerInTenant(
+        tx,
+        data.borrowerId,
+        data.tenantId,
+        data.borrowerType,
+      );
 
       const existingBorrowing = await tx.library_borrowings.findFirst({
         where: {
@@ -54,7 +72,7 @@ export class LibraryBorrowingsService {
           book_id: data.bookId,
           borrower_id: data.borrowerId,
           borrower_type: data.borrowerType,
-          borrowed_date: new Date(),
+          borrowed_date: borrowedDate,
           due_date: data.dueDate,
           tenant_id: data.tenantId,
           issued_by: data.issuedBy,
@@ -64,53 +82,91 @@ export class LibraryBorrowingsService {
   }
 
   async returnBook(borrowingId: string, tenantId: string) {
-    const borrowing = await this.prisma.library_borrowings.findFirst({
-      where: { id: borrowingId, tenant_id: tenantId },
-      include: { library_books: true },
-    });
+    // The borrowing read, the already-returned guard, the mark-returned write,
+    // the stock bump AND the matching overdue fine must ALL commit atomically.
+    //
+    // R5-19: reading the borrowing OUTSIDE the tx and incrementing
+    // available_copies unconditionally let two concurrent returns of the same
+    // record both pass the pre-tx `returned_date == null` check and each run
+    // the unconditional increment — bumping stock by 2 for one physical
+    // return. The fix mirrors borrowBook's compare-and-set: do the read inside
+    // the tx and transition the row with a conditional updateMany keyed on
+    // `returned_date: null`; only the winner gets count===1 and is allowed to
+    // increment stock, so a loser/duplicate return is rejected and never
+    // touches inventory.
+    //
+    // R4-20: the overdue fine is created on the same tx handle so a fine-create
+    // failure rolls back the return rather than losing collectible revenue.
+    // returned_date is @db.Date — persist the tenant-local calendar date so a
+    // return near tenant-local midnight is not truncated to the wrong UTC day.
+    // `returnedAt` (a full instant) is kept only for the overdue-days math.
+    const returnedDate = await resolveTenantLocalDate(this.prisma, tenantId);
+    const { updatedBorrowing, fineAmount } = await this.prisma.$transaction(
+      async (tx) => {
+        const borrowing = await tx.library_borrowings.findFirst({
+          where: { id: borrowingId, tenant_id: tenantId },
+          include: { library_books: true },
+        });
 
-    if (!borrowing) throw new NotFoundException('Borrowing record not found');
-    if (borrowing.returned_date)
-      throw new BadRequestException('Book already returned');
+        if (!borrowing)
+          throw new NotFoundException('Borrowing record not found');
+        if (borrowing.returned_date)
+          throw new BadRequestException('Book already returned');
 
-    const returnedAt = new Date();
-    const isOverdue = returnedAt > (borrowing.due_date ?? new Date());
-    let fineAmount = 0;
+        const returnedAt = new Date();
+        const isOverdue = returnedAt > (borrowing.due_date ?? new Date());
+        let fine = 0;
 
-    if (isOverdue && borrowing.due_date) {
-      const daysOverdue = Math.ceil(
-        (returnedAt.getTime() - borrowing.due_date.getTime()) /
-          (1000 * 60 * 60 * 24),
-      );
-      fineAmount = daysOverdue * 50;
-    }
+        if (isOverdue && borrowing.due_date) {
+          const daysOverdue = Math.ceil(
+            (returnedAt.getTime() - borrowing.due_date.getTime()) /
+              (1000 * 60 * 60 * 24),
+          );
+          fine = daysOverdue * 50;
+        }
 
-    const [updatedBorrowing] = await this.prisma.$transaction([
-      this.prisma.library_borrowings.update({
-        where: { id: borrowingId },
-        data: {
-          returned_date: returnedAt,
-          fine_amount: fineAmount > 0 ? fineAmount : null,
-        },
-      }),
-      this.prisma.library_books.update({
-        where: { id: borrowing.book_id },
-        data: { available_copies: { increment: 1 } },
-      }),
-    ]);
+        // Compare-and-set: only transition a row that is still un-returned.
+        // A concurrent return that already won leaves count === 0 here, so we
+        // bail WITHOUT incrementing stock (prevents the double-increment race).
+        const transitioned = await tx.library_borrowings.updateMany({
+          where: { id: borrowingId, tenant_id: tenantId, returned_date: null },
+          data: {
+            returned_date: returnedDate,
+            fine_amount: fine > 0 ? fine : null,
+          },
+        });
 
-    if (fineAmount > 0 && borrowing.borrower_type === 'student') {
-      await this.prisma.library_fines.create({
-        data: {
-          borrowing_id: borrowingId,
-          student_id: borrowing.borrower_id,
-          fine_type: 'overdue',
-          amount: fineAmount,
-          status: 'pending',
-          tenant_id: tenantId,
-        },
-      });
-    }
+        if (transitioned.count === 0)
+          throw new BadRequestException('Book already returned');
+
+        await tx.library_books.update({
+          where: { id: borrowing.book_id },
+          data: { available_copies: { increment: 1 } },
+        });
+
+        if (fine > 0 && borrowing.borrower_type === 'student') {
+          await tx.library_fines.create({
+            data: {
+              borrowing_id: borrowingId,
+              student_id: borrowing.borrower_id,
+              fine_type: 'overdue',
+              amount: fine,
+              status: 'pending',
+              tenant_id: tenantId,
+            },
+          });
+        }
+
+        return {
+          updatedBorrowing: {
+            ...borrowing,
+            returned_date: returnedDate,
+            fine_amount: fine > 0 ? fine : null,
+          },
+          fineAmount: fine,
+        };
+      },
+    );
 
     return { ...updatedBorrowing, fineAmount };
   }

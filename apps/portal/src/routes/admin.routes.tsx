@@ -3,9 +3,22 @@
  * Includes /admin/*, /hr/*, and related management routes.
  */
 
-import { RouteObject, Navigate } from "react-router-dom";
+import { RouteObject, Navigate, useLocation } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
+
+/**
+ * Redirect that preserves the incoming query string (and hash).
+ * react-router's <Navigate to="/x" /> drops `location.search` unless the search
+ * is explicitly included in `to`. Alias routes (e.g. /settings/billing ->
+ * /finance/subscription-billing) must forward params like `?upgrade=true` so
+ * contextual deep-links (QuotaBlockDialog "Upgrade Plan") survive the redirect.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+function RedirectPreservingQuery({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: to, search, hash }} replace />;
+}
 
 // Admin lazy imports
 const AdminDashboard = lazyWithRetry(() => import("@/pages/admin/AdminDashboard"), "AdminDashboard");
@@ -173,5 +186,7 @@ export const adminRoutes: RouteObject[] = [
   { path: "/admin/settings/ai", element: <Navigate to="/settings" replace /> },
   { path: "/admin/settings/admission-numbers", element: <Navigate to="/settings" replace /> },
   { path: "/admin/settings/contracts", element: <Navigate to="/settings" replace /> },
-  { path: "/owner/settings/subscription", element: <Navigate to="/owner/billing" replace /> },
+  { path: "/owner/settings/subscription", element: <RedirectPreservingQuery to="/owner/billing" /> },
+  { path: "/settings/billing", element: <RedirectPreservingQuery to="/finance/subscription-billing" /> },
+  { path: "/settings/subscription", element: <RedirectPreservingQuery to="/finance/subscription-billing" /> },
 ];

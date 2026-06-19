@@ -184,40 +184,42 @@ describe('api/principal-portal (principalPortalService)', () => {
 
   // ---- publishAssessments ----
 
-  it('publishAssessments patches /grades/assessments/publish', async () => {
+  it('publishAssessments patches /grades/assessments/publish with assessmentIds only', async () => {
+    // PublishAssessmentsDto whitelists ONLY `assessmentIds`; tenant is derived
+    // from the JWT. Sending `tenantId` in the body trips forbidNonWhitelisted → 400.
     await principalPortalService.publishAssessments('tenant1', ['a1', 'a2']);
     expect(mockPatch).toHaveBeenCalledWith('/grades/assessments/publish', {
-      tenantId: 'tenant1',
       assessmentIds: ['a1', 'a2'],
     });
   });
 
   // ---- approveAssessment ----
 
-  it('approveAssessment patches /grades/assessments/:id/publish', async () => {
+  it('approveAssessment posts /grades/assessments/:id/verify-hod', async () => {
+    // Approval maps to the HOD verification route; tenant is derived from the JWT.
     await principalPortalService.approveAssessment('tenant1', 'a1');
-    expect(mockPatch).toHaveBeenCalledWith('/grades/assessments/a1/publish', {
-      tenantId: 'tenant1',
+    expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/verify-hod', {
+      approved: true,
     });
   });
 
   // ---- approveLeaveRequest ----
 
-  it('approveLeaveRequest patches /staff/leave-requests/:id/approve', async () => {
+  it('approveLeaveRequest posts /staff/leave/requests/:id/approve', async () => {
+    // Canonical route is POST /staff/leave/requests/:id/approve — tenant &
+    // approver are derived server-side from the JWT, not sent by the client.
     await principalPortalService.approveLeaveRequest('tenant1', 'lr1', 'approver1');
-    expect(mockPatch).toHaveBeenCalledWith('/staff/leave-requests/lr1/approve', {
-      tenantId: 'tenant1',
-      approverId: 'approver1',
-    });
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve', {});
   });
 
   // ---- denyLeaveRequest ----
 
-  it('denyLeaveRequest patches /staff/leave-requests/:id/deny', async () => {
+  it('denyLeaveRequest posts /staff/leave/requests/:id/reject with a reason', async () => {
+    // The backend models a denial as a rejection; the reject DTO requires a
+    // non-empty reason, so the service falls back to a default.
     await principalPortalService.denyLeaveRequest('tenant1', 'lr1', 'approver1');
-    expect(mockPatch).toHaveBeenCalledWith('/staff/leave-requests/lr1/deny', {
-      tenantId: 'tenant1',
-      approverId: 'approver1',
+    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/reject', {
+      reason: 'Denied by approver',
     });
   });
 
@@ -232,12 +234,13 @@ describe('api/principal-portal (principalPortalService)', () => {
       '  Please pay your fees by Friday  ',
       'parents'
     );
+    // tenant_id and created_by are derived server-side from the JWT and must
+    // NOT be in the body — under forbidNonWhitelisted any unknown property 400s.
+    // The DTO whitelists snake_case `target_audience`, not camelCase.
     expect(mockPost).toHaveBeenCalledWith('/communication/announcements', {
-      tenantId: 'tenant1',
-      authorId: 'author1',
       title: 'Fee Reminder',
       content: 'Please pay your fees by Friday',
-      targetAudience: 'parents',
+      target_audience: 'parents',
       priority: 'normal',
     });
     expect(result).toBe('ann1');

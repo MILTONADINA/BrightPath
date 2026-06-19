@@ -7,6 +7,8 @@ import {
   IsDateString,
   IsNotEmpty,
   MaxLength,
+  Min,
+  Max,
 } from 'class-validator';
 
 // ============ EQUIPMENT ============
@@ -21,6 +23,7 @@ export class CreateEquipmentDto {
   @ApiProperty({ description: 'Asset code', example: 'LAB-001' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   asset_code!: string;
 
   @ApiPropertyOptional({ description: 'Organization ID', format: 'uuid' })
@@ -31,6 +34,7 @@ export class CreateEquipmentDto {
   @ApiPropertyOptional({ description: 'Category', example: 'optics' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   category?: string;
 
   @ApiPropertyOptional({
@@ -39,11 +43,13 @@ export class CreateEquipmentDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Location', example: 'Lab A' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Purchase date' })
@@ -53,7 +59,9 @@ export class CreateEquipmentDto {
 
   @ApiPropertyOptional({ description: 'Purchase price' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   purchase_price?: number;
 
   @ApiPropertyOptional({ description: 'Warranty expiry date' })
@@ -74,6 +82,7 @@ export class CreateEquipmentDto {
   @ApiPropertyOptional({ description: 'Notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -87,26 +96,31 @@ export class UpdateEquipmentDto {
   @ApiPropertyOptional({ description: 'Asset code' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   asset_code?: string;
 
   @ApiPropertyOptional({ description: 'Category' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   category?: string;
 
   @ApiPropertyOptional({ description: 'Status' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Location' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -114,6 +128,7 @@ export class UpdateEquipmentStatusDto {
   @ApiProperty({ description: 'New status', example: 'operational' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   status!: string;
 }
 
@@ -127,6 +142,7 @@ export class CreateMaintenanceDto {
   @ApiProperty({ description: 'Maintenance type', example: 'calibration' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   type!: string;
 
   @ApiProperty({ description: 'Scheduled date' })
@@ -136,26 +152,32 @@ export class CreateMaintenanceDto {
   @ApiPropertyOptional({ description: 'Description of maintenance needed' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Status', example: 'pending' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Performed by / technician name' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   performed_by?: string;
 
   @ApiPropertyOptional({ description: 'Cost estimate', example: 5000 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
   cost?: number;
 
   @ApiPropertyOptional({ description: 'Notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -171,21 +193,26 @@ export class CreateChemicalDto {
   @ApiPropertyOptional({ description: 'Chemical formula', example: 'HCl' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   formula?: string;
 
   @ApiPropertyOptional({ description: 'Category', example: 'acids' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   category?: string;
 
   @ApiPropertyOptional({ description: 'Quantity in stock', example: 50 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1_000_000)
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit of measurement', example: 'mL' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   unit?: string;
 
   @ApiPropertyOptional({
@@ -194,16 +221,19 @@ export class CreateChemicalDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Hazard class', example: 'corrosive' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   hazard_class?: string;
 
   @ApiPropertyOptional({ description: 'Storage requirements' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   storage_requirements?: string;
 
   @ApiPropertyOptional({ description: 'Expiry date' })
@@ -214,6 +244,7 @@ export class CreateChemicalDto {
   @ApiPropertyOptional({ description: 'Notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 }
 
@@ -227,31 +258,38 @@ export class UpdateChemicalDto {
   @ApiPropertyOptional({ description: 'Chemical formula' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   formula?: string;
 
   @ApiPropertyOptional({ description: 'Category' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   category?: string;
 
   @ApiPropertyOptional({ description: 'Quantity in stock' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1_000_000)
   quantity?: number;
 
   @ApiPropertyOptional({ description: 'Unit of measurement' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   unit?: string;
 
   @ApiPropertyOptional({ description: 'Storage location' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Hazard class' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   hazard_class?: string;
 
   @ApiPropertyOptional({ description: 'Expiry date' })
@@ -262,5 +300,6 @@ export class UpdateChemicalDto {
   @ApiPropertyOptional({ description: 'Notes' })
   @IsOptional()
   @IsString()
+  @MaxLength(5000)
   notes?: string;
 }

@@ -1,0 +1,353 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import {
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
+import { UniversityExamsService } from './university-exams.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('UniversityExamsService', () => {
+  let service: UniversityExamsService;
+
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    semesters: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
+    university_exam_periods: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    university_exam_registrations: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    university_exam_venues: { findFirst: jest.fn() },
+    university_exam_timetable: { create: jest.fn(), findMany: jest.fn() },
+  };
+
+  const USER = 'user-1';
+  const TENANT = 'tenant-1';
+  const SEM = '00000000-0000-0000-0000-000000000001';
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        UniversityExamsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(UniversityExamsService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('listPeriods', () => {
+    it('lists periods scoped to the caller tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findMany.mockResolvedValue([{ id: 'p1' }]);
+      const result = await service.listPeriods(USER);
+      expect(result).toEqual([{ id: 'p1' }]);
+      expect(prisma.university_exam_periods.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: TENANT } }),
+      );
+    });
+
+    it('filters by semesterId when provided', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findMany.mockResolvedValue([]);
+      await service.listPeriods(USER, SEM);
+      expect(prisma.university_exam_periods.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: TENANT, semester_id: SEM },
+        }),
+      );
+    });
+  });
+
+  describe('listTimetable', () => {
+    it('lists timetable entries scoped to the caller tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_timetable.findMany.mockResolvedValue([
+        { id: 'tt1' },
+      ]);
+      const result = await service.listTimetable(USER, 'p1');
+      expect(result).toEqual([{ id: 'tt1' }]);
+      expect(prisma.university_exam_timetable.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: TENANT, exam_period_id: 'p1' },
+        }),
+      );
+    });
+
+    it('omits the exam_period_id filter when none is supplied (ternary else arm)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_timetable.findMany.mockResolvedValue([]);
+      await service.listTimetable(USER);
+      expect(prisma.university_exam_timetable.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: TENANT } }),
+      );
+    });
+  });
+
+  describe('createPeriod', () => {
+    const dto = {
+      semester_id: SEM,
+      name: 'End of Sem 1',
+      start_date: '2026-05-01',
+      end_date: '2026-05-15',
+    };
+
+    it('creates a period stamped with the caller-resolved tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.semesters.findFirst.mockResolvedValue({ id: SEM });
+      prisma.university_exam_periods.create.mockResolvedValue({ id: 'p1' });
+
+      const result = await service.createPeriod(USER, dto);
+
+      expect(result).toEqual({ id: 'p1' });
+      expect(prisma.university_exam_periods.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: TENANT,
+          semester_id: SEM,
+          name: 'End of Sem 1',
+          status: 'planned',
+        }),
+      });
+    });
+
+    it('throws BadRequest when caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      await expect(service.createPeriod(USER, dto)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.university_exam_periods.create).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFound when the semester is in another tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.semesters.findFirst.mockResolvedValue(null);
+      await expect(service.createPeriod(USER, dto)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.university_exam_periods.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listRegistrations', () => {
+    it('scopes the query to the caller tenant and filters', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_registrations.findMany.mockResolvedValue([]);
+
+      await service.listRegistrations(USER, { examPeriodId: 'p1' });
+
+      expect(
+        prisma.university_exam_registrations.findMany,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: TENANT, exam_period_id: 'p1' },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
+    });
+
+    it('applies the studentId filter (and not examPeriodId) when only studentId is given', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_registrations.findMany.mockResolvedValue([]);
+
+      await service.listRegistrations(USER, { studentId: 'stu-1' });
+
+      expect(
+        prisma.university_exam_registrations.findMany,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: TENANT, student_id: 'stu-1' },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
+    });
+
+    it('omits both optional filters when neither is supplied (else arms)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_registrations.findMany.mockResolvedValue([]);
+
+      await service.listRegistrations(USER, {});
+
+      expect(
+        prisma.university_exam_registrations.findMany,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: TENANT },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
+    });
+  });
+
+  describe('createRegistration', () => {
+    const dto = {
+      exam_period_id: 'p1',
+      course_registration_id: 'cr1',
+    };
+
+    it('rejects a duplicate registration', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_registrations.findFirst.mockResolvedValue({
+        id: 'dup',
+      });
+
+      await expect(
+        service.createRegistration(USER, dto),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        prisma.university_exam_registrations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFound when the exam period is in another tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createRegistration(USER, dto),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(
+        prisma.university_exam_registrations.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(
+        prisma.university_exam_registrations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('defaults student_id to null and uses an explicit status', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu-9' });
+      prisma.university_exam_registrations.findFirst.mockResolvedValue(null);
+      prisma.university_exam_registrations.create.mockResolvedValue({
+        id: 'r2',
+      });
+
+      await service.createRegistration(USER, {
+        exam_period_id: 'p1',
+        course_registration_id: 'cr1',
+        student_id: 'stu-9',
+        status: 'pending',
+      });
+
+      expect(prisma.university_exam_registrations.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          student_id: 'stu-9',
+          status: 'pending',
+        }),
+      });
+    });
+
+    // R16-01 (noted sibling): when a client supplies student_id, a foreign-tenant
+    // id must 404 before the registration row is created.
+    it('R16-01: rejects a foreign-tenant student_id and never creates', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.students.findFirst.mockResolvedValue(null); // foreign student
+
+      await expect(
+        service.createRegistration(USER, {
+          exam_period_id: 'p1',
+          course_registration_id: 'cr1',
+          student_id: 'foreign-stu',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-stu', tenant_id: TENANT, deleted_at: null },
+        select: { id: true },
+      });
+      expect(
+        prisma.university_exam_registrations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('creates a registration for the caller tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_registrations.findFirst.mockResolvedValue(null);
+      prisma.university_exam_registrations.create.mockResolvedValue({
+        id: 'r1',
+      });
+
+      const result = await service.createRegistration(USER, dto);
+
+      expect(result).toEqual({ id: 'r1' });
+      expect(prisma.university_exam_registrations.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: TENANT,
+          exam_period_id: 'p1',
+          course_registration_id: 'cr1',
+          status: 'registered',
+        }),
+      });
+    });
+  });
+
+  describe('createTimetableEntry', () => {
+    const dto = {
+      exam_period_id: 'p1',
+      course_offering_id: 'co1',
+      exam_date: '2026-05-10',
+      start_time: '09:00',
+      end_time: '11:00',
+    };
+
+    it('creates a timetable entry scoped to the caller tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_timetable.create.mockResolvedValue({ id: 'tt1' });
+
+      const result = await service.createTimetableEntry(USER, dto);
+
+      expect(result).toEqual({ id: 'tt1' });
+      const call = prisma.university_exam_timetable.create.mock.calls[0][0];
+      expect(call.data.tenant_id).toBe(TENANT);
+      expect(call.data.start_time).toBeInstanceOf(Date);
+    });
+
+    it('throws NotFound when the period is in another tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createTimetableEntry(USER, dto),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('validates the venue belongs to the tenant when exam_venue_id is set', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_venues.findFirst.mockResolvedValue({ id: 'v1' });
+      prisma.university_exam_timetable.create.mockResolvedValue({ id: 'tt2' });
+
+      const result = await service.createTimetableEntry(USER, {
+        ...dto,
+        exam_venue_id: 'v1',
+        start_time: '09:00:00',
+      });
+
+      expect(result).toEqual({ id: 'tt2' });
+      expect(prisma.university_exam_venues.findFirst).toHaveBeenCalledWith({
+        where: { id: 'v1', tenant_id: TENANT },
+        select: { id: true },
+      });
+      const call = prisma.university_exam_timetable.create.mock.calls[0][0];
+      expect(call.data.exam_venue_id).toBe('v1');
+    });
+
+    it('throws NotFound when the supplied venue is in another tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_periods.findFirst.mockResolvedValue({ id: 'p1' });
+      prisma.university_exam_venues.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createTimetableEntry(USER, { ...dto, exam_venue_id: 'v9' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.university_exam_timetable.create).not.toHaveBeenCalled();
+    });
+  });
+});

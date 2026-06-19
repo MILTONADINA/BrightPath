@@ -5,15 +5,21 @@ import { AnalyticsMetricsController } from './analytics-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { AnalyticsActivityController } from './analytics-activity.controller';
 import { ReportTemplatesController } from './report-templates.controller';
+import { ReportTemplatesService } from './report-templates.service';
+import { RiskAlertsController } from './risk-alerts.controller';
+import { RiskAlertsService } from './risk-alerts.service';
 import { ActivityFeedService } from './activity-feed.service';
 import { StatsService } from './stats.service';
 import { StatsDashboardService } from './stats-dashboard.service';
+import { UsageMetricsService } from './usage-metrics.service';
 import { StatsMetricsService } from './stats-metrics.service';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
 import { StatsTrendsService } from './stats-trends.service';
 import { StatsClassService } from './stats-class.service';
 import { AdvancedAnalyticsController } from './advanced-analytics.controller';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
+import { AnalyticsChartsController } from './analytics-charts.controller';
+import { AnalyticsChartsService } from './analytics-charts.service';
 import { AdvancedPerformanceService } from './advanced-performance.service';
 import { AdvancedClassComparisonService } from './advanced-class-comparison.service';
 import { AdvancedEngagementService } from './advanced-engagement.service';
@@ -30,22 +36,28 @@ import { PrismaModule } from '../prisma/prisma.module';
     AnalyticsEngagementController,
     AnalyticsActivityController,
     ReportTemplatesController,
+    RiskAlertsController,
     AdvancedAnalyticsController,
+    AnalyticsChartsController,
   ],
   providers: [
     ActivityFeedService,
     StatsService,
     StatsDashboardService,
+    UsageMetricsService,
     StatsMetricsService,
     StatsTenantAnalyticsService,
     StatsTrendsService,
     StatsClassService,
     AdvancedAnalyticsService,
+    AnalyticsChartsService,
     AdvancedPerformanceService,
     AdvancedClassComparisonService,
     AdvancedEngagementService,
     InsightsService,
     InsightsGeminiService,
+    ReportTemplatesService,
+    RiskAlertsService,
   ],
 })
 export class AnalyticsModule {}

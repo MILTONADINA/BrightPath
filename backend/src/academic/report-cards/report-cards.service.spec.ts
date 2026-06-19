@@ -276,34 +276,29 @@ describe('ReportCardsService', () => {
       const enrollments = [
         {
           student_id: 'stu-1',
-          students: { id: 'stu-1', first_name: 'A', last_name: 'B' },
+          students: {
+            id: 'stu-1',
+            first_name: 'A',
+            last_name: 'B',
+            admission_number: 'ADM-001',
+            student_enrollments: [{ class_sections: { name: '5A' } }],
+          },
         },
         {
           student_id: 'stu-2',
-          students: { id: 'stu-2', first_name: 'C', last_name: 'D' },
+          students: {
+            id: 'stu-2',
+            first_name: 'C',
+            last_name: 'D',
+            admission_number: 'ADM-002',
+            student_enrollments: [{ class_sections: { name: '5A' } }],
+          },
         },
       ];
 
       (mockPrismaService as any).student_enrollments.findMany.mockResolvedValue(
         enrollments,
       );
-
-      // Mock generateReportCard dependencies for each student
-      mockPrismaService.students.findFirst
-        .mockResolvedValueOnce({
-          id: 'stu-1',
-          first_name: 'A',
-          last_name: 'B',
-          admission_number: 'ADM-001',
-          student_enrollments: [{ class_sections: { name: '5A' } }],
-        })
-        .mockResolvedValueOnce({
-          id: 'stu-2',
-          first_name: 'C',
-          last_name: 'D',
-          admission_number: 'ADM-002',
-          student_enrollments: [{ class_sections: { name: '5A' } }],
-        });
 
       mockPrismaService.terms.findFirst.mockResolvedValue({
         id: 'term-1',
@@ -313,7 +308,29 @@ describe('ReportCardsService', () => {
         academic_years: { name: '2026' },
       });
 
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      // Batched grades for the whole roster (grouped in memory by student_id).
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          student_id: 'stu-1',
+          marks_obtained: 80,
+          letter_grade: 'B',
+          percentage: 80,
+          remarks: null,
+          subjects: { name: 'Math' },
+        },
+        {
+          student_id: 'stu-2',
+          marks_obtained: 60,
+          letter_grade: 'D',
+          percentage: 60,
+          remarks: null,
+          subjects: { name: 'English' },
+        },
+      ]);
+      (mockPrismaService as any).attendance_entries.findMany.mockResolvedValue([
+        { student_id: 'stu-1', status: 'present' },
+        { student_id: 'stu-2', status: 'absent' },
+      ]);
 
       const results = await service.generateBulkReportCards(
         'class-1',
@@ -327,6 +344,37 @@ describe('ReportCardsService', () => {
       expect(results[1].studentId).toBe('stu-2');
       expect(results[1].pdfBuffer).toBeInstanceOf(Buffer);
 
+      // Perf: term fetched once (hoisted), not per-student.
+      expect(mockPrismaService.terms.findFirst).toHaveBeenCalledTimes(1);
+      // Perf: a single batched grades query + single attendance query for the
+      // whole roster, instead of ~4 queries per student.
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledTimes(1);
+      expect(
+        (mockPrismaService as any).attendance_entries.findMany,
+      ).toHaveBeenCalledTimes(1);
+      // No per-student student lookup — the student record comes from the
+      // enrollment include.
+      expect(mockPrismaService.students.findFirst).not.toHaveBeenCalled();
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            student_id: { in: ['stu-1', 'stu-2'] },
+            assessments: { term_id: 'term-1' },
+          }),
+        }),
+      );
+      expect(
+        (mockPrismaService as any).attendance_entries.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            student_id: { in: ['stu-1', 'stu-2'] },
+          }),
+        }),
+      );
+
       expect(
         (mockPrismaService as any).student_enrollments.findMany,
       ).toHaveBeenCalledWith({
@@ -337,7 +385,14 @@ describe('ReportCardsService', () => {
           status: 'enrolled',
         },
         include: {
-          students: { select: { id: true, first_name: true, last_name: true } },
+          students: {
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              admission_number: true,
+            },
+          },
         },
         take: 500,
       });

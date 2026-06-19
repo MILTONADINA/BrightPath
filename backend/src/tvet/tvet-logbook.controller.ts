@@ -17,9 +17,9 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { Prisma } from '@prisma/client';
 import { TvetService } from './tvet.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
+import { ownerContext } from './tvet-attachments.helpers';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -51,11 +51,10 @@ export class TvetLogbookController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.addLogbookEntry({
-      ...dto,
-      attachment_id: attachmentId,
-      tenant_id: tenantId,
-    } as unknown as Prisma.attachment_logbooksUncheckedCreateInput);
+    return this.tvetService.addLogbookEntry(
+      { ...dto, attachment_id: attachmentId, tenant_id: tenantId },
+      ownerContext(req),
+    );
   }
 
   @Get('attachments/:attachmentId/logbook')
@@ -64,8 +63,11 @@ export class TvetLogbookController {
   @ApiParam({ name: 'attachmentId', format: 'uuid' })
   findLogbookEntries(
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Req() req: Request,
   ) {
-    return this.tvetService.findLogbookEntries(attachmentId);
+    const tenantId = req.user?.tenant_id ?? '';
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    return this.tvetService.findLogbookEntries(attachmentId, tenantId);
   }
 
   @Patch('logbook/:id')
@@ -77,11 +79,7 @@ export class TvetLogbookController {
     @Body() dto: UpdateLogbookEntryDto,
     @Req() req: Request,
   ) {
-    return this.tvetService.updateLogbookEntry(
-      id,
-      dto,
-      req.user?.tenant_id ?? '',
-    );
+    return this.tvetService.updateLogbookEntry(id, dto, ownerContext(req));
   }
 
   @Post('logbook/:id/approve')

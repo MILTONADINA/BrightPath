@@ -8,6 +8,7 @@ import {
   Param,
   Req,
   UseGuards,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -21,6 +22,7 @@ import { FeatureFlagsService } from './feature-flags.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AppRole } from '../auth/app-roles';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import {
   CreateFeatureFlagDto,
@@ -81,13 +83,16 @@ export class FeatureFlagsController {
 
   @Post(':key/override')
   @ApiOperation({
-    summary: 'Set per-tenant override (platform admin)',
+    summary: 'Set per-tenant override',
     description:
-      'Creates or updates a per-tenant feature flag override. ' +
-      "If tenant_id is omitted in the body, the requesting user's tenant is used.",
+      'Creates or updates a per-tenant feature flag override. Tenant-scoped ' +
+      'admins (ADMIN/OWNER) may only target their OWN tenant (the body ' +
+      'tenant_id is rejected if it differs); only PLATFORM_ADMIN may target ' +
+      "an arbitrary tenant. If omitted, the caller's tenant is used.",
   })
   @ApiParam({ name: 'key', description: 'Feature flag key' })
   @ApiResponse({ status: 200, description: 'Override set' })
+  @ApiResponse({ status: 403, description: 'Cross-tenant override forbidden' })
   @ApiResponse({ status: 404, description: 'Flag not found' })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN, UserRole.OWNER)
   async setOverride(
@@ -95,7 +100,18 @@ export class FeatureFlagsController {
     @Body() dto: SetTenantOverrideDto,
     @Req() req: Request,
   ) {
-    const tenantId = dto.tenant_id ?? req.user?.tenant_id;
+    // SECURITY (R7-06): never trust dto.tenant_id from a tenant-scoped admin.
+    const callerTenant = req.user?.tenant_id;
+    const roles = (req as Request & { userRoles?: AppRole[] }).userRoles ?? [];
+    const isPlatformAdmin = roles.includes(UserRole.PLATFORM_ADMIN);
+    if (!isPlatformAdmin && dto.tenant_id && dto.tenant_id !== callerTenant) {
+      throw new ForbiddenException(
+        'You may only set feature-flag overrides for your own tenant',
+      );
+    }
+    const tenantId = isPlatformAdmin
+      ? (dto.tenant_id ?? callerTenant)
+      : callerTenant;
     if (!tenantId) {
       return { error: 'No tenant_id available' };
     }

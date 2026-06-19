@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { ENROLLED_STATUSES } from './enrollment-status';
 
 interface FindAllOptions {
   userId: string;
@@ -46,7 +47,7 @@ export class StudentsCoreService {
       where.student_enrollments = {
         some: {
           class_sections: { class_id: classId },
-          status: 'active',
+          status: { in: ENROLLED_STATUSES },
           deleted_at: null,
         },
       };
@@ -57,7 +58,10 @@ export class StudentsCoreService {
         where,
         include: {
           student_enrollments: {
-            where: { status: 'active', deleted_at: null },
+            where: {
+              status: { in: ENROLLED_STATUSES },
+              deleted_at: null,
+            },
             include: { class_sections: { include: { classes: true } } },
           },
           // Medical PII is intentionally NOT eager-loaded: it is encrypted at

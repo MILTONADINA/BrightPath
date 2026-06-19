@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 
 @Injectable()
 export class TransportFleetService {
@@ -8,6 +9,11 @@ export class TransportFleetService {
 
   // ========== VEHICLES ==========
   async createVehicle(data: Prisma.transport_vehiclesUncheckedCreateInput) {
+    await assertOrganizationInTenant(
+      this.prisma,
+      data.tenant_id,
+      data.organization_id,
+    );
     return this.prisma.transport_vehicles.create({ data });
   }
 
@@ -78,6 +84,11 @@ export class TransportFleetService {
 
   // ========== DRIVERS ==========
   async createDriver(data: Prisma.transport_driversUncheckedCreateInput) {
+    await assertOrganizationInTenant(
+      this.prisma,
+      data.tenant_id,
+      data.organization_id,
+    );
     return this.prisma.transport_drivers.create({ data });
   }
 

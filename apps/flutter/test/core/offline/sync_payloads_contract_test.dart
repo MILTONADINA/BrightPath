@@ -127,14 +127,14 @@ void main() {
       final entries = (op.data['entries'] as List).cast<Map<String, dynamic>>();
       for (final e in entries) {
         expect(e.keys.every(_entryAllowed.contains), isTrue,
-            reason: 'unexpected entry key in ${e.keys}');
+            reason: 'unexpected entry key in ${e.keys}',);
         expect(_entryAllowed.difference(e.keys.toSet()), isEmpty);
       }
       // The present/absent marks actually round-trip (the bug this fixes).
       expect(entries.firstWhere((e) => e['student_id'] == 's1')['status'],
-          'present');
+          'present',);
       expect(entries.firstWhere((e) => e['student_id'] == 's2')['status'],
-          'absent');
+          'absent',);
     });
 
     test('status omitted when null (avoids enum whitelist 400)', () {
@@ -155,11 +155,11 @@ void main() {
 
     test('stable record id is deterministic per (class,date)', () {
       final a = SyncPayloads.stableAttendanceRecordId(
-          classId: 'c', date: '2026-06-04');
+          classId: 'c', date: '2026-06-04',);
       final b = SyncPayloads.stableAttendanceRecordId(
-          classId: 'c', date: '2026-06-04');
+          classId: 'c', date: '2026-06-04',);
       final c = SyncPayloads.stableAttendanceRecordId(
-          classId: 'c', date: '2026-06-05');
+          classId: 'c', date: '2026-06-05',);
       expect(a, b);
       expect(a, isNot(c));
       expect(op.data['id'], a == op.data['id'] ? a : op.data['id']);
@@ -199,7 +199,7 @@ void main() {
 
     test('keys are a subset of the DTO whitelist', () {
       expect(op.data.keys.every(_clinicAllowed.contains), isTrue,
-          reason: 'unexpected key in ${op.data.keys}');
+          reason: 'unexpected key in ${op.data.keys}',);
     });
 
     test('every required DTO field is present', () {
@@ -256,7 +256,7 @@ void main() {
 
     test('keys are a subset of the DTO whitelist', () {
       expect(op.data.keys.every(_roundAllowed.contains), isTrue,
-          reason: 'unexpected key in ${op.data.keys}');
+          reason: 'unexpected key in ${op.data.keys}',);
     });
 
     test('every required DTO field is present', () {

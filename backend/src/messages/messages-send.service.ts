@@ -36,28 +36,31 @@ export class MessagesSendService {
     );
 
     if (dto.clientMessageId) {
+      // R70-02: dedup on the actual clientMessageId (stored in the attachments
+      // JSON), NOT on message content — the old `content: dto.content` match
+      // mis-fired across distinct same-text messages and missed the real key.
+      // NOTE: this is still a TOCTOU read-then-create. The durable atomic fix is
+      // a real `client_message_id` column + @@unique(conversation_id,
+      // client_message_id) with a P2002 catch (owner migration — see register);
+      // until then this at least keys dedup on the idempotency key.
       const existing = await this.prisma.conversation_messages.findFirst({
         where: {
           conversation_id: dto.conversationId,
           sender_id: senderId,
           tenant_id: tenantId,
-          content: dto.content,
+          attachments: {
+            path: ['clientMessageId'],
+            equals: dto.clientMessageId,
+          },
         },
         include: { users: true },
       });
 
       if (existing) {
-        const meta = existing.attachments as Record<string, unknown> | null;
-        if (
-          meta &&
-          typeof meta === 'object' &&
-          meta['clientMessageId'] === dto.clientMessageId
-        ) {
-          this.logger.debug(
-            `Idempotent message hit: clientMessageId=${dto.clientMessageId}`,
-          );
-          return this.conversationsService.toMessageResponse(existing);
-        }
+        this.logger.debug(
+          `Idempotent message hit: clientMessageId=${dto.clientMessageId}`,
+        );
+        return this.conversationsService.toMessageResponse(existing);
       }
     }
 

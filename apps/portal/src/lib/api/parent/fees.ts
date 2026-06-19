@@ -52,10 +52,22 @@ export async function fetchChildInvoices(
   studentId: string,
   _tenantId?: string
 ): Promise<ChildInvoice[]> {
-  const { data } = await backendApi.get<ChildInvoice[]>(
-    `/finance/students/${studentId}/invoices`
-  );
-  return data;
+  // The backend returns raw `invoices` rows whose money columns are
+  // total_amount / amount_paid (Decimal -> JSON string); the portal reads
+  // total_amount / paid_amount. Map at the boundary so Paid/balance render the
+  // real values instead of 0 (R25-02 sibling).
+  const { data } = await backendApi.get<
+    Array<Omit<ChildInvoice, 'total_amount' | 'paid_amount'> & {
+      total_amount?: number | string | null;
+      amount_paid?: number | string | null;
+      paid_amount?: number | string | null;
+    }>
+  >(`/finance/students/${studentId}/invoices`);
+  return (data || []).map(({ amount_paid, ...inv }) => ({
+    ...inv,
+    total_amount: Number(inv.total_amount) || 0,
+    paid_amount: Number(amount_paid ?? inv.paid_amount) || 0,
+  }));
 }
 
 export interface ChildPayment {

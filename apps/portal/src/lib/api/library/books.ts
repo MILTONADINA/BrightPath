@@ -15,12 +15,17 @@ export interface LibraryBook {
     cover_image_url?: string | null; notes?: string | null; created_at: string; updated_at: string;
 }
 
+// Matches the real backend row from GET /library/borrowings: the columns on
+// the library_borrowings table plus the `include: { library_books: true }`
+// relation. There is NO borrowed_at / issued_at / returned_at column and NO
+// borrower/student include — render code must use these fields only.
 export interface LibraryBorrowing {
     id: string; tenant_id: string; book_id: string; borrower_type: 'student' | 'staff';
     borrower_id: string; borrowed_date: string; due_date: string; returned_date?: string | null;
     status: 'borrowed' | 'returned' | 'overdue' | 'lost'; condition_at_return?: string | null;
     fine_amount: number; fine_paid: boolean; notes?: string | null; issued_by: string;
     returned_to?: string | null; created_at: string; updated_at: string;
+    library_books?: { id?: string; title?: string | null } | null;
 }
 
 export async function addBook(input: Omit<LibraryBook, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>): Promise<LibraryBook> {
@@ -61,8 +66,14 @@ export async function returnBook(borrowingId: string, _condition?: string, _retu
     const { data } = await backendApi.post(`/library/return/${borrowingId}`); return data;
 }
 
-export async function renewBorrowing(borrowingId: string, days = 14): Promise<LibraryBorrowing> {
-  const { data } = await backendApi.patch<LibraryBorrowing>(`/library/borrowings/${borrowingId}/renew`, { days }); return data;
+// No PATCH /library/borrowings/:id/renew route exists on any library
+// controller. Fail honestly instead of firing a guaranteed-404 PATCH that the
+// success handler would mislabel as "Borrowing renewed". Re-enable by restoring
+// the real call once the backend ships a renew route.
+export const BORROWING_RENEW_AVAILABLE = false;
+
+export async function renewBorrowing(_borrowingId: string, _days = 14): Promise<LibraryBorrowing> {
+  throw new Error('Book renewal is not available yet.');
 }
 
 export async function fetchBorrowings(params?: { studentId?: string; borrowerId?: string; borrowerType?: 'student' | 'staff'; status?: LibraryBorrowing['status'] }): Promise<LibraryBorrowing[]> {

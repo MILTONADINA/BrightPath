@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
+import { assertClassFksInTenant, ClassFkInput } from './class-fk-guard';
 
 @Injectable()
 export class ClassesService {
@@ -18,9 +19,10 @@ export class ClassesService {
   ) {}
 
   async create(data: Prisma.classesUncheckedCreateInput) {
+    // R18-01: every client FK must live in the caller's tenant (Prisma bypasses RLS).
+    await assertClassFksInTenant(this.prisma, data.tenant_id, data);
     return this.prisma.$transaction(async (tx) => {
       const newClass = await tx.classes.create({ data });
-
       await tx.class_sections.create({
         data: {
           tenant_id: data.tenant_id,
@@ -33,7 +35,6 @@ export class ClassesService {
           room_number: data.room_number,
         },
       });
-
       return newClass;
     });
   }
@@ -79,6 +80,21 @@ export class ClassesService {
     };
   }
 
+  /** List the tenant's active class sections for dropdowns. */
+  async findAllSections(userId: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
+    return this.prisma.class_sections.findMany({
+      where: { tenant_id: user.tenant_id, is_active: true },
+      select: { id: true, name: true },
+      take: 100,
+      orderBy: { name: 'asc' },
+    });
+  }
+
   async getTimetable(classId: string, tenantId: string) {
     return this.prisma.timetable_entries.findMany({
       where: { class_section_id: classId, tenant_id: tenantId },
@@ -104,6 +120,7 @@ export class ClassesService {
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Class not found');
+    await assertClassFksInTenant(this.prisma, tenantId, data as ClassFkInput); // R18-01
     return this.prisma.classes.update({ where: { id }, data });
   }
 
@@ -115,6 +132,29 @@ export class ClassesService {
     return this.prisma.classes.update({
       where: { id },
       data: { is_active: false },
+    });
+  }
+
+  /**
+   * List the subjects taught in a class section (join via class_subjects).
+   * `classId` is the class_sections id used throughout this codebase.
+   */
+  async getSubjects(classId: string, tenantId: string) {
+    return this.prisma.class_subjects.findMany({
+      where: { class_section_id: classId, tenant_id: tenantId },
+      take: 100,
+      include: {
+        subjects: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            category: true,
+          },
+        },
+        users: { select: { id: true, first_name: true, last_name: true } },
+      },
+      orderBy: { created_at: 'asc' },
     });
   }
 
@@ -130,12 +170,11 @@ export class ClassesService {
       return Number(result[0]?.count || 0);
     } catch (e) {
       this.logger.error('Error counting students:', e);
-      return 0;
+      throw e; // never mask a transient DB error as an empty (0-student) class
     }
   }
 
   // ── Delegated to ClassesGradeLevelsService ──
-
   findAllGradeLevels(userId: string) {
     return this.gradeLevelsService.findAllGradeLevels(userId);
   }

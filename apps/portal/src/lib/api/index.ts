@@ -206,9 +206,12 @@ function createResource<
 // ============================================================================
 
 export const api = {
-  // Core entities
-  academicYears: createResource<AcademicYear>('/academics/years'),
-  terms: createResource<Term>('/academics/terms'),
+  // Core entities — backend controllers are @Controller('academic') (singular):
+  // academic.controller (years), academic-terms.controller (terms),
+  // academic-courses.controller (courses). Class sections live under the
+  // standalone @Controller('classes') (classes.controller).
+  academicYears: createResource<AcademicYear>('/academic/years'),
+  terms: createResource<Term>('/academic/terms'),
   schools: createResource<School>('/admin/schools'),
 
   // Users & Profiles
@@ -216,8 +219,8 @@ export const api = {
 
   // Students
   students: createResource<Student, CreateStudentInput, UpdateStudentInput>('/students'),
-  classSections: createResource<ClassSection>('/academics/classes'),
-  courses: createResource<Course>('/academics/courses'),
+  classSections: createResource<ClassSection>('/classes'),
+  courses: createResource<Course>('/academic/courses'),
 
   // Academics
   assessments: createResource<Assessment>('/assessments'),

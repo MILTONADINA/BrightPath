@@ -43,8 +43,10 @@ export class TransportRouteStopsController {
   addRouteStop(
     @Param('routeId', ParseUUIDPipe) routeId: string,
     @Body() data: CreateRouteStopDto,
+    @Req() req: Request,
   ) {
-    return this.transportService.addRouteStop({ ...data, route_id: routeId });
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.transportService.addRouteStop(routeId, tenantId, data);
   }
 
   @Patch('stops/:id')

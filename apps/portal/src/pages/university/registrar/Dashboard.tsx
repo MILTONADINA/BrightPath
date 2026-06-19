@@ -154,7 +154,7 @@ export default function RegistrarDashboard() {
                             {format(new Date(student.created_at), "PP")}
                           </td>
                           <td sx={{ py: 1, px: 2 }}>
-                            <Button variant="ghost" size="sm">View</Button>
+                            <Button variant="ghost" size="sm" disabled title="Student details coming soon" aria-label="View student (coming soon)">View</Button>
                           </td>
                         </tr>
                       ))}

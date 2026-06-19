@@ -1,30 +1,45 @@
-import { IsString, IsOptional, IsBoolean } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsBoolean,
+  IsEmail,
+  MaxLength,
+} from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateSchoolDto {
   @ApiPropertyOptional({ description: 'School name' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   name?: string;
 
+  // schools.address is an unbounded text column; cap free-text to avoid
+  // multi-MB writes (consistent with CreateSchoolDto and other DTO bounds).
   @ApiPropertyOptional({ description: 'School address' })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   address?: string;
 
   @ApiPropertyOptional({ description: 'School phone number' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   phone?: string;
 
+  // @IsEmail validates shape but does not bound length; schools.email is
+  // VarChar(255), so cap it explicitly to fail-fast before the DB write.
   @ApiPropertyOptional({ description: 'School email address' })
   @IsOptional()
-  @IsString()
+  @IsEmail()
+  @MaxLength(255)
   email?: string;
 
   @ApiPropertyOptional({ description: 'School type' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   type?: string;
 
   @ApiPropertyOptional({ description: 'Whether the school is active' })

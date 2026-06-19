@@ -69,6 +69,30 @@ describe('useAttendanceConflicts', () => {
     expect(queueOperation).toHaveBeenCalled();
   });
 
+  // R4-01 regression: the offline branch MUST persist the attendance_records op
+  // through queueOperation. Previously MarkAttendance passed a no-op stub, so
+  // these records were silently discarded while a success toast still showed.
+  // Here we assert the records op is actually handed to the queue.
+  it('persists the attendance_records op (and a session op) to the queue when offline', async () => {
+    const queueOperation = vi.fn();
+    const opts = buildOptions({ isOnline: false, sessionId: undefined, queueOperation });
+    const { result } = renderHook(() => useAttendanceConflicts(opts));
+    await act(async () => {
+      await result.current.handleSave();
+    });
+    // No existing session id -> a session create op is queued first.
+    expect(queueOperation).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'create', table: 'attendance_sessions' })
+    );
+    // The actual attendance records op carries every marked student.
+    const recordsCall = queueOperation.mock.calls.find(
+      ([op]) => op.table === 'attendance_records'
+    );
+    expect(recordsCall).toBeTruthy();
+    expect(Array.isArray(recordsCall![0].data)).toBe(true);
+    expect(recordsCall![0].data).toHaveLength(2);
+  });
+
   it('calls createAttendanceSession when online and no sessionId', async () => {
     const createAttendanceSession = vi.fn().mockResolvedValue({ id: 'sess99' });
     const bulkUpsertAttendance = vi.fn().mockResolvedValue(undefined);

@@ -15,7 +15,9 @@ export function useHouses() {
     queryKey: ["houses"],
     queryFn: async () => {
       const { data } = await backendApi.get("/activities/houses/list");
-      return data.data as House[];
+      // R71-02: backendApi already unwraps the {success,data} envelope, so `data`
+      // is the bare array — tolerate both shapes (the useTvet/activities pattern).
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as House[];
     },
   });
 }
@@ -29,13 +31,22 @@ export function useCreateHouse() {
     mutationFn: async (house: Partial<House>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "houses");
-      const { data } = await backendApi.post("/activities/houses", house);
+      // Send only the columns the backend DTO whitelists. organization_id is
+      // derived server-side from the JWT tenant; the houses FK is
+      // house_master_id (the staff patron) — never patron_staff_id/id/tenant_id.
+      const payload = {
+        name: house.name,
+        color: house.color,
+        motto: house.motto,
+        house_master_id: house.patron_staff_id,
+      };
+      const { data } = await backendApi.post("/activities/houses", payload);
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
-        action: "house.created", entityType: "house", entityId: data.data?.id,
+        action: "house.created", entityType: "house", entityId: (data?.data ?? data)?.id,
         details: { name: house.name },
       });
-      return data.data;
+      return data?.data ?? data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["houses"] });
@@ -60,7 +71,7 @@ export function useUpdateHouse() {
         action: "house.updated", entityType: "house", entityId: id,
         details: { updates: Object.keys(data) },
       });
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["houses"] });
@@ -85,7 +96,7 @@ export function useAssignStudentToHouse() {
         action: "house.student_assigned", entityType: "student_house_assignment",
         details: { studentId: data.studentId, houseId: data.houseId },
       });
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["houses"] });
@@ -102,7 +113,10 @@ export function useHousePointsLeaderboard(academicYearId?: string) {
       const params = new URLSearchParams();
       if (academicYearId) params.append("academicYearId", academicYearId);
       const { data } = await backendApi.get(`/activities/houses/leaderboard?${params}`);
-      return data.data as { house: House; totalPoints: number }[];
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as {
+        house: House;
+        totalPoints: number;
+      }[];
     },
   });
 }
@@ -112,7 +126,7 @@ export function useHousePointsHistory(houseId: string) {
     queryKey: ["house-points-history", houseId],
     queryFn: async () => {
       const { data } = await backendApi.get(`/activities/houses/${houseId}/points-history`);
-      return data.data as HousePoints[];
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as HousePoints[];
     },
     enabled: !!houseId,
   });
@@ -133,7 +147,7 @@ export function useAwardHousePoints() {
         action: "house.points_awarded", entityType: "house_points",
         details: { houseId, points: data.points, reason: data.reason },
       });
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["house-points-leaderboard"] });
@@ -159,7 +173,7 @@ export function useDeductHousePoints() {
         action: "house.points_deducted", entityType: "house_points",
         details: { houseId, points: data.points, reason: data.reason },
       });
-      return response.data.data;
+      return response.data?.data ?? response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["house-points-leaderboard"] });
@@ -175,7 +189,10 @@ export function useStudentActivities(studentId: string) {
     queryKey: ["student-activities", studentId],
     queryFn: async () => {
       const { data } = await backendApi.get(`/activities/students/${studentId}`);
-      return data.data as { activities: (Activity & { role: string; enrolledAt: string })[]; house?: House };
+      return (data?.activities ? data : (data?.data ?? { activities: [], house: undefined })) as {
+        activities: (Activity & { role: string; enrolledAt: string })[];
+        house?: House;
+      };
     },
     enabled: !!studentId,
   });

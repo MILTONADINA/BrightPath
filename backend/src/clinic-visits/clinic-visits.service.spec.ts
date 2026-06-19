@@ -175,10 +175,60 @@ describe('ClinicVisitsService', () => {
         service.create(TENANT, { student_id: 'foreign-stu', complaint: 'x' }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-stu', tenant_id: TENANT },
+        where: { id: 'foreign-stu', tenant_id: TENANT, deleted_at: null },
         select: { id: true },
       });
       expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
+    });
+
+    // R9-22: the online POST carries a client-minted id for offline idempotency.
+    describe('client-supplied id (R9-22 idempotency)', () => {
+      const CLIENT_ID = '33333333-3333-4333-8333-333333333333';
+
+      it('stamps the client id on a fresh create when no row exists', async () => {
+        prisma.clinic_visits.findFirst.mockResolvedValue(null);
+        prisma.clinic_visits.create.mockResolvedValue(dbRow({ id: CLIENT_ID }));
+        await service.create(TENANT, {
+          id: CLIENT_ID,
+          student_id: 'stu-1',
+          complaint: 'Headache',
+        });
+        // existence probe is tenant-scoped so a guessed id can't cross tenants
+        expect(prisma.clinic_visits.findFirst).toHaveBeenCalledWith({
+          where: { id: CLIENT_ID, tenant_id: TENANT },
+          select: { id: true },
+        });
+        const arg = prisma.clinic_visits.create.mock.calls[0][0].data;
+        expect(arg.id).toBe(CLIENT_ID);
+        expect(arg.tenant_id).toBe(TENANT);
+        expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
+      });
+
+      it('updates in place (no second insert) when the id already exists', async () => {
+        prisma.clinic_visits.findFirst.mockResolvedValue({ id: CLIENT_ID });
+        prisma.clinic_visits.update.mockResolvedValue(dbRow({ id: CLIENT_ID }));
+        await service.create(TENANT, {
+          id: CLIENT_ID,
+          student_id: 'stu-1',
+          complaint: 'Headache',
+        });
+        expect(prisma.clinic_visits.update).toHaveBeenCalledTimes(1);
+        expect(prisma.clinic_visits.update.mock.calls[0][0].where).toEqual({
+          id: CLIENT_ID,
+        });
+        expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
+      });
+
+      it('does NOT probe for an existing row when no id is supplied', async () => {
+        prisma.clinic_visits.create.mockResolvedValue(dbRow());
+        await service.create(TENANT, {
+          student_id: 'stu-1',
+          complaint: 'Headache',
+        });
+        expect(prisma.clinic_visits.findFirst).not.toHaveBeenCalled();
+        const arg = prisma.clinic_visits.create.mock.calls[0][0].data;
+        expect(arg.id).toBeUndefined();
+      });
     });
   });
 
@@ -261,7 +311,7 @@ describe('ClinicVisitsService', () => {
         service.update(TENANT, 'cv-1', { student_id: 'foreign-stu' }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-stu', tenant_id: TENANT },
+        where: { id: 'foreign-stu', tenant_id: TENANT, deleted_at: null },
         select: { id: true },
       });
       expect(prisma.clinic_visits.update).not.toHaveBeenCalled();

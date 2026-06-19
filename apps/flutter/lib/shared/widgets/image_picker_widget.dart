@@ -24,6 +24,12 @@ class ImagePickerWidget extends ConsumerStatefulWidget {
   /// Optional upload context hint forwarded to the backend (e.g. 'message').
   final String? uploadContext;
 
+  /// R74: originating-entity identifiers (conversationId, clientMessageId, …)
+  /// persisted with a QUEUED offline upload so the replay can reconcile the
+  /// server URL back into the right entity. Built lazily per pick so each upload
+  /// carries a fresh, stable clientMessageId. Null → no offline reconciliation.
+  final Map<String, dynamic> Function()? buildReconcileContext;
+
   /// How large the thumbnail preview should be.
   final double thumbnailSize;
 
@@ -31,6 +37,7 @@ class ImagePickerWidget extends ConsumerStatefulWidget {
     super.key,
     required this.onUploaded,
     this.uploadContext,
+    this.buildReconcileContext,
     this.thumbnailSize = 72,
   });
 
@@ -98,6 +105,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
       final result = await service.upload(
         file,
         context: widget.uploadContext ?? 'message',
+        reconcileContext: widget.buildReconcileContext?.call(),
         onProgress: (progress) {
           _updateState(_state.copyWith(
             status: PickUploadStatus.uploading,

@@ -25,6 +25,7 @@ import {
   fetchFacility,
   createFacility,
   updateFacility,
+  MAINTENANCE_WRITE_AVAILABLE,
 } from '@/lib/api/maintenance';
 
 describe('api/maintenance', () => {
@@ -129,5 +130,42 @@ describe('api/maintenance', () => {
       await updateFacility('fac1', { status: 'maintenance' });
       expect(mockPatch).toHaveBeenCalledWith('/maintenance/facilities/fac1', { status: 'maintenance' });
     });
+  });
+
+  // ---- Graceful degradation (R17-09) ----
+  // The maintenance backend (controller/service/tables) does not exist yet, so the
+  // dashboard reads must NOT throw on 404 — they degrade to empty so the page shows
+  // its empty states (mirroring the catering/stores/warden sibling dashboards).
+  describe('graceful 404 degradation', () => {
+    it('fetchMaintenanceStats returns zeroed stats when the endpoint 404s', async () => {
+      mockGet.mockRejectedValueOnce(new Error('Request failed with status code 404'));
+      const result = await fetchMaintenanceStats();
+      expect(result).toEqual({ pending: 0, inProgress: 0, completedThisMonth: 0, urgent: 0 });
+    });
+
+    it('fetchMaintenanceRequests returns [] when the endpoint 404s', async () => {
+      mockGet.mockRejectedValueOnce(new Error('Request failed with status code 404'));
+      const result = await fetchMaintenanceRequests();
+      expect(result).toEqual([]);
+    });
+
+    it('fetchFacilities returns [] when the endpoint 404s', async () => {
+      mockGet.mockRejectedValueOnce(new Error('Request failed with status code 404'));
+      const result = await fetchFacilities();
+      expect(result).toEqual([]);
+    });
+
+    it('falls back to empty when the endpoint returns null data', async () => {
+      mockGet.mockResolvedValueOnce({ data: null });
+      const result = await fetchMaintenanceRequests();
+      expect(result).toEqual([]);
+    });
+  });
+
+  // ---- Dead write-path guard (R17-09) ----
+  // No POST /maintenance/* handler exists; the dashboard disables write controls via
+  // this flag rather than firing requests that always fail. Keep false until backend lands.
+  it('MAINTENANCE_WRITE_AVAILABLE is false while the backend is absent', () => {
+    expect(MAINTENANCE_WRITE_AVAILABLE).toBe(false);
   });
 });

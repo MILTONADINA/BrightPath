@@ -3,9 +3,27 @@ import {
   IsString,
   IsOptional,
   IsNumber,
+  IsInt,
   IsDateString,
   IsUUID,
+  IsIn,
+  Min,
+  Max,
+  MaxLength,
 } from 'class-validator';
+
+// Enum sets the assessments row + downstream status transitions / report
+// grouping key on. Out-of-enum values silently break publish/verify and
+// findAll(where.status). Mirrors assessments/dto/create-assessment.dto.ts.
+const ASSESSMENT_TYPES = ['cat', 'exam', 'quiz', 'assignment', 'project'];
+const ASSESSMENT_STATUSES = [
+  'draft',
+  'published',
+  'locked',
+  'submitted',
+  'verified',
+  'released',
+];
 
 export class CreateAssessmentDto {
   @ApiPropertyOptional({
@@ -18,14 +36,16 @@ export class CreateAssessmentDto {
 
   @ApiProperty({ description: 'Assessment name', example: 'Mid-Term Exam' })
   @IsString()
+  @MaxLength(200)
   name!: string;
 
   @ApiPropertyOptional({
     description: 'Assessment type',
     example: 'exam',
-    enum: ['cat', 'exam', 'quiz', 'assignment', 'project'],
+    enum: ASSESSMENT_TYPES,
   })
   @IsString()
+  @IsIn(ASSESSMENT_TYPES)
   @IsOptional()
   type?: string;
 
@@ -34,11 +54,23 @@ export class CreateAssessmentDto {
     example: 30,
   })
   @IsNumber()
+  @Min(0)
+  @Max(100, { message: 'weight cannot exceed 100' })
   @IsOptional()
   weight?: number;
 
+  // R14-08: `assessments.max_marks` is a Prisma `Int` column (schema.prisma:586)
+  // and BOTH grade-write DTOs enforce `@IsInt()` on max_marks (the matching
+  // `grades.max_marks` column is also `Int`). Accepting a fractional max here
+  // (@IsNumber) let an assessment be created with e.g. 7.5, which then 400s on
+  // every online AND offline grade write — and on the offline replay that 400
+  // is a non-connectivity error, so the sync op exhausts its retry budget and
+  // the teacher's marks are silently lost (poison op). Enforce integer at
+  // creation so the assessment DTO agrees with the schema and the grade DTOs.
   @ApiPropertyOptional({ description: 'Maximum possible marks', example: 100 })
-  @IsNumber()
+  @IsInt()
+  @Min(1)
+  @Max(1000, { message: 'max_marks cannot exceed 1000' })
   @IsOptional()
   max_marks?: number;
 
@@ -49,9 +81,10 @@ export class CreateAssessmentDto {
 
   @ApiPropertyOptional({
     description: 'Status',
-    enum: ['draft', 'published', 'locked', 'submitted', 'verified', 'released'],
+    enum: ASSESSMENT_STATUSES,
   })
   @IsString()
+  @IsIn(ASSESSMENT_STATUSES)
   @IsOptional()
   status?: string;
 

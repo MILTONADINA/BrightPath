@@ -112,16 +112,28 @@ describe('Parent API', () => {
   });
 
   describe('fetchParentMessages', () => {
-    it('should fetch parent messages', async () => {
-      const messages = [{ id: 'm-1', subject: 'Hello' }];
+    // F-059: hit the real /communication/messages route (no /inbox alias) and
+    // partition client-side, dropping messages this parent authored.
+    it('should fetch from /communication/messages and drop own-sent', async () => {
+      const messages = [
+        { id: 'm-1', subject: 'Hello', sender_id: 'someone' },
+        { id: 'm-2', subject: 'Mine', sender_id: 'parent-1' },
+      ];
       mockGet.mockResolvedValue({ data: messages } as any);
 
       const result = await fetchParentMessages('parent-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/communication/messages/inbox', {
-        params: { userId: 'parent-1' },
+      expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
+        params: { limit: 50 },
       });
-      expect(result).toEqual(messages);
+      expect((result as Array<{ id: string }>).map((m) => m.id)).toEqual(['m-1']);
+    });
+
+    it('never calls the non-existent /messages/inbox route (F-059)', async () => {
+      mockGet.mockResolvedValue({ data: [] } as any);
+      await fetchParentMessages('parent-1');
+      const url = mockGet.mock.calls[0][0] as string;
+      expect(url).not.toContain('/inbox');
     });
   });
 
@@ -136,7 +148,7 @@ describe('Parent API', () => {
 
       const result = await fetchParentProfile('u-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/users/u-1/profile');
+      expect(mockGet).toHaveBeenCalledWith('/users/me/profile');
       expect(result).toEqual(profile);
     });
 
@@ -155,7 +167,7 @@ describe('Parent API', () => {
 
       const result = await fetchNotificationPreferences('u-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/users/u-1/notification-preferences');
+      expect(mockGet).toHaveBeenCalledWith('/users/me/notification-preferences');
       expect(result).toEqual(prefs);
     });
   });
@@ -166,7 +178,9 @@ describe('Parent API', () => {
 
       await updateParentProfile('u-1', { full_name: 'Jane Smith', phone: '+254700000000' });
 
-      expect(mockPatch).toHaveBeenCalledWith('/users/u-1/profile', {
+      // Self-update: the backend derives the target user from the JWT, so the
+      // canonical route is PATCH /users/me/profile.
+      expect(mockPatch).toHaveBeenCalledWith('/users/me/profile', {
         full_name: 'Jane Smith',
         phone: '+254700000000',
       });
@@ -216,16 +230,25 @@ describe('Parent API', () => {
   });
 
   describe('fetchParentGradesForTerm', () => {
-    it('should fetch grades for a student and term', async () => {
+    // F-009: canonical route /grades/student/:id (no /detailed alias exists);
+    // the route returns the enriched assessments{terms} shape.
+    it('should fetch grades for a student and term from the canonical route', async () => {
       const grades = [{ id: 'g-1', marks_obtained: 90, grade: 'A' }];
       mockGet.mockResolvedValue({ data: grades } as any);
 
       const result = await fetchParentGradesForTerm('stu-1', 'term-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/stu-1/detailed', {
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/stu-1', {
         params: { termId: 'term-1' },
       });
       expect(result).toEqual(grades);
+    });
+
+    it('never calls the non-existent /detailed alias (F-009)', async () => {
+      mockGet.mockResolvedValue({ data: [] } as any);
+      await fetchParentGradesForTerm('stu-1', 'term-1');
+      const url = mockGet.mock.calls[0][0] as string;
+      expect(url).not.toContain('/detailed');
     });
   });
 
@@ -328,7 +351,7 @@ describe('Parent API', () => {
 
       const result = await fetchStudentClassInfo('stu-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/students/stu-1/class-info');
+      expect(mockGet).toHaveBeenCalledWith('/parents/student/stu-1/class-info');
       expect(result).toEqual(info);
     });
 
@@ -347,7 +370,7 @@ describe('Parent API', () => {
 
       const result = await fetchPrincipal('school-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/organization/schools/school-1/principal');
+      expect(mockGet).toHaveBeenCalledWith('/parents/school/school-1/principal');
       expect(result).toEqual(principal);
     });
 
@@ -376,14 +399,20 @@ describe('Parent API', () => {
   });
 
   describe('fetchChildInvoices', () => {
-    it('should fetch invoices for a child', async () => {
-      const invoices = [{ id: 'inv-1', invoice_number: 'INV-001', total_amount: 10000 }];
-      mockGet.mockResolvedValue({ data: invoices } as any);
+    it('maps the real wire columns (amount_paid -> paid_amount) so Paid is not 0 (R25-02)', async () => {
+      // Backend returns raw invoices rows: total_amount / amount_paid (Decimal
+      // -> JSON string); there is NO paid_amount column.
+      mockGet.mockResolvedValue({
+        data: [{ id: 'inv-1', invoice_number: 'INV-001', total_amount: '10000.00', amount_paid: '4000.00' }],
+      } as any);
 
       const result = await fetchChildInvoices('stu-1');
 
       expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/invoices');
-      expect(result).toEqual(invoices);
+      expect(result[0].total_amount).toBe(10000);
+      expect(result[0].paid_amount).toBe(4000);
+      // The raw wire column name does not leak onward.
+      expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
     });
   });
 
@@ -539,26 +568,60 @@ describe('Parent API', () => {
   // ==========================================================================
 
   describe('fetchStudentInvoices', () => {
-    it('should fetch student invoices', async () => {
-      const invoices = [{ id: 'inv-1', invoice_number: 'INV-001', total_amount: 10000 }];
-      mockGet.mockResolvedValue({ data: invoices } as any);
+    it('maps the real wire columns (amount_paid -> paid_amount, derives balance) (R25-02)', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ id: 'inv-1', invoice_number: 'INV-001', total_amount: '10000.00', amount_paid: '4000.00' }],
+      } as any);
 
       const result = await fetchStudentInvoices('stu-1');
 
       expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/invoices');
-      expect(result).toEqual(invoices);
+      expect(result[0].total_amount).toBe(10000);
+      expect(result[0].paid_amount).toBe(4000);
+      expect(result[0].balance).toBe(6000);
+      expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
     });
   });
 
   describe('fetchStudentPayments', () => {
-    it('should fetch student payments', async () => {
-      const payments = [{ id: 'pay-1', amount: 5000, payment_method: 'mpesa' }];
-      mockGet.mockResolvedValue({ data: payments } as any);
+    it('derives payments from the parent-accessible summary route (no dead /payments route)', async () => {
+      // R63: GET /finance/students/:id/payments does not exist (404). The list is
+      // derived from GET /finance/students/:id/summary which returns { payments }.
+      mockGet.mockResolvedValue({
+        data: {
+          payments: [
+            {
+              id: 'pay-1',
+              amount: '5000',
+              payment_method: 'mpesa',
+              payment_reference: 'MPX123',
+              payment_date: '2026-06-01',
+              status: 'completed',
+            },
+          ],
+        },
+      } as any);
 
       const result = await fetchStudentPayments('stu-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/payments');
-      expect(result).toEqual(payments);
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/summary');
+      expect(result).toEqual([
+        {
+          id: 'pay-1',
+          amount: 5000,
+          payment_method: 'mpesa',
+          // payment_reference is coalesced into the field the UI reads
+          transaction_reference: 'MPX123',
+          payment_date: '2026-06-01',
+          status: 'completed',
+        },
+      ]);
+    });
+
+    it('returns an empty list when the summary has no payments', async () => {
+      mockGet.mockResolvedValue({ data: { invoices: [] } } as any);
+      const result = await fetchStudentPayments('stu-1');
+      expect(result).toEqual([]);
     });
   });
 

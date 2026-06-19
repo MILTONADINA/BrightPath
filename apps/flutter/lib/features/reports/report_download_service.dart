@@ -16,20 +16,29 @@ class ReportDownloadService {
 
   /// Downloads a student report card PDF and opens it.
   /// Returns the file path on success.
+  ///
+  /// Hits the real backend endpoint GET /report-cards/student/:studentId
+  /// (ReportCardsController), which streams the PDF and takes a `termId`
+  /// (the term's UUID) query param. A missing student/term yields HTTP 404,
+  /// which Dio raises as a DioException — mapped to [ReportNotFoundException].
   Future<String> downloadAndOpenReportCard({
     required String studentId,
     required String studentName,
-    required int term,
+    required String termId,
     required int academicYear,
   }) async {
-    final response = await _api.dio.get<List<int>>(
-      '/reports/students/$studentId/report-card',
-      queryParameters: {'term': term, 'academicYear': academicYear},
-      options: Options(responseType: ResponseType.bytes),
-    );
-
-    if (response.statusCode == 404) {
-      throw ReportNotFoundException();
+    final Response<List<int>> response;
+    try {
+      response = await _api.dio.get<List<int>>(
+        '/report-cards/student/$studentId',
+        queryParameters: {'termId': termId},
+        options: Options(responseType: ResponseType.bytes),
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        throw ReportNotFoundException();
+      }
+      rethrow;
     }
 
     final bytes = response.data;
@@ -43,7 +52,7 @@ class ReportDownloadService {
         : await getApplicationDocumentsDirectory();
 
     final safeName = studentName.replaceAll(RegExp(r'[^\w\s-]'), '').replaceAll(' ', '_');
-    final fileName = 'report-$safeName-term$term-$academicYear.pdf';
+    final fileName = 'report-$safeName-$academicYear.pdf';
     final file = File('${dir.path}/$fileName');
     await file.writeAsBytes(bytes);
 

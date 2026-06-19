@@ -154,4 +154,45 @@ describe('FilesController', () => {
       }
     });
   });
+
+  // === getFile forwards caller identity for IDOR ownership scoping ===
+  describe('getFile — caller scoping (IDOR)', () => {
+    let mgmt: FilesManagementController;
+    let svc: { getFile: jest.Mock };
+
+    beforeEach(async () => {
+      svc = { getFile: jest.fn().mockResolvedValue({ id: 'f1' }) };
+      const module: TestingModule = await Test.createTestingModule({
+        controllers: [FilesManagementController],
+        providers: [{ provide: FilesService, useValue: svc }],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      mgmt = module.get(FilesManagementController);
+    });
+
+    it('forwards userId + userRoles to the service', async () => {
+      await mgmt.getFile('f1', {
+        user: { sub: 'parent-7', tenant_id: 't1' },
+        userRoles: ['parent'],
+      } as any);
+      expect(svc.getFile).toHaveBeenCalledWith('f1', 't1', {
+        userId: 'parent-7',
+        roles: ['parent'],
+      });
+    });
+
+    it('defaults roles to [] when userRoles absent', async () => {
+      await mgmt.getFile('f1', {
+        user: { sub: 'u1', tenant_id: 't1' },
+      } as any);
+      expect(svc.getFile).toHaveBeenCalledWith('f1', 't1', {
+        userId: 'u1',
+        roles: [],
+      });
+    });
+  });
 });

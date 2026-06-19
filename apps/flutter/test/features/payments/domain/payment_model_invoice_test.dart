@@ -41,7 +41,10 @@ void main() {
       'status': 'partial',
       'currency': 'KES',
       'due_date': '2024-12-31T00:00:00.000Z',
-      'invoice_items': [
+      // Real backend GET /financial/invoices emits the Prisma relation under the
+      // camelCase key `invoiceItems` (model invoices: invoiceItems
+      // invoice_items[]); there is no snake_case response transform.
+      'invoiceItems': [
         {'id': 'item-1', 'description': 'Tuition', 'amount': 12000.0},
         {'id': 'item-2', 'description': 'Transport', 'amount': 3000.0},
       ],
@@ -67,12 +70,23 @@ void main() {
       expect(invoice.dueDate.day, 31);
     });
 
-    test('fromJson parses nested invoice_items', () {
+    test('fromJson parses nested invoiceItems (backend camelCase relation key)', () {
       final invoice = Invoice.fromJson(baseJson);
       expect(invoice.items.length, 2);
       expect(invoice.items[0].id, 'item-1');
       expect(invoice.items[0].description, 'Tuition');
       expect(invoice.items[1].amount, 3000.0);
+    });
+
+    test('fromJson still parses legacy snake_case invoice_items key', () {
+      final json = Map<String, dynamic>.from(baseJson)..remove('invoiceItems');
+      json['invoice_items'] = [
+        {'id': 'legacy-1', 'description': 'Legacy', 'amount': 999.0},
+      ];
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.items.length, 1);
+      expect(invoice.items[0].id, 'legacy-1');
+      expect(invoice.items[0].amount, 999.0);
     });
 
     test('fromJson parses optional issue_date', () {
@@ -108,8 +122,8 @@ void main() {
       expect(invoice.status, 'pending');
     });
 
-    test('fromJson yields empty items list when invoice_items absent', () {
-      final json = Map<String, dynamic>.from(baseJson)..remove('invoice_items');
+    test('fromJson yields empty items list when invoiceItems absent', () {
+      final json = Map<String, dynamic>.from(baseJson)..remove('invoiceItems');
       final invoice = Invoice.fromJson(json);
       expect(invoice.items, isEmpty);
     });
@@ -123,6 +137,49 @@ void main() {
       expect(invoice.totalAmount, isA<double>());
       expect(invoice.amountPaid, isA<double>());
       expect(invoice.balance, isA<double>());
+    });
+
+    // R77 (defense-in-depth): the parent fee view must never overstate what is
+    // owed. The backend `invoices.balance` column is a create-time DEFAULT that
+    // payment paths never decrement, so the client computes the balance from the
+    // maintained ledger (total_amount - amount_paid) and IGNORES the server
+    // `balance` field entirely.
+    test('R77: computes balance from total - paid, ignoring stale server balance', () {
+      final json = Map<String, dynamic>.from(baseJson)
+        ..['total_amount'] = 15000.0
+        ..['amount_paid'] = 6000.0
+        // A stale, wrong server balance (e.g. the un-decremented DEFAULT).
+        ..['balance'] = 15000.0;
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.balance, 9000.0);
+    });
+
+    test('R77: a fully-paid invoice reports a zero balance (not the full total)', () {
+      final json = Map<String, dynamic>.from(baseJson)
+        ..['total_amount'] = 15000.0
+        ..['amount_paid'] = 15000.0
+        // The stale server balance still claims the full total is owed.
+        ..['balance'] = 15000.0;
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.balance, 0.0);
+    });
+
+    test('R77: overpayment clamps the balance to 0, never negative', () {
+      final json = Map<String, dynamic>.from(baseJson)
+        ..['total_amount'] = 10000.0
+        ..['amount_paid'] = 12000.0
+        ..['balance'] = 10000.0;
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.balance, 0.0);
+    });
+
+    test('R77: missing total/paid default to 0 → balance 0', () {
+      final json = Map<String, dynamic>.from(baseJson)
+        ..remove('total_amount')
+        ..remove('amount_paid')
+        ..['balance'] = 999.0;
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.balance, 0.0);
     });
   });
 }

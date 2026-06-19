@@ -3,6 +3,7 @@
  */
 
 import CheckIcon from "@mui/icons-material/Check";
+import { onActivate } from "@/lib/a11y/activate";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useTranslation } from "react-i18next";
@@ -30,8 +31,7 @@ export function CustomPlanCard({ isSelected, onSelect }: CustomPlanCardProps) {
         transform: isSelected ? 'scale(1.02)' : 'none',
         '&:hover': { boxShadow: 3, transform: isSelected ? 'scale(1.02)' : 'scale(1.01)' },
       }}
-      onClick={onSelect}
-    >
+      onClick={onSelect} role="button" tabIndex={0} onKeyDown={onActivate(() => onSelect())}>
       <CardHeader sx={{ pb: { md: 1 }, flexShrink: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
           <CardTitle sx={{ color: 'primary.main', fontSize: { md: '0.875rem' } }}>

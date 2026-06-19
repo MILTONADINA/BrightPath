@@ -18,7 +18,16 @@ interface AuthenticatedRequest extends Request {
 
 /**
  * Role Contexts Controller
- * Handles multi-role support with department/title context
+ * Handles multi-role support with department/title context.
+ *
+ * F-017 dedup: GET /auth/roles (getMyRoles) was removed from here because it
+ * SHADOWED AuthController.getCurrentUserRoles. The keeper there is the correct
+ * one: it is tenant-scoped ((tenant_id = caller OR NULL) — no cross-tenant role
+ * leak) and is reachable by ANY authenticated user. Gating role-resolution
+ * behind a fixed @Roles list (as this handler did) would lock out any user
+ * whose role is not in that list — a fail-closed self-DoS on the role lookup
+ * that every authenticated session depends on. This controller keeps only the
+ * admin-only per-user lookups below.
  */
 @ApiTags('Auth - Roles')
 @ApiBearerAuth('supabase-jwt')
@@ -26,36 +35,6 @@ interface AuthenticatedRequest extends Request {
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RolesController {
   constructor(private readonly prisma: PrismaService) {}
-
-  /**
-   * Get roles for current user
-   */
-  @Get()
-  @ApiOperation({ summary: 'Get roles for the current user' })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.HOD,
-    UserRole.NURSE,
-    UserRole.COUNSELOR,
-    UserRole.FINANCE,
-    UserRole.EXAM_OFFICER,
-    UserRole.OWNER,
-  )
-  async getMyRoles(@Request() req: AuthenticatedRequest) {
-    const userId = req.user.sub;
-    const roles = await this.prisma.user_roles.findMany({
-      where: {
-        user_id: userId,
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-    return { roles: roles.map((r) => r.role) };
-  }
 
   /**
    * Get effective roles for a user

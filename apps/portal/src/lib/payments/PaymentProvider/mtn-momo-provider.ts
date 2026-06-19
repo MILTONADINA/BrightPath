@@ -35,7 +35,7 @@ export class MTNMoMoProvider implements PaymentProvider {
     try {
       const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
-      const { data } = await backendApi.post('/payments/mtn/initiate', {
+      const { data } = await backendApi.post('/finance/payments/mtn/initiate', {
         invoiceId: params.reference,
         phoneNumber: params.phoneNumber,
         amount: params.amount,

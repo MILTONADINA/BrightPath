@@ -8,7 +8,9 @@ import {
   IsInt,
   IsObject,
   Min,
+  Max,
   MaxLength,
+  ArrayMaxSize,
   ValidateNested,
   IsNotEmpty,
 } from 'class-validator';
@@ -19,10 +21,12 @@ export class NotificationsQueryDto {
   @ApiPropertyOptional({
     description: 'Max notifications to return',
     default: 25,
+    maximum: 200,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(200, { message: 'limit cannot exceed 200' })
   @Transform(({ value }) => parseInt(String(value), 10))
   limit?: number;
 
@@ -79,14 +83,58 @@ export class BulkNotificationItemDto {
 
 // Wrapper for bulk notifications
 export class CreateBulkNotificationsDto {
+  // One delivery promise is allocated per element (Promise.allSettled in
+  // notification-triggers.service.ts); bound the batch to the documented
+  // 100-row bulk-op cap so a single request cannot allocate an enormous fan-out.
   @ApiProperty({
     description: 'Array of notifications to send',
     type: [BulkNotificationItemDto],
+    maxItems: 100,
   })
   @IsArray()
+  @ArrayMaxSize(100, { message: 'notifications cannot exceed 100 per request' })
   @ValidateNested({ each: true })
   @Type(() => BulkNotificationItemDto)
   notifications!: BulkNotificationItemDto[];
+}
+
+// DTO for creating a single notification (portal email/whatsapp fan-out loop).
+export class CreateNotificationDto {
+  @ApiProperty({ description: 'Recipient user ID', format: 'uuid' })
+  @IsUUID()
+  user_id!: string;
+
+  @ApiPropertyOptional({ description: 'Notification title/subject' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  title?: string;
+
+  @ApiProperty({ description: 'Notification message body' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2000)
+  message!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Channel/type label from the sender (e.g. email, whatsapp, sms, push). ' +
+      'Mapped to a delivery channel; severity is recorded as info.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  type?: string;
+
+  @ApiPropertyOptional({ description: 'Additional metadata' })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: 'Additional metadata (portal alias)' })
+  @IsOptional()
+  @IsObject()
+  data?: Record<string, unknown>;
 }
 
 // DTO for grade release fan-out notification

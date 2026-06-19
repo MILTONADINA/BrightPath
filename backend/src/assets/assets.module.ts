@@ -3,10 +3,12 @@ import { AssetsController } from './assets.controller';
 import { AssetsAssignmentsController } from './assets-assignments.controller';
 import { AssetCategoriesController } from './asset-categories.controller';
 import { AssetInventoryController } from './asset-inventory.controller';
+import { AssetsStoresController } from './assets-stores.controller';
 import { AssetsService } from './assets.service';
 import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
 import { AssetInventoryService } from './asset-inventory.service';
+import { AssetsStoresService } from './assets-stores.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -18,6 +20,10 @@ import { PrismaModule } from '../prisma/prisma.module';
     // by AssetsController's GET /assets/:id (ParseUUIDPipe → 400).
     AssetCategoriesController,
     AssetInventoryController,
+    // AssetsStoresController must be registered before AssetsController so
+    // GET/POST/PATCH /assets/stores/* match their handlers instead of being
+    // shadowed by AssetsController's GET /assets/:id (ParseUUIDPipe → 400).
+    AssetsStoresController,
     AssetsController,
     AssetsAssignmentsController,
   ],
@@ -26,6 +32,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssetCategoriesService,
     AssetsReadsService,
     AssetInventoryService,
+    AssetsStoresService,
   ],
   exports: [AssetsService],
 })

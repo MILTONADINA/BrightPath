@@ -1,10 +1,12 @@
 import {
   Injectable,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingContactDto } from './dto/billing-contact.dto';
+import { AssignInstitutionDto } from './dto/assign-institution.dto';
 
 /**
  * Organization billing-contact + institution-grouping management. Billing
@@ -76,6 +78,33 @@ export class FinanceOrgMgmtService {
       orderBy: { name: 'asc' },
     });
     return rows;
+  }
+
+  /**
+   * Link a tenant (institution) to an org group. Idempotent: rejects a tenant
+   * that is already linked so the caller gets a clear 409 rather than a silent
+   * duplicate. The tenant must exist.
+   */
+  async addInstitution(orgId: string, dto: AssignInstitutionDto) {
+    const tenant = await this.prisma.tenants.findUnique({
+      where: { id: dto.tenantId },
+      select: { id: true },
+    });
+    if (!tenant) throw new NotFoundException('Tenant not found');
+    const existing = await this.prisma.organization_institutions.findFirst({
+      where: { organization_id: orgId, tenant_id: dto.tenantId },
+      select: { id: true },
+    });
+    if (existing)
+      throw new ConflictException('Tenant already linked to this organization');
+    const row = await this.prisma.organization_institutions.create({
+      data: {
+        organization_id: orgId,
+        tenant_id: dto.tenantId,
+        institution_type: dto.institutionType ?? null,
+      },
+    });
+    return row;
   }
 
   /** Unlink a tenant (institution) from an org. */

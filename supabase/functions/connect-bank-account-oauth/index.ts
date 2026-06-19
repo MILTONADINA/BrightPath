@@ -22,6 +22,27 @@ serve(async (req: Request) => {
     }
     const tenantId = caller.tenantId;
 
+    // FAIL CLOSED: connecting/creating a tenant bank account is a finance
+    // operation. Fetch the caller's role via the service client and 403 unless it
+    // is in the finance/admin allowlist (matching the finance controllers).
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    const { data: callerProfile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", caller.userId)
+      .maybeSingle();
+
+    const FINANCE_ADMIN_ROLES = ["admin", "school_admin", "principal", "owner", "finance", "bursar"];
+    if (!callerProfile || !FINANCE_ADMIN_ROLES.includes(callerProfile.role)) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
     const { bankName } = await req.json();
 
     if (!bankName) {
@@ -39,11 +60,7 @@ serve(async (req: Request) => {
     const plaidSecret = Deno.env.get("PLAID_SECRET");
 
     if (!plaidClientId) {
-      // Simulation mode
-      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-      const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-      const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
+      // Simulation mode (reuse the service client created for the role gate)
       // Create simulated bank account
       const { data: account, error } = await supabase
         .from("bank_accounts")

@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
 
 interface ReportRequest {
   studentId: string;
@@ -30,10 +31,23 @@ serve(async (req: Request) => {
       });
     }
     const tenantId = caller.tenantId;
+    const callerUserId = caller.userId;
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Resolve the caller's role for the authZ gate below. resolveCallerTenant
+    // only verifies the tenant — this function runs under the service-role key
+    // (RLS bypassed), so an in-code role/ownership gate is the only authZ
+    // backstop preventing any tenant member from enumerating studentId and
+    // reading another student's profile/grades/attendance.
+    const { data: callerProfile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", callerUserId)
+      .maybeSingle();
+    const callerRole = callerProfile?.role ?? null;
 
     const body: ReportRequest = await req.json().catch(() => ({} as ReportRequest));
     const { studentId, termId } = body;
@@ -68,6 +82,35 @@ serve(async (req: Request) => {
         status: 404,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
+    }
+
+    // Fail-closed authZ gate. Privileged staff (admin/school_admin/principal/
+    // finance tier) may pull any tenant-scoped student's report. Otherwise the
+    // caller may only pull their OWN report (student.profile_id ===
+    // callerUserId) or that of a child they are verifiably linked to via
+    // parent_student_links. Everyone else (other students, unrelated parents,
+    // weak support staff, unknown roles) is denied.
+    if (!isReportPrivileged(callerRole)) {
+      let allowed = (student as { profile_id?: string }).profile_id === callerUserId;
+      if (!allowed) {
+        const { data: link } = await supabase
+          .from("parent_student_links")
+          .select("id")
+          .eq("parent_id", callerUserId)
+          .eq("student_id", studentId)
+          .eq("tenant_id", tenantId)
+          .maybeSingle();
+        allowed = !!link;
+      }
+      if (!allowed) {
+        return new Response(
+          JSON.stringify({ error: "Insufficient privilege to view this report" }),
+          {
+            status: 403,
+            headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+          }
+        );
+      }
     }
 
     // Get grades for the student (tenant-scoped, honor soft-delete)

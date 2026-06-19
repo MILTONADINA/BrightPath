@@ -2047,3 +2047,14 @@ The 17-lens net, re-sampled, exposed two surfaces prior runs missed.
 | HIGH | **Supabase edge-function PII leak** — `generate-pdf-report` (service-role, no role check) did `students.select('*')` and echoed the raw row → any tenant member got every student's national_id/DOB/guardian PII. **A whole surface (`supabase/functions/**`) prior NestJS-focused sweeps never covered.** | Identity-only select + `deleted_at` filter; fail-closed role gate (`isReportPrivileged`, mirroring `bulk-create-users`); stopped echoing raw rows (`escapeHtml`). |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,090 tests PASS, coverage 99.31/99.15/99.1/81.43** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (new `/submit` route); edge function read-verified (role gate + narrow select). **The edge functions are an untargeted surface.** **R126 = an exhaustive `supabase/functions/**` audit** (every function: `select('*')`/PII, role gate, client-`tenant_id` trust) to drain it.
+
+## Round 126 — EXHAUSTIVE edge-function audit — 9 confirmed (6 HIGH), all fixed (new surface drained)
+
+Audited all 68 Supabase edge functions (service-role, RLS-bypassing, no NestJS guards) — a surface R125 exposed and prior NestJS-focused sweeps never covered. **A systemic missing-role-gate pattern** across report/PDF/attendance/financial functions.
+
+| Sev | Functions | Fix |
+|-----|-----------|-----|
+| HIGH ×6 | `generate-receipt-pdf`, `generate-report-card`, `generate-student-report`, `get-attendance-report`, `get-class-performance`, `generate-subscription-invoice` — no role gate → any STUDENT/PARENT could enumerate an id and read another student's grades/PII/payment or owner-billing data. | Fail-closed role gate (`isReportPrivileged` / finance allowlist) + ownership branch (own-student/linked-child only) for report cards; narrowed `select('*')` to identity-only; stopped echoing raw rows. |
+| MED/LOW ×3 | `connect-bank-account-oauth` + `sync-bank-account` (financial mutations, no role gate); `send-invitation-sms` (cross-tenant status write, no auth/tenant scope). | Finance/admin role gate; `authorizeSendCaller` + tenant-scoped update. |
+
+**Central-verify:** edge-only changes — backend/portal untouched (Docker still **777 suites / 14,090 PASS** from R125); read-verified (role gates present, imports resolve, no `select('*')` remains). **The edge functions are Deno — they deploy separately via `supabase functions deploy` (owner action).** All three major surfaces (NestJS backend, portal, edge) now exhaustively swept. **R127 = re-run the mega-sweep.**

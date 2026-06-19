@@ -30,6 +30,23 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    // FAIL CLOSED: bank-account integration is a finance operation. Fetch the
+    // caller's role via the service client and 403 unless it is in the
+    // finance/admin allowlist (matching the finance controllers).
+    const { data: callerProfile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", caller.userId)
+      .maybeSingle();
+
+    const FINANCE_ADMIN_ROLES = ["admin", "school_admin", "principal", "owner", "finance", "bursar"];
+    if (!callerProfile || !FINANCE_ADMIN_ROLES.includes(callerProfile.role)) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
     const body: SyncRequest = await req.json();
     const { accountId } = body;
 

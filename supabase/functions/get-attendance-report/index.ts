@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -27,6 +28,27 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, supabaseKey)
+
+    // SECURITY (R-edge HIGH read-IDOR): tenant-membership alone is NOT enough —
+    // any tenant member (student/parent/nurse) could enumerate a class_section_id
+    // and read the full roster + attendance of any class. Fail-closed: fetch the
+    // caller's role via the service client and deny unless management-tier-or-above
+    // (isReportPrivileged: admin/school_admin/principal/finance tier). Unknown
+    // roles -> denied. Mirrors the generate-pdf-report gate.
+    // FOLLOWUP: scope teachers to only the sections they teach (class_teacher_id /
+    // timetable assignment) rather than the whole tenant once privileged.
+    const { data: callerProfile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', caller.userId)
+      .maybeSingle()
+
+    if (!isReportPrivileged(callerProfile?.role)) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'Insufficient privilege to read class attendance reports' }),
+        { headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' }, status: 403 }
+      )
+    }
 
     // Read params from POST body
     const body = await req.json().catch(() => ({}))

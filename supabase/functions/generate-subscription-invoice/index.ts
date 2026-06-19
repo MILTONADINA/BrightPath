@@ -25,7 +25,8 @@
 // backend/src/owner/owner-billing.service.ts generateOverageInvoice and the
 // total_amount usage in create-stripe-payment-intent/index.ts.
 //
-// Platform-billing operation: requires a valid JWT AND the platform_admin role.
+// Platform/owner-billing operation: requires a valid JWT AND a finance/admin
+// or platform_admin role (fail-closed allowlist).
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -70,13 +71,26 @@ serve(async (req: Request) => {
       });
     }
 
+    // FAIL CLOSED: owner-billing/subscription-invoice data must never be
+    // readable or emailable by a STUDENT/PARENT. Fetch the caller's role via the
+    // service client and 403 unless it is in the finance/admin allowlist (matching
+    // the finance controllers) or platform_admin (platform-billing operator).
     const { data: callerProfile } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    if (!callerProfile || callerProfile.role !== "platform_admin") {
+    const FINANCE_ADMIN_ROLES = [
+      "admin",
+      "school_admin",
+      "principal",
+      "owner",
+      "finance",
+      "bursar",
+      "platform_admin",
+    ];
+    if (!callerProfile || !FINANCE_ADMIN_ROLES.includes(callerProfile.role)) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

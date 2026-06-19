@@ -4,6 +4,19 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
+
+// Finance/management allowlist — matches the finance controllers. Privileged
+// staff may pull any tenant-scoped receipt; everyone else is restricted to
+// receipts for their own / a linked child's payment via the ownership branch.
+const FINANCE_ALLOWLIST = [
+  "admin",
+  "school_admin",
+  "principal",
+  "owner",
+  "finance",
+  "bursar",
+];
 
 interface ReceiptRequest {
   payment_id: string;
@@ -28,10 +41,27 @@ serve(async (req: Request) => {
       });
     }
     const tenantId = caller.tenantId;
+    const callerUserId = caller.userId;
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Resolve the caller's role for the authZ gate below. resolveCallerTenant
+    // only verifies the tenant — this function runs under the service-role key
+    // (RLS bypassed), so an in-code role/ownership gate is the only authZ
+    // backstop preventing any tenant member from enumerating payment_id and
+    // reading another student's payment + identity.
+    const { data: callerProfile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", callerUserId)
+      .maybeSingle();
+    const callerRole = callerProfile?.role ?? null;
+    const callerPrivileged =
+      isReportPrivileged(callerRole) ||
+      (typeof callerRole === "string" &&
+        FINANCE_ALLOWLIST.includes(callerRole));
 
     const body: ReceiptRequest = await req.json().catch(() => ({} as ReceiptRequest));
     const { payment_id } = body;
@@ -45,17 +75,28 @@ serve(async (req: Request) => {
 
     // Get payment details — tenant-scoped + honor soft-delete. A cross-tenant
     // payment_id resolves to no row → 404 (never leak existence/identity).
+    // PII clamp: narrow the projection to ONLY the columns the receipt HTML
+    // renders (+ student_id/profile_id used by the ownership branch). The raw
+    // payments/invoices/students rows (which carry unrelated financial and PII
+    // columns) are never selected and never echoed back to the caller.
     const { data: payment, error: paymentError } = await supabase
       .from("payments")
       .select(
         `
-        *,
+        id,
+        tenant_id,
+        amount,
+        payment_method,
+        payment_reference,
+        status,
+        created_at,
         invoice:invoices(
-          *,
+          student_id,
           student:students(
             first_name,
             last_name,
-            admission_number
+            admission_number,
+            profile_id
           )
         )
       `
@@ -70,6 +111,35 @@ serve(async (req: Request) => {
         status: 404,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
+    }
+
+    // Fail-closed ownership gate for non-privileged callers (student/parent).
+    // A student may pull only the receipt for THEIR OWN payment
+    // (invoice.student.profile_id === callerUserId); a parent only one for a
+    // child they are verifiably linked to via parent_student_links. Anyone else
+    // gets 404 (never leak existence/identity of a cross-account payment).
+    if (!callerPrivileged) {
+      const studentRef = (payment.invoice as {
+        student_id?: string;
+        student?: { profile_id?: string } | null;
+      } | null) ?? null;
+      let allowed = studentRef?.student?.profile_id === callerUserId;
+      if (!allowed && studentRef?.student_id) {
+        const { data: link } = await supabase
+          .from("parent_student_links")
+          .select("id")
+          .eq("parent_id", callerUserId)
+          .eq("student_id", studentRef.student_id)
+          .eq("tenant_id", tenantId)
+          .maybeSingle();
+        allowed = !!link;
+      }
+      if (!allowed) {
+        return new Response(JSON.stringify({ error: "Payment not found" }), {
+          status: 404,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        });
+      }
     }
 
     // Get tenant info for branding
@@ -95,11 +165,11 @@ serve(async (req: Request) => {
     });
 
     return new Response(
+      // Return only whitelisted fields — never echo the raw payment row.
       JSON.stringify({
         success: true,
         receipt_html: receiptHtml,
         receipt_number: `RCP-${payment_id.substring(0, 8).toUpperCase()}`,
-        payment,
       }),
       {
         status: 200,

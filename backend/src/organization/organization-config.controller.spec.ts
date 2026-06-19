@@ -6,6 +6,8 @@ import { OrganizationConfigWriteService } from './organization-config-write.serv
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthUser } from '../auth/authenticated-request.interface';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 
 describe('OrganizationConfigController', () => {
   let controller: OrganizationConfigController;
@@ -144,6 +146,29 @@ describe('OrganizationConfigController', () => {
       await expect(
         controller.saveTenantConfig(user, 'other-tenant', { config: {} }),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  // R121: the tenant-wide config WRITE must be admin-gated (was @SkipRoles —
+  // any STUDENT/PARENT could clobber school-wide config).
+  describe('@Roles metadata', () => {
+    it('saveTenantConfig is role-gated to ADMIN/OWNER/PRINCIPAL (no @SkipRoles)', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        OrganizationConfigController.prototype.saveTenantConfig,
+      );
+      expect(roles).toEqual([
+        UserRole.ADMIN,
+        UserRole.OWNER,
+        UserRole.PRINCIPAL,
+      ]);
+      const skip = Reflect.getMetadata(
+        SKIP_ROLES_KEY,
+        OrganizationConfigController.prototype.saveTenantConfig,
+      );
+      expect(skip).toBeUndefined();
+      expect(roles).not.toContain(UserRole.STUDENT);
+      expect(roles).not.toContain(UserRole.PARENT);
     });
   });
 });

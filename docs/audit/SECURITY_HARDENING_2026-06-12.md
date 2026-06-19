@@ -2006,3 +2006,13 @@ Per the two-angle discipline, the second-zero check used a **different angle** �
 | HIGH | **Assessment-create mass-assignment** — a plain TEACHER could POST `status:'verified'`/`'released'` to land an assessment in the HOD-verified/officer-released terminal state, bypassing the role-gated approval chain. | `clampCreateAssessmentStatus` (draft/published only) on both create paths + narrowed both create-DTOs' status `@IsIn(['draft','published'])`. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,077 tests PASS, coverage 99.32/99.15/99.1/81.43** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (DTO status narrowing). **The two-angle discipline validated again** (union zero ≠ clean — the classic-security angle found a race + a privilege escalation). Streak resets → **R121 = re-confirm; the loop continues to two consecutive genuinely-zero rounds.**
+
+## Round 121 — classic-security re-run — 1 confirmed, fixed (new RBAC sub-pattern)
+
+The race + mass-assignment families (R120) came back EMPTY (the fixes held); crypto/SSRF/upload/export/idempotency/IDOR all empty. The RBAC lens caught 1 HIGH that exposes a sub-pattern R115's audit missed.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`POST :tenantId/config` was `@SkipRoles`** — any STUDENT/PARENT could overwrite the school-wide config envelope (siblings are `@Roles(ADMIN,PRINCIPAL,OWNER)`). R115 audited `@SkipRoles` **reads** for data leaks; this is `@SkipRoles` on a **mutating** endpoint. | `@SkipRoles()` → `@Roles(ADMIN,OWNER,PRINCIPAL)`; +role-metadata spec asserting STUDENT/PARENT get 403. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,078 tests PASS, coverage 99.32/99.15/99.1/81.43** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged (guard decorator). **This reveals an untargeted sub-pattern: `@SkipRoles` on WRITE endpoints.** **R122 = an exhaustive `@SkipRoles`-on-WRITE audit** (every `@SkipRoles` `@Post`/`@Patch`/`@Put`/`@Delete` — does it let a low-priv role mutate privileged/tenant-wide state?) to drain it, as the read-audit (R115) and dialog-DTO sweep (R117) did.

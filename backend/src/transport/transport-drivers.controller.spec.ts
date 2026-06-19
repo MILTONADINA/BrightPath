@@ -4,6 +4,7 @@ import { TransportDriversController } from './transport-drivers.controller';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { Request } from 'express';
 
 describe('TransportDriversController', () => {
@@ -46,6 +47,22 @@ describe('TransportDriversController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // national_id (PII) is selected by findAllDrivers/findDriverById, so the GET
+  // routes must NOT expose drivers to TEACHER — only ADMIN/PRINCIPAL, mirroring
+  // the write-path gating.
+  describe('@Roles metadata — driver-read PII protection', () => {
+    it.each([
+      ['findAllDrivers', TransportDriversController.prototype.findAllDrivers],
+      ['findDriver', TransportDriversController.prototype.findDriver],
+    ])('%s restricts to ADMIN/PRINCIPAL and excludes TEACHER', (_name, fn) => {
+      const roles = Reflect.getMetadata(ROLES_KEY, fn);
+      expect(roles).toEqual(
+        expect.arrayContaining([UserRole.ADMIN, UserRole.PRINCIPAL]),
+      );
+      expect(roles).not.toContain(UserRole.TEACHER);
+    });
   });
 
   describe('createDriver', () => {

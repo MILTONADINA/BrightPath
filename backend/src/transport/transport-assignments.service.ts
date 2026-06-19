@@ -6,7 +6,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
-import { findOpenDriverVehicle } from './transport-assignment-idempotency.helper';
+import {
+  findOpenDriverVehicle,
+  createStudentAssignmentGuarded,
+} from './transport-assignment-idempotency.helper';
 import {
   assertDriverInTenant,
   assertVehicleInTenant,
@@ -43,32 +46,25 @@ export class TransportAssignmentsService {
       );
     }
 
-    const existing = await this.prisma.transport_assignments.findFirst({
-      where: {
-        student_id: data.studentId,
-        is_active: true,
-        tenant_id: data.tenantId,
-      },
-    });
-    if (existing) {
-      throw new BadRequestException('Student is already assigned to a route');
-    }
-
     // start_date is @db.Date — tenant-local date, not UTC-truncated new Date().
     const startDate = await this.localDate(data.tenantId);
 
-    return this.prisma.transport_assignments.create({
-      data: {
-        student_id: data.studentId,
-        route_id: data.routeId,
-        stop_id: data.stopId ?? (undefined as unknown as string),
-        academic_year_id:
-          data.academicYearId ?? (undefined as unknown as string),
-        start_date: startDate,
-        is_active: true,
-        tenant_id: data.tenantId,
-      },
-    });
+    // R81: serialise the active-assignment check + create in one transaction so
+    // two concurrent submits can't double-book; map a lost race (P2002 once the
+    // partial unique index lands) to the same 400 — see the guarded helper.
+    try {
+      return await this.prisma.$transaction((tx) =>
+        createStudentAssignmentGuarded(tx, { ...data, startDate }),
+      );
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new BadRequestException('Student is already assigned to a route');
+      }
+      throw err;
+    }
   }
 
   async removeStudentFromRoute(assignmentId: string, tenantId: string) {

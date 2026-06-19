@@ -101,13 +101,16 @@ export class LeaveRequestsService {
         throw new BadRequestException('Only pending requests can be approved');
       }
 
-      await this.balanceTx.adjust(
+      // R-LOW: enforce the balance ATOMICALLY at approve time. The create-time
+      // check is a TOCTOU window (two PENDING requests can both pass it). This
+      // guarded conditional debit throws if `remaining_days < total_days`,
+      // rolling back the status flip above so we never over-draw.
+      await this.balanceTx.debitForApproval(
         tx,
         request.staff_id,
         request.leave_type,
         request.total_days,
         tenantId,
-        -1,
       );
 
       return tx.staff_leave_requests.findFirst({

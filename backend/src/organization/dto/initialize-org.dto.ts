@@ -6,6 +6,7 @@ import {
   IsEmail,
   IsUrl,
   ValidateIf,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -22,10 +23,12 @@ export class InitializeOrgDto {
   // Basics
   @ApiProperty({ description: 'Organization name' })
   @IsString()
+  @MaxLength(255)
   orgName!: string;
 
   @ApiProperty({ description: 'URL-friendly slug for the organization' })
   @IsString()
+  @MaxLength(255)
   slug!: string;
 
   @ApiProperty({ description: 'Country preset identifier' })
@@ -34,6 +37,7 @@ export class InitializeOrgDto {
 
   @ApiProperty({ description: 'Currency code (e.g. KES, USD)' })
   @IsString()
+  @MaxLength(3)
   currency!: string;
 
   @ApiProperty({ description: 'Timezone identifier (e.g. Africa/Nairobi)' })
@@ -53,16 +57,19 @@ export class InitializeOrgDto {
   @ApiPropertyOptional({ description: 'City name' })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   city?: string;
 
   @ApiPropertyOptional({ description: 'Postal / ZIP code' })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   postalCode?: string;
 
   @ApiPropertyOptional({ description: 'Phone number' })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   phone?: string;
 
   @ApiPropertyOptional({ description: 'Contact email address' })
@@ -107,6 +114,7 @@ export class InitializeOrgDto {
   @ApiPropertyOptional({ description: 'Name of the principal' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   principalName?: string;
 
   @ApiPropertyOptional({ description: 'Year the school was established' })

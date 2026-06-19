@@ -9,6 +9,7 @@ import {
   assertStudentInTenant,
   toDateOnly,
 } from '../counseling/counseling.helpers';
+import { findDuplicateCompetencyAssessment } from './tvet-assessments.helpers';
 
 @Injectable()
 export class TvetAssessmentsService {
@@ -17,12 +18,10 @@ export class TvetAssessmentsService {
   async createCompetencyAssessment(
     data: Prisma.competency_assessmentsUncheckedCreateInput,
   ) {
-    // R13-01: student_id, unit_id and enrollment_id are all client-supplied FKs.
+    // R13-01: student_id, unit_id and enrollment_id are client-supplied FKs.
     // The DB role bypasses RLS and each FK only requires the row to exist in
     // SOME tenant, so without these guards a tenant-A assessor could reference
-    // tenant-B's student/unit/enrollment (row stamped tenant A) — the includes
-    // below then leak tenant-B's records. Mirror createAttachment: 404 on a
-    // missing/foreign id (uniform, no cross-tenant existence oracle).
+    // tenant-B's rows (stamped tenant A) and the includes below leak them.
     await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
     const unit = await this.prisma.competency_units.findFirst({
       where: { id: data.unit_id, tenant_id: data.tenant_id },
@@ -41,6 +40,11 @@ export class TvetAssessmentsService {
     let overallResult = 'not_yet_competent';
     if (theoryResult === 'competent' && practicalResult === 'competent')
       overallResult = 'competent';
+    const duplicate = await findDuplicateCompetencyAssessment(
+      this.prisma,
+      data,
+    );
+    if (duplicate) return duplicate;
     return this.prisma.competency_assessments.create({
       data: {
         ...data,
@@ -149,14 +153,12 @@ export class TvetAssessmentsService {
       tenant_id: tenantId,
     };
     if (programId) whereClause.competency_units = { program_id: programId };
-
     const assessments = await this.prisma.competency_assessments.findMany({
       where: whereClause,
       include: { competency_units: true },
       orderBy: { assessment_date: 'desc' },
       take: 500,
     });
-
     const allUnits = await this.prisma.competency_units.findMany({
       where: {
         tenant_id: tenantId,
@@ -164,7 +166,6 @@ export class TvetAssessmentsService {
       },
       take: 200,
     });
-
     const unitProgress = allUnits.map((unit) => {
       const unitAssessments = assessments.filter((a) => a.unit_id === unit.id);
       const latestAssessment = unitAssessments[0];

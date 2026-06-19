@@ -23,6 +23,7 @@ describe('LeaveService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       upsert: jest.fn(),
     },
     staff: {
@@ -409,14 +410,17 @@ describe('LeaveService', () => {
       total_days: 3,
     };
 
-    it('should approve a pending request atomically and debit balance via upsert (R6-06)', async () => {
+    it('should approve a pending request atomically and debit balance via a guarded updateMany (R6-06)', async () => {
       mockPrismaService.staff_leave_requests.findFirst
         .mockResolvedValueOnce(pendingRequest) // initial read inside tx
         .mockResolvedValueOnce({ ...pendingRequest, status: 'approved' }); // final read
       mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
         count: 1,
       });
-      mockPrismaService.staff_leave_balances.upsert.mockResolvedValue({});
+      // Guarded conditional debit matches a row (sufficient balance).
+      mockPrismaService.staff_leave_balances.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.approve('lr-1', 'tenant-1', 'admin-1');
 
@@ -435,15 +439,54 @@ describe('LeaveService', () => {
           }),
         }),
       );
-      // Balance debited (used +days / remaining -days)
+      // Balance debited atomically via a CONDITIONAL decrement guarded on
+      // `remaining_days >= total_days` (no read-then-check TOCTOU window).
       expect(
-        mockPrismaService.staff_leave_balances.upsert,
+        mockPrismaService.staff_leave_balances.updateMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          update: {
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            staff_id: 'staff-1',
+            leave_type: 'annual',
+            year: new Date().getFullYear(),
+            remaining_days: { gte: 3 },
+          }),
+          data: {
             used_days: { increment: 3 },
             remaining_days: { decrement: 3 },
           },
+        }),
+      );
+    });
+
+    it('R-LOW: an over-draw (guarded debit count===0) throws and rolls back — no status flip persists', async () => {
+      // Status compare-and-set wins (row was still PENDING)...
+      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(
+        pendingRequest,
+      );
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      // ...but the guarded conditional debit matches NO row because
+      // remaining_days < total_days (a second concurrent approve already drew
+      // it down). The whole $transaction must roll back.
+      mockPrismaService.staff_leave_balances.updateMany.mockResolvedValue({
+        count: 0,
+      });
+
+      await expect(
+        service.approve('lr-1', 'tenant-1', 'admin-1'),
+      ).rejects.toThrow('Insufficient leave balance to approve this request');
+
+      // The guarded debit was attempted with the `gte` balance guard.
+      expect(
+        mockPrismaService.staff_leave_balances.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            remaining_days: { gte: 3 },
+          }),
         }),
       );
     });
@@ -461,9 +504,9 @@ describe('LeaveService', () => {
         service.approve('lr-1', 'tenant-1', 'admin-1'),
       ).rejects.toThrow('Only pending requests can be approved');
 
-      // Critical: no double-debit
+      // Critical: no debit attempted when the status flip lost.
       expect(
-        mockPrismaService.staff_leave_balances.upsert,
+        mockPrismaService.staff_leave_balances.updateMany,
       ).not.toHaveBeenCalled();
     });
 
@@ -483,12 +526,15 @@ describe('LeaveService', () => {
         id: 'lr-1',
         status: 'approved',
       });
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 0,
+      });
 
       await expect(
         service.approve('lr-1', 'tenant-1', 'admin-1'),
       ).rejects.toThrow('Only pending requests can be approved');
       expect(
-        mockPrismaService.staff_leave_balances.upsert,
+        mockPrismaService.staff_leave_balances.updateMany,
       ).not.toHaveBeenCalled();
     });
   });

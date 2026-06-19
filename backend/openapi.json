@@ -58107,7 +58107,8 @@
         "properties": {
           "delegate_id": {
             "type": "string",
-            "description": "User ID of the delegate (person receiving delegation)"
+            "description": "User ID of the delegate (person receiving delegation)",
+            "format": "uuid"
           },
           "permission_scope": {
             "type": "object",

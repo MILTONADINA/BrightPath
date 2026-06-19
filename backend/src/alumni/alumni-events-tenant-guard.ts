@@ -42,3 +42,26 @@ export async function assertAlumniEventOrganizerInTenant(
   });
   if (!found) throw new NotFoundException('Organizer not found');
 }
+
+/**
+ * Idempotency backstop for addContribution: alumni_contributions has no
+ * @@unique, so a double-submit would double-count a donation. Returns a
+ * matching row recorded within the last ~60s on the natural key, else null.
+ * transaction_reference is not in CreateContributionDto so it cannot
+ * disambiguate here.
+ */
+export function findRecentDuplicateContribution(
+  prisma: PrismaService,
+  data: Prisma.alumni_contributionsUncheckedCreateInput,
+) {
+  return prisma.alumni_contributions.findFirst({
+    where: {
+      tenant_id: data.tenant_id,
+      alumni_id: data.alumni_id,
+      contribution_type: data.contribution_type,
+      amount: data.amount ?? null,
+      contribution_date: data.contribution_date,
+      created_at: { gte: new Date(Date.now() - 60_000) },
+    },
+  });
+}

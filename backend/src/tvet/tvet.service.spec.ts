@@ -391,6 +391,10 @@ describe('TvetService', () => {
           id: 'en1',
         },
       );
+      // No prior duplicate by default so the create path runs (idempotency).
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue(
+        null,
+      );
     };
 
     const validInput = {
@@ -529,6 +533,35 @@ describe('TvetService', () => {
       expect((call.data.assessment_date as Date).toISOString()).toBe(
         '2026-03-15T00:00:00.000Z',
       );
+    });
+
+    // IDEMPOTENCY (R78-style): a duplicate graded result on the natural key
+    // must return the prior assessment, NOT create a second row (which would
+    // inflate the attempt count / progress percentage).
+    it('returns the existing assessment on a duplicate (no double-create)', async () => {
+      seedOwnedFks();
+      mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
+        id: 'ca-prior',
+        overall_result: 'competent',
+      });
+
+      const result = await service.createCompetencyAssessment({
+        ...validInput,
+        assessment_date: '2026-03-15',
+        attempt_number: 1,
+        theory_result: 'competent',
+        practical_result: 'competent',
+      } as any);
+
+      expect((result as { id: string }).id).toBe('ca-prior');
+      // The dedup lookup must key on the normalised @db.Date and attempt_number.
+      const dedupArgs =
+        mockPrismaService.competency_assessments.findFirst.mock.calls[0][0];
+      expect(dedupArgs.where.attempt_number).toBe(1);
+      expect(dedupArgs.where.assessment_date).toBeInstanceOf(Date);
+      expect(
+        mockPrismaService.competency_assessments.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

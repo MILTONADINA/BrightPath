@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 /**
@@ -18,6 +18,45 @@ export class LeaveBalanceTxHelper {
     paternity: 14,
     unpaid: 30,
   };
+
+  /**
+   * Atomically debit a leave balance for an approval. The create-time check in
+   * LeaveRequestsService.createRequest is a TOCTOU window — two PENDING requests
+   * can both pass it then both approve, over-drawing the balance. This guards the
+   * debit in the WHERE clause itself (`remaining_days >= days`): a read-then-check
+   * would re-open the same race. If no row matches (insufficient balance), the
+   * conditional updateMany returns count===0 and we throw, rolling back the
+   * caller's enclosing $transaction (including the status flip) so the approval
+   * fails cleanly instead of over-drawing.
+   */
+  async debitForApproval(
+    tx: Prisma.TransactionClient,
+    staffId: string,
+    leaveType: string,
+    days: number,
+    tenantId: string,
+  ) {
+    const year = new Date().getFullYear();
+    const debited = await tx.staff_leave_balances.updateMany({
+      where: {
+        tenant_id: tenantId,
+        staff_id: staffId,
+        leave_type: leaveType,
+        year,
+        remaining_days: { gte: days },
+      },
+      data: {
+        used_days: { increment: days },
+        remaining_days: { decrement: days },
+      },
+    });
+
+    if (debited.count === 0) {
+      throw new BadRequestException(
+        'Insufficient leave balance to approve this request',
+      );
+    }
+  }
 
   async adjust(
     tx: Prisma.TransactionClient,

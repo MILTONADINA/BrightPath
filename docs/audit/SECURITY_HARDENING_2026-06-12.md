@@ -1527,3 +1527,22 @@ The 3 items carried from R80 are now built + verified (each mirrors an establish
 - **MED BulkInvoice 404** — new `POST /owner/billing/generate-invoice` (@Roles OWNER) + `GenerateInvoiceDto` + `owner-invoice.helper`, cross-tenant `plan_instances` guard + dedup, returns `{invoiceId}` matching the portal.
 
 **Central-verify (Node 24 Docker):** 763 suites / 13,524 tests PASS, coverage 99.33/99.16/99.11/81.22 (≥ gate); ci-local-gates PASS; lint 0/0; portal vitest (BankTransfer/BulkInvoice 18) + flutter analyze clean; openapi regenerated (the 2 new routes present). **Adjacent gap flagged for R81:** `GET /owner/plan-instances` (the same BulkInvoice dialog's instance loader) also has no backend handler → 404; needs building. R80 is now fully closed except the owner-gated storage/index actions.
+
+## Round 81 — 8-lens detect+verify (rotated) — 13 confirmed; 12 fixed, 1 build-decision
+
+Rotated transaction-atomicity, secrets-exposure, realtime-auth, concurrency-race in alongside the productive four. **write-IDOR, transaction-atomicity, AND realtime-auth all came back GENUINELY EMPTY** — 3 more families joined the empty set (now ~16). 13 confirmed; the transport module surfaced heavily. Hybrid: 5-agent parallel fix-workflow on disjoint modules + my central-verify of the 2 concurrency-race atomic guards. R81-pre (the `GET /owner/plan-instances` 404) was fixed first (commit d5b0f4921).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH ×2 | **Dead-UI 400s** — HOD "Grant Permission" (sent permission/expires_at/notes, missing required permission_scope); manual "Add Bank Account" (sent `name` not `account_name` + account_type/balance not whitelisted). | Repointed both payloads to the DTO whitelist (permission_scope object, account_name); portal type aligned. |
+| HIGH | **transport assignStudentToRoute double-book (concurrency)** — findFirst-then-create with no unique constraint/transaction lets two concurrent submits put a student on two routes. | Serialised check+create in a `$transaction` (guarded helper) + P2002 catch → 400; **owner**: partial unique index `uniq_transport_active_student` (r81 proposed migration) closes the residual cross-tx race. |
+| HIGH | **alumni contributions no idempotency** — donations double-counted on a re-submit. | Recent-window natural-key dedup (tenant, alumni, type, amount, date). |
+| MED ×2 | **idempotency** — TVET competency-assessment (duplicate graded result inflates attempt count) + procurement requisition (duplicate financial requisition). | Tenant-scoped natural-key dedup (helpers extracted to keep services ≤200). |
+| MED ×2 | **Input-validation** — transport DTOs (vehicle/driver/route bare-`@IsString` → VarChar overflow 500) + InitializeOrgDto (signup over-length → 500 inside the init `$transaction`). | `@MaxLength` matched to every confirmed VarChar column (unbounded text columns left alone). |
+| LOW ×2 | create-delegation `delegate_id` (`@IsString`→`@IsUUID`); create-assessment `name` `@MaxLength(255)`. | Decorators added. |
+| MED | **Driver national_id (PII) exposed to TEACHER** on GET /transport/drivers[/:id]. | Dropped TEACHER from `@Roles` (ADMIN/PRINCIPAL only — mirrors the write-path gating). |
+| LOW | **Leave-balance over-draw (concurrency)** — create-time balance check not re-enforced at approve. | Atomic conditional decrement (`remaining_days >= days` in the WHERE) inside the approve `$transaction`; `count===0` throws → rolls back the status flip. |
+
+**Build-decision (NOT fixed, consistent with R80):** the `CreateAttendanceSession` POST → `/attendance/sessions` 404 is an entire unbuilt resource (3 missing endpoints) on an UNROUTED page; the navigate is already crash-guarded (R80). Building the `attendance_sessions` controller/service/DTO is a deliberate scope decision, deferred.
+
+**Central-verify (Node 24 Docker):** backend **764 suites / 13,549 tests PASS, coverage 99.33/99.16/99.11/81.23** (≥ gate); ci-local-gates PASS; lint 0/0; portal vitest green; openapi regenerated (transport role + the input-validation DTOs). Both concurrency fixes I read + verified (correct atomic ops + rollback). **Owner action:** r81 transport partial-unique index + the carried r78/r79/r80 idempotency indexes + report-cards bucket PRIVATE. Convergence 13→12→23→18→22→**13** — decelerating; the empty-lens set (write-idor, transaction-atomicity, realtime-auth, read-idor, mass-assignment, status-enum, error-swallow, pagination, auth-session, webhook-signature, ai-stub, n-plus-1, …) is now ~16 families.

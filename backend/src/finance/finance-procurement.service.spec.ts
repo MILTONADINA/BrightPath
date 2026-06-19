@@ -78,6 +78,8 @@ describe('FinanceProcurementService', () => {
   });
 
   it('createRequisition sets tenant + requested_by + pending', async () => {
+    // No recent duplicate -> the create path runs (idempotency backstop).
+    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce(null);
     await service.createRequisition(U, {
       title: 'Books',
       category: 'supplies',
@@ -93,6 +95,37 @@ describe('FinanceProcurementService', () => {
       status: 'pending',
       requested_by: U,
     });
+  });
+
+  it('createRequisition returns the prior pending row on a recent duplicate (no double-create)', async () => {
+    // A double-submit of the same pending requisition within the window must
+    // return the existing row and NOT insert a second requisition.
+    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce({
+      id: 'r-prior',
+      tenant_id: T,
+      title: 'Books',
+      category: 'supplies',
+      estimated_cost: 5000,
+      status: 'pending',
+    });
+    const res = await service.createRequisition(U, {
+      title: 'Books',
+      category: 'supplies',
+      estimated_cost: 5000,
+      priority: 'normal',
+    });
+    expect(res.id).toBe('r-prior');
+    // The dedup lookup keys on tenant + requester + title + cost + pending.
+    expect(
+      prisma.purchase_requisitions.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: T,
+      requested_by: U,
+      title: 'Books',
+      estimated_cost: 5000,
+      status: 'pending',
+    });
+    expect(prisma.purchase_requisitions.create).not.toHaveBeenCalled();
   });
 
   it('updateRequisitionStatus stamps approver on approval + 404s', async () => {

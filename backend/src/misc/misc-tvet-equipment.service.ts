@@ -40,6 +40,15 @@ export class MiscTvetEquipmentService {
 
   async create(userId: string, dto: CreateTvetEquipmentDto) {
     const tenantId = await this.resolveTenant(userId);
+    // Idempotency: (tenant_id, asset_code) is the natural key — a re-submit of
+    // the same physical asset must not stack duplicate equipment rows. On a hit
+    // return the existing row rather than creating a second one.
+    const existing = await this.prisma.tvet_equipment.findFirst({
+      where: { tenant_id: tenantId, asset_code: dto.asset_code },
+    });
+    if (existing) {
+      return existing;
+    }
     return this.prisma.tvet_equipment.create({
       data: {
         tenant_id: tenantId,

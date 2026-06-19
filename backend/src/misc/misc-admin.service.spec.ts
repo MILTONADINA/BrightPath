@@ -34,6 +34,7 @@ describe('MiscEmailWhitelistService', () => {
   });
 
   it('presents email + serialised metadata on create', async () => {
+    prisma.email_whitelist.findFirst.mockResolvedValueOnce(null);
     prisma.email_whitelist.create.mockResolvedValue({
       id: 'w1',
       tenant_id: 't1',
@@ -54,6 +55,36 @@ describe('MiscEmailWhitelistService', () => {
     });
     expect(res.email).toBe('a@b.com');
     expect(res.user_type).toBe('staff');
+  });
+
+  it('create dedups on (tenant_id, email_pattern): re-activates in place, no new row', async () => {
+    prisma.email_whitelist.findFirst.mockResolvedValueOnce({ id: 'w1' });
+    prisma.email_whitelist.update.mockResolvedValue({
+      id: 'w1',
+      tenant_id: 't1',
+      email_pattern: 'a@b.com',
+      description: JSON.stringify({ user_type: 'staff' }),
+      is_active: true,
+      created_at: new Date(),
+    });
+
+    const res = await service.create('u1', {
+      email: 'a@b.com',
+      user_type: 'staff',
+    });
+
+    expect(prisma.email_whitelist.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 't1', email_pattern: 'a@b.com' },
+      select: { id: true },
+    });
+    expect(prisma.email_whitelist.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'w1' },
+        data: expect.objectContaining({ is_active: true }),
+      }),
+    );
+    expect(prisma.email_whitelist.create).not.toHaveBeenCalled();
+    expect(res.email).toBe('a@b.com');
   });
 
   it('list presents tenant rows and survives malformed metadata JSON', async () => {

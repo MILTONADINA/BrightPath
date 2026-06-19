@@ -3,6 +3,7 @@ import { ValidationPipe, ArgumentMetadata } from '@nestjs/common';
 import { FinancialPaymentsService } from './financial-payments.service';
 import { RecordPaymentDto } from './financial.controller';
 import { PrismaService } from '../prisma/prisma.service';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 describe('FinancialPaymentsService', () => {
   let service: FinancialPaymentsService;
@@ -701,15 +702,33 @@ describe('FinancialPaymentsService', () => {
       const result = await service.findAllPayments('t1', {});
 
       expect(result).toEqual(payments);
+      // PII clamp: the payer student is projected via STUDENT_IDENTITY_SELECT,
+      // never the full row (national_id / date_of_birth / guardian_*).
       expect(mockPrismaService.payments.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 't1' },
         take: 100,
         orderBy: { payment_date: 'desc' },
         include: {
-          students: { include: { profiles: true } },
+          students: { select: STUDENT_IDENTITY_SELECT },
           invoices: true,
         },
       });
+    });
+
+    it('never selects banned student PII columns in the payments list', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+
+      await service.findAllPayments('t1', {});
+
+      const args = mockPrismaService.payments.findMany.mock.calls[0][0];
+      const studentSelect = args.include.students.select;
+      expect(studentSelect.national_id).toBeUndefined();
+      expect(studentSelect.date_of_birth).toBeUndefined();
+      expect(
+        Object.keys(studentSelect).some((k: string) =>
+          k.startsWith('guardian_'),
+        ),
+      ).toBe(false);
     });
 
     it('should filter by studentId', async () => {

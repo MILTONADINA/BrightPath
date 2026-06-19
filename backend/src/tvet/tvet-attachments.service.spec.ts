@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { TvetAttachmentsService } from './tvet-attachments.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 describe('TvetAttachmentsService', () => {
   let service: TvetAttachmentsService;
@@ -186,6 +187,21 @@ describe('TvetAttachmentsService', () => {
         status: 'pending',
       });
       expect(call.data.status).toBe('approved');
+      // PII clamp: the response re-read projects identity fields only — never
+      // national_id / date_of_birth / guardian_* to the TEACHER caller.
+      const reread =
+        mockPrismaService.industry_attachments.findFirst.mock.calls[0][0];
+      expect(reread.include.students).toEqual({
+        select: STUDENT_IDENTITY_SELECT,
+      });
+      const studentSelect = reread.include.students.select;
+      expect(studentSelect.national_id).toBeUndefined();
+      expect(studentSelect.date_of_birth).toBeUndefined();
+      expect(
+        Object.keys(studentSelect).some((k: string) =>
+          k.startsWith('guardian_'),
+        ),
+      ).toBe(false);
     });
 
     it('approveAttachment 409s on a concurrent double-approve (count===0, row still present)', async () => {

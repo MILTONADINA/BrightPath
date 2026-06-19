@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 /**
  * R8-21 (sibling): assert the parent industry attachment belongs to the
@@ -162,7 +163,10 @@ export async function transitionAttachmentStatus(
   return prisma.industry_attachments.findFirst({
     where: { id, tenant_id: tenantId },
     include: {
-      students: true,
+      // PII clamp: TEACHER reaches the grade transition (POST
+      // /tvet/attachments/:id/grade); the portal renders only first/last name.
+      // `students:true` would leak national_id / date_of_birth / guardian_*.
+      students: { select: STUDENT_IDENTITY_SELECT },
       attachment_logbooks: { orderBy: { entry_date: 'desc' } },
     },
   });

@@ -48,7 +48,13 @@ export class AlumniEventsService {
 
     return this.prisma.alumni_contributions.findMany({
       where,
-      include: { alumni: { include: { students: true } } }, // R54-01: nest student so the donor name resolves (not "undefined undefined")
+      include: {
+        alumni: {
+          include: {
+            students: { select: { first_name: true, last_name: true } },
+          },
+        },
+      }, // R54-01: nest student so the donor name resolves; PII clamp — name only, not national_id/dob/guardian_*
       orderBy: { contribution_date: 'desc' },
       take: 100,
     });

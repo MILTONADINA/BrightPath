@@ -3,6 +3,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransportAssignmentsService } from './transport-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 describe('TransportAssignmentsService', () => {
   let service: TransportAssignmentsService;
@@ -294,6 +295,22 @@ describe('TransportAssignmentsService', () => {
       const arg =
         mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
       expect(arg.where.is_active).toBe(true);
+    });
+
+    it('PII clamp: projects identity fields only, never banned student columns', async () => {
+      mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
+      await service.findStudentAssignments('tenant-1');
+      const arg =
+        mockPrismaService.transport_assignments.findMany.mock.calls[0][0];
+      expect(arg.include.students).toEqual({ select: STUDENT_IDENTITY_SELECT });
+      const studentSelect = arg.include.students.select;
+      expect(studentSelect.national_id).toBeUndefined();
+      expect(studentSelect.date_of_birth).toBeUndefined();
+      expect(
+        Object.keys(studentSelect).some((k: string) =>
+          k.startsWith('guardian_'),
+        ),
+      ).toBe(false);
     });
   });
 

@@ -6,6 +6,7 @@ import { getReceiptScoped } from './financial-child-scope.helper';
 import { findDuplicatePayment } from './financial-payment-dedup.helper';
 import { OUTSTANDING_INVOICE_STATUSES } from '../finance/invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class FinancialPaymentsService {
@@ -129,7 +130,13 @@ export class FinancialPaymentsService {
       where: where as { tenant_id: string; student_id?: string },
       take: 100,
       orderBy: { payment_date: 'desc' },
-      include: { students: { include: { profiles: true } }, invoices: true },
+      // PII clamp: a payments list only labels the payer. `profiles:true`
+      // (email/phone) + the full students row (national_id / date_of_birth /
+      // guardian_*) over-fetch — project the identity fields the UI renders.
+      include: {
+        students: { select: STUDENT_IDENTITY_SELECT },
+        invoices: true,
+      },
     });
   }
 

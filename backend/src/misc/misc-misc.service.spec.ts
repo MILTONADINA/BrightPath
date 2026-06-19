@@ -125,6 +125,7 @@ describe('MiscTvetEquipmentService', () => {
   });
 
   it('create stamps the tenant and defaults workshop/status', async () => {
+    prisma.tvet_equipment.findFirst.mockResolvedValueOnce(null);
     prisma.tvet_equipment.create.mockResolvedValue({ id: 'eq1' });
 
     await service.create('u1', { name: 'Lathe', asset_code: 'A1' } as never);
@@ -136,6 +137,7 @@ describe('MiscTvetEquipmentService', () => {
   });
 
   it('create honours an explicit workshop and status', async () => {
+    prisma.tvet_equipment.findFirst.mockResolvedValueOnce(null);
     prisma.tvet_equipment.create.mockResolvedValue({ id: 'eq2' });
 
     await service.create('u1', {
@@ -148,6 +150,22 @@ describe('MiscTvetEquipmentService', () => {
     const data = prisma.tvet_equipment.create.mock.calls[0][0].data;
     expect(data.workshop_id).toBe('w9');
     expect(data.status).toBe('maintenance');
+  });
+
+  it('create dedups on (tenant_id, asset_code): returns existing, no new row', async () => {
+    const existing = { id: 'eq9', tenant_id: 't1', asset_code: 'A1' };
+    prisma.tvet_equipment.findFirst.mockResolvedValueOnce(existing);
+
+    const res = await service.create('u1', {
+      name: 'Lathe',
+      asset_code: 'A1',
+    } as never);
+
+    expect(prisma.tvet_equipment.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 't1', asset_code: 'A1' },
+    });
+    expect(res).toBe(existing);
+    expect(prisma.tvet_equipment.create).not.toHaveBeenCalled();
   });
 
   it('logMaintenance 404s when equipment not in tenant', async () => {

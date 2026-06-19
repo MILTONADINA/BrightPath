@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/useToast";
 import Box from "@mui/material/Box";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
+import Tooltip from "@mui/material/Tooltip";
 
 export default function AdmissionNumberSettings() {
   const { profile } = useAuth();
@@ -72,6 +75,12 @@ export default function AdmissionNumberSettings() {
         </Box>
       </div>
 
+      <Alert severity="info">
+        <AlertTitle>Coming soon</AlertTitle>
+        Saving a custom admission-number format is not yet available. Configuring
+        and persisting the format pattern will be enabled in an upcoming release.
+      </Alert>
+
       <Card>
         <CardHeader>
           <CardTitle>Format Pattern</CardTitle>
@@ -105,12 +114,16 @@ export default function AdmissionNumberSettings() {
           )}
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Button
-              onClick={() => saveFormat.mutate()}
-              disabled={saveFormat.isPending || !formatPattern}
-            >
-              Save Format
-            </Button>
+            <Tooltip title="Saving formats is coming soon">
+              <Box component="span">
+                <Button
+                  onClick={() => saveFormat.mutate()}
+                  disabled
+                >
+                  Save Format
+                </Button>
+              </Box>
+            </Tooltip>
             <Button
               variant="outline"
               onClick={() => generatePreview(formatPattern)}

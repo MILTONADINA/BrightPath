@@ -50,7 +50,12 @@ export class ParentsChildrenService {
   async getParentLinkedStudents(tenantId: string, parentId: string) {
     const links = await this.prisma.student_guardians.findMany({
       where: { guardian_id: parentId, tenant_id: tenantId },
-      include: { students: true },
+      // PII clamp: the parent-reachable list only renders id + first/last name.
+      // `include:{students:true}` would serialize national_id / date_of_birth /
+      // guardian_* to the PARENT caller — project the bare identity fields.
+      include: {
+        students: { select: { first_name: true, last_name: true } },
+      },
       take: 100,
     });
     return links.map((l) => ({

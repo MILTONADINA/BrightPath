@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class BoardingAllocationsService {
@@ -121,7 +122,11 @@ export class BoardingAllocationsService {
     return this.prisma.bed_allocations.findMany({
       where,
       include: {
-        students: true,
+        // PII clamp: TEACHER reaches GET /boarding/allocations; the warden/matron
+        // UIs render only first/last name + admission_number. `students:true`
+        // would leak national_id / date_of_birth / guardian_* (see allocateBed's
+        // tenant-guard note) — project the identity fields only.
+        students: { select: STUDENT_IDENTITY_SELECT },
         dormitory_rooms: { include: { dormitories: true } },
       },
       orderBy: { created_at: 'desc' },

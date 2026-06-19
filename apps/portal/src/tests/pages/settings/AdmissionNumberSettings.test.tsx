@@ -57,4 +57,16 @@ describe('AdmissionNumberSettings', () => {
     const { container } = wrap(<AdmissionNumberSettings />);
     expect(container).toBeTruthy();
   });
+
+  it('shows a Coming soon guard (unbuilt admission-number-format route)', () => {
+    const { getByText } = wrap(<AdmissionNumberSettings />);
+    expect(getByText('Coming soon')).toBeTruthy();
+  });
+
+  it('disables the Save Format button so it cannot 404', () => {
+    const { getByText } = wrap(<AdmissionNumberSettings />);
+    const save = getByText('Save Format').closest('[data-testid="button"]') as HTMLElement;
+    expect(save).toBeTruthy();
+    expect(save?.getAttribute('disabled')).not.toBeNull();
+  });
 });

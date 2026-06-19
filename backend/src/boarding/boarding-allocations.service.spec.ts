@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 describe('BoardingAllocationsService', () => {
   let service: BoardingAllocationsService;
@@ -281,6 +282,21 @@ describe('BoardingAllocationsService', () => {
       expect(arg.where.tenant_id).toBe('tenant-1');
       expect(arg.where.dormitory_room_id).toBe('r1');
       expect(arg.take).toBe(100);
+    });
+
+    it('PII clamp: projects identity fields only, never banned student columns', async () => {
+      mockPrismaService.bed_allocations.findMany.mockResolvedValue([]);
+      await service.findBedAllocations('tenant-1', { roomId: 'r1' });
+      const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
+      expect(arg.include.students).toEqual({ select: STUDENT_IDENTITY_SELECT });
+      const studentSelect = arg.include.students.select;
+      expect(studentSelect.national_id).toBeUndefined();
+      expect(studentSelect.date_of_birth).toBeUndefined();
+      expect(
+        Object.keys(studentSelect).some((k: string) =>
+          k.startsWith('guardian_'),
+        ),
+      ).toBe(false);
     });
   });
 });

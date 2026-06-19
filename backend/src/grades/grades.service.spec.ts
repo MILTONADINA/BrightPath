@@ -750,6 +750,51 @@ describe('GradesService', () => {
       ).rejects.toThrow('is verified and cannot be modified');
       expect(mockPrismaService.grades.update).not.toHaveBeenCalled();
     });
+
+    it('rejects PATCH marks_obtained above the assessment max (no write)', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        tenant_id: 'tenant-1',
+        assessment_id: 'a1',
+        marks_obtained: 40,
+        verified_at: null,
+      });
+      // Override the default findMany-only mock: the update guard fetches the
+      // assessment's max_marks via assessments.findFirst.
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 50,
+      });
+      await expect(
+        service.update('g1', 'tenant-1', { marks_obtained: 90 }),
+      ).rejects.toMatchObject({ code: ErrorCode.GRADE_OUT_OF_RANGE });
+      expect(mockPrismaService.assessments.findFirst).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 'tenant-1' },
+        select: { max_marks: true },
+      });
+      expect(mockPrismaService.grades.update).not.toHaveBeenCalled();
+    });
+
+    it('allows PATCH marks_obtained within the assessment max', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        tenant_id: 'tenant-1',
+        assessment_id: 'a1',
+        marks_obtained: 40,
+        verified_at: null,
+      });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      const updated = { id: 'g1', marks_obtained: 90 };
+      mockPrismaService.grades.update.mockResolvedValue(updated);
+
+      const result = await service.update('g1', 'tenant-1', {
+        marks_obtained: 90,
+      });
+
+      expect(result).toEqual(updated);
+      expect(mockPrismaService.grades.update).toHaveBeenCalled();
+    });
   });
 
   describe('publish', () => {

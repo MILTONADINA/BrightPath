@@ -424,22 +424,27 @@ export class CreateCourseDto {
   @ApiProperty({ description: 'Credit hours', example: 3 })
   @IsInt()
   @Min(0)
+  @Max(1000)
   credit_hours!: number;
 
   @ApiPropertyOptional({ description: 'Theory hours', default: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(1000)
   theory_hours?: number;
 
   @ApiPropertyOptional({ description: 'Practical hours', default: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(1000)
   practical_hours?: number;
 
   @ApiProperty({ description: 'Course level', example: 1 })
   @IsInt()
+  @Min(1)
+  @Max(10)
   level!: number;
 
   @ApiPropertyOptional({
@@ -489,23 +494,28 @@ export class UpdateCourseDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(1000)
   credit_hours?: number;
 
   @ApiPropertyOptional({ description: 'Theory hours' })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(1000)
   theory_hours?: number;
 
   @ApiPropertyOptional({ description: 'Practical hours' })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(1000)
   practical_hours?: number;
 
   @ApiPropertyOptional({ description: 'Course level' })
   @IsOptional()
   @IsInt()
+  @Min(1)
+  @Max(10)
   level?: number;
 
   @ApiPropertyOptional({ description: 'Whether the course is an elective' })

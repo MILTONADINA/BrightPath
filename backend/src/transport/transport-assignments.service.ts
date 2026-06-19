@@ -17,6 +17,7 @@ import {
   assertRouteInTenant,
   assertStopInRouteTenant,
 } from './transport-tenant-guards';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class TransportAssignmentsService {
@@ -95,7 +96,10 @@ export class TransportAssignmentsService {
     return this.prisma.transport_assignments.findMany({
       where,
       include: {
-        students: true,
+        // PII clamp: TEACHER reaches GET /transport/assignments; the portal only
+        // renders first/last name + admission_number. `students:true` would leak
+        // national_id / date_of_birth / guardian_* — project identity fields only.
+        students: { select: STUDENT_IDENTITY_SELECT },
         transport_routes: true,
         route_stops: true,
       },

@@ -814,6 +814,21 @@ describe('AlumniService', () => {
       );
     });
 
+    it('PII clamp: nested donor student projects name only, never banned columns', async () => {
+      await service.findContributions('tenant-1');
+      const arg =
+        mockPrismaService.alumni_contributions.findMany.mock.calls[0][0];
+      const studentSelect = arg.include.alumni.include.students.select;
+      expect(studentSelect).toEqual({ first_name: true, last_name: true });
+      expect(studentSelect.national_id).toBeUndefined();
+      expect(studentSelect.date_of_birth).toBeUndefined();
+      expect(
+        Object.keys(studentSelect).some((k: string) =>
+          k.startsWith('guardian_'),
+        ),
+      ).toBe(false);
+    });
+
     it('should filter by type', async () => {
       await service.findContributions('tenant-1', { type: 'donation' });
 

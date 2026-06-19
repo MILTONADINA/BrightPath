@@ -80,6 +80,25 @@ export class MiscEmailWhitelistService {
 
   async create(userId: string, dto: CreateEmailWhitelistDto) {
     const tenantId = await this.resolveTenant(userId);
+    // Idempotency: (tenant_id, email_pattern) is the natural key — a re-submit
+    // of the same email must not stack duplicate allowlist rows. On a hit,
+    // re-activate and refresh the serialised metadata in place rather than
+    // create.
+    const existing = await this.prisma.email_whitelist.findFirst({
+      where: { tenant_id: tenantId, email_pattern: dto.email },
+      select: { id: true },
+    });
+    if (existing) {
+      const updated = await this.prisma.email_whitelist.update({
+        where: { id: existing.id },
+        data: {
+          description: this.serialiseMeta(dto),
+          is_active: true,
+          updated_at: new Date(),
+        },
+      });
+      return this.present(updated);
+    }
     const row = await this.prisma.email_whitelist.create({
       data: {
         tenant_id: tenantId,

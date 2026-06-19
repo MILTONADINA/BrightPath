@@ -918,7 +918,7 @@ describe('FinancialService', () => {
         take: 100,
         orderBy: { payment_date: 'desc' },
         include: {
-          students: { include: { profiles: true } },
+          students: { select: STUDENT_IDENTITY_SELECT },
           invoices: true,
         },
       });

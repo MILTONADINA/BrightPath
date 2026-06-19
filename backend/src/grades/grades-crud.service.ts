@@ -8,6 +8,7 @@ import { UpdateGradeDto } from './dto/update-grade.dto';
 import { GradesUpsertService } from './grades-upsert.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
+import { assertGradeMarksWithinAssessmentMax } from './grades-marks-guard.helper';
 import {
   type GradeRange,
   calculateLetterGrade,
@@ -49,21 +50,13 @@ export class GradesCrudService {
       userId,
       roles,
     );
-    const assessment = await this.prisma.assessments.findFirst({
-      where: { id: createDto.assessment_id, tenant_id: createDto.tenant_id },
-      select: { max_marks: true },
-    });
-    if (assessment && createDto.marks_obtained > assessment.max_marks) {
-      throw new DomainException(
-        ErrorCode.GRADE_OUT_OF_RANGE,
-        `Marks obtained (${createDto.marks_obtained}) cannot exceed assessment max marks (${assessment.max_marks})`,
-        {
-          marksObtained: createDto.marks_obtained,
-          maxMarks: assessment.max_marks,
-        },
-      );
-    }
-    const maxMarks = assessment?.max_marks ?? createDto.max_marks ?? 100;
+    const assessmentMax = await assertGradeMarksWithinAssessmentMax(
+      this.prisma,
+      createDto.assessment_id,
+      createDto.tenant_id,
+      createDto.marks_obtained,
+    );
+    const maxMarks = assessmentMax ?? createDto.max_marks ?? 100;
     const percentage =
       maxMarks > 0 ? (createDto.marks_obtained / maxMarks) * 100 : 0;
     const letterGrade =
@@ -122,6 +115,16 @@ export class GradesCrudService {
         `Grade ${id} is verified and cannot be modified`,
         { gradeId: id },
       );
+    // Mirror the create-path guard: the PATCH route must not let marks_obtained
+    // exceed the assessment's max_marks (percentage > 100% + Decimal overflow).
+    // Resolve the effective marks (dto value if present, else the existing row).
+    const effectiveMarks = updateDto.marks_obtained ?? grade.marks_obtained;
+    await assertGradeMarksWithinAssessmentMax(
+      this.prisma,
+      grade.assessment_id,
+      tenantId,
+      Number(effectiveMarks),
+    );
     return this.prisma.grades.update({
       where: { id },
       data: {

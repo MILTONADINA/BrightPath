@@ -157,6 +157,21 @@ describe('ParentsService', () => {
       expect(result[0].first_name).toBe('');
       expect(result[0].last_name).toBe('');
     });
+
+    it('PII clamp: parent-reachable list projects name only, never banned columns', async () => {
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([]);
+      await service.getParentLinkedStudents('tenant-1', 'parent-1');
+      const arg = mockPrismaService.student_guardians.findMany.mock.calls[0][0];
+      const studentSelect = arg.include.students.select;
+      expect(studentSelect).toEqual({ first_name: true, last_name: true });
+      expect(studentSelect.national_id).toBeUndefined();
+      expect(studentSelect.date_of_birth).toBeUndefined();
+      expect(
+        Object.keys(studentSelect).some((k: string) =>
+          k.startsWith('guardian_'),
+        ),
+      ).toBe(false);
+    });
   });
 
   describe('getParentChildrenActive', () => {

@@ -313,7 +313,7 @@ export class CreateAttachmentDto {
   supervisor_phone?: string;
   @ApiPropertyOptional({ description: 'Supervisor email', maxLength: 255 })
   @IsOptional()
-  @IsString()
+  @IsEmail()
   @MaxLength(255)
   supervisor_email?: string;
   @ApiProperty({ description: 'Start date (ISO)' })

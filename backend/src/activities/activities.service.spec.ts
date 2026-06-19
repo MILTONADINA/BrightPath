@@ -1232,6 +1232,12 @@ describe('ActivitiesService', () => {
       } as any);
 
       expect(result.role).toBe('leader');
+      // R86-04: a role-only update is not an active-transition → no capacity
+      // recount, no $transaction, just a direct update.
+      expect(
+        mockPrismaService.activity_participation.count,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when not found', async () => {
@@ -1242,6 +1248,92 @@ describe('ActivitiesService', () => {
       await expect(
         service.updateParticipation('bad', 'tenant-1', {} as any),
       ).rejects.toThrow('Participation record not found');
+    });
+
+    // R86-04: reviving an inactive participation to 'active' must re-run the
+    // enroll-path capacity gate so a PATCH cannot over-fill past max_members.
+    it('rejects an at-capacity revive (inactive→active) with no write', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'inactive',
+        activity_id: 'a1',
+      });
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        { max_members: 2 },
+      );
+      // LIVE recount sees the activity already full.
+      mockPrismaService.activity_participation.count.mockResolvedValue(2);
+
+      await expect(
+        service.updateParticipation('p1', 'tenant-1', {
+          status: 'active',
+        } as any),
+      ).rejects.toThrow('activity is full');
+      expect(
+        mockPrismaService.activity_participation.update,
+      ).not.toHaveBeenCalled();
+      // The recount + update run inside a Serializable $transaction (TOCTOU).
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      const txOpts = mockPrismaService.$transaction.mock.calls[0][1];
+      expect(txOpts.isolationLevel).toBe('Serializable');
+      // The live count is scoped to the activity + tenant active members.
+      const countArg =
+        mockPrismaService.activity_participation.count.mock.calls[0][0];
+      expect(countArg.where).toEqual({
+        activity_id: 'a1',
+        tenant_id: 'tenant-1',
+        status: 'active',
+      });
+    });
+
+    it('revives an inactive participation when below capacity', async () => {
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'inactive',
+        activity_id: 'a1',
+      });
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        { max_members: 5 },
+      );
+      mockPrismaService.activity_participation.count.mockResolvedValue(3);
+      mockPrismaService.activity_participation.update.mockResolvedValue({
+        id: 'p1',
+        status: 'active',
+      });
+
+      const result = await service.updateParticipation('p1', 'tenant-1', {
+        status: 'active',
+      } as any);
+
+      expect(result.status).toBe('active');
+      expect(
+        mockPrismaService.activity_participation.update,
+      ).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        data: expect.objectContaining({ status: 'active' }),
+      });
+    });
+
+    it('skips the capacity recount when reviving an already-active record', async () => {
+      // No real transition (status was already 'active') → role-only style path.
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'active',
+        activity_id: 'a1',
+      });
+      mockPrismaService.activity_participation.update.mockResolvedValue({
+        id: 'p1',
+        status: 'active',
+      });
+
+      await service.updateParticipation('p1', 'tenant-1', {
+        status: 'active',
+      } as any);
+
+      expect(
+        mockPrismaService.activity_participation.count,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
     });
   });
 

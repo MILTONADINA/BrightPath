@@ -737,6 +737,48 @@ describe('StudentsService', () => {
       );
     });
 
+    it('PII clamp: detail guardian include projects only display fields, omits national_id / address / etc', async () => {
+      const mockUser = { tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's-1',
+        tenant_id: 'tenant-1',
+      });
+
+      await service.findOne('s-1', 'user-1');
+
+      const arg = mockPrismaService.students.findFirst.mock.calls[0][0];
+      // The guardian relation is a narrow select, never a bare include.
+      const sg = arg.include.student_guardians as {
+        include?: unknown;
+        select: { guardians: { select: Record<string, unknown> } };
+      };
+      expect(sg.include).toBeUndefined();
+      const guardianSelect = sg.select.guardians.select;
+      // Only the columns the detail UI renders are projected.
+      expect(guardianSelect.id).toBe(true);
+      expect(guardianSelect.user_id).toBe(true);
+      expect(guardianSelect.first_name).toBe(true);
+      expect(guardianSelect.last_name).toBe(true);
+      expect(guardianSelect.phone_primary).toBe(true);
+      expect(guardianSelect.email).toBe(true);
+      // Banned guardian PII columns must NOT be projected on the detail.
+      for (const banned of [
+        'national_id',
+        'address',
+        'city',
+        'postal_code',
+        'occupation',
+        'employer',
+        'work_phone',
+        'phone_secondary',
+      ]) {
+        expect(guardianSelect[banned]).toBeUndefined();
+      }
+    });
+
     it('should throw DomainException when student not found', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
       mockPrismaService.profiles = {

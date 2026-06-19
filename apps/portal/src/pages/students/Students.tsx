@@ -28,6 +28,9 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useStudents } from "@/hooks/useStudents";
+import { useClasses } from "@/hooks/useClasses";
+import { useStudentBatchActions } from "./useStudentBatchActions";
+import type { BatchActionStudentRow } from "./useStudentBatchActions";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 
@@ -53,6 +56,14 @@ const Students = () => {
   const { data: studentsData, isLoading, error } = useStudents();
   const students = studentsData || [];
   const studentsCount = students?.length || 0;
+
+  // Real classes list drives the Class filter (replaces hardcoded grades).
+  const { classes } = useClasses();
+  const { exportSelected, deleteSelected } = useStudentBatchActions(
+    students as unknown as BatchActionStudentRow[],
+    selectedStudents,
+    () => setSelectedStudents([]),
+  );
 
   // Keyboard shortcuts (desktop only)
   useKeyboardShortcuts([
@@ -189,9 +200,11 @@ const Students = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Classes</SelectItem>
-                <SelectItem value="grade-10">Grade 10</SelectItem>
-                <SelectItem value="grade-11">Grade 11</SelectItem>
-                <SelectItem value="grade-12">Grade 12</SelectItem>
+                {classes.map((cls) => (
+                  <SelectItem key={cls.id} value={cls.id}>
+                    {cls.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
 
@@ -203,6 +216,7 @@ const Students = () => {
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
                 <SelectItem value="inactive">Inactive</SelectItem>
+                <SelectItem value="graduated">Graduated</SelectItem>
                 <SelectItem value="suspended">Suspended</SelectItem>
               </SelectContent>
             </Select>
@@ -230,11 +244,21 @@ const Students = () => {
               {selectedStudents.length} selected
             </Box>
             <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
-              <Button variant="outline" size="sm" sx={{ minHeight: '40px' }}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={exportSelected}
+                sx={{ minHeight: '40px' }}
+              >
                 <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Export
               </Button>
-              <Button variant="outline" size="sm" sx={{ minHeight: '40px' }}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={deleteSelected}
+                sx={{ minHeight: '40px' }}
+              >
                 <DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Delete
               </Button>
@@ -255,6 +279,8 @@ const Students = () => {
           searchQuery={searchQuery}
           selectedStudents={selectedStudents}
           onSelectionChange={setSelectedStudents}
+          classFilter={classFilter}
+          statusFilter={statusFilter}
         />
 
         <AddStudentDialog

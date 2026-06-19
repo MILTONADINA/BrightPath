@@ -19,6 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { VirtualizedList } from "@/components/shared/VirtualizedList";
 import { useStudents, useDeleteStudent } from "@/hooks/useStudents";
 import { StudentActionButtons } from "./StudentActionButtons";
+import { filterStudentRows } from "./filterStudentRows";
 import type { Student } from "@/types/models";
 
 /**
@@ -43,7 +44,7 @@ type StudentRow = Student & {
   phone?: string | null;
   status?: string | null;
   student_enrollments?: Array<{
-    classes?: { name?: string | null } | null;
+    classes?: { id?: string | null; name?: string | null } | null;
   }> | null;
 };
 
@@ -51,12 +52,18 @@ interface StudentsTableProps {
   searchQuery: string;
   selectedStudents?: string[];
   onSelectionChange?: (selected: string[]) => void;
+  /** Selected class id, or "all" for no class filter. */
+  classFilter?: string;
+  /** Selected enrollment status, or "all" for no status filter. */
+  statusFilter?: string;
 }
 
 export function StudentsTable({
   searchQuery,
   selectedStudents = [],
   onSelectionChange,
+  classFilter = "all",
+  statusFilter = "all",
 }: StudentsTableProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -70,17 +77,13 @@ export function StudentsTable({
     : [];
   const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
 
-  // Filter locally for now as useStudents fetches all.
-  // Ideally backend should support filtering/search params as done in useAnnouncements/useMessages.
-  // For now implementing simple client-side search/filter to match previous behavior
-  const filteredStudents = students.filter(student => {
-    if (!searchQuery) return true;
-    const query = searchQuery.toLowerCase();
-    const fullName = `${student.first_name} ${student.last_name}`.toLowerCase();
-    return (
-      fullName.includes(query) ||
-      student.admission_number?.toLowerCase().includes(query)
-    );
+  // Filter locally: useStudents() fetches the full list (no server-side
+  // search/filter params yet), so search + the page-level Class/Status Selects
+  // narrow the loaded array via the shared filterStudentRows predicate.
+  const filteredStudents = filterStudentRows(students, {
+    searchQuery,
+    classFilter,
+    statusFilter,
   });
 
   const getStatusBadge = (status: string) => {

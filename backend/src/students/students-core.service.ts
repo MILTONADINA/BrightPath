@@ -5,6 +5,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import { STUDENTS_LIST_SELECT } from './students-list-select';
+import { STUDENT_GUARDIANS_DETAIL_INCLUDE } from './student-guardians-detail-include';
 
 interface FindAllOptions {
   userId: string;
@@ -94,7 +95,9 @@ export class StudentsCoreService {
       include: {
         // Medical PII deliberately excluded — see findAll: served only via the
         // access-controlled /medical-records endpoints, decrypted there.
-        student_guardians: { include: { guardians: true } },
+        // Guardian PII clamp (HIGH): see STUDENT_GUARDIANS_DETAIL_INCLUDE — a
+        // bare `guardians: true` leaked national_id/address/etc to TEACHER/PARENT.
+        student_guardians: STUDENT_GUARDIANS_DETAIL_INCLUDE,
         student_enrollments: {
           where: { deleted_at: null },
           include: { class_sections: { include: { classes: true } } },

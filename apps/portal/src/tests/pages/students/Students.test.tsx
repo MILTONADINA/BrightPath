@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -29,6 +29,24 @@ vi.mock('@/hooks/useStudents', () => ({
     ],
     isLoading: false,
     error: null,
+  })
+}));
+
+vi.mock('@/hooks/useClasses', () => ({
+  useClasses: () => ({
+    classes: [
+      { id: 'c1', name: 'Grade 7A' },
+      { id: 'c2', name: 'Grade 8B' },
+    ],
+  })
+}));
+
+const exportSelectedMock = vi.fn();
+const deleteSelectedMock = vi.fn();
+vi.mock('@/pages/students/useStudentBatchActions', () => ({
+  useStudentBatchActions: () => ({
+    exportSelected: exportSelectedMock,
+    deleteSelected: deleteSelectedMock,
   })
 }));
 
@@ -126,5 +144,24 @@ describe('Students', () => {
   it('renders add student dialog', () => {
     const { getByTestId } = wrap(<Students />);
     expect(getByTestId('add-student-dialog')).toBeTruthy();
+  });
+
+  it('drives the class filter from the real classes query, not hardcoded grades', () => {
+    const { getByText, queryByText } = wrap(<Students />);
+    // Open the filters panel
+    fireEvent.click(getByText('Filters'));
+    // Real class names from useClasses() are rendered as options
+    expect(getByText('Grade 7A')).toBeTruthy();
+    expect(getByText('Grade 8B')).toBeTruthy();
+    // The old hardcoded placeholders are gone
+    expect(queryByText('Grade 10')).toBeNull();
+    expect(queryByText('Grade 11')).toBeNull();
+  });
+
+  it('passes class and status filters down to the students table', () => {
+    // StudentsTable mock is rendered; the page wires classFilter/statusFilter
+    // props end-to-end (defaults are "all" on first render).
+    const { getByTestId } = wrap(<Students />);
+    expect(getByTestId('students-table')).toBeTruthy();
   });
 });

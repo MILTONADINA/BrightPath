@@ -6,6 +6,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import {
+  assertActivityHasCapacity,
+  reviveParticipation,
+} from './activities-participation.helpers';
 
 @Injectable()
 export class ActivitiesParticipationService {
@@ -82,18 +86,12 @@ export class ActivitiesParticipationService {
           academicYearId = currentYear.id;
         }
 
-        if (activity.max_members != null) {
-          const active = await tx.activity_participation.count({
-            where: {
-              activity_id: data.activityId,
-              tenant_id: data.tenantId,
-              status: 'active',
-            },
-          });
-          if (active >= activity.max_members) {
-            throw new BadRequestException('activity is full');
-          }
-        }
+        await assertActivityHasCapacity(
+          tx,
+          data.activityId,
+          data.tenantId,
+          activity.max_members,
+        );
         return tx.activity_participation.create({
           data: {
             student_id: data.studentId,
@@ -134,6 +132,16 @@ export class ActivitiesParticipationService {
     });
     if (!participation)
       throw new NotFoundException('Participation record not found');
+    // R86-04: a real revive (inactive→active) re-runs the enroll-path capacity
+    // gate so PATCH can't over-fill; role-only / no-op updates skip the recount.
+    if (data.status === 'active' && participation.status !== 'active')
+      return reviveParticipation(
+        this.prisma,
+        id,
+        tenantId,
+        participation.activity_id,
+        data,
+      );
     return this.prisma.activity_participation.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

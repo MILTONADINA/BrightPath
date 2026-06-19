@@ -38,6 +38,7 @@ import type { Student } from "@/types/models";
 type StudentRow = Student & {
   first_name?: string;
   last_name?: string;
+  admission_number?: string;
   email?: string | null;
   phone?: string | null;
   status?: string | null;
@@ -75,10 +76,10 @@ export function StudentsTable({
   const filteredStudents = students.filter(student => {
     if (!searchQuery) return true;
     const query = searchQuery.toLowerCase();
-    const fullName = `${student.firstName} ${student.lastName}`.toLowerCase();
+    const fullName = `${student.first_name} ${student.last_name}`.toLowerCase();
     return (
       fullName.includes(query) ||
-      student.admissionNumber?.toLowerCase().includes(query)
+      student.admission_number?.toLowerCase().includes(query)
     );
   });
 
@@ -262,10 +263,10 @@ export function StudentsTable({
                   </TableCell>
                 )}
                 <TableCell sx={{ fontWeight: 500, fontSize: { md: '0.875rem' } }}>
-                      #{student.admissionNumber}
+                      #{student.admission_number}
                 </TableCell>
                 <TableCell sx={{ fontSize: { md: '0.875rem' } }}>
-                    {student.firstName} {student.lastName}
+                    {student.first_name} {student.last_name}
                 </TableCell>
                 <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: { md: '0.875rem' } }}>
                   {student.email || '-'}

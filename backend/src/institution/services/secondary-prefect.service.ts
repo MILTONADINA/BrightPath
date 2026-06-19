@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
-import { assertPrefectInTenant } from './prefect-tenant.helper';
+import {
+  assertPrefectInTenant,
+  assignPrefectDutyIdempotent,
+} from './prefect-tenant.helper';
 import { PREFECT_BOARD_SELECT } from './prefect-board-select';
 import {
   CreateSubjectCombinationDto,
@@ -185,15 +188,8 @@ export class SecondaryPrefectService {
       data.prefect_id,
     );
 
-    return this.prisma.prefect_duty_roster.create({
-      data: {
-        tenant_id: profile.tenant_id,
-        prefect_id: data.prefect_id,
-        duty_date: new Date(data.duty_date),
-        duty_type: data.duty,
-        time_slot: data.shift ?? null,
-        location: data.notes ?? null,
-      },
-    });
+    // R85 idempotency: dedup on (tenant, prefect, duty date, duty type) — a
+    // double-submit returns the prior roster row instead of a duplicate.
+    return assignPrefectDutyIdempotent(this.prisma, profile.tenant_id, data);
   }
 }

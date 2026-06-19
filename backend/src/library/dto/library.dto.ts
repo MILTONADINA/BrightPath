@@ -57,6 +57,8 @@ export class CreateBookDto {
   @ApiPropertyOptional({ description: 'Year of publication', example: 2022 })
   @IsOptional()
   @IsInt()
+  @Min(1000)
+  @Max(2100)
   publication_year?: number;
 
   @ApiPropertyOptional({ description: 'Book edition', maxLength: 100 })
@@ -187,6 +189,8 @@ export class UpdateBookDto {
   @ApiPropertyOptional({ description: 'Year of publication' })
   @IsOptional()
   @IsInt()
+  @Min(1000)
+  @Max(2100)
   publication_year?: number;
 
   @ApiPropertyOptional({ description: 'Book edition', maxLength: 100 })

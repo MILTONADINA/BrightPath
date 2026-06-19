@@ -8,20 +8,13 @@ import {
   CreateRequisitionDto,
   UpdateRequisitionDto,
 } from './dto/requisition.dto';
-import { findRecentDuplicateRequisition } from './finance-procurement.helpers';
+import {
+  assertRequisitionTransition,
+  findRecentDuplicateRequisition,
+  toReqDto,
+} from './finance-procurement.helpers';
 
 const n = (v: unknown) => Number(v ?? 0);
-type ReqRow = {
-  id: string;
-  tenant_id: string;
-  title: string;
-  category: string | null;
-  description: string | null;
-  estimated_cost: unknown;
-  priority: string | null;
-  status: string | null;
-  created_at: Date | null;
-};
 /** Procurement: requisitions (CRUD-lite), purchase orders, suppliers, stats. */
 @Injectable()
 export class FinanceProcurementService {
@@ -32,19 +25,6 @@ export class FinanceProcurementService {
       select: { tenant_id: true },
     });
     return u?.tenant_id ?? null;
-  }
-  private reqDto(r: ReqRow) {
-    return {
-      id: r.id,
-      tenant_id: r.tenant_id,
-      title: r.title,
-      category: r.category ?? null,
-      description: r.description ?? null,
-      estimated_cost: n(r.estimated_cost),
-      priority: r.priority ?? 'normal',
-      status: r.status ?? 'pending',
-      created_at: r.created_at,
-    };
   }
   async stats(userId: string) {
     const t = await this.tenant(userId);
@@ -82,7 +62,7 @@ export class FinanceProcurementService {
       take: Math.min(Math.max(limit, 1), 200),
       orderBy: { created_at: 'desc' },
     });
-    return rows.map((r) => this.reqDto(r));
+    return rows.map((r) => toReqDto(r));
   }
 
   async createRequisition(userId: string, dto: CreateRequisitionDto) {
@@ -94,7 +74,7 @@ export class FinanceProcurementService {
       userId,
       dto,
     );
-    if (dup) return this.reqDto(dup);
+    if (dup) return toReqDto(dup);
     const row = await this.prisma.purchase_requisitions.create({
       data: {
         tenant_id: t,
@@ -107,7 +87,7 @@ export class FinanceProcurementService {
         requested_by: userId,
       },
     });
-    return this.reqDto(row);
+    return toReqDto(row);
   }
 
   async updateRequisitionStatus(
@@ -117,11 +97,25 @@ export class FinanceProcurementService {
   ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
+    // Read the current status first so the state machine can be enforced — a
+    // bare updateMany would let an already-approved requisition be re-approved
+    // (re-stamping approved_by/approved_at) or a terminal one be driven back to
+    // pending (mirror the assessments-grades status-transition guard).
+    const current = await this.prisma.purchase_requisitions.findFirst({
+      where: { id, tenant_id: t },
+      select: { status: true },
+    });
+    if (!current) throw new NotFoundException('Requisition not found');
+    const from = current.status ?? 'pending';
+    assertRequisitionTransition(from, dto.status);
+
     const data: Record<string, unknown> = {
       status: dto.status,
       updated_at: new Date(),
     };
-    if (dto.status === 'approved') {
+    // Only stamp the approver when transitioning INTO approved from a
+    // non-approved status (a re-stamp is already rejected above).
+    if (dto.status === 'approved' && from !== 'approved') {
       data.approved_by = userId;
       data.approved_at = new Date();
     }
@@ -134,7 +128,7 @@ export class FinanceProcurementService {
       where: { id, tenant_id: t },
     });
     if (!row) throw new NotFoundException('Requisition not found');
-    return this.reqDto(row);
+    return toReqDto(row);
   }
 
   async listOrders(userId: string) {

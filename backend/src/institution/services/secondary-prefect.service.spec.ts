@@ -20,7 +20,7 @@ describe('SecondaryPrefectService', () => {
       update: jest.fn(),
       create: jest.fn(),
     },
-    prefect_duty_roster: { create: jest.fn() },
+    prefect_duty_roster: { findFirst: jest.fn(), create: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -145,6 +145,27 @@ describe('SecondaryPrefectService', () => {
 
       expect(result.id).toBe('dr-1');
       expect(mockPrisma.prefect_duty_roster.create).toHaveBeenCalled();
+    });
+
+    it('returns the prior roster row on a duplicate without inserting (R85 idempotency)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_board.findFirst.mockResolvedValue({ id: 'pf-1' });
+      mockPrisma.prefect_duty_roster.findFirst.mockResolvedValue({
+        id: 'existing-dr',
+      });
+
+      const result = await service.assignPrefectDuty(userId, dutyDto);
+
+      expect(result).toEqual({ id: 'existing-dr' });
+      expect(mockPrisma.prefect_duty_roster.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: tenantId,
+          prefect_id: 'pf-1',
+          duty_date: new Date('2026-06-20'),
+          duty_type: 'gate',
+        },
+      });
+      expect(mockPrisma.prefect_duty_roster.create).not.toHaveBeenCalled();
     });
   });
 

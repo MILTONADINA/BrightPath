@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { FinanceProcurementService } from './finance-procurement.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -128,27 +132,61 @@ describe('FinanceProcurementService', () => {
     expect(prisma.purchase_requisitions.create).not.toHaveBeenCalled();
   });
 
-  it('updateRequisitionStatus stamps approver on approval + 404s', async () => {
+  it('updateRequisitionStatus stamps approver on approval (from pending)', async () => {
+    // Pre-read status, then the post-update fetch (both findFirst).
+    prisma.purchase_requisitions.findFirst
+      .mockResolvedValueOnce({ status: 'pending' })
+      .mockResolvedValueOnce({ id: 'r-1', title: 'X', status: 'approved' });
     await service.updateRequisitionStatus(U, 'r-1', { status: 'approved' });
     const data = prisma.purchase_requisitions.updateMany.mock.calls[0][0].data;
     expect(data.status).toBe('approved');
     expect(data.approved_by).toBe(U);
     expect(data.approved_at).toBeInstanceOf(Date);
-    prisma.purchase_requisitions.updateMany.mockResolvedValueOnce({ count: 0 });
+  });
+
+  it('updateRequisitionStatus 404s when the requisition is not in the tenant', async () => {
+    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce(null);
     await expect(
       service.updateRequisitionStatus(U, 'r-x', { status: 'rejected' }),
     ).rejects.toThrow(NotFoundException);
+    // No write may run after a failed pre-read.
+    expect(prisma.purchase_requisitions.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('updateRequisitionStatus rejects re-approving an already-approved requisition', async () => {
+    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce({
+      status: 'approved',
+    });
+    await expect(
+      service.updateRequisitionStatus(U, 'r-1', { status: 'approved' }),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.purchase_requisitions.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('updateRequisitionStatus rejects driving a terminal requisition back to pending', async () => {
+    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce({
+      status: 'rejected',
+    });
+    await expect(
+      service.updateRequisitionStatus(U, 'r-1', { status: 'pending' }),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.purchase_requisitions.updateMany).not.toHaveBeenCalled();
   });
 
   it('updateRequisitionStatus 404s if the row vanished post-update', async () => {
+    prisma.purchase_requisitions.findFirst
+      .mockResolvedValueOnce({ status: 'pending' }) // pre-read
+      .mockResolvedValueOnce(null); // post-update fetch miss
     prisma.purchase_requisitions.updateMany.mockResolvedValueOnce({ count: 1 });
-    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce(null);
     await expect(
-      service.updateRequisitionStatus(U, 'r-1', { status: 'pending' }),
+      service.updateRequisitionStatus(U, 'r-1', { status: 'rejected' }),
     ).rejects.toThrow(NotFoundException);
   });
 
   it('rejected status does not stamp an approver', async () => {
+    prisma.purchase_requisitions.findFirst
+      .mockResolvedValueOnce({ status: 'pending' })
+      .mockResolvedValueOnce({ id: 'r-1', title: 'X', status: 'rejected' });
     await service.updateRequisitionStatus(U, 'r-1', { status: 'rejected' });
     expect(
       prisma.purchase_requisitions.updateMany.mock.calls[0][0].data,

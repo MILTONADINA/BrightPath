@@ -30,8 +30,9 @@ const ToiletTraining: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
 
   // Use existing hook instead of inline query
+  // useStudents returns the Student[] array directly (not a { students } envelope).
   const { data: studentsData } = useStudents({ status: 'active' });
-  const children = studentsData?.students || [];
+  const children = studentsData || [];
 
   // Fetch toilet training logs
   const { data: logs, isLoading } = useQuery({

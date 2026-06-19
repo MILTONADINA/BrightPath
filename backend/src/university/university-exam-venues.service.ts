@@ -85,37 +85,42 @@ export class UniversityExamVenuesService {
       }
     }
 
-    // R74-14: block duplicate assignments. The findFirst pre-check covers the
-    // common case, but it is a TOCTOU read-then-create: two concurrent assigns
-    // can both pass it and double-insert. The durable backstop is the
-    // OWNER-GATED partial unique index
+    // R74-14 / R85: block duplicate assignments. The find-existing + create are
+    // wrapped in a single $transaction to narrow the TOCTOU window: without it
+    // two concurrent assigns can both pass the findFirst pre-check and
+    // double-insert. The durable, race-proof backstop is the OWNER-GATED
+    // PARTIAL unique index
     //   university_exam_invigilators_slot_staff_key
-    //   (tertiary_exam_timetable_id, staff_id) WHERE both NOT NULL
-    // (see supabase/migrations/<ts>_r74_race_unique_indexes.sql). Once that
-    // index exists, a true race surfaces as P2002 on the create below and we
-    // map it to the SAME ConflictException the findFirst path returns.
-    const existing = await this.prisma.university_exam_invigilators.findFirst({
-      where: {
-        tenant_id: tenantId,
-        tertiary_exam_timetable_id: dto.tertiary_exam_timetable_id,
-        staff_id: dto.staff_id,
-      },
-      select: { id: true },
-    });
-    if (existing) {
-      throw new ConflictException(
-        'This staff member is already assigned to the slot',
-      );
-    }
-
+    //   (tenant_id, tertiary_exam_timetable_id, staff_id)
+    //   WHERE tertiary_exam_timetable_id IS NOT NULL AND staff_id IS NOT NULL
+    // (see docs/audit/proposed-migrations/r85_assignment_unique_indexes.sql —
+    // both columns are NULLABLE so the index must be PARTIAL). Once that index
+    // exists, a true race surfaces as P2002 on the create and we map it to the
+    // SAME ConflictException the findFirst path returns.
     try {
-      return await this.prisma.university_exam_invigilators.create({
-        data: {
-          tenant_id: tenantId,
-          tertiary_exam_timetable_id: dto.tertiary_exam_timetable_id,
-          staff_id: dto.staff_id,
-          exam_venue_id: dto.exam_venue_id ?? null,
-        },
+      return await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.university_exam_invigilators.findFirst({
+          where: {
+            tenant_id: tenantId,
+            tertiary_exam_timetable_id: dto.tertiary_exam_timetable_id,
+            staff_id: dto.staff_id,
+          },
+          select: { id: true },
+        });
+        if (existing) {
+          throw new ConflictException(
+            'This staff member is already assigned to the slot',
+          );
+        }
+
+        return tx.university_exam_invigilators.create({
+          data: {
+            tenant_id: tenantId,
+            tertiary_exam_timetable_id: dto.tertiary_exam_timetable_id,
+            staff_id: dto.staff_id,
+            exam_venue_id: dto.exam_venue_id ?? null,
+          },
+        });
       });
     } catch (err) {
       // Race backstop: the unique index rejected a concurrent duplicate.

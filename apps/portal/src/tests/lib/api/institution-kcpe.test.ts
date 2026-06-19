@@ -298,7 +298,7 @@ describe('Institution API — Prefect Board', () => {
     expect(mockGet).toHaveBeenCalledWith('/institution/secondary/prefect-board', { params: { academicYearId: 'ay1', category: undefined } });
   });
 
-  it('appointPrefectBoardMember calls POST', async () => {
+  it('appointPrefectBoardMember maps to AppointPrefectDto (whitelist only)', async () => {
     const input = {
       academic_year_id: 'ay1',
       student_id: 's1',
@@ -309,7 +309,14 @@ describe('Institution API — Prefect Board', () => {
     };
     mockPost.mockResolvedValue({ data: { id: 'pb2', ...input } });
     const result = await appointPrefectBoardMember('t1', input);
-    expect(mockPost).toHaveBeenCalledWith('/institution/secondary/prefect-board', input);
+    // Only the DTO-whitelisted keys are posted; appointed_date → appointment_date.
+    // The full object (academic_year_id/category/is_active) would trip
+    // forbidNonWhitelisted → 400, so it must NOT be forwarded.
+    expect(mockPost).toHaveBeenCalledWith('/institution/secondary/prefect-board', {
+      student_id: 's1',
+      position: 'Head Prefect',
+      appointment_date: '2026-01-15',
+    });
     expect(result.id).toBe('pb2');
   });
 

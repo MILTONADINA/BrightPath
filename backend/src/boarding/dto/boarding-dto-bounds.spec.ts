@@ -1,6 +1,11 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateMessBillDto, UpdateMessBillDto } from './boarding.dto';
+import {
+  CreateMessBillDto,
+  UpdateMessBillDto,
+  CreateRoomDto,
+  UpdateRoomDto,
+} from './boarding.dto';
 
 /**
  * Regression guard for the "Unbounded money DTOs" audit finding (MED): the mess
@@ -82,6 +87,55 @@ describe('boarding mess-bill DTO money bounds', () => {
 
     it('accepts a normal in-bounds value', async () => {
       expect(await updateErrorsFor(field, 15000.5)).toHaveLength(0);
+    });
+  });
+});
+
+/**
+ * Input-validation gap: CreateRoomDto/UpdateRoomDto.floor_number used a bare
+ * @IsInt() with no @Min/@Max — a caller could submit a 32-bit-overflow or
+ * negative floor. Bound it to a sane -5..200 window on both DTOs.
+ */
+describe('boarding room DTO floor_number bounds', () => {
+  const createBase = {
+    dormitory_id: '11111111-2222-4333-8444-555555555555',
+    room_number: 'A101',
+    capacity: 4,
+  };
+
+  async function createErrorsFor(value: unknown) {
+    const dto = plainToInstance(CreateRoomDto, {
+      ...createBase,
+      floor_number: value,
+    });
+    const errors = await validate(dto);
+    return errors.filter((e) => e.property === 'floor_number');
+  }
+
+  async function updateErrorsFor(value: unknown) {
+    const dto = plainToInstance(UpdateRoomDto, { floor_number: value });
+    const errors = await validate(dto);
+    return errors.filter((e) => e.property === 'floor_number');
+  }
+
+  describe.each([
+    ['CreateRoomDto', createErrorsFor],
+    ['UpdateRoomDto', updateErrorsFor],
+  ] as const)('%s.floor_number', (_name, errorsFor) => {
+    it('rejects a value below the -5 floor', async () => {
+      expect(await errorsFor(-6)).not.toHaveLength(0);
+    });
+
+    it('rejects a value above the 200 cap', async () => {
+      expect(await errorsFor(201)).not.toHaveLength(0);
+    });
+
+    it('accepts a normal in-bounds floor', async () => {
+      expect(await errorsFor(3)).toHaveLength(0);
+    });
+
+    it('accepts an omitted value (optional)', async () => {
+      expect(await errorsFor(undefined)).toHaveLength(0);
     });
   });
 });

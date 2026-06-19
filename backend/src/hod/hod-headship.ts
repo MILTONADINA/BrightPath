@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -119,6 +120,30 @@ export async function assertCanVerifyGrades(
       'You can only verify grades for a department you head',
     );
   }
+}
+
+/**
+ * R85 idempotency: return any existing ACTIVE delegation matching the (tenant,
+ * department, delegate) natural key, so a double-submit returns the prior row
+ * instead of stacking duplicate active delegations. Kept out of HodService to
+ * stay under the 200-line service limit.
+ */
+export async function createDelegationIdempotent(
+  prisma: PrismaService,
+  data: Prisma.department_delegationsUncheckedCreateInput,
+) {
+  if (data.department_id) {
+    const dupe = await prisma.department_delegations.findFirst({
+      where: {
+        tenant_id: data.tenant_id,
+        department_id: data.department_id,
+        delegate_id: data.delegate_id,
+        is_active: true,
+      },
+    });
+    if (dupe) return dupe;
+  }
+  return prisma.department_delegations.create({ data });
 }
 
 /**

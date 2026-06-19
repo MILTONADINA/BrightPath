@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { AssetsStoresService } from './assets-stores.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -95,8 +95,35 @@ describe('AssetsStoresService (R5-04)', () => {
   });
 
   it('processRequisition tenant-scopes the UPDATE', async () => {
-    queryRaw.mockResolvedValueOnce([{ id: 'req-1' }]);
+    queryRaw
+      .mockResolvedValueOnce([{ status: 'pending' }]) // status pre-read
+      .mockResolvedValueOnce([{ id: 'req-1' }]); // UPDATE … RETURNING
     await service.processRequisition('user-1', 'req-1', 'approved');
     expect(lastBound()).toContain('tenant-1');
+  });
+
+  it('processRequisition 404s when the requisition is not in the tenant', async () => {
+    queryRaw.mockResolvedValueOnce([]); // status pre-read miss
+    await expect(
+      service.processRequisition('user-1', 'req-other', 'approved'),
+    ).rejects.toThrow(NotFoundException);
+    // No UPDATE may run after a failed ownership pre-read.
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('processRequisition rejects a re-approve (no overwrite of the approver)', async () => {
+    queryRaw.mockResolvedValueOnce([{ status: 'approved' }]); // already approved
+    await expect(
+      service.processRequisition('user-1', 'req-1', 'approved'),
+    ).rejects.toThrow(BadRequestException);
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('processRequisition rejects driving a terminal requisition back to pending', async () => {
+    queryRaw.mockResolvedValueOnce([{ status: 'rejected' }]); // terminal
+    await expect(
+      service.processRequisition('user-1', 'req-1', 'pending'),
+    ).rejects.toThrow(BadRequestException);
+    expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 });

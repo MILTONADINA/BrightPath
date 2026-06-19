@@ -154,6 +154,64 @@ describe('FeeStructuresService', () => {
         }),
       );
     });
+
+    it('returns the prior row on a duplicate natural key without inserting (R85 idempotency)', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: ACADEMIC_YEAR_ID,
+      });
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
+        id: GRADE_LEVEL_ID,
+      });
+      mockPrismaService.fee_structures.findFirst.mockResolvedValue({
+        id: 'existing-fs',
+      });
+
+      const result = await service.create('user-1', {
+        name: 'Term 1',
+        category: 'tuition',
+        academic_year_id: ACADEMIC_YEAR_ID,
+        grade_level_id: GRADE_LEVEL_ID,
+      } as any);
+
+      expect(result).toEqual({ id: 'existing-fs' });
+      expect(mockPrismaService.fee_structures.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: TENANT_A,
+          academic_year_id: ACADEMIC_YEAR_ID,
+          grade_level_id: GRADE_LEVEL_ID,
+          name: 'Term 1',
+          category: 'tuition',
+        },
+      });
+      expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
+    });
+
+    it('dedup-keys grade_level_id as null when absent (R85 idempotency)', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: ACADEMIC_YEAR_ID,
+      });
+      mockPrismaService.fee_structures.findFirst.mockResolvedValue(null);
+      mockPrismaService.fee_structures.create.mockResolvedValue({ id: 'fs-2' });
+
+      await service.create('user-1', {
+        name: 'Reg',
+        category: 'admin',
+        academic_year_id: ACADEMIC_YEAR_ID,
+      } as any);
+
+      expect(mockPrismaService.fee_structures.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ grade_level_id: null }),
+        }),
+      );
+      expect(mockPrismaService.fee_structures.create).toHaveBeenCalled();
+    });
   });
 
   describe('findAll', () => {

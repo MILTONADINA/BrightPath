@@ -263,10 +263,10 @@ export async function appointPrefectBoardMember(
   _tenantId: string,
   input: Omit<PrefectBoardMember, 'id' | 'tenant_id' | 'created_at' | 'student'>
 ): Promise<PrefectBoardMember> {
-  const { data } = await backendApi.post<PrefectBoardMember>(
-    '/institution/secondary/prefect-board',
-    input
-  );
+  // Map to AppointPrefectDto (whitelist: student_id, position, appointment_date, term);
+  // full object tripped forbidNonWhitelisted → 400. appointed_date → appointment_date.
+  const body = { student_id: input.student_id, position: input.position, appointment_date: input.appointed_date };
+  const { data } = await backendApi.post<PrefectBoardMember>('/institution/secondary/prefect-board', body);
   return data;
 }
 

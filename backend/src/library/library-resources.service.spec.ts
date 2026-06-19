@@ -12,7 +12,11 @@ describe('LibraryResourcesService', () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       shared_resources: { findFirst: jest.fn(), update: jest.fn() },
-      resource_permissions: { create: jest.fn() },
+      resource_permissions: {
+        findFirst: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+      },
       resource_usage_logs: { create: jest.fn() },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -111,6 +115,38 @@ describe('LibraryResourcesService', () => {
           'u1',
         ),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('refreshes expires_at on a duplicate grant instead of inserting (R85 idempotency upsert)', async () => {
+      prisma.shared_resources.findFirst.mockResolvedValue({ id: 'res1' });
+      prisma.resource_permissions.findFirst.mockResolvedValue({ id: 'perm1' });
+      prisma.resource_permissions.update.mockResolvedValue({ id: 'perm1' });
+
+      const result = await service.grantPermission(
+        {
+          resource_id: 'res1',
+          access_level: ResourceAccessLevel.DOWNLOAD,
+          user_id: 'target-user',
+          expires_at: '2027-01-01T00:00:00.000Z',
+        },
+        'u1',
+      );
+
+      expect(result).toEqual({ id: 'perm1' });
+      expect(prisma.resource_permissions.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          resource_type: 'shared_resource',
+          resource_id: 'res1',
+          permission: 'download',
+          user_id: 'target-user',
+        },
+      });
+      expect(prisma.resource_permissions.update).toHaveBeenCalledWith({
+        where: { id: 'perm1' },
+        data: { expires_at: expect.any(Date) },
+      });
+      expect(prisma.resource_permissions.create).not.toHaveBeenCalled();
     });
   });
 

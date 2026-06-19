@@ -103,19 +103,38 @@ export class RubricsScoringService {
 
     const criteria = await this.prisma.rubric_criteria.findFirst({
       where: { id: dto.criteria_id, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, max_points: true },
     });
     if (!criteria) {
       throw new NotFoundException('Rubric criterion not found');
     }
 
+    // Domain invariant: a criterion score cannot exceed the criterion ceiling
+    // (rubric_criteria.max_points, Decimal(6,2)). The DTO only bounds @Min(0),
+    // so without this an award of 50 on a max-10 criterion would inflate the
+    // rubric total past its ceiling (mirror grades-crud assertScoreWithinBounds).
+    const maxPoints = Number(criteria.max_points ?? 0);
+    if (maxPoints > 0 && dto.points_awarded > maxPoints) {
+      throw new BadRequestException(
+        `Points awarded (${dto.points_awarded}) cannot exceed the criterion max points (${maxPoints})`,
+      );
+    }
+
     if (dto.level_id) {
       const level = await this.prisma.rubric_levels.findFirst({
         where: { id: dto.level_id, tenant_id: tenantId },
-        select: { id: true },
+        select: { id: true, points: true },
       });
       if (!level) {
         throw new NotFoundException('Rubric level not found');
+      }
+      // When a level is selected its points define the score for this criterion;
+      // a mismatched points_awarded would let the level label and the awarded
+      // value disagree on the grading sheet.
+      if (level.points != null && Number(level.points) !== dto.points_awarded) {
+        throw new BadRequestException(
+          `Points awarded (${dto.points_awarded}) must match the selected level's points (${Number(level.points)})`,
+        );
       }
     }
 

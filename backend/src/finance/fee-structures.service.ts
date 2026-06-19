@@ -24,6 +24,20 @@ export class FeeStructuresService {
       grade_level_id: dto.grade_level_id,
     });
 
+    // R85 idempotency: a double-submit must not mint a second billable fee for
+    // the same (tenant, academic year, grade level, name, category) natural key.
+    // Return the prior row instead of inserting a duplicate.
+    const existing = await this.prisma.fee_structures.findFirst({
+      where: {
+        tenant_id: user.tenant_id,
+        academic_year_id: dto.academic_year_id,
+        grade_level_id: dto.grade_level_id ?? null,
+        name: dto.name,
+        category: dto.category,
+      },
+    });
+    if (existing) return existing;
+
     // R55-sib: explicit allowlist of the real fee_structures columns (no raw
     // DTO spread). A phantom DTO field now fails tsc here rather than 500ing in
     // Prisma at runtime.

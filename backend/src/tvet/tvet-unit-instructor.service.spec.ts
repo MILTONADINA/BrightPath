@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { TvetUnitInstructorService } from './tvet-unit-instructor.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -14,10 +15,14 @@ describe('TvetUnitInstructorService', () => {
       staff: { findFirst: jest.fn() },
       tvet_unit_instructor_assignments: {
         findFirst: jest.fn(),
+        findFirstOrThrow: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
         findUniqueOrThrow: jest.fn(),
       },
+      // The service wraps find-existing + create in a $transaction. The mock
+      // runs the callback synchronously against the same model mocks.
+      $transaction: jest.fn((cb: (tx: typeof prisma) => unknown) => cb(prisma)),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -97,6 +102,46 @@ describe('TvetUnitInstructorService', () => {
     ).not.toHaveBeenCalled();
     expect(
       prisma.tvet_unit_instructor_assignments.update,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('maps a P2002 race on create to the existing row (owner-gated index)', async () => {
+    // The findFirst inside the transaction sees no row, but a concurrent assign
+    // already inserted, so the unique index rejects this create with P2002. The
+    // service must re-read and return the winning row, not throw a raw 500.
+    prisma.tvet_unit_instructor_assignments.findFirst.mockResolvedValue(null);
+    prisma.tvet_unit_instructor_assignments.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
+    prisma.tvet_unit_instructor_assignments.findFirstOrThrow.mockResolvedValue({
+      id: 'a1',
+    });
+
+    const result = await service.assign(dto, 'u1');
+
+    expect(result).toEqual({ id: 'a1' });
+    expect(
+      prisma.tvet_unit_instructor_assignments.findFirstOrThrow,
+    ).toHaveBeenCalledWith({
+      where: {
+        tenant_id: 't1',
+        competency_unit_id: 'unit1',
+        instructor_id: 'inst1',
+      },
+    });
+  });
+
+  it('rethrows non-P2002 create errors unchanged', async () => {
+    prisma.tvet_unit_instructor_assignments.findFirst.mockResolvedValue(null);
+    const boom = new Error('db down');
+    prisma.tvet_unit_instructor_assignments.create.mockRejectedValue(boom);
+
+    await expect(service.assign(dto, 'u1')).rejects.toBe(boom);
+    expect(
+      prisma.tvet_unit_instructor_assignments.findFirstOrThrow,
     ).not.toHaveBeenCalled();
   });
 

@@ -163,6 +163,9 @@ describe('HodService', () => {
         id: 'dept-1',
       });
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'staff-2' });
+      mockPrismaService.department_delegations.findFirst.mockResolvedValue(
+        null,
+      );
       mockPrismaService.department_delegations.create.mockResolvedValue(
         mockDelegation,
       );
@@ -227,6 +230,43 @@ describe('HodService', () => {
           { userId: 'admin-user', roles: ['admin'] },
         ),
       ).rejects.toThrow('Delegate not found');
+      expect(
+        mockPrismaService.department_delegations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('returns the prior active delegation on a duplicate without inserting (R85 idempotency)', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+      });
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'staff-2' });
+      mockPrismaService.department_delegations.findFirst.mockResolvedValue({
+        id: 'existing-deleg',
+      });
+
+      const result = await service.createDelegation(
+        {
+          department_id: 'dept-1',
+          delegate_id: 'staff-2',
+          delegator_id: 'staff-1',
+          tenant_id: 'tenant-1',
+          permission_scope: ['grades'],
+          is_active: true,
+        } as any,
+        { userId: 'admin-user', roles: ['admin'] },
+      );
+
+      expect(result).toEqual({ id: 'existing-deleg' });
+      expect(
+        mockPrismaService.department_delegations.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          department_id: 'dept-1',
+          delegate_id: 'staff-2',
+          is_active: true,
+        },
+      });
       expect(
         mockPrismaService.department_delegations.create,
       ).not.toHaveBeenCalled();

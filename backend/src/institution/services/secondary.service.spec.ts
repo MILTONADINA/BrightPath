@@ -28,7 +28,11 @@ describe('SecondaryService', () => {
       update: jest.fn(),
       delete: jest.fn(),
     },
-    prefect_duty_roster: { findMany: jest.fn(), create: jest.fn() },
+    prefect_duty_roster: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+    },
     university_applications: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

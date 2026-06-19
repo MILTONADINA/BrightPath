@@ -56566,11 +56566,21 @@
         "properties": {
           "plan_id": {
             "type": "string",
-            "description": "Subscription plan ID"
+            "description": "Subscription plan ID",
+            "format": "uuid"
           },
           "status": {
             "type": "string",
-            "description": "Subscription status"
+            "description": "Subscription status",
+            "enum": [
+              "active",
+              "trial",
+              "trialing",
+              "past_due",
+              "suspended",
+              "cancelled",
+              "expired"
+            ]
           }
         },
         "required": [

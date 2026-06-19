@@ -189,6 +189,8 @@ export class CreateRoomDto {
   @ApiPropertyOptional({ description: 'Floor number' })
   @IsOptional()
   @IsInt()
+  @Min(-5)
+  @Max(200)
   floor_number?: number;
 
   @ApiProperty({ description: 'Room capacity', example: 4 })
@@ -255,6 +257,8 @@ export class UpdateRoomDto {
   @ApiPropertyOptional({ description: 'Floor number' })
   @IsOptional()
   @IsInt()
+  @Min(-5)
+  @Max(200)
   floor_number?: number;
 
   @ApiPropertyOptional({ description: 'Room capacity' })

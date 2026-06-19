@@ -3,6 +3,7 @@ import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssignCompetencyInstructorDto } from './dto/assign-competency-instructor.dto';
 
@@ -50,36 +51,62 @@ export class TvetUnitInstructorService {
     }
 
     // Idempotent: reactivate / return the existing active assignment instead of
-    // duplicating it (unique active competency_unit_id + instructor_id).
-    const existing =
-      await this.prisma.tvet_unit_instructor_assignments.findFirst({
-        where: {
-          tenant_id: tenantId,
-          competency_unit_id: dto.unitId,
-          instructor_id: dto.instructorId,
-        },
-        select: { id: true, is_active: true },
-      });
+    // duplicating it. The find-existing + create are wrapped in a single
+    // $transaction to narrow the TOCTOU window; the durable, race-proof
+    // backstop is the OWNER-GATED unique index
+    //   tvet_unit_instructor_assignments_unit_instructor_key
+    //   (tenant_id, competency_unit_id, instructor_id)
+    // (see docs/audit/proposed-migrations/r85_assignment_unique_indexes.sql).
+    // Once that index exists a true race surfaces as P2002 on the create and
+    // we re-read + return the row the winning transaction inserted.
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.tvet_unit_instructor_assignments.findFirst({
+          where: {
+            tenant_id: tenantId,
+            competency_unit_id: dto.unitId,
+            instructor_id: dto.instructorId,
+          },
+          select: { id: true, is_active: true },
+        });
 
-    if (existing) {
-      if (!existing.is_active) {
-        return this.prisma.tvet_unit_instructor_assignments.update({
-          where: { id: existing.id },
-          data: { is_active: true, updated_at: new Date() },
+        if (existing) {
+          if (!existing.is_active) {
+            return tx.tvet_unit_instructor_assignments.update({
+              where: { id: existing.id },
+              data: { is_active: true, updated_at: new Date() },
+            });
+          }
+          return tx.tvet_unit_instructor_assignments.findUniqueOrThrow({
+            where: { id: existing.id },
+          });
+        }
+
+        return tx.tvet_unit_instructor_assignments.create({
+          data: {
+            tenant_id: tenantId,
+            competency_unit_id: dto.unitId,
+            instructor_id: dto.instructorId,
+            is_active: true,
+          },
+        });
+      });
+    } catch (err) {
+      // Race backstop: a concurrent assign won and the unique index rejected
+      // this insert with P2002. Return the existing row instead of erroring.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        return this.prisma.tvet_unit_instructor_assignments.findFirstOrThrow({
+          where: {
+            tenant_id: tenantId,
+            competency_unit_id: dto.unitId,
+            instructor_id: dto.instructorId,
+          },
         });
       }
-      return this.prisma.tvet_unit_instructor_assignments.findUniqueOrThrow({
-        where: { id: existing.id },
-      });
+      throw err;
     }
-
-    return this.prisma.tvet_unit_instructor_assignments.create({
-      data: {
-        tenant_id: tenantId,
-        competency_unit_id: dto.unitId,
-        instructor_id: dto.instructorId,
-        is_active: true,
-      },
-    });
   }
 }

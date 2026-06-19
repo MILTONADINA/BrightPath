@@ -149,3 +149,52 @@ describe('WaiveFineDto.reason bounds (R39-03)', () => {
     expect(await errorsFor('r'.repeat(1000))).toHaveLength(0);
   });
 });
+
+/**
+ * Input-validation gap: CreateBookDto/UpdateBookDto.publication_year used a bare
+ * @IsInt() with no @Min/@Max, so an arbitrary 32-bit (or larger) integer was
+ * admitted for a year column. Bound it to a sane 1000..2100 window on both DTOs.
+ */
+describe('library book DTO publication_year bounds', () => {
+  const createBase = {
+    organization_id: '11111111-2222-4333-8444-555555555555',
+    title: 'Introduction to Algorithms',
+    category: 'textbook',
+  };
+
+  async function createErrorsFor(value: unknown) {
+    const dto = plainToInstance(CreateBookDto, {
+      ...createBase,
+      publication_year: value,
+    });
+    const errors = await validate(dto);
+    return errors.filter((e) => e.property === 'publication_year');
+  }
+
+  async function updateErrorsFor(value: unknown) {
+    const dto = plainToInstance(UpdateBookDto, { publication_year: value });
+    const errors = await validate(dto);
+    return errors.filter((e) => e.property === 'publication_year');
+  }
+
+  describe.each([
+    ['CreateBookDto', createErrorsFor],
+    ['UpdateBookDto', updateErrorsFor],
+  ] as const)('%s.publication_year', (_name, errorsFor) => {
+    it('rejects a value below the 1000 floor', async () => {
+      expect(await errorsFor(999)).not.toHaveLength(0);
+    });
+
+    it('rejects a value above the 2100 cap', async () => {
+      expect(await errorsFor(2101)).not.toHaveLength(0);
+    });
+
+    it('accepts a normal in-bounds year', async () => {
+      expect(await errorsFor(2022)).toHaveLength(0);
+    });
+
+    it('accepts an omitted value (optional)', async () => {
+      expect(await errorsFor(undefined)).toHaveLength(0);
+    });
+  });
+});

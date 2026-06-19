@@ -369,12 +369,16 @@ export class UpdateProgramDto {
 
   @ApiPropertyOptional({ description: 'Duration in years' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 1 })
+  @Min(0)
+  @Max(99.9)
   duration_years?: number;
 
   @ApiPropertyOptional({ description: 'Total required credit hours' })
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(1000)
   credit_hours_required?: number;
 
   @ApiPropertyOptional({ description: 'Program description' })

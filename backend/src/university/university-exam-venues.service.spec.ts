@@ -21,6 +21,9 @@ describe('UniversityExamVenuesService', () => {
     university_exam_timetable: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     university_exam_invigilators: { create: jest.fn(), findFirst: jest.fn() },
+    // assignInvigilator wraps the duplicate-check + create in a $transaction;
+    // the mock runs the callback synchronously against the same model mocks.
+    $transaction: jest.fn((cb: (tx: typeof prisma) => unknown) => cb(prisma)),
   };
 
   const USER = 'user-1';

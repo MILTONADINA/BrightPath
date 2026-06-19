@@ -23,8 +23,14 @@ export class ConsentService {
     channel: MessageChannel
   ): Promise<boolean> {
     try {
+      // GET /consents/check reads @Query('type') and derives the user from the
+      // JWT (req.user.sub) — the old { userId, channel } params were both wrong
+      // (userId ignored, channel never read), so every check returned false and
+      // MessageComposer treated all channels as not-consented. The channel IS
+      // the consent `type` (see grantConsent).
+      void userId;
       const { data } = await backendApi.get<{ opted_in: boolean }>('/consents/check', {
-        params: { userId, channel }
+        params: { type: channel }
       });
       return data?.opted_in === true;
     } catch {
@@ -91,14 +97,14 @@ export class ConsentService {
     channel: MessageChannel,
     source: string = "user_settings"
   ): Promise<void> {
-    await backendApi.post('/consents', {
-      user_id: userId,
-      tenant_id: tenantId,
-      channel,
-      opted_in: true,
-      opted_in_at: new Date().toISOString(),
-      source,
-    });
+    // POST /consents → GrantConsentDto { type, version? } only (whitelist +
+    // forbidNonWhitelisted). user_id/tenant_id are derived server-side from the
+    // JWT; the channel is the consent `type`. Sending the old channel payload
+    // (user_id/tenant_id/opted_in/source) tripped forbidNonWhitelisted → 400.
+    void userId;
+    void tenantId;
+    void source;
+    await backendApi.post('/consents', { type: channel });
   }
 
   /**
@@ -108,11 +114,11 @@ export class ConsentService {
     userId: string,
     channel: MessageChannel
   ): Promise<void> {
-    await backendApi.post('/consents/revoke', {
-      user_id: userId,
-      channel,
-      opted_out_at: new Date().toISOString(),
-    });
+    // POST /consents/revoke → RevokeConsentDto { type } only. user_id is derived
+    // server-side from the JWT; the channel is the consent `type`. The old
+    // { user_id, channel, opted_out_at } payload tripped forbidNonWhitelisted → 400.
+    void userId;
+    await backendApi.post('/consents/revoke', { type: channel });
   }
 
   /**
@@ -122,9 +128,12 @@ export class ConsentService {
     userIds: string[],
     channel: MessageChannel
   ): Promise<Map<string, boolean>> {
+    // BatchCheckConsentsDto whitelists { userIds, type } — the channel is the
+    // consent `type`; the old { userIds, channel } payload tripped
+    // forbidNonWhitelisted → 400.
     const { data } = await backendApi.post<Array<{ user_id: string; opted_in: boolean }>>(
       '/consents/bulk-check',
-      { userIds, channel }
+      { userIds, type: channel }
     );
 
     const consentMap = new Map<string, boolean>();

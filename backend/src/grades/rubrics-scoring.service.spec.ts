@@ -108,7 +108,10 @@ describe('RubricsScoringService', () => {
 
     it('rejects a cross-tenant level_id when one is supplied', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
-      prisma.rubric_criteria.findFirst.mockResolvedValue({ id: 'c1' });
+      prisma.rubric_criteria.findFirst.mockResolvedValue({
+        id: 'c1',
+        max_points: 10,
+      });
       prisma.rubric_levels.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -117,9 +120,45 @@ describe('RubricsScoringService', () => {
       expect(prisma.submission_rubric_scores.create).not.toHaveBeenCalled();
     });
 
+    it('rejects points_awarded above the criterion max_points (no write)', async () => {
+      prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.rubric_criteria.findFirst.mockResolvedValue({
+        id: 'c1',
+        max_points: 10,
+      });
+
+      await expect(
+        service.saveScore('s1', { ...baseDto, points_awarded: 50 }, 'u1'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.submission_rubric_scores.findFirst).not.toHaveBeenCalled();
+      expect(prisma.submission_rubric_scores.create).not.toHaveBeenCalled();
+      expect(prisma.submission_rubric_scores.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects points_awarded that disagrees with the selected level (no write)', async () => {
+      prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.rubric_criteria.findFirst.mockResolvedValue({
+        id: 'c1',
+        max_points: 10,
+      });
+      prisma.rubric_levels.findFirst.mockResolvedValue({ id: 'l1', points: 6 });
+
+      await expect(
+        service.saveScore(
+          's1',
+          { ...baseDto, level_id: 'l1', points_awarded: 8 },
+          'u1',
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.submission_rubric_scores.create).not.toHaveBeenCalled();
+    });
+
     it('creates a new score, stamping graded_by/graded_at server-side', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
-      prisma.rubric_criteria.findFirst.mockResolvedValue({ id: 'c1' });
+      prisma.rubric_criteria.findFirst.mockResolvedValue({
+        id: 'c1',
+        max_points: 10,
+      });
       prisma.submission_rubric_scores.findFirst.mockResolvedValue(null);
       prisma.submission_rubric_scores.create.mockResolvedValue({ id: 'new' });
 
@@ -145,8 +184,11 @@ describe('RubricsScoringService', () => {
 
     it('updates the existing score on the (submission, criteria) key', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
-      prisma.rubric_criteria.findFirst.mockResolvedValue({ id: 'c1' });
-      prisma.rubric_levels.findFirst.mockResolvedValue({ id: 'l1' });
+      prisma.rubric_criteria.findFirst.mockResolvedValue({
+        id: 'c1',
+        max_points: 10,
+      });
+      prisma.rubric_levels.findFirst.mockResolvedValue({ id: 'l1', points: 8 });
       prisma.submission_rubric_scores.findFirst.mockResolvedValue({ id: 'ex' });
       prisma.submission_rubric_scores.update.mockResolvedValue({ id: 'ex' });
 

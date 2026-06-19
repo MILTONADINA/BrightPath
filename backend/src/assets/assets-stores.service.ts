@@ -1,6 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+const TERMINAL_REQ_STATUSES = ['completed', 'rejected'];
 
 /**
  * AssetsStoresService — backs the Storekeeper Dashboard (/stores/dashboard) via
@@ -152,6 +158,28 @@ export class AssetsStoresService {
     status: string,
   ) {
     const tenantId = await this.resolveTenant(userId);
+    // Read the current status first (tenant-scoped) so the state machine can be
+    // enforced — a bare keyed UPDATE would let an already-approved requisition
+    // be re-approved or a terminal one ('completed'/'rejected') be driven back
+    // to pending (mirror finance assertRequisitionTransition).
+    const [current] = await this.prisma.$queryRaw<Array<{ status: string }>>(
+      Prisma.sql`
+        SELECT status FROM public.store_requisitions
+        WHERE id = ${requisitionId}::uuid AND tenant_id = ${tenantId}::uuid
+        LIMIT 1
+      `,
+    );
+    if (!current) throw new NotFoundException('Requisition not found');
+    const from = current.status ?? 'pending';
+    if (from === status) {
+      if (status === 'approved')
+        throw new BadRequestException('Requisition is already approved');
+    } else if (TERMINAL_REQ_STATUSES.includes(from)) {
+      throw new BadRequestException(
+        `Invalid requisition status transition: ${from} → ${status}`,
+      );
+    }
+
     const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
       Prisma.sql`
         UPDATE public.store_requisitions

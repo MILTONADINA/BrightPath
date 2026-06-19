@@ -13,7 +13,6 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 import { ConsentService, consentService } from '@/lib/consents/consentService';
-import type { MessageChannel } from '@/lib/consents/consentService';
 
 describe('ConsentService', () => {
   let service: ConsentService;
@@ -43,11 +42,13 @@ describe('ConsentService', () => {
       expect(result).toBe(false);
     });
 
-    it('passes userId and channel as query params', async () => {
+    it('sends the channel as the consent type param (user derived from JWT)', async () => {
       mockGet.mockResolvedValueOnce({ data: { opted_in: true } });
       await service.hasConsent('user-42', 'in_app');
+      // Backend GET /consents/check reads @Query('type') + JWT user; the old
+      // { userId, channel } params were both ignored → always false.
       expect(mockGet).toHaveBeenCalledWith('/consents/check', {
-        params: { userId: 'user-42', channel: 'in_app' },
+        params: { type: 'in_app' },
       });
     });
   });
@@ -97,61 +98,54 @@ describe('ConsentService', () => {
 
   // ------------------------------------------------------------------ grantConsent
   describe('grantConsent', () => {
-    it('posts to /consents with correct payload', async () => {
+    // Backend GrantConsentDto whitelists ONLY { type, version? }; user_id and
+    // tenant_id are derived server-side from the JWT. The channel is the consent
+    // `type`. The old { user_id, tenant_id, channel, opted_in, source } payload
+    // tripped forbidNonWhitelisted → 400.
+    it('posts to /consents mapping channel to the DTO `type`', async () => {
       mockPost.mockResolvedValueOnce({ data: null });
 
       await service.grantConsent('u1', 'tenant-1', 'email');
 
-      expect(mockPost).toHaveBeenCalledWith('/consents', expect.objectContaining({
-        user_id: 'u1',
-        tenant_id: 'tenant-1',
-        channel: 'email',
-        opted_in: true,
-        source: 'user_settings',
-      }));
+      expect(mockPost).toHaveBeenCalledWith('/consents', { type: 'email' });
     });
 
-    it('uses custom source when provided', async () => {
+    it('does not forward non-whitelisted keys (user_id/tenant_id/opted_in/source)', async () => {
       mockPost.mockResolvedValueOnce({ data: null });
 
       await service.grantConsent('u1', 'tenant-1', 'sms', 'onboarding');
 
-      expect(mockPost).toHaveBeenCalledWith('/consents', expect.objectContaining({
-        source: 'onboarding',
-      }));
-    });
-
-    it('includes opted_in_at ISO timestamp', async () => {
-      mockPost.mockResolvedValueOnce({ data: null });
-
-      await service.grantConsent('u1', 'tenant-1', 'push' as MessageChannel);
-
       const payload = mockPost.mock.calls[0][1] as Record<string, unknown>;
-      expect(typeof payload.opted_in_at).toBe('string');
-      expect(() => new Date(payload.opted_in_at as string)).not.toThrow();
+      expect(payload).toEqual({ type: 'sms' });
+      expect(payload.user_id).toBeUndefined();
+      expect(payload.tenant_id).toBeUndefined();
+      expect(payload.opted_in).toBeUndefined();
+      expect(payload.source).toBeUndefined();
     });
   });
 
   // ------------------------------------------------------------------ revokeConsent
   describe('revokeConsent', () => {
-    it('posts to /consents/revoke with user_id and channel', async () => {
+    // Backend RevokeConsentDto whitelists ONLY { type }; user_id is derived from
+    // the JWT. The channel is the consent `type`. The old { user_id, channel,
+    // opted_out_at } payload tripped forbidNonWhitelisted → 400.
+    it('posts to /consents/revoke mapping channel to the DTO `type`', async () => {
       mockPost.mockResolvedValueOnce({ data: null });
 
       await service.revokeConsent('u2', 'sms');
 
-      expect(mockPost).toHaveBeenCalledWith('/consents/revoke', expect.objectContaining({
-        user_id: 'u2',
-        channel: 'sms',
-      }));
+      expect(mockPost).toHaveBeenCalledWith('/consents/revoke', { type: 'sms' });
     });
 
-    it('includes opted_out_at timestamp', async () => {
+    it('does not forward non-whitelisted keys (user_id/opted_out_at)', async () => {
       mockPost.mockResolvedValueOnce({ data: null });
 
       await service.revokeConsent('u2', 'email');
 
       const payload = mockPost.mock.calls[0][1] as Record<string, unknown>;
-      expect(typeof payload.opted_out_at).toBe('string');
+      expect(payload).toEqual({ type: 'email' });
+      expect(payload.user_id).toBeUndefined();
+      expect(payload.opted_out_at).toBeUndefined();
     });
   });
 
@@ -181,14 +175,14 @@ describe('ConsentService', () => {
       expect(result.get('u3')).toBe(false);
     });
 
-    it('posts to /consents/bulk-check with userIds and channel', async () => {
+    it('posts to /consents/bulk-check with userIds and the channel as type', async () => {
       mockPost.mockResolvedValueOnce({ data: [] });
 
       await service.bulkCheckConsent(['u1', 'u2'], 'sms');
 
       expect(mockPost).toHaveBeenCalledWith(
         '/consents/bulk-check',
-        { userIds: ['u1', 'u2'], channel: 'sms' }
+        { userIds: ['u1', 'u2'], type: 'sms' }
       );
     });
 

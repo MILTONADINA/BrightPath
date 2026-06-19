@@ -120,7 +120,7 @@ export const CareerSessionDialog: React.FC<CareerSessionDialogProps> = ({ open, 
                 ) : (
                   students.map(student => (
                     <SelectItem key={student.id} value={student.id}>
-                      {student.firstName} {student.lastName}
+                      {student.first_name} {student.last_name}
                     </SelectItem>
                   ))
                 )}

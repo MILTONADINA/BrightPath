@@ -63,6 +63,27 @@ export class LibraryResourcesService {
     const tenantId = await this.resolveTenantId(userId);
     await this.getOwnedResource(dto.resource_id, tenantId);
 
+    const expiresAt = dto.expires_at ? new Date(dto.expires_at) : null;
+
+    // R85 idempotency: a re-grant of the same (tenant, resource, permission,
+    // user) natural key must not mint a duplicate row. Refresh expires_at on the
+    // prior grant and return it (idempotent upsert).
+    const existing = await this.prisma.resource_permissions.findFirst({
+      where: {
+        tenant_id: tenantId,
+        resource_type: 'shared_resource',
+        resource_id: dto.resource_id,
+        permission: dto.access_level,
+        user_id: dto.user_id ?? null,
+      },
+    });
+    if (existing) {
+      return this.prisma.resource_permissions.update({
+        where: { id: existing.id },
+        data: { expires_at: expiresAt },
+      });
+    }
+
     return this.prisma.resource_permissions.create({
       data: {
         tenant_id: tenantId,
@@ -71,7 +92,7 @@ export class LibraryResourcesService {
         permission: dto.access_level,
         user_id: dto.user_id ?? null,
         granted_by: userId,
-        expires_at: dto.expires_at ? new Date(dto.expires_at) : null,
+        expires_at: expiresAt,
       },
     });
   }

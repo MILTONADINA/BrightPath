@@ -437,6 +437,8 @@ export class CreateLogbookEntriesDto {
   @ApiPropertyOptional({ description: 'Week number' })
   @IsOptional()
   @IsInt()
+  @Min(0)
+  @Max(104)
   week_number?: number;
 
   @ApiPropertyOptional({ description: 'Supervisor comments' })

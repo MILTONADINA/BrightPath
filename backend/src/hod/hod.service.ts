@@ -5,6 +5,7 @@ import { HodGradesService } from './hod-grades.service';
 import {
   assertHeadsDepartment,
   assertCanRevokeDelegation,
+  createDelegationIdempotent,
 } from './hod-headship';
 
 /** Caller identity used for object-level (headship) authorization. */
@@ -123,7 +124,9 @@ export class HodService {
     });
     if (!delegate) throw new NotFoundException('Delegate not found');
 
-    return this.prisma.department_delegations.create({ data });
+    // R85 idempotency: return any existing active delegation for the same
+    // (tenant, department, delegate) so a double-submit returns the prior row.
+    return createDelegationIdempotent(this.prisma, data);
   }
 
   async revokeDelegation(

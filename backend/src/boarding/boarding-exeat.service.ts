@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class BoardingExeatService {
@@ -86,7 +87,7 @@ export class BoardingExeatService {
 
     return this.prisma.exeat_requests.findMany({
       where,
-      include: { students: true },
+      include: { students: { select: STUDENT_IDENTITY_SELECT } },
       orderBy: { created_at: 'desc' },
       take: 100,
     });

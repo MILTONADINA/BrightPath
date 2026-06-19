@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReviewApprovalDto, CreateApprovalDto } from './dto/comm-approval.dto';
 
@@ -106,8 +110,11 @@ export class CommunicationApprovalsService {
       select: { id: true },
     });
     if (!found) throw new NotFoundException(`Message approval ${id} not found`);
-    const row = await this.prisma.message_approvals.update({
-      where: { id },
+    // TOCTOU: atomic compare-and-set keyed on status='pending'. A concurrent
+    // review between the existence read and this write makes count===0 -> 409
+    // (no double-review overwriting the first reviewer's verdict).
+    const claimed = await this.prisma.message_approvals.updateMany({
+      where: { id, tenant_id: tenantId, status: 'pending' },
       data: {
         status: dto.status,
         reviewed_by: reviewerId,
@@ -115,6 +122,12 @@ export class CommunicationApprovalsService {
         rejection_reason: dto.rejectionReason ?? null,
         updated_at: new Date(),
       },
+    });
+    if (claimed.count === 0) {
+      throw new ConflictException('Message approval has already been reviewed');
+    }
+    const row = await this.prisma.message_approvals.findFirst({
+      where: { id, tenant_id: tenantId },
     });
     return { ...row };
   }

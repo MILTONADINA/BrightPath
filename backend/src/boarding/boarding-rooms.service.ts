@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class BoardingRoomsService {
@@ -47,7 +48,7 @@ export class BoardingRoomsService {
             bed_allocations: {
               // Canonical occupancy status written by allocateBed (see R7-15).
               where: { status: 'occupied' },
-              include: { students: true },
+              include: { students: { select: STUDENT_IDENTITY_SELECT } },
             },
           },
         },

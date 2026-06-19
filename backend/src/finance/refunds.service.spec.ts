@@ -36,6 +36,7 @@ describe('RefundsService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -320,20 +321,17 @@ describe('RefundsService', () => {
 
   describe('approve', () => {
     it('should approve a pending refund and audit log', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({
-        id: 'ref-1',
-        status: 'pending',
-      });
-      mockPrisma.refunds.update.mockResolvedValue({
-        id: 'ref-1',
-        status: 'approved',
-      });
+      // R88: atomic compare-and-set — findFirst (existence) then a re-read.
+      mockPrisma.refunds.findFirst
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'pending' })
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'approved' });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.approve('ref-1', tenantId, approverId);
 
       expect(result.status).toBe('approved');
-      expect(mockPrisma.refunds.update).toHaveBeenCalledWith({
-        where: { id: 'ref-1' },
+      expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
         data: expect.objectContaining({
           status: 'approved',
           approved_by: approverId,
@@ -376,15 +374,14 @@ describe('RefundsService', () => {
 
   describe('reject', () => {
     it('should reject a pending refund', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({
-        id: 'ref-1',
-        status: 'pending',
-        reason: 'Original reason',
-      });
-      mockPrisma.refunds.update.mockResolvedValue({
-        id: 'ref-1',
-        status: 'rejected',
-      });
+      mockPrisma.refunds.findFirst
+        .mockResolvedValueOnce({
+          id: 'ref-1',
+          status: 'pending',
+          reason: 'Original reason',
+        })
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'rejected' });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.reject(
         'ref-1',
@@ -394,8 +391,8 @@ describe('RefundsService', () => {
       );
 
       expect(result.status).toBe('rejected');
-      expect(mockPrisma.refunds.update).toHaveBeenCalledWith({
-        where: { id: 'ref-1' },
+      expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
         data: expect.objectContaining({
           status: 'rejected',
           approved_by: approverId,
@@ -413,20 +410,19 @@ describe('RefundsService', () => {
     });
 
     it('should keep original reason when no rejection reason given', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({
-        id: 'ref-1',
-        status: 'pending',
-        reason: 'Original reason',
-      });
-      mockPrisma.refunds.update.mockResolvedValue({
-        id: 'ref-1',
-        status: 'rejected',
-      });
+      mockPrisma.refunds.findFirst
+        .mockResolvedValueOnce({
+          id: 'ref-1',
+          status: 'pending',
+          reason: 'Original reason',
+        })
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'rejected' });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
 
       await service.reject('ref-1', tenantId, approverId);
 
-      expect(mockPrisma.refunds.update).toHaveBeenCalledWith({
-        where: { id: 'ref-1' },
+      expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
         data: expect.objectContaining({ reason: 'Original reason' }),
       });
     });

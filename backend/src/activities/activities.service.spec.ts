@@ -336,6 +336,31 @@ describe('ActivitiesService', () => {
       expect(result).toEqual(activity);
     });
 
+    it('clamps participant students to identity fields (no PII include)', async () => {
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
+
+      await service.findActivityById('a1', 'tenant-1');
+
+      const arg =
+        mockPrismaService.extra_curricular_activities.findFirst.mock
+          .calls[0][0];
+      const studentsInc = arg.include.activity_participation.include.students;
+      expect(studentsInc).toEqual({
+        select: expect.objectContaining({
+          id: true,
+          first_name: true,
+          last_name: true,
+          admission_number: true,
+          profiles: { select: { full_name: true } },
+        }),
+      });
+      expect(studentsInc.select).not.toHaveProperty('national_id');
+    });
+
     it('should throw NotFoundException when not found', async () => {
       mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
         null,
@@ -566,6 +591,25 @@ describe('ActivitiesService', () => {
           where: { tenant_id: 'tenant-1' },
         }),
       );
+    });
+
+    it('clamps the participation students to identity fields (no PII include)', async () => {
+      mockPrismaService.activity_participation.findMany.mockResolvedValue([]);
+
+      await service.findParticipation('tenant-1');
+
+      const arg =
+        mockPrismaService.activity_participation.findMany.mock.calls[0][0];
+      expect(arg.include.students).toEqual({
+        select: expect.objectContaining({
+          id: true,
+          first_name: true,
+          last_name: true,
+          admission_number: true,
+          profiles: { select: { full_name: true } },
+        }),
+      });
+      expect(arg.include.students.select).not.toHaveProperty('national_id');
     });
 
     it('should apply activityId filter', async () => {

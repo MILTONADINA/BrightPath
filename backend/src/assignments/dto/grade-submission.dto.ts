@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNumber,
   Min,
+  Max,
   IsOptional,
   IsString,
   MaxLength,
@@ -15,8 +16,10 @@ import {
  */
 export class GradeSubmissionDto {
   @ApiProperty({ description: 'Points awarded for the submission.' })
-  @IsNumber()
+  // assignment_submissions.score is Decimal(6,2): clamp to 2dp + column max.
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(9999.99)
   score!: number;
 
   @ApiPropertyOptional({ description: 'Optional letter/grade label.' })

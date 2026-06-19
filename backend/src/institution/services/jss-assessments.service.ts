@@ -1,7 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { resolveJssScoreTenant } from './jss-tenant-guard';
+import { resolveJssScoreTenant, assertJssScoreWithinBounds } from './jss-tenant-guard'; // prettier-ignore
 import { duplicateAssessmentWhere } from './jss-assessment-dedup.helper';
 import {
   CreatePracticalAssessmentDto,
@@ -83,12 +83,9 @@ export class JssAssessmentsService {
 
   async recordScore(userId: string, data: RecordPracticalScoreDto) {
     // Tenant guard (404 on miss): both ids confirmed in-tenant pre-upsert.
-    const tenantId = await resolveJssScoreTenant(
-      this.prisma,
-      userId,
-      data.assessment_id,
-      data.student_id,
-    );
+    const { tenantId, maxScore } = await resolveJssScoreTenant(this.prisma, userId, data.assessment_id, data.student_id); // prettier-ignore
+    // Per-assessment ceiling: reject a score above the assessment max (>100%).
+    assertJssScoreWithinBounds(data.score, maxScore);
 
     return this.prisma.jss_practical_scores.upsert({
       where: {

@@ -12,6 +12,7 @@ import { FinancialPaymentsService } from './financial-payments.service';
 import { FinancialMpesaService } from './financial-mpesa.service';
 import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 describe('FinancialService', () => {
   let service: FinancialService;
@@ -466,7 +467,7 @@ describe('FinancialService', () => {
         take: 100,
         orderBy: { created_at: 'desc' },
         include: {
-          students: { include: { profiles: true } },
+          students: { select: STUDENT_IDENTITY_SELECT },
           invoiceItems: true,
         },
       });
@@ -562,7 +563,7 @@ describe('FinancialService', () => {
       expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 't1' },
         include: {
-          students: { include: { profiles: true } },
+          students: { select: STUDENT_IDENTITY_SELECT },
           invoiceItems: true,
         },
       });

@@ -89,13 +89,10 @@ export class AssessmentsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    const userId = req.user.sub;
-    return this.assessmentsService.updateStatus(
-      id,
-      tenantId,
-      dto.status,
-      userId,
-    );
+    return this.assessmentsService.updateStatus(id, tenantId, dto.status, {
+      userId: req.user.sub,
+      roles: req.userRoles,
+    });
   }
 
   @Delete(':id')

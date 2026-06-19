@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertNoAlumniContributionDependents } from './alumni-delete-guard';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class AlumniRecordsService {
@@ -51,7 +52,7 @@ export class AlumniRecordsService {
     return this.prisma.alumni.findMany({
       where,
       include: {
-        students: true,
+        students: { select: STUDENT_IDENTITY_SELECT },
         alumni_employment: { orderBy: { start_date: 'desc' }, take: 1 },
       },
       orderBy: { graduation_year: 'desc' },
@@ -63,7 +64,7 @@ export class AlumniRecordsService {
     const alumni = await this.prisma.alumni.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
-        students: true,
+        students: { select: STUDENT_IDENTITY_SELECT },
         alumni_employment: { orderBy: { start_date: 'desc' } },
         alumni_contributions: { orderBy: { contribution_date: 'desc' } },
         alumni_event_registrations: { include: { alumni_events: true } },

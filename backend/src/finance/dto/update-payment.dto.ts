@@ -36,7 +36,8 @@ export const PAYMENT_UPDATE_STATUSES = [
 export class UpdatePaymentDto {
   @ApiPropertyOptional({ description: 'Payment amount', example: 5000 })
   @IsOptional()
-  @IsNumber()
+  // Money is stored to 2dp — reject sub-cent precision.
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(1)
   @Max(10000000)
   amount?: number;

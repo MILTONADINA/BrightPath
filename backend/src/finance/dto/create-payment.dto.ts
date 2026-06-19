@@ -40,7 +40,8 @@ export class CreatePaymentDto {
     example: 5000,
   })
   @IsNotEmpty()
-  @IsNumber()
+  // Money is stored to 2dp — reject sub-cent precision.
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(1, { message: 'Payment amount must be at least 1' })
   @Max(10000000, { message: 'Payment amount cannot exceed 10,000,000' })
   amount!: number;

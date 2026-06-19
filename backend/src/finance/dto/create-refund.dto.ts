@@ -26,7 +26,8 @@ export class CreateRefundDto {
     example: 5000,
   })
   @IsNotEmpty()
-  @IsNumber()
+  // Money is stored to 2dp — reject sub-cent precision.
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01, { message: 'Refund amount must be at least 0.01' })
   @Max(10000000, { message: 'Refund amount cannot exceed 10,000,000' })
   amount!: number;

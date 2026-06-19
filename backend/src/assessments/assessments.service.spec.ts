@@ -15,6 +15,7 @@ describe('AssessmentsService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
     },
@@ -507,23 +508,25 @@ describe('AssessmentsService', () => {
   it('updateStatus should throw NotFoundException for missing assessment', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue(null);
     await expect(
-      service.updateStatus('a1', tenantId, 'verified', 'u1'),
+      service.updateStatus('a1', tenantId, 'verified'),
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('updateStatus should set workflow_status for verified status', async () => {
+  it('updateStatus should set workflow_status for verified status (compare-and-set)', async () => {
     // published → verified is a valid transition (draft → verified is blocked).
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
       status: 'published',
     });
-    mockPrisma.assessments.update.mockResolvedValue({
-      id: 'a1',
-      status: 'verified',
-    });
-    await service.updateStatus('a1', tenantId, 'verified', 'u1');
-    expect(mockPrisma.assessments.update).toHaveBeenCalledWith(
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
+    await service.updateStatus('a1', tenantId, 'verified');
+    expect(mockPrisma.assessments.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'a1',
+          tenant_id: tenantId,
+          status: 'published',
+        }),
         data: expect.objectContaining({
           status: 'verified',
           workflow_status: 'verified',
@@ -532,15 +535,59 @@ describe('AssessmentsService', () => {
     );
   });
 
+  it('updateStatus throws 409 when the status was flipped concurrently', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'published',
+    });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      service.updateStatus('a1', tenantId, 'verified'),
+    ).rejects.toThrow('changed concurrently');
+  });
+
+  it('updateStatus forbids a non-owner teacher (object-level auth)', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'published',
+      class_section_id: 'cs1',
+      subject_id: 'sub1',
+    });
+    mockPrisma.class_subjects.findFirst.mockResolvedValue(null); // not assigned
+    await expect(
+      service.updateStatus('a1', tenantId, 'verified', {
+        userId: 'teacher-x',
+        roles: ['teacher'],
+      }),
+    ).rejects.toThrow('You can only modify an assessment');
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('updateStatus allows the owning teacher', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'published',
+      class_section_id: 'cs1',
+      subject_id: 'sub1',
+    });
+    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-a' });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
+    await service.updateStatus('a1', tenantId, 'verified', {
+      userId: 'teacher-1',
+      roles: ['teacher'],
+    });
+    expect(mockPrisma.assessments.updateMany).toHaveBeenCalled();
+  });
+
   it('updateStatus rejects an invalid transition (draft → released)', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
       status: 'draft',
     });
     await expect(
-      service.updateStatus('a1', tenantId, 'released', 'u1'),
+      service.updateStatus('a1', tenantId, 'released'),
     ).rejects.toThrow('Invalid assessment status transition');
-    expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
   });
 
   it('updateStatus rejects changing a released (terminal) assessment', async () => {
@@ -548,16 +595,16 @@ describe('AssessmentsService', () => {
       id: 'a1',
       status: 'released',
     });
-    await expect(
-      service.updateStatus('a1', tenantId, 'draft', 'u1'),
-    ).rejects.toThrow('Invalid assessment status transition');
+    await expect(service.updateStatus('a1', tenantId, 'draft')).rejects.toThrow(
+      'Invalid assessment status transition',
+    );
   });
 
   it('updateStatus should not set workflow_status for draft status', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-    mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
-    await service.updateStatus('a1', tenantId, 'draft', 'u1');
-    const callData = mockPrisma.assessments.update.mock.calls[0][0].data;
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
+    await service.updateStatus('a1', tenantId, 'draft');
+    const callData = mockPrisma.assessments.updateMany.mock.calls[0][0].data;
     expect(callData.workflow_status).toBeUndefined();
   });
 

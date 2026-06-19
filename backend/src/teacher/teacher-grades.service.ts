@@ -3,7 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { assertGradeStudentsInTenant } from './teacher-grade-refs.guard';
+// prettier-ignore
+import { assertGradeStudentsInTenant, CLASS_GRADES_INCLUDE } from './teacher-grade-refs.guard';
 
 /**
  * TeacherGradesService — grade/assessment entry operations split from TeacherAssessmentsService.
@@ -27,7 +28,7 @@ export class TeacherGradesService {
     if (termId) where.term_id = termId;
     return this.prisma.grades.findMany({
       where,
-      include: { students: { include: { profiles: true } } },
+      include: CLASS_GRADES_INCLUDE,
       take: 100,
     });
   }
@@ -96,7 +97,6 @@ export class TeacherGradesService {
       tenantId,
     );
 
-    // Mirror grades-crud single-create guard: no entry may exceed max_marks.
     for (const g of grades) {
       if (g.marks > assessment.max_marks) {
         throw new DomainException(

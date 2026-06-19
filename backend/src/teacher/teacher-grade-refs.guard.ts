@@ -1,6 +1,18 @@
+import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+
+/**
+ * Read shape for getClassGrades: clamps the students relation to
+ * STUDENT_IDENTITY_SELECT so the grades list exposed to TEACHER never
+ * serializes the full students row (national_id / date_of_birth / guardian_* /
+ * address) — only identity fields the roster UI renders.
+ */
+export const CLASS_GRADES_INCLUDE = {
+  students: { select: STUDENT_IDENTITY_SELECT },
+} satisfies Prisma.gradesInclude;
 
 /**
  * Cross-tenant FK guard for teacher grade saves. The grade rows carry

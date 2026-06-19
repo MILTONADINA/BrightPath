@@ -57,10 +57,15 @@ export class EnrollmentsPromotionsService {
     if (enrollments.length === 0) return { promoted: 0, failed: 0 };
     return this.prisma.$transaction(async (tx) => {
       const oldIds = enrollments.map((e) => e.id);
-      await tx.student_enrollments.updateMany({
-        where: { id: { in: oldIds } },
+      // TOCTOU: re-claim the source roster atomically inside the tx — flip
+      // enrolled→completed ONLY for rows still 'enrolled'. A concurrent
+      // promotion that already completed them makes count===0, so we gate the
+      // createMany on the claim and bail instead of duplicating the new roster.
+      const claim = await tx.student_enrollments.updateMany({
+        where: { id: { in: oldIds }, tenant_id: tenantId, status: 'enrolled' },
         data: { status: 'completed' },
       });
+      if (claim.count === 0) return { promoted: 0, failed: enrollments.length };
       await tx.student_enrollments.createMany({
         data: enrollments.map((e) => ({
           student_id: e.student_id,

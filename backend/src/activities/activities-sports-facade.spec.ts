@@ -477,6 +477,24 @@ describe('ActivitiesSportsFacadeService', () => {
 
       expect(result).toHaveLength(1);
     });
+
+    it('clamps the history students to identity fields (no PII include)', async () => {
+      mockPrismaService.house_points.findMany.mockResolvedValue([]);
+
+      await facade.getHousePointsHistory('h1', 'tenant-1');
+
+      const arg = mockPrismaService.house_points.findMany.mock.calls[0][0];
+      expect(arg.include.students).toEqual({
+        select: expect.objectContaining({
+          id: true,
+          first_name: true,
+          last_name: true,
+          admission_number: true,
+          profiles: { select: { full_name: true } },
+        }),
+      });
+      expect(arg.include.students.select).not.toHaveProperty('national_id');
+    });
   });
 
   // =========================================================================

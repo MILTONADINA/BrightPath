@@ -11,6 +11,7 @@ import { findExistingFeeStructure, buildFeeStructureCreateData } from './fee-str
 import { childStudentIds } from './financial-child-scope.helper';
 import { buildFeeStructureUpdateData } from './fee-structure-update.helper';
 import { withRecomputedBalances } from './invoice-balance.helper';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class FinancialFeesService {
@@ -140,7 +141,7 @@ export class FinancialFeesService {
       take: 100,
       orderBy: { created_at: 'desc' },
       include: {
-        students: { include: { profiles: true } },
+        students: { select: STUDENT_IDENTITY_SELECT },
         invoiceItems: true,
       },
     });
@@ -155,7 +156,7 @@ export class FinancialFeesService {
     const invoice = await this.prisma.invoices.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
-        students: { include: { profiles: true } },
+        students: { select: STUDENT_IDENTITY_SELECT },
         invoiceItems: true,
       },
     });

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 export interface ActivityCreateInput {
   tenant_id: string;
@@ -103,7 +104,10 @@ export class ActivitiesCoreService {
       include: {
         activity_participation: {
           where: { status: 'active' },
-          include: { students: true },
+          // PII clamp: the participant list renders only the student
+          // name/admission — NEVER project date_of_birth / national_id /
+          // guardian_* / address to the (STUDENT-reachable) activity detail.
+          include: { students: { select: STUDENT_IDENTITY_SELECT } },
         },
         activity_sessions: { orderBy: { session_date: 'desc' }, take: 10 },
       },

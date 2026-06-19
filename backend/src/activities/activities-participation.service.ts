@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class ActivitiesParticipationService {
@@ -151,9 +152,14 @@ export class ActivitiesParticipationService {
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.status) where.status = filters.status;
 
+    // PII clamp: the participation list renders only the student name/admission
+    // — NEVER project date_of_birth / national_id / guardian_* / address.
     return this.prisma.activity_participation.findMany({
       where,
-      include: { students: true, extra_curricular_activities: true },
+      include: {
+        students: { select: STUDENT_IDENTITY_SELECT },
+        extra_curricular_activities: true,
+      },
       orderBy: { joined_date: 'desc' },
       take: 100,
     });

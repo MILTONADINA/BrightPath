@@ -31,37 +31,32 @@ export function usePendingTransferRequests() {
   });
 }
 
+/**
+ * Principal-transfer creation from tenant Settings is NOT wired: the only
+ * deployed create handler (POST /owner/principal-transfer-requests) is
+ * OWNER-scoped and keyed on schoolId + requestedPrincipalId (UUIDs), which this
+ * email-based tenant form cannot supply. The form's Submit control is guarded
+ * (disabled) so it can never fire a 404/400; owners use the dedicated
+ * RequestPrincipalTransfer dialog instead. `transferCreationAvailable` exposes
+ * that state to the UI.
+ */
+export const transferCreationAvailable = false;
+
 export function useCreateTransferRequest() {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const { user, profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: { newEmail: string; reason?: string }) => {
-      if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(user.id, "create", "principal_transfer_requests");
-
-      const result = await tenantApi.createTransferRequest(
-        profile.tenant_id, user.id, data.newEmail, data.reason
+    mutationFn: async (_data: { newEmail: string; reason?: string }) => {
+      throw new Error(
+        "Principal transfer requests are submitted from the school owner console.",
       );
-
-      await logAuditEvent({
-        userId: user.id, tenantId: profile.tenant_id,
-        action: "principal_transfer.requested", entityType: "principal_transfer_request", entityId: result?.id,
-        details: { newEmail: data.newEmail },
-      });
-
-      return result;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["principal-transfer-current"] });
-      toast({ title: "Request Submitted", description: "Principal transfer request has been sent to vendor for approval." });
     },
     onError: (error: unknown) => {
-      const message = (error instanceof Error ? error.message : String(error)).includes("uniq_pending_principal_request")
-        ? "You already have a pending principal transfer request" : (error instanceof Error ? error.message : String(error));
-      toast({ title: "Error", description: message, variant: "destructive" });
+      toast({
+        title: "Not available here",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      });
     },
   });
 }

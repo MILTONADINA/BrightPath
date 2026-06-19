@@ -12,6 +12,8 @@ import {
 import { CreatePaymentPlanDto } from './create-payment-plan.dto';
 import { UpdateFeeStructureDto } from './update-fee-structure.dto';
 import { UpdatePaymentDto } from './update-payment.dto';
+import { CreatePaymentDto } from './create-payment.dto';
+import { CreateRefundDto } from './create-refund.dto';
 
 /**
  * Regression guard for audit finding F-018 (MEDIUM): the finance invoice and
@@ -267,6 +269,56 @@ describe('finance DTO money bounds (F-018)', () => {
 
     it('accepts the money-received paid status', async () => {
       expect(await statusErrors('paid')).toBe(false);
+    });
+  });
+
+  // Money columns store 2dp — sub-cent precision on a payment/refund amount
+  // would silently round into the ledger, so the create/update DTOs cap decimals.
+  describe('CreatePaymentDto.amount decimal precision', () => {
+    async function amtErrors(value: unknown) {
+      const dto = plainToInstance(CreatePaymentDto, { amount: value });
+      const errors = await validate(dto);
+      return errors.some((e) => e.property === 'amount');
+    }
+
+    it('rejects 3-decimal-place precision', async () => {
+      expect(await amtErrors(100.123)).toBe(true);
+    });
+
+    it('accepts a normal 2dp amount', async () => {
+      expect(await amtErrors(5000.5)).toBe(false);
+    });
+  });
+
+  describe('UpdatePaymentDto.amount decimal precision', () => {
+    async function amtErrors(value: unknown) {
+      const dto = plainToInstance(UpdatePaymentDto, { amount: value });
+      const errors = await validate(dto);
+      return errors.some((e) => e.property === 'amount');
+    }
+
+    it('rejects 3-decimal-place precision', async () => {
+      expect(await amtErrors(100.123)).toBe(true);
+    });
+
+    it('accepts a normal 2dp amount', async () => {
+      expect(await amtErrors(5000.5)).toBe(false);
+    });
+  });
+
+  describe('CreateRefundDto.amount decimal precision', () => {
+    async function amtErrors(value: unknown) {
+      const dto = plainToInstance(CreateRefundDto, { amount: value });
+      const errors = await validate(dto);
+      return errors.some((e) => e.property === 'amount');
+    }
+
+    it('rejects 3-decimal-place precision', async () => {
+      expect(await amtErrors(100.123)).toBe(true);
+    });
+
+    it('accepts a normal 2dp amount', async () => {
+      expect(await amtErrors(5000.5)).toBe(false);
     });
   });
 });

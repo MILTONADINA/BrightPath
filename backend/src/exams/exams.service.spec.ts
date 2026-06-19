@@ -176,6 +176,24 @@ describe('ExamsService', () => {
         }),
       );
     });
+
+    // Business-logic guard: a session whose end_date precedes its start_date is
+    // a negative-duration period → 400, no write (mirror assertPeriodDates).
+    it('400s and never writes when end_date is before start_date', async () => {
+      await expect(
+        service.createSession(
+          {
+            name: 'Backwards',
+            academic_year_id: 'year-1',
+            start_date: '2025-03-15',
+            end_date: '2025-03-01',
+          } as any,
+          'tenant-1',
+          'user-1',
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.exam_sessions.create).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================
@@ -482,6 +500,27 @@ describe('ExamsService', () => {
           }),
         }),
       );
+    });
+
+    // Business-logic guard: end_time at/before start_time is a negative-duration
+    // slot → 400, no write (mirror parseSlotTimes).
+    it('400s and never writes when end_time is not after start_time', async () => {
+      await expect(
+        service.createTimetableEntry(
+          {
+            exam_session_id: 'session-1',
+            subject_id: 'subj-1',
+            exam_date: '2026-03-28',
+            start_time: '10:00',
+            end_time: '08:00',
+            duration_minutes: 120,
+          } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(
+        mockPrismaService.exam_timetable_entries.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

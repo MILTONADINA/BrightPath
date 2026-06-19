@@ -795,6 +795,49 @@ describe('EnrollmentsService', () => {
       expect(result).toEqual({ promoted: 0, failed: 0 });
     });
 
+    it('bails (no createMany) when the source roster was claimed concurrently', async () => {
+      const mockEnrollments = [
+        {
+          id: 'enroll-1',
+          student_id: 'student-1',
+          tenant_id: 'tenant-1',
+          grade_level_id: 'grade-1',
+        },
+      ];
+      const mockTx = {
+        student_enrollments: {
+          // The compare-and-set claim matches 0 rows — already promoted.
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          createMany: jest.fn(),
+          findMany: jest.fn(),
+          update: jest.fn(),
+        },
+      };
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue(
+        mockEnrollments,
+      );
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const result = await service.promote(
+        'tenant-1',
+        'from-class',
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      expect(result).toEqual({ promoted: 0, failed: 1 });
+      expect(mockTx.student_enrollments.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['enroll-1'] },
+          tenant_id: 'tenant-1',
+          status: 'enrolled',
+        },
+        data: { status: 'completed' },
+      });
+      expect(mockTx.student_enrollments.createMany).not.toHaveBeenCalled();
+    });
+
     it('should promote every enrolled student without a take cap (over 100)', async () => {
       const count = 150;
       const mockEnrollments = Array.from({ length: count }, (_, i) => ({

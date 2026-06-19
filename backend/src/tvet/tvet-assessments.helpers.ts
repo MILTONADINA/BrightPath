@@ -1,6 +1,19 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { toDateOnly } from '../counseling/counseling.helpers';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+
+/**
+ * Shared read shape for competency_assessments: keeps the competency_units
+ * relation but clamps the students relation to STUDENT_IDENTITY_SELECT so the
+ * full students row (national_id / date_of_birth / guardian_* / address) never
+ * serializes to TEACHER/STUDENT/PARENT/HOD. Used by both the create/find paths
+ * and this idempotency return so the short-circuit shape matches the create.
+ */
+export const COMPETENCY_ASSESSMENT_INCLUDE = {
+  competency_units: true,
+  students: { select: STUDENT_IDENTITY_SELECT },
+} satisfies Prisma.competency_assessmentsInclude;
 
 /**
  * R78-style idempotency for createCompetencyAssessment: competency_assessments
@@ -28,6 +41,6 @@ export function findDuplicateCompetencyAssessment(
       assessment_date: assessmentDate,
       attempt_number: data.attempt_number ?? 1,
     },
-    include: { competency_units: true, students: true },
+    include: COMPETENCY_ASSESSMENT_INCLUDE,
   });
 }

@@ -14,7 +14,9 @@ import {
   useCurrentTransferRequest,
   useCreateTransferRequest,
   useCancelTransferRequest,
+  transferCreationAvailable,
 } from "@/hooks/usePrincipalTransfer";
+import Tooltip from "@mui/material/Tooltip";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -184,19 +186,33 @@ export function PrincipalTransferSection() {
               </Box>
 
               <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button
-                  type="submit"
-                  disabled={createMutation.isPending || !newEmail.trim()}
+                <Tooltip
+                  title={
+                    transferCreationAvailable
+                      ? ""
+                      : "Principal transfers are submitted from the school owner console."
+                  }
                 >
-                  {createMutation.isPending ? (
-                    <>
-                      <CircularProgress size={16} sx={{ mr: 1 }} />
-                      Submitting...
-                    </>
-                  ) : (
-                    "Submit Request"
-                  )}
-                </Button>
+                  <Box component="span">
+                    <Button
+                      type="submit"
+                      disabled={
+                        !transferCreationAvailable ||
+                        createMutation.isPending ||
+                        !newEmail.trim()
+                      }
+                    >
+                      {createMutation.isPending ? (
+                        <>
+                          <CircularProgress size={16} sx={{ mr: 1 }} />
+                          Submitting...
+                        </>
+                      ) : (
+                        "Submit Request"
+                      )}
+                    </Button>
+                  </Box>
+                </Tooltip>
               </Box>
 
               <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 1.5 }}>

@@ -133,8 +133,13 @@ export class AssessmentsService {
     return this.gradesService.update(id, tenantId, updateDto, caller);
   }
 
-  updateStatus(id: string, tenantId: string, status: string, userId: string) {
-    return this.gradesService.updateStatus(id, tenantId, status, userId);
+  updateStatus(
+    id: string,
+    tenantId: string,
+    status: string,
+    caller?: AssessmentCaller,
+  ) {
+    return this.gradesService.updateStatus(id, tenantId, status, caller);
   }
 
   delete(id: string, tenantId: string, caller?: AssessmentCaller) {

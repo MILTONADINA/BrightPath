@@ -43,9 +43,17 @@ export class OrganizationTransferWriteService {
         'Only pending transfer requests can be cancelled',
       );
     }
-    return this.prisma.principal_transfer_requests.update({
-      where: { id: requestId },
+    // TOCTOU: the pending check above is advisory. Atomic compare-and-set keyed
+    // on the source state — a concurrent decide/cancel makes count===0 -> 409.
+    const claim = await this.prisma.principal_transfer_requests.updateMany({
+      where: { id: requestId, tenant_id: tenantId, status: 'pending' },
       data: { status: 'cancelled', updated_at: new Date() },
+    });
+    if (claim.count === 0) {
+      throw new ConflictException('Transfer request is no longer pending');
+    }
+    return this.prisma.principal_transfer_requests.findFirst({
+      where: { id: requestId, tenant_id: tenantId },
     });
   }
 

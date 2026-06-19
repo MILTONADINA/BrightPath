@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ConflictException } from '@nestjs/common';
 import { CommunicationApprovalsService } from './communication-approvals.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApprovalDecision } from './dto/comm-approval.dto';
@@ -29,6 +29,7 @@ describe('CommunicationApprovalsService', () => {
       findMany: jest.Mock;
       findFirst: jest.Mock;
       update: jest.Mock;
+      updateMany: jest.Mock;
       create: jest.Mock;
     };
     communication_templates: { findMany: jest.Mock };
@@ -39,12 +40,15 @@ describe('CommunicationApprovalsService', () => {
     prisma = {
       message_approvals: {
         findMany: jest.fn().mockResolvedValue([approval()]),
-        findFirst: jest.fn().mockResolvedValue({ id: 'a-1' }),
-        update: jest
+        // 1st call = existence read; 2nd call = post-claim re-read.
+        findFirst: jest
           .fn()
-          .mockResolvedValue(
+          .mockResolvedValueOnce({ id: 'a-1' })
+          .mockResolvedValueOnce(
             approval({ status: 'approved', reviewed_by: 'rev-1' }),
           ),
+        update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue(approval()),
       },
       communication_templates: {
@@ -95,18 +99,35 @@ describe('CommunicationApprovalsService', () => {
     expect(item.requested_by_profile.full_name).toBeNull();
   });
 
-  it('review stamps status + reviewer + reviewed_at', async () => {
+  it('review stamps status + reviewer + reviewed_at (compare-and-set)', async () => {
     const res = await service.review(TENANT, 'a-1', 'rev-1', {
       status: ApprovalDecision.APPROVED,
     });
-    const data = prisma.message_approvals.update.mock.calls[0][0].data;
-    expect(data.status).toBe('approved');
-    expect(data.reviewed_by).toBe('rev-1');
-    expect(data.reviewed_at).toBeInstanceOf(Date);
+    const call = prisma.message_approvals.updateMany.mock.calls[0][0];
+    expect(call.where).toEqual({
+      id: 'a-1',
+      tenant_id: TENANT,
+      status: 'pending',
+    });
+    expect(call.data.status).toBe('approved');
+    expect(call.data.reviewed_by).toBe('rev-1');
+    expect(call.data.reviewed_at).toBeInstanceOf(Date);
     expect(res.status).toBe('approved');
   });
 
+  it('review throws 409 when already reviewed concurrently', async () => {
+    prisma.message_approvals.findFirst.mockReset();
+    prisma.message_approvals.findFirst.mockResolvedValue({ id: 'a-1' });
+    prisma.message_approvals.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      service.review(TENANT, 'a-1', 'rev-1', {
+        status: ApprovalDecision.APPROVED,
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
   it('review throws NotFound when absent', async () => {
+    prisma.message_approvals.findFirst.mockReset();
     prisma.message_approvals.findFirst.mockResolvedValueOnce(null);
     await expect(
       service.review(TENANT, 'x', 'rev-1', {

@@ -14,6 +14,7 @@ describe('AssignmentsService', () => {
     lms_assignments: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
@@ -46,6 +47,10 @@ describe('AssignmentsService', () => {
     mockPrismaService.courses.findFirst.mockImplementation(ownEcho);
     mockPrismaService.classes.findFirst.mockImplementation(ownEcho);
     mockPrismaService.subjects.findFirst.mockImplementation(ownEcho);
+    // Idempotency: default to NO duplicate so create() proceeds to insert; the
+    // dedup test overrides findFirst to return an existing row. (clearAllMocks
+    // resets calls but not implementations, so re-arm the happy path here.)
+    mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
     // R20-02: default to no submitted/graded dependents so the delete
     // happy-path proceeds; the guard test overrides this to a positive count.
     mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
@@ -93,6 +98,42 @@ describe('AssignmentsService', () => {
         }),
       );
       expect(result.id).toBe('assign-1');
+    });
+
+    it('is idempotent — returns the existing row on a duplicate double-submit', async () => {
+      const dto = {
+        course_id: 'course-1',
+        class_section_id: 'class-1',
+        title: 'Homework 1',
+        due_date: '2025-06-01',
+        total_points: 100,
+        assignment_type: 'homework',
+        term_id: 'term-1',
+      };
+      // Natural-key (tenant, course, class, title, due_date) match → existing row.
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'assign-existing',
+      });
+      mockPrismaService.lms_assignments.findUnique.mockResolvedValue({
+        id: 'assign-existing',
+        ...dto,
+      });
+
+      const result = await service.create(dto as any, 'tenant-1', 'user-1');
+
+      expect(result.id).toBe('assign-existing');
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.lms_assignments.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            title: 'Homework 1',
+            course_id: 'course-1',
+            class_id: 'class-1',
+            due_date: '2025-06-01',
+          }),
+        }),
+      );
     });
 
     it('should set created_by to the userId', async () => {

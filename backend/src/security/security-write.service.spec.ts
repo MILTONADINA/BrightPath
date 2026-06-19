@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { SecurityWriteService } from './security-write.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -8,7 +12,11 @@ describe('SecurityWriteService', () => {
 
   const prisma = {
     profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
-    gate_passes: { findFirst: jest.fn(), update: jest.fn() },
+    gate_passes: {
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
+    },
     tenant_security_settings: { upsert: jest.fn() },
     user_sessions: {
       updateMany: jest.fn(),
@@ -39,21 +47,16 @@ describe('SecurityWriteService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('processGatePass', () => {
-    it('updates a gate pass within the caller tenant', async () => {
+    it('updates a gate pass within the caller tenant (compare-and-set)', async () => {
       withTenant();
-      prisma.gate_passes.findFirst.mockResolvedValue({ id: 'p-1' });
-      prisma.gate_passes.update.mockResolvedValue({
-        id: 'p-1',
-        status: 'approved',
-      });
+      prisma.gate_passes.findFirst
+        .mockResolvedValueOnce({ id: 'p-1' }) // existence read
+        .mockResolvedValueOnce({ id: 'p-1', status: 'approved' }); // re-read
+      prisma.gate_passes.updateMany.mockResolvedValue({ count: 1 });
       const res = await service.processGatePass('u-1', 'p-1', 'approved', 'ok');
-      expect(prisma.gate_passes.findFirst).toHaveBeenCalledWith({
-        where: { id: 'p-1', tenant_id: 't-1' },
-        select: { id: true },
-      });
-      expect(prisma.gate_passes.update).toHaveBeenCalledWith(
+      expect(prisma.gate_passes.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'p-1' },
+          where: { id: 'p-1', tenant_id: 't-1', status: 'pending' },
           data: expect.objectContaining({
             status: 'approved',
             approved_by: 'u-1',
@@ -64,12 +67,21 @@ describe('SecurityWriteService', () => {
       expect(res.status).toBe('approved');
     });
 
+    it('throws 409 when the pass is no longer pending (concurrent decision)', async () => {
+      withTenant();
+      prisma.gate_passes.findFirst.mockResolvedValue({ id: 'p-1' });
+      prisma.gate_passes.updateMany.mockResolvedValue({ count: 0 });
+      await expect(
+        service.processGatePass('u-1', 'p-1', 'approved'),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
     it('throws Forbidden when the caller has no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
       await expect(
         service.processGatePass('u-1', 'p-1', 'approved'),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(prisma.gate_passes.update).not.toHaveBeenCalled();
+      expect(prisma.gate_passes.updateMany).not.toHaveBeenCalled();
     });
 
     it('throws NotFound for a pass outside the tenant', async () => {

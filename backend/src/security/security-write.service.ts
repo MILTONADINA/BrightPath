@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -39,8 +40,10 @@ export class SecurityWriteService {
       select: { id: true },
     });
     if (!pass) throw new NotFoundException('Gate pass not found');
-    return this.prisma.gate_passes.update({
-      where: { id: passId },
+    // TOCTOU: atomic compare-and-set on status='pending' — a concurrent
+    // approve/reject makes count===0 -> 409 (no double-decision overwrite).
+    const claimed = await this.prisma.gate_passes.updateMany({
+      where: { id: passId, tenant_id: tenantId, status: 'pending' },
       data: {
         status,
         approved_by: callerId,
@@ -48,6 +51,11 @@ export class SecurityWriteService {
         ...(securityNotes ? { security_notes: securityNotes } : {}),
         updated_at: new Date(),
       },
+    });
+    if (claimed.count === 0)
+      throw new ConflictException('Gate pass is no longer pending');
+    return this.prisma.gate_passes.findFirst({
+      where: { id: passId, tenant_id: tenantId },
     });
   }
 

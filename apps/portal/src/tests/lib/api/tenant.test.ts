@@ -528,11 +528,18 @@ describe('tenant API', () => {
   });
 
   describe('createTransferRequest', () => {
-    it('should POST to /organization/transfer-request', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'tr1', status: 'pending' } });
-      const result = await createTransferRequest('newPrincipal1', 'Retiring');
-      expect(mockPost).toHaveBeenCalledWith('/organization/transfer-request', { newPrincipalId: 'newPrincipal1', reason: 'Retiring' });
-      expect(result.status).toBe('pending');
+    it('should POST the DTO to the real OWNER route /owner/principal-transfer-requests', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await createTransferRequest({
+        schoolId: 'school-1',
+        requestedPrincipalId: 'newPrincipal1',
+        reason: 'Retiring',
+      });
+      expect(mockPost).toHaveBeenCalledWith('/owner/principal-transfer-requests', {
+        schoolId: 'school-1',
+        requestedPrincipalId: 'newPrincipal1',
+        reason: 'Retiring',
+      });
     });
   });
 

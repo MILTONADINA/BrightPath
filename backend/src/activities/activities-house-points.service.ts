@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class ActivitiesHousePointsService {
@@ -80,9 +81,11 @@ export class ActivitiesHousePointsService {
   }
 
   async getHousePointsHistory(houseId: string, tenantId: string) {
+    // PII clamp: the points-history feed renders only the student name/admission
+    // — NEVER project date_of_birth / national_id / guardian_* / address.
     return this.prisma.house_points.findMany({
       where: { house_id: houseId, tenant_id: tenantId },
-      include: { students: true },
+      include: { students: { select: STUDENT_IDENTITY_SELECT } },
       orderBy: { awarded_date: 'desc' },
       take: 50,
     });

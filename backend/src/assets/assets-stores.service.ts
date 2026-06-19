@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  createStoreTransactionAtomic,
+  StoreTransactionInput,
+} from './assets-stores-transaction.helper';
 
 const TERMINAL_REQ_STATUSES = ['completed', 'rejected'];
 
@@ -90,40 +94,11 @@ export class AssetsStoresService {
     `);
   }
 
-  async createTransaction(
-    userId: string,
-    data: {
-      item_id: string;
-      type: string;
-      quantity: number;
-      reason?: string;
-      reference?: string;
-    },
-  ) {
+  async createTransaction(userId: string, data: StoreTransactionInput) {
     const tenantId = await this.resolveTenant(userId);
-    // Tenant-scope the target item before recording a movement against it —
-    // a bare item_id would otherwise let a caller log a transaction against
-    // another tenant's item (cross-tenant write IDOR).
-    const [item] = await this.prisma.$queryRaw<Array<{ id: string }>>(
-      Prisma.sql`
-        SELECT id FROM public.store_items
-        WHERE id = ${data.item_id}::uuid AND tenant_id = ${tenantId}::uuid
-        LIMIT 1
-      `,
-    );
-    if (!item) throw new NotFoundException('Store item not found');
-
-    const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
-      Prisma.sql`
-        INSERT INTO public.store_transactions
-          (tenant_id, item_id, type, quantity, reason, reference, performed_by)
-        VALUES
-          (${tenantId}::uuid, ${data.item_id}::uuid, ${data.type}, ${data.quantity},
-           ${data.reason ?? null}, ${data.reference ?? null}, ${userId}::uuid)
-        RETURNING *
-      `,
-    );
-    return row;
+    // Backend is the single authoritative atomic path: stock validated +
+    // on-hand decremented/incremented inside one tx (see helper).
+    return createStoreTransactionAtomic(this.prisma, tenantId, userId, data);
   }
 
   async listRequisitions(userId: string, status?: string) {

@@ -9,7 +9,8 @@ import {
   assertStudentInTenant,
   toDateOnly,
 } from '../counseling/counseling.helpers';
-import { findDuplicateCompetencyAssessment } from './tvet-assessments.helpers';
+// prettier-ignore
+import { findDuplicateCompetencyAssessment, COMPETENCY_ASSESSMENT_INCLUDE } from './tvet-assessments.helpers';
 // prettier-ignore
 import { assertCallerCanMutateCompetencyAssessment, CompetencyAssessmentCaller } from './tvet-assessment-ownership';
 
@@ -54,7 +55,7 @@ export class TvetAssessmentsService {
         }),
         overall_result: overallResult,
       },
-      include: { competency_units: true, students: true },
+      include: COMPETENCY_ASSESSMENT_INCLUDE,
     });
   }
 
@@ -83,7 +84,7 @@ export class TvetAssessmentsService {
     }
     return this.prisma.competency_assessments.findMany({
       where,
-      include: { competency_units: true, students: true },
+      include: COMPETENCY_ASSESSMENT_INCLUDE,
       orderBy: { assessment_date: 'desc' },
       take: 100,
     });

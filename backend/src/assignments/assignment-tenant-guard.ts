@@ -1,5 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateAssignmentDto } from './dto/create-assignment.dto';
 
 // Roles allowed to manage ANY assignment in the tenant. A plain teacher may
 // only manage assignments they created.
@@ -84,4 +86,81 @@ async function assertRefOwned(
       `The referenced ${label} is not in your tenant`,
     );
   }
+}
+
+/**
+ * Idempotency guard for assignment creation. The portal sends no
+ * X-Idempotency-Key, so the global IdempotencyInterceptor cannot cover a
+ * double-submit of the assignment form — without this, an impatient teacher
+ * double-clicking "Create" duplicates the LMS assignment (and its grading
+ * surface). Look up an existing row by the natural key
+ * (tenant_id, course_id, class_id, title, due_date) and let the caller return
+ * it instead of inserting a duplicate. Nullable FKs/due_date match as null so a
+ * same-titled assignment with no course/class/due-date still dedups. Mirrors
+ * findDuplicateAssessment.
+ *
+ * FOLLOWUP(owner migration): a partial unique index on that natural key makes
+ * this atomic (closes the read-then-create TOCTOU under concurrent submits).
+ */
+export function findDuplicateAssignment(
+  prisma: PrismaService,
+  key: {
+    tenantId: string;
+    title: string;
+    course_id?: string | null;
+    class_id?: string | null;
+    due_date?: string | Date | null;
+  },
+): Promise<{ id: string } | null> {
+  return prisma.lms_assignments.findFirst({
+    where: {
+      tenant_id: key.tenantId,
+      title: key.title,
+      course_id: key.course_id ?? null,
+      class_id: key.class_id ?? null,
+      due_date: key.due_date ?? null,
+    },
+    select: { id: true },
+  });
+}
+
+/**
+ * Idempotent create for the LMS assignments path: returns the existing row (via
+ * findDuplicateAssignment) on a double-submit, else inserts a new one. Kept out
+ * of the service to stay under the 200-line service limit. Mirrors
+ * dedupeOrCreateAssessment.
+ */
+export async function dedupeOrCreateAssignment(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  dto: CreateAssignmentDto,
+) {
+  const dup = await findDuplicateAssignment(prisma, {
+    tenantId,
+    title: dto.title,
+    course_id: dto.course_id,
+    class_id: dto.class_section_id,
+    due_date: dto.due_date,
+  });
+  if (dup) {
+    return prisma.lms_assignments.findUnique({ where: { id: dup.id } });
+  }
+  return prisma.lms_assignments.create({
+    data: {
+      tenant_id: tenantId,
+      course_id: dto.course_id,
+      class_id: dto.class_section_id,
+      subject_id: dto.subject_id,
+      title: dto.title,
+      description: dto.description,
+      instructions: dto.instructions,
+      due_date: dto.due_date,
+      max_score: dto.total_points,
+      created_by: userId,
+      // lms_assignments has no `status` column — publication state is the
+      // boolean is_published (the read layer maps it back to status).
+      is_published: dto.status === 'published',
+    } as Prisma.lms_assignmentsUncheckedCreateInput,
+  });
 }

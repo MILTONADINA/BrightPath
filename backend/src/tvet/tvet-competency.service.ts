@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertProgramInTenant } from './tvet-program-fk-guard';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class TvetCompetencyService {
@@ -52,7 +53,7 @@ export class TvetCompetencyService {
       include: {
         programs: true,
         competency_assessments: {
-          include: { students: true },
+          include: { students: { select: STUDENT_IDENTITY_SELECT } },
           orderBy: { assessment_date: 'desc' },
         },
       },

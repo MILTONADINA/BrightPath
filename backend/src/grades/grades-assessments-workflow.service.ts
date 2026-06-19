@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -27,12 +27,34 @@ export class GradesAssessmentsWorkflowService {
     return found;
   }
 
-  async updateAssessmentStatus(id: string, tenantId: string, status: string) {
-    await this.ensureExists(id, tenantId);
-    return this.prisma.assessments.update({
-      where: { id },
-      data: { status, updated_at: new Date() },
+  /**
+   * Atomic compare-and-set: flip the assessment to `to` only if it is still in
+   * one of the expected source states `from`. A concurrent transition (between
+   * ensureExists and this write) makes count===0 -> 409 (no double-flip).
+   */
+  private async transition(
+    id: string,
+    tenantId: string,
+    from: string[],
+    to: string,
+  ) {
+    const claimed = await this.prisma.assessments.updateMany({
+      where: { id, tenant_id: tenantId, status: { in: from } },
+      data: { status: to, updated_at: new Date() },
     });
+    if (claimed.count === 0) {
+      throw new ConflictException(
+        'Assessment status changed concurrently; please retry',
+      );
+    }
+    return this.prisma.assessments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+  }
+
+  async updateAssessmentStatus(id: string, tenantId: string, status: string) {
+    const current = await this.ensureExists(id, tenantId);
+    return this.transition(id, tenantId, [current.status ?? 'draft'], status);
   }
 
   async verifyAssessmentAsHOD(
@@ -43,16 +65,13 @@ export class GradesAssessmentsWorkflowService {
     tenantId: string,
   ) {
     await this.ensureExists(id, tenantId);
-    if (approved) {
-      return this.prisma.assessments.update({
-        where: { id },
-        data: { status: 'verified', updated_at: new Date() },
-      });
-    }
-    return this.prisma.assessments.update({
-      where: { id },
-      data: { status: 'draft', updated_at: new Date() },
-    });
+    // HOD verification acts on a draft: approve -> verified, reject -> stays draft.
+    return this.transition(
+      id,
+      tenantId,
+      ['draft'],
+      approved ? 'verified' : 'draft',
+    );
   }
 
   async verifyAssessmentAsExamOfficer(
@@ -63,28 +82,19 @@ export class GradesAssessmentsWorkflowService {
     tenantId: string,
   ) {
     await this.ensureExists(id, tenantId);
-    if (approved) {
-      return this.prisma.assessments.update({
-        where: { id },
-        data: { status: 'released', updated_at: new Date() },
-      });
-    }
-    return null;
+    if (!approved) return null;
+    // Exam-officer release acts on an HOD-verified assessment: verified -> released.
+    return this.transition(id, tenantId, ['verified'], 'released');
   }
 
   async releaseGrades(id: string, tenantId: string) {
     await this.ensureExists(id, tenantId);
-    return this.prisma.assessments.update({
-      where: { id },
-      data: { status: 'released', updated_at: new Date() },
-    });
+    return this.transition(id, tenantId, ['verified'], 'released');
   }
 
   async rejectAssessment(id: string, _reason: string, tenantId: string) {
     await this.ensureExists(id, tenantId);
-    return this.prisma.assessments.update({
-      where: { id },
-      data: { status: 'draft', updated_at: new Date() },
-    });
+    // Reject bounces a verified assessment back to draft.
+    return this.transition(id, tenantId, ['verified'], 'draft');
   }
 }

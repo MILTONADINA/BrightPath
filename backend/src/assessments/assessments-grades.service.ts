@@ -5,13 +5,13 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
-import { Prisma } from '@prisma/client';
 import { assertAssessmentHasNoGrades } from './assessment-delete-guard';
 import { assertAssessmentRefsInTenant } from './assessment-tenant-guard';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
 } from './assessment-ownership';
+import { transitionAssessmentStatus } from './assessment-status-transition';
 
 /**
  * AssessmentsGradesService — update/delete/status/grade methods split from AssessmentsService.
@@ -136,41 +136,20 @@ export class AssessmentsGradesService {
     });
   }
 
-  async updateStatus(
+  updateStatus(
     id: string,
     tenantId: string,
     status: string,
-    _userId: string,
+    caller?: AssessmentCaller,
   ) {
-    const assessment = await this.prisma.assessments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!assessment)
-      throw new NotFoundException(`Assessment with ID ${id} not found`);
-
-    // Guard the state machine: a released assessment is terminal, and a draft
-    // cannot jump straight to verified/released without being published first.
-    const current = assessment.status ?? 'draft';
-    if (current !== status) {
-      const terminal = current === 'released';
-      const skipsPublish =
-        current === 'draft' && (status === 'verified' || status === 'released');
-      if (terminal || skipsPublish) {
-        throw new BadRequestException(
-          `Invalid assessment status transition: ${current} → ${status}`,
-        );
-      }
-    }
-
-    const updateData: Prisma.assessmentsUpdateInput = {
+    // Atomic compare-and-set + object-level auth — see transitionAssessmentStatus.
+    return transitionAssessmentStatus(
+      this.prisma,
+      id,
+      tenantId,
       status,
-      updated_at: new Date(),
-    };
-    if (status === 'verified' || status === 'released') {
-      updateData.workflow_status = status;
-    }
-
-    return this.prisma.assessments.update({ where: { id }, data: updateData });
+      caller,
+    );
   }
 
   async delete(id: string, tenantId: string, caller?: AssessmentCaller) {

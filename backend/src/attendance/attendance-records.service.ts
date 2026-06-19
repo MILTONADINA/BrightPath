@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 import { assertClassInTenant } from './attendance-record-fk-guard';
+import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
 
 @Injectable()
 export class AttendanceRecordsService {
@@ -180,7 +181,7 @@ export class AttendanceRecordsService {
       },
       include: {
         classes: true,
-        attendance_entries: { include: { students: true } },
+        attendance_entries: ATTENDANCE_ENTRIES_INCLUDE,
       },
     });
   }
@@ -190,11 +191,10 @@ export class AttendanceRecordsService {
       where: { id, tenant_id: tenantId },
     });
   }
-
   async findOneRecord(id: string, tenantId: string) {
     return this.prisma.attendance_records.findFirst({
       where: { id, tenant_id: tenantId },
-      include: { attendance_entries: { include: { students: true } } },
+      include: { attendance_entries: ATTENDANCE_ENTRIES_INCLUDE },
     });
   }
 }

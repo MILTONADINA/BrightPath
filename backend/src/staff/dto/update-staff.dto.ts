@@ -6,6 +6,7 @@ import {
   IsDateString,
   IsIn,
   Min,
+  Max,
   MaxLength,
 } from 'class-validator';
 
@@ -195,7 +196,9 @@ export class UpdateStaffDto {
 
   @ApiPropertyOptional({ description: 'Monthly salary', minimum: 0 })
   @IsOptional()
-  @IsNumber()
+  // staff.salary is Decimal(15,2): clamp to 2dp + the column's max magnitude.
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(9999999999999.99)
   salary?: number;
 }

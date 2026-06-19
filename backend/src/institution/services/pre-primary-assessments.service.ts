@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import { CreateActivityAssessmentDto } from '../dto/institution.dto';
+import { STUDENT_IDENTITY_SELECT } from './student-identity-select';
 
 @Injectable()
 export class PrePrimaryAssessmentsService {
@@ -100,9 +101,12 @@ export class PrePrimaryAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // PII clamp: the roster picker renders only the student name/admission —
+    // NEVER project date_of_birth / national_id / guardian_* / address to the
+    // TEACHER caller. STUDENT_IDENTITY_SELECT already carries profiles.full_name.
     return this.prisma.students.findMany({
       where: { tenant_id: profile.tenant_id, deleted_at: null },
-      include: { profiles: true },
+      select: STUDENT_IDENTITY_SELECT,
       take: 100,
     });
   }

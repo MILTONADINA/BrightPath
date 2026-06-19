@@ -16,9 +16,17 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('AssetsStoresService (R5-04)', () => {
   let service: AssetsStoresService;
   const queryRaw = jest.fn();
+  const executeRaw = jest.fn();
   const findUnique = jest.fn();
+  // createTransaction now runs inside $transaction(cb) — the tx client shares
+  // the same $queryRaw/$executeRaw mocks so existing bind assertions hold.
+  const transaction = jest.fn((cb: (tx: unknown) => unknown) =>
+    cb({ $queryRaw: queryRaw, $executeRaw: executeRaw }),
+  );
   const mockPrisma = {
     $queryRaw: queryRaw,
+    $executeRaw: executeRaw,
+    $transaction: transaction,
     profiles: { findUnique },
   };
 
@@ -81,7 +89,7 @@ describe('AssetsStoresService (R5-04)', () => {
 
   it('createTransaction binds the tenant id once the item is owned', async () => {
     queryRaw
-      .mockResolvedValueOnce([{ id: 'item-1' }]) // ownership check
+      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read
       .mockResolvedValueOnce([{ id: 'tx-1' }]); // insert
     await service.createTransaction('user-1', {
       item_id: 'item-1',
@@ -89,6 +97,51 @@ describe('AssetsStoresService (R5-04)', () => {
       quantity: 2,
     });
     expect(lastBound()).toContain('tenant-1');
+  });
+
+  // Authoritative atomic path: a stock_out is validated against on-hand and the
+  // on-hand quantity is decremented inside the same $transaction.
+  it('createTransaction stock_out decrements on-hand atomically', async () => {
+    queryRaw
+      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([{ id: 'tx-1' }]); // insert
+    await service.createTransaction('user-1', {
+      item_id: 'item-1',
+      type: 'stock_out',
+      quantity: 3,
+    });
+    expect(transaction).toHaveBeenCalledTimes(1);
+    // The on-hand decrement UPDATE ran with the requested quantity bound.
+    expect(executeRaw).toHaveBeenCalledTimes(1);
+    expect(executeRaw.mock.calls[0][0].values).toContain(3);
+  });
+
+  it('createTransaction stock_in increments on-hand atomically', async () => {
+    queryRaw
+      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 4 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([{ id: 'tx-2' }]); // insert
+    await service.createTransaction('user-1', {
+      item_id: 'item-1',
+      type: 'stock_in',
+      quantity: 6,
+    });
+    expect(executeRaw).toHaveBeenCalledTimes(1);
+    expect(executeRaw.mock.calls[0][0].values).toContain(6);
+  });
+
+  // Over-issue: requested quantity exceeds on-hand → 400, no decrement, no insert.
+  it('createTransaction stock_out 400s on insufficient stock and writes nothing', async () => {
+    queryRaw.mockResolvedValueOnce([{ id: 'item-1', current_quantity: 1 }]); // FOR UPDATE re-read
+    await expect(
+      service.createTransaction('user-1', {
+        item_id: 'item-1',
+        type: 'stock_out',
+        quantity: 5,
+      }),
+    ).rejects.toThrow(BadRequestException);
+    // No decrement UPDATE and no transaction INSERT after the failed check.
+    expect(executeRaw).not.toHaveBeenCalled();
+    expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
   it('updateItemQuantity 404s when nothing in the tenant matched', async () => {

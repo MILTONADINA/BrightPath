@@ -13,6 +13,7 @@ describe('OrganizationTransferWriteService', () => {
     principal_transfer_requests: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     user_roles: { findFirst: jest.fn() },
     $transaction: jest.fn(),
@@ -39,17 +40,32 @@ describe('OrganizationTransferWriteService', () => {
     });
   });
 
-  it('cancels a pending request', async () => {
+  it('cancels a pending request (compare-and-set)', async () => {
+    prisma.principal_transfer_requests.findFirst
+      .mockResolvedValueOnce({ id: 'r1', status: 'pending' }) // loadOwnRequest
+      .mockResolvedValueOnce({ id: 'r1', status: 'cancelled' }); // re-read
+    prisma.principal_transfer_requests.updateMany.mockResolvedValue({
+      count: 1,
+    });
+    const res = await service.cancelTransferRequest('r1', 't1');
+    expect(res.status).toBe('cancelled');
+    expect(prisma.principal_transfer_requests.updateMany).toHaveBeenCalledWith({
+      where: { id: 'r1', tenant_id: 't1', status: 'pending' },
+      data: expect.objectContaining({ status: 'cancelled' }),
+    });
+  });
+
+  it('throws 409 when the request was decided concurrently mid-cancel', async () => {
     prisma.principal_transfer_requests.findFirst.mockResolvedValue({
       id: 'r1',
       status: 'pending',
     });
-    prisma.principal_transfer_requests.update.mockResolvedValue({
-      id: 'r1',
-      status: 'cancelled',
+    prisma.principal_transfer_requests.updateMany.mockResolvedValue({
+      count: 0,
     });
-    const res = await service.cancelTransferRequest('r1', 't1');
-    expect(res.status).toBe('cancelled');
+    await expect(
+      service.cancelTransferRequest('r1', 't1'),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('rejects cancelling a non-pending request', async () => {

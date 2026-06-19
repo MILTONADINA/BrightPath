@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { RefundsWorkflowService } from './refunds-workflow.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -32,6 +36,7 @@ describe('RefundsWorkflowService', () => {
     refunds: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -61,21 +66,17 @@ describe('RefundsWorkflowService', () => {
   // ====================================================================
 
   describe('approve', () => {
-    it('should approve a pending refund and audit log', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({
-        id: 'ref-1',
-        status: 'pending',
-      });
-      mockPrisma.refunds.update.mockResolvedValue({
-        id: 'ref-1',
-        status: 'approved',
-      });
+    it('should approve a pending refund (compare-and-set) and audit log', async () => {
+      mockPrisma.refunds.findFirst
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'pending' }) // load
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'approved' }); // re-read
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.approve('ref-1', tenantId, approverId);
 
       expect(result.status).toBe('approved');
-      expect(mockPrisma.refunds.update).toHaveBeenCalledWith({
-        where: { id: 'ref-1' },
+      expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
         data: expect.objectContaining({
           status: 'approved',
           approved_by: approverId,
@@ -90,6 +91,18 @@ describe('RefundsWorkflowService', () => {
           resourceId: 'ref-1',
         }),
       );
+    });
+
+    it('throws 409 when a concurrent request already decided the refund', async () => {
+      mockPrisma.refunds.findFirst.mockResolvedValue({
+        id: 'ref-1',
+        status: 'pending',
+      });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.approve('ref-1', tenantId, approverId),
+      ).rejects.toThrow(ConflictException);
     });
 
     it('should throw NotFoundException when refund not found', async () => {
@@ -117,16 +130,15 @@ describe('RefundsWorkflowService', () => {
   // ====================================================================
 
   describe('reject', () => {
-    it('should reject a pending refund', async () => {
-      mockPrisma.refunds.findFirst.mockResolvedValue({
-        id: 'ref-1',
-        status: 'pending',
-        reason: 'Original reason',
-      });
-      mockPrisma.refunds.update.mockResolvedValue({
-        id: 'ref-1',
-        status: 'rejected',
-      });
+    it('should reject a pending refund (compare-and-set)', async () => {
+      mockPrisma.refunds.findFirst
+        .mockResolvedValueOnce({
+          id: 'ref-1',
+          status: 'pending',
+          reason: 'Original reason',
+        })
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'rejected' });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.reject(
         'ref-1',
@@ -136,8 +148,8 @@ describe('RefundsWorkflowService', () => {
       );
 
       expect(result.status).toBe('rejected');
-      expect(mockPrisma.refunds.update).toHaveBeenCalledWith({
-        where: { id: 'ref-1' },
+      expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
         data: expect.objectContaining({
           status: 'rejected',
           approved_by: approverId,
@@ -155,22 +167,34 @@ describe('RefundsWorkflowService', () => {
     });
 
     it('should keep original reason when no rejection reason given', async () => {
+      mockPrisma.refunds.findFirst
+        .mockResolvedValueOnce({
+          id: 'ref-1',
+          status: 'pending',
+          reason: 'Original reason',
+        })
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'rejected' });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.reject('ref-1', tenantId, approverId);
+
+      expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
+        data: expect.objectContaining({ reason: 'Original reason' }),
+      });
+    });
+
+    it('throws 409 when a concurrent request already decided the refund', async () => {
       mockPrisma.refunds.findFirst.mockResolvedValue({
         id: 'ref-1',
         status: 'pending',
         reason: 'Original reason',
       });
-      mockPrisma.refunds.update.mockResolvedValue({
-        id: 'ref-1',
-        status: 'rejected',
-      });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 0 });
 
-      await service.reject('ref-1', tenantId, approverId);
-
-      expect(mockPrisma.refunds.update).toHaveBeenCalledWith({
-        where: { id: 'ref-1' },
-        data: expect.objectContaining({ reason: 'Original reason' }),
-      });
+      await expect(
+        service.reject('ref-1', tenantId, approverId),
+      ).rejects.toThrow(ConflictException);
     });
 
     it('should throw NotFoundException when refund not found', async () => {

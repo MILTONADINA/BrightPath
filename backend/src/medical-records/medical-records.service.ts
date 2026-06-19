@@ -5,6 +5,7 @@ import { CreateMedicalRecordDto } from './dto/create-medical-record.dto';
 import { UpdateMedicalRecordDto } from './dto/update-medical-record.dto';
 import { Prisma } from '@prisma/client';
 import { MedicalRecordsEncryptionService } from './medical-records-encryption.service';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
 export class MedicalRecordsService {
@@ -53,7 +54,7 @@ export class MedicalRecordsService {
   async findByStudent(studentId: string, tenantId: string) {
     const record = await this.prisma.student_medical_records.findFirst({
       where: { student_id: studentId, tenant_id: tenantId },
-      include: { students: true },
+      include: { students: { select: STUDENT_IDENTITY_SELECT } },
     });
 
     if (!record) {

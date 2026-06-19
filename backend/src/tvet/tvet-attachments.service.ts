@@ -6,6 +6,7 @@ import {
   transitionAttachmentStatus,
   AttachmentCreateInput,
 } from './tvet-attachments.helpers';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 // R55-sib: the only mutable industry_attachments columns the portal PATCH sends.
 // Matches UpdateAttachmentDto exactly so the controller body flows in untyped
@@ -73,7 +74,7 @@ export class TvetAttachmentsService {
     }
     return this.prisma.industry_attachments.findMany({
       where,
-      include: { students: true },
+      include: { students: { select: STUDENT_IDENTITY_SELECT } },
       orderBy: { start_date: 'desc' },
       take: 100,
     });
@@ -83,7 +84,7 @@ export class TvetAttachmentsService {
     const attachment = await this.prisma.industry_attachments.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
-        students: true,
+        students: { select: STUDENT_IDENTITY_SELECT },
         attachment_logbooks: { orderBy: { entry_date: 'desc' } },
       },
     });

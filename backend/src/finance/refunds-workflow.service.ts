@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
+import { claimPendingRefund } from './refund-claim';
 import { AuditService } from '../audit/audit.service';
 
 @Injectable()
@@ -31,13 +32,12 @@ export class RefundsWorkflowService {
       );
     }
 
-    const updated = await this.prisma.refunds.update({
-      where: { id },
-      data: {
-        status: 'approved',
-        approved_by: approverId,
-        updated_at: new Date(),
-      },
+    // TOCTOU: the status check above is advisory. Atomic compare-and-set on the
+    // source state — see claimPendingRefund (409 on a concurrent decision).
+    const updated = await claimPendingRefund(this.prisma, id, tenantId, {
+      status: 'approved',
+      approved_by: approverId,
+      updated_at: new Date(),
     });
 
     this.auditService.log({
@@ -70,16 +70,14 @@ export class RefundsWorkflowService {
       );
     }
 
-    const updated = await this.prisma.refunds.update({
-      where: { id },
-      data: {
-        status: 'rejected',
-        approved_by: approverId,
-        reason: reason
-          ? `${refund.reason} | Rejection: ${reason}`
-          : refund.reason,
-        updated_at: new Date(),
-      },
+    // TOCTOU: atomic compare-and-set on the source state — see approve().
+    const updated = await claimPendingRefund(this.prisma, id, tenantId, {
+      status: 'rejected',
+      approved_by: approverId,
+      reason: reason
+        ? `${refund.reason} | Rejection: ${reason}`
+        : refund.reason,
+      updated_at: new Date(),
     });
 
     this.auditService.log({

@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import {
   assertAssignmentMutator,
   assertAssignmentRefsInTenant,
+  dedupeOrCreateAssignment,
 } from './assignment-tenant-guard';
 import { assertAssignmentHasNoSubmissions } from './assignment-delete-guard';
 
@@ -24,23 +25,14 @@ export class AssignmentsService {
       class_id: createAssignmentDto.class_section_id,
       subject_id: createAssignmentDto.subject_id,
     });
-    return this.prisma.lms_assignments.create({
-      data: {
-        tenant_id: tenantId,
-        course_id: createAssignmentDto.course_id,
-        class_id: createAssignmentDto.class_section_id,
-        subject_id: createAssignmentDto.subject_id,
-        title: createAssignmentDto.title,
-        description: createAssignmentDto.description,
-        instructions: createAssignmentDto.instructions,
-        due_date: createAssignmentDto.due_date,
-        max_score: createAssignmentDto.total_points,
-        created_by: userId,
-        // lms_assignments has no `status` column — publication state is the
-        // boolean is_published (the read layer maps it back to status).
-        is_published: createAssignmentDto.status === 'published',
-      } as Prisma.lms_assignmentsUncheckedCreateInput,
-    });
+    // Idempotency: a double-submit of the create form (no X-Idempotency-Key)
+    // must not duplicate the assignment — returns the existing row on a hit.
+    return dedupeOrCreateAssignment(
+      this.prisma,
+      tenantId,
+      userId,
+      createAssignmentDto,
+    );
   }
 
   async findAll(

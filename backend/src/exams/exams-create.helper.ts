@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
@@ -33,6 +34,11 @@ export async function createExamSessionForTenant(
     academic_year_id: dto.academic_year_id,
     term_id: dto.term_id,
   });
+  // Business-logic guard: reject a negative-duration session (end before start).
+  // Mirror university-exams.helpers assertPeriodDates.
+  if (new Date(dto.end_date) < new Date(dto.start_date)) {
+    throw new BadRequestException('end_date must not be before start_date');
+  }
   const organizationId = await resolveTenantOrganizationId(prisma, tenantId);
   const data: Prisma.exam_sessionsUncheckedCreateInput = {
     tenant_id: tenantId,
@@ -65,13 +71,20 @@ export async function createExamTimetableEntryForTenant(
     exam_session_id: dto.exam_session_id,
     subject_id: dto.subject_id,
   });
+  // Business-logic guard: reject a negative-duration slot (end at/before start).
+  // Mirror university-exams.helpers parseSlotTimes.
+  const startTime = timeToDate(dto.start_time);
+  const endTime = timeToDate(dto.end_time);
+  if (endTime <= startTime) {
+    throw new BadRequestException('end_time must be after start_time');
+  }
   const data: Prisma.exam_timetable_entriesUncheckedCreateInput = {
     tenant_id: tenantId,
     exam_session_id: dto.exam_session_id,
     subject_id: dto.subject_id,
     exam_date: dto.exam_date,
-    start_time: timeToDate(dto.start_time),
-    end_time: timeToDate(dto.end_time),
+    start_time: startTime,
+    end_time: endTime,
     duration_minutes: dto.duration_minutes,
     venue: dto.venue,
   };

@@ -16,7 +16,12 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
+vi.mock('@/lib/services/edgeFunctionService', () => ({
+  invokeEdgeFunction: vi.fn(),
+}));
+
 import { backendApi } from '@/lib/api/backendApi';
+import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 import {
   fetchAISettings,
   upsertAISettings,
@@ -78,6 +83,7 @@ const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
 const mockPut = vi.mocked(backendApi.put);
 const mockPatch = vi.mocked(backendApi.patch);
+const mockInvokeEdge = vi.mocked(invokeEdgeFunction);
 
 describe('Settings API', () => {
   beforeEach(() => {
@@ -458,10 +464,10 @@ describe('Settings API', () => {
   });
 
   describe('testWhatsappConnection', () => {
-    it('should test whatsapp connection', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } });
+    it('should probe the test-whatsapp-connection edge function', async () => {
+      mockInvokeEdge.mockResolvedValue({ success: true });
       const res = await testWhatsappConnection({ token: 'abc' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/whatsapp/test', { token: 'abc' });
+      expect(mockInvokeEdge).toHaveBeenCalledWith('test-whatsapp-connection', { token: 'abc' });
       expect(res.success).toBe(true);
     });
   });
@@ -496,10 +502,10 @@ describe('Settings API', () => {
   });
 
   describe('testSmsConnection', () => {
-    it('should test SMS connection', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } });
+    it('should probe the test-sms-connection edge function', async () => {
+      mockInvokeEdge.mockResolvedValue({ success: true });
       const res = await testSmsConnection({ api_key: 'key' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/sms/test', { api_key: 'key' });
+      expect(mockInvokeEdge).toHaveBeenCalledWith('test-sms-connection', { api_key: 'key' });
       expect(res.success).toBe(true);
     });
   });

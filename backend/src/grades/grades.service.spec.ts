@@ -52,6 +52,7 @@ describe('GradesService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       deleteMany: jest.fn(),
     },
     class_subjects: {
@@ -1585,11 +1586,12 @@ describe('GradesService', () => {
   });
 
   describe('updateAssessmentStatus', () => {
-    it('should update the status of an assessment', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      (mockPrismaService.assessments as any).update = jest
-        .fn()
-        .mockResolvedValue({ id: 'a1', status: 'published' });
+    it('should update the status of an assessment (compare-and-set)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'published',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.updateAssessmentStatus(
         'a1',
@@ -1598,6 +1600,19 @@ describe('GradesService', () => {
       );
 
       expect(result.status).toBe('published');
+      expect(mockPrismaService.assessments.updateMany).toHaveBeenCalled();
+    });
+
+    it('throws 409 when the status was flipped concurrently', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.updateAssessmentStatus('a1', 'tenant-1', 'published'),
+      ).rejects.toThrow('changed concurrently');
     });
   });
 
@@ -1642,10 +1657,11 @@ describe('GradesService', () => {
 
   describe('verifyAssessmentAsHOD', () => {
     it('should set status to verified when approved', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      (mockPrismaService.assessments as any).update = jest
-        .fn()
-        .mockResolvedValue({ id: 'a1', status: 'verified' });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'verified',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.verifyAssessmentAsHOD(
         'a1',
@@ -1659,10 +1675,11 @@ describe('GradesService', () => {
     });
 
     it('should revert to draft when rejected', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      (mockPrismaService.assessments as any).update = jest
-        .fn()
-        .mockResolvedValue({ id: 'a1', status: 'draft' });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.verifyAssessmentAsHOD(
         'a1',
@@ -1673,6 +1690,18 @@ describe('GradesService', () => {
       );
 
       expect(result.status).toBe('draft');
+    });
+
+    it('throws 409 when verified concurrently (already left draft)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.verifyAssessmentAsHOD('a1', true, '', 'u1', 'tenant-1'),
+      ).rejects.toThrow('changed concurrently');
     });
 
     it('should throw when assessment not found', async () => {
@@ -1686,10 +1715,11 @@ describe('GradesService', () => {
 
   describe('verifyAssessmentAsExamOfficer', () => {
     it('should set status to released when approved', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      (mockPrismaService.assessments as any).update = jest
-        .fn()
-        .mockResolvedValue({ id: 'a1', status: 'released' });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'released',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.verifyAssessmentAsExamOfficer(
         'a1',
@@ -1700,6 +1730,18 @@ describe('GradesService', () => {
       );
 
       expect(result.status).toBe('released');
+    });
+
+    it('throws 409 when released concurrently (no longer verified)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'verified',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.verifyAssessmentAsExamOfficer('a1', true, '', 'u1', 'tenant-1'),
+      ).rejects.toThrow('changed concurrently');
     });
 
     it('should return null when not approved', async () => {
@@ -1719,14 +1761,27 @@ describe('GradesService', () => {
 
   describe('releaseGrades', () => {
     it('should set assessment status to released', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      (mockPrismaService.assessments as any).update = jest
-        .fn()
-        .mockResolvedValue({ id: 'a1', status: 'released' });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'released',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.releaseGrades('a1', 'tenant-1');
 
       expect(result.status).toBe('released');
+    });
+
+    it('throws 409 when released concurrently', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'verified',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.releaseGrades('a1', 'tenant-1')).rejects.toThrow(
+        'changed concurrently',
+      );
     });
 
     it('should throw when assessment not found', async () => {
@@ -1740,10 +1795,11 @@ describe('GradesService', () => {
 
   describe('rejectAssessment', () => {
     it('should revert assessment to draft', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      (mockPrismaService.assessments as any).update = jest
-        .fn()
-        .mockResolvedValue({ id: 'a1', status: 'draft' });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.rejectAssessment(
         'a1',
@@ -2304,13 +2360,13 @@ describe('GradesService', () => {
     });
   });
 
-  describe('verifyAssessmentAsHOD', () => {
+  describe('verifyAssessmentAsHOD (compare-and-set)', () => {
     it('should set status to verified when approved', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      mockPrismaService.assessments.update.mockResolvedValue({
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         status: 'verified',
       });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.verifyAssessmentAsHOD(
         'a1',
@@ -2324,11 +2380,11 @@ describe('GradesService', () => {
     });
 
     it('should set status to draft when rejected', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      mockPrismaService.assessments.update.mockResolvedValue({
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         status: 'draft',
       });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.verifyAssessmentAsHOD(
         'a1',
@@ -2342,13 +2398,13 @@ describe('GradesService', () => {
     });
   });
 
-  describe('verifyAssessmentAsExamOfficer', () => {
+  describe('verifyAssessmentAsExamOfficer (compare-and-set)', () => {
     it('should set status to released when approved', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      mockPrismaService.assessments.update.mockResolvedValue({
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         status: 'released',
       });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.verifyAssessmentAsExamOfficer(
         'a1',
@@ -2376,13 +2432,13 @@ describe('GradesService', () => {
     });
   });
 
-  describe('releaseGrades', () => {
+  describe('releaseGrades (compare-and-set)', () => {
     it('should set assessment status to released', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      mockPrismaService.assessments.update.mockResolvedValue({
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         status: 'released',
       });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.releaseGrades('a1', 'tenant-1');
 
@@ -2390,13 +2446,13 @@ describe('GradesService', () => {
     });
   });
 
-  describe('rejectAssessment', () => {
+  describe('rejectAssessment (compare-and-set)', () => {
     it('should set assessment status to draft', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({ id: 'a1' });
-      mockPrismaService.assessments.update.mockResolvedValue({
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         status: 'draft',
       });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.rejectAssessment(
         'a1',

@@ -265,15 +265,21 @@ export async function fetchPendingTransferRequests(): Promise<TransferRequest[]>
   return data;
 }
 
-export async function createTransferRequest(
-  newPrincipalId: string,
-  reason?: string
-): Promise<TransferRequest> {
-  const { data } = await backendApi.post<TransferRequest>('/organization/transfer-request', {
-    newPrincipalId,
-    reason,
-  });
-  return data;
+/**
+ * Create a principal-transfer request. The only deployed create handler is the
+ * OWNER-scoped POST /owner/principal-transfer-requests (the legacy
+ * /organization/transfer-request had no handler and 404'd). The real route's DTO
+ * is keyed on schoolId + requestedPrincipalId (both UUIDs), so callers must
+ * supply those rather than a free-text email. A non-OWNER caller will be
+ * rejected by the route's RolesGuard — guard the submit control upstream.
+ */
+export async function createTransferRequest(params: {
+  schoolId: string;
+  currentPrincipalId?: string;
+  requestedPrincipalId: string;
+  reason?: string;
+}): Promise<void> {
+  await backendApi.post('/owner/principal-transfer-requests', params);
 }
 
 export async function cancelTransferRequest(requestId: string): Promise<void> {

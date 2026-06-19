@@ -294,6 +294,30 @@ describe('PrePrimaryService', () => {
         }),
       );
     });
+
+    it('clamps the roster to identity fields (no full students/PII include)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const findMany = jest.fn().mockResolvedValue([{ id: 's1' }]);
+      (mockPrismaService as any).students = { findMany };
+
+      await service.getActiveStudents('user-1');
+
+      const arg = findMany.mock.calls[0][0];
+      expect(arg.include).toBeUndefined();
+      expect(arg.select).toEqual(
+        expect.objectContaining({
+          id: true,
+          first_name: true,
+          last_name: true,
+          admission_number: true,
+          profiles: { select: { full_name: true } },
+        }),
+      );
+      expect(arg.select).not.toHaveProperty('date_of_birth');
+      expect(arg.select).not.toHaveProperty('national_id');
+    });
   });
 
   // =========================================================================

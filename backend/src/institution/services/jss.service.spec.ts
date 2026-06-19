@@ -772,6 +772,7 @@ describe('JssService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.jss_practical_assessments.findFirst.mockResolvedValue({
         id: 'pa-1',
+        max_score: 100,
       });
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       (mockPrisma.jss_practical_scores as any).upsert = jest
@@ -790,7 +791,7 @@ describe('JssService', () => {
         mockPrisma.jss_practical_assessments.findFirst,
       ).toHaveBeenCalledWith({
         where: { id: 'pa-1', tenant_id: tenantId },
-        select: { id: true },
+        select: { id: true, max_score: true },
       });
       expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
         where: { id: 'stu-1', tenant_id: tenantId, deleted_at: null },
@@ -826,6 +827,7 @@ describe('JssService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.jss_practical_assessments.findFirst.mockResolvedValue({
         id: 'pa-1',
+        max_score: 100,
       });
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-2' });
       (mockPrisma.jss_practical_scores as any).upsert = jest
@@ -884,6 +886,30 @@ describe('JssService', () => {
           score: 99,
         } as any),
       ).rejects.toThrow('Student not found');
+
+      expect(
+        (mockPrisma.jss_practical_scores as any).upsert,
+      ).not.toHaveBeenCalled();
+    });
+
+    // Per-assessment ceiling: a practical score must not exceed the assessment
+    // max_score (>100%). The DTO only bounds @Min(0); the cap is data-driven.
+    it('400s and never upserts when the score exceeds the assessment max', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.jss_practical_assessments.findFirst.mockResolvedValue({
+        id: 'pa-1',
+        max_score: 100,
+      });
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      (mockPrisma.jss_practical_scores as any).upsert = jest.fn();
+
+      await expect(
+        service.recordScore(userId, {
+          assessment_id: 'pa-1',
+          student_id: 'stu-1',
+          score: 150,
+        } as any),
+      ).rejects.toThrow('must not exceed the assessment max');
 
       expect(
         (mockPrisma.jss_practical_scores as any).upsert,

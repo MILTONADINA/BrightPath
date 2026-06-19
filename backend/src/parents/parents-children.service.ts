@@ -8,7 +8,13 @@ export class ParentsChildrenService {
 
   async getParentChildren(tenantId: string, parentId: string) {
     const links = await this.prisma.student_guardians.findMany({
-      where: { guardian_id: parentId, tenant_id: tenantId },
+      // R128: filter soft-deleted children via the top-level relation where
+      // (students is a to-ONE include — Prisma rejects a `where` inside it).
+      where: {
+        guardian_id: parentId,
+        tenant_id: tenantId,
+        students: { deleted_at: null },
+      },
       include: {
         students: {
           include: {
@@ -35,16 +41,18 @@ export class ParentsChildrenService {
       },
       take: 500,
     });
-    return links.map((l) => ({
-      id: l.id,
-      student_id: l.student_id,
-      full_name: l.students?.profiles?.full_name,
-      admission_number: l.students?.admission_number,
-      class_name: l.students?.student_enrollments?.[0]?.class_sections?.name,
-      grade_level:
-        l.students?.student_enrollments?.[0]?.class_sections?.grade_levels
-          ?.name,
-    }));
+    return links
+      .filter((l) => l.students != null)
+      .map((l) => ({
+        id: l.id,
+        student_id: l.student_id,
+        full_name: l.students?.profiles?.full_name,
+        admission_number: l.students?.admission_number,
+        class_name: l.students?.student_enrollments?.[0]?.class_sections?.name,
+        grade_level:
+          l.students?.student_enrollments?.[0]?.class_sections?.grade_levels
+            ?.name,
+      }));
   }
 
   async getParentLinkedStudents(tenantId: string, parentId: string) {
@@ -67,7 +75,13 @@ export class ParentsChildrenService {
 
   async getParentChildrenActive(tenantId: string, parentId: string) {
     const links = await this.prisma.student_guardians.findMany({
-      where: { guardian_id: parentId, tenant_id: tenantId },
+      // R128: filter soft-deleted children via the top-level relation where
+      // (students is a to-ONE include — Prisma rejects a `where` inside it).
+      where: {
+        guardian_id: parentId,
+        tenant_id: tenantId,
+        students: { deleted_at: null },
+      },
       include: {
         students: {
           include: {

@@ -5,31 +5,22 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
+import { SaveDraftDto } from './dto/save-draft.dto';
 import { assertStudentEnrolledInAssignmentClass } from './assignment-grade-authz';
 
 /**
- * Student-submit write path for assignment_submissions, extracted from
- * AssignmentSubmissionsService to keep that service under its line limit.
- *
- * tenant_id + the submitting student are resolved from the JWT (tenantId from
- * req.user.tenant_id; the student row via profile_id === req.user.sub), NEVER
- * from the client body. The assignment must exist in-tenant and be published.
- * Late submissions are flagged 'late' vs 'submitted' against due_date and
- * rejected once the window has passed unless the assignment allows late work.
- * The student must be enrolled in the assignment's class. The write UPSERTs on
- * the (assignment_id, student_id) natural key, so a double-submit updates the
- * existing row instead of duplicating it (idempotent).
+ * Resolve the JWT-bound student + the in-tenant published assignment, asserting
+ * the student is enrolled in the assignment's class. tenant_id + the acting
+ * student are derived from the JWT (tenantId from req.user.tenant_id; the
+ * student row via profile_id === req.user.sub), NEVER from the client body. The
+ * RLS-bypassing Prisma role makes these in-code checks mandatory. Shared by both
+ * the submit and draft write paths so they can never drift on who may write.
  */
-export async function submitStudentAssignment(
+async function resolveStudentAndAssignment(
   prisma: PrismaService,
-  params: {
-    assignmentId: string;
-    tenantId: string;
-    dto: CreateSubmissionDto;
-    userId?: string;
-  },
+  params: { assignmentId: string; tenantId: string; userId?: string },
 ) {
-  const { assignmentId, tenantId, dto, userId } = params;
+  const { assignmentId, tenantId, userId } = params;
   if (!userId) {
     throw new ForbiddenException('No authenticated student');
   }
@@ -65,6 +56,36 @@ export async function submitStudentAssignment(
     classId: assignment.class_id,
   });
 
+  return { studentId: student.id, assignment };
+}
+
+/**
+ * Student-submit write path for assignment_submissions, extracted from
+ * AssignmentSubmissionsService to keep that service under its line limit.
+ *
+ * The assignment must exist in-tenant and be published, and the student must be
+ * enrolled in its class (all enforced by resolveStudentAndAssignment). Late
+ * submissions are flagged 'late' vs 'submitted' against due_date and rejected
+ * once the window has passed unless the assignment allows late work. The write
+ * UPSERTs on the (assignment_id, student_id) natural key, so a double-submit
+ * updates the existing row instead of duplicating it (idempotent).
+ */
+export async function submitStudentAssignment(
+  prisma: PrismaService,
+  params: {
+    assignmentId: string;
+    tenantId: string;
+    dto: CreateSubmissionDto;
+    userId?: string;
+  },
+) {
+  const { assignmentId, tenantId, dto, userId } = params;
+  const { studentId, assignment } = await resolveStudentAndAssignment(prisma, {
+    assignmentId,
+    tenantId,
+    userId,
+  });
+
   const now = new Date();
   const isLate = assignment.due_date != null && now > assignment.due_date;
   if (isLate && !assignment.allow_late_submission) {
@@ -83,13 +104,60 @@ export async function submitStudentAssignment(
     where: {
       assignment_id_student_id: {
         assignment_id: assignmentId,
-        student_id: student.id,
+        student_id: studentId,
       },
     },
     create: {
       tenant_id: tenantId,
       assignment_id: assignmentId,
-      student_id: student.id,
+      student_id: studentId,
+      ...data,
+    },
+    update: data,
+  });
+}
+
+/**
+ * Student-draft write path for assignment_submissions — saves in-progress work
+ * with status 'draft' (NOT 'submitted'), so the submit endpoint still owns the
+ * flip to 'submitted'. Same JWT-derived student + tenant + enrolled/published
+ * checks as submit (via resolveStudentAndAssignment). No due-date gate: a
+ * student may keep editing a draft past due until they actually submit. The
+ * write UPSERTs on (assignment_id, student_id), so re-saving the draft updates
+ * the existing row instead of duplicating it (idempotent).
+ */
+export async function saveStudentAssignmentDraft(
+  prisma: PrismaService,
+  params: {
+    assignmentId: string;
+    tenantId: string;
+    dto: SaveDraftDto;
+    userId?: string;
+  },
+) {
+  const { assignmentId, tenantId, dto, userId } = params;
+  const { studentId } = await resolveStudentAndAssignment(prisma, {
+    assignmentId,
+    tenantId,
+    userId,
+  });
+
+  const data = {
+    submission_text: dto.text_content ?? null,
+    status: 'draft',
+    updated_at: new Date(),
+  };
+  return prisma.assignment_submissions.upsert({
+    where: {
+      assignment_id_student_id: {
+        assignment_id: assignmentId,
+        student_id: studentId,
+      },
+    },
+    create: {
+      tenant_id: tenantId,
+      assignment_id: assignmentId,
+      student_id: studentId,
       ...data,
     },
     update: data,

@@ -69,8 +69,8 @@ export async function submitAssignmentRPC(_tenantId: string, assignmentId: strin
   return submitAssignment(assignmentId, submissionData);
 }
 
-export async function saveAssignmentDraft(submissionId: string, notes: string): Promise<AssignmentSubmission> {
-  const { data } = await backendApi.patch<AssignmentSubmission>(`/assignments/submissions/${submissionId}/draft`, { notes });
+export async function saveAssignmentDraft(assignmentId: string, payload: SubmissionPayload): Promise<AssignmentSubmission> {
+  const { data } = await backendApi.patch<AssignmentSubmission>(`/assignments/${assignmentId}/draft`, payload);
   return data;
 }
 

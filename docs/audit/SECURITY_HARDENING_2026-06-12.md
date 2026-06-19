@@ -2058,3 +2058,15 @@ Audited all 68 Supabase edge functions (service-role, RLS-bypassing, no NestJS g
 | MED/LOW ×3 | `connect-bank-account-oauth` + `sync-bank-account` (financial mutations, no role gate); `send-invitation-sms` (cross-tenant status write, no auth/tenant scope). | Finance/admin role gate; `authorizeSendCaller` + tenant-scoped update. |
 
 **Central-verify:** edge-only changes — backend/portal untouched (Docker still **777 suites / 14,090 PASS** from R125); read-verified (role gates present, imports resolve, no `select('*')` remains). **The edge functions are Deno — they deploy separately via `supabase functions deploy` (owner action).** All three major surfaces (NestJS backend, portal, edge) now exhaustively swept. **R127 = re-run the mega-sweep.**
+
+## Round 128 — mega-sweep re-run — 3 confirmed, all fixed (streak reset)
+
+A fresh re-sample of the 17-lens net (post all-surfaces-drained) caught 3 isolated long-tail items.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Student "Save Draft" 404** — the twin of R125's submit-build; `PATCH /assignments/:id/draft` was never built + the portal call passed args wrong (`[object Object]` in the URL). | **Built** `PATCH /assignments/:id/draft` (shared `resolveStudentAndAssignment` helper with submit, status `'draft'`, idempotent upsert); fixed the portal call chain. |
+| HIGH | **`PATCH /auth/session-settings` had no `@Roles` gate** — any authenticated user could rewrite the tenant-wide session-security policy. | `@UseGuards(…RolesGuard)` + `@Roles(ADMIN,PRINCIPAL,OWNER)` on the write; `@SkipRoles` on the self-service `recordLogin`; role-metadata spec. |
+| MED | **Parents children list** embedded `students` include omitted `deleted_at:null` → withdrawn children still surfaced to the parent. | Filtered via the **top-level relation where** (`students` is a to-one include — can't carry its own `where`). |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,106 tests PASS, coverage 99.31/99.15/99.1/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (new `/draft` route). **Caught + fixed an agent regression:** the parents fix put `where` inside a to-one include (Prisma rejects it) — 12 tsc errors that the transpile-only jest run had passed; the central-verify tsc step caught it. **R129 = re-run the mega-sweep.**

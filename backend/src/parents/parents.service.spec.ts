@@ -125,6 +125,42 @@ describe('ParentsService', () => {
       expect(result[0].class_name).toBeUndefined();
       expect(result[0].grade_level).toBeUndefined();
     });
+
+    it('scopes the embedded students include to deleted_at:null (soft-delete)', async () => {
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([]);
+      await service.getParentChildren('tenant-1', 'parent-1');
+      const arg = mockPrismaService.student_guardians.findMany.mock.calls[0][0];
+      // R128: soft-delete is filtered via the top-level relation where
+      // (students is a to-one include, which can't carry its own where).
+      expect(arg.where.students).toEqual({ deleted_at: null });
+    });
+
+    it('excludes a soft-deleted (withdrawn) child whose students link came back null', async () => {
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        {
+          id: 'link-active',
+          student_id: 'student-1',
+          students: {
+            admission_number: 'ADM001',
+            profiles: { full_name: 'Alice Doe' },
+            student_enrollments: [],
+          },
+        },
+        // soft-deleted student: the where:{deleted_at:null} on the embedded
+        // students relation makes Prisma return students = null for the link.
+        {
+          id: 'link-withdrawn',
+          student_id: 'student-2',
+          students: null,
+        },
+      ]);
+
+      const result = await service.getParentChildren('tenant-1', 'parent-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].student_id).toBe('student-1');
+      expect(result.some((r) => r.student_id === 'student-2')).toBe(false);
+    });
   });
 
   describe('getParentLinkedStudents', () => {
@@ -227,6 +263,39 @@ describe('ParentsService', () => {
         'parent-1',
       );
       expect(result[0].full_name).toBe('Alice Doe');
+    });
+
+    it('scopes the embedded students include to deleted_at:null (soft-delete)', async () => {
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([]);
+      await service.getParentChildrenActive('tenant-1', 'parent-1');
+      const arg = mockPrismaService.student_guardians.findMany.mock.calls[0][0];
+      // R128: soft-delete is filtered via the top-level relation where
+      // (students is a to-one include, which can't carry its own where).
+      expect(arg.where.students).toEqual({ deleted_at: null });
+    });
+
+    it('excludes a soft-deleted (withdrawn) child whose students link came back null', async () => {
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's-1',
+          students: {
+            first_name: 'Alice',
+            last_name: 'Doe',
+            profiles: { full_name: 'Alice Doe' },
+            student_enrollments: [{ status: 'enrolled' }],
+            admission_number: 'ADM001',
+          },
+        },
+        { student_id: 's-2', students: null },
+      ]);
+
+      const result = await service.getParentChildrenActive(
+        'tenant-1',
+        'parent-1',
+      );
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('s-1');
     });
   });
 

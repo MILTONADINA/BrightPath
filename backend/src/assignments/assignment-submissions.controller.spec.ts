@@ -10,6 +10,7 @@ describe('AssignmentSubmissionsController', () => {
 
   const service = {
     create: jest.fn(),
+    saveDraft: jest.fn(),
     grade: jest.fn(),
     returnToStudent: jest.fn(),
   };
@@ -58,6 +59,28 @@ describe('AssignmentSubmissionsController', () => {
     service.create.mockResolvedValue({ id: 'sub-1' });
     await controller.submit('asg-1', {}, {} as AuthenticatedRequest);
     expect(service.create).toHaveBeenCalledWith('asg-1', '', {}, undefined);
+  });
+
+  it('saveDraft delegates with the JWT tenant + student, never the body', async () => {
+    service.saveDraft.mockResolvedValue({ id: 'sub-1', status: 'draft' });
+    const result = await controller.saveDraft(
+      'asg-1',
+      { text_content: 'Draft body', submission_notes: 'WIP' },
+      req,
+    );
+    expect(service.saveDraft).toHaveBeenCalledWith(
+      'asg-1',
+      't1',
+      { text_content: 'Draft body', submission_notes: 'WIP' },
+      'u1',
+    );
+    expect(result).toEqual({ id: 'sub-1', status: 'draft' });
+  });
+
+  it('saveDraft falls back to empty tenant/undefined user when req.user absent', async () => {
+    service.saveDraft.mockResolvedValue({ id: 'sub-1', status: 'draft' });
+    await controller.saveDraft('asg-1', {}, {} as AuthenticatedRequest);
+    expect(service.saveDraft).toHaveBeenCalledWith('asg-1', '', {}, undefined);
   });
 
   it('grade delegates with tenant, dto, user and roles', async () => {

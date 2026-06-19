@@ -4,6 +4,9 @@ import { AuthSessionController } from './auth-session.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from './supabase.guard';
+import { RolesGuard } from './roles.guard';
+import { ROLES_KEY, UserRole } from './roles.decorator';
+import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 
 describe('AuthSessionController', () => {
   let controller: AuthSessionController;
@@ -33,6 +36,8 @@ describe('AuthSessionController', () => {
       ],
     })
       .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -114,6 +119,44 @@ describe('AuthSessionController', () => {
       await expect(
         controller.updateSessionSettings(req, {} as never),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  // HIGH RBAC fix: the TENANT-WIDE session-policy write must be admin-gated
+  // (was un-gated → any STUDENT/PARENT could change the tenant's session
+  // policy). Mirrors R114/R121 role-metadata assertions.
+  describe('@Roles metadata', () => {
+    it('updateSessionSettings is role-gated to ADMIN/PRINCIPAL/OWNER (no @SkipRoles)', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        AuthSessionController.prototype.updateSessionSettings,
+      );
+      expect(roles).toEqual([
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+        UserRole.OWNER,
+      ]);
+      const skip = Reflect.getMetadata(
+        SKIP_ROLES_KEY,
+        AuthSessionController.prototype.updateSessionSettings,
+      );
+      expect(skip).toBeUndefined();
+      // STUDENT/PARENT must NOT be able to write the tenant session policy.
+      expect(roles).not.toContain(UserRole.STUDENT);
+      expect(roles).not.toContain(UserRole.PARENT);
+    });
+
+    it('recordLogin keeps @SkipRoles so every authenticated role can self-record', () => {
+      const skip = Reflect.getMetadata(
+        SKIP_ROLES_KEY,
+        AuthSessionController.prototype.recordLogin,
+      );
+      expect(skip).toBe(true);
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        AuthSessionController.prototype.recordLogin,
+      );
+      expect(roles).toBeUndefined();
     });
   });
 });

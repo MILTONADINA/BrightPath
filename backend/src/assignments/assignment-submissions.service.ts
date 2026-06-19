@@ -8,8 +8,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GradeSubmissionDto } from './dto/grade-submission.dto';
 import { ReturnSubmissionDto } from './dto/return-submission.dto';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
+import { SaveDraftDto } from './dto/save-draft.dto';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
-import { submitStudentAssignment } from './assignment-submit.helper';
+import {
+  submitStudentAssignment,
+  saveStudentAssignmentDraft,
+} from './assignment-submit.helper';
 
 /**
  * AssignmentSubmissionsService — teacher/HOD/admin grading of student work.
@@ -75,6 +79,27 @@ export class AssignmentSubmissionsService {
     userId?: string,
   ) {
     return submitStudentAssignment(this.prisma, {
+      assignmentId,
+      tenantId,
+      dto,
+      userId,
+    });
+  }
+
+  /**
+   * Student saves an in-progress draft (status 'draft'). Delegates to
+   * saveStudentAssignmentDraft: same JWT-derived student + tenant +
+   * published/enrollment checks as submit, but no due-date gate and an
+   * idempotent upsert on (assignment_id, student_id) — submit still owns the
+   * flip to 'submitted'.
+   */
+  async saveDraft(
+    assignmentId: string,
+    tenantId: string,
+    dto: SaveDraftDto,
+    userId?: string,
+  ) {
+    return saveStudentAssignmentDraft(this.prisma, {
       assignmentId,
       tenantId,
       dto,

@@ -18,6 +18,7 @@ import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { GradeSubmissionDto } from './dto/grade-submission.dto';
 import { ReturnSubmissionDto } from './dto/return-submission.dto';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
+import { SaveDraftDto } from './dto/save-draft.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -49,6 +50,22 @@ export class AssignmentSubmissionsController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.submissions.create(id, tenantId, dto, req.user?.sub);
+  }
+
+  @Patch(':id/draft')
+  @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Student saves an in-progress draft submission' })
+  @ApiResponse({ status: 200, description: 'Draft created or updated' })
+  @ApiResponse({ status: 400, description: 'Assignment not open' })
+  @ApiResponse({ status: 403, description: 'Not enrolled in the class' })
+  @ApiResponse({ status: 404, description: 'Assignment not found' })
+  saveDraft(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveDraftDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.submissions.saveDraft(id, tenantId, dto, req.user?.sub);
   }
 
   @Post('submissions/:id/grade')

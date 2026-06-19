@@ -13,6 +13,9 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
+import { RolesGuard } from './roles.guard';
+import { Roles, UserRole } from './roles.decorator';
+import { SkipRoles } from './skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { UpdateSessionSettingsDto } from './dto/auth.dto';
@@ -44,7 +47,7 @@ function clientIp(req: ExpressRequest): string {
 @ApiBearerAuth('supabase-jwt')
 @Controller('auth')
 @SkipSubscription()
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
 export class AuthSessionController {
   private readonly logger = new Logger(AuthSessionController.name);
   constructor(
@@ -62,8 +65,12 @@ export class AuthSessionController {
    * user_id/tenant_id come ONLY from the validated JWT (never the body), so a
    * caller cannot forge an audit row for another user. Best-effort: a logging
    * failure is swallowed so it never blocks the user from proceeding.
+   *
+   * @SkipRoles: every role records its OWN login, so it must bypass the now
+   * fail-closed controller-level RolesGuard.
    */
   @Post('session/login')
+  @SkipRoles()
   @HttpCode(204)
   @ApiOperation({ summary: 'Record a successful login for the current user' })
   async recordLogin(@Request() req: AuthenticatedRequest): Promise<void> {
@@ -92,6 +99,9 @@ export class AuthSessionController {
   }
 
   @Patch('session-settings')
+  // HIGH RBAC fix: writes the TENANT-WIDE session policy → admin-gated (was
+  // un-gated; any STUDENT/PARENT could change it). Mirrors org-config R121.
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Update session settings for tenant' })
   async updateSessionSettings(
     @Request() req: AuthenticatedRequest,

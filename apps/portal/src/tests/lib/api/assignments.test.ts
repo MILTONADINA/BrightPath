@@ -329,10 +329,12 @@ describe('assignments API', () => {
   });
 
   describe('saveAssignmentDraft', () => {
-    it('should PATCH /assignments/submissions/:id/draft', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'sub1' } });
-      await saveAssignmentDraft('sub1', 'Draft notes');
-      expect(mockPatch).toHaveBeenCalledWith('/assignments/submissions/sub1/draft', { notes: 'Draft notes' });
+    it('should PATCH /assignments/:assignmentId/draft with the text/notes payload', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'sub1', status: 'draft' } });
+      // :id is the ASSIGNMENT id (mirrors submit) — the prior bug PATCHed
+      // /submissions/[object Object]/draft against a non-existent backend route.
+      await saveAssignmentDraft('a1', { text_content: 'Draft body', submission_notes: 'WIP' });
+      expect(mockPatch).toHaveBeenCalledWith('/assignments/a1/draft', { text_content: 'Draft body', submission_notes: 'WIP' });
     });
   });
 

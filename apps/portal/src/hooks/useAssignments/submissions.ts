@@ -165,7 +165,10 @@ export function useSaveAssignmentDraft() {
 
       await requirePermission(profile.id, "create", "assignment_submissions");
 
-      return assignmentsApi.saveAssignmentDraft(data, profile.tenant_id);
+      return assignmentsApi.saveAssignmentDraft(data.assignment_id, {
+        text_content: data.text_content,
+        submission_notes: data.submission_notes,
+      });
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });

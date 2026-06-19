@@ -1793,3 +1793,14 @@ Strict sweep, R99 in ledger. **7 of 8 lenses EMPTY** (sync-push-authz, embedded-
 | MED | **Homework create submitted with empty Subject → backend 400** — `CreateHomeworkDialog` enabled the submit button on title + class_id only, but `CreateHomeworkDto.subject_id` is required `@IsUUID()`, so a teacher who left Subject blank hit a generic 400 with no field-level UX. | Added `!subject_id` to the button-disable; added a `handleCreateHomework` guard (`toast.error` + return) as defense-in-depth, matching the ClubsManagement pattern. |
 
 **Central-verify:** portal-only change — portal tsc 0, lint 0/0, ci-local-gates PASS, HomeworkTracker test green; backend unchanged (14,008 tests green from R99). **Convergence …2→2→1** — 7 of 8 lenses empty, the single item a small reachable validation gap. **R101 = strict sweep — the next first-zero candidate.**
+
+## Round 101 — strict confirmation sweep — 2 confirmed, all fixed
+
+Strict sweep, R100 in ledger. **sync-push-authz, embedded-PII, sensitive-data, update-invariant, business-logic, dead-UI/validation all EMPTY (6 of 8 lenses).** 2 genuine "sibling-inconsistency" items (a hardened path exists; a parallel path was missed).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **Student could self-forge supervisor attestation** — the flat `POST /tvet/logbook-entries` (grants STUDENT) wrote `supervisor_comments` straight from the body, while the nested sibling `addLogbookEntry` strips it for student-only callers. | Added `isStudentOnlyCaller(owner.userRoles)` + `supervisor_comments: studentCaller ? undefined : input.supervisor_comments`, mirroring the sibling; +2 specs (staff retains / student stripped). |
+| MED | **Soft-delete (raw analytics)** — `InsightsGeminiService.gatherTenantData` invoices read omitted `deleted_at:null` (its in-method sibling grades read has it), so soft-deleted invoices inflated the AI collection-rate / outstanding / overdue metrics. | `where: { tenant_id, deleted_at: null }`. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,008 tests PASS, coverage 99.32/99.16/99.09/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged (service-layer strip + where clause). **Convergence …2→1→2** — 6 of 8 lenses empty; both items were parallel-path inconsistencies (a flat-vs-nested controller, an in-method sibling read). **R102 = strict sweep continues toward two-consecutive-zero.**

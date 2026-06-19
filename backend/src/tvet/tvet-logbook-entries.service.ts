@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertAttachmentOwnedBySelf,
+  isStudentOnlyCaller,
   AttachmentOwnershipContext,
 } from './tvet-attachments.helpers';
 
@@ -41,6 +42,10 @@ export class TvetLogbookEntriesService {
     if (!attachment) throw new NotFoundException('Attachment not found');
     // R62: a student caller may only add entries to their OWN attachment.
     await assertAttachmentOwnedBySelf(this.prisma, owner, input.attachment_id);
+    // R101: a student-only caller cannot self-forge the supervisor attestation —
+    // strip supervisor_comments for students, mirroring the nested sibling
+    // addLogbookEntry (tvet-logbook.service). Staff (level<80) retain it.
+    const studentCaller = isStudentOnlyCaller(owner.userRoles);
     return this.prisma.attachment_logbooks.create({
       data: {
         tenant_id: tenantId,
@@ -49,7 +54,9 @@ export class TvetLogbookEntriesService {
         activities_description: input.activities_description,
         skills_learned: input.skills_learned,
         week_number: input.week_number,
-        supervisor_comments: input.supervisor_comments,
+        supervisor_comments: studentCaller
+          ? undefined
+          : input.supervisor_comments,
       },
     });
   }

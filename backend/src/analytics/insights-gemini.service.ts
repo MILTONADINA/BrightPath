@@ -42,7 +42,8 @@ export class InsightsGeminiService {
           take: 500,
         }),
         this.prisma.invoices.findMany({
-          where: { tenant_id: tenantId },
+          // R101: exclude soft-deleted invoices from the AI finance metrics.
+          where: { tenant_id: tenantId, deleted_at: null },
           select: {
             total_amount: true,
             amount_paid: true,

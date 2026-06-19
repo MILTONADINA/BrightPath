@@ -47,7 +47,10 @@ describe('TvetLogbookEntriesService', () => {
       id: 'lb1',
     });
 
-    const result = await service.createLogbookEntry(staffOwner(), input);
+    const result = await service.createLogbookEntry(staffOwner(), {
+      ...input,
+      supervisor_comments: 'Mentor sign-off',
+    });
 
     expect(result.id).toBe('lb1');
     expect(mockPrismaService.attachment_logbooks.create).toHaveBeenCalledWith({
@@ -55,6 +58,8 @@ describe('TvetLogbookEntriesService', () => {
         tenant_id: 't1',
         attachment_id: 'ia1',
         activities_description: 'Wired a panel',
+        // R101: staff (non-student) caller retains the supervisor attestation.
+        supervisor_comments: 'Mentor sign-off',
       }),
     });
   });
@@ -119,9 +124,19 @@ describe('TvetLogbookEntriesService', () => {
         id: 'lb1',
       });
 
-      const result = await service.createLogbookEntry(studentOwner, input);
+      const result = await service.createLogbookEntry(studentOwner, {
+        ...input,
+        supervisor_comments: 'forged by student',
+      });
 
       expect(result.id).toBe('lb1');
+      // R101: a student-only caller cannot self-forge the supervisor sign-off —
+      // supervisor_comments is stripped to undefined on the create.
+      expect(mockPrismaService.attachment_logbooks.create).toHaveBeenCalledWith(
+        {
+          data: expect.objectContaining({ supervisor_comments: undefined }),
+        },
+      );
       // ownership resolved against the caller's profile_id, tenant-scoped.
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
         where: {

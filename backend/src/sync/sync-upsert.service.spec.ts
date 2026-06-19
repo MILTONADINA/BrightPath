@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { SyncUpsertService } from './sync-upsert.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -77,11 +77,17 @@ describe('SyncUpsertService', () => {
       classes: { findFirst: jest.fn().mockResolvedValue({ id: U.class }) },
       students: { findFirst: jest.fn().mockResolvedValue({ id: U.student }) },
       assessments: {
-        findFirst: jest.fn().mockResolvedValue({ id: U.assessment }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: U.assessment, max_marks: 100 }),
       },
       subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
       class_sections: { findFirst: jest.fn().mockResolvedValue({ id: 'cs' }) },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
+      // Default: the caller IS assigned to the (class_section, subject) — so an
+      // admin/privileged caller AND an assigned teacher both pass object-level
+      // authz. Tests for an unassigned teacher override this to null.
+      class_subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'cs1' }) },
       clinic_visits: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest
@@ -317,8 +323,8 @@ describe('SyncUpsertService', () => {
     }
   });
 
-  // ---- grade validation ----
-  it('rejects a grade where marks_obtained > max_marks', async () => {
+  // ---- grade validation (marks vs SERVER-authoritative assessment max) ----
+  it('rejects a grade where marks_obtained > the assessment max_marks', async () => {
     await expect(
       service.upsert(
         'grades',
@@ -327,6 +333,77 @@ describe('SyncUpsertService', () => {
         TENANT,
       ),
     ).rejects.toMatchObject({ code: ErrorCode.GRADE_OUT_OF_RANGE });
+    expect(tx.grades.create).not.toHaveBeenCalled();
+  });
+
+  // HIGH (business-logic): a client cannot dodge the marks-range guard by
+  // sending a huge dto.max_marks — the check is against the SERVER's real
+  // assessment.max_marks, not the client field.
+  it('rejects marks above the SERVER assessment max even when dto.max_marks is inflated', async () => {
+    prisma.assessments.findFirst.mockResolvedValue({
+      id: U.assessment,
+      max_marks: 100,
+    });
+    await expect(
+      service.upsert(
+        'grades',
+        // client claims max_marks 9999 to sneak 150 past a client-vs-client check
+        { ...gradeRaw(), marks_obtained: 150, max_marks: 9999 },
+        USER,
+        TENANT,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.GRADE_OUT_OF_RANGE });
+    expect(tx.grades.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a grade when the assessment is not in the tenant', async () => {
+    prisma.assessments.findFirst.mockResolvedValue(null);
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+    expect(tx.grades.create).not.toHaveBeenCalled();
+  });
+
+  // ---- grade object-level authorization (mirrors online POST /grades) ----
+  // HIGH (permission-escalation): a plain teacher pushing a grade for a
+  // (class_section, subject) they are NOT assigned to is rejected — never
+  // written — even though the coarse SYNC_WRITE_ROLES allowlist lets teachers push.
+  it('rejects a grade sync from an UNASSIGNED teacher (object-level authz)', async () => {
+    prisma.class_subjects.findFirst.mockResolvedValue(null); // not assigned
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT, ['teacher']),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.grades.create).not.toHaveBeenCalled();
+  });
+
+  it('allows a grade sync from a teacher ASSIGNED to the class/subject', async () => {
+    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' }); // assigned
+    const res = await service.upsert('grades', gradeRaw(), USER, TENANT, [
+      'teacher',
+    ]);
+    expect(res.created).toBe(true);
+    expect(prisma.class_subjects.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          class_section_id: U.section,
+          subject_id: U.subject,
+          teacher_id: USER,
+          tenant_id: TENANT,
+        }),
+      }),
+    );
+    expect(tx.grades.create).toHaveBeenCalled();
+  });
+
+  it('lets a privileged role (admin) bypass the teaching-assignment check', async () => {
+    prisma.class_subjects.findFirst.mockResolvedValue(null); // not assigned
+    const res = await service.upsert('grades', gradeRaw(), USER, TENANT, [
+      'admin',
+    ]);
+    expect(res.created).toBe(true);
+    // privileged ⇒ no assignment lookup at all
+    expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+    expect(tx.grades.create).toHaveBeenCalled();
   });
 
   it('creates a grade mapping class_section_id + server entered_by', async () => {

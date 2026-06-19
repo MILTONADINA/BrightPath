@@ -144,6 +144,7 @@ export class SyncRecordController {
       data,
       req.user.sub,
       tenantId,
+      req.userRoles,
     );
   }
 }

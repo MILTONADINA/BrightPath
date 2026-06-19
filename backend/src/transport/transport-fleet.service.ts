@@ -42,7 +42,18 @@ export class TransportFleetService {
       include: {
         driver_vehicle_assignments: {
           where: { end_date: null },
-          include: { transport_drivers: true },
+          include: {
+            transport_drivers: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true,
+                phone: true,
+                license_number: true,
+                status: true,
+              },
+            },
+          },
         },
       },
       orderBy: { vehicle_registration: 'asc' },
@@ -55,7 +66,18 @@ export class TransportFleetService {
       where: { id, tenant_id: tenantId },
       include: {
         driver_vehicle_assignments: {
-          include: { transport_drivers: true },
+          include: {
+            transport_drivers: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true,
+                phone: true,
+                license_number: true,
+                status: true,
+              },
+            },
+          },
         },
       },
     });

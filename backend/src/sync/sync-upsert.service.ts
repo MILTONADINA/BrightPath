@@ -44,6 +44,7 @@ export class SyncUpsertService {
     raw: Record<string, unknown>,
     userId: string,
     tenantId: string,
+    roles?: string[],
   ): Promise<SyncUpsertResult> {
     if (table === 'attendance_records') {
       const dto = await validateSyncDto(SyncPushAttendanceDto, raw);
@@ -51,7 +52,7 @@ export class SyncUpsertService {
     }
     if (table === 'grades') {
       const dto = await validateSyncDto(SyncPushGradeDto, raw);
-      return upsertGrade(this.prisma, this.audit, dto, userId, tenantId);
+      return upsertGrade(this.prisma, this.audit, dto, userId, tenantId, roles);
     }
     if (table === 'clinic_visits') {
       const dto = await validateSyncDto(SyncPushClinicVisitDto, raw);

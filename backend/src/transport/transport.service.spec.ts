@@ -212,6 +212,34 @@ describe('TransportService', () => {
         }),
       );
     });
+
+    it('projects only non-PII driver columns (no national_id/dob/emergency_contact)', async () => {
+      mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
+
+      await service.findAllVehicles('tenant-1');
+
+      const arg =
+        mockPrismaService.transport_vehicles.findMany.mock.calls[0][0];
+      const driverProjection =
+        arg.include.driver_vehicle_assignments.include.transport_drivers;
+      expect(driverProjection).toEqual({
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          phone: true,
+          license_number: true,
+          status: true,
+        },
+      });
+      // PII must NOT be eager-included
+      expect(driverProjection.select.national_id).toBeUndefined();
+      expect(driverProjection.select.date_of_birth).toBeUndefined();
+      expect(driverProjection.select.emergency_contact_name).toBeUndefined();
+      expect(driverProjection.select.emergency_contact_phone).toBeUndefined();
+      // not the full-row eager include
+      expect(driverProjection).not.toBe(true);
+    });
   });
 
   describe('findVehicleById', () => {
@@ -227,6 +255,35 @@ describe('TransportService', () => {
       await expect(service.findVehicleById('bad', 'tenant-1')).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it('projects only non-PII driver columns (no national_id/dob/emergency_contact)', async () => {
+      mockPrismaService.transport_vehicles.findFirst.mockResolvedValue({
+        id: 'v-1',
+        tenant_id: 'tenant-1',
+      });
+
+      await service.findVehicleById('v-1', 'tenant-1');
+
+      const arg =
+        mockPrismaService.transport_vehicles.findFirst.mock.calls[0][0];
+      const driverProjection =
+        arg.include.driver_vehicle_assignments.include.transport_drivers;
+      expect(driverProjection).toEqual({
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          phone: true,
+          license_number: true,
+          status: true,
+        },
+      });
+      expect(driverProjection.select.national_id).toBeUndefined();
+      expect(driverProjection.select.date_of_birth).toBeUndefined();
+      expect(driverProjection.select.emergency_contact_name).toBeUndefined();
+      expect(driverProjection.select.emergency_contact_phone).toBeUndefined();
+      expect(driverProjection).not.toBe(true);
     });
   });
 

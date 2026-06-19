@@ -9,6 +9,7 @@ import {
   assertNoConflict,
   assertOwnedInTenant,
   assertGradeRefsOwned,
+  assertSyncGradeAuthorized,
 } from './sync-upsert.helpers';
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
 
@@ -138,17 +139,27 @@ export async function upsertGrade(
   dto: SyncPushGradeDto,
   userId: string,
   tenantId: string,
+  roles?: string[],
 ): Promise<SyncUpsertResult> {
-  if (dto.marks_obtained > dto.max_marks) {
+  // Object-level authz: a plain teacher may only write grades for a
+  // (class_section, subject) they are assigned to — mirrors the online POST
+  // /grades path so /sync cannot bypass it (privileged roles bypass). Run
+  // BEFORE any FK/marks check so an unauthorized op never touches the DB.
+  await assertSyncGradeAuthorized(prisma, dto, tenantId, userId, roles);
+  // Every FK (student, assessment, subject, class-section, term) must belong to
+  // the caller's tenant — blocks cross-tenant FK injection from an offline
+  // client — and returns the assessment's SERVER-AUTHORITATIVE max_marks.
+  const { maxMarks } = await assertGradeRefsOwned(prisma, dto, tenantId);
+  // Validate against the assessment's REAL max_marks, not the client-supplied
+  // dto.max_marks (a client could send a large max_marks to dodge the range
+  // check). Mirrors the online assertGradeMarksWithinAssessmentMax.
+  if (maxMarks != null && dto.marks_obtained > maxMarks) {
     throw new DomainException(
       ErrorCode.GRADE_OUT_OF_RANGE,
-      'marks_obtained exceeds max_marks',
-      { marks_obtained: dto.marks_obtained, max_marks: dto.max_marks },
+      `Marks obtained (${dto.marks_obtained}) cannot exceed assessment max marks (${maxMarks})`,
+      { marks_obtained: dto.marks_obtained, max_marks: maxMarks },
     );
   }
-  // Every FK (student, assessment, subject, class-section, term) must belong to
-  // the caller's tenant — blocks cross-tenant FK injection from an offline client.
-  await assertGradeRefsOwned(prisma, dto, tenantId);
   return prisma.$transaction(async (tx) => {
     // BDB-3/BDB-5: the dedup lookups MUST see soft-deleted rows (no
     // `deleted_at: null` filter). The grades unique index

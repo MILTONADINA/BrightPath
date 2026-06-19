@@ -96,14 +96,14 @@ export class CreateAssetDto {
   // negative value corrupts asset-value rollups. Bound them with @Min(0)/@Max.
   @ApiPropertyOptional({ description: 'Purchase price', example: 25000 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(10_000_000)
   purchase_price?: number;
 
   @ApiPropertyOptional({ description: 'Current value', example: 20000 })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(10_000_000)
   current_value?: number;
@@ -193,14 +193,14 @@ export class UpdateAssetDto {
   // R14-07 (sweep): mirror CreateAssetDto money bounds on update.
   @ApiPropertyOptional({ description: 'Purchase price' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(10_000_000)
   purchase_price?: number;
 
   @ApiPropertyOptional({ description: 'Current value' })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(10_000_000)
   current_value?: number;

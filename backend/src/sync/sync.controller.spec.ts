@@ -14,7 +14,10 @@ describe('SyncController', () => {
     upsert: jest.fn(),
   };
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    userRoles: ['teacher'],
+  } as any;
   const mockReqNoTenant = {
     user: { sub: 'user-1', tenant_id: undefined },
   } as any;
@@ -68,12 +71,14 @@ describe('SyncController', () => {
 
       expect(result).toEqual(okResult);
       // The real record body (with field values) is forwarded — the create is
-      // actually written, not reported success while dropped.
+      // actually written, not reported success while dropped. The caller's roles
+      // are threaded through for the grade object-level authz.
       expect(mockUpsert.upsert).toHaveBeenCalledWith(
         'attendance_records',
         data,
         'user-1',
         'tenant-1',
+        ['teacher'],
       );
     });
 
@@ -94,6 +99,7 @@ describe('SyncController', () => {
         data,
         'user-1',
         'tenant-1',
+        ['teacher'],
       );
     });
 

@@ -19,7 +19,10 @@ describe('SyncRecordController', () => {
   // assertCanDelete resolves (authorized) by default; tests override to reject.
   const mockDeleteAuthz = { assertCanDelete: jest.fn() };
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    userRoles: ['teacher'],
+  } as any;
   const mockReqNoTenant = {
     user: { sub: 'user-1', tenant_id: undefined },
   } as any;
@@ -90,11 +93,14 @@ describe('SyncRecordController', () => {
         data,
       );
       expect(result).toBe(upsertResult);
+      // The caller's normalized roles are threaded through so the grade upsert
+      // can apply the same object-level authz the online POST /grades path uses.
       expect(mockUpsert.upsert).toHaveBeenCalledWith(
         'attendance_records',
         data,
         'user-1',
         'tenant-1',
+        ['teacher'],
       );
     });
 
@@ -146,6 +152,7 @@ describe('SyncRecordController', () => {
         { status: 'submitted', id: 'rec-1' },
         'user-1',
         'tenant-1',
+        ['teacher'],
       );
     });
   });

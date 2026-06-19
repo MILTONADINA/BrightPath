@@ -1,9 +1,21 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+
+// Roles that may write ANY grade in the tenant via sync — a plain teacher is
+// confined to (class_section, subject) pairs they are assigned to. Mirrors
+// grades-ownership.service PRIVILEGED_GRADE_ROLES (the online write path).
+const PRIVILEGED_GRADE_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'owner',
+  'hod',
+  'exam_officer',
+];
 
 /** Validate + whitelist a raw sync body against a per-table DTO; rejects any
  *  field not declared on the DTO (the mass-assignment guard). */
@@ -96,7 +108,7 @@ export async function assertGradeRefsOwned(
     term_id: string;
   },
   tenantId: string,
-): Promise<void> {
+): Promise<{ maxMarks: number | null }> {
   await assertOwnedInTenant(
     prisma,
     'students',
@@ -104,13 +116,21 @@ export async function assertGradeRefsOwned(
     tenantId,
     'Student',
   );
-  await assertOwnedInTenant(
-    prisma,
-    'assessments',
-    dto.assessment_id,
-    tenantId,
-    'Assessment',
-  );
+  // Load the assessment's REAL max_marks (server-authoritative) instead of just
+  // its existence, so the marks-range guard can validate against it rather than
+  // the client-supplied dto.max_marks (a client could send a huge max_marks to
+  // dodge the range check). Mirrors the online assertGradeMarksWithinAssessmentMax.
+  const assessment = await prisma.assessments.findFirst({
+    where: { id: dto.assessment_id, tenant_id: tenantId },
+    select: { id: true, max_marks: true },
+  });
+  if (!assessment) {
+    throw new DomainException(
+      ErrorCode.SYNC_DEPENDENCY_MISSING,
+      'Assessment not found in your tenant',
+      { id: dto.assessment_id },
+    );
+  }
   await assertOwnedInTenant(
     prisma,
     'subjects',
@@ -126,4 +146,46 @@ export async function assertGradeRefsOwned(
     'Class section',
   );
   await assertOwnedInTenant(prisma, 'terms', dto.term_id, tenantId, 'Term');
+  return {
+    maxMarks:
+      assessment.max_marks == null ? null : Number(assessment.max_marks),
+  };
+}
+
+/**
+ * Object-level authorization for a synced grade WRITE, mirroring the online POST
+ * /grades path (GradesOwnershipService.assertCanImport). The coarse
+ * @Roles(...SYNC_WRITE_ROLES) allowlist is NOT authorization for THIS
+ * (class_section, subject): a plain teacher must be assigned to it
+ * (class_subjects.teacher_id) or they could forge grades for a class they do
+ * not teach via /sync. Privileged roles (admin/principal/hod/exam_officer/…)
+ * bypass. Throws ForbiddenException when the teacher is not assigned.
+ */
+export async function assertSyncGradeAuthorized(
+  prisma: PrismaService,
+  dto: { class_section_id: string; subject_id: string },
+  tenantId: string,
+  userId: string | undefined,
+  roles: string[] | undefined,
+): Promise<void> {
+  if (
+    !userId ||
+    (roles ?? []).some((r) => PRIVILEGED_GRADE_ROLES.includes(r))
+  ) {
+    return;
+  }
+  const assigned = await prisma.class_subjects.findFirst({
+    where: {
+      tenant_id: tenantId,
+      class_section_id: dto.class_section_id,
+      subject_id: dto.subject_id,
+      teacher_id: userId,
+    },
+    select: { id: true },
+  });
+  if (!assigned) {
+    throw new ForbiddenException(
+      'You can only write grades for a class/subject you are assigned to',
+    );
+  }
 }

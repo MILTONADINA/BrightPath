@@ -22,6 +22,10 @@ import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
+  // Normalized roles attached by RolesGuard — threaded into the grade upsert so
+  // the offline-sync grade write mirrors the online POST /grades object-level
+  // authorization (a plain teacher may only grade classes they are assigned to).
+  userRoles?: string[];
 }
 
 /**
@@ -88,6 +92,7 @@ export class SyncController {
       data,
       req.user.sub,
       tenantId,
+      req.userRoles,
     );
   }
 }

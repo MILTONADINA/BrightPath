@@ -5,6 +5,7 @@ import {
   CreateAssetCategoryDto,
   CreateInventoryItemDto,
   TransferAssetsDto,
+  UpdateAssetDto,
   UpdateInventoryItemDto,
 } from './assets.dto';
 
@@ -158,5 +159,44 @@ describe('CreateAssetDto money bounds (R14-07 sweep)', () => {
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
     expect(errors.some((e) => e.property === 'current_value')).toBe(true);
+  });
+
+  // Money columns are @db.Decimal(12,2) — reject sub-cent precision so a value
+  // like 12.345 cannot silently round on persist.
+  it('rejects sub-cent purchase_price and current_value (>2 decimals)', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      purchase_price: 12.345,
+      current_value: 9.999,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
+    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
+  });
+
+  it('accepts purchase_price/current_value with exactly 2 decimals', async () => {
+    const dto = plainToInstance(CreateAssetDto, {
+      asset_name: 'Projector',
+      purchase_price: 12.34,
+      current_value: 9.5,
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+});
+
+describe('UpdateAssetDto money bounds', () => {
+  it('rejects sub-cent purchase_price and current_value (>2 decimals)', async () => {
+    const dto = plainToInstance(UpdateAssetDto, {
+      purchase_price: 100.001,
+      current_value: 50.555,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'purchase_price')).toBe(true);
+    expect(errors.some((e) => e.property === 'current_value')).toBe(true);
+  });
+
+  it('accepts an empty (no-op) update', async () => {
+    const dto = plainToInstance(UpdateAssetDto, {});
+    expect(await validate(dto)).toHaveLength(0);
   });
 });

@@ -88,6 +88,23 @@ export class AssetInventoryService {
       throw new NotFoundException('Inventory item not found');
     }
 
+    // Mirror create()'s SKU uniqueness guard on update: no DB unique constraint
+    // exists, so a rename to an already-taken item_code would silently create a
+    // duplicate. Only check when the code actually changes (a no-op re-send of
+    // the same code must not self-conflict against its own row).
+    const newCode = data.item_code?.trim();
+    if (newCode && newCode !== existing.item_code) {
+      const collision = await this.prisma.inventory_items.findFirst({
+        where: { tenant_id: tenantId, item_code: newCode, id: { not: id } },
+        select: { id: true },
+      });
+      if (collision) {
+        throw new ConflictException(
+          `Inventory item with code "${newCode}" already exists`,
+        );
+      }
+    }
+
     return this.prisma.inventory_items.update({
       where: { id },
       data: {

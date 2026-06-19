@@ -1715,3 +1715,15 @@ Comprehensive strict sweep (confidence ≥0.7, default-to-nothing) across all 8 
 | LOW | **Input-validation** — tvet `supervisor_email` was bare `@IsString`. | `@IsEmail()`. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 13,950 tests PASS, coverage 99.33/99.17/99.14/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; openapi fresh; portal Students tests green (51); **no facade ripples** (agents pre-updated facades). I verified the guardian clamp excludes the banned columns + the activities capacity guard. **Convergence 35→27→36→8→17→15→38→5** — all deep families drained; 4 of 8 lenses now return empty; the residual is a single-digit tail. **R94 = the next strict confirmation sweep — candidate first-zero round.** **Owner action:** carried indexes.
+
+## Round 94 — strict confirmation sweep — 5 confirmed, all fixed
+
+Strict sweep, R93 in ledger. **soft-delete, dead-UI, idempotency all EMPTY (3 of 8 lenses).** 5 tail items — surfacing two systemic patterns: the **offline-sync push paths bypass the online guards** (R91 hardened sync-DELETE; the grade-UPSERT was still open) and **embedded-relation PII** (R93 guardian-detail; now driver-via-vehicle).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH ×2 | **Offline-sync grade UPSERT bypassed the online guards** — validated marks against the **client's** max_marks (forgeable) AND skipped the object-level teacher-assignment authz (a teacher could sync grades for an unassigned class/subject). | `assertGradeRefsOwned` now returns the **assessment's** real max_marks (server-authoritative GRADE_OUT_OF_RANGE); new `assertSyncGradeAuthorized` mirrors `GradesOwnershipService.assertCanImport` (class_subjects.teacher_id; privileged roles bypass), `req.userRoles` threaded into both sync push handlers. |
+| HIGH | **PII over-fetch via embedded relation** — `GET /transport/vehicles[/:id]` (TEACHER-allowed) eager-included the FULL driver row (national_id/DOB/emergency_contact), even though `/transport/drivers` excludes TEACHER for exactly that PII. | Narrow `transport_drivers` select (id/name/phone/license_number/status) on both list + detail. |
+| LOW ×2 | **Update-invariant** (inventory PATCH bypassed the create-path item_code uniqueness) + **input-validation** (4 asset money DTO fields bare `@IsNumber`). | Tenant-scoped collision check on changed code → 409; `@IsNumber({maxDecimalPlaces:2})`. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 13,963 tests PASS, coverage 99.33/99.17/99.14/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi fresh; no facade ripples. I verified the sync grade authz (mirrors the online ownership check) + the transport clamp excludes the banned columns. **Convergence …38→5→5** — at the single-digit tail; deep families drained, 3 of 8 lenses empty. The remaining trickle is two systemic mini-patterns (sync-push authz, embedded-relation PII). **R95 = sweep both patterns exhaustively + all angles — toward two-consecutive-zero.**

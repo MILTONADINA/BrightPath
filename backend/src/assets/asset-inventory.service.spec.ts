@@ -232,6 +232,65 @@ describe('AssetInventoryService', () => {
       ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.inventory_items.update).not.toHaveBeenCalled();
     });
+
+    it('should throw ConflictException when renaming item_code to a code taken by another row', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      // 1st findFirst = existing-row fetch; 2nd findFirst = collision check
+      mockPrismaService.inventory_items.findFirst
+        .mockResolvedValueOnce({
+          id: 'inv-1',
+          tenant_id: tenantId,
+          item_code: 'INV-001',
+        })
+        .mockResolvedValueOnce({ id: 'inv-other' });
+
+      await expect(
+        service.update('inv-1', { item_code: 'INV-002' }, userId),
+      ).rejects.toThrow(ConflictException);
+
+      expect(
+        mockPrismaService.inventory_items.findFirst,
+      ).toHaveBeenLastCalledWith({
+        where: {
+          tenant_id: tenantId,
+          item_code: 'INV-002',
+          id: { not: 'inv-1' },
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.inventory_items.update).not.toHaveBeenCalled();
+    });
+
+    it('should skip the collision check on a same-code no-op re-send', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      // Only the existing-row fetch should run; no collision lookup.
+      mockPrismaService.inventory_items.findFirst.mockResolvedValueOnce({
+        id: 'inv-1',
+        tenant_id: tenantId,
+        item_code: 'INV-001',
+      });
+      mockPrismaService.inventory_items.update.mockResolvedValue({
+        id: 'inv-1',
+        item_code: 'INV-001',
+      });
+
+      const result = await service.update(
+        'inv-1',
+        { item_code: 'INV-001', quantity: 5 },
+        userId,
+      );
+
+      expect(result.id).toBe('inv-1');
+      // findFirst called exactly once (the existing-row fetch) — no collision check
+      expect(mockPrismaService.inventory_items.findFirst).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(mockPrismaService.inventory_items.update).toHaveBeenCalled();
+    });
   });
 
   // ====================================================================

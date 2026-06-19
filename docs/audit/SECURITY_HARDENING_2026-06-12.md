@@ -2020,3 +2020,19 @@ The race + mass-assignment families (R120) came back EMPTY (the fixes held); cry
 ## Round 122 — @SkipRoles-on-WRITE audit — 0 confirmed (sub-pattern drained)
 
 Audited all 8 `@SkipRoles` mutating endpoints (org initialize, 3× onboarding, offline-pack, conversation-participants, send-message, mark-read). **All LEGIT** (self-scoped to `req.user.sub` / own-data / role-gated bootstrap); the config write (R121) was the only leak. The `@SkipRoles`-write sub-pattern is drained. No code change. **R123 = a mega-comprehensive sweep (union ∪ classic-security, ~14 lenses) toward two consecutive comprehensive zeros.**
+
+## Round 123 — mega-comprehensive sweep (17 lenses) — **0 confirmed (comprehensive zero)**
+
+The broadest net (union ∪ classic-security, 17 lenses) came back EMPTY; tree clean. First comprehensive zero of this run.
+
+## Round 124 — second-zero confirmation (mega-sweep re-run) — 3 confirmed, all fixed (streak reset)
+
+A fresh re-run of the 17-lens net (independent re-sampling) caught 3 that R123's sampling missed — **validating the two-consecutive-zero requirement yet again** (a single broadest-net zero is not trustworthy).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Stored XSS** — assignment upload `ALLOWED_MIME_TYPES` `image/*` wildcard admitted `image/svg+xml` (served inline via signed URL) → an uploaded malicious SVG executes JS when anyone opens the attachment. | Replaced the wildcard with concrete raster types + a `DENIED_MIME_TYPES` hard-reject (svg/html) checked first (closes both the upload gate + the R84 stored-object re-check); + forced `Content-Disposition: attachment` on signed URLs for document/assignment/chat categories. |
+| MED | **CSV formula injection** — bulk-import errors-only export echoed attacker-uploaded cells unneutralized (the existing `neutralizeSpreadsheetValue` util was skipped). | Applied `neutralizeSpreadsheetValue` to every cell. |
+| MED | **Leave-form enum** — a *second* leave dialog (`LeaveManagementComponents`) offered `leave_type:'compassionate'` the backend `@IsEnum(LeaveType)` rejects. | `compassionate`→`bereavement` + added `other`; aligned the union to the DTO enum. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,078 tests PASS, coverage 99.31/99.14/99.1/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged (allowlist consts not swagger-surfaced). **Streak resets** — even the 17-lens net, re-sampled, found a real HIGH (stored-XSS). **R125 = re-run the mega-sweep; the loop continues to two consecutive genuinely-zero rounds.**

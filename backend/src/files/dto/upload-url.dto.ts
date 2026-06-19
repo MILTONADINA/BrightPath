@@ -30,15 +30,36 @@ export const FILE_SIZE_LIMITS: Record<FileCategory, number> = {
 };
 
 /**
+ * MIME types that are NEVER allowed for ANY category, even if a wildcard
+ * pattern (e.g. "image/*") would otherwise match them. These are
+ * browser-renderable, script-bearing formats: an SVG/XHTML/HTML document is
+ * XML/markup that can carry <script>/onload and execute JS when a browser opens
+ * it inline → stored XSS. Checked FIRST in isMimeTypeAllowed so no allow-list
+ * entry can re-open them. (SEC: HIGH stored-XSS.)
+ */
+export const DENIED_MIME_TYPES: readonly string[] = [
+  'image/svg+xml',
+  'image/svg',
+  'text/html',
+  'application/xhtml+xml',
+];
+
+/**
  * Allowed MIME types per category.
- * Patterns ending with /* are prefix-matched at validation time.
+ * Patterns ending with /* are prefix-matched at validation time. Wildcards are
+ * intentionally avoided for user-uploaded-attachment categories (assignment,
+ * document, chat) so that script-bearing image/* types (e.g. image/svg+xml)
+ * cannot slip through; raster types are enumerated concretely instead.
  */
 export const ALLOWED_MIME_TYPES: Record<FileCategory, string[]> = {
   [FileCategory.AVATAR]: ['image/jpeg', 'image/png', 'image/webp'],
   [FileCategory.DOCUMENT]: ['application/pdf', 'image/jpeg', 'image/png'],
   [FileCategory.ASSIGNMENT]: [
     'application/pdf',
-    'image/*',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
     'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -54,12 +75,14 @@ export const ALLOWED_MIME_TYPES: Record<FileCategory, string[]> = {
 
 /**
  * Check whether a MIME type is allowed for a given category.
- * Supports wildcard patterns like "image/*".
+ * Supports wildcard patterns like "image/*", but DENIED_MIME_TYPES are rejected
+ * FIRST so a wildcard can never re-admit a script-bearing format (stored XSS).
  */
 export function isMimeTypeAllowed(
   mimeType: string,
   category: FileCategory,
 ): boolean {
+  if (DENIED_MIME_TYPES.includes(mimeType)) return false;
   const allowed = ALLOWED_MIME_TYPES[category];
   return allowed.some((pattern) => {
     if (pattern.endsWith('/*')) {

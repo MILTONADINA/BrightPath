@@ -549,8 +549,11 @@ describe('FilesService', () => {
 
       const result = await service.getFile(confirmed.id, 'tenant-1');
       expect(result.signedUrl).toBe('https://signed/dl?t=abc');
-      // 1h TTL, signed against the stored path.
-      expect(signFn).toHaveBeenCalledWith('tenant-1/doc/2026/uuid.pdf', 3600);
+      // 1h TTL, signed against the stored path. Document is an attachment
+      // category → forced download disposition (SEC: defense-in-depth vs XSS).
+      expect(signFn).toHaveBeenCalledWith('tenant-1/doc/2026/uuid.pdf', 3600, {
+        download: 'report.pdf',
+      });
       // The permanent public link is never persisted.
       expect(result.url).toBe('');
     });

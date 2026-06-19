@@ -112,6 +112,8 @@ export class FilesService {
     // public link was removed so the bytes are never world-readable (SEC).
     const signedUrl = await this.storageService.getSignedDownloadUrl(
       record.path,
+      record.file_name,
+      record.category,
     );
 
     return this.storageService.toResponse(record, signedUrl);

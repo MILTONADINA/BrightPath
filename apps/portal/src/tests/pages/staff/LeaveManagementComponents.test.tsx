@@ -149,4 +149,26 @@ describe('CreateLeaveRequestDialog', () => {
     const { container } = wrap(<CreateLeaveRequestDialog open={false} onOpenChange={vi.fn()} />);
     expect(container.querySelector('[data-testid="dialog"]')).toBeTruthy();
   });
+
+  it('offers only backend-valid leave types (bereavement, not compassionate)', () => {
+    // The backend CreateLeaveRequestDto.leave_type is @IsEnum(LeaveType) where
+    // LeaveType has no `compassionate` member — the equivalent is `bereavement`.
+    // Offering Compassionate Leave would 400 on submit, so it must be gone.
+    const { container } = wrap(<CreateLeaveRequestDialog open={true} onOpenChange={vi.fn()} />);
+    const options = Array.from(
+      container.querySelectorAll('[data-testid="selectitem"]'),
+    ).map((el) => (el as HTMLElement).getAttribute('value'));
+    expect(options).not.toContain('compassionate');
+    expect(options).toContain('bereavement');
+    expect(options).toEqual([
+      'annual',
+      'sick',
+      'maternity',
+      'paternity',
+      'bereavement',
+      'study',
+      'unpaid',
+      'other',
+    ]);
+  });
 });

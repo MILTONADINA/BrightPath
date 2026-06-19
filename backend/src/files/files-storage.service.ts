@@ -7,6 +7,7 @@ import { ConfirmUploadDto, FileResponseDto, FileCategory } from './dto';
 import {
   assertSafeTenantPath,
   assertStoredObjectAllowed,
+  buildSignedUrlOptions,
   resolveStoredObjectMeta,
 } from './path-safety.helper';
 
@@ -35,8 +36,7 @@ export interface FileRecord {
 /**
  * FilesStorageService — upload/confirm/delete operations split from
  * FilesService. File metadata is persisted to the tenant-scoped, RLS-enabled
- * file_records table (NOT an in-memory Map — the serverless backend loses Map
- * state between invocations).
+ * file_records table (not an in-memory Map — serverless loses Map state).
  */
 @Injectable()
 export class FilesStorageService {
@@ -55,10 +55,8 @@ export class FilesStorageService {
     mimeType: string,
     fileSize: number,
   ): Promise<FileResponseDto> {
-    // SEC (R74): defense-in-depth path-traversal / cross-tenant guard. See
-    // assertSafeTenantPath for the full rationale.
+    // SEC (R74): defense-in-depth path-traversal / cross-tenant guard.
     assertSafeTenantPath(dto.path, tenantId);
-
     const client = this.supabase.getClient();
     const { data: fileList, error: listError } = await client.storage
       .from(STORAGE_BUCKET)
@@ -72,9 +70,7 @@ export class FilesStorageService {
         `Storage list check failed for path "${dto.path}": ${listError.message}`,
       );
     }
-
-    // Resolve the REAL stored MIME/size (preferring storage metadata over the
-    // client's claims); throws FILE_NOT_FOUND if the upload never landed.
+    // Resolve the REAL stored MIME/size (storage metadata over client claims).
     const { resolvedMime, resolvedSize } = resolveStoredObjectMeta(
       fileList,
       dto.path.substring(dto.path.lastIndexOf('/') + 1),
@@ -89,7 +85,7 @@ export class FilesStorageService {
     if (existing) return this.toResponse(existing);
 
     // SEC (stored XSS + DoS): re-validate the ACTUAL stored metadata (not the
-    // client-declared MIME/size) and delete the offending bytes BEFORE
+    // client-declared MIME/size) and delete the offending bytes before
     // registering them. See assertStoredObjectAllowed for the rationale.
     await assertStoredObjectAllowed(
       dto.path,
@@ -98,8 +94,7 @@ export class FilesStorageService {
       resolvedSize,
       () => client.storage.from(STORAGE_BUCKET).remove([dto.path]),
     );
-    // SEC (R71-10): store only the path, never a public link — downloads use a
-    // per-request signed URL minted after the ownership guard.
+    // SEC (R71-10): store only the path; downloads use a per-request signed URL.
     const record = await this.prisma.file_records.create({
       data: {
         tenant_id: tenantId,
@@ -114,11 +109,9 @@ export class FilesStorageService {
         uploaded_by: userId || null,
       },
     });
-
     this.logger.log(
       `File registered: ${record.id} (${record.category ?? 'uncategorised'}) by user ${userId} in tenant ${tenantId}`,
     );
-
     return this.toResponse(record);
   }
 
@@ -142,7 +135,6 @@ export class FilesStorageService {
       where: { id: fileId },
       data: { deleted_at: new Date() },
     });
-
     this.logger.log(
       `File soft-deleted: ${fileId} by user ${userId} in tenant ${tenantId}`,
     );
@@ -151,16 +143,25 @@ export class FilesStorageService {
   /**
    * Mint a short-lived signed download URL for a stored object. Called ONLY by
    * the guarded read path (FilesService.getFile) after the tenant/ownership
-   * check passes, so the (private) bucket bytes are gated by the same guard as
-   * the metadata. Returns undefined if Supabase cannot sign (e.g. object gone) —
-   * the metadata read still succeeds, the caller simply gets no download link.
+   * check passes. For attachment categories the URL forces a download
+   * disposition (SEC: defense-in-depth vs stored XSS — bytes download rather
+   * than render inline; see buildSignedUrlOptions). Returns undefined if
+   * Supabase cannot sign; the metadata read still succeeds.
    */
-  async getSignedDownloadUrl(path: string): Promise<string | undefined> {
+  async getSignedDownloadUrl(
+    path: string,
+    fileName?: string,
+    category?: string | null,
+  ): Promise<string | undefined> {
     try {
       const client = this.supabase.getClient();
       const { data, error } = await client.storage
         .from(STORAGE_BUCKET)
-        .createSignedUrl(path, SIGNED_DOWNLOAD_TTL_SECONDS);
+        .createSignedUrl(
+          path,
+          SIGNED_DOWNLOAD_TTL_SECONDS,
+          buildSignedUrlOptions(fileName, category),
+        );
       if (error || !data?.signedUrl) {
         this.logger.warn(
           `Failed to sign download URL for "${path}": ${error?.message ?? 'no url returned'}`,
@@ -169,8 +170,7 @@ export class FilesStorageService {
       }
       return data.signedUrl;
     } catch (e) {
-      // A storage-layer hiccup must not fail the metadata read — degrade to no
-      // download link rather than 500 the guarded GET /files/:id.
+      // A storage hiccup must not fail the metadata read — degrade to no link.
       this.logger.warn(
         `Error signing download URL for "${path}": ${String(e)}`,
       );

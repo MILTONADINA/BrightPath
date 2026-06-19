@@ -64,7 +64,7 @@ export interface StaffAssignment {
 export interface LeaveRequest {
   id: string;
   staff_id: string;
-  leave_type: 'annual' | 'sick' | 'maternity' | 'paternity' | 'compassionate' | 'study' | 'unpaid';
+  leave_type: 'annual' | 'sick' | 'maternity' | 'paternity' | 'bereavement' | 'study' | 'unpaid' | 'other';
   start_date: string;
   end_date: string;
   days_count: number;

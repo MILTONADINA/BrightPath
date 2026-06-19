@@ -38,7 +38,10 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import Box from "@mui/material/Box";
 
-export type LeaveType = 'annual' | 'sick' | 'maternity' | 'paternity' | 'unpaid' | 'compassionate' | 'study';
+// Mirrors the backend CreateLeaveRequestDto LeaveType enum
+// (backend/src/staff/leave/dto/create-leave-request.dto.ts). Keep these literals
+// in lockstep with the DTO — sending a value outside this set 400s.
+export type LeaveType = 'annual' | 'sick' | 'maternity' | 'paternity' | 'bereavement' | 'study' | 'unpaid' | 'other';
 
 export interface LeaveRequest {
     id: string;
@@ -235,9 +238,10 @@ export function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean
                                 <SelectItem value="sick">Sick Leave</SelectItem>
                                 <SelectItem value="maternity">Maternity Leave</SelectItem>
                                 <SelectItem value="paternity">Paternity Leave</SelectItem>
-                                <SelectItem value="unpaid">Unpaid Leave</SelectItem>
-                                <SelectItem value="compassionate">Compassionate Leave</SelectItem>
+                                <SelectItem value="bereavement">Bereavement Leave</SelectItem>
                                 <SelectItem value="study">Study Leave</SelectItem>
+                                <SelectItem value="unpaid">Unpaid Leave</SelectItem>
+                                <SelectItem value="other">Other</SelectItem>
                             </SelectContent>
                         </Select>
                     </Box>

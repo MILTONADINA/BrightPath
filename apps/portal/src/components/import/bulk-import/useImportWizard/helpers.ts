@@ -3,6 +3,7 @@
  */
 
 import { downloadBlob } from "@/lib/utils/download";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import type {
   EntityType,
   FieldMapping,
@@ -92,7 +93,10 @@ export function buildErrorsCSV(
   const csvData = csvRows
     .map((r) =>
       Object.values(r)
-        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .map(
+          (v) =>
+            `"${String(neutralizeSpreadsheetValue(v)).replace(/"/g, '""')}"`
+        )
         .join(",")
     )
     .join("\n");

@@ -82,6 +82,34 @@ export async function assertStoredObjectAllowed(
 }
 
 /**
+ * Categories whose signed download URLs are minted with a forced attachment
+ * (Content-Disposition: attachment) so the browser DOWNLOADS rather than renders
+ * the bytes inline. Defense-in-depth against stored XSS: even if a
+ * script-bearing type slipped past the allow-list, an attachment response will
+ * not execute in the viewer's origin. Avatars are excluded (must render inline,
+ * and are raster-only via the allow-list anyway). (SEC.)
+ */
+const FORCE_ATTACHMENT_CATEGORIES: ReadonlySet<string> = new Set([
+  FileCategory.DOCUMENT,
+  FileCategory.ASSIGNMENT,
+  FileCategory.CHAT_ATTACHMENT,
+]);
+
+/**
+ * Build the Supabase `createSignedUrl` options for a stored object: for
+ * attachment categories returns `{ download }` (forcing a download disposition,
+ * suggesting `fileName` when present); otherwise `undefined` (inline). @supabase
+ * /supabase-js v2 supports the `download` option on createSignedUrl.
+ */
+export function buildSignedUrlOptions(
+  fileName?: string,
+  category?: string | null,
+): { download: string | boolean } | undefined {
+  if (!category || !FORCE_ATTACHMENT_CATEGORIES.has(category)) return undefined;
+  return { download: fileName || true };
+}
+
+/**
  * Guard a client-supplied storage object key against path traversal and
  * cross-tenant escape.
  *

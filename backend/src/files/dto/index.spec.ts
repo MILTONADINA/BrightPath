@@ -39,13 +39,24 @@ describe('files/dto/index', () => {
         exported.FileCategory.AVATAR,
       ),
     ).toBe(false);
-    // wildcard matching
+    // concrete raster type allowed for assignment (wildcard removed)
+    expect(
+      exported.isMimeTypeAllowed('image/gif', exported.FileCategory.ASSIGNMENT),
+    ).toBe(true);
+    // SEC: script-bearing image/svg+xml is denied even for assignment
+    expect(
+      exported.isMimeTypeAllowed(
+        'image/svg+xml',
+        exported.FileCategory.ASSIGNMENT,
+      ),
+    ).toBe(false);
+    // and an arbitrary unknown image/* subtype no longer slips through
     expect(
       exported.isMimeTypeAllowed(
         'image/anything',
         exported.FileCategory.ASSIGNMENT,
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it('FILE_SIZE_LIMITS and ALLOWED_MIME_TYPES are populated', () => {

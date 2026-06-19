@@ -403,7 +403,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       expect(res.body.success).toBe(true);
     });
 
-    it('accepts image/gif for assignment category via image/* wildcard', async () => {
+    it('accepts image/gif for assignment category (concrete allow-list entry)', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/files/upload-url')
         .send(
@@ -416,6 +416,22 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         .expect(200);
 
       expect(res.body.success).toBe(true);
+    });
+
+    it('returns 400 for image/svg+xml on assignment (SEC: stored-XSS — wildcard removed)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/files/upload-url')
+        .send(
+          buildUploadUrlPayload({
+            category: FileCategory.ASSIGNMENT,
+            mimeType: 'image/svg+xml', // script-bearing — must be rejected
+            fileSize: 1024,
+          }),
+        )
+        .expect(400);
+
+      expect(res.body.success).toBe(false);
+      expect(res.body.error.code).toBe('FILE.TYPE_NOT_ALLOWED');
     });
 
     it('returns 400 when mimeType format is invalid (not type/subtype)', async () => {

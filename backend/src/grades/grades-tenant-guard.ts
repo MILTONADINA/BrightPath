@@ -97,6 +97,12 @@ export async function scopeAndAuthorizeGradeWrites(
     subjectId: d.subject_id,
   }));
   await ownership.assertCanImportMany(pairs, tenantId, userId, roles);
+  // HIGH: the create path rejected marks_obtained > assessment.max_marks, but
+  // /grades/upsert + /grades/bulk-upsert routed straight to the upsert service
+  // and skipped it → percentage > 100% + a Decimal(5,2) overflow → 5xx.
+  // Centralize the invariant here so create / upsert / bulkUpsert all enforce
+  // it (GRADE_OUT_OF_RANGE, 4xx) against the ASSESSMENT max_marks (not dto).
+  await assertGradeMarksWithinMax(prisma, dtos, tenantId);
   return tenantId;
 }
 
@@ -185,6 +191,43 @@ export async function assertGradeRefsToCaller(
         ErrorCode.AUTH_TENANT_MISMATCH,
         `One or more ${field} are not in your tenant`,
         { field, ids: foreign },
+      );
+    }
+  }
+}
+
+/**
+ * Domain invariant: marks_obtained must never exceed the referenced
+ * ASSESSMENT's max_marks (not the dto's own max_marks). The create path
+ * (grades-crud.service.ts) enforced this, but upsert / bulk-upsert routed
+ * straight through and admitted e.g. 9999/10 → percentage > 100% and a
+ * Decimal(5,2) overflow → 5xx. Wired into scopeAndAuthorizeGradeWrites so
+ * create / upsert / bulkUpsert all reject it with GRADE_OUT_OF_RANGE (400)
+ * before any write. Call AFTER scoping so `tenantId` is the resolved caller
+ * tenant and the max_marks read is tenant-safe.
+ */
+export async function assertGradeMarksWithinMax(
+  prisma: PrismaService,
+  dtos: CreateGradeDto[],
+  tenantId: string,
+): Promise<void> {
+  const assessmentIds = [...new Set(dtos.map((d) => d.assessment_id))];
+  if (assessmentIds.length === 0) return;
+  const assessments = await prisma.assessments.findMany({
+    where: { id: { in: assessmentIds }, tenant_id: tenantId },
+    select: { id: true, max_marks: true },
+    take: assessmentIds.length,
+  });
+  const maxByAssessment = new Map(
+    assessments.map((a) => [a.id, Number(a.max_marks)]),
+  );
+  for (const dto of dtos) {
+    const max = maxByAssessment.get(dto.assessment_id);
+    if (max != null && !Number.isNaN(max) && dto.marks_obtained > max) {
+      throw new DomainException(
+        ErrorCode.GRADE_OUT_OF_RANGE,
+        `Marks obtained (${dto.marks_obtained}) cannot exceed assessment max marks (${max})`,
+        { marksObtained: dto.marks_obtained, maxMarks: max },
       );
     }
   }

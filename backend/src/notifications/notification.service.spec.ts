@@ -1043,6 +1043,35 @@ describe('NotificationService', () => {
       );
     });
 
+    // --- Idempotency: collapse an identical recent re-submit ---
+    it('short-circuits a recent identical notification without re-delivering', async () => {
+      mockPrismaService.notifications.findFirst.mockResolvedValue({
+        id: 'n-0',
+      });
+
+      const res = await service.createSingle({
+        tenantId: 't-1',
+        userId: 'u-1',
+        title: 'Hi',
+        message: 'Body',
+        channelLabel: 'email',
+      });
+
+      expect(res).toEqual({ success: true });
+      const where = mockPrismaService.notifications.findFirst.mock.calls[0][0]
+        .where as Record<string, unknown>;
+      expect(where).toMatchObject({
+        tenant_id: 't-1',
+        recipient_id: 'u-1',
+        subject: 'Hi',
+        body: 'Body',
+      });
+      expect((where.created_at as { gte: Date }).gte).toBeInstanceOf(Date);
+      // Nothing persisted or dispatched for the duplicate.
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
+      expect(mockQueueService.sendEmail).not.toHaveBeenCalled();
+    });
+
     // --- R45-01: recipient-in-tenant validation (cross-tenant IDOR / oracle) ---
     it('validates the recipient against the caller tenant before delivery', async () => {
       await service.createSingle({

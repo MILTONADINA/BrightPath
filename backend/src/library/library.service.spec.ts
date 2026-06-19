@@ -48,6 +48,7 @@ describe('LibraryService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       aggregate: jest.fn(),
       count: jest.fn(),
     },
@@ -847,20 +848,38 @@ describe('LibraryService', () => {
 
   // ========== waiveFine ==========
   describe('waiveFine', () => {
-    it('should waive a fine with reason', async () => {
-      mockPrismaService.library_fines.findFirst.mockResolvedValue({
-        id: 'f-1',
-        status: 'pending',
-      });
-      mockPrismaService.library_fines.update.mockResolvedValue({
-        id: 'f-1',
-        status: 'waived',
-        waived_reason: 'Lost record',
+    it('should waive a pending fine with reason via the atomic guarded write', async () => {
+      mockPrismaService.library_fines.findFirst
+        .mockResolvedValueOnce({ id: 'f-1' })
+        .mockResolvedValueOnce({
+          id: 'f-1',
+          status: 'waived',
+          waived_reason: 'Lost record',
+        });
+      mockPrismaService.library_fines.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const result = await service.waiveFine('f-1', 'tenant-1', 'Lost record');
 
       expect(result.status).toBe('waived');
+      expect(mockPrismaService.library_fines.updateMany).toHaveBeenCalledWith({
+        where: { id: 'f-1', tenant_id: 'tenant-1', status: 'pending' },
+        data: { status: 'waived', waived_reason: 'Lost record' },
+      });
+    });
+
+    it('rejects re-waiving a paid fine (BadRequest, no mutation)', async () => {
+      mockPrismaService.library_fines.findFirst.mockResolvedValueOnce({
+        id: 'f-1',
+      });
+      mockPrismaService.library_fines.updateMany.mockResolvedValue({
+        count: 0,
+      });
+
+      await expect(
+        service.waiveFine('f-1', 'tenant-1', 'Lost record'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw NotFoundException when fine not found', async () => {

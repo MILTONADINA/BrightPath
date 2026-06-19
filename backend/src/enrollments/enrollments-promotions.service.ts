@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
+import { partitionPromotable } from './enrollment-promotion-partition';
 
 // Promotion flows extracted from EnrollmentsMutationsService for Q-10.
 // Single-class and batch promotion both move enrollments from one class
@@ -129,19 +130,13 @@ export class EnrollmentsPromotionsService {
           tenant_id: tenantId,
         },
       });
-      const existingMap = new Map(existingEnrollments.map((e) => [e.id, e]));
-      const results: {
-        enrollmentId: string;
-        success: boolean;
-        newEnrollmentId?: string;
-        error?: string;
-      }[] = [];
-      const notFoundIds = enrollmentIds.filter((id) => !existingMap.has(id));
-      // envelope: intentional 200 — per-item outcome inside a batch-promotion
-      // result; unmatched ids are reported as data, not an HTTP error.
-      for (const id of notFoundIds)
-        results.push({ enrollmentId: id, success: false, error: 'Not found' });
-      const validEnrollments = existingEnrollments;
+      // Partition into eligible (status==='enrolled') vs ineligible; not-found
+      // + not-enrolled rows are seeded into the per-item result envelope and
+      // only the eligible subset is written. See partitionPromotable.
+      const { eligible: validEnrollments, results } = partitionPromotable(
+        enrollmentIds,
+        existingEnrollments,
+      );
       if (validEnrollments.length === 0) return results;
       const validIds = validEnrollments.map((e) => e.id);
       await tx.student_enrollments.createMany({

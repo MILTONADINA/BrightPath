@@ -788,6 +788,7 @@ describe('EnrollmentsService', () => {
                 id: 'enroll-1',
                 student_id: 'student-1',
                 tenant_id: 'tenant-1',
+                status: 'enrolled',
               },
             ])
             .mockResolvedValueOnce([
@@ -858,6 +859,52 @@ describe('EnrollmentsService', () => {
       });
     });
 
+    // Domain invariant: a withdrawn/completed/graduated enrollment must NOT be
+    // promoted — doing so would re-activate it AND create a duplicate active
+    // row. It is reported ineligible and no new enrollment is written.
+    it('reports a withdrawn enrollment ineligible and writes no new row', async () => {
+      const createMany = jest.fn().mockResolvedValue({ count: 0 });
+      const mockTx = {
+        student_enrollments: {
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([
+              {
+                id: 'enroll-w',
+                student_id: 'student-1',
+                tenant_id: 'tenant-1',
+                status: 'withdrawn',
+              },
+            ])
+            .mockResolvedValueOnce([]),
+          createMany,
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const results = await service.batchPromote(
+        'tenant-1',
+        ['enroll-w'],
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      expect(results).toEqual([
+        {
+          enrollmentId: 'enroll-w',
+          success: false,
+          error: 'Not in enrolled state',
+        },
+      ]);
+      // The eligible subset is empty → no create/update of any kind.
+      expect(createMany).not.toHaveBeenCalled();
+      expect(mockTx.student_enrollments.update).not.toHaveBeenCalled();
+    });
+
     it('should promote every requested id without a take cap (over 100)', async () => {
       const count = 150;
       const ids = Array.from({ length: count }, (_, i) => `enroll-${i}`);
@@ -865,6 +912,7 @@ describe('EnrollmentsService', () => {
         id,
         student_id: `student-${i}`,
         tenant_id: 'tenant-1',
+        status: 'enrolled',
       }));
       const created = existing.map((e, i) => ({
         id: `new-enroll-${i}`,
@@ -1672,7 +1720,12 @@ describe('EnrollmentsService', () => {
 
       mockPrismaService.student_enrollments.findMany
         .mockResolvedValueOnce([
-          { id: 'e-1', student_id: 's-1', tenant_id: 'tenant-1' },
+          {
+            id: 'e-1',
+            student_id: 's-1',
+            tenant_id: 'tenant-1',
+            status: 'enrolled',
+          },
         ]) // existing enrollments (line 497)
         .mockResolvedValueOnce([]); // new enrollments (line 535) - empty => no newId
 

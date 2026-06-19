@@ -162,11 +162,20 @@ export class LibraryCirculationService {
   async waiveFine(fineId: string, tenantId: string, reason: string) {
     const fine = await this.prisma.library_fines.findFirst({
       where: { id: fineId, tenant_id: tenantId },
+      select: { id: true },
     });
     if (!fine) throw new NotFoundException('Fine not found');
-    return this.prisma.library_fines.update({
-      where: { id: fineId },
+    // Status guard (mirrors payFine): only a PENDING fine may be waived.
+    // Re-waiving a paid fine would reverse collected revenue. Use an atomic
+    // guarded write so a concurrent pay/waive cannot slip past the check —
+    // count===0 means the fine is no longer pending (already paid/waived).
+    const { count } = await this.prisma.library_fines.updateMany({
+      where: { id: fineId, tenant_id: tenantId, status: 'pending' },
       data: { status: 'waived', waived_reason: reason },
+    });
+    if (count === 0) throw new BadRequestException('Fine is not pending');
+    return this.prisma.library_fines.findFirst({
+      where: { id: fineId, tenant_id: tenantId },
     });
   }
 }

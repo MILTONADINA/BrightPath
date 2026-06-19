@@ -12,6 +12,8 @@ import ForumIcon from "@mui/icons-material/Forum";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
 import PersonIcon from "@mui/icons-material/Person";
 import CircularProgress from "@mui/material/CircularProgress";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,8 +62,13 @@ export default function DiscussionForums() {
       forum.description?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // Discussion forums are not yet built on the backend (no forum tables /
+  // controllers — needs an owner-gated DB migration). Keep the UI visible but
+  // inert so a click can never fire the 404 create-forum mutation.
+  const forumsUnavailable = true;
+
   const handleCreate = () => {
-    if (!formData.title) {
+    if (forumsUnavailable || !formData.title) {
       return;
     }
 
@@ -111,6 +118,12 @@ export default function DiscussionForums() {
         description="Engage in course discussions and collaborate with peers"
       />
 
+      <Alert severity="info">
+        <AlertTitle>Coming soon</AlertTitle>
+        Discussion forums are not yet available. Creating forums and posting
+        replies will be enabled in an upcoming release.
+      </Alert>
+
       {/* Summary Stats */}
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
         <Card>
@@ -154,7 +167,7 @@ export default function DiscussionForums() {
             sx={{ pl: 4.5 }}
           />
         </Box>
-        <Button onClick={() => setIsCreateDialogOpen(true)}>
+        <Button onClick={() => setIsCreateDialogOpen(true)} disabled={forumsUnavailable}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Forum
         </Button>
@@ -209,6 +222,7 @@ export default function DiscussionForums() {
               variant="outline"
               sx={{ mt: 2 }}
               onClick={() => setIsCreateDialogOpen(true)}
+              disabled={forumsUnavailable}
             >
               Create first forum
             </Button>
@@ -263,7 +277,7 @@ export default function DiscussionForums() {
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreate} disabled={createMutation.isPending}>
+            <Button onClick={handleCreate} disabled={forumsUnavailable || createMutation.isPending}>
               {createMutation.isPending ? "Creating..." : "Create Forum"}
             </Button>
           </DialogFooter>

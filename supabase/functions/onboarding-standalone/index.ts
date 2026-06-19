@@ -80,6 +80,35 @@ serve(async (req: Request) => {
       );
     }
 
+    // Re-onboard guard (mirrors onboarding-group's tenant_id pre-check): this
+    // self-service flow overwrites the caller's profile/tenant/role, so a second
+    // run would silently re-tenant an already-onboarded user (and orphan their
+    // first tenant). Reject if the caller already has a tenant OR has completed
+    // onboarding, BEFORE creating a new tenant / mutating identity.
+    const { data: existingProfile } = await supabase
+      .from("profiles")
+      .select("tenant_id, onboarding_complete")
+      .eq("id", user.id)
+      .maybeSingle();
+    const { data: existingRoles } = await supabase
+      .from("user_roles")
+      .select("id")
+      .eq("user_id", user.id)
+      .limit(1);
+    if (
+      existingProfile?.tenant_id ||
+      existingProfile?.onboarding_complete ||
+      (existingRoles && existingRoles.length > 0)
+    ) {
+      return new Response(
+        JSON.stringify({ error: "User is already onboarded" }),
+        {
+          status: 409,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
     // Create tenant (school)
     const { data: tenant, error: tenantError } = await supabase
       .from("tenants")
@@ -112,6 +141,9 @@ serve(async (req: Request) => {
         last_name: admin_name.split(" ").slice(1).join(" ") || "",
         email: admin_email,
         is_active: true,
+        // Stamp the dedicated flag so the re-onboard guard above is honored even
+        // if a future flow clears tenant_id (mirrors onboarding-group).
+        onboarding_complete: true,
       })
       .eq("id", user.id);
 

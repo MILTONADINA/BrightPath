@@ -359,6 +359,128 @@ describe('FilesService', () => {
         ),
       ).rejects.toThrow(/not found in storage/i);
     });
+
+    // =======================================================================
+    // SEC: stored XSS + DoS — confirmUpload must re-validate the ACTUAL stored
+    // object metadata (real content-type + size), not the client's claims, and
+    // delete the offending object before registering it.
+    // =======================================================================
+
+    it('SEC: removes object + throws when the STORED MIME is disallowed for the category (stored XSS)', async () => {
+      const remove = jest.fn().mockResolvedValue({ data: null, error: null });
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            // Client confirms as image/jpeg, but the REAL stored object is
+            // text/html — a classic stored-XSS payload smuggled past the
+            // presigned upload.
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'evil.jpg',
+                  metadata: { mimetype: 'text/html', size: 64 },
+                },
+              ],
+              error: null,
+            }),
+            remove,
+          }),
+        },
+      });
+
+      const before = mockPrismaService.file_records.create.mock.calls.length;
+      await expect(
+        service.confirmUpload(
+          { path: 'tenant-1/avatar/2026/evil.jpg', category: 'avatar' as any },
+          'tenant-1',
+          'user-1',
+          'evil.jpg',
+          'image/jpeg', // forged client MIME
+          64,
+        ),
+      ).rejects.toThrow(/not allowed/i);
+
+      // Offending object deleted from storage…
+      expect(remove).toHaveBeenCalledWith(['tenant-1/avatar/2026/evil.jpg']);
+      // …and NO file_records row was created.
+      expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+        before,
+      );
+    });
+
+    it('SEC: removes object + throws when the STORED size exceeds the category cap (DoS)', async () => {
+      const remove = jest.fn().mockResolvedValue({ data: null, error: null });
+      // Avatar cap is 5 MB; the real stored object is 6 MB even though the
+      // client declared a tiny size.
+      const sixMB = 6 * 1024 * 1024;
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'big.jpg',
+                  metadata: { mimetype: 'image/jpeg', size: sixMB },
+                },
+              ],
+              error: null,
+            }),
+            remove,
+          }),
+        },
+      });
+
+      const before = mockPrismaService.file_records.create.mock.calls.length;
+      await expect(
+        service.confirmUpload(
+          { path: 'tenant-1/avatar/2026/big.jpg', category: 'avatar' as any },
+          'tenant-1',
+          'user-1',
+          'big.jpg',
+          'image/jpeg',
+          10, // forged tiny client size
+        ),
+      ).rejects.toThrow(/exceeds/i);
+
+      expect(remove).toHaveBeenCalledWith(['tenant-1/avatar/2026/big.jpg']);
+      expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+        before,
+      );
+    });
+
+    it('SEC: a valid image within limits registers normally (no removal)', async () => {
+      const remove = jest.fn().mockResolvedValue({ data: null, error: null });
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'ok.jpg',
+                  metadata: { mimetype: 'image/jpeg', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
+            remove,
+          }),
+        },
+      });
+
+      const result = await service.confirmUpload(
+        { path: 'tenant-1/avatar/2026/ok.jpg', category: 'avatar' as any },
+        'tenant-1',
+        'user-1',
+        'ok.jpg',
+        'image/jpeg',
+        2048,
+      );
+
+      expect(result.id).toBeDefined();
+      expect(result.mimeType).toBe('image/jpeg');
+      expect(result.fileSize).toBe(2048);
+      expect(remove).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================
@@ -918,6 +1040,9 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
+            // Empty metadata → resolvedMime/size fall back to the client values;
+            // the client values must still pass the stored-object guard, so use
+            // a category-valid MIME here.
             list: jest.fn().mockResolvedValue({
               data: [{ name: 'other-file', metadata: {} }],
               error: null,
@@ -925,6 +1050,7 @@ describe('FilesService', () => {
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://u/file' } }),
+            remove: jest.fn().mockResolvedValue({ data: null, error: null }),
           }),
         },
       });
@@ -935,7 +1061,7 @@ describe('FilesService', () => {
         'tenant-1',
         '', // empty userId → uploaded_by null → toResponse uploadedBy '' arm
         'noext-meta.pdf',
-        'application/octet-stream',
+        'application/pdf',
         2048,
       );
 

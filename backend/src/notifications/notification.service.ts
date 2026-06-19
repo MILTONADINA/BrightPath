@@ -64,16 +64,29 @@ export class NotificationService implements OnModuleInit {
     channelLabel?: string;
     data?: Record<string, unknown>;
   }): Promise<{ success: boolean }> {
-    // Recipient must belong to the caller's tenant. Mirrors the bulk path's
-    // membership filter (notification-triggers) at the single-create choke
-    // point so the controller AND any other caller are covered. Prisma
-    // bypasses RLS, so this is enforced in code; a uniform 404 on miss avoids
-    // a cross-tenant existence/PII oracle for arbitrary client UUIDs (R45-01).
+    // Recipient must belong to the caller's tenant (code-enforced — Prisma
+    // bypasses RLS). Uniform 404 on miss avoids a cross-tenant PII oracle for
+    // arbitrary client UUIDs, mirroring the bulk path's filter (R45-01).
     const recipient = await this.prisma.profiles.findFirst({
       where: { id: input.userId, tenant_id: input.tenantId },
       select: { id: true },
     });
     if (!recipient) throw new NotFoundException('Recipient not found');
+
+    // Idempotency: collapse a double-submit — short-circuit an identical
+    // notification recorded for this recipient within the last 60s.
+    const recent = await this.prisma.notifications.findFirst({
+      where: {
+        tenant_id: input.tenantId,
+        recipient_id: input.userId,
+        subject: input.title,
+        body: input.message,
+        created_at: { gte: new Date(Date.now() - 60_000) },
+      },
+      select: { id: true },
+    });
+    if (recent) return { success: true };
+
     const channel: 'push' | 'email' | 'sms' =
       input.channelLabel === 'email'
         ? 'email'

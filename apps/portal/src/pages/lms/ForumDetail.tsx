@@ -10,6 +10,8 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ForumIcon from "@mui/icons-material/Forum";
 import PersonIcon from "@mui/icons-material/Person";
 import CircularProgress from "@mui/material/CircularProgress";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import Box from "@mui/material/Box";
 import { format } from "date-fns";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -35,8 +37,13 @@ export default function ForumDetail() {
   const { data: posts, isLoading, error } = useForumPosts(forumId ?? "");
   const createPost = useCreateForumPost();
 
+  // Forums are not yet built on the backend (no forum tables / controllers —
+  // needs an owner-gated DB migration). Keep the thread UI visible but block the
+  // reply mutation so a click can never fire the 404 post-reply request.
+  const forumsUnavailable = true;
+
   const handlePost = () => {
-    if (!forumId || !content.trim()) return;
+    if (forumsUnavailable || !forumId || !content.trim()) return;
     createPost.mutate(
       { forumId, input: { content: content.trim() } },
       { onSuccess: () => setContent("") }
@@ -85,6 +92,12 @@ export default function ForumDetail() {
         description={forum?.description ?? "Course discussion thread"}
       />
 
+      <Alert severity="info">
+        <AlertTitle>Coming soon</AlertTitle>
+        Discussion replies are not yet available. Posting to forums will be
+        enabled in an upcoming release.
+      </Alert>
+
       {/* Compose */}
       {!forum?.is_locked && (
         <Card>
@@ -96,9 +109,10 @@ export default function ForumDetail() {
               placeholder="Write your reply…"
               value={content}
               onChange={(e) => setContent(e.target.value)}
+              disabled={forumsUnavailable}
             />
             <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-              <Button onClick={handlePost} disabled={createPost.isPending || !content.trim()}>
+              <Button onClick={handlePost} disabled={forumsUnavailable || createPost.isPending || !content.trim()}>
                 {createPost.isPending ? "Posting…" : "Post Reply"}
               </Button>
             </Box>

@@ -357,7 +357,9 @@ export class CreatePracticalAssessmentDto {
   @Min(1, {
     message: 'max_score must be greater than 0 (used as a score divisor)',
   })
-  @Max(1000)
+  // max_score maps to jss_practical_assessments.max_score Decimal(5,2) — the
+  // column holds at most 999.99, so @Max(1000) overflowed and 5xx'd on the write.
+  @Max(999.99)
   @IsOptional()
   max_score?: number;
 
@@ -379,7 +381,9 @@ export class RecordPracticalScoreDto {
   @ApiProperty({ description: 'Score achieved' })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  @Max(1000)
+  // score maps to jss_practical_scores.score Decimal(5,2) — the column holds at
+  // most 999.99, so @Max(1000) overflowed and 5xx'd on the write.
+  @Max(999.99)
   score!: number;
 
   @ApiPropertyOptional({ description: 'Feedback for the student' })

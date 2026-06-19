@@ -25,6 +25,7 @@ describe('StaffService', () => {
     },
     subject_assignments: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
       delete: jest.fn(),
     },
@@ -539,6 +540,38 @@ describe('StaffService', () => {
           }),
         },
       );
+    });
+
+    it('dedups a double-submit on the natural key and returns the prior row', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      const prior = { id: 'assign-existing', teacher_user_id: 'user-123' };
+      mockPrismaService.subject_assignments.findFirst.mockResolvedValue(prior);
+
+      const result = await service.assignSubject({
+        staffId: 'staff-1',
+        subjectId: 'sub-1',
+        classId: 'class-1',
+        academicYearId: 'ay-1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(result).toBe(prior);
+      expect(
+        mockPrismaService.subject_assignments.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          teacher_user_id: 'user-123',
+          subject_id: 'sub-1',
+          class_id: 'class-1',
+          academic_year_id: 'ay-1',
+        },
+      });
+      expect(
+        mockPrismaService.subject_assignments.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('scopes the staff lookup by tenant_id (R4-11 cross-tenant guard)', async () => {

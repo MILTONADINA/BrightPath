@@ -4,10 +4,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolvePaymentStudentId } from './financial-payment-student.helper';
 import { getReceiptScoped } from './financial-child-scope.helper';
 import { findDuplicatePayment } from './financial-payment-dedup.helper';
-import {
-  invoiceStatusForPaid,
-  OUTSTANDING_INVOICE_STATUSES,
-} from '../finance/invoice-status';
+import { OUTSTANDING_INVOICE_STATUSES } from '../finance/invoice-status';
+import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
 
 @Injectable()
 export class FinancialPaymentsService {
@@ -70,19 +68,9 @@ export class FinancialPaymentsService {
         });
         if (existing) return existing;
       }
-      if (invoice) {
-        const paid = Math.round((Number(invoice.amount_paid) || 0) * 100) / 100;
-        const total =
-          Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
-        const outstanding = Math.round((total - paid) * 100) / 100;
-        // Only enforce against a known positive total (a null/0 total means the
-        // amount is not yet set, so we don't block the payment).
-        if (total > 0 && amount > outstanding && outstanding >= 0) {
-          throw new BadRequestException(
-            `Payment amount (${amount}) exceeds outstanding balance (${outstanding})`,
-          );
-        }
-      }
+      // NOTE: overpayment is no longer pre-checked off the stale start-of-tx
+      // read (a TOCTOU window two concurrent payments both passed). It is
+      // enforced race-safely on the guarded increment below.
 
       const payment = await tx.payments.create({
         data: {
@@ -101,29 +89,34 @@ export class FinancialPaymentsService {
       });
 
       if (invoiceId && invoice) {
-        // Atomic, tenant-scoped increment so concurrent payments to the same
-        // invoice cannot lose an update (the previous read-modify-write could).
-        await tx.invoices.updateMany({
-          where: { id: invoiceId, tenant_id: tenantId },
+        // Overpayment enforced on the WRITE (mirrors the refund decrement's
+        // `amount_paid: { gte }` guard): for a known positive total, bound the
+        // new paid total with `amount_paid: { lte: total - amount }` so the
+        // stale pre-check can't be raced past the cap. 0 rows => a concurrent
+        // payment consumed the balance and this overpays. Unknown/0 total keeps
+        // the prior unconditional increment.
+        const total =
+          Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
+        const where =
+          total > 0
+            ? {
+                id: invoiceId,
+                tenant_id: tenantId,
+                amount_paid: { lte: Math.round((total - amount) * 100) / 100 },
+              }
+            : { id: invoiceId, tenant_id: tenantId };
+        const incremented = await tx.invoices.updateMany({
+          where,
           data: { amount_paid: { increment: amount } },
         });
-        // Derive status from the POST-increment amount_paid, not the stale
-        // start-of-tx read — a concurrent payment would otherwise desync it.
-        // Re-read the fresh row and compare-and-set the status.
-        const fresh = await tx.invoices.findFirst({
-          where: { id: invoiceId, tenant_id: tenantId },
-          select: { amount_paid: true, total_amount: true },
-        });
-        if (fresh) {
-          const freshPaid =
-            Math.round((Number(fresh.amount_paid) || 0) * 100) / 100;
-          const freshTotal =
-            Math.round((Number(fresh.total_amount) || 0) * 100) / 100;
-          await tx.invoices.updateMany({
-            where: { id: invoiceId, tenant_id: tenantId },
-            data: { status: invoiceStatusForPaid(freshPaid, freshTotal) },
-          });
+        if (total > 0 && incremented.count === 0) {
+          throw new BadRequestException(
+            `Payment amount (${amount}) exceeds outstanding balance`,
+          );
         }
+        // Derive status from the POST-increment amount_paid (never the stale
+        // start-of-tx read) — shared with the refund/reconcile paths.
+        await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
       }
       return payment;
     });

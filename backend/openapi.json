@@ -32260,6 +32260,96 @@
         ]
       }
     },
+    "/api/v1/assignments/submissions/{id}/grade": {
+      "post": {
+        "operationId": "AssignmentSubmissionsController_grade",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeSubmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Submission graded"
+          },
+          "403": {
+            "description": "Forbidden - not your assignment"
+          },
+          "404": {
+            "description": "Submission not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grade an assignment submission",
+        "tags": [
+          "Assignments"
+        ]
+      }
+    },
+    "/api/v1/assignments/submissions/{id}/return": {
+      "patch": {
+        "operationId": "AssignmentSubmissionsController_returnSubmission",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnSubmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Submission returned"
+          },
+          "403": {
+            "description": "Forbidden - not your assignment"
+          },
+          "404": {
+            "description": "Submission not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Return a graded submission to the student",
+        "tags": [
+          "Assignments"
+        ]
+      }
+    },
     "/api/v1/exams/timetable": {
       "post": {
         "operationId": "ExamsController_createTimetableEntry",
@@ -45590,7 +45680,13 @@
           },
           "channel": {
             "type": "string",
-            "description": "Delivery channel (email, sms, push, in_app)"
+            "description": "Delivery channel",
+            "enum": [
+              "email",
+              "sms",
+              "push",
+              "in_app"
+            ]
           },
           "subject": {
             "type": "string",
@@ -45612,7 +45708,13 @@
         "properties": {
           "channel": {
             "type": "string",
-            "description": "Channel to test (email, sms, push, in_app)"
+            "description": "Channel to test",
+            "enum": [
+              "email",
+              "sms",
+              "push",
+              "in_app"
+            ]
           },
           "subject": {
             "type": "string",
@@ -56974,6 +57076,39 @@
             "type": "string",
             "description": "Assignment status (e.g. draft, published)",
             "maxLength": 50
+          }
+        }
+      },
+      "GradeSubmissionDto": {
+        "type": "object",
+        "properties": {
+          "score": {
+            "type": "number",
+            "description": "Points awarded for the submission."
+          },
+          "grade": {
+            "type": "string",
+            "description": "Optional letter/grade label."
+          },
+          "feedback": {
+            "type": "string",
+            "description": "Feedback shown to the student."
+          },
+          "return_to_student": {
+            "type": "boolean",
+            "description": "When true, immediately returns the graded work to the student."
+          }
+        },
+        "required": [
+          "score"
+        ]
+      },
+      "ReturnSubmissionDto": {
+        "type": "object",
+        "properties": {
+          "feedback": {
+            "type": "string",
+            "description": "Feedback shown to the student."
           }
         }
       },

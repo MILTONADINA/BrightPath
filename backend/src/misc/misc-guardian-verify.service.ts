@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { RateLimitService } from '../cache/rate-limit.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import {
   CreateParentVerificationDto,
@@ -19,7 +20,17 @@ import {
  */
 @Injectable()
 export class MiscGuardianVerifyService {
-  constructor(private readonly prisma: PrismaService) {}
+  // Brute-force lockout on the 6-digit OTP (mirrors the sibling OTP services:
+  // OnboardingOtpService / MiscAuthOtpChallengeService) — 5 verify attempts per
+  // pending verification id within a 15-minute window, Postgres-backed so it
+  // holds across serverless instances.
+  private static readonly VERIFY_MAX_ATTEMPTS = 5;
+  private static readonly VERIFY_WINDOW_SEC = 15 * 60;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rateLimit: RateLimitService,
+  ) {}
 
   private async resolveTenant(userId: string): Promise<string> {
     const profile = await this.prisma.profiles.findUnique({
@@ -112,6 +123,19 @@ export class MiscGuardianVerifyService {
     });
     if (!record) {
       throw new NotFoundException('No pending verification for this parent');
+    }
+    // Brute-force lockout BEFORE comparing the code, keyed on the server-
+    // resolved record id (not the client parent_id) so the cap can't be reset
+    // by varying the request. Counts every attempt; throws once exceeded.
+    const attempt = await this.rateLimit.check(
+      `guardian-otp-verify:${record.id}`,
+      MiscGuardianVerifyService.VERIFY_MAX_ATTEMPTS,
+      MiscGuardianVerifyService.VERIFY_WINDOW_SEC,
+    );
+    if (!attempt.allowed) {
+      throw new BadRequestException(
+        'Too many attempts. Please request a new code.',
+      );
     }
     if (!record.verification_code || record.verification_code !== dto.code) {
       throw new BadRequestException('Invalid verification code');

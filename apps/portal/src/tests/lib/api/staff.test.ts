@@ -377,13 +377,21 @@ describe('Staff API Service', () => {
   });
 
   describe('assignHOD', () => {
-    it('calls POST /staff/hod-assignments', async () => {
+    it('calls POST /principal/assign-hod with snake_case AssignHodDto body', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'hod1' } });
-      const result = await assignHOD('d1', 's1', 'ay1');
-      expect(mockPost).toHaveBeenCalledWith('/staff/hod-assignments', {
-        departmentId: 'd1', staffId: 's1', academicYearId: 'ay1',
+      const result = await assignHOD('d1', 's1', 'role change');
+      expect(mockPost).toHaveBeenCalledWith('/principal/assign-hod', {
+        department_id: 'd1', hod_id: 's1', reason: 'role change',
       });
       expect(result).toEqual({ id: 'hod1' });
+    });
+
+    it('omits reason when not supplied', async () => {
+      mockPost.mockResolvedValueOnce({ data: { id: 'hod2' } });
+      await assignHOD('d1', 's1');
+      expect(mockPost).toHaveBeenCalledWith('/principal/assign-hod', {
+        department_id: 'd1', hod_id: 's1',
+      });
     });
   });
 

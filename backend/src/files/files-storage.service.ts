@@ -4,7 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ConfirmUploadDto, FileResponseDto, FileCategory } from './dto';
-import { assertSafeTenantPath } from './path-safety.helper';
+import {
+  assertSafeTenantPath,
+  assertStoredObjectAllowed,
+  resolveStoredObjectMeta,
+} from './path-safety.helper';
 
 const STORAGE_BUCKET = 'uploads';
 
@@ -51,9 +55,8 @@ export class FilesStorageService {
     mimeType: string,
     fileSize: number,
   ): Promise<FileResponseDto> {
-    // SEC (R74): defense-in-depth against path traversal / cross-tenant escape.
-    // A naive prefix check passes `tenantA/../tenantB/secret.pdf`; the helper
-    // hard-rejects `..`/leading-slash/backslash/NUL before the prefix check.
+    // SEC (R74): defense-in-depth path-traversal / cross-tenant guard. See
+    // assertSafeTenantPath for the full rationale.
     assertSafeTenantPath(dto.path, tenantId);
 
     const client = this.supabase.getClient();
@@ -70,36 +73,33 @@ export class FilesStorageService {
       );
     }
 
-    // Prefer the real object metadata from storage (size/mime) over whatever
-    // the client asserted, falling back to the client-supplied values.
-    const storageObject =
-      fileList?.find(
-        (f) => f.name === dto.path.substring(dto.path.lastIndexOf('/') + 1),
-      ) ?? fileList?.[0];
-
-    if (fileList && fileList.length === 0) {
-      throw new DomainException(
-        ErrorCode.FILE_NOT_FOUND,
-        'File not found in storage. Ensure the upload completed successfully.',
-        { path: dto.path },
-      );
-    }
-
-    const objMeta = storageObject?.metadata as
-      | { size?: number; mimetype?: string }
-      | undefined;
-    const resolvedMime =
-      objMeta?.mimetype ?? mimeType ?? 'application/octet-stream';
-    const resolvedSize =
-      typeof objMeta?.size === 'number' ? objMeta.size : fileSize;
+    // Resolve the REAL stored MIME/size (preferring storage metadata over the
+    // client's claims); throws FILE_NOT_FOUND if the upload never landed.
+    const { resolvedMime, resolvedSize } = resolveStoredObjectMeta(
+      fileList,
+      dto.path.substring(dto.path.lastIndexOf('/') + 1),
+      mimeType,
+      fileSize,
+    );
 
     // R71-04: idempotent on path — a re-confirm must not duplicate the row.
     const existing = await this.prisma.file_records.findFirst({
       where: { tenant_id: tenantId, path: dto.path, deleted_at: null },
     });
     if (existing) return this.toResponse(existing);
-    // SEC (R71-10): store only the path, never a public getPublicUrl link —
-    // downloads use a per-request signed URL minted after the ownership guard.
+
+    // SEC (stored XSS + DoS): re-validate the ACTUAL stored metadata (not the
+    // client-declared MIME/size) and delete the offending bytes BEFORE
+    // registering them. See assertStoredObjectAllowed for the rationale.
+    await assertStoredObjectAllowed(
+      dto.path,
+      dto.category,
+      resolvedMime,
+      resolvedSize,
+      () => client.storage.from(STORAGE_BUCKET).remove([dto.path]),
+    );
+    // SEC (R71-10): store only the path, never a public link — downloads use a
+    // per-request signed URL minted after the ownership guard.
     const record = await this.prisma.file_records.create({
       data: {
         tenant_id: tenantId,

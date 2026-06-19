@@ -64,6 +64,7 @@ describe('ExamTimetableSlotsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
       prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue(null);
       prisma.exam_timetable_slots.create.mockResolvedValue({ id: 'slot-1' });
 
       const result = await service.create(USER, createDto);
@@ -115,10 +116,35 @@ describe('ExamTimetableSlotsService', () => {
       expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
     });
 
+    it('dedups a double-submit on the full natural key and skips create', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
+      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      const prior = { id: 'slot-existing' };
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue(prior);
+
+      const result = await service.create(USER, createDto);
+
+      expect(result).toBe(prior);
+      const where =
+        prisma.exam_timetable_slots.findFirst.mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        tenant_id: TENANT,
+        term_id: createDto.term_id,
+        course_id: createDto.course_id,
+        venue: 'Hall A',
+        deleted_at: null,
+      });
+      expect(where.exam_date).toBeInstanceOf(Date);
+      expect(where.start_time).toBeInstanceOf(Date);
+      expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
+    });
+
     it('defaults venue/invigilator to null when omitted', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
       prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.exam_timetable_slots.findFirst.mockResolvedValue(null);
       prisma.exam_timetable_slots.create.mockResolvedValue({ id: 'slot-2' });
 
       const { venue: _venue, ...noVenue } = createDto;

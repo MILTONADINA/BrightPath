@@ -4,6 +4,8 @@ import { AssignmentsController } from './assignments.controller';
 import { AssignmentsAdminController } from './assignments-admin.controller';
 import { AssignmentFilesController } from './assignment-files.controller';
 import { AssignmentFilesService } from './assignment-files.service';
+import { AssignmentSubmissionsController } from './assignment-submissions.controller';
+import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -12,8 +14,13 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssignmentsController,
     AssignmentsAdminController,
     AssignmentFilesController,
+    AssignmentSubmissionsController,
   ],
-  providers: [AssignmentsService, AssignmentFilesService],
+  providers: [
+    AssignmentsService,
+    AssignmentFilesService,
+    AssignmentSubmissionsService,
+  ],
   exports: [AssignmentsService],
 })
 export class AssignmentsModule {}

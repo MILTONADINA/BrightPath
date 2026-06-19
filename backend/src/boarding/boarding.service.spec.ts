@@ -42,6 +42,7 @@ describe('BoardingService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
     },
     mess_bills: {
@@ -575,13 +576,19 @@ describe('BoardingService', () => {
   describe('approveExeatRequest', () => {
     it('should approve a pending exeat request', async () => {
       const request = { id: 'e1', status: 'pending' };
-      mockPrismaService.exeat_requests.findFirst.mockResolvedValue(request);
       const approved = {
         ...request,
         status: 'approved',
         approved_by: 'admin-1',
       };
-      mockPrismaService.exeat_requests.update.mockResolvedValue(approved);
+      // findFirst is called twice: the NotFound check, then the post-write read.
+      mockPrismaService.exeat_requests.findFirst
+        .mockResolvedValueOnce(request)
+        .mockResolvedValueOnce(approved);
+      // Atomic compare-and-set wins (count===1).
+      mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.approveExeatRequest(
         'e1',
@@ -590,8 +597,9 @@ describe('BoardingService', () => {
       );
 
       expect(result.status).toBe('approved');
-      expect(mockPrismaService.exeat_requests.update).toHaveBeenCalledWith(
+      expect(mockPrismaService.exeat_requests.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'e1', tenant_id: 'tenant-1', status: 'pending' },
           data: expect.objectContaining({
             status: 'approved',
             approved_by: 'admin-1',
@@ -608,15 +616,19 @@ describe('BoardingService', () => {
       ).rejects.toThrow('Exeat request not found');
     });
 
-    it('should throw BadRequestException when request is not pending', async () => {
+    it('should throw ConflictException when already transitioned (double-approve)', async () => {
       mockPrismaService.exeat_requests.findFirst.mockResolvedValue({
         id: 'e1',
-        status: 'approved',
+        status: 'pending',
+      });
+      // Concurrent approver already flipped it -> guarded write matches 0 rows.
+      mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
+        count: 0,
       });
 
       await expect(
         service.approveExeatRequest('e1', 'tenant-1', 'admin-1'),
-      ).rejects.toThrow('Request is not pending');
+      ).rejects.toThrow('Request is no longer pending');
     });
   });
 
@@ -626,13 +638,17 @@ describe('BoardingService', () => {
   describe('rejectExeatRequest', () => {
     it('should reject an exeat request', async () => {
       const request = { id: 'e1', status: 'pending' };
-      mockPrismaService.exeat_requests.findFirst.mockResolvedValue(request);
       const rejected = {
         ...request,
         status: 'rejected',
         rejection_reason: 'No reason',
       };
-      mockPrismaService.exeat_requests.update.mockResolvedValue(rejected);
+      mockPrismaService.exeat_requests.findFirst
+        .mockResolvedValueOnce(request)
+        .mockResolvedValueOnce(rejected);
+      mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.rejectExeatRequest(
         'e1',
@@ -641,8 +657,9 @@ describe('BoardingService', () => {
       );
 
       expect(result.status).toBe('rejected');
-      expect(mockPrismaService.exeat_requests.update).toHaveBeenCalledWith(
+      expect(mockPrismaService.exeat_requests.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'e1', tenant_id: 'tenant-1', status: 'pending' },
           data: expect.objectContaining({
             status: 'rejected',
             rejection_reason: 'No reason',
@@ -657,6 +674,20 @@ describe('BoardingService', () => {
       await expect(
         service.rejectExeatRequest('bad', 'tenant-1', 'reason'),
       ).rejects.toThrow('Exeat request not found');
+    });
+
+    it('should throw ConflictException when already transitioned', async () => {
+      mockPrismaService.exeat_requests.findFirst.mockResolvedValue({
+        id: 'e1',
+        status: 'pending',
+      });
+      mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
+        count: 0,
+      });
+
+      await expect(
+        service.rejectExeatRequest('e1', 'tenant-1', 'reason'),
+      ).rejects.toThrow('Request is no longer pending');
     });
   });
 
@@ -817,22 +848,24 @@ describe('BoardingService', () => {
   // =========================================================================
   describe('recordExeatReturn', () => {
     it('should record return for an approved exeat', async () => {
-      mockPrismaService.exeat_requests.findFirst.mockResolvedValue({
-        id: 'e1',
-        status: 'approved',
-      });
       const returned = {
         id: 'e1',
         status: 'returned',
         sign_in_time: new Date(),
       };
-      mockPrismaService.exeat_requests.update.mockResolvedValue(returned);
+      mockPrismaService.exeat_requests.findFirst
+        .mockResolvedValueOnce({ id: 'e1', status: 'approved' })
+        .mockResolvedValueOnce(returned);
+      mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.recordExeatReturn('e1', 'tenant-1');
 
       expect(result.status).toBe('returned');
-      expect(mockPrismaService.exeat_requests.update).toHaveBeenCalledWith(
+      expect(mockPrismaService.exeat_requests.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'e1', tenant_id: 'tenant-1', status: 'approved' },
           data: expect.objectContaining({
             status: 'returned',
             sign_in_time: expect.any(Date),
@@ -849,10 +882,13 @@ describe('BoardingService', () => {
       ).rejects.toThrow('Exeat request not found');
     });
 
-    it('should throw BadRequestException when exeat was not approved', async () => {
+    it('should throw ConflictException when exeat was not approved', async () => {
       mockPrismaService.exeat_requests.findFirst.mockResolvedValue({
         id: 'e1',
         status: 'pending',
+      });
+      mockPrismaService.exeat_requests.updateMany.mockResolvedValue({
+        count: 0,
       });
 
       await expect(service.recordExeatReturn('e1', 'tenant-1')).rejects.toThrow(

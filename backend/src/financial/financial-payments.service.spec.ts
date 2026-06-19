@@ -129,9 +129,10 @@ describe('FinancialPaymentsService', () => {
         invoice_id: 'inv-1',
       });
 
-      // The increment is its own atomic statement (no status alongside it).
+      // The increment is its own atomic statement (no status alongside it),
+      // now overpayment-guarded with `amount_paid: { lte: total - amount }`.
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 0 } },
         data: { amount_paid: { increment: 50000 } },
       });
       // The status is recomputed from the fresh post-increment read.
@@ -285,7 +286,7 @@ describe('FinancialPaymentsService', () => {
       // Only the increment ran; the status updateMany was skipped.
       expect(mockTx.invoices.updateMany).toHaveBeenCalledTimes(1);
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 0 } },
         data: { amount_paid: { increment: 100 } },
       });
     });
@@ -640,10 +641,54 @@ describe('FinancialPaymentsService', () => {
       });
 
       expect(created).toHaveBeenCalled();
-      // The invoice IS credited exactly once for a legitimate new payment.
+      // The invoice IS credited exactly once for a legitimate new payment, via
+      // the overpayment-guarded increment (lte: total - amount = 1000 - 500).
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 500 } },
         data: { amount_paid: { increment: 500 } },
+      });
+    });
+
+    // LOW (TOCTOU): overpayment is enforced on the WRITE. If a concurrent
+    // payment consumed the balance between the start-of-tx read and the
+    // increment, the guarded `amount_paid: { lte: total - amount }` write
+    // matches 0 rows -> the payment would overpay -> reject (rolls back create).
+    it('rejects an overpayment when the guarded increment matches 0 rows', async () => {
+      const mockTx = {
+        payments: {
+          create: jest.fn().mockResolvedValue({ id: 'pay-over', amount: 600 }),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        invoices: {
+          findFirst: jest.fn().mockResolvedValueOnce({
+            id: 'inv-1',
+            amount_paid: 500,
+            total_amount: 1000,
+            student_id: 'stu-1',
+          }),
+          // The race-safe write claims 0 rows: another payment already paid it.
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(mockTx),
+      );
+
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          amount: 600, // 500 already paid + 600 > 1000 total -> overpay
+          payment_method: 'cash',
+          invoice_id: 'inv-1',
+          payment_date: '2026-04-01',
+        }),
+      ).rejects.toThrow(/exceeds outstanding balance/);
+
+      // The guarded increment was attempted with the lte bound; the status
+      // recompute never ran (the throw rolled the tx back).
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledTimes(1);
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 400 } },
+        data: { amount_paid: { increment: 600 } },
       });
     });
   });

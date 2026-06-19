@@ -43,4 +43,34 @@ describe('CreatePolicyDto', () => {
       0,
     );
   });
+
+  it('rejects over-long template_type / name / description', async () => {
+    const dto = plainToInstance(CreatePolicyDto, {
+      organization_id: 'org-1',
+      template_type: 'a'.repeat(101),
+      name: 'b'.repeat(201),
+      description: 'c'.repeat(2001),
+      template_data: {},
+    });
+    const errors = await validate(dto);
+    const props = errors.map((e) => e.property);
+    expect(props).toEqual(
+      expect.arrayContaining(['template_type', 'name', 'description']),
+    );
+  });
+
+  it('accepts values at the MaxLength bounds', async () => {
+    const dto = plainToInstance(CreatePolicyDto, {
+      organization_id: 'org-1',
+      template_type: 'a'.repeat(100),
+      name: 'b'.repeat(200),
+      description: 'c'.repeat(2000),
+      template_data: {},
+    });
+    const errors = await validate(dto);
+    const props = errors.map((e) => e.property);
+    expect(props).not.toContain('template_type');
+    expect(props).not.toContain('name');
+    expect(props).not.toContain('description');
+  });
 });

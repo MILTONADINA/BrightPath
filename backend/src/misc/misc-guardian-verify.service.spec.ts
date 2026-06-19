@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { MiscGuardianVerifyService } from './misc-guardian-verify.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RateLimitService } from '../cache/rate-limit.service';
 
 describe('MiscGuardianVerifyService', () => {
   let service: MiscGuardianVerifyService;
@@ -20,16 +21,24 @@ describe('MiscGuardianVerifyService', () => {
       updateMany: jest.fn(),
     },
   };
+  const rateLimit = { check: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MiscGuardianVerifyService,
         { provide: PrismaService, useValue: prisma },
+        { provide: RateLimitService, useValue: rateLimit },
       ],
     }).compile();
     service = module.get(MiscGuardianVerifyService);
     jest.clearAllMocks();
+    // Default: under the brute-force cap so existing validateOtp tests pass.
+    rateLimit.check.mockResolvedValue({
+      allowed: true,
+      current: 1,
+      remaining: 4,
+    });
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
     // R16-01 FK guard default: the linked student is in the caller's tenant.
     prisma.students.findFirst.mockResolvedValue({ id: 's1' });
@@ -191,6 +200,32 @@ describe('MiscGuardianVerifyService', () => {
     await expect(
       service.validateOtp('u1', { parent_id: 'p1', code: '000000' }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('validateOtp locks out after too many attempts (brute-force cap)', async () => {
+    prisma.parent_verifications.findFirst.mockResolvedValue({
+      id: 'v1',
+      verification_code: '111111',
+      expires_at: new Date(Date.now() + 60000),
+      created_at: new Date(),
+    });
+    // Cap exceeded: reject BEFORE comparing the code, keyed on the record id.
+    rateLimit.check.mockResolvedValue({
+      allowed: false,
+      current: 6,
+      remaining: 0,
+    });
+    await expect(
+      service.validateOtp('u1', { parent_id: 'p1', code: '000000' }),
+    ).rejects.toThrow('Too many attempts');
+    // The cap keys on the server-resolved record id, not the client parent_id.
+    expect(rateLimit.check).toHaveBeenCalledWith(
+      'guardian-otp-verify:v1',
+      5,
+      15 * 60,
+    );
+    // It short-circuits before the wrong-code branch would even run.
+    expect(prisma.parent_verifications.update).not.toHaveBeenCalled();
   });
 
   it('validateOtp marks verified on a correct code', async () => {

@@ -69,6 +69,7 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
     createSignedUploadUrl: jest.Mock;
     list: jest.Mock;
     getPublicUrl: jest.Mock;
+    remove: jest.Mock;
   };
 
   beforeAll(async () => {
@@ -78,12 +79,20 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
         error: null,
       }),
       list: jest.fn().mockResolvedValue({
-        data: [{ name: 'mock.jpg' }],
+        // Real stored metadata (content-type + size) — confirmUpload re-validates
+        // the ACTUAL object against the category allow-list, not the client claim.
+        data: [
+          {
+            name: 'mock.jpg',
+            metadata: { mimetype: 'image/jpeg', size: 1024 },
+          },
+        ],
         error: null,
       }),
       getPublicUrl: jest.fn().mockReturnValue({
         data: { publicUrl: 'https://storage.supabase.co/mock.jpg' },
       }),
+      remove: jest.fn().mockResolvedValue({ data: null, error: null }),
     };
 
     const mockSupabaseClient = {
@@ -183,12 +192,15 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
       error: null,
     });
     mockSupabaseStorage.list.mockResolvedValue({
-      data: [{ name: 'mock.jpg' }],
+      data: [
+        { name: 'mock.jpg', metadata: { mimetype: 'image/jpeg', size: 1024 } },
+      ],
       error: null,
     });
     mockSupabaseStorage.getPublicUrl.mockReturnValue({
       data: { publicUrl: 'https://storage.supabase.co/mock.jpg' },
     });
+    mockSupabaseStorage.remove.mockResolvedValue({ data: null, error: null });
   });
 
   // ── 1. Category enum validation ──────────────────────────────────────────
@@ -459,9 +471,15 @@ describe('Files upload contract integration (POST /files/upload-url, POST /files
     it('returns 201 and file metadata when confirm succeeds', async () => {
       const validPath = `${TEST_TENANT_ID}/avatar/2026/valid-file.jpg`;
 
-      // Storage confirms the file exists
+      // Storage confirms the file exists, with real image metadata so the
+      // stored-object re-validation (type + size) passes.
       mockSupabaseStorage.list.mockResolvedValueOnce({
-        data: [{ name: 'valid-file.jpg' }],
+        data: [
+          {
+            name: 'valid-file.jpg',
+            metadata: { mimetype: 'image/jpeg', size: 1024 },
+          },
+        ],
         error: null,
       });
 

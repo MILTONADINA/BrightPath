@@ -77,15 +77,36 @@ export class ExamTimetableSlotsService {
       }
     }
 
+    const examDate = new Date(dto.exam_date);
+    const startTime = ExamTimetableSlotsService.toTime(dto.start_time);
+    const venue = dto.venue?.trim() ?? null;
+
+    // Idempotency: a double-submit must not create a duplicate slot. Dedup on
+    // the FULL natural identity (tenant + term + course + exam_date + start_time
+    // + venue) so two legitimately distinct sittings (different date/time/room)
+    // are still allowed; only a byte-identical re-submit is collapsed.
+    const existing = await this.prisma.exam_timetable_slots.findFirst({
+      where: {
+        tenant_id: tenantId,
+        term_id: dto.term_id,
+        course_id: dto.course_id,
+        exam_date: examDate,
+        start_time: startTime,
+        venue,
+        deleted_at: null,
+      },
+    });
+    if (existing) return existing;
+
     return this.prisma.exam_timetable_slots.create({
       data: {
         tenant_id: tenantId,
         term_id: dto.term_id,
         course_id: dto.course_id,
-        exam_date: new Date(dto.exam_date),
-        start_time: ExamTimetableSlotsService.toTime(dto.start_time),
+        exam_date: examDate,
+        start_time: startTime,
         end_time: ExamTimetableSlotsService.toTime(dto.end_time),
-        venue: dto.venue?.trim() ?? null,
+        venue,
         invigilator_id: dto.invigilator_id ?? null,
       },
     });

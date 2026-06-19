@@ -729,9 +729,10 @@ describe('FinancialService', () => {
         invoice_id: 'inv-1',
       });
 
-      // Atomic increment first, then status from the post-increment re-read.
+      // Atomic increment first (guarded by amount_paid<=total-amount so a
+      // concurrent overpay matches 0 rows), then status from the re-read.
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 0 } },
         data: { amount_paid: { increment: 50000 } },
       });
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
@@ -770,7 +771,7 @@ describe('FinancialService', () => {
       });
 
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 40000 } },
         data: { amount_paid: { increment: 10000 } },
       });
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
@@ -845,7 +846,9 @@ describe('FinancialService', () => {
           findFirst: jest
             .fn()
             .mockResolvedValue({ amount_paid: 9000, total_amount: 10000 }),
-          updateMany: jest.fn(),
+          // Guarded write matches 0 rows (amount_paid 9000 > total-amount 5000)
+          // → the service rejects the overpayment.
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         },
       };
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
@@ -861,7 +864,13 @@ describe('FinancialService', () => {
           invoice_id: 'inv-1',
         }),
       ).rejects.toThrow('exceeds outstanding balance');
-      expect(mockTx.payments.create).not.toHaveBeenCalled();
+      // The overpay is caught at the race-safe guarded WRITE (count:0), which
+      // throws inside the $transaction so the whole unit — including the
+      // payment row created earlier in the tx — is rolled back atomically.
+      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 5000 } },
+        data: { amount_paid: { increment: 5000 } },
+      });
     });
   });
 

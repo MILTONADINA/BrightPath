@@ -10,6 +10,8 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import GradeIcon from "@mui/icons-material/Grade";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CircularProgress from "@mui/material/CircularProgress";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -39,8 +41,13 @@ export default function AssignmentSubmissions() {
   const graded = typedSubmissions.filter(s => s.score !== null && s.score !== undefined);
   const pending = typedSubmissions.filter(s => s.score === null || s.score === undefined);
 
+  // The LMS submission-grading endpoint (POST /lms/submissions/:id/grade) is not
+  // yet built on the backend (needs an owner-gated DB migration). Keep the
+  // listing visible but block grading so a click can never fire the 404.
+  const gradingUnavailable = true;
+
   const handleGrade = () => {
-    if (gradeDialog.submission) {
+    if (!gradingUnavailable && gradeDialog.submission) {
       gradeSubmission.mutate(
         { submissionId: gradeDialog.submission.id, input: gradeInput },
         { onSuccess: () => { setGradeDialog({ show: false }); setGradeInput({ score: 0, feedback: "" }); } }
@@ -53,6 +60,12 @@ export default function AssignmentSubmissions() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Assignment Submissions" description="View and grade student submissions" />
+
+      <Alert severity="info">
+        <AlertTitle>Coming soon</AlertTitle>
+        Grading LMS submissions is not yet available. You can review submissions
+        below; saving grades will be enabled in an upcoming release.
+      </Alert>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
         <Label>Assignment ID</Label>
@@ -109,7 +122,7 @@ export default function AssignmentSubmissions() {
                         <TableCell>{format(new Date(sub.submitted_at), "MMM d, yyyy HH:mm")}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[sub.status] || "outline"}>{sub.status}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{sub.score !== null && sub.score !== undefined ? `${sub.score}/${sub.max_score || 100}` : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'right' }}><Button size="sm" variant="ghost" onClick={() => { setGradeDialog({ show: true, submission: sub }); setGradeInput({ score: sub.score || 0, feedback: sub.feedback || "" }); }}><GradeIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Grade</Button></TableCell>
+                        <TableCell sx={{ textAlign: 'right' }}><Button size="sm" variant="ghost" disabled={gradingUnavailable} onClick={() => { setGradeDialog({ show: true, submission: sub }); setGradeInput({ score: sub.score || 0, feedback: sub.feedback || "" }); }}><GradeIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Grade</Button></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -139,7 +152,7 @@ export default function AssignmentSubmissions() {
           </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setGradeDialog({ show: false })}>Cancel</Button>
-            <Button onClick={handleGrade} disabled={gradeSubmission.isPending}>{gradeSubmission.isPending ? "Saving..." : "Save Grade"}</Button>
+            <Button onClick={handleGrade} disabled={gradingUnavailable || gradeSubmission.isPending}>{gradeSubmission.isPending ? "Saving..." : "Save Grade"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

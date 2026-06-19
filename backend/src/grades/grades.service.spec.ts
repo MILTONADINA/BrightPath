@@ -133,19 +133,26 @@ describe('GradesService', () => {
       .fn()
       .mockImplementation(ownEcho);
     mockPrismaService.terms.findMany = jest.fn().mockImplementation(ownEcho);
-    // assessments.findMany is queried with two shapes: the FK-ownership echo
-    // (`select: { id: true }` only) and the max_marks/weight lookups. Only echo
-    // ownership for the id-only shape; other shapes fall through so per-test
-    // `mockResolvedValue([{ id, max_marks }])` setups still drive those paths.
+    // assessments.findMany is queried with three shapes now:
+    //  (1) the FK-ownership + marks-in-range echo from grades-tenant-guard
+    //      (`select: { id: true, max_marks: true }`) — return owned ids with a
+    //      generous max_marks so both the cross-tenant AND the marks<=max checks
+    //      pass by default; individual tests override to exercise rejections.
+    //  (2) the legacy id-only ownership echo (`select: { id: true }`).
+    //  (3) the max_marks/weight stats lookups — fall through so per-test
+    //      `mockResolvedValue([{ id, max_marks }])` setups still drive them.
     mockPrismaService.assessments.findMany = jest
       .fn()
       .mockImplementation((args: any) => {
-        if (
+        const idOnly =
           args?.select?.id === true &&
-          args?.select?.max_marks === undefined &&
           args?.select?.weight === undefined &&
-          args?.where?.tenant_id != null
-        ) {
+          args?.where?.tenant_id != null;
+        if (idOnly && args?.select?.max_marks === true) {
+          const ids: string[] = args?.where?.id?.in ?? [];
+          return Promise.resolve(ids.map((id) => ({ id, max_marks: 1000 })));
+        }
+        if (idOnly && args?.select?.max_marks === undefined) {
           const ids: string[] = args?.where?.id?.in ?? [];
           return Promise.resolve(ids.map((id) => ({ id })));
         }
@@ -907,6 +914,30 @@ describe('GradesService', () => {
       expect(mockTx.grades.update).not.toHaveBeenCalled();
       expect(result.id).toBe('new-1');
     });
+
+    // Domain invariant (HIGH): /grades/upsert used to skip the marks<=max check
+    // the create path enforces, so marks_obtained > the ASSESSMENT max_marks
+    // slipped through → percentage > 100% + Decimal(5,2) overflow → 5xx. The
+    // guard now rejects it (GRADE_OUT_OF_RANGE, 4xx) BEFORE any write.
+    it('rejects upsert when marks exceed the assessment max — no write (4xx not 5xx)', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a1', max_marks: 10 },
+      ]);
+      const txGrades = {
+        findFirst: jest.fn(),
+        update: jest.fn(),
+        create: jest.fn(),
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn({ grades: txGrades }));
+
+      await expect(
+        service.upsert({ ...dto, marks_obtained: 9999 } as any, 'user-1'),
+      ).rejects.toMatchObject({ code: ErrorCode.GRADE_OUT_OF_RANGE });
+      expect(txGrades.update).not.toHaveBeenCalled();
+      expect(txGrades.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('bulkUpsert', () => {
@@ -932,6 +963,33 @@ describe('GradesService', () => {
       const result = await service.bulkUpsert(dtos as any, 'user-1');
 
       expect(result).toEqual([{ id: 'g1' }]);
+    });
+
+    // Domain invariant (HIGH): /grades/bulk-upsert must reject any row whose
+    // marks_obtained exceeds the ASSESSMENT max_marks — the 9999/10 overflow
+    // case is a 4xx (GRADE_OUT_OF_RANGE), not a 5xx, and persists nothing.
+    it('rejects bulk-upsert when any row exceeds the assessment max — no write', async () => {
+      const dtos = [
+        {
+          tenant_id: 'tenant-1',
+          student_id: 's1',
+          subject_id: 'sub1',
+          assessment_id: 'a1',
+          class_id: 'c1',
+          term_id: 'term1',
+          marks_obtained: 9999,
+          max_marks: 10,
+        },
+      ];
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a1', max_marks: 10 },
+      ]);
+      mockPrismaService.grades.upsert.mockResolvedValue({ id: 'g1' });
+
+      await expect(
+        service.bulkUpsert(dtos as any, 'user-1'),
+      ).rejects.toMatchObject({ code: ErrorCode.GRADE_OUT_OF_RANGE });
+      expect(mockPrismaService.grades.upsert).not.toHaveBeenCalled();
     });
   });
 

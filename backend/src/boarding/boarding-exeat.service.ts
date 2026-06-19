@@ -1,7 +1,7 @@
 import {
   Injectable,
   NotFoundException,
-  BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -92,21 +92,27 @@ export class BoardingExeatService {
     });
   }
 
+  // TOCTOU sweep (mirrors leave-requests): keep the NotFound check, then
+  // compare-and-set the status via a guarded updateMany keyed on the valid
+  // source state. count===0 => another request transitioned it between read and
+  // write -> 409 (no double-approve / double-return).
   async approveExeatRequest(id: string, tenantId: string, approverId: string) {
     const request = await this.prisma.exeat_requests.findFirst({
       where: { id, tenant_id: tenantId },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
-    if (request.status !== 'pending')
-      throw new BadRequestException('Request is not pending');
-
-    return this.prisma.exeat_requests.update({
-      where: { id },
+    const transitioned = await this.prisma.exeat_requests.updateMany({
+      where: { id, tenant_id: tenantId, status: 'pending' },
       data: {
         status: 'approved',
         approved_by: approverId,
         approved_at: new Date(),
       },
+    });
+    if (transitioned.count === 0)
+      throw new ConflictException('Request is no longer pending');
+    return this.prisma.exeat_requests.findFirst({
+      where: { id, tenant_id: tenantId },
     });
   }
 
@@ -115,9 +121,14 @@ export class BoardingExeatService {
       where: { id, tenant_id: tenantId },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
-    return this.prisma.exeat_requests.update({
-      where: { id },
+    const transitioned = await this.prisma.exeat_requests.updateMany({
+      where: { id, tenant_id: tenantId, status: 'pending' },
       data: { status: 'rejected', rejection_reason: reason },
+    });
+    if (transitioned.count === 0)
+      throw new ConflictException('Request is no longer pending');
+    return this.prisma.exeat_requests.findFirst({
+      where: { id, tenant_id: tenantId },
     });
   }
 
@@ -126,11 +137,14 @@ export class BoardingExeatService {
       where: { id, tenant_id: tenantId },
     });
     if (!request) throw new NotFoundException('Exeat request not found');
-    if (request.status !== 'approved')
-      throw new BadRequestException('Exeat was not approved');
-    return this.prisma.exeat_requests.update({
-      where: { id },
+    const transitioned = await this.prisma.exeat_requests.updateMany({
+      where: { id, tenant_id: tenantId, status: 'approved' },
       data: { status: 'returned', sign_in_time: new Date() },
+    });
+    if (transitioned.count === 0)
+      throw new ConflictException('Exeat was not approved');
+    return this.prisma.exeat_requests.findFirst({
+      where: { id, tenant_id: tenantId },
     });
   }
 

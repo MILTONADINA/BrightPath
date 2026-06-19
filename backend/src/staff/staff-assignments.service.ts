@@ -36,6 +36,20 @@ export class StaffAssignmentsService {
     // write (404 on miss), mirroring assessment-tenant-guard.
     await this.assertRefsInTenant(data);
 
+    // Idempotency: a double-submit must not create a duplicate teaching
+    // assignment. Dedup on the natural key (tenant + teacher + subject + class +
+    // academic year); return the prior row instead of a second one.
+    const existing = await this.prisma.subject_assignments.findFirst({
+      where: {
+        tenant_id: data.tenantId,
+        teacher_user_id: staff.user_id,
+        subject_id: data.subjectId,
+        class_id: data.classId,
+        academic_year_id: data.academicYearId,
+      },
+    });
+    if (existing) return existing;
+
     return this.prisma.subject_assignments.create({
       data: {
         teacher_user_id: staff.user_id,

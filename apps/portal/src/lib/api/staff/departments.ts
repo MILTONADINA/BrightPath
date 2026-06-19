@@ -150,8 +150,23 @@ export interface HODAssignment {
   created_at: string;
 }
 
-export async function assignHOD(departmentId: string, staffId: string, academicYearId: string): Promise<HODAssignment> {
-  const { data } = await backendApi.post<HODAssignment>('/staff/hod-assignments', { departmentId, staffId, academicYearId });
+/** Response of POST /principal/assign-hod (PrincipalHodService.assignHod). */
+export interface AssignHODResult {
+  id: string;
+  tenant_id: string;
+  department_id: string;
+  hod_id: string;
+  [key: string]: unknown;
+}
+
+export async function assignHOD(departmentId: string, hodId: string, reason?: string): Promise<AssignHODResult> {
+  // Real endpoint: POST /principal/assign-hod (PrincipalHodController, AssignHodDto).
+  // tenant_id is resolved server-side from the caller's JWT, never sent.
+  const { data } = await backendApi.post<AssignHODResult>('/principal/assign-hod', {
+    department_id: departmentId,
+    hod_id: hodId,
+    ...(reason ? { reason } : {}),
+  });
   return data;
 }
 

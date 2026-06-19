@@ -1948,3 +1948,13 @@ Re-ran the 10-lens union. **8 of 10 lenses EMPTY**; 2 genuine HIGH (one portal c
 | HIGH | **Fee-reminder-rule create fully broken** — the dialog sent `trigger_type:'days_before_due'…` + wrong field names (`trigger_days`/`channel`/`template_id`/`is_active`) the backend `@IsIn(['before_due','on_due','after_due'])` + whitelist reject → every "Create Rule" 400'd. | Aligned the whole chain to `CreateFeeReminderRuleDto` (`before_due`/`days_offset`/`channels`/`message_template_id`/`is_enabled`); typed `CreateRuleInput` as the canonical Omit so future drift fails at compile. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,051 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (the `@Roles` change); portal tsc 0 + fee-reminder tests green. **Streak still 0** — even the broadest net catches ~1–2 narrow-but-real items/round on a codebase this size. **R115 = re-run the union; the loop continues until two consecutive genuinely-zero rounds.**
+
+## Round 115 — exhaustive @SkipRoles data-leak audit — 1 confirmed, fixed (family drained)
+
+Audited all 45 `@SkipRoles` controllers (4 partitioned agents + verify). **3 of 4 groups EMPTY** — confirming the vast majority are legitimately auth/onboarding/reference/self-scoped. 1 genuine leak.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **`GET /conversations/available-teachers`** (`@SkipRoles`) returned every teacher's **email** tenant-wide to any role (incl STUDENT), though the recipient picker only renders first/last name. | Dropped `email` from the `profiles` select + the return type/object (name-only); `@SkipRoles` stays (parents legitimately pick a teacher), the PII is gone. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,051 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged (service-only). **The `@SkipRoles` family is now drained** — 2 leaks total (R114 organization-parents + R115 available-teachers); the other 43 controllers verified legit. **Streak still 0; R116 = re-run the comprehensive union — with @SkipRoles + dialog-DTO + parallel-path + soft-delete all now exhaustively drained, a strong first-zero candidate.**

@@ -61,9 +61,7 @@ export class ConversationsParentTeacherService {
    */
   async availableTeachers(
     userId: string,
-  ): Promise<
-    Array<{ id: string; first_name: string; last_name: string; email: string }>
-  > {
+  ): Promise<Array<{ id: string; first_name: string; last_name: string }>> {
     const tenantId = await this.resolveTenant(userId);
     const roles = await this.prisma.user_roles.findMany({
       where: { tenant_id: tenantId, role: 'teacher' },
@@ -74,7 +72,9 @@ export class ConversationsParentTeacherService {
     if (teacherIds.length === 0) return [];
     const profiles = await this.prisma.profiles.findMany({
       where: { id: { in: teacherIds }, tenant_id: tenantId },
-      select: { id: true, full_name: true, email: true },
+      // R115: name only — the recipient picker never displays email, and this
+      // @SkipRoles endpoint is reachable by any role (don't leak teacher PII).
+      select: { id: true, full_name: true },
       take: teacherIds.length,
     });
     return profiles.map((p) => {
@@ -83,7 +83,6 @@ export class ConversationsParentTeacherService {
         id: p.id,
         first_name: first ?? '',
         last_name: rest.join(' '),
-        email: p.email ?? '',
       };
     });
   }

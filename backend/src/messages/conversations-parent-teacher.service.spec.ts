@@ -83,14 +83,16 @@ describe('ConversationsParentTeacherService', () => {
           where: { tenant_id: 't-1', role: 'teacher' },
         }),
       );
+      // R115: email is NOT returned (PII; @SkipRoles endpoint, name-only picker).
       expect(res).toEqual([
         {
           id: 'teach-1',
           first_name: 'Jane',
           last_name: 'Doe',
-          email: 'jane@x.io',
         },
       ]);
+      const sel = prisma.profiles.findMany.mock.calls[0][0].select;
+      expect(sel.email).toBeUndefined();
     });
 
     it('returns [] when no teachers exist', async () => {
@@ -99,15 +101,13 @@ describe('ConversationsParentTeacherService', () => {
       expect(prisma.profiles.findMany).not.toHaveBeenCalled();
     });
 
-    it('handles null full_name and email with blank fallbacks', async () => {
+    it('handles null full_name with blank fallbacks', async () => {
       prisma.user_roles.findMany.mockResolvedValueOnce([{ user_id: 't-9' }]);
       prisma.profiles.findMany.mockResolvedValueOnce([
-        { id: 't-9', full_name: null, email: null },
+        { id: 't-9', full_name: null },
       ]);
       const res = await service.availableTeachers('u-1');
-      expect(res).toEqual([
-        { id: 't-9', first_name: '', last_name: '', email: '' },
-      ]);
+      expect(res).toEqual([{ id: 't-9', first_name: '', last_name: '' }]);
     });
 
     it('throws when the caller has no tenant', async () => {

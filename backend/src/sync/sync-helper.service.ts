@@ -29,11 +29,15 @@ export class SyncHelperService {
   ): Promise<unknown[]> {
     switch (table) {
       case 'students':
+        // Soft-delete filter: never pull tombstoned students down to a device
+        // (a soft-delete bumps updated_at, so the `since` path would otherwise
+        // re-pull the just-deleted row and render it as live). students carries
+        // deleted_at; classes/subjects below do not, so they omit the predicate.
         return since
           ? this.prisma
-              .$queryRaw`SELECT * FROM students WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
+              .$queryRaw`SELECT * FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL AND updated_at > ${since} LIMIT 100`
           : this.prisma
-              .$queryRaw`SELECT * FROM students WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
+              .$queryRaw`SELECT * FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL LIMIT 100`;
       case 'classes':
         return since
           ? this.prisma
@@ -47,11 +51,13 @@ export class SyncHelperService {
           : this.prisma
               .$queryRaw`SELECT * FROM subjects WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
       case 'staff':
+        // Soft-delete filter (same rationale as students): staff carries
+        // deleted_at, so a tombstoned staff row must not sync down as live.
         return since
           ? this.prisma
-              .$queryRaw`SELECT * FROM staff WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
+              .$queryRaw`SELECT * FROM staff WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL AND updated_at > ${since} LIMIT 100`
           : this.prisma
-              .$queryRaw`SELECT * FROM staff WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
+              .$queryRaw`SELECT * FROM staff WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL LIMIT 100`;
       default:
         return [];
     }

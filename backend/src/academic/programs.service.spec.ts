@@ -192,6 +192,35 @@ describe('ProgramsService', () => {
       } as any);
       expect(result.program_name).toBe('Updated');
     });
+
+    // R98: the update path mirrors the create-path R42-02 org-FK invariant.
+    it('should validate an in-tenant organization_id on update', async () => {
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: '11111111-1111-4111-8111-111111111111',
+      });
+      mockPrismaService.programs.update.mockResolvedValue({ id: 'prog-1' });
+      await service.update('prog-1', 'tenant-1', {
+        organization_id: '11111111-1111-4111-8111-111111111111',
+      } as any);
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
+      );
+      expect(mockPrismaService.programs.update).toHaveBeenCalled();
+    });
+
+    it('should reject a foreign-tenant organization_id and not update', async () => {
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update('prog-1', 'tenant-1', {
+          organization_id: '22222222-2222-4222-8222-222222222222',
+        } as any),
+      ).rejects.toThrow();
+      expect(mockPrismaService.programs.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('remove', () => {

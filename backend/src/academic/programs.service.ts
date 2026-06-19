@@ -128,6 +128,17 @@ export class ProgramsService {
     data: Prisma.programsUncheckedUpdateInput,
   ) {
     await this.findOne(id, tenantId);
+    // R98: mirror the create-path R42-02 FK invariant on the update path — a
+    // PATCH could otherwise re-point organization_id at another tenant's org
+    // (Prisma bypasses RLS; the FK only requires the org to exist in SOME
+    // tenant). No-op when organization_id is omitted.
+    if (typeof data.organization_id === 'string') {
+      await assertOrganizationInTenant(
+        this.prisma,
+        tenantId,
+        data.organization_id,
+      );
+    }
     return this.prisma.programs.update({ where: { id }, data });
   }
 

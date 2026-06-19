@@ -7,6 +7,7 @@ import FilterListIcon from "@mui/icons-material/FilterList";
 
 import SearchIcon from "@mui/icons-material/Search";
 
+import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useClasses } from '@/hooks/useClasses';
@@ -53,6 +54,12 @@ const HomeworkTracker: React.FC = () => {
 
   const handleCreateHomework = () => {
     if (!tenantId || !user?.id) {
+      return;
+    }
+    // R100: backend CreateHomeworkDto requires subject_id (@IsUUID); guard so an
+    // empty Subject can't 400 (defense-in-depth behind the disabled submit).
+    if (!newHomework.title || !newHomework.class_id || !newHomework.subject_id) {
+      toast.error('Please fill in title, class, and subject');
       return;
     }
     createHomeworkMutation.mutate({

@@ -131,7 +131,12 @@ export function CreateHomeworkDialog({
           </Button>
           <Button
             onClick={onSubmit}
-            disabled={!newHomework.title || !newHomework.class_id || isPending}
+            disabled={
+              !newHomework.title ||
+              !newHomework.class_id ||
+              !newHomework.subject_id ||
+              isPending
+            }
           >
             {isPending ? "Creating..." : "Create Assignment"}
           </Button>

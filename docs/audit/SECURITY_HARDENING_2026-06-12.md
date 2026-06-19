@@ -1783,3 +1783,13 @@ Strict sweep (soft-delete lens now greps raw SQL), R98 in ledger. **sync-push-au
 | MED | **Raw-SQL soft-delete (2nd instance)** — `ClassesService.getStudentCount` (`GET /classes/:id/student-count`) ran a raw `COUNT(*)` with no `deleted_at IS NULL`; a soft-delete stamps `deleted_at` without clearing `status`, so tombstoned-but-active enrollments inflated the roster count (every parallel ORM count path filters it). | `AND deleted_at IS NULL` + aligned status to the full `ENROLLED_STATUSES` set ('active','enrolled'), mirroring `enrollments-query.getActiveCount`. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,008 tests PASS, coverage 99.32/99.16/99.09/81.41** (≥ gate); ci-local-gates PASS (trimmed classes.service 201→200 + classes-and-materials.ts 303→299); lint 0/0; openapi unchanged; portal teacher tests 60. **Convergence …2→2→2** — 6 of 8 lenses empty; the two were a 2nd raw-SQL soft-delete instance (the R98-exposed surface) and a teacher dead-route. (Noted out-of-scope: `useStudentCountForClasses` is unused-by-any-page dead code — not a reachable defect.) **R100 = strict sweep continues toward two-consecutive-zero.**
+
+## Round 100 — strict confirmation sweep — 1 confirmed, fixed
+
+Strict sweep, R99 in ledger. **7 of 8 lenses EMPTY** (sync-push-authz, embedded-PII, sensitive-data, permission-escalation, update-invariant, soft-delete, business-logic). Only dead-UI fired — 1 confirmed (a 2nd candidate was rejected by the verifier).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **Homework create submitted with empty Subject → backend 400** — `CreateHomeworkDialog` enabled the submit button on title + class_id only, but `CreateHomeworkDto.subject_id` is required `@IsUUID()`, so a teacher who left Subject blank hit a generic 400 with no field-level UX. | Added `!subject_id` to the button-disable; added a `handleCreateHomework` guard (`toast.error` + return) as defense-in-depth, matching the ClubsManagement pattern. |
+
+**Central-verify:** portal-only change — portal tsc 0, lint 0/0, ci-local-gates PASS, HomeworkTracker test green; backend unchanged (14,008 tests green from R99). **Convergence …2→2→1** — 7 of 8 lenses empty, the single item a small reachable validation gap. **R101 = strict sweep — the next first-zero candidate.**

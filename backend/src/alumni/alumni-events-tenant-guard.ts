@@ -77,3 +77,25 @@ export const ALUMNI_DONOR_INCLUDE = {
     },
   },
 } as const;
+
+/**
+ * R107: registrant nest for the TEACHER-reachable event-detail embed. PII clamp:
+ * identity-only (name/grad year) — NEVER current_email / current_phone /
+ * current_city / current_country / linkedin_url. Mirrors ALUMNI_DONOR_INCLUDE so
+ * the two embeds stay in lockstep.
+ */
+export const ALUMNI_REGISTRANT_INCLUDE = {
+  alumni: {
+    select: {
+      id: true,
+      full_name: true,
+      graduation_year: true,
+      students: { select: { first_name: true, last_name: true } },
+    },
+  },
+} as const;
+
+/** Event-detail embed (findEventById): registrants clamped to identity-only. */
+export const EVENT_DETAIL_INCLUDE = {
+  alumni_event_registrations: { include: ALUMNI_REGISTRANT_INCLUDE },
+} as const;

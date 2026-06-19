@@ -26,7 +26,10 @@ export class UniversityDepartmentsMutationsService {
   ): Promise<void> {
     if (!chairId) return;
     const chair = await this.prisma.public_users.findFirst({
-      where: { id: chairId, tenant_id: tenantId },
+      // R107: deleted_at:null (matching the alumni organizer FK-guard twin) so a
+      // soft-deleted/offboarded user can't be assigned — or resurface via the
+      // eager chair read-join — as an active department chair.
+      where: { id: chairId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
     });
     if (!chair)

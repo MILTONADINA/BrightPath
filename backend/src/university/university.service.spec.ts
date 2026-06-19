@@ -580,7 +580,7 @@ describe('UniversityService', () => {
       );
       expect(mockPrismaService.public_users.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'c1', tenant_id: TENANT },
+          where: { id: 'c1', tenant_id: TENANT, deleted_at: null },
         }),
       );
       expect(
@@ -679,7 +679,7 @@ describe('UniversityService', () => {
       ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.public_users.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'foreign-chair', tenant_id: TENANT },
+          where: { id: 'foreign-chair', tenant_id: TENANT, deleted_at: null },
         }),
       );
       expect(

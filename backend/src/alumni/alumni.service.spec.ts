@@ -489,6 +489,14 @@ describe('AlumniService', () => {
       const result = await service.findEventById('ev-1', 'tenant-1');
 
       expect(result).toEqual(mockEvent);
+      // R107: registrants are clamped to identity-only — never current_email /
+      // current_phone / current_city (the detail route is TEACHER-reachable).
+      const callArg =
+        mockPrismaService.alumni_events.findFirst.mock.calls[0][0];
+      const reg = callArg.include.alumni_event_registrations.include.alumni;
+      expect(reg.select).toBeDefined();
+      expect(reg.select.current_email).toBeUndefined();
+      expect(reg.select.current_phone).toBeUndefined();
     });
 
     it('should throw NotFoundException when event not found', async () => {

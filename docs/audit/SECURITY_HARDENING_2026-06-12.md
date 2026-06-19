@@ -1866,3 +1866,14 @@ The enumerator is NOT draining to zero — the parallel-path seam is deep (8→2
 | MED | **Boarding warden hostel-attendance roster** JOINed `students` without `deleted_at`, while the `markAttendance` write path in the same service filters it. | `AND s.deleted_at IS NULL` on the JOIN. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,044 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS (trimmed grades-crud 206→200); lint 0/0; openapi unchanged. (A transient `npm ci` registry flake aborted the first Docker run; re-ran clean.) **Convergence …6→3→3** — the parallel-path family is a deep/broad seam hovering at 2–3 genuine twins/run (this round closed the last grade-write divisor path). **R107 = continue draining.**
+
+## Round 107 — parallel-path enumerator (6th run, systematic) — 2 confirmed, all fixed
+
+6th run with a systematic-inventory instruction. **2 confirmed** (6 of 8 lenses EMPTY).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Alumni event-detail leaked registrant PII** — `GET /alumni/events/:id` (TEACHER-reachable) embedded a bare `alumni: true`, serializing every registrant's `current_email`/`current_phone`/`current_city`; the donations sibling clamps alumni to name-only. | Shared `ALUMNI_REGISTRANT_INCLUDE`/`EVENT_DETAIL_INCLUDE` (id/full_name/grad-year/student-name only); both embeds now in lockstep. |
+| MED | **University chair-FK guard omitted `deleted_at:null`** — `assertChairInTenant` accepted a soft-deleted/offboarded user as `chair_id` (its alumni-organizer twin filters it), so an offboarded user could be assigned/resurface as an active department chair. | `deleted_at:null` on the FK guard. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,044 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS (kept alumni-events at 200 via const extraction + a comment trim); lint 0/0; openapi unchanged; +2 spec assertions. **Convergence …3→3→2** — the parallel-path seam continues to thin. **R108 = continue draining.**

@@ -9,6 +9,7 @@ import {
   assertAlumniEventOrganizerInTenant,
   findRecentDuplicateContribution,
   ALUMNI_DONOR_INCLUDE,
+  EVENT_DETAIL_INCLUDE,
 } from './alumni-events-tenant-guard';
 
 @Injectable()
@@ -56,7 +57,6 @@ export class AlumniEventsService {
   }
 
   async createEvent(data: Prisma.alumni_eventsUncheckedCreateInput) {
-    // R9-03-sib: validate the optional client-supplied organizer_id is in-tenant.
     await assertAlumniEventOrganizerInTenant(
       this.prisma,
       data.tenant_id,
@@ -80,7 +80,7 @@ export class AlumniEventsService {
   async findEventById(id: string, tenantId: string) {
     const event = await this.prisma.alumni_events.findFirst({
       where: { id, tenant_id: tenantId },
-      include: { alumni_event_registrations: { include: { alumni: true } } },
+      include: EVENT_DETAIL_INCLUDE, // R107: registrants name-only (PII clamp)
     });
     if (!event) throw new NotFoundException('Event not found');
     return event;
